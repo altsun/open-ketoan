@@ -12,6 +12,14 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Kernel nhận bảng lương `payroll` (PHASE-044 B3) <!-- [2026-12-09 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 -->
+
+- **Thêm:** `docType` `payroll` ở cửa nạp (`bizcity_ledger_intake@1` 1.7.0): bảng lương một chi nhánh × một kỳ, khuôn đóng; mã `IN-SUM-007` (thực lĩnh dòng sai); một bảng lương còn hiệu lực mỗi chi nhánh × kỳ (`CONFLICT`). Hướng dẫn `docs/api/18-bang-luong.md`.
+- **Thêm:** 11 khoá tài khoản `payroll_*` ở Quy tắc hạch toán (nghiệp vụ "Bảng lương"); gói nền `vn-tt99-nen` 1.2.0 có sẵn.
+- **Đổi:** hệ thống tài khoản mẫu bật theo dõi nhân viên cho 334 / 3341 / 33411 (đơn vị mới) — Q044-5.
+- **Thay đổi định khoản:** K2 — loại chứng từ mới, các loại cũ không đổi. Bút toán bảng lương: chi phí theo nhóm / 334 theo nhân viên; BH, KPCĐ, TNCN, tạm ứng theo khoá; dòng Có phải nộp mang đối tượng `remitTo`.
+- **Nâng cấp cần làm:** migration `0228` chép khoá `payroll_*` cho đơn vị đang có (chỉ khi có tài khoản, không ghi đè). Đơn vị đang có muốn số dư 334 theo nhân viên thì tự bật "theo dõi nhân viên" cho 334x ở Danh mục tài khoản. · **Bảo mật:** —
+
 ### Nhận diện giấy phép trên GitHub và mục Câu hỏi thường gặp (GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
 
 - **Đổi:** `LICENSE` chỉ còn đúng văn bản GPL-2.0 để GitHub nhận ra giấy phép (trước hiện "Other / NOASSERTION"). Phần mở đầu (SPDX GPL-2.0-or-later, ghi nhận tác giả, phạm vi, nhãn hiệu, liên hệ) chuyển nguyên văn sang `NOTICE`; điều khoản giấy phép không đổi.

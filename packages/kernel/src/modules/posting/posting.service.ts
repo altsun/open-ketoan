@@ -138,7 +138,7 @@ export const postingService = {
     const cfg = await postingConfigRepository.loadPostingConfig(trx, ctx.tenantId, skus, { asOf: doc.docDate.slice(0, 10), actor: ctx.actor });
     ctx.policyVersion = cfg.policyVersion;
     const resolver = new AccountResolver(cfg);
-    const partners = doc.docType === 'manual_journal' ? await linePartners(trx, ctx.tenantId, doc.lines) : undefined;
+    const partners = doc.docType === 'manual_journal' ? await linePartners(trx, ctx.tenantId, doc.lines) : doc.docType === 'payroll' ? await linePartners(trx, ctx.tenantId, payrollPartnerRefs(doc)) : undefined; // [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): bảng lương tra mã đối tượng remitTo / advancePartnerCode
     // [2026-11-15 Nguyễn Văn Thủy] tài khoản do bộ định khoản tra theo Quy tắc hạch toán; không còn bảng quy tắc đè (đóng góp)
     // ledgerService.post bên dưới vẫn kiểm Nợ = Có, tài khoản chi tiết, đối tượng, kỳ khoá.
     const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
@@ -256,4 +256,15 @@ function defaultDescription(doc: IngestDocument): string {
     : doc.docType === 'transfer' && doc.leg === 'out' ? (doc.toBranchCode ? ` → ${doc.toBranchCode}` : ' (xuất đi)')
     : doc.docType === 'transfer' || doc.docType === 'cash_transfer' ? ` → ${doc.toBranchCode}` : doc.docType === 'stock_adjustment' ? (doc.direction === 'increase' ? ' (tăng)' : doc.direction === 'decrease' ? ' (giảm)' : ' (tăng / giảm)') : '';
   return `${DESCRIPTION[doc.docType]} ${doc.docNo}${extra}${inv}`;
+}
+
+// [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): mã đối tượng của bảng lương (cơ quan nhận khoản phải nộp, đối tượng tạm ứng) → dạng dòng của linePartners
+function payrollPartnerRefs(doc: Doc<'payroll'>): { lineKey: string; partnerCode?: string }[] {
+  const r = doc.remitTo ?? {};
+  return [
+    { lineKey: 'remitTo.insurance', partnerCode: r.insurance },
+    { lineKey: 'remitTo.union', partnerCode: r.union },
+    { lineKey: 'remitTo.tax', partnerCode: r.tax },
+    ...doc.lines.map((l) => ({ lineKey: l.lineKey, partnerCode: l.advancePartnerCode })),
+  ];
 }

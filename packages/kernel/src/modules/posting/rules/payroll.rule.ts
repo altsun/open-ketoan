@@ -12,6 +12,8 @@
  *
  *   chiều nhân viên (dims.employee = mã DM04): phía payable; tạm ứng thì cả hai phía.
  *   chiều bộ phận (dims.department = orgUnitCode): phía chi phí, khi dòng có orgUnitCode.
+ *   đối tượng (Q044-9): Có BH / BHTN / BHYT ← remitTo.insurance, Có KPCĐ ← remitTo.union, Có TNCN ← remitTo.tax, Có tạm ứng ←
+ *   advancePartnerCode của dòng. Không có mã thì để trống; tài khoản bắt buộc đối tượng thì sổ cái từ chối (không đoán).
  *   một bút toán cho cả bảng; cặp trùng hoàn toàn (tài khoản + chiều) thì cộng dồn.
  *
  * Thiếu khoá → lỗi định khoản gộp (assertComplete), không đoán tài khoản. Số dư payable theo nhân viên sau bút toán = Σ net.
@@ -33,7 +35,7 @@ const INS_LABEL = { bhxh: 'BHXH phải nộp', bhyt: 'BHYT phải nộp', bhtn: 
 
 type Dims = Record<string, string>;
 
-interface Pair { debit: string; credit: string; debitDims: Dims; creditDims: Dims; description: string; cents: number }
+interface Pair { debit: string; credit: string; debitDims: Dims; creditDims: Dims; creditPartner: string | null; description: string; cents: number }
 
 export function buildPayrollParts(doc: PayrollDocument, ctx: RuleContext): PostingPart[] {
   const r = ctx.resolver;
@@ -58,15 +60,18 @@ export function buildPayrollParts(doc: PayrollDocument, ctx: RuleContext): Posti
     otherCredit.set(code, reason.credit_account);
   }
   r.assertComplete();
+  // [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp / tạm ứng tra từ ctx.partners (postingService tra mã trước)
+  const pid = (code: string | undefined) => (code ? ctx.partners?.get(code) ?? null : null);
+  const remit = { insurance: pid(doc.remitTo?.insurance), union: pid(doc.remitTo?.union), tax: pid(doc.remitTo?.tax) };
 
   const pairs = new Map<string, Pair>();
-  const add = (debit: string, credit: string, amount: number, debitDims: Dims, creditDims: Dims, description: string) => {
+  const add = (debit: string, credit: string, amount: number, debitDims: Dims, creditDims: Dims, description: string, creditPartner: string | null = null) => {
     const cents = toCents(amount);
     if (cents === 0) return;
-    const key = [debit, credit, JSON.stringify(debitDims), JSON.stringify(creditDims), description].join('|');
+    const key = [debit, credit, JSON.stringify(debitDims), JSON.stringify(creditDims), creditPartner ?? '', description].join('|');
     const cur = pairs.get(key);
     if (cur) cur.cents += cents;
-    else pairs.set(key, { debit, credit, debitDims, creditDims, description, cents });
+    else pairs.set(key, { debit, credit, debitDims, creditDims, creditPartner, description, cents });
   };
 
   for (const l of doc.lines) {
@@ -75,12 +80,12 @@ export function buildPayrollParts(doc: PayrollDocument, ctx: RuleContext): Posti
     const exp = expense.get(l.costGroup)!;
     add(exp, payable, l.gross, cost, emp, 'Lương phải trả');
     for (const f of ['bhxh', 'bhyt', 'bhtn'] as const) {
-      add(payable, ins[f], l.employeeContrib[f], emp, {}, `${f.toUpperCase()} người lao động đóng`);
-      add(exp, ins[f], l.employerContrib[f], cost, {}, `${f.toUpperCase()} doanh nghiệp đóng`);
+      add(payable, ins[f], l.employeeContrib[f], emp, {}, `${f.toUpperCase()} người lao động đóng`, remit.insurance);
+      add(exp, ins[f], l.employerContrib[f], cost, {}, `${f.toUpperCase()} doanh nghiệp đóng`, remit.insurance);
     }
-    add(exp, kpcd, l.employerContrib.kpcd, cost, {}, 'Kinh phí công đoàn');
-    add(payable, pit, l.pit, emp, {}, 'Thuế TNCN khấu trừ');
-    add(payable, advance, l.advance ?? 0, emp, emp, 'Trừ tạm ứng');
+    add(exp, kpcd, l.employerContrib.kpcd, cost, {}, 'Kinh phí công đoàn', remit.union);
+    add(payable, pit, l.pit, emp, {}, 'Thuế TNCN khấu trừ', remit.tax);
+    add(payable, advance, l.advance ?? 0, emp, emp, 'Trừ tạm ứng', pid(l.advancePartnerCode));
     for (const d of l.otherDeductions ?? []) add(payable, otherCredit.get(d.reasonCode)!, d.amount, emp, {}, `Khoản trừ ${d.reasonCode}`);
   }
 
@@ -89,10 +94,10 @@ export function buildPayrollParts(doc: PayrollDocument, ctx: RuleContext): Posti
   for (const p of pairs.values()) {
     pairNo += 1;
     const amount = fromCents(p.cents);
-    const side = (accountCode: string, debit: number, credit: number, dims: Dims): DraftLine => ({
-      accountCode, debit, credit, pairNo, part: 'other', partnerId: null, description: p.description, ...(Object.keys(dims).length ? { dims } : {}),
+    const side = (accountCode: string, debit: number, credit: number, dims: Dims, partnerId: string | null = null): DraftLine => ({
+      accountCode, debit, credit, pairNo, part: 'other', partnerId, description: p.description, ...(Object.keys(dims).length ? { dims } : {}),
     });
-    lines.push(side(p.debit, amount, 0, p.debitDims), side(p.credit, 0, amount, p.creditDims));
+    lines.push(side(p.debit, amount, 0, p.debitDims), side(p.credit, 0, amount, p.creditDims, p.creditPartner));
   }
   return [{ lines }];
 }
