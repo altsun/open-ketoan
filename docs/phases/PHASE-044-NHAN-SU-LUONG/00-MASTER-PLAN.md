@@ -98,13 +98,14 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 
 | Khoản | Nợ | Có | Khoá tài khoản | Mặc định TT99 | Đối tượng |
 |---|---|---|---|---|---|
-| Lương phải trả | chi phí theo `costGroup` | phải trả NLĐ | `payroll.expense.<costGroup>` / `payroll.payable` | 622 · 627 · 641 · 642 / 334 | nhân viên ở phía 334 |
-| BH người lao động đóng | phải trả NLĐ | phải trả BH theo quỹ | `payroll.payable` / `payroll.ins.<quỹ>` | 334 / 3383 · 3384 · 3386 | nhân viên ở phía 334 |
-| BH + KPCĐ doanh nghiệp đóng | chi phí theo `costGroup` | phải trả BH, KPCĐ | `payroll.expense.<costGroup>` / `payroll.ins.<quỹ>`, `payroll.kpcd` | 622 · 627 · 641 · 642 / 3383 · 3384 · 3386, 3382 | — |
-| Thuế TNCN khấu trừ | phải trả NLĐ | thuế TNCN phải nộp | `payroll.payable` / `payroll.pit` | 334 / 3335 | nhân viên ở phía 334 |
-| Tạm ứng trừ lương | phải trả NLĐ | tạm ứng | `payroll.payable` / `payroll.advance` | 334 / 141 | nhân viên ở cả hai phía |
-| Khoản trừ khác | phải trả NLĐ | tài khoản Có của lý do | `payroll.payable` / lý do | 334 / theo lý do | nhân viên ở phía 334 |
+| Lương phải trả | chi phí theo `costGroup` | phải trả NLĐ | `payroll_expense_<costGroup>` / `payroll_payable` | 622 · 627 · 641 · 642 / 334 | nhân viên ở phía 334 |
+| BH người lao động đóng | phải trả NLĐ | phải trả BH theo quỹ | `payroll_payable` / `payroll_ins_<quỹ>` | 334 / 3383 · 3384 · 3386 | nhân viên ở phía 334 |
+| BH + KPCĐ doanh nghiệp đóng | chi phí theo `costGroup` | phải trả BH, KPCĐ | `payroll_expense_<costGroup>` / `payroll_ins_<quỹ>`, `payroll_kpcd` | 622 · 627 · 641 · 642 / 3383 · 3384 · 3386, 3382 | — |
+| Thuế TNCN khấu trừ | phải trả NLĐ | thuế TNCN phải nộp | `payroll_payable` / `payroll_pit` | 334 / 3335 | nhân viên ở phía 334 |
+| Tạm ứng trừ lương | phải trả NLĐ | tạm ứng | `payroll_payable` / `payroll_advance` | 334 / 141 | nhân viên ở cả hai phía |
+| Khoản trừ khác | phải trả NLĐ | tài khoản Có của lý do | `payroll_payable` / lý do | 334 / theo lý do | nhân viên ở phía 334 |
 
+<!-- [2026-12-09 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: khoá tài khoản đổi sang gạch dưới (payroll_payable…) theo khuôn khoá postingDefaults của bizcity_posting_template@1 (^[a-z][a-z0-9_]*$) -->
 - Cả phiếu là một bút toán ở chi nhánh của chứng từ. Dòng chi phí mang chiều `org_unit` khi có `orgUnitCode`.
 - Khoá tài khoản thiếu giá trị thì báo lỗi định khoản và chứng từ nằm ở `error`. Kernel không đoán tài khoản.
 - "Nhân viên ở phía 334" là chiều `employee` (DM04) trên dòng sổ. Seed hiện tại chỉ bật `track_employee` cho 141; 334 / 3341 / 33411 chưa theo dõi nhân viên, nên B3 phải chốt Q044-5 trước. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — ghi chỗ hở: 334 chưa track_employee (đóng góp) -->

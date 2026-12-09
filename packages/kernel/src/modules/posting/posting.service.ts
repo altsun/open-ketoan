@@ -28,7 +28,7 @@ import { buildSaleReturnParts } from './rules/sale-return.rule.js';
 import { buildPurchaseParts, buildPurchaseReturnParts } from './rules/purchase.rule.js';
 import { buildStockAdjustmentLines, buildTransferParts, type PostingPart } from './rules/stock.rule.js';
 import { buildCashTransferParts, buildPaymentParts } from './rules/cash.rule.js';
-import { buildManualJournalParts } from './rules/journal.rule.js';
+import { buildManualJournalParts } from './rules/journal.rule.js'; import { buildPayrollParts } from './rules/payroll.rule.js'; // [2026-12-09 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: luật bảng lương
 import { stripPairTags } from './pair-tags.js';
 import type { PostingConfig } from '../posting-config/posting-config.repository.js';
 
@@ -56,7 +56,7 @@ const RULES: Record<IngestDocument['docType'], RuleFn> = {
   cash_transfer: (doc, ctx) => buildCashTransferParts(doc as Doc<'cash_transfer'>, ctx),
   customer_payment: (doc, ctx) => buildPaymentParts(doc as Doc<'customer_payment'>, ctx),
   supplier_payment: (doc, ctx) => buildPaymentParts(doc as Doc<'supplier_payment'>, ctx),
-  manual_journal: (doc, ctx) => buildManualJournalParts(doc as Doc<'manual_journal'>, ctx),
+  manual_journal: (doc, ctx) => buildManualJournalParts(doc as Doc<'manual_journal'>, ctx), payroll: (doc, ctx) => buildPayrollParts(doc as Doc<'payroll'>, ctx), // [2026-12-09 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: luật bảng lương
 };
 
 /** Phiếu kho: chỉ có số lượng và giá trị, không có hoá đơn. */
@@ -146,14 +146,14 @@ export const postingService = {
     // Ghi mã lý do đã dùng (kể cả lý do mặc định) để sổ, bảng tổng hợp chứng từ tách được theo lý do.
     // Phiếu kế toán module lập không có lý do mặc định: chứng từ không ghi lý do thì lấy lý do của dòng đầu.
     const headReason = doc.reasonCode ?? (doc.docType === 'manual_journal' ? doc.lines[0]?.reasonCode : undefined);
-    const reasonCode = headReason ?? resolver.reason(undefined, defaultReasonKey(doc)).code;
+    const reasonCode = headReason ?? (doc.docType === 'payroll' ? resolver.defaultReason('payroll')?.code ?? null : resolver.reason(undefined, defaultReasonKey(doc)).code); // [2026-12-09 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: bảng lương không bắt buộc lý do mặc định (tài khoản theo khoá payroll.*)
 
     const date = doc.docDate.slice(0, 10);
     const ids: string[] = [];
     // Bộ phận của chi nhánh và khoản mục của lý do: ghi vào mọi dòng của bút toán (dòng chưa có sẵn), để báo cáo
     // lãi lỗ, công nợ, chi phí lọc được theo cửa hàng, khoản mục.
-    const reason = resolver.reason(headReason, defaultReasonKey(doc));
-    const costItem = typeof (reason.flags as Record<string, unknown>)?.costItem === 'string' ? String((reason.flags as Record<string, unknown>).costItem) : undefined;
+    const reason = doc.docType === 'payroll' && !headReason ? resolver.defaultReason('payroll') : resolver.reason(headReason, defaultReasonKey(doc));
+    const costItem = typeof (reason?.flags as Record<string, unknown> | undefined)?.costItem === 'string' ? String((reason!.flags as Record<string, unknown>).costItem) : undefined;
     const branchIds = [...new Set(parts.map((p) => p.branchId ?? ctx.branchId))];
     const branchRows = await trx.selectFrom('branches').select(['id', 'code', 'department_code']).where('id', 'in', branchIds).execute();
     const depOf = new Map(branchRows.map((b) => [b.id, b.department_code]));
@@ -247,6 +247,7 @@ const DESCRIPTION: Record<IngestDocument['docType'], string> = {
   customer_payment: 'Thu tiền khách hàng',
   supplier_payment: 'Trả tiền nhà cung cấp',
   manual_journal: 'Phiếu kế toán',
+  payroll: 'Bảng lương', // [2026-12-09 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3
 };
 
 function defaultDescription(doc: IngestDocument): string {

@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_posting_template@1",
   "id": "bizcity.vn-tt99.nen",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "Gói nền TT99/2025 — cấu hình định khoản tối thiểu",
   "description": "Lý do, nhóm hạch toán, hình thức thanh toán, loại thuế, tài khoản ngầm định mà mọi đơn vị mới có (trước đây viết cứng trong apps/api/src/db/seed.ts). Hệ thống tài khoản ở db/seeds/tai-khoan.csv. Cài tự động khi khởi tạo đơn vị; gói ngành extends gói này.",
   "publisher": {
@@ -52,7 +52,18 @@
     "cogs": "6321",
     "gift_cogs": "6321",
     "inventory": "1561",
-    "tax_input_fixed_asset": "1332"
+    "tax_input_fixed_asset": "1332",
+    "payroll_payable": "33411",
+    "payroll_expense_production": "622",
+    "payroll_expense_production_overhead": "6271",
+    "payroll_expense_selling": "64111",
+    "payroll_expense_admin": "64211",
+    "payroll_ins_bhxh": "33831",
+    "payroll_ins_bhyt": "3384",
+    "payroll_ins_bhtn": "3386",
+    "payroll_kpcd": "3382",
+    "payroll_pit": "3335",
+    "payroll_advance": "1411"
   },
   "reasons": [
     {
