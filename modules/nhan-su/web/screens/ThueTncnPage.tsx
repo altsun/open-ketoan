@@ -41,10 +41,10 @@ export function ThueTncnPage() {
     { key: 'employeeName', header: 'Họ tên', width: 180 },
     { key: 'taxCode', header: 'MST', type: 'code', width: 110, value: (l) => l.taxCode ?? '' },
     { key: 'taxMethod', header: 'Cách khấu trừ', width: 130, value: (l) => TAX_METHOD[l.taxMethod] },
-    { key: 'taxableIncome', header: 'Thu nhập chịu thuế', width: 130, value: (l) => money(l.taxableIncome) },
-    { key: 'deductions', header: <span title="Giảm trừ gia cảnh (mỗi tháng một lần) + BH bắt buộc">Giảm trừ</span>, width: 120, value: (l) => money(l.deductions) },
-    { key: 'assessable', header: 'Thu nhập tính thuế', width: 130, value: (l) => money(l.assessable) },
-    { key: 'pit', header: 'Thuế đã khấu trừ', width: 120, value: (l) => money(l.pit) },
+    { key: 'taxableIncome', header: 'Thu nhập chịu thuế', type: 'money', width: 130, value: (l) => l.taxableIncome },
+    { key: 'deductions', header: <span title="Giảm trừ gia cảnh (mỗi tháng một lần) + BH bắt buộc">Giảm trừ</span>, type: 'money', width: 120, value: (l) => l.deductions },
+    { key: 'assessable', header: 'Thu nhập tính thuế', type: 'money', width: 130, value: (l) => l.assessable },
+    { key: 'pit', header: 'Thuế đã khấu trừ', type: 'money', width: 120, value: (l) => l.pit },
     { key: 'runs', header: 'Số bảng', width: 70, value: (l) => String(l.runs) },
   ];
   const yearCols: GridColumn<TaxYear>[] = [

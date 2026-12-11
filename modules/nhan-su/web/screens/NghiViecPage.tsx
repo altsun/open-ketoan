@@ -29,8 +29,8 @@ export function NghiViecPage() {
     { key: 'employeeName', header: 'Họ tên', width: 170 },
     { key: 'branchCode', header: 'CN', type: 'code', width: 70 },
     { key: 'reasonLabel', header: 'Lý do', width: 210 },
-    { key: 'lastDay', header: 'Ngày làm việc cuối', type: 'code', width: 120 },
-    { key: 'payDeadline', header: <span title="14 ngày làm việc kể từ ngày chấm dứt (Điều 48 BLLĐ)">Hạn thanh toán</span>, type: 'code', width: 110 },
+    { key: 'lastDay', header: 'Ngày làm việc cuối', type: 'date', width: 120 },
+    { key: 'payDeadline', header: <span title="14 ngày làm việc kể từ ngày chấm dứt (Điều 48 BLLĐ)">Hạn thanh toán</span>, type: 'date', width: 110 },
     { key: 'daysLeft', header: 'Còn lại', width: 110, value: (t) => (t.dueSoon ? `⚠ ${due(t)}` : due(t)) }, // nhắc trước hạn 3 ngày làm việc
     { key: 'checklistOpen', header: 'Bàn giao', width: 110, value: (t) => (t.checklistOpen ? `Còn ${t.checklistOpen} mục` : 'Xong') },
     { key: 'runStatus', header: 'Quyết toán', width: 120, value: (t) => (t.runStatus ? RUN_STATUS[t.runStatus] : 'Chưa lập') },

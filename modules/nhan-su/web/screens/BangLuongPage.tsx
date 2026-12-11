@@ -21,15 +21,15 @@ export function BangLuongPage() {
     queryKey: ['nhan-su', 'bang-luong', branches, period],
     queryFn: () => api.get<{ items: Run[] }>(`${M}/bang-luong`, { branchCodes: branches || undefined, period: period || undefined }),
   });
-  const t = (r: Run, k: keyof Run['totals']) => money(Number((r.totals as Record<string, number>)[k] ?? 0));
+  const t = (r: Run, k: keyof Run['totals']) => Number((r.totals as Record<string, number>)[k] ?? 0);
   const columns: GridColumn<Run>[] = [
     { key: 'period', header: <span title="Kỳ lương">Kỳ</span>, type: 'code', width: 90 },
     { key: 'branchCode', header: <span title="Chi nhánh">CN</span>, type: 'code', width: 80 },
     { key: 'count', header: <span title="Số nhân viên trong bảng">Số NV</span>, type: 'number', width: 70, value: (r) => String((r.totals as Record<string, number>).count ?? 0) },
-    { key: 'gross', header: <span title="Tổng thu nhập">Tổng thu nhập</span>, type: 'number', width: 140, value: (r) => t(r, 'gross') },
-    { key: 'pit', header: <span title="Thuế TNCN khấu trừ">Thuế TNCN</span>, type: 'number', width: 120, value: (r) => t(r, 'pit') },
-    { key: 'net', header: <span title="Thực lĩnh">Thực lĩnh</span>, type: 'number', width: 140, value: (r) => t(r, 'net') },
-    { key: 'employerCost', header: <span title="Chi phí doanh nghiệp = tổng thu nhập + phần doanh nghiệp đóng">Chi phí DN</span>, type: 'number', width: 140, value: (r) => t(r, 'employerCost') },
+    { key: 'gross', header: <span title="Tổng thu nhập">Tổng thu nhập</span>, type: 'money', width: 140, value: (r) => t(r, 'gross') },
+    { key: 'pit', header: <span title="Thuế TNCN khấu trừ">Thuế TNCN</span>, type: 'money', width: 120, value: (r) => t(r, 'pit') },
+    { key: 'net', header: <span title="Thực lĩnh">Thực lĩnh</span>, type: 'money', width: 140, value: (r) => t(r, 'net') },
+    { key: 'employerCost', header: <span title="Chi phí doanh nghiệp = tổng thu nhập + phần doanh nghiệp đóng">Chi phí DN</span>, type: 'money', width: 140, value: (r) => t(r, 'employerCost') },
     { key: 'status', header: <span title="Trạng thái">Trạng thái</span>, width: 140, value: (r) => RUN_STATUS[r.status] },
   ];
   return (

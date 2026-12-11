@@ -107,12 +107,12 @@ export function QuyetToanForm({ id, onClose, onChanged }: { id: string; onClose:
     { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 80 },
     { key: 'employeeName', header: 'Họ tên', width: 170 },
     { key: 'taxCode', header: 'MST', type: 'code', width: 110, value: (l) => l.taxCode ?? '' },
-    { key: 'taxable', header: 'Thu nhập chịu thuế', width: 125, value: (l) => money(l.taxable) },
-    { key: 'deductions', header: <span title="Bản thân 12 tháng + người phụ thuộc + BH bắt buộc">Giảm trừ</span>, width: 120, value: (l) => money(l.selfDeduction + l.dependentDeduction + l.insurance) },
-    { key: 'assessable', header: 'Thu nhập tính thuế', width: 125, value: (l) => money(l.assessable) },
-    { key: 'annualTax', header: 'Thuế cả năm', width: 105, value: (l) => money(l.annualTax) },
-    { key: 'withheld', header: 'Đã khấu trừ', width: 105, value: (l) => money(l.withheld) },
-    { key: 'diff', header: <span title="Dương = thiếu (thu thêm); âm = thừa (hoàn)">Thiếu (+) / thừa (−)</span>, width: 120, value: (l) => money(l.diff) },
+    { key: 'taxable', header: 'Thu nhập chịu thuế', type: 'money', width: 125, value: (l) => l.taxable },
+    { key: 'deductions', header: <span title="Bản thân 12 tháng + người phụ thuộc + BH bắt buộc">Giảm trừ</span>, type: 'money', width: 120, value: (l) => l.selfDeduction + l.dependentDeduction + l.insurance },
+    { key: 'assessable', header: 'Thu nhập tính thuế', type: 'money', width: 125, value: (l) => l.assessable },
+    { key: 'annualTax', header: 'Thuế cả năm', type: 'money', width: 105, value: (l) => l.annualTax },
+    { key: 'withheld', header: 'Đã khấu trừ', type: 'money', width: 105, value: (l) => l.withheld },
+    { key: 'diff', header: <span title="Dương = thiếu (thu thêm); âm = thừa (hoàn)">Thiếu (+) / thừa (−)</span>, type: 'money', width: 120, value: (l) => l.diff },
     { key: 'eligible', header: 'Quyết toán thay', width: 260, value: (l) => (l.eligible ? 'Có' : `Không — ${l.reasons.join('; ')}`) },
   ];
   return (

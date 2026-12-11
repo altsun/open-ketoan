@@ -57,7 +57,7 @@ export function ChiLuongPage() {
     { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
     { key: 'kind', header: 'Loại', width: 160, value: (r) => (r.kind === 'bonus' ? `Thưởng: ${r.title ?? ''}` : r.kind === 'termination' ? (r.title ?? 'Quyết toán nghỉ việc') : 'Bảng lương') },
     { key: 'docNo', header: <span title="Số chứng từ bảng lương trong sổ">Chứng từ</span>, width: 150, value: (r) => r.docNo ?? '' },
-    { key: 'net', header: 'Thực lĩnh', type: 'number', width: 140, value: (r) => money(Number((r.totals as Record<string, number>).net ?? 0)) },
+    { key: 'net', header: 'Thực lĩnh', type: 'money', width: 140, value: (r) => Number((r.totals as Record<string, number>).net ?? 0) },
     { key: 'status', header: 'Trạng thái', width: 130, value: (r) => RUN_STATUS[r.status] },
   ];
   const payCols: GridColumn<Payment>[] = [
@@ -65,7 +65,7 @@ export function ChiLuongPage() {
     { key: 'kind', header: 'Loại', width: 130, value: (p) => PAY_KIND[p.kind] },
     { key: 'who', header: <span title="Nhân viên hoặc cơ quan nhận">Người nhận</span>, width: 140, value: (p) => p.employeeCode ?? p.partnerCode ?? '' },
     { key: 'payDate', header: 'Ngày', type: 'date', width: 100 },
-    { key: 'amount', header: 'Số tiền', type: 'number', width: 130, value: (p) => money(p.amount) },
+    { key: 'amount', header: 'Số tiền', type: 'money', width: 130, value: (p) => p.amount },
     { key: 'reasonCode', header: 'Lý do', type: 'code', width: 120 },
     { key: 'status', header: 'Trạng thái', width: 110, value: (p) => (p.status === 'active' ? 'Hiệu lực' : `Đã huỷ${p.cancelledReason ? `: ${p.cancelledReason}` : ''}`) },
   ];
