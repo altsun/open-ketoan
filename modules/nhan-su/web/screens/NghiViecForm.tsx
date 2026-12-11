@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import {
-  KIND, M, P, RUN_STATUS, TERM_REASON, TERM_STATUS, fieldErrors, focusFirst, money, type CheckItem, type DanhMuc, type Employee, type TermDetail, type TermReason,
+  KIND, M, P, RUN_STATUS, TERM_REASON, TERM_STATUS, fieldErrors, focusFirst, money, moneyUnit, type CheckItem, type DanhMuc, type Employee, type TermDetail, type TermReason,
 } from '../lib';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -264,7 +264,7 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
           {x && <table className="grid full" style={{ marginTop: 8 }}>
             <tbody>
               <tr><td>Tiền phép chưa nghỉ</td><td className="num">{money(x.termination?.leaveAmount ?? 0)}</td>
-                <td className="muted">{line?.inputs?.leaveDays ?? 0} ngày × {money(Math.round(x.termination?.leaveRate ?? 0))} đ/ngày — chịu thuế</td></tr>
+                <td className="muted">{line?.inputs?.leaveDays ?? 0} ngày × {moneyUnit(x.termination?.leaveRate ?? 0)} đ/ngày — chịu thuế</td></tr>
               <tr><td>Trợ cấp thôi việc</td><td className="num">{money(x.termination?.severancePaid ?? 0)}</td>
                 <td className="muted">{sev?.eligible ? `Luật định ${money(sev.legal)}: ${sev.years} năm × 1/2 × bình quân 6 tháng ${money(sev.avgSalary)} (làm ${sev.serviceMonths} tháng, tính ${sev.countedMonths} tháng chưa đóng BHTN) — không tính thuế, phần vượt chịu thuế` : `Không có: ${sev?.reasons.join('; ') ?? ''}`}</td></tr>
               <tr><td>Thuế TNCN</td><td className="num">{money(x.pit)}</td><td className="muted">Tính gộp thu nhập cả tháng {run?.period} (lương + quyết toán), trừ số đã khấu trừ</td></tr>

@@ -17,6 +17,8 @@ export const P = {
   tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
   // [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: quyền nghỉ việc (đóng góp)
   nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
+  // [2026-12-14 06:20 PM khanhtd] PHASE-044 — B11: quyền lương năng suất (đóng góp)
+  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -61,6 +63,8 @@ export function focusFirst(errs: Record<string, string>) {
   el?.querySelector<HTMLElement>('input,select,textarea')?.focus();
 }
 export const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n);
+/** Hiển thị đơn giá (đồng, không số lẻ) — chỉ định dạng, không làm tròn số tiền dùng để tính. */
+export const moneyUnit = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(n);
 
 // ── Bảng lương (B2) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Tax = 'taxable' | 'meal' | 'exempt';
@@ -320,3 +324,20 @@ export type TermDetail = Termination & {
   run: (Omit<Run, 'lines'> & { lines: TermLine[] }) | null;
   totalNet: number;
 };
+
+// [2026-12-14 06:20 PM khanhtd] PHASE-044 — B11 (S044-13): kiểu quỹ lương năng suất (đóng góp)
+export type ProdRole = 'manager' | 'deputy' | 'staff' | 'part_time';
+export const PROD_ROLE: Record<ProdRole, string> = { manager: 'Cửa hàng trưởng (2,0)', deputy: 'Cửa hàng phó (1,5)', staff: 'Thu ngân / bán hàng (1,0)', part_time: 'Part-time (0,6)' };
+export type FundStatus = 'draft' | 'approved' | 'cancelled';
+export const FUND_STATUS: Record<FundStatus, string> = { draft: 'Nháp', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
+export type Fund = {
+  id: string; period: string; branchCode: string; revenue: number; target: number; ratePct: number; thresholdPct: number; capPct: number;
+  shrinkAdjPct: number; mysteryAdjPct: number; source: string; attainmentPct: number; fund: number; totalWeight: number; status: FundStatus;
+  statusLabel: string; note: string; cancelledReason: string | null; version: number; approvedBy: string | null; approvedAt: string | null;
+  createdBy: string; updatedBy: string; lineCount: number;
+};
+export type FundLine = {
+  employeeId: string; employeeCode: string; employeeName: string; homeBranch: string; support: boolean; role: ProdRole; roleLabel: string; coef: number;
+  workDays: number; supportHours: number; weight: number; amount: number; note: string;
+};
+export type FundDetail = Fund & { lines: FundLine[]; findings: Finding[]; lockedRuns: { id: string; branchCode: string; status: RunStatus }[] };

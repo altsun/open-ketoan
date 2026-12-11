@@ -25,6 +25,8 @@ import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
 import { dependentRuns, getRun, postingLines, priorTaxOf, runLines, setRunState, type RunKind, type RunRow, type RunStatus, type Tx } from './store.js';
 import { activePaymentCount } from './store-chi.js';
+import { approvedProdPay, openFund } from './store-ns.js';
+import { PROD_ITEM } from './domain/nang-suat.js';
 
 /** `kind` trống = bảng lương tháng; action đợt thưởng truyền 'bonus' (quyền nhan-su:thuong-*). */
 type VersionIn = { id: string; version: number; kind?: RunKind };
@@ -84,6 +86,27 @@ async function assertMonthTaxCurrent(tx: Tx, run: RunRow) {
   }
 }
 
+/**
+ * Lương năng suất (B11): quỹ của cửa hàng kỳ này còn nháp thì chưa gửi duyệt (thiếu đầu vào); số NANG_SUAT_CH trên dòng khác số chia của các
+ * quỹ đã duyệt (quỹ vừa duyệt / bỏ duyệt sau lần tính) thì tính lại.
+ */
+// [2026-12-14 05:15 PM khanhtd] PHASE-044 — B11 (S044-13): chặn gửi duyệt bảng lương khi quỹ năng suất còn nháp hoặc đã đổi sau lần tính (đóng góp)
+async function assertProdCurrent(tx: Tx, run: RunRow) {
+  const open = await openFund(tx, run.period, run.branch_code);
+  if (open?.status === 'draft') {
+    throw oneBlock('prod', 'NS_BL_PROD_DRAFT', `Quỹ năng suất kỳ ${run.period} cửa hàng ${run.branch_code} còn nháp — duyệt hoặc huỷ quỹ (NSU13) rồi tính lại bảng lương`);
+  }
+  const lines = await runLines(tx, run.id);
+  const want = await approvedProdPay(tx, run.period, lines.map((l) => l.employee_id));
+  const off = lines.find((l) => {
+    const items = ((l.inputs as { items?: { code: string; amount: number }[] } | null)?.items ?? []).filter((it) => it.code === PROD_ITEM);
+    return items.reduce((a, it) => a + Number(it.amount), 0) !== (want.get(l.employee_id)?.amount ?? 0);
+  });
+  if (off) {
+    throw oneBlock('lines', 'NS_BL_PROD_STALE', `${off.employee_code} ${off.employee_name}: quỹ năng suất kỳ ${run.period} vừa duyệt / bỏ duyệt sau lần tính — bấm Tính lại`);
+  }
+}
+
 /** Bảng khác đã tính thuế tháng có cộng bảng này: trả lại / bỏ ghi sổ bảng này thì thuế của bảng kia sai — xử lý bảng kia trước. */
 async function assertNoDependents(tx: Tx, run: RunRow, what: string) {
   const deps = await dependentRuns(tx, run.id);
@@ -99,7 +122,7 @@ export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
   await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['draft'], 'gửi duyệt');
     if (!Number((run.totals as { count?: number }).count ?? 0)) throw Errors.validation('Bảng lương không có dòng nào — không gửi duyệt');
-    if (run.kind === 'salary') await assertTimesheetCurrent(tx, run);
+    if (run.kind === 'salary') { await assertTimesheetCurrent(tx, run); await assertProdCurrent(tx, run); }
     await assertMonthTaxCurrent(tx, run);
     const n = await setRunState(tx, run.id, i.version, ['draft'], {
       status: 'submitted', submitted_by: ctx.actor.id, submitted_at: 'now', approval_levels: levels, approved1_by: null, approved1_at: null, returned_reason: null,

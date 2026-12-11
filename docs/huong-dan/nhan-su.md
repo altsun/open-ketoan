@@ -1,4 +1,4 @@
-# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU12)
+# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU13)
 
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
 <!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
@@ -7,6 +7,7 @@
 <!-- [2026-12-13 02:40 PM khanhtd] PHASE-044 — B8: hướng dẫn đợt thưởng, lương tháng 13, thuế tháng gộp, trích trước / hoàn nhập 335 (NSU10) (đóng góp) -->
 <!-- [2026-12-13 07:20 PM khanhtd] PHASE-044 — B9: hướng dẫn thuế không cư trú / vãng lai, cam kết, uỷ quyền, bảng kê, quyết toán năm (NSU11) (đóng góp) -->
 <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — B10: hướng dẫn nghỉ việc, bàn giao, quyết toán nghỉ việc (NSU12) (đóng góp) -->
+<!-- [2026-12-14 07:10 PM khanhtd] PHASE-044 — B11: hướng dẫn lương năng suất cửa hàng (NSU13), khoản NANG_SUAT_CH trên bảng lương (đóng góp) -->
 
 Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, phép năm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
@@ -23,8 +24,9 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU10 | Thưởng, lương tháng 13, trích trước | `/app/nhan-su/thuong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
 | NSU11 | Thuế TNCN, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán |
 | NSU12 | Nghỉ việc, quyết toán nghỉ việc | `/app/nhan-su/nghi-viec` | kế toán / nhân sự lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ, đóng hồ sơ |
+| NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
 
-Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), lương năng suất cửa hàng, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
+Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -203,9 +205,10 @@ Bảng lương kỳ đó đã gửi duyệt thì không lập tạm ứng đư�
 
 1. Bấm **+ Lập bảng lương**, chọn kỳ, chi nhánh, công chuẩn của tháng (kỳ có bảng công đã chốt thì máy lấy công chuẩn của bảng công), chính sách đơn vị: % đoàn phí và trần, mốc ngày đóng BH (14), mức miễn thuế tiền ăn ca, trần thu hồi, trần làm thêm cả năm (200 giờ, ngành được phép 300 giờ).
 2. Bảng tự lấy mọi nhân viên đủ điều kiện, mặc định đủ công, tính ngay. Mỗi kỳ × chi nhánh chỉ có một bảng chưa huỷ.
-3. Kỳ có bảng công đã chốt: công, nghỉ không lương, làm thêm, giờ đêm lấy từ bảng công, ô chỉ xem. Kỳ không có bảng công: nhập tay. Nhập từng dòng: công hưởng lương, nghỉ không lương, giờ làm thêm (ngày thường, nghỉ tuần, lễ), giờ đêm, năng suất, ăn ca, phụ cấp khác, tạm ứng nhập tay (tạm ứng chi ngoài phần mềm), thu hồi, trừ khác.
+3. Kỳ có bảng công đã chốt: công, nghỉ không lương, làm thêm, giờ đêm lấy từ bảng công, ô chỉ xem. Kỳ không có bảng công: nhập tay. Nhập từng dòng: công hưởng lương, nghỉ không lương, giờ làm thêm (ngày thường, nghỉ tuần, lễ), giờ đêm, hoa hồng, ăn ca, phụ cấp khác, tạm ứng nhập tay (tạm ứng chi ngoài phần mềm), thu hồi, trừ khác.
 4. Bấm **Tính lại**. Máy tính lại cả bảng với hồ sơ, hợp đồng và tham số pháp lý tại ngày cuối kỳ. Dòng sai được tô đỏ; khi có lỗi chặn thì không dòng nào được lưu.
-5. Cột cuối: tổng thu nhập, BH người lao động, đoàn phí, thuế TNCN, **thực lĩnh**, **chuyển khoản** (thực lĩnh − tạm ứng).
+5. Lương năng suất cửa hàng (quỹ) không nhập ở cột "Năng suất, hoa hồng" — cột đó cho năng suất / hoa hồng cá nhân nhập tay. Khoản **NANG_SUAT_CH** lấy từ quỹ năng suất đã duyệt (NSU13, mục 10) khi bấm Tính lại — cộng mọi cửa hàng nhân viên được chia (kể cả giờ hỗ trợ cửa hàng khác).
+6. Cột cuối: tổng thu nhập, BH người lao động, đoàn phí, thuế TNCN, **thực lĩnh**, **chuyển khoản** (thực lĩnh − tạm ứng).
 
 Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hiểm, biểu thuế) lấy từ thư viện tham số. Màn ghi rõ phiên bản thư viện và ngày đọc.
 
@@ -214,7 +217,7 @@ Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hi�
 - Làm đủ tháng: nghỉ không lương (RO, Ô, TS, V) từ 14 ngày trở lên thì tháng đó không đóng.
 - Vào làm hoặc nghỉ việc giữa tháng (hợp đồng không phủ cả tháng): đóng khi công hưởng lương trong tháng từ 14 ngày trở lên.
 
-**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 11) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
+**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 12) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
 
 | Giới hạn | Mức | Phần vượt |
 |---|---|---|
@@ -227,7 +230,7 @@ Giới hạn ngày chỉ kiểm được khi kỳ có bảng công đã chốt (
 
 ### Bước 3: Gửi duyệt và duyệt (NSU04)
 
-1. Kế toán bấm **Gửi duyệt**. Bảng bị khoá, không tính lại được. Kỳ có bảng công thì công phải đã chốt và bảng lương phải tính lại sau lần chốt cuối.
+1. Kế toán bấm **Gửi duyệt**. Bảng bị khoá, không tính lại được. Kỳ có bảng công thì công phải đã chốt và bảng lương phải tính lại sau lần chốt cuối. Quỹ năng suất của cửa hàng trong kỳ phải đã duyệt (hoặc huỷ) và bảng lương tính lại sau lần duyệt / bỏ duyệt quỹ.
 2. Kế toán trưởng hoặc chủ đơn vị mở bảng:
    - **Duyệt**: nếu cài 2 cấp, nút đầu là **Duyệt cấp 1**; người thứ hai bấm **Duyệt** để xong.
    - **Trả lại** (nhập lý do): bảng về nháp để kế toán sửa. Lý do hiện ở đầu bảng.
@@ -319,7 +322,7 @@ Thuế khấu trừ ngay trên bảng lương và đợt thưởng, theo **kỳ 
 | Không cư trú (bỏ chọn **Cá nhân cư trú** ở NSU02) | 20% trên thu nhập chịu thuế, gộp cả tháng | Không giảm trừ gia cảnh, không trừ BH |
 | Hợp đồng có thời hạn dưới 3 tháng | 10% trên thu nhập của từng bảng / đợt, khi số chi của lần đó từ ngưỡng trở lên (5.000.000 từ 01/07/2026) | Có cam kết thu nhập dưới ngưỡng của năm thì không khấu trừ |
 
-Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cuối kỳ. Máy xét theo thời hạn hợp đồng dùng cho dòng bảng: hợp đồng có ngày kết thúc chưa tới 3 tháng kể từ ngày bắt đầu (kể cả hợp đồng thử việc) tính là dưới 3 tháng. Với thử việc, điểm này chờ kế toán trưởng xác nhận (mục 11).
+Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cuối kỳ. Máy xét theo thời hạn hợp đồng dùng cho dòng bảng: hợp đồng có ngày kết thúc chưa tới 3 tháng kể từ ngày bắt đầu (kể cả hợp đồng thử việc) tính là dưới 3 tháng. Với thử việc, điểm này chờ kế toán trưởng xác nhận (mục 12).
 
 ### Cam kết, uỷ quyền (đầu năm và tháng 1 năm sau)
 
@@ -394,7 +397,35 @@ Bấm **Đóng hồ sơ** khi: bàn giao xong hết (NS_NV_CHECKLIST_OPEN), bả
 
 Chưa có: báo giảm lao động điện tử, chứng từ khấu trừ thuế điện tử, khoá tài khoản POS tự động (đánh dấu thủ công ở danh sách kiểm), báo cáo tỷ lệ / lý do nghỉ việc.
 
-## 10. Lỗi thường gặp
+## 10. Lương năng suất cửa hàng (NSU13)
+
+Mỗi kỳ × cửa hàng một quỹ năng suất. Quỹ không vào sổ riêng: số chia của quỹ đã duyệt vào bảng lương tháng của từng người thành khoản **NANG_SUAT_CH** (chịu thuế TNCN, không tính đóng BHXH), ghi sổ cùng bảng lương.
+
+**Cách tính** (bản mô tả nghiệp vụ §4.3):
+
+- Quỹ = tỷ lệ % × doanh thu thuần được tính × hệ số hao hụt % × hệ số khách hàng bí mật %.
+- Chỉ có quỹ khi đạt từ **ngưỡng** % chỉ tiêu (mặc định 90%). Dưới ngưỡng: quỹ = 0, màn nhắc NS_NSU_BELOW_THRESHOLD.
+- Doanh thu được tính tối đa **trần** % chỉ tiêu (mặc định 150%), màn nhắc NS_NSU_CAPPED.
+- Chia: trọng số = hệ số chức danh × (công thực tế + giờ hỗ trợ / giờ làm việc ngày). Hệ số: cửa hàng trưởng 2,0; phó 1,5; thu ngân / bán hàng 1,0; part-time 0,6. Số mỗi người = quỹ × trọng số / Σ trọng số, làm tròn đồng; phần lẻ dồn vào người có trọng số lớn nhất.
+- Ví dụ §8: quỹ 27.000.000, Σ trọng số 144, cửa hàng trưởng 2,0 × 24 công = 48 → 9.000.000.
+
+### Lập quỹ
+
+1. Chốt bảng công của cửa hàng trước (NSU06). Bảng công còn mở thì không lập quỹ được (NS_NSU_TIMESHEET_OPEN). Kỳ không có bảng công: công = 0, nhập tay.
+2. NSU13, bấm **+ Quỹ năng suất**: chọn kỳ, cửa hàng; nhập doanh thu thuần, chỉ tiêu, tỷ lệ quỹ, ngưỡng, trần, hai hệ số điều chỉnh và **nguồn số liệu** (số báo cáo doanh thu POS, biên bản kiểm kê, phiếu chấm khách hàng bí mật). Bấm **Lập quỹ**.
+3. Máy lấy sẵn nhân viên của cửa hàng có hợp đồng trong kỳ, công thực tế = công hưởng lương − phép năm − lễ (bảng công đã chốt), chức danh theo quỹ tháng trước (lần đầu: thu ngân / bán hàng).
+4. Mở quỹ: sửa chức danh, công. Nhân viên cửa hàng khác đến hỗ trợ: chọn ở **Thêm nhân viên hỗ trợ**, nhập **giờ hỗ trợ** (không nhập công). Người không được hưởng theo quy chế (kỷ luật…): công = 0, ghi chú lý do. Bấm **Lưu** để tính lại quỹ và số chia.
+
+Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc được doanh số theo cửa hàng từ POS. Người duyệt đối chiếu báo cáo trước khi duyệt.
+
+### Duyệt và đưa vào bảng lương
+
+1. Kế toán trưởng hoặc chủ đơn vị bấm **Duyệt**. Người lập / sửa cuối không tự duyệt (NS_NSU_SOD). Có quỹ mà chưa ai có công thì không duyệt được (NS_NSU_NO_WEIGHT).
+2. Mở bảng lương tháng của cửa hàng (và cửa hàng của người hỗ trợ), bấm **Tính lại**: dòng có thêm khoản "Lương năng suất (quỹ …)".
+3. Bảng lương chỉ gửi duyệt được khi quỹ của cửa hàng đã duyệt / huỷ (NS_BL_PROD_DRAFT) và số trên bảng khớp số chia (NS_BL_PROD_STALE — bấm Tính lại).
+4. Sửa quỹ đã duyệt: **Bỏ duyệt** (nhập lý do) → sửa → duyệt lại → tính lại bảng lương. Bảng lương có người trong quỹ đã gửi duyệt / ghi sổ thì phải trả lại bảng đó về nháp trước (NS_NSU_RUN_LOCKED).
+
+## 11. Lỗi thường gặp
 
 | Báo | Nghĩa | Làm gì |
 |---|---|---|
@@ -462,12 +493,23 @@ Chưa có: báo giảm lao động điện tử, chứng từ khấu trừ thu�
 | NS_NV_NET_NEGATIVE | Khấu trừ lớn hơn số quyết toán | Giảm khấu trừ, thu phần còn lại ở Quỹ |
 | NS_NV_REASON_MISSING | Chưa khai lý do tiền phép / trợ cấp / bồi thường / thuế khi ghi sổ quyết toán | Khai ở NSU09 |
 | NS_NV_CHECKLIST_OPEN / NS_NV_SALARY_OPEN / NS_NV_SETTLE_OPEN | Đóng hồ sơ khi còn bàn giao / lương tháng nghỉ chưa ghi sổ / quyết toán chưa chi | Làm xong phần còn thiếu |
+| NS_NSU_TIMESHEET_OPEN | Bảng công của cửa hàng chưa chốt | Chốt công ở NSU06 rồi lập quỹ |
+| NS_NSU_EXISTS | Kỳ × cửa hàng đã có quỹ | Mở quỹ đang có, hoặc huỷ quỹ nháp |
+| NS_NSU_TARGET / NS_NSU_REVENUE / NS_NSU_RATE / NS_NSU_THRESHOLD / NS_NSU_CAP / NS_NSU_ADJ / NS_NSU_SOURCE | Số liệu quỹ sai hoặc thiếu nguồn | Sửa ô được tô |
+| NS_NSU_BELOW_THRESHOLD / NS_NSU_CAPPED | Nhắc: dưới ngưỡng (quỹ = 0) / vượt trần | Kiểm lại doanh thu, chỉ tiêu |
+| NS_NSU_SUPPORT_DAYS | Nhân viên cửa hàng khác được nhập công | Nhập giờ hỗ trợ, để công = 0 |
+| NS_NSU_EMP_UNKNOWN / NS_NSU_LINE_DUP | Nhân viên không có / ngừng dùng / trùng dòng | Bỏ dòng |
+| NS_NSU_NO_WEIGHT | Có quỹ nhưng chưa ai có công | Nhập công rồi Lưu |
+| NS_NSU_SOD | Người lập / sửa cuối tự duyệt quỹ | Nhờ người khác duyệt |
+| NS_NSU_RUN_LOCKED | Bảng lương tháng có người trong quỹ đã gửi duyệt / ghi sổ | Trả lại / bỏ ghi sổ bảng lương rồi đổi quỹ |
+| NS_BL_PROD_DRAFT / NS_BL_PROD_STALE | Gửi duyệt bảng lương khi quỹ năng suất còn nháp / đổi sau lần tính | Duyệt / huỷ quỹ; bấm Tính lại |
 | Sổ không nhận phiếu / bảng lương | Lý do không có hoặc không phải loại journal, thiếu đối tượng, kỳ đã khoá | Sửa lý do ở ACC18 / khoá tài khoản ở ACC41; mở kỳ |
 
-## 11. Còn chờ kế toán trưởng chốt
+## 12. Còn chờ kế toán trưởng chốt
 
 - **Thuế (B9)**: hợp đồng thử việc riêng dưới 3 tháng khấu trừ 10% (hiện: có); người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
 - **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày chỉ trừ Chủ nhật (chưa trừ ngày lễ, chưa theo lịch 5 ngày / tuần).
+- **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: "tỷ lệ × doanh thu vượt chỉ tiêu" hiểu là tỷ lệ × toàn bộ doanh thu được tính khi đạt ngưỡng (không phải chỉ phần vượt 100%); trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
 - **Q044-6**: trong giới hạn giờ, miễn thuế toàn bộ tiền làm thêm hay chỉ phần trả cao hơn lương giờ thường. Hiện theo thư viện: miễn toàn bộ. (Kế toán trưởng đã chốt giới hạn giờ, chưa chốt điểm này.)
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.

@@ -42,6 +42,13 @@ import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
 import hopDongSave from './actions/hop-dong-save.js';
+import nangSuatBoDuyet from './actions/nang-suat-bo-duyet.js';
+import nangSuatDuyet from './actions/nang-suat-duyet.js';
+import nangSuatGet from './actions/nang-suat-get.js';
+import nangSuatHuy from './actions/nang-suat-huy.js';
+import nangSuatLap from './actions/nang-suat-lap.js';
+import nangSuatList from './actions/nang-suat-list.js';
+import nangSuatSua from './actions/nang-suat-sua.js';
 import nghiViecBanGiao from './actions/nghi-viec-ban-giao.js';
 import nghiViecDong from './actions/nghi-viec-dong.js';
 import nghiViecDuyet from './actions/nghi-viec-duyet.js';
@@ -136,6 +143,13 @@ export default defineModule({
     hopDongHuy,
     hopDongList,
     hopDongSave,
+    nangSuatBoDuyet,
+    nangSuatDuyet,
+    nangSuatGet,
+    nangSuatHuy,
+    nangSuatLap,
+    nangSuatList,
+    nangSuatSua,
     nghiViecBanGiao,
     nghiViecDong,
     nghiViecDuyet,

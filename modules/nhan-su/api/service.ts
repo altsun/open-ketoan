@@ -34,7 +34,8 @@ export const P = {
   // [2026-12-13 06:05 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN — xem bảng kê / quyết toán, lập (cam kết, uỷ quyền, tính quyết toán), ghi sổ quyết toán (đóng góp)
   tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
   nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
-  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap',
+  // [2026-12-14 05:35 PM khanhtd] PHASE-044 — B11: quyền duyệt / bỏ duyệt quỹ năng suất (đóng góp)
+  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -100,7 +101,7 @@ export async function danhMuc(ctx: ActionContext) {
         blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy), blDuyet: ctx.can(P.blDuyet), blBoDuyet: ctx.can(P.blBoDuyet), baoMat: ctx.can(P.baoMat),
         chiLap: ctx.can(P.chiLap), chiHuy: ctx.can(P.chiHuy), ccLap: ctx.can(P.ccLap), ccDuyet: ctx.can(P.ccDuyet), pnLap: ctx.can(P.pnLap),
         thLap: ctx.can(P.thLap), thDuyet: ctx.can(P.thDuyet), tncnXem: ctx.can(P.tncnXem), tncnLap: ctx.can(P.tncnLap), tncnDuyet: ctx.can(P.tncnDuyet), allBranches: !ctx.branchScope, nvViecLap: ctx.can(P.nvViecLap), nvViecDuyet: ctx.can(P.nvViecDuyet),
-        nsLap: ctx.can(P.nsLap), settings: ctx.can('settings:write'),
+        nsLap: ctx.can(P.nsLap), nsDuyet: ctx.can(P.nsDuyet), settings: ctx.can('settings:write'),
         dm04Write: ctx.can('catalog:write'),
       },
     };

@@ -15,6 +15,7 @@
  */
 // [2026-12-11 11:00 AM khanhtd] PHASE-044 — giới hạn làm thêm ngày / năm cho miễn thuế; tháng vào / nghỉ giữa chừng đóng BH theo công hưởng lương (đóng góp)
 // [2026-12-09 11:05 AM khanhtd] PHASE-044 — B2 (S044-4): service bảng lương tính thử — lập, tính lại, huỷ, xem (đóng góp)
+// [2026-12-14 05:05 PM khanhtd] PHASE-044 — B11 (S044-13): khoản NANG_SUAT_CH lấy từ quỹ năng suất đã duyệt của kỳ (mọi cửa hàng nhân viên được chia), không nhập tay
 // [2026-12-11 02:10 PM khanhtd] PHASE-044 — B8 (Q044-7): thuế tháng gộp với đợt thưởng / bảng khác cùng kỳ đã gửi duyệt; danh sách lọc theo loại bảng (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
@@ -27,6 +28,8 @@ import { advancesOf } from './store-chi.js';
 import { NO_PRIOR, applyMonthTax, type PriorTax } from './domain/thuong.js';
 import { taxMethodOf } from './domain/thue-tncn.js';
 import { commitmentsOf } from './store-qt.js';
+import { approvedProdPay } from './store-ns.js';
+import { PROD_ITEM } from './domain/nang-suat.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
   updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
@@ -93,6 +96,15 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
   return { result, blocks: findings.filter((f) => f.level === 'block').map(tag), warnings: findings.filter((f) => f.level === 'warn').map(tag) };
 }
 
+/**
+ * Khoản NANG_SUAT_CH chỉ đến từ quỹ năng suất đã duyệt (B11): bỏ số của lần tính trước, thêm số của các quỹ đã duyệt của kỳ.
+ * Cột nhập tay "Năng suất, hoa hồng" (NANG_SUAT) giữ nguyên — năng suất / hoa hồng cá nhân không qua quỹ.
+ */
+export function withProdItem(items: FixedItem[], prod: { amount: number; branches: string[] } | undefined): FixedItem[] {
+  const rest = items.filter((it) => it.code !== PROD_ITEM);
+  return prod && prod.amount > 0 ? [...rest, { code: PROD_ITEM, label: `Lương năng suất (quỹ ${prod.branches.join(', ')})`, amount: prod.amount, tax: 'taxable' }] : rest;
+}
+
 type Computed = { s: Staff; input: LineInput; result: PayResult; warnings: PayFinding[] };
 
 function totalsOf(rows: Computed[]) {
@@ -122,6 +134,7 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
   const ytd = await otHoursYtd(tx, staff.map((s) => s.employee_id), period);
   const prior = await priorTaxOf(tx, staff.map((s) => s.employee_id), period, runId);
   const committed = await commitmentsOf(tx, staff.map((s) => s.employee_id), Number(period.slice(0, 4)));
+  const prod = await approvedProdPay(tx, period, staff.map((s) => s.employee_id));
   const from = periodStart(period); const to = periodEnd(period);
   const rows: Computed[] = [];
   const blocks: PayFinding[] = [];
@@ -139,6 +152,7 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
       input = { ...input, paidDays: a.paidDays, unpaidDays: a.unpaidDays, holidayDays: a.holidayDays, otWeekday: a.otWeekday, otWeekend: a.otWeekend, otHoliday: a.otHoliday,
         nightHours: a.nightHours, otNightHours: a.otNightHours, otEligWeekday: a.otEligWeekday, otEligWeekend: a.otEligWeekend, otEligHoliday: a.otEligHoliday };
     }
+    input = { ...input, items: withProdItem(input.items, prod.get(s.employee_id)) };
     const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0,
       { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to, prior: prior.get(s.employee_id) ?? NO_PRIOR, commitment: committed.has(s.employee_id) });
     blocks.push(...c.blocks);
