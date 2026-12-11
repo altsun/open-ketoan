@@ -26,7 +26,7 @@ export function ChiLuongPage() {
 
   const runs = useQuery({
     queryKey: ['nhan-su', 'bang-luong', 'chi', branches, period],
-    queryFn: () => api.get<{ items: Run[] }>(`${M}/bang-luong`, { branchCodes: branches || undefined, period: period || undefined }),
+    queryFn: () => api.get<{ items: Run[] }>(`${M}/bang-luong`, { branchCodes: branches || undefined, period: period || undefined, kind: 'all' }), // B8: cả đợt thưởng
   });
   const posted = (runs.data?.items ?? []).filter((r) => r.status === 'posted' || r.status === 'paid');
   const due = useQuery({ queryKey: ['nhan-su', 'con-phai-chi', runId], enabled: !!runId, queryFn: () => api.get<Due>(`${M}/bang-luong/${runId}/con-phai-chi`) });
@@ -54,6 +54,7 @@ export function ChiLuongPage() {
   const runCols: GridColumn<Run>[] = [
     { key: 'period', header: 'Kỳ', type: 'code', width: 90 },
     { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
+    { key: 'kind', header: 'Loại', width: 160, value: (r) => (r.kind === 'bonus' ? `Thưởng: ${r.title ?? ''}` : 'Bảng lương') },
     { key: 'docNo', header: <span title="Số chứng từ bảng lương trong sổ">Chứng từ</span>, width: 150, value: (r) => r.docNo ?? '' },
     { key: 'net', header: 'Thực lĩnh', type: 'number', width: 140, value: (r) => money(Number((r.totals as Record<string, number>).net ?? 0)) },
     { key: 'status', header: 'Trạng thái', width: 130, value: (r) => RUN_STATUS[r.status] },

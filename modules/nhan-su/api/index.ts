@@ -54,6 +54,20 @@ import phieuPhepDuyet from './actions/phieu-phep-duyet.js';
 import phieuPhepHuy from './actions/phieu-phep-huy.js';
 import phieuPhepLap from './actions/phieu-phep-lap.js';
 import phieuPhepList from './actions/phieu-phep-list.js';
+import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
+import thuongDuyet from './actions/thuong-duyet.js';
+import thuongGet from './actions/thuong-get.js';
+import thuongGhiSo from './actions/thuong-ghi-so.js';
+import thuongGuiDuyet from './actions/thuong-gui-duyet.js';
+import thuongHuy from './actions/thuong-huy.js';
+import thuongLap from './actions/thuong-lap.js';
+import thuongList from './actions/thuong-list.js';
+import thuongTinh from './actions/thuong-tinh.js';
+import thuongTraLai from './actions/thuong-tra-lai.js';
+import trichTruocGoiY from './actions/trich-truoc-goi-y.js';
+import trichTruocHuy from './actions/trich-truoc-huy.js';
+import trichTruocLap from './actions/trich-truoc-lap.js';
+import trichTruocList from './actions/trich-truoc-list.js';
 
 export default defineModule({
   manifest,
@@ -108,6 +122,20 @@ export default defineModule({
     phieuPhepHuy,
     phieuPhepLap,
     phieuPhepList,
+    thuongBoGhiSo,
+    thuongDuyet,
+    thuongGet,
+    thuongGhiSo,
+    thuongGuiDuyet,
+    thuongHuy,
+    thuongLap,
+    thuongList,
+    thuongTinh,
+    thuongTraLai,
+    trichTruocGoiY,
+    trichTruocHuy,
+    trichTruocLap,
+    trichTruocList,
   ],
   subscribers: [],
 });

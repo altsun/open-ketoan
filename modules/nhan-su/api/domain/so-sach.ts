@@ -23,6 +23,8 @@ export type LineResult = {
 
 export type PayrollSource = {
   runId: string; period: string; branchCode: string; docDate: string; version: number;
+  /** Đợt thưởng (B8): số và diễn giải riêng; trống = bảng lương tháng. */
+  docNo?: string; description?: string;
   lines: { employeeCode: string; costGroup: CostGroup; orgUnitCode: string | null; partnerCode?: string | null; result: LineResult }[];
 };
 
@@ -83,8 +85,8 @@ export function buildPayrollDoc(src: PayrollSource, s: PostingSettings) {
   };
   return {
     docType: 'payroll' as const, docKey: payrollDocKey(src.runId), version: src.version, branchCode: src.branchCode,
-    docNo: payrollDocNo(src.period, src.branchCode), docDate: src.docDate, period: src.period, sourceSystem: 'nhan-su',
-    description: `Bảng lương kỳ ${src.period} — chi nhánh ${src.branchCode}`,
+    docNo: src.docNo ?? payrollDocNo(src.period, src.branchCode), docDate: src.docDate, period: src.period, sourceSystem: 'nhan-su',
+    description: src.description ?? `Bảng lương kỳ ${src.period} — chi nhánh ${src.branchCode}`,
     ...(Object.keys(remitTo).length ? { remitTo } : {}),
     lines,
     totals: { gross, employerContrib: employer, net: sum((l) => l.net), total: money(c(gross) + c(employer)) },
@@ -136,6 +138,8 @@ export const salaryDue = (net: number, manualAdvance: number, recordedAdvance: n
 export type PaymentDocIn = {
   docKey: string; docNo: string; branchCode: string; payDate: string; reasonCode: string; amount: number; description: string;
   employee?: { code: string; name: string }; partnerCode?: string | null;
+  /** Phiên bản chứng từ (mặc định 1; gửi lại sau khi huỷ thì tăng — hoàn nhập 335 của đợt thưởng ghi sổ lại, B8). */
+  version?: number;
 };
 
 /**
@@ -147,7 +151,7 @@ export type PaymentDocIn = {
 // [2026-12-11 03:20 PM khanhtd] PHASE-044 — B5: phiếu chi lương / nộp cơ quan đi manual_journal theo lý do journal thay supplier_payment (đóng góp)
 export function buildPaymentDoc(p: PaymentDocIn) {
   return {
-    docType: 'manual_journal' as const, docKey: p.docKey, version: 1, branchCode: p.branchCode, docNo: p.docNo, docDate: p.payDate,
+    docType: 'manual_journal' as const, docKey: p.docKey, version: p.version ?? 1, branchCode: p.branchCode, docNo: p.docNo, docDate: p.payDate,
     description: p.description, sourceSystem: 'nhan-su',
     ...(p.employee ? { employee: p.employee } : {}),
     lines: [{ lineKey: '1', reasonCode: p.reasonCode, amount: p.amount, description: p.description, ...(p.partnerCode ? { partnerCode: p.partnerCode } : {}) }],

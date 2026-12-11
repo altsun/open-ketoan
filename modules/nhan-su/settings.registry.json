@@ -258,6 +258,57 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.nhan_su.reason_bonus",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_bonus",
+      "schema": "lý do loại journal ghi nhận thưởng phải trả (Nợ chi phí lương / Có 33411) — chứng từ đợt thưởng, mỗi nhân viên một phiếu (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ đợt thưởng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_bonus_pit",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_bonus_pit",
+      "schema": "lý do loại journal khấu trừ thuế TNCN trên thưởng (Nợ 33411 / Có 3335), đối tượng = remit_tax (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ đợt thưởng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.accrual_partner",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.accrual_partner",
+      "schema": "mã đối tượng (danh mục đối tượng) ghi kèm dòng 335 của phiếu trích trước / hoàn nhập khi hệ thống tài khoản bắt buộc đối tượng cho 335; trống = không gửi (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thuong.ts, duyet-luong.ts (trích trước, hoàn nhập)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.nhan_su.leave_carry_expiry",
       "class": "B",
       "owner": "nhan-su",

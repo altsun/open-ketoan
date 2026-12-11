@@ -89,6 +89,8 @@ export type PayResult = {
 };
 
 const r = Math.round;
+/** Làm tròn số giờ tới 2 chữ số thập phân (giờ công, không phải tiền). */
+const hours2 = (h: number): number => Math.round(h * 100) / 100;
 const pct = (amount: number, p: number) => r((amount * p) / 100);
 
 /** Thuế lũy tiến từng phần, tính trực tiếp từ bảng bậc (không dùng hằng số rút gọn — 00 §8.2 mục 4). */
@@ -153,9 +155,9 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
   const eligTotal = elig.weekday + elig.weekend + elig.holiday;
   const room = Math.max(0, Math.min(p.otMonthCap, p.otYearCap - yearUsed));
   const factor = eligTotal > 0 ? Math.min(1, room / eligTotal) : 0;
-  const otExemptHours = Math.round(eligTotal * factor * 100) / 100;
+  const otExemptHours = hours2(eligTotal * factor);
   if (otExemptHours < otTotalHours && eligTotal < otTotalHours) {
-    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_DAY_CAP', title: `${Math.round((otTotalHours - eligTotal) * 100) / 100} giờ làm thêm vượt giới hạn ngày của BLLĐ — không được miễn thuế`, level: 'warn' });
+    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_DAY_CAP', title: `${hours2(otTotalHours - eligTotal)} giờ làm thêm vượt giới hạn ngày của BLLĐ — không được miễn thuế`, level: 'warn' });
   }
   for (const it of i.items) if (it.amount) earnings.push({ code: it.code, label: it.label, amount: r(it.amount), tax: it.tax });
   const gross = earnings.reduce((s, l) => s + l.amount, 0);

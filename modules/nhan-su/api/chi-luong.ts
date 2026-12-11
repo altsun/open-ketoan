@@ -104,7 +104,8 @@ type Due = {
 
 async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   const lines = await postingLines(tx, run.id);
-  const adv = await advancesOf(tx, run.period, run.branch_code);
+  // Tạm ứng lương chỉ trừ vào bảng lương tháng; đợt thưởng (B8) không trừ tạm ứng
+  const adv = run.kind === 'salary' ? await advancesOf(tx, run.period, run.branch_code) : new Map<string, number>();
   const paid = await paidOfRun(tx, run.id);
   const paidSalary = new Map(paid.filter((p) => p.kind === 'salary').map((p) => [p.employee_id!, p.total]));
   const manual = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, Number((l.inputs as { advance?: number }).advance ?? 0)]));

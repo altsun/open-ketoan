@@ -1,13 +1,14 @@
 /**
  * Nhân sự (PHASE-044) — phần giao diện: NSU02 Hồ sơ nhân viên (/app/nhan-su), NSU03 Hợp đồng lao động (/app/nhan-su/hop-dong),
  * NSU04 Bảng lương (/app/nhan-su/bang-luong), NSU05 Chi lương, nộp BH / thuế (/app/nhan-su/chi-luong), NSU06 Bảng công, ca (/app/nhan-su/cham-cong),
- * NSU07 Đơn từ (/app/nhan-su/don-tu), NSU08 Phép năm (/app/nhan-su/phep-nam), NSU09 Cài đặt (/app/nhan-su/cai-dat).
+ * NSU07 Đơn từ (/app/nhan-su/don-tu), NSU08 Phép năm (/app/nhan-su/phep-nam), NSU09 Cài đặt (/app/nhan-su/cai-dat), NSU10 Thưởng (/app/nhan-su/thuong).
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): menu, route màn nhân sự (đóng góp)
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): menu, route NSU04 bảng lương tính thử (đóng góp)
 // [2026-12-11 05:10 PM khanhtd] PHASE-044 — B4–B5: menu, route NSU05 chi lương, NSU09 cài đặt (đóng góp)
 // [2026-12-12 02:45 PM khanhtd] PHASE-044 — B6: menu, route NSU06 bảng công, NSU07 đơn từ (đóng góp)
 // [2026-12-12 06:50 PM khanhtd] PHASE-044 — B7: menu, route NSU08 phép năm (đóng góp)
+// [2026-12-11 04:30 PM khanhtd] PHASE-044 — B8: menu, route NSU10 thưởng, lương tháng 13 (đóng góp)
 import { defineWebModule } from '@bizcity/module-sdk/web';
 import { BangLuongPage } from './screens/BangLuongPage';
 import { CaiDatForm } from './screens/CaiDatForm';
@@ -17,6 +18,7 @@ import { DonTuPage } from './screens/DonTuPage';
 import { HopDongPage } from './screens/HopDongPage';
 import { NhanVienPage } from './screens/NhanVienPage';
 import { PhepNamPage } from './screens/PhepNamPage';
+import { ThuongPage } from './screens/ThuongPage';
 import { P } from './lib';
 
 export default defineWebModule({
@@ -30,6 +32,7 @@ export default defineWebModule({
     { key: 'nhan-su-cham-cong', label: 'Bảng công, ca làm việc', path: '/app/nhan-su/cham-cong', code: 'NSU06', permission: P.ccXem },
     { key: 'nhan-su-don-tu', label: 'Đơn từ (nghỉ, làm thêm)', path: '/app/nhan-su/don-tu', code: 'NSU07', permission: P.ccXem },
     { key: 'nhan-su-phep-nam', label: 'Phép năm', path: '/app/nhan-su/phep-nam', code: 'NSU08', permission: P.pnXem },
+    { key: 'nhan-su-thuong', label: 'Thưởng, lương tháng 13', path: '/app/nhan-su/thuong', code: 'NSU10', permission: P.thXem },
     { key: 'nhan-su-cai-dat', label: 'Cài đặt nhân sự – lương', path: '/app/nhan-su/cai-dat', code: 'NSU09', permission: P.blXem },
   ],
   routes: [
@@ -40,6 +43,7 @@ export default defineWebModule({
     { path: '/app/nhan-su/cham-cong', component: ChamCongPage, permission: P.ccXem },
     { path: '/app/nhan-su/don-tu', component: DonTuPage, permission: P.ccXem },
     { path: '/app/nhan-su/phep-nam', component: PhepNamPage, permission: P.pnXem },
+    { path: '/app/nhan-su/thuong', component: ThuongPage, permission: P.thXem },
     { path: '/app/nhan-su/cai-dat', component: CaiDatForm, permission: P.blXem },
   ],
 });

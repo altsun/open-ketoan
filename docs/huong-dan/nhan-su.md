@@ -1,9 +1,10 @@
-# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU09)
+# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU10)
 
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
 <!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
 <!-- [2026-12-12 07:05 PM khanhtd] PHASE-044 — B7: hướng dẫn phép năm (sổ phép, phiếu điều chỉnh, chốt năm) (đóng góp) -->
 <!-- [2026-12-11 11:45 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: lương 33411, KPCĐ 3382, miễn thuế làm thêm trong giới hạn BLLĐ, BH người vào giữa tháng (đóng góp) -->
+<!-- [2026-12-13 02:40 PM khanhtd] PHASE-044 — B8: hướng dẫn đợt thưởng, lương tháng 13, thuế tháng gộp, trích trước / hoàn nhập 335 (NSU10) (đóng góp) -->
 
 Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, phép năm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
@@ -17,8 +18,9 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU07 | Đơn từ (nghỉ, làm thêm) | `/app/nhan-su/don-tu` | kế toán / nhân sự lập, kế toán trưởng duyệt |
 | NSU08 | Phép năm | `/app/nhan-su/phep-nam` | kế toán / nhân sự lập phiếu điều chỉnh, kế toán trưởng duyệt, chốt năm |
 | NSU09 | Cài đặt nhân sự – lương | `/app/nhan-su/cai-dat` | kế toán trưởng, chủ đơn vị |
+| NSU10 | Thưởng, lương tháng 13, trích trước | `/app/nhan-su/thuong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
 
-Chưa có: thanh toán phép chưa nghỉ, thưởng và lương tháng 13, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Trong lúc chờ, nhập khoản thưởng tay ở bảng lương. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
+Chưa có: thanh toán phép chưa nghỉ, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -38,6 +40,10 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    | Nộp BHTN | 3386 | 1121 |
    | Nộp KPCĐ, đoàn phí | 3382 | 1121 |
    | Nộp thuế TNCN | 3335 | 1121 |
+   | Ghi nhận thưởng phải trả (NSU10) | 64111 (chi phí lương của nhóm) | 33411 |
+   | Thuế TNCN trên thưởng (NSU10) | 33411 | 3335 |
+   | Trích trước lương 13, thưởng Tết (NSU10) | 64111 | 335 |
+   | Hoàn nhập trích trước khi chi thưởng (NSU10) | 335 | 64111 |
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
@@ -199,7 +205,7 @@ Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hi�
 - Làm đủ tháng: nghỉ không lương (RO, Ô, TS, V) từ 14 ngày trở lên thì tháng đó không đóng.
 - Vào làm hoặc nghỉ việc giữa tháng (hợp đồng không phủ cả tháng): đóng khi công hưởng lương trong tháng từ 14 ngày trở lên.
 
-**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 8) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
+**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 9) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
 
 | Giới hạn | Mức | Phần vượt |
 |---|---|---|
@@ -259,7 +265,42 @@ Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút
 
 Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
 
-## 7. Lỗi thường gặp
+## 7. Thưởng, lương tháng 13, trích trước (NSU10)
+
+Đợt thưởng là một bảng riêng, không lẫn vào bảng lương tháng. Mỗi đợt có loại (lương tháng 13, thưởng Tết, thưởng khác), kỳ chi, chi nhánh, tên đợt và **căn cứ** (quy chế thưởng, HĐLĐ, thoả ước, quyết định khen thưởng số …). Thiếu căn cứ thì không lập được.
+
+### Thuế TNCN của thưởng
+
+Kế toán trưởng chốt (2026-12-11): thưởng **cộng vào thu nhập chịu thuế của tháng chi**, kể cả thưởng chi sau khi đã trả lương tháng đó.
+
+- Máy tính thuế trên **tổng thu nhập cả tháng** = lương tháng + mọi đợt thưởng cùng kỳ đã gửi duyệt / duyệt / ghi sổ, rồi trừ số thuế các bảng đó đã khấu trừ. Giảm trừ bản thân, người phụ thuộc chỉ trừ một lần.
+- Chi tiết đợt hiện phần **Thuế tháng** của từng người: thu nhập các bảng khác, thuế đã khấu trừ trước, thuế đợt này.
+- Thưởng **không tính thuế** chỉ khi thuộc một trong năm loại: danh hiệu Nhà nước; thi đua khen thưởng; giải thưởng quốc gia / quốc tế; cải tiến, sáng chế được công nhận; phát hiện, khai báo vi phạm pháp luật. Chọn đúng loại ở ô **Không tính thuế TNCN**; để trống là chịu thuế.
+- Bảng lương hoặc đợt thưởng khác cùng kỳ đổi sau lần tính thì gửi duyệt bị chặn (NS_BL_TAX_STALE): bấm **Tính lại**.
+- Bảng đã được bảng sau cùng kỳ dùng làm căn cứ tính thuế thì không trả lại / bỏ ghi sổ được (NS_BL_TAX_DEPENDENT): xử lý bảng sau trước.
+
+Người không cư trú chưa hỗ trợ (chờ B9).
+
+### Trích trước lương 13, thưởng Tết (hằng tháng, nếu đơn vị trích)
+
+1. Thiết lập: lý do **Trích trước** (Nợ chi phí lương / Có 335) và **Hoàn nhập** (Nợ 335 / Có chi phí lương) ở ACC18, khai ở NSU09 nhóm *Thưởng, lương tháng 13*. Tài khoản 335 theo dõi đối tượng: khai **đối tượng trích trước** ở NSU09 (một mã ở danh mục đối tượng, ví dụ "CBNV").
+2. NSU10, bấm **+ Trích trước**, chọn loại, kỳ, chi nhánh. Lương 13: bấm **Gợi ý** — máy lấy tổng lương cơ bản cuối tháng của nhân viên chi nhánh ÷ 12. Sửa số được.
+3. Bấm **Ghi sổ phiếu trích**. Mỗi kỳ × chi nhánh × loại một phiếu; phiếu thứ hai bị chặn (NS_TH_ACCRUAL_EXISTS).
+4. Huỷ phiếu trích (kế toán trưởng) đảo bút toán. Năm đã chi thưởng có hoàn nhập thì không huỷ được (NS_TH_ACCRUAL_RELEASED): bỏ ghi sổ đợt thưởng trước.
+
+### Lập và chi một đợt thưởng
+
+1. NSU10, bấm **+ Đợt thưởng**: chọn loại, kỳ chi, chi nhánh, tên đợt, căn cứ. Lương 13 và thưởng Tết phải chọn **năm hưởng** (năm làm việc được thưởng, không sau năm của kỳ chi). Bấm **Lập đợt**.
+2. Danh sách nhân viên gồm cả người đã nghỉ trong năm. Lương 13 được điền sẵn số gợi ý (lương cơ bản bình quân); sửa số từng người, để 0 người không được thưởng.
+3. Bấm **Tính lại**: máy tính thuế tháng như trên, ra thực lĩnh.
+4. **Gửi duyệt** → **Duyệt** (phân tách nhiệm vụ như bảng lương) → **Ghi sổ**.
+5. Ghi sổ lập **mỗi nhân viên một phiếu kế toán**: Nợ chi phí / Có 33411 số thưởng; Nợ 33411 / Có 3335 thuế khấu trừ. Lương 13 / thưởng Tết có trích trước năm hưởng thì kèm một phiếu **hoàn nhập** toàn bộ số đã trích còn lại của năm hưởng: Nợ 335 / Có chi phí (trích thừa thì phần thừa làm giảm chi phí; trích thiếu thì phần thiếu nằm trong chi phí thưởng). Chưa khai lý do hoàn nhập mà năm đó có trích trước thì ghi sổ bị chặn (NS_TH_RELEASE_REASON).
+6. Chi thưởng ở **NSU05** như chi lương: chọn đợt thưởng (cột Loại), bấm **Chi lương**. Thuế trên thưởng nộp ở bảng nộp của chính đợt thưởng (chọn đợt, bấm nút Thuế TNCN).
+7. **Bỏ ghi sổ** đảo mọi phiếu của đợt (kể cả phiếu hoàn nhập), đợt về nháp. Đã có phiếu chi thì huỷ phiếu chi trước.
+
+Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do ghi nhận thưởng Nợ 3531 / Có 33411 ở NSU09. Cài đặt là một lý do cho cả đơn vị; đơn vị dùng cả hai nguồn thì đổi cài đặt trước khi ghi sổ đợt.
+
+## 8. Lỗi thường gặp
 
 | Báo | Nghĩa | Làm gì |
 |---|---|---|
@@ -297,9 +338,20 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_CHI_NOTHING | Không còn gì phải chi / nộp | Tải lại; người khác có thể vừa chi |
 | NS_CHI_REASON_MISSING | Chưa chọn lý do và chưa có lý do mặc định | Khai ở NSU09 hoặc chọn lý do trên phiếu |
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
+| NS_TH_KIND / NS_TH_TITLE / NS_TH_BASIS | Đợt thưởng thiếu loại, tên hoặc căn cứ | Điền ô được tô |
+| NS_TH_EXEMPT | Loại không tính thuế không thuộc năm loại được miễn | Chọn lại, hoặc để trống (chịu thuế) |
+| NS_TH_ACCRUAL_YEAR / NS_TH_ACCRUAL_KIND | Lương 13 / thưởng Tết thiếu năm hưởng hoặc năm hưởng sau kỳ chi; thưởng khác lại có năm hưởng | Sửa năm hưởng |
+| NS_TH_AMOUNT | Số thưởng âm hoặc không phải số | Sửa số |
+| NS_TH_REASON_MISSING | Chưa khai lý do ghi nhận thưởng / thuế trên thưởng | Khai ở NSU09 |
+| NS_TH_RELEASE_REASON | Năm hưởng có trích trước mà chưa khai lý do hoàn nhập | Khai ở NSU09 |
+| NS_TH_ACCRUAL_REASON | Lập phiếu trích mà chưa có lý do trích trước | Chọn lý do trên phiếu hoặc khai ở NSU09 |
+| NS_TH_ACCRUAL_EXISTS | Kỳ × chi nhánh × loại đã có phiếu trích | Huỷ phiếu cũ hoặc chọn kỳ khác |
+| NS_TH_ACCRUAL_RELEASED | Huỷ phiếu trích khi năm đó đã hoàn nhập | Bỏ ghi sổ đợt thưởng trước |
+| NS_BL_TAX_STALE | Bảng / đợt khác cùng kỳ đổi sau lần tính thuế tháng | Bấm Tính lại |
+| NS_BL_TAX_DEPENDENT | Bảng sau cùng kỳ đã tính thuế dựa trên bảng này | Trả lại / bỏ ghi sổ bảng sau trước |
 | Sổ không nhận phiếu / bảng lương | Lý do không có hoặc không phải loại journal, thiếu đối tượng, kỳ đã khoá | Sửa lý do ở ACC18 / khoá tài khoản ở ACC41; mở kỳ |
 
-## 8. Còn chờ kế toán trưởng chốt
+## 9. Còn chờ kế toán trưởng chốt
 
 - **Q044-6**: trong giới hạn giờ, miễn thuế toàn bộ tiền làm thêm hay chỉ phần trả cao hơn lương giờ thường. Hiện theo thư viện: miễn toàn bộ. (Kế toán trưởng đã chốt giới hạn giờ, chưa chốt điểm này.)
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.

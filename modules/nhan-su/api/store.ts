@@ -6,6 +6,7 @@
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; đọc / ghi bảng lương payroll_runs, payroll_lines (đóng góp)
 import { sql, type ActionContext } from '@bizcity/module-sdk';
 import type { CostGroup } from './domain/so-sach.js';
+import type { BonusKind, ExemptCategory, PriorTax } from './domain/thuong.js';
 import type { ContractKind, ContractStatus, DependentIn, OtherContract, ProbationLevel } from './domain/rules.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
@@ -227,12 +228,17 @@ export type RunRow = {
   approved1_at: Date | null; approved_by: string | null; approved_at: Date | null; returned_reason: string | null; doc_key: string | null; doc_no: string | null;
   ledger_version: number; ledger_status: string | null; posted_by: string | null; posted_at: Date | null;
   timesheet_id: string | null; timesheet_closed_at: Date | null;
+  kind: RunKind; bonus_kind: BonusKind | null; title: string | null; basis: string | null; exempt_category: ExemptCategory | null; accrual_year: number | null;
+  release_amount: string; release_doc_key: string | null; release_version: number;
 };
+// [2026-12-11 01:30 PM khanhtd] PHASE-044 — B8 (S044-10): đợt thưởng chung bảng payroll_runs (kind = bonus) (đóng góp)
+export type RunKind = 'salary' | 'bonus';
 // [2026-12-11 09:25 AM khanhtd] PHASE-044 — B4 (S044-6): trạng thái duyệt / ghi sổ của bảng lương (đóng góp)
 export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
 const RUN_COLS = sql`id::text, period, branch_code, standard_days::text, policy, params, totals, status, note, row_version, cancelled_reason,
   created_by, created_at, updated_at, computed_by, submitted_by, submitted_at, approval_levels, approved1_by, approved1_at, approved_by, approved_at,
-  returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at, timesheet_id::text, timesheet_closed_at`;
+  returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at, timesheet_id::text, timesheet_closed_at,
+  kind, bonus_kind, title, basis, exempt_category, accrual_year, release_amount::text, release_doc_key, release_version`;
 
 export const toRun = (r: RunRow) => ({
   id: r.id, period: r.period, branchCode: r.branch_code, standardDays: Number(r.standard_days), policy: r.policy, params: r.params, totals: r.totals,
@@ -242,15 +248,19 @@ export const toRun = (r: RunRow) => ({
   approved1By: r.approved1_by, approved1At: iso(r.approved1_at), approvedBy: r.approved_by, approvedAt: iso(r.approved_at), returnedReason: r.returned_reason,
   docKey: r.doc_key, docNo: r.doc_no, ledgerVersion: r.ledger_version, ledgerStatus: r.ledger_status, postedBy: r.posted_by, postedAt: iso(r.posted_at),
   timesheetId: r.timesheet_id, timesheetClosedAt: iso(r.timesheet_closed_at),
+  kind: r.kind, bonusKind: r.bonus_kind, title: r.title, basis: r.basis, exemptCategory: r.exempt_category, accrualYear: r.accrual_year,
+  releaseAmount: Number(r.release_amount), releaseDocKey: r.release_doc_key,
 });
 
-export async function listRuns(tx: Tx, f: { period?: string; branches: readonly string[] | null; status?: RunStatus }): Promise<RunRow[]> {
+/** Danh sách bảng; `kind` trống = bảng lương tháng, 'all' = cả lương và thưởng (màn chi lương). */
+export async function listRuns(tx: Tx, f: { period?: string; branches: readonly string[] | null; status?: RunStatus; kind?: RunKind | 'all' }): Promise<RunRow[]> {
   if (f.branches && !f.branches.length) return [];
   return (await sql<RunRow>`
     SELECT ${RUN_COLS} FROM mod_nhan_su.payroll_runs
      WHERE ${f.branches ? sql`branch_code = ANY(${[...f.branches]})` : sql`true`}
        AND ${f.period ? sql`period = ${f.period}` : sql`true`}
        AND ${f.status ? sql`status = ${f.status}` : sql`true`}
+       AND ${f.kind === 'all' ? sql`true` : sql`kind = ${f.kind ?? 'salary'}`}
      ORDER BY period DESC, branch_code, id DESC LIMIT 500`.execute(tx)).rows;
 }
 
@@ -261,7 +271,7 @@ export async function getRun(tx: Tx, id: string, lock = false): Promise<RunRow |
 /** Bảng lương chưa huỷ của kỳ × chi nhánh (mỗi cặp chỉ một). */
 export async function openRun(tx: Tx, period: string, branchCode: string): Promise<{ id: string } | null> {
   return (await sql<{ id: string }>`
-    SELECT id::text FROM mod_nhan_su.payroll_runs WHERE period = ${period} AND branch_code = ${branchCode} AND status <> 'cancelled'`.execute(tx)).rows[0] ?? null;
+    SELECT id::text FROM mod_nhan_su.payroll_runs WHERE period = ${period} AND branch_code = ${branchCode} AND status <> 'cancelled' AND kind = 'salary'`.execute(tx)).rows[0] ?? null;
 }
 
 /**
@@ -299,20 +309,24 @@ export async function dependentCounts(tx: Tx, employeeIds: string[], period: str
   return new Map(rows.map((r) => [r.employee_id, r.n]));
 }
 
-export type RunValues = { period: string; branchCode: string; standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string };
+export type BonusValues = { bonusKind: BonusKind; title: string; basis: string; exemptCategory: ExemptCategory | null; accrualYear: number | null };
+export type RunValues = { period: string; branchCode: string; standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues };
 
 export async function insertRun(tx: Tx, tenantId: string, v: RunValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by, computed_by)
+    INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by, computed_by,
+      kind, bonus_kind, title, basis, exempt_category, accrual_year)
     VALUES (${tenantId}, ${v.period}, ${v.branchCode}, ${v.standardDays}, ${JSON.stringify(v.policy)}::jsonb, ${JSON.stringify(v.params)}::jsonb,
-      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor})
+      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor}, ${v.bonus ? 'bonus' : 'salary'}, ${v.bonus?.bonusKind ?? null},
+      ${v.bonus?.title ?? null}, ${v.bonus?.basis ?? null}, ${v.bonus?.exemptCategory ?? null}, ${v.bonus?.accrualYear ?? null})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
 /** Ghi lại kết quả tính (chỉ bảng nháp). Trả số dòng đổi — 0 khi phiên bản lệch / không còn nháp. */
-export async function updateRun(tx: Tx, id: string, version: number, v: { standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string }, actor: string): Promise<number> {
+export async function updateRun(tx: Tx, id: string, version: number, v: { standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues }, actor: string): Promise<number> {
+  const b = v.bonus ? sql`, title = ${v.bonus.title}, basis = ${v.bonus.basis}, exempt_category = ${v.bonus.exemptCategory}, accrual_year = ${v.bonus.accrualYear}` : sql``;
   const r = await sql`
-    UPDATE mod_nhan_su.payroll_runs SET standard_days = ${v.standardDays}, policy = ${JSON.stringify(v.policy)}::jsonb, params = ${JSON.stringify(v.params)}::jsonb,
+    UPDATE mod_nhan_su.payroll_runs SET standard_days = ${v.standardDays}, policy = ${JSON.stringify(v.policy)}::jsonb, params = ${JSON.stringify(v.params)}::jsonb ${b},
       totals = ${JSON.stringify(v.totals)}::jsonb, note = ${v.note}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now(),
       computed_by = ${actor}
      WHERE id = ${id}::bigint AND row_version = ${version} AND status = 'draft'`.execute(tx);
@@ -380,6 +394,7 @@ export type RunPatch = Partial<{
   status: RunStatus; submitted_by: string | null; submitted_at: 'now' | null; approval_levels: number; approved1_by: string | null; approved1_at: 'now' | null;
   approved_by: string | null; approved_at: 'now' | null; returned_reason: string | null; doc_key: string; doc_no: string; ledger_version: number;
   ledger_status: string | null; posted_by: string | null; posted_at: 'now' | null;
+  release_amount: number; release_doc_key: string | null; release_version: number;
 }>;
 
 /** Chuyển trạng thái khi bảng đang ở `from` và đúng phiên bản. Trả số dòng đổi (0 = lệch phiên bản / trạng thái). */
@@ -393,8 +408,8 @@ export async function setRunState(tx: Tx, id: string, version: number, from: Run
 
 /** Dòng bảng lương kèm thông tin ghi sổ (mã DM04, nhóm chi phí, bộ phận) theo thứ tự mã nhân viên. */
 export async function postingLines(tx: Tx, runId: string) {
-  return (await sql<{ employee_id: string; employee_code: string; cost_group: CostGroup; org_unit_code: string | null; partner_code: string | null; result: Record<string, unknown>; net: string; transfer: string }>`
-    SELECT l.employee_id::text, e.code AS employee_code, e.cost_group, e.org_unit_code, e.partner_code, l.result, l.net::text, l.transfer::text
+  return (await sql<{ employee_id: string; employee_code: string; employee_name: string; cost_group: CostGroup; org_unit_code: string | null; partner_code: string | null; result: Record<string, unknown>; net: string; transfer: string }>`
+    SELECT l.employee_id::text, e.code AS employee_code, e.full_name AS employee_name, e.cost_group, e.org_unit_code, e.partner_code, l.result, l.net::text, l.transfer::text
       FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.employees e ON e.id = l.employee_id
      WHERE l.run_id = ${runId}::bigint ORDER BY e.code`.execute(tx)).rows;
 }
@@ -419,4 +434,36 @@ export async function otHoursYtd(tx: Tx, employeeIds: string[], period: string):
        AND r.period < ${period} AND substr(r.period, 1, 4) = ${period.slice(0, 4)}
      GROUP BY l.employee_id`.execute(tx)).rows;
   return new Map(rows.map((r) => [r.employee_id, Number(r.h)]));
+}
+
+// ── Thuế tháng gộp nhiều bảng (B8) ────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-11 01:30 PM khanhtd] PHASE-044 — B8 (S044-10): thu nhập, BH, thuế của các bảng khác cùng tháng; bảng đã tính thuế dựa trên bảng này (đóng góp)
+
+/** Trạng thái được coi là "đã cộng vào tháng" khi tính thuế bảng khác. */
+export const COMMITTED: RunStatus[] = ['submitted', 'approved', 'posted', 'paid'];
+
+/** Thu nhập chịu thuế, BH người lao động, thuế đã khấu trừ của từng nhân viên ở các bảng khác cùng kỳ (đã gửi duyệt trở đi). */
+export async function priorTaxOf(tx: Tx, employeeIds: string[], period: string, exceptRunId: string | null): Promise<Map<string, PriorTax>> {
+  if (!employeeIds.length) return new Map();
+  const rows = (await sql<{ employee_id: string; run_id: string; taxable: string; ins: string; pit: string }>`
+    SELECT l.employee_id::text, r.id::text AS run_id, COALESCE((l.result->>'taxableIncome')::numeric, 0)::text AS taxable,
+           COALESCE((l.result->'deductions'->>'insurance')::numeric, 0)::text AS ins, l.pit::text
+      FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+     WHERE l.employee_id = ANY(${employeeIds}::bigint[]) AND r.period = ${period} AND r.status = ANY(${COMMITTED})
+       AND ${exceptRunId ? sql`r.id <> ${exceptRunId}::bigint` : sql`true`}`.execute(tx)).rows;
+  const out = new Map<string, PriorTax>();
+  for (const x of rows) {
+    const p = out.get(x.employee_id) ?? { taxable: 0, insurance: 0, pit: 0, runs: [] };
+    p.taxable += Number(x.taxable); p.insurance += Number(x.ins); p.pit += Number(x.pit); p.runs.push(x.run_id);
+    out.set(x.employee_id, p);
+  }
+  return out;
+}
+
+/** Bảng khác (đã gửi duyệt trở đi) đã tính thuế tháng có cộng bảng `runId` — trả lại / bỏ ghi sổ bảng này thì thuế của chúng sai. */
+export async function dependentRuns(tx: Tx, runId: string): Promise<{ id: string; kind: RunKind; title: string | null }[]> {
+  return (await sql<{ id: string; kind: RunKind; title: string | null }>`
+    SELECT DISTINCT r.id::text, r.kind, r.title FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+     WHERE r.id <> ${runId}::bigint AND r.status = ANY(${COMMITTED})
+       AND l.result->'monthTax'->'runs' ? ${runId}`.execute(tx)).rows;
 }

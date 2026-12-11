@@ -33,7 +33,10 @@
     { "key": "nhan-su:cham-cong-duyet", "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:phep-nam-xem", "label": "Phép năm — xem sổ phép, phiếu điều chỉnh", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:phep-nam-lap", "label": "Phép năm — lập / huỷ phiếu điều chỉnh chờ duyệt", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "nhan-su:phep-nam-duyet", "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm", "roles": ["owner", "chief_accountant"], "risk": "high" }
+    { "key": "nhan-su:phep-nam-duyet", "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:thuong-xem", "label": "Thưởng, lương tháng 13 — xem đợt thưởng, trích trước", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:thuong-lap", "label": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
+    { "key": "nhan-su:thuong-duyet", "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước", "roles": ["owner", "chief_accountant"], "risk": "high" }
   ],
   "data": {
     "schema": "mod_nhan_su",
@@ -93,7 +96,21 @@
     "nhan-su.phieu-phep.duyet",
     "nhan-su.phieu-phep.huy",
     "nhan-su.phieu-phep.lap",
-    "nhan-su.phieu-phep.list"
+    "nhan-su.phieu-phep.list",
+    "nhan-su.thuong.bo-ghi-so",
+    "nhan-su.thuong.duyet",
+    "nhan-su.thuong.get",
+    "nhan-su.thuong.ghi-so",
+    "nhan-su.thuong.gui-duyet",
+    "nhan-su.thuong.huy",
+    "nhan-su.thuong.lap",
+    "nhan-su.thuong.list",
+    "nhan-su.thuong.tinh",
+    "nhan-su.thuong.tra-lai",
+    "nhan-su.trich-truoc.goi-y",
+    "nhan-su.trich-truoc.huy",
+    "nhan-su.trich-truoc.lap",
+    "nhan-su.trich-truoc.list"
   ],
   "ledger": {
     "submits": [
@@ -104,7 +121,8 @@
   "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
     "bizcity.nhan_su.reason_union_fee", "bizcity.nhan_su.reason_recovery", "bizcity.nhan_su.reason_other_deduction", "bizcity.nhan_su.reason_salary_payment",
     "bizcity.nhan_su.reason_pay_bhxh", "bizcity.nhan_su.reason_pay_bhyt", "bizcity.nhan_su.reason_pay_bhtn", "bizcity.nhan_su.reason_pay_kpcd", "bizcity.nhan_su.reason_pay_pit",
-    "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13", "bizcity.nhan_su.leave_carry_expiry"],
+    "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13", "bizcity.nhan_su.leave_carry_expiry",
+    "bizcity.nhan_su.reason_bonus", "bizcity.nhan_su.reason_bonus_pit", "bizcity.nhan_su.accrual_partner"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su",
@@ -147,6 +165,11 @@
           "xem": { "permission": "nhan-su:phep-nam-xem", "label": "Xem sổ phép", "kind": "xem" },
           "them": { "permission": "nhan-su:phep-nam-lap", "label": "Lập phiếu điều chỉnh phép", "kind": "ghi" },
           "duyet": { "permission": "nhan-su:phep-nam-duyet", "label": "Duyệt phiếu, chốt / mở lại phép năm", "kind": "ghi" } } },
+      { "key": "nhan-su.thuong", "code": "NSU10", "group": "Nhân sự", "label": "Thưởng, lương tháng 13", "path": "/app/nhan-su/thuong",
+        "operations": {
+          "xem": { "permission": "nhan-su:thuong-xem", "label": "Xem đợt thưởng, trích trước", "kind": "xem" },
+          "them": { "permission": "nhan-su:thuong-lap", "label": "Lập / tính / gửi duyệt đợt thưởng, lập phiếu trích trước", "kind": "ghi" },
+          "duyet": { "permission": "nhan-su:thuong-duyet", "label": "Duyệt, ghi sổ, bỏ ghi sổ đợt thưởng; huỷ trích trước", "kind": "ghi" } } },
       { "key": "nhan-su.cai-dat", "code": "NSU09", "group": "Nhân sự", "label": "Cài đặt nhân sự – lương", "path": "/app/nhan-su/cai-dat",
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem cài đặt (ghi cần settings:write)", "kind": "xem" } } }

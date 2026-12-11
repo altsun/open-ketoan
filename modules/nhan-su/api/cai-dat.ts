@@ -16,6 +16,8 @@ export const KEY = {
   reasonAccrual13: 'bizcity.nhan_su.reason_accrual_13', reasonRelease13: 'bizcity.nhan_su.reason_release_13',
   // [2026-12-12 05:35 PM khanhtd] PHASE-044 — B7: hạn phép tồn chuyển năm (MM-DD) (đóng góp)
   leaveCarryExpiry: 'bizcity.nhan_su.leave_carry_expiry',
+  // [2026-12-11 03:40 PM khanhtd] PHASE-044 — B8: lý do ghi nhận thưởng, thuế trên thưởng, đối tượng của 335 (đóng góp)
+  reasonBonus: 'bizcity.nhan_su.reason_bonus', reasonBonusPit: 'bizcity.nhan_su.reason_bonus_pit', accrualPartner: 'bizcity.nhan_su.accrual_partner',
 } as const;
 export type SettingName = keyof typeof KEY;
 

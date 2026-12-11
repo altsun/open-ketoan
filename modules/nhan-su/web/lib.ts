@@ -12,6 +12,7 @@ export const P = {
   chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
   ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
   pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
+  thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -85,6 +86,8 @@ export type Run = {
   approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   timesheetId?: string | null; timesheetClosedAt?: string | null;
+  kind?: 'salary' | 'bonus'; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
+  accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number> };
   lines?: PayLine[];
 };
@@ -124,6 +127,14 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   { title: 'Phép năm', note: 'Phép tồn năm trước chuyển sang khi chốt phép năm (NSU08); nghỉ trước hạn trừ phép tồn trước, quá hạn phần tồn mất.', items: [
     { name: 'leaveCarryExpiry', label: 'Hạn dùng phép tồn', hint: 'Dạng MM-DD của năm sau; trống = 03-31 (hết quý I)', kind: 'mmdd' },
   ] },
+  // [2026-12-11 03:40 PM khanhtd] PHASE-044 — B8: nhóm thưởng, lương tháng 13, trích trước (đóng góp)
+  { title: 'Thưởng, lương tháng 13 (loại journal)', note: 'Đợt thưởng ghi sổ mỗi nhân viên một phiếu: dòng thưởng theo lý do ghi nhận, dòng thuế theo lý do thuế (đối tượng = cơ quan thuế). Trích trước / hoàn nhập dùng tài khoản 335.', items: [
+    { name: 'reasonBonus', label: 'Ghi nhận thưởng phải trả', hint: 'Nợ 64111 (hoặc chi phí lương của nhóm) / Có 33411', kind: 'reason' },
+    { name: 'reasonBonusPit', label: 'Thuế TNCN trên thưởng', hint: 'Nợ 33411 / Có 3335', kind: 'reason' },
+    { name: 'reasonAccrual13', label: 'Trích trước lương 13, thưởng Tết', hint: 'Nợ chi phí lương / Có 335', kind: 'reason' },
+    { name: 'reasonRelease13', label: 'Hoàn nhập trích trước khi chi thưởng', hint: 'Nợ 335 / Có chi phí lương', kind: 'reason' },
+    { name: 'accrualPartner', label: 'Đối tượng ghi kèm 335', hint: 'Khi tài khoản 335 bắt buộc đối tượng (vd "Cán bộ công nhân viên"); trống = không gửi', kind: 'partner' },
+  ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
   ] },
@@ -133,12 +144,12 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'remitTax', label: 'Cơ quan thuế', hint: 'Nhận thuế TNCN khấu trừ', kind: 'partner' },
   ] },
   { title: 'Lý do khoản trừ lương (loại journal)', note: 'Lý do khai ở Lý do – tài khoản (ACC18): tài khoản Có là nơi ghi khoản trừ. Bảng có khoản trừ mà chưa khai lý do thì không ghi sổ được.', items: [
-    { name: 'reasonUnionFee', label: 'Đoàn phí', hint: 'Nợ 334 / Có 3382 (Có phải đúng tài khoản lý do nộp KPCĐ ghi Nợ)', kind: 'reason' },
-    { name: 'reasonRecovery', label: 'Thu hồi bồi thường', hint: 'Nợ 334 / Có 1388', kind: 'reason' },
-    { name: 'reasonOtherDeduction', label: 'Khoản trừ khác', hint: 'Nợ 334 / Có …', kind: 'reason' },
+    { name: 'reasonUnionFee', label: 'Đoàn phí', hint: 'Nợ 33411 / Có 3382 (Có phải đúng tài khoản lý do nộp KPCĐ ghi Nợ)', kind: 'reason' },
+    { name: 'reasonRecovery', label: 'Thu hồi bồi thường', hint: 'Nợ 33411 / Có 1388', kind: 'reason' },
+    { name: 'reasonOtherDeduction', label: 'Khoản trừ khác', hint: 'Nợ 33411 / Có …', kind: 'reason' },
   ] },
   { title: 'Lý do chi, nộp (loại journal)', note: 'Mỗi lý do mang cả tài khoản tiền: chi tiền mặt và chuyển khoản là hai lý do; người lập phiếu chọn lý do khác được.', items: [
-    { name: 'reasonSalaryPayment', label: 'Chi lương, tạm ứng lương', hint: 'Nợ 334 / Có 1111 hoặc 1121', kind: 'reason' },
+    { name: 'reasonSalaryPayment', label: 'Chi lương, tạm ứng lương', hint: 'Nợ 33411 / Có 1111 hoặc 1121', kind: 'reason' },
     { name: 'reasonPayBhxh', label: 'Nộp BHXH', hint: 'Nợ 3383 / Có 1121', kind: 'reason' },
     { name: 'reasonPayBhyt', label: 'Nộp BHYT', hint: 'Nợ 3384 / Có 1121', kind: 'reason' },
     { name: 'reasonPayBhtn', label: 'Nộp BHTN', hint: 'Nợ 3386 / Có 1121', kind: 'reason' },
@@ -208,3 +219,27 @@ export type LeaveEntry = {
   approvedBy: string | null; approvedAt: string | null; cancelledNote: string | null; version: number; createdBy: string; createdAt: string | null;
 };
 export type LeaveDetail = LeaveBookRow & { year: number; asOf: string; entries: LeaveEntry[] };
+
+// ── Thưởng, lương tháng 13, trích trước (B8) ─────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-11 04:00 PM khanhtd] PHASE-044 — B8: kiểu, nhãn đợt thưởng, loại thưởng miễn thuế, phiếu trích trước (đóng góp)
+export type BonusKind = '13th' | 'tet' | 'other';
+export const BONUS_KIND: Record<BonusKind, string> = { '13th': 'Lương tháng 13', tet: 'Thưởng Tết', other: 'Thưởng khác' };
+export type ExemptCategory = 'state_title' | 'emulation' | 'national_award' | 'invention' | 'violation_report';
+/** Thưởng không tính thuế TNCN — kế toán trưởng trả lời 2026-12-11. */
+export const EXEMPT_CATEGORY: Record<ExemptCategory, string> = {
+  state_title: 'Kèm danh hiệu được Nhà nước phong tặng',
+  emulation: 'Kèm danh hiệu thi đua, hình thức khen thưởng theo Luật Thi đua, khen thưởng',
+  national_award: 'Kèm giải thưởng quốc gia, quốc tế được Nhà nước thừa nhận',
+  invention: 'Cải tiến kỹ thuật, sáng chế, phát minh được cơ quan nhà nước công nhận',
+  violation_report: 'Phát hiện, khai báo vi phạm pháp luật với cơ quan nhà nước',
+};
+export type MonthTax = { taxable: number; assessable: number; pit: number; priorTaxable: number; withheldBefore: number; runs: string[] };
+export type BonusLine = Omit<PayLine, 'inputs' | 'result'> & { inputs: { employeeId: string; amount: number } | null; result: (PayResult & { monthTax?: MonthTax }) | null };
+export type BonusRun = Omit<Run, 'lines'> & {
+  lines: BonusLine[]; order: string[]; candidates: { employeeId: string; employeeCode: string; employeeName: string }[];
+  accrual: { year: number; accrued: number; releasedByOthers: number; due: number } | null;
+};
+export type Accrual = {
+  id: string; period: string; branchCode: string; bonusKind: Exclude<BonusKind, 'other'>; accrualYear: number; amount: number; basis: string; reasonCode: string;
+  docKey: string; docNo: string; ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;
+};

@@ -10,18 +10,23 @@
  *   (khoá tài khoản thiếu, đối tượng thiếu, kỳ khoá) thì không gì được ghi.
  */
 // [2026-12-11 09:40 AM khanhtd] PHASE-044 — B4 (S044-6): gửi duyệt, trả lại, duyệt có phân tách nhiệm vụ, ghi sổ, bỏ ghi sổ bảng lương (đóng góp)
+// [2026-12-11 02:20 PM khanhtd] PHASE-044 — B8 (S044-10): dùng chung cho đợt thưởng; thuế tháng gộp phải còn đúng khi gửi duyệt; hoàn nhập 335 khi ghi sổ đợt thưởng (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { chiTietBangLuong } from './bang-luong.js';
 import { liveTimesheet } from './store-cc.js';
-import { approvalLevels, postingSettings } from './cai-dat.js';
-import { buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, payrollDocNo, type LineResult } from './domain/so-sach.js';
+import { approvalLevels, postingSettings, settingText } from './cai-dat.js';
+import { buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, type LineResult } from './domain/so-sach.js';
+import { BONUS_KINDS, bonusDocNo, bonusLineDocKey, buildBonusDocs, checkBonusPosting, releaseDocKey, releaseDue, sameMonthBasis, type MonthTax } from './domain/thuong.js';
+import { accrualBalance } from './store-th.js';
 import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
-import { getRun, postingLines, setRunState, type RunRow, type RunStatus, type Tx } from './store.js';
+import { dependentRuns, getRun, postingLines, priorTaxOf, runLines, setRunState, type RunKind, type RunRow, type RunStatus, type Tx } from './store.js';
 import { activePaymentCount } from './store-chi.js';
 
-type VersionIn = { id: string; version: number };
+/** `kind` trống = bảng lương tháng; action đợt thưởng truyền 'bonus' (quyền nhan-su:thuong-*). */
+type VersionIn = { id: string; version: number; kind?: RunKind };
+type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBonusDocs>[number];
 
 const STATUS_LABEL: Record<RunStatus, string> = {
   draft: 'nháp', submitted: 'chờ duyệt', approved: 'đã duyệt', posted: 'đã ghi sổ', paid: 'đã chi lương', cancelled: 'đã huỷ',
@@ -30,7 +35,7 @@ const STATUS_LABEL: Record<RunStatus, string> = {
 /** Đọc + khoá bảng, kiểm chi nhánh, phiên bản, trạng thái. */
 async function lockRun(ctx: ActionContext, tx: Tx, i: VersionIn, allowed: RunStatus[], what: string): Promise<RunRow> {
   const run = await getRun(tx, i.id, true);
-  if (!run) throw Errors.notFound(`bảng lương ${i.id}`);
+  if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${i.kind === 'bonus' ? 'đợt thưởng' : 'bảng lương'} ${i.id}`);
   assertBranch(ctx, run.branch_code);
   if (!allowed.includes(run.status)) {
     throw Errors.conflict(`Bảng lương kỳ ${run.period} đang ở trạng thái "${STATUS_LABEL[run.status]}" — không ${what} được`, { cause: 'state', status: run.status });
@@ -60,12 +65,36 @@ async function assertTimesheetCurrent(tx: Tx, run: RunRow) {
   }
 }
 
+/**
+ * Thuế tháng gộp (Q044-7, B8): bảng khác cùng kỳ vừa gửi duyệt / trả lại sau lần tính của bảng này thì thuế đã khấu trừ sai — tính lại.
+ */
+// [2026-12-11 02:20 PM khanhtd] PHASE-044 — B8: chặn gửi duyệt khi căn cứ thuế tháng đã đổi (đóng góp)
+async function assertMonthTaxCurrent(tx: Tx, run: RunRow) {
+  const lines = await runLines(tx, run.id);
+  const prior = await priorTaxOf(tx, lines.map((l) => l.employee_id), run.period, run.id);
+  const off = lines.find((l) => !sameMonthBasis((l.result as { monthTax?: MonthTax }).monthTax, prior.get(l.employee_id) ?? { taxable: 0, insurance: 0, pit: 0, runs: [] }));
+  if (off) {
+    throw oneBlock('lines', 'NS_BL_TAX_STALE', `${off.employee_code} ${off.employee_name}: kỳ ${run.period} có bảng lương / đợt thưởng khác vừa gửi duyệt hoặc trả lại sau lần tính — bấm Tính lại để thuế tính trên tổng thu nhập của tháng`);
+  }
+}
+
+/** Bảng khác đã tính thuế tháng có cộng bảng này: trả lại / bỏ ghi sổ bảng này thì thuế của bảng kia sai — xử lý bảng kia trước. */
+async function assertNoDependents(tx: Tx, run: RunRow, what: string) {
+  const deps = await dependentRuns(tx, run.id);
+  if (deps.length) {
+    const names = deps.map((d) => (d.kind === 'bonus' ? `đợt thưởng "${d.title}"` : 'bảng lương tháng')).join(', ');
+    throw Errors.conflict(`Không ${what} được: ${names} cùng kỳ ${run.period} đã tính thuế cộng cả bảng này — trả lại / bỏ ghi sổ ${deps.length > 1 ? 'các bảng đó' : 'bảng đó'} trước`,
+      { findings: [{ code: 'NS_BL_TAX_DEPENDENT', title: `Có bảng khác cùng kỳ tính thuế dựa trên bảng này: ${names}`, level: 'block' }] });
+  }
+}
+
 export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
   const levels = await approvalLevels(ctx);
   await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['draft'], 'gửi duyệt');
     if (!Number((run.totals as { count?: number }).count ?? 0)) throw Errors.validation('Bảng lương không có dòng nào — không gửi duyệt');
-    await assertTimesheetCurrent(tx, run);
+    if (run.kind === 'salary') await assertTimesheetCurrent(tx, run);
+    await assertMonthTaxCurrent(tx, run);
     const n = await setRunState(tx, run.id, i.version, ['draft'], {
       status: 'submitted', submitted_by: ctx.actor.id, submitted_at: 'now', approval_levels: levels, approved1_by: null, approved1_at: null, returned_reason: null,
     }, ctx.actor.id);
@@ -77,6 +106,7 @@ export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
 export async function traLai(ctx: ActionContext, i: VersionIn & { reason: string }) {
   await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['submitted', 'approved'], 'trả lại');
+    await assertNoDependents(tx, run, 'trả lại');
     const n = await setRunState(tx, run.id, i.version, ['submitted', 'approved'], {
       status: 'draft', returned_reason: i.reason, approved1_by: null, approved1_at: null, approved_by: null, approved_at: null,
     }, ctx.actor.id);
@@ -108,31 +138,71 @@ export async function duyetBangLuong(ctx: ActionContext, i: VersionIn) {
 // [2026-12-11 02:40 PM khanhtd] PHASE-044 — B4: tách gọi sổ ra ngoài ctx.data.module (vai trò module không đọc được bảng nhân của trigger sổ) (đóng góp)
 export async function ghiSo(ctx: ActionContext, i: VersionIn) {
   const settings = await postingSettings(ctx);
-  const { run, doc } = await ctx.data.module(async (tx) => {
+  const bonusSet = i.kind === 'bonus'
+    ? { reasonBonus: await settingText(ctx, 'reasonBonus'), reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), remitTax: settings.remitTax,
+      release: await settingText(ctx, 'reasonRelease13'), partner335: await settingText(ctx, 'accrualPartner') }
+    : null;
+  const { run, docs, release } = await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['approved'], 'ghi sổ');
     const rows = await postingLines(tx, run.id);
-    const src = {
-      runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version: run.ledger_version + 1,
-      lines: rows.map((r) => ({ employeeCode: r.employee_code, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, partnerCode: r.partner_code, result: r.result as unknown as LineResult })),
-    };
-    throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng lương — xem Cài đặt nhân sự – lương (NSU09)', checkPostingSettings(src, settings));
-    const doc = buildPayrollDoc(src, settings);
-    throwIfBlocked('Bảng lương lệch phép cộng — tính lại bảng', checkPayrollDoc(doc));
-    return { run, doc };
+    const version = run.ledger_version + 1;
+    let docs: LedgerDoc[];
+    if (bonusSet) {
+      // Đợt thưởng: mỗi nhân viên một phiếu kế toán (Kernel chỉ nhận một chứng từ payroll / chi nhánh × kỳ — Q044-2)
+      const src = {
+        runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version, title: run.title ?? '', kindLabel: BONUS_KINDS[run.bonus_kind!],
+        lines: rows.map((r) => ({ employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, gross: Number((r.result as { gross: number }).gross), pit: Number((r.result as { pit: number }).pit) })),
+      };
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ đợt thưởng — xem Cài đặt nhân sự – lương (NSU09)', checkBonusPosting(src, bonusSet));
+      docs = buildBonusDocs(src, bonusSet);
+    } else {
+      const src = {
+        runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version,
+        lines: rows.map((r) => ({ employeeCode: r.employee_code, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, partnerCode: r.partner_code, result: r.result as unknown as LineResult })),
+      };
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng lương — xem Cài đặt nhân sự – lương (NSU09)', checkPostingSettings(src, settings));
+      const doc = buildPayrollDoc(src, settings);
+      throwIfBlocked('Bảng lương lệch phép cộng — tính lại bảng', checkPayrollDoc(doc));
+      docs = [doc];
+    }
+    // Đợt lương 13 / thưởng Tết có năm hưởng: hoàn nhập toàn bộ số đã trích còn lại (Nợ 335 / Có chi phí) — bản mô tả §10.4 dòng 2
+    let release: ReturnType<typeof buildPaymentDoc> | null = null;
+    if (bonusSet && run.accrual_year) {
+      const b = await accrualBalance(tx, run.branch_code, run.bonus_kind!, run.accrual_year, run.id);
+      const due = releaseDue(b.accrued, b.released);
+      if (due > 0) {
+        if (!bonusSet.release) {
+          throw oneBlock('settings.reasonRelease13', 'NS_TH_RELEASE_REASON', `Đã trích trước ${due} cho ${BONUS_KINDS[run.bonus_kind!]} năm ${run.accrual_year} mà chưa khai lý do hoàn nhập (Nợ 335 / Có chi phí lương) — khai ở Cài đặt nhân sự – lương (NSU09)`);
+        }
+        release = buildPaymentDoc({
+          docKey: releaseDocKey(run.id), docNo: `HN-${bonusDocNo(run.period, run.branch_code, run.id)}`.slice(0, 64), branchCode: run.branch_code, payDate: periodEnd(run.period),
+          reasonCode: bonusSet.release, amount: due, version: run.release_version + 1, partnerCode: bonusSet.partner335,
+          description: `Hoàn nhập trích trước ${BONUS_KINDS[run.bonus_kind!]} năm ${run.accrual_year} khi ghi sổ đợt "${run.title}"`,
+        });
+      }
+    }
+    return { run, docs, release };
   });
-  if (run.ledger_version > 0) {
-    const st = await ctx.port(LEDGER).get(doc.docKey);
-    if (st && st.status !== 'cancelled') throw Errors.conflict(`Chứng từ bảng lương trong sổ đang ở trạng thái "${st.status}" — chờ huỷ xong ở Trạm chứng từ (ACC14) rồi ghi sổ lại`);
-  }
-  const res = await ctx.port(LEDGER).submit(doc);
-  if (res.status === 'error') {
-    throw Errors.validation(`Sổ không nhận bảng lương: ${res.error?.message ?? 'lỗi định khoản'} — sửa ở Quy tắc hạch toán (ACC41) / cài đặt rồi ghi sổ lại`,
-      { findings: [{ code: res.error?.code ?? 'NS_SO_REJECTED', title: res.error?.message ?? 'Sổ không nhận bảng lương', level: 'block' }] });
+  const what = run.kind === 'bonus' ? 'đợt thưởng' : 'bảng lương';
+  let ledgerStatus: string | null = null;
+  for (const doc of [...docs, ...(release ? [release] : [])]) {
+    if (doc.version > 1) {
+      const st = await ctx.port(LEDGER).get(doc.docKey);
+      if (st && st.status !== 'cancelled') throw Errors.conflict(`Chứng từ ${doc.docNo} trong sổ đang ở trạng thái "${st.status}" — chờ huỷ xong ở Trạm chứng từ (ACC14) rồi ghi sổ lại`);
+    }
+    const res = await ctx.port(LEDGER).submit(doc);
+    if (res.status === 'error') {
+      throw Errors.validation(`Sổ không nhận ${doc === release ? 'chứng từ hoàn nhập trích trước' : what} (${doc.docNo}): ${res.error?.message ?? 'lỗi định khoản'} — sửa ở Quy tắc hạch toán (ACC41) / lý do (ACC18) / cài đặt rồi ghi sổ lại`,
+        { findings: [{ code: res.error?.code ?? 'NS_SO_REJECTED', title: res.error?.message ?? `Sổ không nhận ${what}`, level: 'block' }] });
+    }
+    ledgerStatus ??= res.status;
   }
   await ctx.data.module(async (tx) => {
     const n = await setRunState(tx, run.id, i.version, ['approved'], {
-      status: 'posted', doc_key: payrollDocKey(run.id), doc_no: payrollDocNo(run.period, run.branch_code), ledger_version: doc.version,
-      ledger_status: res.status, posted_by: ctx.actor.id, posted_at: 'now',
+      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : payrollDocKey(run.id),
+      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo, ledger_version: run.ledger_version + 1,
+      ledger_status: ledgerStatus, posted_by: ctx.actor.id, posted_at: 'now',
+      ...(release ? { release_amount: release.totals.total, release_doc_key: release.docKey, release_version: release.version } : { release_amount: 0 }),
     }, ctx.actor.id);
     if (!n) throw stale(run);
   });
@@ -141,19 +211,26 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
 
 /** Bỏ ghi sổ (bảng chưa chi lương): huỷ chứng từ trong sổ (đảo bút toán; chế độ chờ duyệt → chờ huỷ ở ACC14), bảng về nháp. */
 export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: string }) {
-  const run = await ctx.data.module(async (tx) => {
+  const { run, keys } = await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['posted'], 'bỏ ghi sổ');
+    await assertNoDependents(tx, run, 'bỏ ghi sổ');
     const paid = await activePaymentCount(tx, run.id);
     if (paid) {
-      throw Errors.conflict(`Bảng lương kỳ ${run.period} đã có ${paid} phiếu chi / nộp — huỷ các phiếu đó trước, hoặc điều chỉnh ở kỳ sau bằng truy lĩnh / truy thu`,
-        { findings: [{ code: 'NS_BL_HAS_PAYMENTS', title: 'Bảng lương đã có phiếu chi / nộp', level: 'block' }] });
+      throw Errors.conflict(`${run.kind === 'bonus' ? 'Đợt thưởng' : 'Bảng lương'} kỳ ${run.period} đã có ${paid} phiếu chi / nộp — huỷ các phiếu đó trước, hoặc điều chỉnh ở kỳ sau bằng truy lĩnh / truy thu`,
+        { findings: [{ code: 'NS_BL_HAS_PAYMENTS', title: 'Bảng đã có phiếu chi / nộp', level: 'block' }] });
     }
-    return run;
+    const keys = run.kind === 'bonus' ? (await postingLines(tx, run.id)).map((l) => bonusLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
+    return { run, keys };
   });
-  const res = await ctx.port(LEDGER).cancel(run.doc_key!, i.reason);
+  let state = run.ledger_status;
+  for (const key of keys) {
+    const res = await ctx.port(LEDGER).cancel(key, i.reason);
+    state = res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : state;
+  }
+  if (Number(run.release_amount) > 0 && run.release_doc_key) await ctx.port(LEDGER).cancel(run.release_doc_key, i.reason);
   await ctx.data.module(async (tx) => {
     const n = await setRunState(tx, run.id, i.version, ['posted'], {
-      status: 'draft', returned_reason: i.reason, ledger_status: res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : run.ledger_status,
+      status: 'draft', returned_reason: i.reason, release_amount: 0, ledger_status: state,
       approved1_by: null, approved1_at: null, approved_by: null, approved_at: null, submitted_by: null, submitted_at: null,
     }, ctx.actor.id);
     if (!n) throw stale(run);
