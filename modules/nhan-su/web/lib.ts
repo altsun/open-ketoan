@@ -1,11 +1,14 @@
 /** Kiểu, hằng, hàm nhỏ dùng chung các màn nhân sự (B1). */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): dùng chung màn nhân sự (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): kiểu bảng lương, quyền bảng lương, trường đoàn viên / cư trú / phụ cấp tính BHXH (đóng góp)
+// [2026-12-11 04:30 PM khanhtd] PHASE-044 — B4–B5: quyền duyệt / chi lương, trạng thái bảng, phiếu chi, cài đặt (đóng góp)
 export const M = '/api/v1/m/nhan-su';
 export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
+  blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
+  chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -14,6 +17,11 @@ export type Employee = {
   id: string; code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null;
   personalTaxCode: string | null; socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: EmpStatus;
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
+  costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;
+};
+export type CostGroup = 'production' | 'production_overhead' | 'selling' | 'admin';
+export const COST_GROUP: Record<CostGroup, string> = {
+  production: 'Trực tiếp sản xuất', production_overhead: 'Quản lý phân xưởng', selling: 'Bán hàng', admin: 'Quản lý doanh nghiệp',
 };
 export type Kind = 'probation' | 'fixed_term' | 'indefinite';
 export type CStatus = 'draft' | 'running' | 'terminated' | 'cancelled';
@@ -61,18 +69,72 @@ export type PayResult = {
   unionFee: number; exempt: { meal: number; ot: number }; taxableIncome: number; deductions: { self: number; dependents: number; insurance: number };
   assessable: number; pit: number; net: number; advance: number; transfer: number; employerCost: number;
 };
-export type PayLine = { id: string; employeeId: string; employeeCode: string; employeeName: string; contractNo: string; inputs: LineInput; result: PayResult; warnings: Finding[] };
+/** Dòng bảng lương; nhóm lương bảo mật mà người xem không có quyền thì `masked` và không có số. */
+export type PayLine = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; contractNo: string; inputs: LineInput | null; result: PayResult | null;
+  warnings: Finding[]; masked?: boolean;
+};
 export type Totals = { count: number; gross: number; employeeIns: number; employerIns: number; unionFee: number; pit: number; net: number; advance: number; transfer: number; employerCost: number };
 export type Run = {
-  id: string; period: string; branchCode: string; standardDays: number; policy: Policy; status: 'draft' | 'cancelled'; note: string; version: number;
+  id: string; period: string; branchCode: string; standardDays: number; policy: Policy; status: RunStatus; note: string; version: number;
   totals: Totals | Record<string, never>; cancelledReason: string | null; updatedAt: string | null;
+  computedBy?: string | null; submittedBy?: string | null; submittedAt?: string | null; approvalLevels?: number | null;
+  approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
+  docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number> };
   lines?: PayLine[];
 };
-export const RUN_STATUS: Record<Run['status'], string> = { draft: 'Tính thử (nháp)', cancelled: 'Đã huỷ' };
+export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
+export const RUN_STATUS: Record<RunStatus, string> = {
+  draft: 'Nháp', submitted: 'Chờ duyệt', approved: 'Đã duyệt', posted: 'Đã ghi sổ', paid: 'Đã chi lương', cancelled: 'Đã huỷ',
+};
 /** Khoản nhập nhanh trên màn (máy chủ nhận danh sách khoản tuỳ ý). */
 export const QUICK_ITEMS: { code: string; label: string; tax: Tax }[] = [
   { code: 'NANG_SUAT', label: 'Năng suất, hoa hồng', tax: 'taxable' },
   { code: 'AN_CA', label: 'Tiền ăn giữa ca', tax: 'meal' },
   { code: 'PHU_CAP_KHAC', label: 'Phụ cấp khác, thưởng', tax: 'taxable' },
+];
+
+// ── Chi lương, nộp cơ quan (B5) ──────────────────────────────────────────────────────────────────────────────────────────────────
+export type PayKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'pit';
+export type RemitKind = Exclude<PayKind, 'advance' | 'salary'>;
+export const PAY_KIND: Record<PayKind, string> = {
+  advance: 'Tạm ứng lương', salary: 'Chi lương', bhxh: 'Nộp BHXH', bhyt: 'Nộp BHYT', bhtn: 'Nộp BHTN', kpcd: 'Nộp KPCĐ', pit: 'Nộp thuế TNCN',
+};
+export type Payment = {
+  id: string; kind: PayKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; employeeCode: string | null;
+  employeeName: string | null; partnerCode: string | null; reasonCode: string; payDate: string; amount: number; note: string; docKey: string; docNo: string;
+  ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null;
+};
+export type Due = {
+  runId: string; period: string; branchCode: string; status: RunStatus;
+  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; paid: number; due: number }[];
+  remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
+  payments: Payment[];
+};
+/** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
+export type Settings = Record<string, { key: string; value: unknown }>;
+/** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' }[] }[] = [
+  { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
+    { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
+  ] },
+  { title: 'Cơ quan nhận khoản phải nộp', note: 'Mã ở danh mục đối tượng (phải có sẵn). Gắn vào dòng Có 338x / 3335 của bảng lương và phiếu nộp.', items: [
+    { name: 'remitInsurance', label: 'Cơ quan BHXH', hint: 'Nhận BHXH, BHYT, BHTN', kind: 'partner' },
+    { name: 'remitUnion', label: 'Công đoàn', hint: 'Nhận KPCĐ và đoàn phí', kind: 'partner' },
+    { name: 'remitTax', label: 'Cơ quan thuế', hint: 'Nhận thuế TNCN khấu trừ', kind: 'partner' },
+  ] },
+  { title: 'Lý do khoản trừ lương (loại journal)', note: 'Lý do khai ở Lý do – tài khoản (ACC18): tài khoản Có là nơi ghi khoản trừ. Bảng có khoản trừ mà chưa khai lý do thì không ghi sổ được.', items: [
+    { name: 'reasonUnionFee', label: 'Đoàn phí', hint: 'Nợ 334 / Có 3382 (Có phải đúng tài khoản lý do nộp KPCĐ ghi Nợ)', kind: 'reason' },
+    { name: 'reasonRecovery', label: 'Thu hồi bồi thường', hint: 'Nợ 334 / Có 1388', kind: 'reason' },
+    { name: 'reasonOtherDeduction', label: 'Khoản trừ khác', hint: 'Nợ 334 / Có …', kind: 'reason' },
+  ] },
+  { title: 'Lý do chi, nộp (loại journal)', note: 'Mỗi lý do mang cả tài khoản tiền: chi tiền mặt và chuyển khoản là hai lý do; người lập phiếu chọn lý do khác được.', items: [
+    { name: 'reasonSalaryPayment', label: 'Chi lương, tạm ứng lương', hint: 'Nợ 334 / Có 1111 hoặc 1121', kind: 'reason' },
+    { name: 'reasonPayBhxh', label: 'Nộp BHXH', hint: 'Nợ 3383 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayBhyt', label: 'Nộp BHYT', hint: 'Nợ 3384 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayBhtn', label: 'Nộp BHTN', hint: 'Nợ 3386 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayKpcd', label: 'Nộp KPCĐ, đoàn phí', hint: 'Nợ 3382 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayPit', label: 'Nộp thuế TNCN', hint: 'Nợ 3335 / Có 1121', kind: 'reason' },
+  ] },
 ];

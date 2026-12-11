@@ -101,7 +101,10 @@
         "operations": {
           "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem, đối chiếu", "kind": "xem" },
           "them": { "permission": "nhan-su:chi-luong-lap", "label": "Tạm ứng, chi lương, nộp", "kind": "ghi" },
-          "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu", "kind": "huy" } } }
+          "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu", "kind": "huy" } } },
+      { "key": "nhan-su.cai-dat", "code": "NSU09", "group": "Nhân sự", "label": "Cài đặt nhân sự – lương", "path": "/app/nhan-su/cai-dat",
+        "operations": {
+          "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem cài đặt (ghi cần settings:write)", "kind": "xem" } } }
     ]
   },
   "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }

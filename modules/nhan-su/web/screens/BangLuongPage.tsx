@@ -34,8 +34,8 @@ export function BangLuongPage() {
   ];
   return (
     <div>
-      <PageHeader title="Bảng lương (tính thử)" code="NSU04"
-        subtitle="Lập bảng lương một kỳ cho một chi nhánh, nhập công, làm thêm, khoản khoán, tạm ứng rồi tính lại. Tính thử: chưa ghi sổ, chưa duyệt. Tham số pháp lý đọc ở thư viện tại ngày cuối kỳ." />
+      <PageHeader title="Bảng lương" code="NSU04"
+        subtitle="Lập bảng lương một kỳ cho một chi nhánh, nhập công, làm thêm, khoản khoán rồi tính lại; gửi duyệt, duyệt, ghi sổ. Tham số pháp lý đọc ở thư viện tại ngày cuối kỳ. Chi lương, nộp BH / thuế ở NSU05." />
       <ErrorBox error={list.error ? errorText(list.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <FilterLayout onSearch={() => list.refetch()} filters={<>
@@ -44,7 +44,7 @@ export function BangLuongPage() {
       </>}>
         <div className="card">
           <div className="catalog-toolbar">
-            {can(P.blLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập bảng lương tính thử cho một kỳ × một chi nhánh" onClick={() => { setNotice(null); setCreating(true); }}>+ Lập bảng lương</button>}
+            {can(P.blLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập bảng lương cho một kỳ × một chi nhánh" onClick={() => { setNotice(null); setCreating(true); }}>+ Lập bảng lương</button>}
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở bảng lương đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setOpenId(sel.id)}>Xem / Tính</button>
             <button type="button" className="btn btn-sm btn-nap" title="Nạp lại danh sách" onClick={() => void list.refetch()}>⟳ Nạp</button>
           </div>

@@ -4,6 +4,7 @@
  * (công hưởng lương vượt công chuẩn, số âm) và tô đúng ô theo lỗi `lines[k].<ô>` của máy chủ.
  */
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): form nhập công, tính lại, huỷ bảng lương tính thử (đóng góp)
+// [2026-12-11 04:40 PM khanhtd] PHASE-044 — B4: gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ theo trạng thái; che dòng nhóm lương bảo mật (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type LineInput, type PayItem, type Policy, type Run } from '../lib';
@@ -53,7 +54,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'mot', id], queryFn: () => api.get<Run>(`${M}/bang-luong/${id}`) });
   const run = q.data;
-  const [rows, setRows] = useState<Edit[]>([]);
+  const [rows, setRows] = useState<(Edit | null)[]>([]);
   const [std, setStd] = useState('');
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [reason, setReason] = useState('');
@@ -62,15 +63,15 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const [errs, setErrs] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!run) return;
-    setRows((run.lines ?? []).map((l) => toEdit(l.inputs)));
+    setRows((run.lines ?? []).map((l) => (l.inputs ? toEdit(l.inputs) : null)));
     setStd(String(run.standardDays));
     setPolicy(run.policy);
   }, [run]);
 
   const draft = run?.status === 'draft';
   const editable = draft && can(P.blLap);
-  const setCell = (k: number, key: NumKey, val: string) => setRows((rs) => rs.map((r, i) => (i === k ? { ...r, [key]: val.replace(/[^\d.]/g, '') } : r)));
-  const setQuick = (k: number, code: string, val: string) => setRows((rs) => rs.map((r, i) => (i === k ? { ...r, quick: { ...r.quick, [code]: val.replace(/[^\d]/g, '') } } : r)));
+  const setCell = (k: number, key: NumKey, val: string) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, [key]: val.replace(/[^\d.]/g, '') } : r)));
+  const setQuick = (k: number, code: string, val: string) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, quick: { ...r.quick, [code]: val.replace(/[^\d]/g, '') } } : r)));
   const cellErr = (k: number, f: string) => errs[`lines[${k}].${f}`];
 
   /** Báo trước khi bấm: công vượt công chuẩn, công chuẩn sai. Luật còn lại (trần làm thêm, thu hồi, thực lĩnh âm) máy chủ kiểm. */
@@ -78,7 +79,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     const e: Record<string, string> = {};
     const d = Number(std);
     if (!(d > 0 && d <= 31)) e.standardDays = 'Công chuẩn từ 1 đến 31 ngày';
-    rows.forEach((r, k) => { if (Number(r.paidDays || 0) > d) e[`lines[${k}].paidDays`] = `Công hưởng lương vượt công chuẩn (${d})`; });
+    rows.forEach((r, k) => { if (r && Number(r.paidDays || 0) > d) e[`lines[${k}].paidDays`] = `Công hưởng lương vượt công chuẩn (${d})`; });
     return e;
   }
   async function recompute() {
@@ -88,7 +89,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     if (Object.keys(pre).length) { focusFirst(pre); return; }
     setBusy(true);
     try {
-      await api.post<Run>(`${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: Number(std), policy, lines: rows.map(toInput) });
+      await api.post<Run>(`${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: Number(std), policy, lines: rows.filter((r): r is Edit => r !== null).map(toInput) });
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'bang-luong'] });
       onChanged(`Đã tính lại bảng lương ${run.period} — ${run.branchCode}`);
     } catch (e) {
@@ -109,6 +110,27 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
+  /** Chuyển trạng thái (B4): gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ. Lý do bắt buộc khi trả lại / bỏ ghi sổ. */
+  async function step(verb: 'gui-duyet' | 'duyet' | 'tra-lai' | 'ghi-so' | 'bo-ghi-so', done: string, ask?: string) {
+    if (!run) return;
+    const needReason = verb === 'tra-lai' || verb === 'bo-ghi-so';
+    if (needReason && !reason.trim()) { const e = { reason: 'Nhập lý do' }; setErrs(e); focusFirst(e); return; }
+    if (ask && !window.confirm(ask)) return;
+    setBusy(true); setError(null); setErrs({});
+    try {
+      await api.post<Run>(`${M}/bang-luong/${run.id}/${verb}`, { version: run.version, ...(needReason ? { reason: reason.trim() } : {}) });
+      await qc.invalidateQueries({ queryKey: ['nhan-su', 'bang-luong'] });
+      setReason('');
+      onChanged(`${done} bảng lương ${run.period} — ${run.branchCode}`);
+    } catch (e) {
+      const fe = fieldErrors(e);
+      setError(errorText(e)); setErrs(fe); focusFirst(fe);
+    } finally { setBusy(false); }
+  }
+  const st = run?.status;
+  const canDuyet = can(P.blDuyet);
+  const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
+
   const lib = run?.params;
   const otFull = lib?.params?.TNCN_MIEN_LAM_THEM_BAN_DEM === 1;
   const tot = (run?.totals ?? {}) as Record<string, number>;
@@ -116,16 +138,29 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy || !run} onClick={recompute} title="Lưu đầu vào và tính lại cả bảng với tham số thư viện, hồ sơ, hợp đồng hiện hành">Tính lại</button>}
+      {editable && <button type="button" className="btn" disabled={busy} title="Gửi duyệt: khoá bảng, không tính lại được cho tới khi bị trả lại"
+        onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
+      {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
+        onClick={() => step('duyet', 'Đã duyệt')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
+      {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả bảng về nháp để sửa (nhập lý do)"
+        onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
+      {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Gửi chứng từ bảng lương vào sổ (Nợ chi phí / Có 334, 338x, 3335)"
+        onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng lương? Bút toán vào sổ ngay theo chế độ ghi sổ của đơn vị.')}>Ghi sổ</button>}
+      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"
+        onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại.')}>Bỏ ghi sổ</button>}
       {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ bảng nháp (giữ lại, không xoá)">Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
         {run && <div className="alert alert-warn" role="note">
-          Tính thử — chưa ghi sổ, chưa duyệt. Tham số pháp lý: thư viện {lib?.library} {lib?.libraryVersion ? `bản ${lib.libraryVersion}` : ''} tại ngày {lib?.at}, <b>chưa được kế toán trưởng xác nhận</b>.
+          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? `Chờ duyệt${run.approvalLevels === 2 ? (run.approved1By ? ' cấp 2 (đã duyệt cấp 1)' : ' cấp 1 / 2') : ''} — bảng đã khoá.`
+            : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.' : st === 'posted' ? `Đã ghi sổ (chứng từ ${run.docNo ?? ''}, phiên bản ${run.ledgerVersion ?? 1}) — chi lương, nộp BH / thuế ở NSU05.`
+            : st === 'paid' ? `Đã chi đủ lương (chứng từ ${run.docNo ?? ''}).` : ''}{' '} Tham số pháp lý: thư viện {lib?.library} {lib?.libraryVersion ? `bản ${lib.libraryVersion}` : ''} tại ngày {lib?.at}, <b>chưa được kế toán trưởng xác nhận</b>.
           Miễn thuế tiền làm thêm, làm đêm: {otFull ? 'miễn toàn bộ (theo thư viện)' : 'chỉ phần trả cao hơn giờ thường'} — câu Q044-6 đang chờ kế toán trưởng.
         </div>}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
+        {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {run && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="standardDays"><Field label="Công chuẩn (ngày)">
             <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
@@ -148,7 +183,14 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
             <tbody>
               {(run.lines ?? []).map((l, k) => {
                 const r = rows[k];
-                if (!r) return null;
+                if (l.masked || !r || !l.result) {
+                  return (
+                    <tr key={l.id} title="Nhóm lương bảo mật — cần quyền xem lương bảo mật">
+                      <td>{l.employeeCode}</td><td>{l.employeeName}</td>
+                      <td colSpan={COLS.length + QUICK_ITEMS.length + DEDUCT.length + 6} className="muted">Nhóm lương bảo mật — không hiện số</td>
+                    </tr>
+                  );
+                }
                 const lineErr = Object.entries(errs).filter(([f]) => f.startsWith(`lines[${k}].`)).map(([, m]) => m);
                 return (
                   <tr key={l.id} className={lineErr.length ? 'row-warn' : ''} title={[...lineErr, ...l.warnings.map((w) => w.title)].join('\n') || undefined}>
@@ -181,8 +223,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
           </table>
           {editable && <div className="muted">Đổi số rồi bấm <b>Tính lại</b>: máy chủ tính lại cả bảng. Lương, phụ cấp, đóng bảo hiểm lấy từ hợp đồng; đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ.</div>}
         </div>}
-        {draft && can(P.blHuy) && <div data-field="reason" style={{ maxWidth: 480 }}><Field label="Lý do huỷ bảng">
-          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do huỷ (bắt buộc khi huỷ)" />
+        {needReasonBox && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={draft ? 'Lý do huỷ bảng' : st === 'posted' ? 'Lý do bỏ ghi sổ' : 'Lý do trả lại'}>
+          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi huỷ, trả lại, bỏ ghi sổ)" />
         </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
