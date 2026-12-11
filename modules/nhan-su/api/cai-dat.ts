@@ -14,6 +14,8 @@ export const KEY = {
   reasonPayBhxh: 'bizcity.nhan_su.reason_pay_bhxh', reasonPayBhyt: 'bizcity.nhan_su.reason_pay_bhyt', reasonPayBhtn: 'bizcity.nhan_su.reason_pay_bhtn',
   reasonPayKpcd: 'bizcity.nhan_su.reason_pay_kpcd', reasonPayPit: 'bizcity.nhan_su.reason_pay_pit',
   reasonAccrual13: 'bizcity.nhan_su.reason_accrual_13', reasonRelease13: 'bizcity.nhan_su.reason_release_13',
+  // [2026-12-12 05:35 PM khanhtd] PHASE-044 — B7: hạn phép tồn chuyển năm (MM-DD) (đóng góp)
+  leaveCarryExpiry: 'bizcity.nhan_su.leave_carry_expiry',
 } as const;
 export type SettingName = keyof typeof KEY;
 

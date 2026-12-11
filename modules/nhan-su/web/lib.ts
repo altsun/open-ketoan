@@ -11,6 +11,7 @@ export const P = {
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
   chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
   ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
+  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -19,7 +20,7 @@ export type Employee = {
   id: string; code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null;
   personalTaxCode: string | null; socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: EmpStatus;
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
-  costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;
+  costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
 };
 export type CostGroup = 'production' | 'production_overhead' | 'selling' | 'admin';
 export const COST_GROUP: Record<CostGroup, string> = {
@@ -118,7 +119,11 @@ export type Due = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' }[] }[] = [
+  // [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: nhóm phép năm (hạn phép tồn) (đóng góp)
+  { title: 'Phép năm', note: 'Phép tồn năm trước chuyển sang khi chốt phép năm (NSU08); nghỉ trước hạn trừ phép tồn trước, quá hạn phần tồn mất.', items: [
+    { name: 'leaveCarryExpiry', label: 'Hạn dùng phép tồn', hint: 'Dạng MM-DD của năm sau; trống = 03-31 (hết quý I)', kind: 'mmdd' },
+  ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
   ] },
@@ -182,3 +187,24 @@ export type LeaveRequest = {
   halfDay: boolean; hours: number; nightHours: number; reason: string; status: ReqStatus; decidedBy: string | null; decidedAt: string | null;
   decidedNote: string | null; version: number; createdBy: string;
 };
+
+// ── Phép năm (B7) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-12 06:30 PM khanhtd] PHASE-044 — B7: kiểu dữ liệu sổ phép, phiếu điều chỉnh phép (đóng góp)
+export type LeaveBalance = {
+  accrued: number; carryIn: number; carryExpiresOn: string | null; carryUsed: number; carryExpired: number; carryLeft: number;
+  used: number; adjust: number; remaining: number; pending: number; available: number;
+};
+export type LeaveBookRow = LeaveBalance & {
+  employeeId: string; employeeCode: string; employeeName: string; branchCode: string; hireDate: string; isActive: boolean;
+  baseDays: number; seniorityDays: number; entitlement: number; carryExpiringSoon: boolean;
+};
+export type EntryKind = 'accrual' | 'used' | 'carry_in' | 'adjust';
+export const ENTRY_KIND: Record<EntryKind, string> = { accrual: 'Cộng phép tháng', used: 'Đã nghỉ (P)', carry_in: 'Phép tồn năm trước', adjust: 'Phiếu điều chỉnh' };
+export type EntryStatus = 'submitted' | 'approved' | 'cancelled';
+export const ENTRY_STATUS: Record<EntryStatus, string> = { submitted: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
+export type LeaveEntry = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; year: number; kind: EntryKind; period: string | null;
+  days: number; expiresOn: string | null; timesheetId: string | null; qualifying: boolean | null; status: EntryStatus; reason: string;
+  approvedBy: string | null; approvedAt: string | null; cancelledNote: string | null; version: number; createdBy: string; createdAt: string | null;
+};
+export type LeaveDetail = LeaveBookRow & { year: number; asOf: string; entries: LeaveEntry[] };

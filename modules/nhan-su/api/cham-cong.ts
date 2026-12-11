@@ -11,12 +11,14 @@
  */
 // [2026-12-12 10:10 AM khanhtd] PHASE-044 — B6 (S044-8): nghiệp vụ ca, bảng công, đơn từ, chốt công (đóng góp)
 // [2026-12-12 04:15 PM khanhtd] PHASE-044 — B6: trần chốt công = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3) (đóng góp)
+// [2026-12-12 05:50 PM khanhtd] PHASE-044 — B7: chốt công ghi sổ phép, mở lại công huỷ; đơn phép năm chặn vượt số dư (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
   checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, requestEffects, standardDaysOf, summarize,
   type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind,
 } from './domain/cham-cong.js';
 import { periodEnd, periodStart } from './domain/luong.js';
+import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import {
   approvedRequests, getRequest, getShift, getTimesheet, insertRequest, insertShift, insertTimesheet, listRequests, listShifts, listTimesheets, liveTimesheet,
@@ -293,8 +295,12 @@ export async function chotCong(ctx: ActionContext, i: VersionIn) {
         f.push({ field: `employees[${k}].summary`, code: 'NS_CC_OVER_STANDARD', title: `${e.employeeCode} ${e.employeeName}: công hưởng lương ${e.summary.paidDays} vượt công chuẩn + ngày lễ (${cap}) — đi làm ngày nghỉ ghi là giờ làm thêm`, level: 'block' });
       }
     });
+    // Phép năm (B7): cộng dồn tháng đủ điều kiện, trừ số công P; số dư sau kỳ âm thì chặn
+    const leave = await planPeriod(ctx, tx, t, d.employees);
+    f.push(...leave.findings);
     throwIfBlocked('Chưa chốt được bảng công — xem các mục được đánh dấu', f);
     if (!(await setTimesheetState(tx, t.id, i.version, 'open', 'closed', {}, ctx.actor.id))) throw staleTs(t);
+    await writePeriod(ctx, tx, leave.writes);
     return detail(tx, t.id);
   });
 }
@@ -308,6 +314,7 @@ export async function moLaiCong(ctx: ActionContext, i: VersionIn & { reason: str
       throw Errors.conflict(`Bảng lương kỳ ${t.period} đã gửi duyệt / ghi sổ — trả lại hoặc bỏ ghi sổ bảng lương về nháp rồi mới mở lại công`,
         { findings: [{ field: 'status', code: 'NS_CC_RUN_LOCKED', title: 'Bảng lương của kỳ không còn là nháp', level: 'block' }], runId: r.id });
     }
+    await reopenPeriod(ctx, tx, t, i.reason.trim());
     if (!(await setTimesheetState(tx, t.id, i.version, 'closed', 'open', { reopenedReason: i.reason }, ctx.actor.id))) throw staleTs(t);
     return detail(tx, t.id);
   });
@@ -361,6 +368,7 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
         throw oneBlock('fromDate', 'NS_DT_OVERLAP', `${e.code} đã có đơn ${c.from_date} → ${c.to_date} (${REQ_LABEL[c.status]}) trùng ngày — huỷ đơn đó hoặc đổi ngày`);
       }
     }
+    if (i.kind === 'annual') await assertLeaveBalance(tx, { employeeId: i.employeeId, fromDate: i.fromDate, toDate: i.toDate, halfDay: i.halfDay, branchCode: e.branch_code });
     const id = await insertRequest(tx, ctx.tenant.id, { ...i, branchCode: e.branch_code, reason: i.reason.trim() }, ctx.actor.id);
     return toRequest((await getRequest(tx, id))!);
   });
@@ -396,6 +404,7 @@ export async function duyetDonTu(ctx: ActionContext, i: VersionIn & { note?: str
     const r = await lockReq(ctx, tx, i, ['submitted'], 'duyệt');
     if (r.created_by === ctx.actor.id) throw Errors.forbidden('Người lập đơn không tự duyệt đơn của mình [NS_DT_SOD]');
     const ts = await touchedTimesheets(tx, r, 'duyệt');
+    if (r.kind === 'annual') await assertLeaveBalance(tx, { id: r.id, employeeId: r.employee_id, fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, branchCode: r.branch_code });
     if (!(await setRequestState(tx, r.id, i.version, ['submitted'], 'approved', i.note?.trim() || null, ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
     const approved = (await getRequest(tx, r.id))!;
     for (const t of ts) await applyRequest(ctx, tx, t, approved);

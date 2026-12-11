@@ -4,6 +4,7 @@
  * Module không viết số tài khoản: lý do (mang cặp Nợ / Có) khai ở Lý do – tài khoản (ACC18); cơ quan nhận phải có sẵn ở danh mục đối tượng.
  */
 // [2026-12-11 04:50 PM khanhtd] PHASE-044 — B4–B5: màn cài đặt nhân sự – lương (đóng góp)
+// [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: ô hạn dùng phép tồn (MM-DD) (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
@@ -32,6 +33,7 @@ export function CaiDatForm() {
     if (!['1', '2'].includes(vals.approvalLevels ?? '1')) e.approvalLevels = 'Chỉ chọn 1 hoặc 2 cấp';
     for (const g of SETTING_GROUPS) for (const it of g.items) {
       const v = (vals[it.name] ?? '').trim();
+      if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
     }
     return e;
@@ -86,7 +88,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="1">1 cấp</option><option value="2">2 cấp</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>

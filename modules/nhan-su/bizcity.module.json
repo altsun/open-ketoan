@@ -5,7 +5,7 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Nhân sự",
-  "description": "Nhân sự – tiền lương (PHASE-044): hồ sơ nhân viên, hợp đồng lao động có duyệt (B1); bảng lương theo kỳ × chi nhánh với BH, đoàn phí, thuế TNCN (B2); duyệt có phân tách nhiệm vụ, ghi sổ bảng lương (B4); tạm ứng, chi lương, nộp BH / KPCĐ / thuế, đối chiếu 334 (B5).",
+  "description": "Nhân sự – tiền lương (PHASE-044): hồ sơ, hợp đồng có duyệt (B1); bảng lương kỳ × chi nhánh, BH, đoàn phí, thuế TNCN (B2); duyệt, ghi sổ (B4); tạm ứng, chi lương, nộp BH / thuế (B5); chấm công, đơn từ (B6); sổ phép năm (B7).",
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": {
@@ -30,11 +30,14 @@
     { "key": "nhan-su:chi-luong-huy", "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:cham-cong-xem", "label": "Chấm công, đơn từ, ca — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:cham-cong-lap", "label": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "nhan-su:cham-cong-duyet", "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công", "roles": ["owner", "chief_accountant"], "risk": "high" }
+    { "key": "nhan-su:cham-cong-duyet", "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:phep-nam-xem", "label": "Phép năm — xem sổ phép, phiếu điều chỉnh", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:phep-nam-lap", "label": "Phép năm — lập / huỷ phiếu điều chỉnh chờ duyệt", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:phep-nam-duyet", "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm", "roles": ["owner", "chief_accountant"], "risk": "high" }
   ],
   "data": {
     "schema": "mod_nhan_su",
-    "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests"],
+    "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners"]
   },
   "libraries": [
@@ -82,7 +85,15 @@
     "nhan-su.nhan-vien.get",
     "nhan-su.nhan-vien.list",
     "nhan-su.nhan-vien.ngung",
-    "nhan-su.nhan-vien.save"
+    "nhan-su.nhan-vien.save",
+    "nhan-su.phep-nam.chot",
+    "nhan-su.phep-nam.get",
+    "nhan-su.phep-nam.list",
+    "nhan-su.phep-nam.mo-lai",
+    "nhan-su.phieu-phep.duyet",
+    "nhan-su.phieu-phep.huy",
+    "nhan-su.phieu-phep.lap",
+    "nhan-su.phieu-phep.list"
   ],
   "ledger": {
     "submits": [
@@ -93,7 +104,7 @@
   "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
     "bizcity.nhan_su.reason_union_fee", "bizcity.nhan_su.reason_recovery", "bizcity.nhan_su.reason_other_deduction", "bizcity.nhan_su.reason_salary_payment",
     "bizcity.nhan_su.reason_pay_bhxh", "bizcity.nhan_su.reason_pay_bhyt", "bizcity.nhan_su.reason_pay_bhtn", "bizcity.nhan_su.reason_pay_kpcd", "bizcity.nhan_su.reason_pay_pit",
-    "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13"],
+    "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13", "bizcity.nhan_su.leave_carry_expiry"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su",
@@ -131,6 +142,11 @@
           "xem": { "permission": "nhan-su:cham-cong-xem", "label": "Xem", "kind": "xem" },
           "them": { "permission": "nhan-su:cham-cong-lap", "label": "Lập đơn, huỷ đơn", "kind": "ghi" },
           "duyet": { "permission": "nhan-su:cham-cong-duyet", "label": "Duyệt, từ chối đơn", "kind": "ghi" } } },
+      { "key": "nhan-su.phep-nam", "code": "NSU08", "group": "Nhân sự", "label": "Phép năm", "path": "/app/nhan-su/phep-nam",
+        "operations": {
+          "xem": { "permission": "nhan-su:phep-nam-xem", "label": "Xem sổ phép", "kind": "xem" },
+          "them": { "permission": "nhan-su:phep-nam-lap", "label": "Lập phiếu điều chỉnh phép", "kind": "ghi" },
+          "duyet": { "permission": "nhan-su:phep-nam-duyet", "label": "Duyệt phiếu, chốt / mở lại phép năm", "kind": "ghi" } } },
       { "key": "nhan-su.cai-dat", "code": "NSU09", "group": "Nhân sự", "label": "Cài đặt nhân sự – lương", "path": "/app/nhan-su/cai-dat",
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem cài đặt (ghi cần settings:write)", "kind": "xem" } } }

@@ -4,8 +4,9 @@
 <!-- [2026-12-09 12:20 PM khanhtd] PHASE-044 — B2 (S044-4): bảng lương tính thử — nghiệp vụ, action, màn NSU04, test (đóng góp) -->
 <!-- [2026-12-11 04:10 PM khanhtd] PHASE-044 — B4–B5 (S044-6, S044-7): duyệt, ghi sổ bảng lương, tạm ứng, chi lương, nộp cơ quan (đóng góp) -->
 <!-- [2026-12-12 03:10 PM khanhtd] PHASE-044 — B6 (S044-8): ca, bảng công, đơn từ, chốt công, bảng lương lấy công đã chốt (đóng góp) -->
+<!-- [2026-12-12 07:00 PM khanhtd] PHASE-044 — B7: sổ phép năm, phiếu điều chỉnh phép, chốt phép năm (đóng góp) -->
 
-Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`). Đợt B6: chấm công, ca, đơn từ; bảng lương lấy công từ bảng công đã chốt.
+Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`). Đợt B6: chấm công, ca, đơn từ; bảng lương lấy công từ bảng công đã chốt. Đợt B7: sổ phép năm theo §9 bản mô tả nghiệp vụ.
 
 ## Nghiệp vụ
 
@@ -41,10 +42,17 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Bảng công một kỳ × một chi nhánh (mỗi cặp một bảng chưa huỷ, `NS_CC_EXISTS`). Mỗi nhân viên có hợp đồng đã duyệt một dòng mỗi ngày trong thời gian hợp đồng. Mã mặc định theo lịch của bảng: X ngày thường, N nghỉ tuần, L ngày lễ.
   - Mã công theo bảng 2.3 bản mô tả nghiệp vụ: X / X/2 / P / L / R / HT hưởng lương (`paidDays`); RO / Ô / TS / V không lương (`unpaidDays`, ngưỡng không đóng BH); N không tính. Trần: công hưởng lương ≤ công chuẩn + ngày lễ (`holidayDays`). Chia nửa ngày bằng `half_code`. Loại làm thêm (thường / nghỉ tuần / lễ) suy từ lịch, không từ mã.
   - Công chuẩn mặc định = số ngày trong tháng − ngày nghỉ hằng tuần (lễ vẫn tính); người lập sửa được (Q044-8).
-  - Đơn từ: phép năm / việc riêng có lương / không lương / ốm / làm thêm / quên chấm công. Chờ duyệt → duyệt / từ chối; huỷ được cả đơn đã duyệt. Duyệt ghi vào ngày công của bảng đang mở (`source = request`); huỷ gỡ ra. Người lập không tự duyệt (`NS_DT_SOD`). Kỳ đã chốt công thì chặn (`NS_DT_TIMESHEET_CLOSED`). Đơn duyệt trước khi lập bảng công được ghi lúc lập bảng.
+  - Đơn từ: phép năm / việc riêng có lương / không lương / ốm / thai sản / hỗ trợ cửa hàng khác / làm thêm / quên chấm công. Chờ duyệt → duyệt / từ chối; huỷ được cả đơn đã duyệt. Duyệt ghi vào ngày công của bảng đang mở (`source = request`); huỷ gỡ ra. Người lập không tự duyệt (`NS_DT_SOD`). Kỳ đã chốt công thì chặn (`NS_DT_TIMESHEET_CLOSED`). Đơn duyệt trước khi lập bảng công được ghi lúc lập bảng.
   - Chốt công: không còn đơn chờ duyệt, nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai vượt công chuẩn + ngày lễ. Mở lại (lý do) chỉ khi bảng lương kỳ đó còn nháp (`NS_CC_RUN_LOCKED`).
   - Bảng lương: kỳ có bảng công đã chốt thì công chuẩn, công, làm thêm, giờ đêm lấy từ bảng công (ô nhập tay bị bỏ qua); `payroll_runs.timesheet_id` / `timesheet_closed_at` ghi lần chốt đã dùng. Gửi duyệt bị chặn khi bảng công chưa chốt (`NS_BL_TIMESHEET_OPEN`) hoặc đã chốt lại sau lần tính (`NS_BL_TIMESHEET_STALE`). Kỳ không có bảng công: nhập tay như B2.
-  - Chưa kiểm số dư phép năm (B7). Ngày ngoài hợp đồng của người vào / nghỉ giữa tháng chưa tính vào ngưỡng không đóng BH (chờ kế toán trưởng).
+  - Ngày ngoài hợp đồng của người vào / nghỉ giữa tháng chưa tính vào ngưỡng không đóng BH (chờ kế toán trưởng).
+- **Phép năm** (B7, [api/phep-nam.ts](api/phep-nam.ts), bảng `leave_entries`, cột `employees.annual_leave_base`; luật thuần [api/domain/phep-nam.ts](api/domain/phep-nam.ts)):
+  - Được hưởng cả năm = phép cơ bản 12 / 14 / 16 (hồ sơ nhân viên, Điều 113 BLLĐ) + 1 ngày mỗi đủ 5 năm từ ngày vào làm (Điều 114).
+  - Sổ phép không nhập tay. Chốt công một kỳ sinh một dòng cộng dồn (tháng đủ điều kiện: công hưởng lương + ốm + thai sản ≥ 50% công chuẩn; luỹ kế = được hưởng × số tháng đủ điều kiện / 12, làm tròn 0,01) và một dòng đã nghỉ (số công P). Số dư sau kỳ âm thì không chốt (`NS_PN_OVER_BALANCE`). Mở lại công huỷ hai dòng; chặn khi kỳ sau cùng năm đã chốt (`NS_CC_LATER_CLOSED`) hoặc năm đã chốt phép (`NS_PN_YEAR_CLOSED`).
+  - Đơn phép năm: lập và duyệt chặn khi số ngày xin (bỏ nghỉ tuần, lễ theo lịch bảng công; chưa lập bảng công thì nghỉ Chủ nhật) vượt số dư trừ đơn phép khác chưa chốt công (`NS_PN_OVER_BALANCE`).
+  - Phiếu điều chỉnh (số dư đầu, sửa sai): ±, ≤ 60, bước 0,5, có lý do; người lập ≠ người duyệt (`NS_PN_SOD`); phiếu trừ / huỷ phiếu cộng không làm số dư âm.
+  - Chốt năm theo chi nhánh: cần bảng công tháng 12 đã chốt (`NS_PN_YEAR_OPEN`), không còn phiếu chờ duyệt (`NS_PN_ADJUST_PENDING`); số dư cuối năm thành phép tồn năm sau, hết hạn theo `bizcity.nhan_su.leave_carry_expiry` (mặc định 03-31). Nghỉ trong tháng kết thúc trước hạn trừ phép tồn trước; quá hạn phần tồn còn lại mất. Mở lại chốt năm khi phép tồn chưa được dùng (`NS_PN_CARRY_USED`).
+  - Chưa làm: chính sách phép theo nhóm, giai đoạn hạn chế phép, người tối thiểu của ca, gộp phép 3 năm, thanh toán phép chưa nghỉ (B8 / B10), giới hạn ốm / thai sản tính phép theo luật.
 
 Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lương [api/domain/luong.ts](api/domain/luong.ts); SQL ở [api/store.ts](api/store.ts); nghiệp vụ ở [api/service.ts](api/service.ts) và [api/bang-luong.ts](api/bang-luong.ts).
 
@@ -94,6 +102,14 @@ Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lư
 | `nhan-su.don-tu.duyet` | `POST /api/v1/m/nhan-su/don-tu/:id/duyet` | `nhan-su:cham-cong-duyet` |
 | `nhan-su.don-tu.tu-choi` | `POST /api/v1/m/nhan-su/don-tu/:id/tu-choi` | `nhan-su:cham-cong-duyet` |
 | `nhan-su.don-tu.huy` | `POST /api/v1/m/nhan-su/don-tu/:id/huy` | `nhan-su:cham-cong-lap` |
+| `nhan-su.phep-nam.list` | `GET /api/v1/m/nhan-su/phep-nam` | `nhan-su:phep-nam-xem` |
+| `nhan-su.phep-nam.get` | `GET /api/v1/m/nhan-su/phep-nam/:employeeId` | `nhan-su:phep-nam-xem` |
+| `nhan-su.phep-nam.chot` | `POST /api/v1/m/nhan-su/phep-nam/chot-nam` | `nhan-su:phep-nam-duyet` |
+| `nhan-su.phep-nam.mo-lai` | `POST /api/v1/m/nhan-su/phep-nam/mo-lai-nam` | `nhan-su:phep-nam-duyet` |
+| `nhan-su.phieu-phep.list` | `GET /api/v1/m/nhan-su/phieu-phep` | `nhan-su:phep-nam-xem` |
+| `nhan-su.phieu-phep.lap` | `POST /api/v1/m/nhan-su/phieu-phep` | `nhan-su:phep-nam-lap` |
+| `nhan-su.phieu-phep.duyet` | `POST /api/v1/m/nhan-su/phieu-phep/:id/duyet` | `nhan-su:phep-nam-duyet` |
+| `nhan-su.phieu-phep.huy` | `POST /api/v1/m/nhan-su/phieu-phep/:id/huy` | `nhan-su:phep-nam-lap` (phiếu đã duyệt: `nhan-su:phep-nam-duyet`) |
 
 Mọi action ghi cần `Idempotency-Key`. Không action ghi nào mở cho MCP / AI.
 
@@ -111,6 +127,7 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 | NSU05 | `/app/nhan-su/chi-luong` | Chi lương, nộp BH / thuế ([bản đồ lỗi](web/screens/ChiLuongForm.failure-map.json)) |
 | NSU06 | `/app/nhan-su/cham-cong` | Bảng công, ca làm việc ([bản đồ lỗi bảng công](web/screens/ChamCongForm.failure-map.json), [bản đồ lỗi ca](web/screens/CaForm.failure-map.json)) |
 | NSU07 | `/app/nhan-su/don-tu` | Đơn từ ([bản đồ lỗi](web/screens/DonTuForm.failure-map.json)) |
+| NSU08 | `/app/nhan-su/phep-nam` | Phép năm ([bản đồ lỗi phiếu điều chỉnh](web/screens/PhieuPhepForm.failure-map.json), [bản đồ lỗi chốt năm](web/screens/ChotNamPhepForm.failure-map.json)) |
 | NSU09 | `/app/nhan-su/cai-dat` | Cài đặt nhân sự – lương ([bản đồ lỗi](web/screens/CaiDatForm.failure-map.json)) |
 
 ## Kiểm thử
@@ -123,3 +140,5 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 - `apps/api/test/nhan-su-b4-b5.test.ts`: tạm ứng, gửi duyệt khoá bảng, trả lại, phân tách nhiệm vụ 2 cấp, che dòng bảo mật, ghi sổ thiếu cài đặt, 334 từng người, bỏ ghi sổ và ghi lại phiên bản 2, chi từng người / chi hết, đối chiếu 334, nộp từng phần / nộp vượt, sổ từ chối thì không lưu phiếu, huỷ phiếu và quyền.
 - `modules/nhan-su/test/cham-cong.test.ts`: lịch kỳ, công chuẩn, mã mặc định, kiểm ngày công, tổng hợp công, đơn từ, giờ ca.
 - `apps/api/test/nhan-su-b6.test.ts`: ca, đơn trước khi có bảng công, trùng đơn, phân tách nhiệm vụ đơn, lập bảng công theo hợp đồng, sửa ngày (lỗi trỏ ô), đơn làm thêm duyệt / huỷ, chốt (quyền, đơn chờ), bảng lương lấy công đã chốt, mở lại / chốt lại chặn gửi duyệt, mở lại khi bảng lương đã gửi duyệt, đơn chạm kỳ đã chốt.
+- `modules/nhan-su/test/phep-nam.test.ts`: phép được hưởng, thâm niên, tháng đủ điều kiện, cộng dồn (ví dụ §9.1), phép tồn dùng trước và hết hạn, hạn tồn, số ngày đơn phép, phiếu điều chỉnh.
+- `apps/api/test/nhan-su-b7.test.ts`: phiếu điều chỉnh (kiểm đầu vào, quyền, tự duyệt, trừ âm), đơn phép vượt số dư kể cả đơn chưa chốt, chốt công cộng / trừ phép và chặn số dư âm, mở lại công huỷ dòng, kỳ sau đã chốt, chốt năm (tháng 12 chưa chốt, quyền, chốt hai lần), năm đã chốt chặn điều chỉnh và mở lại công, phép tồn hết hạn, mở lại chốt năm.

@@ -72,6 +72,11 @@
       "id": "Q-NSU06-03",
       "ask": "Chốt công cần điều kiện gì?",
       "answer": "Không còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING), danh sách nhân viên khớp hợp đồng (NS_CC_STAFF_CHANGED), mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ (NS_CC_OVER_STANDARD)."
+    },
+    {
+      "id": "Q-NSU06-B7",
+      "ask": "Chốt công có đụng sổ phép năm không? Mở lại công thì sao?",
+      "answer": "Có (B7, §9.2 bước 3): chốt công cộng phép tháng đủ điều kiện (công hưởng lương + ốm + thai sản ≥ 50% công chuẩn) và trừ số công P; số dư sau kỳ âm thì không chốt (NS_PN_OVER_BALANCE). Mở lại công huỷ hai dòng đó; không mở lại được khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED) hoặc năm đã chốt phép (NS_PN_YEAR_CLOSED)."
     }
   ],
   "rows": [
@@ -248,6 +253,55 @@
       "hint": "Mở lại công (lý do) rồi sửa",
       "test": "apps/api/test/nhan-su-b6.test.ts#tsAct(kt, 'ngay'",
       "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU06-11",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chốt công: nghỉ phép (P) vượt quỹ phép còn lại (NS_PN_OVER_BALANCE)",
+      "target": {
+        "kind": "field",
+        "path": "employees"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Đổi phần vượt sang RO / R, hoặc lập phiếu điều chỉnh phép (NSU08)",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
+      "basis": "Q-NSU06-B7"
+    },
+    {
+      "id": "NSU06-12",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại công khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lại kỳ sau trước",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_CC_LATER_CLOSED",
+      "basis": "Q-NSU06-B7"
+    },
+    {
+      "id": "NSU06-13",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại công khi năm đã chốt phép (NS_PN_YEAR_CLOSED)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lại chốt phép năm (NSU08) trước",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
+      "basis": "Q-NSU06-B7"
     }
   ]
 }

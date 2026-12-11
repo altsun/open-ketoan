@@ -15,9 +15,11 @@ export type EmployeeRow = {
   personal_tax_code: string | null; social_insurance_no: string | null; bank_account: string | null; bank_name: string | null;
   status: 'probation' | 'official' | 'left'; is_active: boolean; note: string; row_version: number; updated_at: Date;
   union_member: boolean; tax_resident: boolean; cost_group: CostGroup; org_unit_code: string | null; confidential: boolean; partner_code: string | null;
+  annual_leave_base: number;
 };
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
-  bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code`;
+  bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code,
+  annual_leave_base`;
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
@@ -37,6 +39,7 @@ export const toEmployee = (r: EmployeeRow) => ({
   idNumber: r.id_number, personalTaxCode: r.personal_tax_code, socialInsuranceNo: r.social_insurance_no, bankAccount: r.bank_account,
   bankName: r.bank_name, status: r.status, isActive: r.is_active, note: r.note, version: r.row_version, updatedAt: iso(r.updated_at),
   unionMember: r.union_member, taxResident: r.tax_resident, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
+  annualLeaveBase: r.annual_leave_base,
 });
 export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,
@@ -89,14 +92,15 @@ export type EmployeeValues = {
   code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null; personalTaxCode: string | null;
   socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: 'probation' | 'official' | 'left'; note: string;
   unionMember: boolean; taxResident: boolean; costGroup: CostGroup; orgUnitCode: string | null; confidential: boolean; partnerCode: string | null;
+  annualLeaveBase: number;
 };
 
 export async function insertEmployee(tx: Tx, tenantId: string, v: EmployeeValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.employees (tenant_id, code, full_name, branch_code, hire_date, wage_region, id_number, personal_tax_code,
-      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code, created_by, updated_by)
+      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code, annual_leave_base, created_by, updated_by)
     VALUES (${tenantId}, ${v.code}, ${v.fullName}, ${v.branchCode}, ${v.hireDate}::date, ${v.wageRegion}, ${v.idNumber}, ${v.personalTaxCode},
-      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${v.costGroup}, ${v.orgUnitCode}, ${v.confidential}, ${v.partnerCode}, ${actor}, ${actor})
+      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${v.costGroup}, ${v.orgUnitCode}, ${v.confidential}, ${v.partnerCode}, ${v.annualLeaveBase}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -107,7 +111,7 @@ export async function updateEmployee(tx: Tx, id: string, version: number, v: Emp
       wage_region = ${v.wageRegion}, id_number = ${v.idNumber}, personal_tax_code = ${v.personalTaxCode}, social_insurance_no = ${v.socialInsuranceNo},
       bank_account = ${v.bankAccount}, bank_name = ${v.bankName}, status = ${v.status}, note = ${v.note},
       union_member = ${v.unionMember}, tax_resident = ${v.taxResident}, cost_group = ${v.costGroup}, org_unit_code = ${v.orgUnitCode},
-      confidential = ${v.confidential}, partner_code = ${v.partnerCode},
+      confidential = ${v.confidential}, partner_code = ${v.partnerCode}, annual_leave_base = ${v.annualLeaveBase},
       row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
      WHERE id = ${id}::bigint AND row_version = ${version}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);

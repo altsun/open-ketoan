@@ -27,7 +27,7 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
     unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true,
     costGroup: (employee?.costGroup ?? 'admin') as CostGroup, orgUnitCode: employee?.orgUnitCode ?? '', confidential: employee?.confidential ?? false,
-    partnerCode: employee?.partnerCode ?? '',
+    partnerCode: employee?.partnerCode ?? '', annualLeaveBase: (employee?.annualLeaveBase ?? 12) as 12 | 14 | 16,
   });
   const [deps, setDeps] = useState<Row[]>((employee?.dependents ?? []).map((d) => ({ ...d, key: ++seq })));
   const [busy, setBusy] = useState(false);
@@ -134,6 +134,11 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
           </Field>{msg('costGroup')}</div>
           <div data-field="orgUnitCode"><Field label="Bộ phận" hint="Mã bộ phận (chiều phòng ban trên sổ) — tuỳ chọn">{input('orgUnitCode', 'Mã bộ phận')}</Field>{msg('orgUnitCode')}</div>
           <div data-field="partnerCode"><Field label="Mã đối tượng (công nợ)" hint="Mã ở danh mục đối tượng — cần khi trừ lương thu hồi bồi thường / khoản trừ khác (tài khoản 1388 theo dõi đối tượng)">{input('partnerCode', 'Mã đối tượng của nhân viên')}</Field>{msg('partnerCode')}</div>
+          <div data-field="annualLeaveBase"><Field label="Phép năm cơ bản" hint="Điều 113 BLLĐ: 12 ngày bình thường; 14 nặng nhọc, độc hại, chưa thành niên, khuyết tật; 16 đặc biệt nặng nhọc. Thâm niên (đủ 5 năm +1 ngày) máy tự cộng từ ngày vào làm">
+            <select className="input" value={v.annualLeaveBase} disabled={!editable} onChange={(e) => set('annualLeaveBase', Number(e.target.value) as 12 | 14 | 16)} title="Số ngày phép năm cơ bản">
+              <option value={12}>12 ngày</option><option value={14}>14 ngày</option><option value={16}>16 ngày</option>
+            </select>
+          </Field>{msg('annualLeaveBase')}</div>
           <div><Field label="Nhóm lương bảo mật" hint="Bảng lương che số của người này với người không có quyền xem lương bảo mật">
             <label><input type="checkbox" checked={v.confidential} disabled={!editable} onChange={(e) => set('confidential', e.target.checked)} /> Bảo mật lương</label>
           </Field></div>

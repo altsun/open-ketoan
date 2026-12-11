@@ -256,6 +256,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.leave_carry_expiry",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.leave_carry_expiry",
+      "schema": "hạn dùng phép tồn chuyển sang năm sau, dạng MM-DD (bản mô tả §9.1: chuyển sang quý I năm sau rồi hết hạn) — trống / sai dạng = 03-31",
+      "valueType": "string",
+      "default": "\"03-31\"",
+      "readBy": "modules/nhan-su/api/phep-nam.ts (chốt phép năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }

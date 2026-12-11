@@ -52,6 +52,11 @@
       "id": "Q-CHUNG-08",
       "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
       "answer": "Nhập mã: lý do loại journal (ACC18), mã đối tượng ở danh mục đối tượng. Không thêm tại chỗ; mã sai thì báo khi ghi sổ / lập phiếu (sổ từ chối, NS_CHI_REMIT_UNKNOWN)."
+    },
+    {
+      "id": "Q-NSU09-B7",
+      "ask": "Hạn dùng phép tồn nhập sai dạng thì sao?",
+      "answer": "Màn báo trước khi lưu (dạng MM-DD). Giá trị sai dạng / ngày không có (vd 02-30) đã lưu thì khi chốt phép năm máy dùng 03-31 (hết quý I, §9.1 bản mô tả)."
     }
   ],
   "rows": [

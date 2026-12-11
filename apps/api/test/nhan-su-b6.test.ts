@@ -4,6 +4,7 @@
  * NV301 vào từ đầu năm lương 10.000.000, NV302 hợp đồng từ 14/12 lương 6.000.000.
  */
 // [2026-12-12 11:40 AM khanhtd] PHASE-044 — B6 (S044-8): test tích hợp chấm công, đơn từ, chốt công, bảng lương lấy công đã chốt (đóng góp)
+// [2026-12-12 06:10 PM khanhtd] PHASE-044 — B7: số dư phép đầu cho NV301 trước khi xin phép năm (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,9 @@ describe.skipIf(!HAS)('PHASE-044 B6 — chấm công, đơn từ, chốt công',
     ktt = await user('ktt-b6@ketoan.local', 'chief_accountant');
     await employee('NV301', '2026-01-01', 10_000_000);
     await employee('NV302', '2026-12-14', 6_000_000);
+    // B7: phép năm chặn vượt số dư — số dư đầu của NV301 vào bằng phiếu điều chỉnh có người duyệt khác người lập
+    const adj = ok(await req(kt, 'POST', `${M}/phieu-phep`, { employeeId: ids.NV301, year: 2026, days: 5, reason: 'Số dư đầu khi bắt đầu dùng phần mềm' }));
+    ok(await req(ktt, 'POST', `${M}/phieu-phep/${adj.id}/duyet`, { version: adj.version }));
   });
 
   it('ca làm việc: giờ làm tự tính (ca qua đêm), mã ca không trùng', async () => {

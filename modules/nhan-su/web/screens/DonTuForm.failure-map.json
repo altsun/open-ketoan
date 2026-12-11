@@ -65,7 +65,7 @@
     {
       "id": "Q-NSU07-02",
       "ask": "Còn bao nhiêu ngày phép năm?",
-      "answer": "Chưa kiểm số dư phép ở B6 — làm ở B7 (S044-9). Hiện tổng phép năm của kỳ xem ở cột P của bảng công."
+      "answer": "B7: đơn phép năm bị chặn khi số ngày xin (bỏ nghỉ tuần, lễ; nửa ngày 0,5) vượt số dư còn lại trừ đơn phép khác chưa chốt công (NS_PN_OVER_BALANCE) — kiểm cả lúc lập và lúc duyệt. Màn hiện số ngày còn xin được. Sổ phép ở NSU08."
     }
   ],
   "rows": [
@@ -154,6 +154,24 @@
       "hint": "Mở lại công kỳ đó (NSU06) rồi duyệt",
       "test": "apps/api/test/nhan-su-b6.test.ts#NS_DT_TIMESHEET_CLOSED",
       "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU07-06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn phép năm vượt số ngày còn xin được (NS_PN_OVER_BALANCE) — lập và duyệt",
+      "target": {
+        "kind": "field",
+        "path": "toDate"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Rút ngắn đơn, phần thiếu chuyển nghỉ không lương; hoặc lập phiếu điều chỉnh phép nếu số dư sai",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
+      "basis": "Q-NSU07-02"
     }
   ]
 }

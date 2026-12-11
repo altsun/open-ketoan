@@ -27,6 +27,8 @@ export default defineAction({
     unionMember: z.boolean().default(false), taxResident: z.boolean().default(true),
     // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận, lương bảo mật (đóng góp)
     costGroup: z.enum(['production', 'production_overhead', 'selling', 'admin']).default('admin'), orgUnitCode: opt(32), confidential: z.boolean().default(false), partnerCode: opt(64),
+    // [2026-12-12 05:15 PM khanhtd] PHASE-044 — B7: phép năm cơ bản 12 / 14 / 16 (Điều 113 BLLĐ) (đóng góp)
+    annualLeaveBase: z.union([z.literal(12), z.literal(14), z.literal(16)]).default(12),
     dependents: z.array(dependent).max(20).default([]),
   }),
   output: z.record(z.string(), z.unknown()),

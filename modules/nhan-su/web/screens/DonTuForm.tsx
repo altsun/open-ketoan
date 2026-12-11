@@ -4,9 +4,10 @@
  * Người lập không tự duyệt đơn của mình.
  */
 // [2026-12-12 02:30 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, duyệt, từ chối, huỷ đơn từ (đóng góp)
+// [2026-12-12 06:55 PM khanhtd] PHASE-044 — B7: hiện số ngày phép năm còn xin được (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
-import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveKind, type LeaveRequest } from '../lib';
+import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
 
 export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | null; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -21,6 +22,12 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
   const emps = useQuery({ queryKey: ['nhan-su', 'nhan-vien', 'chon', branch], enabled: !req && !!branch,
     queryFn: () => api.get<{ items: Employee[] }>(`${M}/nhan-vien`, { branchCodes: branch }) });
   const set = (k: keyof typeof v, val: string | boolean) => setV((s) => ({ ...s, [k]: val }));
+  // Phép năm (B7): số ngày còn xin được của năm đơn bắt đầu — máy chủ chặn vượt (NS_PN_OVER_BALANCE)
+  const balEmp = req ? (req.kind === 'annual' ? req.employeeId : '') : v.kind === 'annual' ? v.employeeId : '';
+  const balYear = Number((req?.fromDate ?? v.fromDate).slice(0, 4));
+  const bal = useQuery({ queryKey: ['nhan-su', 'phep-nam', 'nv', balEmp, balYear], enabled: !!balEmp && balYear >= 2000 && can(P.pnXem),
+    queryFn: () => api.get<LeaveDetail>(`${M}/phep-nam/${balEmp}`, { year: balYear }) });
+  const balLine = bal.data && <div className="muted" data-field="toDate">Phép năm {balYear}: còn lại {bal.data.remaining}, đơn phép chưa chốt công {bal.data.pending}, còn xin được {bal.data.available} ngày.</div>;
   const oneDay = v.kind === 'ot' || v.kind === 'forgot_punch' || v.halfDay;
 
   function precheck() {
@@ -83,6 +90,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           <div>{req.employeeCode} — {req.employeeName} · chi nhánh {req.branchCode}</div>
           <div>{req.fromDate === req.toDate ? `Ngày ${req.fromDate}` : `Từ ${req.fromDate} đến ${req.toDate}`}{req.halfDay ? ' (nửa ngày)' : ''}{req.kind === 'ot' ? ` · ${req.hours} giờ (đêm ${req.nightHours})` : ''}</div>
           {req.reason && <div className="muted">Lý do: {req.reason}</div>}
+          {balLine}{box('toDate')}
           <div className="muted">Lập bởi {req.createdBy}{req.decidedBy ? ` · ${REQ_STATUS[req.status]} bởi ${req.decidedBy}${req.decidedNote ? `: ${req.decidedNote}` : ''}` : ''}</div>
           {live && (can(P.ccDuyet) || can(P.ccLap)) && <div data-field="note"><Field label="Ghi chú / lý do (bắt buộc khi từ chối, huỷ)">
             <input className={`input${errs.note ? ' is-invalid' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú của người quyết" />
@@ -131,7 +139,8 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
         {v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
           <input type="checkbox" checked={v.halfDay} onChange={(e) => set('halfDay', e.target.checked)} /> Nghỉ nửa ngày</label>}
         <Field label="Lý do"><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
-        <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Số ngày phép năm còn lại: B7 (chưa làm).</div>
+        {balLine}{oneDay && box('toDate')}
+        <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Đơn phép năm vượt số ngày còn xin được thì bị chặn (xem NSU08 Phép năm).</div>
       </div>
     </Modal>
   );

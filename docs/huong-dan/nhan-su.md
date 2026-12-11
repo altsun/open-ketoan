@@ -2,8 +2,9 @@
 
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
 <!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
+<!-- [2026-12-12 07:05 PM khanhtd] PHASE-044 — B7: hướng dẫn phép năm (sổ phép, phiếu điều chỉnh, chốt năm) (đóng góp) -->
 
-Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
+Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, phép năm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
 | Mã | Màn | Đường dẫn | Ai dùng |
 |---|---|---|---|
@@ -13,9 +14,10 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU05 | Chi lương, nộp BH / thuế | `/app/nhan-su/chi-luong` | kế toán lập phiếu, kế toán trưởng huỷ phiếu |
 | NSU06 | Bảng công, ca làm việc | `/app/nhan-su/cham-cong` | kế toán / nhân sự chấm, kế toán trưởng chốt |
 | NSU07 | Đơn từ (nghỉ, làm thêm) | `/app/nhan-su/don-tu` | kế toán / nhân sự lập, kế toán trưởng duyệt |
+| NSU08 | Phép năm | `/app/nhan-su/phep-nam` | kế toán / nhân sự lập phiếu điều chỉnh, kế toán trưởng duyệt, chốt năm |
 | NSU09 | Cài đặt nhân sự – lương | `/app/nhan-su/cai-dat` | kế toán trưởng, chủ đơn vị |
 
-Chưa có: số dư phép năm, thưởng và lương tháng 13, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Trong lúc chờ, nhập khoản thưởng tay ở bảng lương. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
+Chưa có: thanh toán phép chưa nghỉ, thưởng và lương tháng 13, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Trong lúc chờ, nhập khoản thưởng tay ở bảng lương. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -38,7 +40,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
-3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2. Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
+3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I). Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
 4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Gói nền đã đặt sẵn; chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
@@ -53,6 +55,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Bộ phận**: mã phòng ban trên sổ (không bắt buộc).
    - **Mã đối tượng (công nợ)**: mã của nhân viên ở danh mục đối tượng. Cần khi trừ lương thu hồi bồi thường hoặc khoản trừ khác.
    - **Bảo mật lương**: người không có quyền xem lương bảo mật thấy tên nhưng không thấy số của người này.
+   - **Phép năm cơ bản**: 12 ngày (bình thường), 14 (nặng nhọc, độc hại, chưa thành niên, khuyết tật), 16 (đặc biệt nặng nhọc). Thâm niên đủ 5 năm cộng 1 ngày, máy tự tính từ ngày vào làm.
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
 
@@ -127,9 +130,50 @@ Kỳ đã chốt công thì không duyệt hay huỷ đơn được. Mở lại 
 2. Mở bảng công, bấm **Chốt công**. Máy kiểm: không còn đơn chờ duyệt, danh sách nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ.
 3. Sau khi chốt, vào bảng lương bấm **Tính lại**.
 
-Cần sửa sau khi chốt: nhập lý do, bấm **Mở lại công**, sửa, chốt lại, rồi tính lại bảng lương. Bảng lương kỳ đó đã gửi duyệt thì phải trả lại về nháp trước.
+Chốt công cũng cộng và trừ phép năm (mục 5). Ai nghỉ phép (P) quá số phép còn lại thì không chốt được.
 
-## 5. Lương hằng tháng
+Cần sửa sau khi chốt: nhập lý do, bấm **Mở lại công**, sửa, chốt lại, rồi tính lại bảng lương. Bảng lương kỳ đó đã gửi duyệt thì phải trả lại về nháp trước. Kỳ sau đã chốt thì mở lại kỳ sau trước.
+
+## 5. Phép năm (NSU08)
+
+Sổ phép **không nhập tay**. Máy tự cộng và trừ khi chốt công. Muốn sửa số dư thì lập phiếu điều chỉnh, người khác duyệt.
+
+### Phép được hưởng
+
+- Cả năm = phép cơ bản ở hồ sơ (12 / 14 / 16) + thâm niên (đủ 5 năm làm việc cộng 1 ngày).
+- Mỗi tháng chốt công, ai đủ điều kiện được cộng một phần mười hai. Ví dụ vào làm 01/4, phép 12 ngày: mỗi tháng cộng 1, cả năm 9 ngày.
+- Tháng đủ điều kiện: số ngày đi làm, nghỉ hưởng lương, ốm, thai sản từ nửa công chuẩn trở lên. Tháng nghỉ không lương quá nửa thì không cộng.
+- Ngày nghỉ phép (mã P trên bảng công đã chốt) bị trừ khỏi sổ.
+
+### Bắt đầu dùng: nhập số dư đầu
+
+Nhân viên đang còn phép từ trước khi dùng phần mềm:
+
+1. Mở **Phép năm**, bấm **+ Phiếu điều chỉnh**.
+2. Chọn nhân viên, năm, số ngày, ghi lý do ("Số dư đầu khi bắt đầu dùng phần mềm"). Bấm **Lập phiếu**.
+3. Kế toán trưởng mở phiếu ở danh sách phiếu bên dưới, bấm **Duyệt**. Người lập không tự duyệt.
+
+Số ngày âm là trừ bớt. Phiếu trừ không được làm số dư âm. Sửa sai về sau cũng làm bằng phiếu như vậy.
+
+### Xin nghỉ phép
+
+Lập đơn phép năm ở NSU07. Form hiện số ngày **còn xin được** = còn lại − các đơn phép khác chưa chốt công. Đơn vượt số này bị chặn cả khi lập lẫn khi duyệt. Số ngày đơn tính theo lịch bảng công: bỏ ngày nghỉ tuần, ngày lễ; nửa ngày tính 0,5.
+
+### Xem sổ phép
+
+Bảng chính: được hưởng, tồn năm trước, hạn tồn, đã cộng, điều chỉnh, đã nghỉ, tồn hết hạn, còn lại, đơn chưa chốt, còn xin được. Cột **Nhắc** báo phép tồn sắp hết hạn trong 60 ngày. Bấm một dòng để xem từng lần cộng, trừ.
+
+Ô **Tính tới ngày**: để trống là hôm nay. Chọn một ngày sau hạn phép tồn để xem phần sẽ mất.
+
+### Chốt phép năm (kế toán trưởng)
+
+1. Chốt công tháng 12 của chi nhánh. Duyệt hoặc huỷ hết phiếu điều chỉnh chờ duyệt của năm.
+2. Bấm **Chốt phép năm…**, chọn năm, chi nhánh, bấm **Chốt năm**.
+3. Số còn lại cuối năm chuyển thành **phép tồn** năm sau, hết hạn theo cài đặt (mặc định 31/3). Nghỉ trước hạn thì trừ phép tồn trước. Quá hạn chưa nghỉ thì phần tồn mất.
+
+Năm đã chốt thì không lập phiếu điều chỉnh cho năm đó, không mở lại công các tháng của năm đó. Cần sửa: bấm **Mở lại chốt năm** (nhập lý do). Chỉ mở lại được khi phép tồn chưa được trừ ở năm sau.
+
+## 6. Lương hằng tháng
 
 ### Bước 1: Tạm ứng giữa tháng (NSU05, nếu có)
 
@@ -198,7 +242,7 @@ Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút
 
 Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
 
-## 6. Lỗi thường gặp
+## 7. Lỗi thường gặp
 
 | Báo | Nghĩa | Làm gì |
 |---|---|---|
@@ -221,6 +265,14 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_DT_OVERLAP | Đơn nghỉ trùng ngày đơn khác | Huỷ đơn cũ hoặc đổi ngày |
 | NS_DT_SOD | Người lập tự duyệt đơn | Nhờ người khác duyệt |
 | NS_DT_TIMESHEET_CLOSED | Duyệt / huỷ đơn khi kỳ đã chốt công | Mở lại công |
+| NS_PN_OVER_BALANCE | Đơn phép, ngày P khi chốt công, hoặc phiếu trừ vượt số phép còn lại | Rút ngắn đơn, đổi phần vượt sang RO / R; số dư sai thì lập phiếu điều chỉnh |
+| NS_PN_SOD | Người lập tự duyệt phiếu điều chỉnh phép | Nhờ người khác duyệt |
+| NS_PN_ADJUST | Số ngày điều chỉnh bằng 0, quá 60, không bước 0,5, hoặc thiếu lý do | Sửa ô được tô |
+| NS_PN_YEAR_OPEN | Chốt phép năm khi tháng 12 chưa chốt công | Chốt công tháng 12 |
+| NS_PN_ADJUST_PENDING | Chốt phép năm khi còn phiếu chờ duyệt | Duyệt / huỷ phiếu |
+| NS_PN_YEAR_CLOSED | Năm đã chốt phép | Điều chỉnh vào năm sau, hoặc mở lại chốt năm |
+| NS_PN_CARRY_USED | Mở lại chốt năm khi phép tồn đã bị trừ ở năm sau | Mở lại công các tháng đó trước |
+| NS_CC_LATER_CLOSED | Mở lại công khi kỳ sau cùng năm đã chốt | Mở lại kỳ sau trước |
 | NS_BL_TIMESHEET_OPEN | Gửi duyệt bảng lương khi bảng công chưa chốt | Chốt công, tính lại |
 | NS_BL_TIMESHEET_STALE | Bảng công chốt lại sau lần tính | Bấm Tính lại |
 | NS_CHI_RUN_LOCKED | Tạm ứng khi bảng kỳ đó đã gửi duyệt / ghi sổ | Chọn kỳ sau, hoặc trả bảng về nháp |
@@ -230,7 +282,7 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
 | Sổ không nhận phiếu / bảng lương | Lý do không có hoặc không phải loại journal, thiếu đối tượng, kỳ đã khoá | Sửa lý do ở ACC18 / khoá tài khoản ở ACC41; mở kỳ |
 
-## 7. Còn chờ kế toán trưởng chốt
+## 8. Còn chờ kế toán trưởng chốt
 
 - **Q044-6**: miễn thuế tiền làm thêm, làm đêm toàn bộ hay chỉ phần chênh. Hiện theo thư viện: miễn toàn bộ.
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
@@ -238,3 +290,4 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 - Người mới vào / nghỉ giữa tháng có đóng BH tháng đó không. Hiện không tính ngày ngoài hợp đồng vào ngưỡng không đóng BH.
 - Số cấp duyệt mặc định (hiện 1 cấp).
 - Tham số pháp lý trong thư viện chưa được kế toán trưởng xác nhận; màn bảng lương ghi rõ điều này.
+- Phép năm: tháng ốm, thai sản vượt giới hạn luật có còn tính phép không; làm tròn phép tháng (hiện 0,01 ngày); có trả tiền phép chưa nghỉ cuối năm, có gộp phép nhiều năm không. Hiện: không giới hạn, 0,01, không trả, không gộp.

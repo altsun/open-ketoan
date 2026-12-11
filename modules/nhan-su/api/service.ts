@@ -29,7 +29,7 @@ export const P = {
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
   chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
   ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
-  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap',
+  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
   thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
   tncnXem: 'nhan-su:thue-tncn-xem', tncnXuat: 'nhan-su:thue-tncn-xuat',
   nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
@@ -145,6 +145,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
       bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
       unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true,
       costGroup: i.costGroup ?? 'admin', orgUnitCode: clean(i.orgUnitCode), confidential: i.confidential ?? false, partnerCode: clean(i.partnerCode),
+      annualLeaveBase: i.annualLeaveBase ?? 12,
     };
     const allBranches = await branches(tx);
     if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);

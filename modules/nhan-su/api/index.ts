@@ -46,6 +46,14 @@ import nhanVienGet from './actions/nhan-vien-get.js';
 import nhanVienList from './actions/nhan-vien-list.js';
 import nhanVienNgung from './actions/nhan-vien-ngung.js';
 import nhanVienSave from './actions/nhan-vien-save.js';
+import phepNamChot from './actions/phep-nam-chot.js';
+import phepNamGet from './actions/phep-nam-get.js';
+import phepNamList from './actions/phep-nam-list.js';
+import phepNamMoLai from './actions/phep-nam-mo-lai.js';
+import phieuPhepDuyet from './actions/phieu-phep-duyet.js';
+import phieuPhepHuy from './actions/phieu-phep-huy.js';
+import phieuPhepLap from './actions/phieu-phep-lap.js';
+import phieuPhepList from './actions/phieu-phep-list.js';
 
 export default defineModule({
   manifest,
@@ -92,6 +100,14 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
+    phepNamChot,
+    phepNamGet,
+    phepNamList,
+    phepNamMoLai,
+    phieuPhepDuyet,
+    phieuPhepHuy,
+    phieuPhepLap,
+    phieuPhepList,
   ],
   subscribers: [],
 });
