@@ -11,6 +11,7 @@
  */
 // [2026-12-12 09:30 AM khanhtd] PHASE-044 — B6 (S044-8): lịch kỳ, mã công, tổng hợp công cho bảng lương, ghi đơn từ vào ngày công (đóng góp)
 // [2026-12-12 04:00 PM khanhtd] PHASE-044 — B6: mã công theo bảng 2.3 bản mô tả (RO, Ô, TS, X/2, HT); trần công = công chuẩn + ngày lễ (§3.2 bước 3) (đóng góp)
+// [2026-12-11 10:40 AM khanhtd] PHASE-044 — giờ làm thêm trong giới hạn ngày của BLLĐ (căn cứ miễn thuế, kế toán trưởng 2026-12-11) (đóng góp)
 import type { OtKind } from './luong.js';
 
 export const DAY_CODES = ['X', 'X/2', 'P', 'L', 'R', 'HT', 'RO', 'Ô', 'TS', 'V', 'N'] as const;
@@ -94,6 +95,8 @@ export type DayRow = Pick<DayIn, 'date' | 'code' | 'halfCode' | 'otHours' | 'nig
 export type Attendance = {
   paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
+  /** Giờ làm thêm trong giới hạn ngày (NĐ 145/2020 Điều 60): ngày thường ≤ 50% giờ làm bình thường và tổng ≤ 12 giờ; nghỉ tuần, lễ ≤ 12 giờ. */
+  otEligWeekday: number; otEligWeekend: number; otEligHoliday: number;
 };
 
 const add = (a: Attendance, code: DayCode, units: number) => {
@@ -107,12 +110,17 @@ const add = (a: Attendance, code: DayCode, units: number) => {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Tổng hợp công của một nhân viên trong bảng công (đầu vào cho bộ tính lương). */
-export function summarize(days: DayRow[], cal: Calendar): Attendance {
-  const a: Attendance = { paidDays: 0, unpaidDays: 0, annualDays: 0, sickDays: 0, maternityDays: 0, holidayDays: 0, otWeekday: 0, otWeekend: 0, otHoliday: 0, nightHours: 0, otNightHours: 0 };
+export function summarize(days: DayRow[], cal: Calendar, hoursPerDay = 8): Attendance {
+  const a: Attendance = {
+    paidDays: 0, unpaidDays: 0, annualDays: 0, sickDays: 0, maternityDays: 0, holidayDays: 0, otWeekday: 0, otWeekend: 0, otHoliday: 0, nightHours: 0, otNightHours: 0,
+    otEligWeekday: 0, otEligWeekend: 0, otEligHoliday: 0,
+  };
+  const dayCap = Math.max(0, Math.min(hoursPerDay / 2, 12 - hoursPerDay));
   for (const d of days) {
     if (d.halfCode) { add(a, d.code, 0.5); add(a, d.halfCode, 0.5); } else add(a, d.code, 1);
     const k = dayKind(d.date, cal);
     if (k === 'holiday') a.otHoliday += d.otHours; else if (k === 'weekend') a.otWeekend += d.otHours; else a.otWeekday += d.otHours;
+    if (k === 'holiday') a.otEligHoliday += Math.min(d.otHours, 12); else if (k === 'weekend') a.otEligWeekend += Math.min(d.otHours, 12); else a.otEligWeekday += Math.min(d.otHours, dayCap);
     a.nightHours += d.nightHours;
     a.otNightHours += d.otNightHours;
   }

@@ -173,8 +173,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
             <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable || fromTs} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
           </Field>{errs.standardDays && <div className="field-error" role="alert">{errs.standardDays}</div>}</div>
           {policy && <div className="muted" style={{ gridColumn: 'span 3' }} title="Chính sách đơn vị nhập khi lập bảng">
-            Chính sách đơn vị: đoàn phí {policy.unionFeePct}% (trần {policy.unionFeeCapPctOfBaseRef}% lương cơ sở) · nghỉ không lương từ {policy.noContribDays} ngày không đóng BH ·
-            miễn ăn ca {policy.mealExemptMax === null ? 'không' : `${money(policy.mealExemptMax)} đ`} · thu hồi tối đa {policy.recoveryMaxPct}%
+            Chính sách đơn vị: đoàn phí {policy.unionFeePct}% (trần {policy.unionFeeCapPctOfBaseRef}% lương cơ sở) · mốc BH {policy.noContribDays} ngày ·
+            miễn ăn ca {policy.mealExemptMax === null ? 'không' : `${money(policy.mealExemptMax)} đ`} · thu hồi tối đa {policy.recoveryMaxPct}% · trần làm thêm năm {policy.otYearCap ?? 200} giờ
           </div>}
         </div>}
         {run && <div style={{ minWidth: 0, overflowX: 'auto' }}>

@@ -67,7 +67,7 @@ describe('tổng hợp công', () => {
     ], CAL);
     expect(a).toEqual({
       paidDays: 7, unpaidDays: 3.5, annualDays: 1.5, sickDays: 1, maternityDays: 1, holidayDays: 1,
-      otWeekday: 2, otWeekend: 8, otHoliday: 4, nightHours: 2, otNightHours: 2,
+      otWeekday: 2, otWeekend: 8, otHoliday: 4, nightHours: 2, otNightHours: 2, otEligWeekday: 2, otEligWeekend: 8, otEligHoliday: 4,
     });
   });
 });

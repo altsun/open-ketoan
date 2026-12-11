@@ -125,13 +125,13 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     expect(run.totals.net).toBe(28_241_340 + lineOf(run, 'NV102').result.net);
   });
 
-  it('NS_LUONG_PAID_DAYS / NS_LUONG_OT_CAP: lỗi chặn trỏ đúng dòng, không ghi gì', async () => {
+  it('NS_LUONG_PAID_DAYS: lỗi chặn trỏ đúng dòng, không ghi gì (làm thêm quá 40 giờ chỉ nhắc)', async () => {
     const r = await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, {
       version: run.version, standardDays: 26, policy: POLICY,
       lines: [{ ...golden(ids.NV101!), paidDays: 27 }, { employeeId: ids.NV102, paidDays: 26, otWeekday: 41 }],
     });
     expect(r.statusCode).toBe(400);
-    expect(findings(r)).toEqual([['NS_LUONG_PAID_DAYS', 'lines[0].paidDays'], ['NS_LUONG_OT_CAP', 'lines[1].otHours']]);
+    expect(findings(r)).toEqual([['NS_LUONG_PAID_DAYS', 'lines[0].paidDays']]);
     const same = ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}`));
     expect(same.version).toBe(run.version);
     expect(lineOf(same, 'NV101').inputs.paidDays).toBe(25);

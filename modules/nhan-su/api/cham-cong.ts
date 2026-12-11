@@ -331,7 +331,7 @@ export async function huyBangCong(ctx: ActionContext, i: VersionIn & { reason: s
 /**
  * Công đã chốt của kỳ × chi nhánh cho bảng lương. null = chưa lập bảng công (nhập công tay như B2); `open` = có bảng công chưa chốt.
  */
-export async function attendanceFor(tx: Tx, period: string, branchCode: string): Promise<
+export async function attendanceFor(tx: Tx, period: string, branchCode: string, hoursPerDay = 8): Promise<
   null | { state: 'open'; timesheet: TimesheetRow } | { state: 'closed'; timesheet: TimesheetRow; byEmp: Map<string, Attendance> }
 > {
   const t = await liveTimesheet(tx, period, branchCode);
@@ -340,7 +340,7 @@ export async function attendanceFor(tx: Tx, period: string, branchCode: string):
   const cal = calOf(t);
   const g = new Map<string, DayDbRow[]>();
   for (const d of await timesheetDays(tx, t.id)) { const a = g.get(d.employee_id) ?? []; a.push(d); g.set(d.employee_id, a); }
-  return { state: 'closed', timesheet: t, byEmp: new Map([...g].map(([k, v]) => [k, summarize(v.map(asRow), cal)])) };
+  return { state: 'closed', timesheet: t, byEmp: new Map([...g].map(([k, v]) => [k, summarize(v.map(asRow), cal, hoursPerDay)])) };
 }
 
 // ── Đơn từ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

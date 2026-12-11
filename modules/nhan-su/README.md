@@ -5,6 +5,7 @@
 <!-- [2026-12-11 04:10 PM khanhtd] PHASE-044 — B4–B5 (S044-6, S044-7): duyệt, ghi sổ bảng lương, tạm ứng, chi lương, nộp cơ quan (đóng góp) -->
 <!-- [2026-12-12 03:10 PM khanhtd] PHASE-044 — B6 (S044-8): ca, bảng công, đơn từ, chốt công, bảng lương lấy công đã chốt (đóng góp) -->
 <!-- [2026-12-12 07:00 PM khanhtd] PHASE-044 — B7: sổ phép năm, phiếu điều chỉnh phép, chốt phép năm (đóng góp) -->
+<!-- [2026-12-11 11:50 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: giới hạn làm thêm, mốc BH 14 ngày, 33411 / 3382 (đóng góp) -->
 
 Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`). Đợt B6: chấm công, ca, đơn từ; bảng lương lấy công từ bảng công đã chốt. Đợt B7: sổ phép năm theo §9 bản mô tả nghiệp vụ.
 
@@ -26,6 +27,9 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Lương, phụ cấp tính đóng BHXH (`contracts.ins_allowance`), có đóng bảo hiểm lấy từ hợp đồng. Đoàn viên, cư trú (`employees.union_member`, `tax_resident`), người phụ thuộc lấy từ hồ sơ.
   - Tham số pháp lý đọc ở thư viện `vn.tham-so-phap-ly` tại **ngày cuối kỳ** (bảng mã ở `PAY_PARAM_CODES`); thiếu mã → `NS_LIB_PARAM_MISSING`. Chính sách đơn vị chưa có ở thư viện (đoàn phí, ngưỡng ngày không đóng BH, mức miễn ăn ca, trần thu hồi) người lập nhập ([00 §8.3](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Cả hai lưu vào bảng lương làm căn cứ.
   - Miễn thuế tiền làm thêm theo `TNCN_MIEN_LAM_THEM_BAN_DEM` của thư viện (Q044-6 chờ kế toán trưởng); màn ghi rõ đang tính theo cách nào.
+  - Kế toán trưởng chốt 2026-12-11: chỉ miễn thuế giờ làm thêm trong giới hạn BLLĐ 2019 (ngày: ≤ 50% giờ chuẩn và tổng ≤ 12 giờ, nghỉ tuần / lễ ≤ 12 giờ; tháng 40 giờ; năm 200 / 300 giờ theo `policy.otYearCap`). Vượt giới hạn chỉ nhắc (`NS_LUONG_OT_CAP`, `NS_LUONG_OT_DAY_CAP`, `NS_LUONG_OT_YEAR_CAP`), phần vượt tính thuế. Giờ đã làm trong năm cộng từ các bảng lương chưa huỷ trước kỳ.
+  - Mốc 14 ngày đóng BH: đủ tháng thì nghỉ không lương ≥ 14 ngày không đóng; hợp đồng không phủ cả tháng (vào / nghỉ giữa tháng) thì đóng khi công hưởng lương ≥ 14 ngày.
+  - Lương phải trả hạch toán 33411, KPCĐ 3382: cấu hình ở khoá ACC41, không viết trong mã.
   - Cá nhân không cư trú: chặn (`NS_LUONG_NON_RESIDENT`), thuế 20% làm ở B9. Huỷ bảng nháp thay cho xoá.
 
 - **Duyệt và ghi sổ bảng lương** (B4, [api/duyet-luong.ts](api/duyet-luong.ts)): nháp → gửi duyệt (khoá bảng) → duyệt 1 hoặc 2 cấp (cài đặt `bizcity.nhan_su.approval_levels`) → ghi sổ → đã chi lương. Trả lại đưa bảng về nháp; bỏ ghi sổ (khi chưa có phiếu chi / nộp) huỷ chứng từ trong sổ và đưa bảng về nháp, ghi sổ lại là phiên bản kế tiếp cùng `docKey`.

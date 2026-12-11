@@ -6,7 +6,7 @@ import { buildPayParams, checkRunInput, computePay, periodEnd, pitAnnual, pitPro
 const P: PayParams = {
   hoursPerDay: 8,
   otRatePct: { weekday: 150, weekend: 200, holiday: 300 },
-  nightPct: 30, otNightPct: 20, otMonthCap: 40,
+  nightPct: 30, otNightPct: 20, otMonthCap: 40, otYearCap: 200,
   ins: { bhxhEmp: 8, bhytEmp: 1.5, bhtnEmp: 1, bhxhCo: 17.5, bhytCo: 3, bhtnCo: 1, kpcdCo: 2 },
   baseRef: 2_530_000, capBhxhFactor: 20, capBhtnFactor: 20, minWage: 5_310_000, noContribDays: 14,
   unionFee: { pct: 1, capPctOfBaseRef: 10 },
@@ -48,7 +48,7 @@ describe('PHASE-044 B2 — bộ tính lương, ví dụ §8 của bản mô tả
     expect(x.unionFee).toBe(197_600);
   });
   it('8.3 TNCN khi chỉ miễn phần làm thêm cao hơn giờ thường: 274.260', () => {
-    expect(x.exempt).toEqual({ meal: 730_000, ot: 760_000 });
+    expect(x.exempt).toEqual({ meal: 730_000, ot: 760_000, otHours: 8 });
     expect(x.taxableIncome).toBe(29_260_000);
     expect(x.assessable).toBe(5_485_200);
     expect(x.pit).toBe(274_260);
@@ -112,9 +112,8 @@ describe('PHASE-044 B2 — trường hợp biên', () => {
     expect(x.insSalary.bhtn).toBe(106_200_000);
     expect(x.unionFee).toBe(253_000);
   });
-  it('chặn: làm thêm vượt trần tháng, thu hồi bồi thường quá 30%, tạm ứng lớn hơn thực lĩnh, thực lĩnh âm', () => {
+  it('chặn: thu hồi bồi thường quá 30%, tạm ứng lớn hơn thực lĩnh, thực lĩnh âm', () => {
     const codes = (inp: Partial<PayInput>) => computePay({ ...chA, ...inp }, P).findings.filter((f) => f.level === 'block').map((f) => f.code);
-    expect(codes({ otHours: { weekday: 30, weekend: 11 } })).toEqual(['NS_LUONG_OT_CAP']);
     expect(codes({ recovery: 9_000_000 })).toEqual(['NS_LUONG_RECOVERY_CAP']);
     expect(codes({ advance: 29_000_000 })).toEqual(['NS_LUONG_ADVANCE_OVER']);
     expect(codes({ otherDeductions: 40_000_000, advance: 0 })).toEqual(['NS_LUONG_NET_NEGATIVE']);
@@ -153,3 +152,27 @@ describe('PHASE-044 B2 — ghép tham số kỳ lương từ thư viện', () =>
       .toEqual(['period', 'standardDays', 'policy.noContribDays', 'policy.mealExemptMax', 'policy.recoveryMaxPct']);
   });
 });
+
+// [2026-12-11 11:10 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: miễn thuế làm thêm theo giới hạn BLLĐ; BH tháng vào giữa chừng (đóng góp)
+describe('kế toán trưởng 2026-12-11', () => {
+  it('làm thêm vượt giới hạn tháng: vẫn trả, chỉ nhắc; phần vượt không miễn thuế', () => {
+    const x = computePay({ ...chA, otHours: { weekend: 48 } }, P);
+    expect(x.findings.map((f) => [f.code, f.level])).toEqual([['NS_LUONG_OT_CAP', 'warn']]);
+    expect(x.exempt.otHours).toBe(40);
+    expect(x.exempt.ot).toBe(Math.round(95_000 * 40)); // phần chênh 100% của 40 giờ
+    expect(x.earnings.find((l) => l.code === 'OT_WEEKEND')!.amount).toBe(95_000 * 48 * 2);
+  });
+  it('giới hạn ngày (bảng công) và năm (bảng lương các kỳ trước)', () => {
+    const d = computePay({ ...chA, otHours: { weekday: 10 }, otEligibleHours: { weekday: 6 } }, P);
+    expect([d.exempt.otHours, d.findings.map((f) => f.code)]).toEqual([6, ['NS_LUONG_OT_DAY_CAP']]);
+    const y = computePay({ ...chA, otYearUsed: 196 }, P);
+    expect([y.exempt.otHours, y.findings.map((f) => f.code)]).toEqual([4, ['NS_LUONG_OT_YEAR_CAP']]);
+    expect(computePay({ ...chA, otYearUsed: 196 }, { ...P, otYearCap: 300 }).exempt.otHours).toBe(8);
+  });
+  it('vào / nghỉ giữa tháng: đóng BH khi công hưởng lương từ 14 ngày', () => {
+    expect(computePay({ ...chA, partialMonth: true, paidDays: 14, unpaidDays: 0 }, P).insSalary.contributes).toBe(true);
+    expect(computePay({ ...chA, partialMonth: true, paidDays: 13, unpaidDays: 0 }, P).insSalary.contributes).toBe(false);
+    expect(computePay({ ...chA, partialMonth: true, paidDays: 13, unpaidDays: 0 }, P).employeeIns.total).toBe(0);
+  });
+});
+

@@ -10,7 +10,10 @@
  * - Có bảng công ĐÃ CHỐT của kỳ × chi nhánh (B6): công chuẩn, công hưởng lương / không lương, giờ làm thêm, giờ đêm lấy từ bảng công;
  *   các ô đó gửi lên bị bỏ qua. Bảng công chưa chốt: vẫn tính thử với công nhập tay, nhưng không gửi duyệt được. Không có bảng công: nhập tay như B2.
  * - Q044-6 (miễn thuế toàn bộ tiền làm thêm hay chỉ phần chênh) theo TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện; màn ghi "chưa được kế toán trưởng xác nhận".
+ * - Kế toán trưởng 2026-12-11: chỉ miễn thuế phần giờ làm thêm trong giới hạn BLLĐ — ngày (từ bảng công đã chốt), tháng, năm (cộng bảng lương các kỳ trước);
+ *   người vào / nghỉ giữa tháng đóng BH khi công hưởng lương ≥ ngưỡng của chính sách (14).
  */
+// [2026-12-11 11:00 AM khanhtd] PHASE-044 — giới hạn làm thêm ngày / năm cho miễn thuế; tháng vào / nghỉ giữa chừng đóng BH theo công hưởng lương (đóng góp)
 // [2026-12-09 11:05 AM khanhtd] PHASE-044 — B2 (S044-4): service bảng lương tính thử — lập, tính lại, huỷ, xem (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
@@ -21,7 +24,7 @@ import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './servi
 import { attendanceFor } from './cham-cong.js';
 import { advancesOf } from './store-chi.js';
 import {
-  branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, payrollStaff, runLines, setRunTimesheet, toRun, updateRun, upsertLine,
+  branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, runLines, setRunTimesheet, toRun, updateRun, upsertLine,
   type RunStatus, type Tx,
 } from './store.js';
 
@@ -30,6 +33,8 @@ export type LineInput = {
   employeeId: string;
   paidDays: number; unpaidDays: number; holidayDays?: number;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
+  /** Giờ làm thêm trong giới hạn ngày — chỉ có khi lấy từ bảng công đã chốt; nhập tay thì coi như trong giới hạn. */
+  otEligWeekday?: number; otEligWeekend?: number; otEligHoliday?: number;
   items: FixedItem[];
   advance: number; recovery: number; otherDeductions: number;
 };
@@ -63,7 +68,8 @@ const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
  * Tạm ứng trừ lương = tạm ứng nhập tay (đã chi ngoài module, Nợ 334) + phiếu tạm ứng lương của module trong kỳ (B5).
  */
 // [2026-12-11 10:50 AM khanhtd] PHASE-044 — B5 (S044-7): cộng phiếu tạm ứng đã chi trong kỳ vào khoản tạm ứng trừ lương (đóng góp)
-function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance = 0) {
+function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance: number,
+  ctxLine: { otYearUsed: number; partialMonth: boolean }) {
   const findings: PayFinding[] = [];
   if (!s.tax_resident) {
     findings.push({ field: 'taxResident', code: 'NS_LUONG_NON_RESIDENT', title: 'Cá nhân không cư trú — bảng lương B2 chưa tính thuế 20% (làm ở B9); bỏ khỏi bảng hoặc sửa hồ sơ', level: 'block' });
@@ -72,6 +78,8 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
     standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays, holidayDays: inp.holidayDays ?? 0,
     otHours: { weekday: inp.otWeekday, weekend: inp.otWeekend, holiday: inp.otHoliday }, nightHours: inp.nightHours, otNightHours: inp.otNightHours,
+    otEligibleHours: inp.otEligWeekday === undefined ? undefined : { weekday: inp.otEligWeekday, weekend: inp.otEligWeekend ?? 0, holiday: inp.otEligHoliday ?? 0 },
+    otYearUsed: ctxLine.otYearUsed, partialMonth: ctxLine.partialMonth,
     items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
   }, buildPayParams(snap.values, s.wage_region, policy));
   findings.push(...result.findings);
@@ -106,10 +114,14 @@ function standardOf(att: Att, asked: number): number {
 async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>, snap: ParamSnap, policy: PayPolicy, standardDays: number, period: string, branchCode: string, att: Att) {
   const deps = await dependentCounts(tx, staff.map((s) => s.employee_id), period);
   const adv = await advancesOf(tx, period, branchCode);
+  const ytd = await otHoursYtd(tx, staff.map((s) => s.employee_id), period);
+  const from = periodStart(period); const to = periodEnd(period);
   const rows: Computed[] = [];
   const blocks: PayFinding[] = [];
   staff.forEach((s, k) => {
     let input = inputs.get(s.employee_id) ?? defaultInput(s.employee_id, standardDays);
+    // Giới hạn ngày chỉ biết từ bảng công đã chốt; nhập tay thì bỏ số cũ
+    input = { ...input, otEligWeekday: undefined, otEligWeekend: undefined, otEligHoliday: undefined };
     if (att?.state === 'closed') {
       const a = att.byEmp.get(s.employee_id);
       if (!a) {
@@ -118,9 +130,10 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
         return;
       }
       input = { ...input, paidDays: a.paidDays, unpaidDays: a.unpaidDays, holidayDays: a.holidayDays, otWeekday: a.otWeekday, otWeekend: a.otWeekend, otHoliday: a.otHoliday,
-        nightHours: a.nightHours, otNightHours: a.otNightHours };
+        nightHours: a.nightHours, otNightHours: a.otNightHours, otEligWeekday: a.otEligWeekday, otEligWeekend: a.otEligWeekend, otEligHoliday: a.otEligHoliday };
     }
-    const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0);
+    const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0,
+      { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to });
     blocks.push(...c.blocks);
     rows.push({ s, input, result: c.result, warnings: c.warnings });
   });
@@ -191,7 +204,7 @@ export async function lapBangLuong(ctx: ActionContext, i: LapInput) {
   return ctx.data.module(async (tx) => {
     await assertNoOpenRun(tx, i.period, i.branchCode); // lập song song: chỉ mục duy nhất payroll_runs_open_uq là chốt cuối
     const staff = await payrollStaff(tx, i.branchCode, from, to);
-    const att = await attendanceFor(tx, i.period, i.branchCode);
+    const att = await attendanceFor(tx, i.period, i.branchCode, snap.values.GIO_LAM_VIEC_NGAY);
     const std = standardOf(att, i.standardDays);
     const rows = await computeAll(tx, staff, new Map(), snap, i.policy, std, i.period, i.branchCode, att);
     const id = await insertRun(tx, ctx.tenant.id, {
@@ -233,7 +246,7 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
     }
     const inputs = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
     for (const l of i.lines) inputs.set(l.employeeId, l);
-    const att = await attendanceFor(tx, run.period, run.branch_code);
+    const att = await attendanceFor(tx, run.period, run.branch_code, snap.values.GIO_LAM_VIEC_NGAY);
     const std = standardOf(att, i.standardDays);
     const rows = await computeAll(tx, staff, inputs, snap, i.policy, std, run.period, run.branch_code, att);
     const changed = await updateRun(tx, run.id, i.version, {

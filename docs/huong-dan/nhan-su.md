@@ -3,6 +3,7 @@
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
 <!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
 <!-- [2026-12-12 07:05 PM khanhtd] PHASE-044 — B7: hướng dẫn phép năm (sổ phép, phiếu điều chỉnh, chốt năm) (đóng góp) -->
+<!-- [2026-12-11 11:45 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: lương 33411, KPCĐ 3382, miễn thuế làm thêm trong giới hạn BLLĐ, BH người vào giữa tháng (đóng góp) -->
 
 Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, phép năm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
@@ -24,14 +25,14 @@ Chưa có: thanh toán phép chưa nghỉ, thưởng và lương tháng 13, quy�
 Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. Thiếu bước nào thì màn báo đúng chỗ thiếu khi ghi sổ hoặc lập phiếu.
 
 1. **Danh mục đối tượng**: thêm ba đối tượng nhận khoản phải nộp: cơ quan BHXH, công đoàn, cơ quan thuế. Ghi lại mã.
-2. **Lý do – tài khoản (ACC18)**: thêm các lý do loại **journal** (phiếu kế toán) với cặp Nợ / Có. Ví dụ theo hệ thống tài khoản mẫu:
+2. **Lý do – tài khoản (ACC18)**: thêm các lý do loại **journal** (phiếu kế toán) với cặp Nợ / Có. Kế toán trưởng chốt (2026-12-11): lương phải trả hạch toán vào **33411**, KPCĐ vào **3382**. Hệ thống tài khoản chưa có 33411 thì thêm tài khoản chi tiết 33411 dưới 334 trước. Ví dụ:
 
    | Dùng cho | Nợ | Có |
    |---|---|---|
-   | Trừ đoàn phí vào lương | 334 | 3382 |
-   | Thu hồi bồi thường trừ lương | 334 | 1388 |
-   | Chi lương, tạm ứng bằng tiền mặt | 334 | 1111 |
-   | Chi lương chuyển khoản | 334 | 1121 (tài khoản ngân hàng chi lương) |
+   | Trừ đoàn phí vào lương | 33411 | 3382 |
+   | Thu hồi bồi thường trừ lương | 33411 | 1388 |
+   | Chi lương, tạm ứng bằng tiền mặt | 33411 | 1111 |
+   | Chi lương chuyển khoản | 33411 | 1121 (tài khoản ngân hàng chi lương) |
    | Nộp BHXH | 3383 | 1121 |
    | Nộp BHYT | 3384 | 1121 |
    | Nộp BHTN | 3386 | 1121 |
@@ -41,7 +42,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
 3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I). Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
-4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Gói nền đã đặt sẵn; chỉ đổi khi đơn vị dùng tài khoản khác.
+4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Đặt khoá **phải trả người lao động = 33411** và **KPCĐ = 3382** theo chốt của kế toán trưởng. Các khoá khác chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
 ## 2. Hồ sơ nhân viên (NSU02)
@@ -185,13 +186,29 @@ Bảng lương kỳ đó đã gửi duyệt thì không lập tạm ứng đư�
 
 ### Bước 2: Lập và tính bảng lương (NSU04, kế toán)
 
-1. Bấm **+ Lập bảng lương**, chọn kỳ, chi nhánh, công chuẩn của tháng (kỳ có bảng công đã chốt thì máy lấy công chuẩn của bảng công), chính sách đơn vị: % đoàn phí và trần, số ngày nghỉ không lương thì không đóng BH, mức miễn thuế tiền ăn ca, trần thu hồi.
+1. Bấm **+ Lập bảng lương**, chọn kỳ, chi nhánh, công chuẩn của tháng (kỳ có bảng công đã chốt thì máy lấy công chuẩn của bảng công), chính sách đơn vị: % đoàn phí và trần, mốc ngày đóng BH (14), mức miễn thuế tiền ăn ca, trần thu hồi, trần làm thêm cả năm (200 giờ, ngành được phép 300 giờ).
 2. Bảng tự lấy mọi nhân viên đủ điều kiện, mặc định đủ công, tính ngay. Mỗi kỳ × chi nhánh chỉ có một bảng chưa huỷ.
 3. Kỳ có bảng công đã chốt: công, nghỉ không lương, làm thêm, giờ đêm lấy từ bảng công, ô chỉ xem. Kỳ không có bảng công: nhập tay. Nhập từng dòng: công hưởng lương, nghỉ không lương, giờ làm thêm (ngày thường, nghỉ tuần, lễ), giờ đêm, năng suất, ăn ca, phụ cấp khác, tạm ứng nhập tay (tạm ứng chi ngoài phần mềm), thu hồi, trừ khác.
 4. Bấm **Tính lại**. Máy tính lại cả bảng với hồ sơ, hợp đồng và tham số pháp lý tại ngày cuối kỳ. Dòng sai được tô đỏ; khi có lỗi chặn thì không dòng nào được lưu.
 5. Cột cuối: tổng thu nhập, BH người lao động, đoàn phí, thuế TNCN, **thực lĩnh**, **chuyển khoản** (thực lĩnh − tạm ứng).
 
 Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hiểm, biểu thuế) lấy từ thư viện tham số. Màn ghi rõ phiên bản thư viện và ngày đọc.
+
+**Có đóng BH tháng này không** (mốc 14 ngày, kế toán trưởng chốt 2026-12-11):
+
+- Làm đủ tháng: nghỉ không lương (RO, Ô, TS, V) từ 14 ngày trở lên thì tháng đó không đóng.
+- Vào làm hoặc nghỉ việc giữa tháng (hợp đồng không phủ cả tháng): đóng khi công hưởng lương trong tháng từ 14 ngày trở lên.
+
+**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 8) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
+
+| Giới hạn | Mức | Phần vượt |
+|---|---|---|
+| Một ngày làm việc bình thường | làm thêm không quá 50% giờ chuẩn, cộng giờ chuẩn không quá 12 giờ | tính thuế |
+| Ngày nghỉ tuần, ngày lễ | không quá 12 giờ một ngày | tính thuế |
+| Một tháng | 40 giờ | tính thuế, màn nhắc NS_LUONG_OT_CAP |
+| Một năm | 200 giờ (ngành được phép: 300 giờ, chọn khi lập bảng) | tính thuế, màn nhắc NS_LUONG_OT_YEAR_CAP |
+
+Giới hạn ngày chỉ kiểm được khi kỳ có bảng công đã chốt (máy đếm từng ngày). Kỳ nhập công tay chỉ kiểm tháng và năm. Giờ đã làm trong năm lấy từ các bảng lương trước của năm đó chưa huỷ.
 
 ### Bước 3: Gửi duyệt và duyệt (NSU04)
 
@@ -207,11 +224,11 @@ Bấm **Ghi sổ** trên bảng đã duyệt. Phần mềm lập **một chứng
 
 | Nợ | Có | Số tiền |
 |---|---|---|
-| Chi phí lương theo nhóm (622 / 627 / 641 / 642) | 334 từng nhân viên | tổng thu nhập |
+| Chi phí lương theo nhóm (622 / 627 / 641 / 642) | 33411 từng nhân viên | tổng thu nhập |
 | Chi phí theo nhóm | 3383 / 3384 / 3386 / 3382 (cơ quan nhận) | phần doanh nghiệp đóng |
-| 334 từng nhân viên | 3383 / 3384 / 3386 | BH người lao động |
-| 334 | 3335 (cơ quan thuế) | thuế TNCN khấu trừ |
-| 334 | tài khoản Có của lý do (3382, 1388…) | đoàn phí, thu hồi, trừ khác |
+| 33411 từng nhân viên | 3383 / 3384 / 3386 | BH người lao động |
+| 33411 | 3335 (cơ quan thuế) | thuế TNCN khấu trừ |
+| 33411 | tài khoản Có của lý do (3382, 1388…) | đoàn phí, thu hồi, trừ khác |
 
 Sau bút toán này, số dư 334 của mỗi người bằng thực lĩnh trừ tạm ứng đã chi.
 Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì. Thiếu cơ quan nhận, hoặc kỳ đã khoá sổ, thì sổ từ chối.
@@ -235,7 +252,7 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 
 ### Bước 7: Đối chiếu 334 (NSU05)
 
-Nhập tài khoản phải trả người lao động (ví dụ 33411), bấm **Đối chiếu 334**. Máy so số còn phải chi của từng người với số dư sổ theo nhân viên; dòng lệch được tô màu.
+Nhập tài khoản phải trả người lao động (33411), bấm **Đối chiếu 334**. Máy so số còn phải chi của từng người với số dư sổ theo nhân viên; dòng lệch được tô màu.
 Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút toán 334 lập tay không gắn nhân viên.
 
 ### Huỷ phiếu (NSU05, kế toán trưởng)
@@ -249,7 +266,7 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_BL_NO_EMPLOYEE | Kỳ này chi nhánh không ai có hợp đồng đã duyệt | Duyệt hợp đồng ở NSU03 |
 | NS_BL_EXISTS | Kỳ × chi nhánh đã có bảng chưa huỷ | Mở bảng cũ, hoặc huỷ bảng cũ |
 | NS_LUONG_PAID_DAYS | Công hưởng lương vượt công chuẩn + ngày lễ | Sửa công hoặc công chuẩn |
-| NS_LUONG_OT_CAP | Giờ làm thêm vượt trần tháng | Kiểm lại giờ làm thêm |
+| NS_LUONG_OT_CAP / NS_LUONG_OT_DAY_CAP / NS_LUONG_OT_YEAR_CAP | Nhắc: làm thêm vượt giới hạn tháng / ngày / năm, phần vượt tính thuế | Kiểm lại giờ làm thêm; đúng thì để nguyên |
 | NS_LUONG_NON_RESIDENT | Có người không cư trú (chưa hỗ trợ) | Sửa hồ sơ nếu nhầm, hoặc ngừng dùng hồ sơ |
 | Phân tách nhiệm vụ (NS_BL_SOD) | Người tính / người gửi / người duyệt cấp 1 tự duyệt | Nhờ người khác duyệt |
 | NS_SO_REASON_MISSING | Có khoản trừ mà chưa khai lý do | Khai ở NSU09 |
@@ -284,10 +301,9 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 
 ## 8. Còn chờ kế toán trưởng chốt
 
-- **Q044-6**: miễn thuế tiền làm thêm, làm đêm toàn bộ hay chỉ phần chênh. Hiện theo thư viện: miễn toàn bộ.
+- **Q044-6**: trong giới hạn giờ, miễn thuế toàn bộ tiền làm thêm hay chỉ phần trả cao hơn lương giờ thường. Hiện theo thư viện: miễn toàn bộ. (Kế toán trưởng đã chốt giới hạn giờ, chưa chốt điểm này.)
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.
-- Người mới vào / nghỉ giữa tháng có đóng BH tháng đó không. Hiện không tính ngày ngoài hợp đồng vào ngưỡng không đóng BH.
 - Số cấp duyệt mặc định (hiện 1 cấp).
 - Tham số pháp lý trong thư viện chưa được kế toán trưởng xác nhận; màn bảng lương ghi rõ điều này.
 - Phép năm: tháng ốm, thai sản vượt giới hạn luật có còn tính phép không; làm tròn phép tháng (hiện 0,01 ngày); có trả tiền phép chưa nghỉ cuối năm, có gộp phép nhiều năm không. Hiện: không giới hạn, 0,01, không trả, không gộp.

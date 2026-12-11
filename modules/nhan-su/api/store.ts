@@ -271,11 +271,16 @@ export async function openRun(tx: Tx, period: string, branchCode: string): Promi
 export async function payrollStaff(tx: Tx, branchCode: string, from: string, to: string) {
   return (await sql<{
     employee_id: string; code: string; full_name: string; wage_region: number; union_member: boolean; tax_resident: boolean;
-    contract_id: string; contract_no: string; base_salary: string; ins_allowance: string; insured: boolean;
+    contract_id: string; contract_no: string; base_salary: string; ins_allowance: string; insured: boolean; cover_from: string; cover_to: string;
   }>`
     SELECT * FROM (
     SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.union_member, e.tax_resident,
-           c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured
+           c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured,
+           -- B: khoảng hợp đồng phủ trong kỳ (vào / nghỉ giữa tháng → quy tắc đóng BH theo công hưởng lương)
+           (SELECT greatest(e.hire_date, min(x.start_date))::text FROM mod_nhan_su.contracts x WHERE x.employee_id = e.id AND x.status IN ('running', 'terminated')
+               AND x.start_date <= ${to}::date AND COALESCE(x.ended_on, x.end_date, '9999-12-31'::date) >= ${from}::date) AS cover_from,
+           (SELECT max(COALESCE(x.ended_on, x.end_date, '9999-12-31'::date))::text FROM mod_nhan_su.contracts x WHERE x.employee_id = e.id AND x.status IN ('running', 'terminated')
+               AND x.start_date <= ${to}::date AND COALESCE(x.ended_on, x.end_date, '9999-12-31'::date) >= ${from}::date) AS cover_to
       FROM mod_nhan_su.employees e JOIN mod_nhan_su.contracts c ON c.employee_id = e.id
      WHERE e.branch_code = ${branchCode} AND e.is_active
        AND c.status IN ('running', 'terminated')
@@ -400,4 +405,18 @@ export async function confidentialIds(tx: Tx, runId: string): Promise<Set<string
     SELECT l.employee_id::text FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.employees e ON e.id = l.employee_id
      WHERE l.run_id = ${runId}::bigint AND e.confidential`.execute(tx)).rows;
   return new Set(rows.map((r) => r.employee_id));
+}
+
+// [2026-12-11 10:50 AM khanhtd] PHASE-044 — giờ làm thêm đã làm trong năm (giới hạn 200 / 300 giờ, căn cứ miễn thuế) (đóng góp)
+/** Tổng giờ làm thêm của từng nhân viên ở các bảng lương chưa huỷ trong cùng năm, trước kỳ `period`. */
+export async function otHoursYtd(tx: Tx, employeeIds: string[], period: string): Promise<Map<string, number>> {
+  if (!employeeIds.length) return new Map();
+  const rows = (await sql<{ employee_id: string; h: string }>`
+    SELECT l.employee_id::text, sum(COALESCE((l.inputs->>'otWeekday')::numeric, 0) + COALESCE((l.inputs->>'otWeekend')::numeric, 0)
+                                  + COALESCE((l.inputs->>'otHoliday')::numeric, 0))::text AS h
+      FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+     WHERE l.employee_id = ANY(${employeeIds}::bigint[]) AND r.status <> 'cancelled'
+       AND r.period < ${period} AND substr(r.period, 1, 4) = ${period.slice(0, 4)}
+     GROUP BY l.employee_id`.execute(tx)).rows;
+  return new Map(rows.map((r) => [r.employee_id, Number(r.h)]));
 }

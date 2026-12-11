@@ -60,7 +60,7 @@ export const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n);
 // ── Bảng lương (B2) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Tax = 'taxable' | 'meal' | 'exempt';
 export type PayItem = { code: string; label: string; amount: number; tax: Tax };
-export type Policy = { unionFeePct: number; unionFeeCapPctOfBaseRef: number; noContribDays: number; mealExemptMax: number | null; recoveryMaxPct: number };
+export type Policy = { unionFeePct: number; unionFeeCapPctOfBaseRef: number; noContribDays: number; mealExemptMax: number | null; recoveryMaxPct: number; otYearCap?: number };
 export type LineInput = {
   employeeId: string; paidDays: number; unpaidDays: number; holidayDays?: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   items: PayItem[]; advance: number; recovery: number; otherDeductions: number;

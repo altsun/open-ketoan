@@ -8,6 +8,7 @@ const hours = z.coerce.number().finite().min(0).max(744);
 export const policySchema = z.object({
   unionFeePct: z.coerce.number().finite(), unionFeeCapPctOfBaseRef: z.coerce.number().finite(), noContribDays: z.coerce.number().int(),
   mealExemptMax: z.coerce.number().finite().nullable(), recoveryMaxPct: z.coerce.number().finite(),
+  otYearCap: z.coerce.number().int().optional(), // 200 / 300 giờ (Điều 107 BLLĐ)
 });
 
 export const lineSchema = z.object({
