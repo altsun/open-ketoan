@@ -3,6 +3,7 @@
  * chi lương, nộp cơ quan, tạm ứng; huỷ phiếu (đảo bút toán); đối chiếu 334 theo nhân viên với sổ.
  */
 // [2026-12-11 05:05 PM khanhtd] PHASE-044 — B5: màn chi lương, nộp cơ quan, tạm ứng, đối chiếu 334 (đóng góp)
+// [2026-12-14 04:00 PM khanhtd] PHASE-044 — B10: nhãn bảng quyết toán nghỉ việc trong danh sách bảng đã ghi sổ (đóng góp)
 import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Payment, type RemitKind, type Run } from '../lib';
@@ -54,7 +55,7 @@ export function ChiLuongPage() {
   const runCols: GridColumn<Run>[] = [
     { key: 'period', header: 'Kỳ', type: 'code', width: 90 },
     { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
-    { key: 'kind', header: 'Loại', width: 160, value: (r) => (r.kind === 'bonus' ? `Thưởng: ${r.title ?? ''}` : 'Bảng lương') },
+    { key: 'kind', header: 'Loại', width: 160, value: (r) => (r.kind === 'bonus' ? `Thưởng: ${r.title ?? ''}` : r.kind === 'termination' ? (r.title ?? 'Quyết toán nghỉ việc') : 'Bảng lương') },
     { key: 'docNo', header: <span title="Số chứng từ bảng lương trong sổ">Chứng từ</span>, width: 150, value: (r) => r.docNo ?? '' },
     { key: 'net', header: 'Thực lĩnh', type: 'number', width: 140, value: (r) => money(Number((r.totals as Record<string, number>).net ?? 0)) },
     { key: 'status', header: 'Trạng thái', width: 130, value: (r) => RUN_STATUS[r.status] },

@@ -20,6 +20,8 @@ export const KEY = {
   reasonBonus: 'bizcity.nhan_su.reason_bonus', reasonBonusPit: 'bizcity.nhan_su.reason_bonus_pit', accrualPartner: 'bizcity.nhan_su.accrual_partner',
   // [2026-12-13 05:30 PM khanhtd] PHASE-044 — B9: lý do thu / hoàn thuế TNCN khi quyết toán năm (đóng góp)
   reasonPitSettleDue: 'bizcity.nhan_su.reason_pit_settle_due', reasonPitSettleRefund: 'bizcity.nhan_su.reason_pit_settle_refund',
+  // [2026-12-14 11:30 AM khanhtd] PHASE-044 — B10: lý do tiền phép khi nghỉ việc, trợ cấp thôi việc, bồi thường do nghỉ trái luật (đóng góp)
+  reasonTermLeave: 'bizcity.nhan_su.reason_term_leave', reasonSeverance: 'bizcity.nhan_su.reason_severance', reasonTermComp: 'bizcity.nhan_su.reason_term_comp',
 } as const;
 export type SettingName = keyof typeof KEY;
 

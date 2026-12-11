@@ -358,6 +358,57 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_term_leave",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_term_leave",
+      "schema": "lý do loại journal tiền phép chưa nghỉ trả khi nghỉ việc (Nợ chi phí lương / Có 33411) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_severance",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_severance",
+      "schema": "lý do loại journal trợ cấp thôi việc (Nợ chi phí quản lý / bán hàng / Có 33411) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_term_comp",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_term_comp",
+      "schema": "lý do loại journal bồi thường nhân viên phải trả do nghỉ việc trái luật (Nợ 33411 / Có thu nhập khác) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     }
   ]
 }

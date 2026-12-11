@@ -11,6 +11,7 @@
  */
 // [2026-12-11 09:40 AM khanhtd] PHASE-044 — B4 (S044-6): gửi duyệt, trả lại, duyệt có phân tách nhiệm vụ, ghi sổ, bỏ ghi sổ bảng lương (đóng góp)
 // [2026-12-11 02:20 PM khanhtd] PHASE-044 — B8 (S044-10): dùng chung cho đợt thưởng; thuế tháng gộp phải còn đúng khi gửi duyệt; hoàn nhập 335 khi ghi sổ đợt thưởng (đóng góp)
+// [2026-12-14 11:40 AM khanhtd] PHASE-044 — B10 (S044-12): dùng chung cho bảng quyết toán nghỉ việc (kind = termination) — mỗi nhân viên một phiếu kế toán (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { chiTietBangLuong } from './bang-luong.js';
@@ -19,6 +20,7 @@ import { approvalLevels, postingSettings, settingText } from './cai-dat.js';
 import { buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, type LineResult } from './domain/so-sach.js';
 import { BONUS_KINDS, bonusDocNo, bonusLineDocKey, buildBonusDocs, checkBonusPosting, releaseDocKey, releaseDue, sameMonthBasis, type MonthTax } from './domain/thuong.js';
 import { accrualBalance } from './store-th.js';
+import { buildTermDocs, checkTermPosting, termDocNo, termLineDocKey } from './domain/nghi-viec.js';
 import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
 import { dependentRuns, getRun, postingLines, priorTaxOf, runLines, setRunState, type RunKind, type RunRow, type RunStatus, type Tx } from './store.js';
@@ -26,7 +28,10 @@ import { activePaymentCount } from './store-chi.js';
 
 /** `kind` trống = bảng lương tháng; action đợt thưởng truyền 'bonus' (quyền nhan-su:thuong-*). */
 type VersionIn = { id: string; version: number; kind?: RunKind };
-type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBonusDocs>[number];
+type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBonusDocs>[number] | ReturnType<typeof buildTermDocs>[number];
+
+/** Tên loại bảng trong câu báo. */
+export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' };
 
 const STATUS_LABEL: Record<RunStatus, string> = {
   draft: 'nháp', submitted: 'chờ duyệt', approved: 'đã duyệt', posted: 'đã ghi sổ', paid: 'đã chi lương', cancelled: 'đã huỷ',
@@ -35,7 +40,7 @@ const STATUS_LABEL: Record<RunStatus, string> = {
 /** Đọc + khoá bảng, kiểm chi nhánh, phiên bản, trạng thái. */
 async function lockRun(ctx: ActionContext, tx: Tx, i: VersionIn, allowed: RunStatus[], what: string): Promise<RunRow> {
   const run = await getRun(tx, i.id, true);
-  if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${i.kind === 'bonus' ? 'đợt thưởng' : 'bảng lương'} ${i.id}`);
+  if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${KIND_WORD[i.kind ?? 'salary']} ${i.id}`);
   assertBranch(ctx, run.branch_code);
   if (!allowed.includes(run.status)) {
     throw Errors.conflict(`Bảng lương kỳ ${run.period} đang ở trạng thái "${STATUS_LABEL[run.status]}" — không ${what} được`, { cause: 'state', status: run.status });
@@ -83,7 +88,7 @@ async function assertMonthTaxCurrent(tx: Tx, run: RunRow) {
 async function assertNoDependents(tx: Tx, run: RunRow, what: string) {
   const deps = await dependentRuns(tx, run.id);
   if (deps.length) {
-    const names = deps.map((d) => (d.kind === 'bonus' ? `đợt thưởng "${d.title}"` : 'bảng lương tháng')).join(', ');
+    const names = deps.map((d) => (d.kind === 'salary' ? 'bảng lương tháng' : `${KIND_WORD[d.kind]} "${d.title}"`)).join(', ');
     throw Errors.conflict(`Không ${what} được: ${names} cùng kỳ ${run.period} đã tính thuế cộng cả bảng này — trả lại / bỏ ghi sổ ${deps.length > 1 ? 'các bảng đó' : 'bảng đó'} trước`,
       { findings: [{ code: 'NS_BL_TAX_DEPENDENT', title: `Có bảng khác cùng kỳ tính thuế dựa trên bảng này: ${names}`, level: 'block' }] });
   }
@@ -143,12 +148,29 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
     ? { reasonBonus: await settingText(ctx, 'reasonBonus'), reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), remitTax: settings.remitTax,
       release: await settingText(ctx, 'reasonRelease13'), partner335: await settingText(ctx, 'accrualPartner') }
     : null;
+  const termSet = i.kind === 'termination'
+    ? { reasonTermLeave: await settingText(ctx, 'reasonTermLeave'), reasonSeverance: await settingText(ctx, 'reasonSeverance'), reasonTermComp: await settingText(ctx, 'reasonTermComp'),
+      reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), reasonRecovery: settings.reasonRecovery, remitTax: settings.remitTax }
+    : null;
   const { run, docs, release } = await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['approved'], 'ghi sổ');
     const rows = await postingLines(tx, run.id);
     const version = run.ledger_version + 1;
     let docs: LedgerDoc[];
-    if (bonusSet) {
+    if (termSet) {
+      // Quyết toán nghỉ việc: mỗi nhân viên một phiếu kế toán — phép, trợ cấp thôi việc, thuế, thiếu hụt, bồi thường (bản mô tả §11.4)
+      type TermResult = { pit: number; recovery: number; otherDeductions: number; termination?: { leaveAmount: number; severancePaid: number } };
+      const src = {
+        runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version,
+        lines: rows.map((r) => {
+          const x = r.result as unknown as TermResult;
+          return { employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, leave: Number(x.termination?.leaveAmount ?? 0),
+            severance: Number(x.termination?.severancePaid ?? 0), pit: Number(x.pit), recovery: Number(x.recovery), compensation: Number(x.otherDeductions) };
+        }),
+      };
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ quyết toán nghỉ việc — xem Cài đặt nhân sự – lương (NSU09)', checkTermPosting(src, termSet));
+      docs = buildTermDocs(src, termSet);
+    } else if (bonusSet) {
       // Đợt thưởng: mỗi nhân viên một phiếu kế toán (Kernel chỉ nhận một chứng từ payroll / chi nhánh × kỳ — Q044-2)
       const src = {
         runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version, title: run.title ?? '', kindLabel: BONUS_KINDS[run.bonus_kind!],
@@ -184,7 +206,7 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
     }
     return { run, docs, release };
   });
-  const what = run.kind === 'bonus' ? 'đợt thưởng' : 'bảng lương';
+  const what = KIND_WORD[run.kind];
   let ledgerStatus: string | null = null;
   for (const doc of [...docs, ...(release ? [release] : [])]) {
     if (doc.version > 1) {
@@ -200,8 +222,9 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
   }
   await ctx.data.module(async (tx) => {
     const n = await setRunState(tx, run.id, i.version, ['approved'], {
-      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : payrollDocKey(run.id),
-      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo, ledger_version: run.ledger_version + 1,
+      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : run.kind === 'termination' ? `nhan-su:nghi-viec:${run.id}` : payrollDocKey(run.id),
+      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : run.kind === 'termination' ? termDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo,
+      ledger_version: run.ledger_version + 1,
       ledger_status: ledgerStatus, posted_by: ctx.actor.id, posted_at: 'now',
       ...(release ? { release_amount: release.totals.total, release_doc_key: release.docKey, release_version: release.version } : { release_amount: 0 }),
     }, ctx.actor.id);
@@ -217,10 +240,12 @@ export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: strin
     await assertNoDependents(tx, run, 'bỏ ghi sổ');
     const paid = await activePaymentCount(tx, run.id);
     if (paid) {
-      throw Errors.conflict(`${run.kind === 'bonus' ? 'Đợt thưởng' : 'Bảng lương'} kỳ ${run.period} đã có ${paid} phiếu chi / nộp — huỷ các phiếu đó trước, hoặc điều chỉnh ở kỳ sau bằng truy lĩnh / truy thu`,
+      throw Errors.conflict(`${KIND_WORD[run.kind].replace(/^./, (c) => c.toUpperCase())} kỳ ${run.period} đã có ${paid} phiếu chi / nộp — huỷ các phiếu đó trước, hoặc điều chỉnh ở kỳ sau bằng truy lĩnh / truy thu`,
         { findings: [{ code: 'NS_BL_HAS_PAYMENTS', title: 'Bảng đã có phiếu chi / nộp', level: 'block' }] });
     }
-    const keys = run.kind === 'bonus' ? (await postingLines(tx, run.id)).map((l) => bonusLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
+    const lines = run.kind === 'salary' ? [] : await postingLines(tx, run.id);
+    const keys = run.kind === 'bonus' ? lines.map((l) => bonusLineDocKey(run.id, l.employee_id))
+      : run.kind === 'termination' ? lines.map((l) => termLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
     return { run, keys };
   });
   let state = run.ledger_status;

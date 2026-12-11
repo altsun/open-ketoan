@@ -8,8 +8,9 @@
 <!-- [2026-12-11 11:50 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: giới hạn làm thêm, mốc BH 14 ngày, 33411 / 3382 (đóng góp) -->
 <!-- [2026-12-13 02:45 PM khanhtd] PHASE-044 — B8: đợt thưởng, lương tháng 13, thuế tháng gộp, trích trước / hoàn nhập 335 (đóng góp) -->
 <!-- [2026-12-13 07:30 PM khanhtd] PHASE-044 — B9: thuế không cư trú / vãng lai, cam kết, uỷ quyền, bảng kê, quyết toán năm (đóng góp) -->
+<!-- [2026-12-14 04:45 PM khanhtd] PHASE-044 — B10: nghỉ việc, bàn giao, bảng quyết toán nghỉ việc (đóng góp) -->
 
-Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`). Đợt B6: chấm công, ca, đơn từ; bảng lương lấy công từ bảng công đã chốt. Đợt B7: sổ phép năm theo §9 bản mô tả nghiệp vụ. Đợt B8: đợt thưởng, lương tháng 13, trích trước / hoàn nhập theo §10. Đợt B9: thuế TNCN theo §6 — không cư trú, vãng lai, bảng kê, quyết toán năm.
+Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`). Đợt B6: chấm công, ca, đơn từ; bảng lương lấy công từ bảng công đã chốt. Đợt B7: sổ phép năm theo §9 bản mô tả nghiệp vụ. Đợt B8: đợt thưởng, lương tháng 13, trích trước / hoàn nhập theo §10. Đợt B9: thuế TNCN theo §6 — không cư trú, vãng lai, bảng kê, quyết toán năm. Đợt B10: nghỉ việc và quyết toán nghỉ việc theo §11.
 
 ## Nghiệp vụ
 
@@ -70,6 +71,12 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Bảng kê tháng / quý: dòng của bảng đã ghi sổ; giảm trừ mỗi tháng một lần; tổng theo cách khấu trừ.
   - Quyết toán năm (một bản / năm, cả đơn vị — người có phạm vi chi nhánh bị 403): thu nhập chịu thuế cả năm, giảm trừ bản thân 12 tháng, người phụ thuộc theo tháng, bậc năm = bậc tháng × 12 (ví dụ §10.3 hoàn 684.260). Ghi sổ mỗi người thiếu / thừa một `manual_journal` (`nhan-su:quyet-toan:<bản>:<nhân viên>`) theo `reason_pit_settle_due` / `reason_pit_settle_refund`, đối tượng `remit_tax`; chênh lệch bù trừ vào số còn phải chi và thuế phải nộp của bảng lương tháng kỳ bù trừ ([api/chi-luong.ts](api/chi-luong.ts)). Đổi sau lần tính → `NS_QT_STALE`; bỏ ghi sổ khi kỳ bù trừ đã chi / nộp → `NS_QT_APPLIED`.
   - Chưa làm: lương net → gross, tờ khai XML, chứng từ khấu trừ điện tử, kiểm thu nhập nơi khác của người uỷ quyền.
+- **Nghỉ việc** (B10, [api/nghi-viec.ts](api/nghi-viec.ts), [api/store-nv.ts](api/store-nv.ts), migration `0009_nghi_viec.sql`: bảng `terminations`, cột `payroll_runs.termination_id`, `kind = 'termination'`; luật thuần [api/domain/nghi-viec.ts](api/domain/nghi-viec.ts)):
+  - Hồ sơ: `draft` —duyệt (khác người lập, `NS_NV_SOD`)→ `approved` (hợp đồng `terminated`, `ended_on` = ngày làm việc cuối) —đóng→ `closed`; nháp huỷ được. Thời hạn báo trước theo Điều 35 (cảnh báo `NS_NV_NOTICE_SHORT`), hạn thanh toán 14 ngày làm việc (Điều 48, chỉ trừ Chủ nhật), danh sách kiểm bàn giao / thu hồi trong `checklist`.
+  - Lương đến ngày nghỉ ở bảng lương tháng (quy tắc BH 14 ngày đã có từ B2). Bảng quyết toán là `payroll_runs` `kind = 'termination'` một dòng: tiền phép chưa nghỉ (sổ phép tới ngày nghỉ × lương HĐ / công chuẩn — ví dụ §11.3: 807.692), trợ cấp thôi việc (Điều 46, NĐ 145 Điều 8: thời gian từ ngày vào làm − BHTN − đã chi; phần luật `exempt`, phần vượt chịu thuế), bồi thường nghỉ trái luật (`otherDeductions`), thiếu hụt có biên bản (`recovery`); thuế gộp tháng qua `applyMonthTax`. Đi chung luồng gửi duyệt / duyệt / ghi sổ / bỏ ghi sổ / chi của [api/duyet-luong.ts](api/duyet-luong.ts).
+  - Ghi sổ: mỗi nhân viên một `manual_journal` (`nhan-su:nghi-viec:<bảng>:<nhân viên>`, đầu phiếu `employee`) theo `reason_term_leave`, `reason_severance`, `reason_bonus_pit` (đối tượng `remit_tax`), `reason_recovery`, `reason_term_comp`.
+  - Đóng hồ sơ: bàn giao xong (`NS_NV_CHECKLIST_OPEN`), bảng lương tháng nghỉ đã ghi sổ (`NS_NV_SALARY_OPEN`), bảng quyết toán đã chi (`NS_NV_SETTLE_OPEN`); xong thì ngừng dùng hồ sơ nhân viên.
+  - Chưa làm: đọc thời gian đóng BHTN từ dữ liệu BHXH (người lập nhập theo sổ), báo giảm lao động, khoá tài khoản POS tự động, báo cáo tỷ lệ / lý do nghỉ việc, kéo dài hạn 30 ngày.
 
 Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lương [api/domain/luong.ts](api/domain/luong.ts); SQL ở [api/store.ts](api/store.ts); nghiệp vụ ở [api/service.ts](api/service.ts) và [api/bang-luong.ts](api/bang-luong.ts).
 
@@ -151,12 +158,28 @@ Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lư
 | `nhan-su.quyet-toan.huy` | `POST /api/v1/m/nhan-su/quyet-toan/:id/huy` | `nhan-su:thue-tncn-lap` |
 | `nhan-su.quyet-toan.ghi-so` | `POST /api/v1/m/nhan-su/quyet-toan/:id/ghi-so` | `nhan-su:thue-tncn-duyet` |
 | `nhan-su.quyet-toan.bo-ghi-so` | `POST /api/v1/m/nhan-su/quyet-toan/:id/bo-ghi-so` | `nhan-su:thue-tncn-duyet` |
+| `nhan-su.nghi-viec.ban-giao` | `POST /api/v1/m/nhan-su/nghi-viec/:id/ban-giao` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.dong` | `POST /api/v1/m/nhan-su/nghi-viec/:id/dong` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.duyet` | `POST /api/v1/m/nhan-su/nghi-viec/:id/duyet` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.get` | `GET /api/v1/m/nhan-su/nghi-viec/:id` | `nhan-su:nghi-viec-xem` |
+| `nhan-su.nghi-viec.huy` | `POST /api/v1/m/nhan-su/nghi-viec/:id/huy` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.lap` | `POST /api/v1/m/nhan-su/nghi-viec` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.list` | `GET /api/v1/m/nhan-su/nghi-viec` | `nhan-su:nghi-viec-xem` |
+| `nhan-su.nghi-viec.quyet-toan-bo-ghi-so` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/bo-ghi-so` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.quyet-toan-duyet` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/duyet` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.quyet-toan-ghi-so` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/ghi-so` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.quyet-toan-gui-duyet` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/gui-duyet` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.quyet-toan-huy` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/huy` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.quyet-toan-lap` | `POST /api/v1/m/nhan-su/nghi-viec/:id/quyet-toan` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.quyet-toan-tinh` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/tinh` | `nhan-su:nghi-viec-lap` |
+| `nhan-su.nghi-viec.quyet-toan-tra-lai` | `POST /api/v1/m/nhan-su/nghi-viec/quyet-toan/:id/tra-lai` | `nhan-su:nghi-viec-duyet` |
+| `nhan-su.nghi-viec.sua` | `POST /api/v1/m/nhan-su/nghi-viec/:id` | `nhan-su:nghi-viec-lap` |
 
 Mọi action ghi cần `Idempotency-Key`. Không action ghi nào mở cho MCP / AI.
 
 ## Sự kiện
 
-Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payroll` (bảng lương), `manual_journal` (tạm ứng, chi lương, nộp cơ quan).
+Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payroll` (bảng lương), `manual_journal` (tạm ứng, chi lương, nộp cơ quan, đợt thưởng, trích trước, quyết toán thuế năm, quyết toán nghỉ việc).
 
 ## Màn
 
@@ -171,6 +194,7 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 | NSU08 | `/app/nhan-su/phep-nam` | Phép năm ([bản đồ lỗi phiếu điều chỉnh](web/screens/PhieuPhepForm.failure-map.json), [bản đồ lỗi chốt năm](web/screens/ChotNamPhepForm.failure-map.json)) |
 | NSU10 | `/app/nhan-su/thuong` | Thưởng, lương tháng 13, trích trước ([bản đồ lỗi đợt thưởng](web/screens/ThuongForm.failure-map.json), [bản đồ lỗi trích trước](web/screens/TrichTruocForm.failure-map.json)) |
 | NSU11 | `/app/nhan-su/thue-tncn` | Thuế TNCN, quyết toán năm ([bản đồ lỗi cam kết / uỷ quyền](web/screens/ThueNamForm.failure-map.json), [bản đồ lỗi quyết toán](web/screens/QuyetToanForm.failure-map.json)) |
+| NSU12 | `/app/nhan-su/nghi-viec` | Nghỉ việc, quyết toán nghỉ việc ([bản đồ lỗi](web/screens/NghiViecForm.failure-map.json)) |
 | NSU09 | `/app/nhan-su/cai-dat` | Cài đặt nhân sự – lương ([bản đồ lỗi](web/screens/CaiDatForm.failure-map.json)) |
 
 ## Kiểm thử
@@ -189,3 +213,5 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 - `apps/api/test/nhan-su-b9.test.ts`: bảng lương có người không cư trú / HĐ dưới 3 tháng, cam kết, uỷ quyền, bảng kê quý, quyết toán ghi sổ (3335, 33411 theo nhân viên), bù trừ kỳ lương sau, `NS_QT_STALE`, `NS_QT_APPLIED`, quyền.
 - `apps/api/test/nhan-su-b8.test.ts`: trích trước 335, đợt lương 13 sau bảng lương (thuế tháng, `NS_BL_TAX_STALE`, `NS_BL_TAX_DEPENDENT`), ghi sổ + hoàn nhập (33411, 335 về 0), bỏ ghi sổ, chi thưởng, quyền.
 - `apps/api/test/nhan-su-b7.test.ts`: phiếu điều chỉnh (kiểm đầu vào, quyền, tự duyệt, trừ âm), đơn phép vượt số dư kể cả đơn chưa chốt, chốt công cộng / trừ phép và chặn số dư âm, mở lại công huỷ dòng, kỳ sau đã chốt, chốt năm (tháng 12 chưa chốt, quyền, chốt hai lần), năm đã chốt chặn điều chỉnh và mở lại công, phép tồn hết hạn, mở lại chốt năm.
+- `modules/nhan-su/test/nghi-viec.test.ts`: ví dụ §11.3 (phép 807.692, thực lĩnh 5.384.615), thời hạn báo trước theo loại HĐ, làm tròn năm trợ cấp, trợ cấp vượt luật chịu thuế, bồi thường, hạn 14 ngày làm việc, phiếu ghi sổ.
+- `apps/api/test/nhan-su-b10.test.ts`: lập hồ sơ (hạn, trùng), cảnh báo báo trước, quyền / tự duyệt, duyệt chấm dứt hợp đồng, quyết toán ghi sổ (33411 theo nhân viên, thiếu lý do), trợ cấp 7 năm không thuế, phần vượt chịu thuế, khấu trừ vượt, đóng hồ sơ (bàn giao, lương tháng, chi) và ngừng dùng nhân viên.

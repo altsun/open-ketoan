@@ -42,6 +42,22 @@ import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
 import hopDongSave from './actions/hop-dong-save.js';
+import nghiViecBanGiao from './actions/nghi-viec-ban-giao.js';
+import nghiViecDong from './actions/nghi-viec-dong.js';
+import nghiViecDuyet from './actions/nghi-viec-duyet.js';
+import nghiViecGet from './actions/nghi-viec-get.js';
+import nghiViecHuy from './actions/nghi-viec-huy.js';
+import nghiViecLap from './actions/nghi-viec-lap.js';
+import nghiViecList from './actions/nghi-viec-list.js';
+import nghiViecQuyetToanBoGhiSo from './actions/nghi-viec-quyet-toan-bo-ghi-so.js';
+import nghiViecQuyetToanDuyet from './actions/nghi-viec-quyet-toan-duyet.js';
+import nghiViecQuyetToanGhiSo from './actions/nghi-viec-quyet-toan-ghi-so.js';
+import nghiViecQuyetToanGuiDuyet from './actions/nghi-viec-quyet-toan-gui-duyet.js';
+import nghiViecQuyetToanHuy from './actions/nghi-viec-quyet-toan-huy.js';
+import nghiViecQuyetToanLap from './actions/nghi-viec-quyet-toan-lap.js';
+import nghiViecQuyetToanTinh from './actions/nghi-viec-quyet-toan-tinh.js';
+import nghiViecQuyetToanTraLai from './actions/nghi-viec-quyet-toan-tra-lai.js';
+import nghiViecSua from './actions/nghi-viec-sua.js';
 import nhanVienGet from './actions/nhan-vien-get.js';
 import nhanVienList from './actions/nhan-vien-list.js';
 import nhanVienNgung from './actions/nhan-vien-ngung.js';
@@ -120,6 +136,22 @@ export default defineModule({
     hopDongHuy,
     hopDongList,
     hopDongSave,
+    nghiViecBanGiao,
+    nghiViecDong,
+    nghiViecDuyet,
+    nghiViecGet,
+    nghiViecHuy,
+    nghiViecLap,
+    nghiViecList,
+    nghiViecQuyetToanBoGhiSo,
+    nghiViecQuyetToanDuyet,
+    nghiViecQuyetToanGhiSo,
+    nghiViecQuyetToanGuiDuyet,
+    nghiViecQuyetToanHuy,
+    nghiViecQuyetToanLap,
+    nghiViecQuyetToanTinh,
+    nghiViecQuyetToanTraLai,
+    nghiViecSua,
     nhanVienGet,
     nhanVienList,
     nhanVienNgung,

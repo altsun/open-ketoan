@@ -270,7 +270,7 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
 export async function huyBangLuong(ctx: ActionContext, i: { id: string; version: number; reason: string; kind?: RunKind }) {
   return ctx.data.module(async (tx) => {
     const run = await getRun(tx, i.id, true);
-    if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${i.kind === 'bonus' ? 'đợt thưởng' : 'bảng lương'} ${i.id}`);
+    if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${{ salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' }[i.kind ?? 'salary']} ${i.id}`);
     assertBranch(ctx, run.branch_code);
     if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — chỉ huỷ được bảng nháp`, { cause: 'state', status: run.status });
     if (!(await cancelRun(tx, i.id, i.version, i.reason, ctx.actor.id))) {

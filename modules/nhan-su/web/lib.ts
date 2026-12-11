@@ -15,6 +15,8 @@ export const P = {
   thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN (đóng góp)
   tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
+  // [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: quyền nghỉ việc (đóng góp)
+  nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -88,7 +90,7 @@ export type Run = {
   approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   timesheetId?: string | null; timesheetClosedAt?: string | null;
-  kind?: 'salary' | 'bonus'; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
+  kind?: 'salary' | 'bonus' | 'termination'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number> };
   lines?: PayLine[];
@@ -141,6 +143,12 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   { title: 'Quyết toán thuế TNCN năm (loại journal)', note: 'Ghi sổ quyết toán: mỗi người thiếu / thừa thuế một phiếu, đối tượng = cơ quan thuế; số thiếu / thừa bù trừ vào bảng lương kỳ bù trừ (NSU11).', items: [
     { name: 'reasonPitSettleDue', label: 'Thu thuế còn thiếu', hint: 'Nợ 33411 / Có 3335', kind: 'reason' },
     { name: 'reasonPitSettleRefund', label: 'Hoàn thuế nộp thừa', hint: 'Nợ 3335 / Có 33411', kind: 'reason' },
+  ] },
+  // [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: nhóm quyết toán nghỉ việc (đóng góp)
+  { title: 'Quyết toán nghỉ việc (loại journal)', note: 'Ghi sổ bảng quyết toán nghỉ việc mỗi người một phiếu: tiền phép, trợ cấp thôi việc ghi nhận phải trả; thuế dùng lý do "Thuế TNCN trên thưởng"; thiếu hụt dùng lý do "Thu hồi bồi thường".', items: [
+    { name: 'reasonTermLeave', label: 'Tiền phép chưa nghỉ khi nghỉ việc', hint: 'Nợ chi phí lương / Có 33411', kind: 'reason' },
+    { name: 'reasonSeverance', label: 'Trợ cấp thôi việc', hint: 'Nợ 642 (hoặc 641) / Có 33411', kind: 'reason' },
+    { name: 'reasonTermComp', label: 'Bồi thường do nghỉ trái luật', hint: 'Nợ 33411 / Có 711', kind: 'reason' },
   ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
@@ -278,4 +286,37 @@ export type Settlement = {
   id: string; year: number; applyPeriod: string; settleDate: string; status: SettleStatus; note: string; cancelledReason: string | null; version: number;
   computedAt: string | null; postedBy: string | null; postedAt: string | null;
   lines?: SettleLine[]; totals?: { people: number; eligible: number; due: number; refund: number; annualTax: number; withheld: number };
+};
+
+// ── Nghỉ việc, quyết toán nghỉ việc (B10) ────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: kiểu hồ sơ nghỉ việc, danh sách kiểm, bảng quyết toán (đóng góp)
+export type TermReason = 'resign' | 'resign_unlawful' | 'mutual' | 'contract_end' | 'probation_end' | 'dismissal';
+export const TERM_REASON: Record<TermReason, string> = {
+  resign: 'Nhân viên đơn phương nghỉ, có báo trước', resign_unlawful: 'Nghỉ không báo trước / bỏ việc (trái luật)', mutual: 'Hai bên thoả thuận chấm dứt',
+  contract_end: 'Hết hạn hợp đồng', probation_end: 'Kết thúc thử việc, không ký tiếp', dismissal: 'Sa thải (xử lý kỷ luật)',
+};
+export type TermStatus = 'draft' | 'approved' | 'closed' | 'cancelled';
+export const TERM_STATUS: Record<TermStatus, string> = { draft: 'Nháp', approved: 'Đã duyệt', closed: 'Đã đóng hồ sơ', cancelled: 'Đã huỷ' };
+export type CheckItem = { key: string; label: string; done: boolean; note: string; by: string | null; at: string | null };
+export type Severance = { eligible: boolean; reasons: string[]; serviceMonths: number; countedMonths: number; years: number; avgSalary: number; legal: number };
+export type TermLineInputs = {
+  leaveDays: number; standardDays: number; insuredMonths: number; paidBeforeMonths: number; severancePaid: number | null; compensation: number | null; shortage: number; note: string;
+};
+export type TermLine = Omit<PayLine, 'inputs' | 'result'> & {
+  inputs: TermLineInputs | null;
+  result: (PayResult & { monthTax?: MonthTax; termination?: { severance: Severance; leaveRate: number; leaveAmount: number; severancePaid: number; compensation: number; shortage: number } }) | null;
+};
+export type Termination = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; contractId: string; contractNo: string; contractKind: Kind; branchCode: string;
+  reason: TermReason; reasonLabel: string; requestDate: string; lastDay: string; basis: string; noticeRequired: string; earliestLastDay: string | null;
+  payDeadline: string; daysLeft: number | null; dueSoon: boolean; overdue: boolean; checklist: CheckItem[]; checklistOpen: number; status: TermStatus;
+  statusLabel: string; note: string; cancelledReason: string | null; version: number; approvedBy: string | null; closedBy: string | null; createdBy: string;
+  runId: string | null; runStatus: RunStatus | null;
+};
+export type TermDetail = Termination & {
+  findings: Finding[];
+  salary: { runId: string; status: RunStatus; gross: number; pit: number; net: number; insured: boolean } | null;
+  suggest: { base: number; serviceStart: string; insuredMonths: number; salaries: number[]; leaveDays: number; standardDays: number; compensation: { shortDays: number; amount: number } };
+  run: (Omit<Run, 'lines'> & { lines: TermLine[] }) | null;
+  totalNet: number;
 };

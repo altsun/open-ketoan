@@ -230,15 +230,17 @@ export type RunRow = {
   timesheet_id: string | null; timesheet_closed_at: Date | null;
   kind: RunKind; bonus_kind: BonusKind | null; title: string | null; basis: string | null; exempt_category: ExemptCategory | null; accrual_year: number | null;
   release_amount: string; release_doc_key: string | null; release_version: number;
+  termination_id: string | null;
 };
 // [2026-12-11 01:30 PM khanhtd] PHASE-044 — B8 (S044-10): đợt thưởng chung bảng payroll_runs (kind = bonus) (đóng góp)
-export type RunKind = 'salary' | 'bonus';
+// [2026-12-14 10:20 AM khanhtd] PHASE-044 — B10 (S044-12): bảng quyết toán nghỉ việc chung bảng payroll_runs (kind = termination) (đóng góp)
+export type RunKind = 'salary' | 'bonus' | 'termination';
 // [2026-12-11 09:25 AM khanhtd] PHASE-044 — B4 (S044-6): trạng thái duyệt / ghi sổ của bảng lương (đóng góp)
 export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
 const RUN_COLS = sql`id::text, period, branch_code, standard_days::text, policy, params, totals, status, note, row_version, cancelled_reason,
   created_by, created_at, updated_at, computed_by, submitted_by, submitted_at, approval_levels, approved1_by, approved1_at, approved_by, approved_at,
   returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at, timesheet_id::text, timesheet_closed_at,
-  kind, bonus_kind, title, basis, exempt_category, accrual_year, release_amount::text, release_doc_key, release_version`;
+  kind, bonus_kind, title, basis, exempt_category, accrual_year, release_amount::text, release_doc_key, release_version, termination_id::text`;
 
 export const toRun = (r: RunRow) => ({
   id: r.id, period: r.period, branchCode: r.branch_code, standardDays: Number(r.standard_days), policy: r.policy, params: r.params, totals: r.totals,
@@ -249,7 +251,7 @@ export const toRun = (r: RunRow) => ({
   docKey: r.doc_key, docNo: r.doc_no, ledgerVersion: r.ledger_version, ledgerStatus: r.ledger_status, postedBy: r.posted_by, postedAt: iso(r.posted_at),
   timesheetId: r.timesheet_id, timesheetClosedAt: iso(r.timesheet_closed_at),
   kind: r.kind, bonusKind: r.bonus_kind, title: r.title, basis: r.basis, exemptCategory: r.exempt_category, accrualYear: r.accrual_year,
-  releaseAmount: Number(r.release_amount), releaseDocKey: r.release_doc_key,
+  releaseAmount: Number(r.release_amount), releaseDocKey: r.release_doc_key, terminationId: r.termination_id,
 });
 
 /** Danh sách bảng; `kind` trống = bảng lương tháng, 'all' = cả lương và thưởng (màn chi lương). */
@@ -312,15 +314,18 @@ export async function dependentCounts(tx: Tx, employeeIds: string[], period: str
 }
 
 export type BonusValues = { bonusKind: BonusKind; title: string; basis: string; exemptCategory: ExemptCategory | null; accrualYear: number | null };
-export type RunValues = { period: string; branchCode: string; standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues };
+/** Bảng quyết toán nghỉ việc (B10): hồ sơ nghỉ việc, tên bảng, căn cứ. */
+export type TermValues = { terminationId: string; title: string; basis: string };
+export type RunValues = { period: string; branchCode: string; standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues; termination?: TermValues };
 
 export async function insertRun(tx: Tx, tenantId: string, v: RunValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by, computed_by,
-      kind, bonus_kind, title, basis, exempt_category, accrual_year)
+      kind, bonus_kind, title, basis, exempt_category, accrual_year, termination_id)
     VALUES (${tenantId}, ${v.period}, ${v.branchCode}, ${v.standardDays}, ${JSON.stringify(v.policy)}::jsonb, ${JSON.stringify(v.params)}::jsonb,
-      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor}, ${v.bonus ? 'bonus' : 'salary'}, ${v.bonus?.bonusKind ?? null},
-      ${v.bonus?.title ?? null}, ${v.bonus?.basis ?? null}, ${v.bonus?.exemptCategory ?? null}, ${v.bonus?.accrualYear ?? null})
+      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor}, ${v.bonus ? 'bonus' : v.termination ? 'termination' : 'salary'}, ${v.bonus?.bonusKind ?? null},
+      ${v.bonus?.title ?? v.termination?.title ?? null}, ${v.bonus?.basis ?? v.termination?.basis ?? null}, ${v.bonus?.exemptCategory ?? null}, ${v.bonus?.accrualYear ?? null},
+      ${v.termination ? sql`${v.termination.terminationId}::bigint` : null})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
