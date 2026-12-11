@@ -61,7 +61,7 @@ export type Tax = 'taxable' | 'meal' | 'exempt';
 export type PayItem = { code: string; label: string; amount: number; tax: Tax };
 export type Policy = { unionFeePct: number; unionFeeCapPctOfBaseRef: number; noContribDays: number; mealExemptMax: number | null; recoveryMaxPct: number };
 export type LineInput = {
-  employeeId: string; paidDays: number; unpaidDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
+  employeeId: string; paidDays: number; unpaidDays: number; holidayDays?: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   items: PayItem[]; advance: number; recovery: number; otherDeductions: number;
 };
 export type PayResult = {
@@ -143,12 +143,14 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
 ];
 
 // ── Chấm công, đơn từ (B6) ───────────────────────────────────────────────────────────────────────────────────────────────────────
-export type DayCode = 'X' | 'P' | 'L' | 'R' | 'KL' | 'O' | 'V' | 'N';
-export type HalfCode = Exclude<DayCode, 'L' | 'N'>;
+/** Mã công theo bảng 2.3 của bản mô tả nghiệp vụ; N = nghỉ hằng tuần. */
+export type DayCode = 'X' | 'X/2' | 'P' | 'L' | 'R' | 'HT' | 'RO' | 'Ô' | 'TS' | 'V' | 'N';
+export type HalfCode = Exclude<DayCode, 'X/2' | 'L' | 'TS' | 'N'>;
 export const DAY_CODE: Record<DayCode, string> = {
-  X: 'Làm việc', P: 'Phép năm', L: 'Lễ, tết', R: 'Việc riêng có lương', KL: 'Không lương', O: 'Ốm / thai sản (BHXH trả)', V: 'Vắng không phép', N: 'Nghỉ hằng tuần',
+  X: 'Làm việc đủ ca', 'X/2': 'Làm nửa ca', P: 'Nghỉ phép năm', L: 'Nghỉ lễ, tết', R: 'Việc riêng có lương', HT: 'Hỗ trợ cửa hàng khác',
+  RO: 'Nghỉ không lương', 'Ô': 'Nghỉ ốm có chứng từ', TS: 'Nghỉ thai sản', V: 'Vắng không phép', N: 'Nghỉ hằng tuần',
 };
-export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'KL', 'O', 'V'];
+export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V'];
 export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 export type TsStatus = 'open' | 'closed' | 'cancelled';
 export const TS_STATUS: Record<TsStatus, string> = { open: 'Đang chấm', closed: 'Đã chốt', cancelled: 'Đã huỷ' };
@@ -157,7 +159,7 @@ export type TsDay = {
   source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
 };
 export type Attendance = {
-  paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
+  paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
 };
 export type TsEmployee = {
   employeeId: string; employeeCode: string; employeeName: string; fromDate: string | null; toDate: string | null; inStaff: boolean; days: TsDay[]; summary: Attendance;
@@ -168,9 +170,10 @@ export type Timesheet = {
   dates?: string[]; pendingRequests?: number; staffChanged?: boolean; employees?: TsEmployee[];
 };
 export type Shift = { id: string; code: string; name: string; startTime: string; endTime: string; breakMinutes: number; workHours: number; nightHours: number; isActive: boolean; version: number };
-export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'ot' | 'forgot_punch';
+export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch';
 export const LEAVE_KIND: Record<LeaveKind, string> = {
-  annual: 'Nghỉ phép năm (P)', paid: 'Nghỉ việc riêng có lương (R)', unpaid: 'Nghỉ không lương (KL)', sick: 'Nghỉ ốm / thai sản (O)', ot: 'Làm thêm giờ', forgot_punch: 'Quên chấm công (X)',
+  annual: 'Nghỉ phép năm (P)', paid: 'Nghỉ việc riêng có lương (R)', unpaid: 'Nghỉ không lương (RO)', sick: 'Nghỉ ốm có chứng từ (Ô)', maternity: 'Nghỉ thai sản (TS)',
+  support: 'Hỗ trợ cửa hàng khác (HT)', ot: 'Làm thêm giờ', forgot_punch: 'Quên chấm công (X)',
 };
 export type ReqStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
 export const REQ_STATUS: Record<ReqStatus, string> = { submitted: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', cancelled: 'Đã huỷ' };

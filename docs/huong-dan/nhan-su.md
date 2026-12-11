@@ -82,18 +82,23 @@ Làm trước bảng lương mỗi tháng. Bảng lương lấy công từ **b�
 2. Công chuẩn để trống thì máy lấy số ngày trong tháng trừ ngày nghỉ hằng tuần. Ngày lễ vẫn tính vào công chuẩn vì được hưởng lương.
 3. Bấm **Lập bảng công**. Mỗi nhân viên có hợp đồng đã duyệt trong kỳ có một dòng mỗi ngày trong thời gian hợp đồng: **X** ngày thường, **N** nghỉ tuần, **L** ngày lễ. Đơn đã duyệt được ghi sẵn vào ngày.
 
-Mã công:
+Mã công (theo bảng 2.3 của bản mô tả nghiệp vụ kế toán):
 
 | Mã | Nghĩa | Tính lương |
 |---|---|---|
-| X | Làm việc | Hưởng lương |
-| P | Phép năm | Hưởng lương |
-| L | Lễ, tết | Hưởng lương |
+| X | Làm việc đủ ca | Hưởng lương, 1 công |
+| X/2 | Làm nửa ca | Hưởng lương, 0,5 công |
+| P | Nghỉ phép năm | Hưởng lương |
+| L | Nghỉ lễ, tết | Hưởng lương |
 | R | Việc riêng có lương (cưới, tang…) | Hưởng lương |
-| KL | Nghỉ không lương | Không lương, tính vào ngưỡng không đóng BH |
-| O | Ốm, thai sản (BHXH trả) | Không lương, tính vào ngưỡng không đóng BH |
+| HT | Hỗ trợ cửa hàng khác | Hưởng lương như ngày làm |
+| RO | Nghỉ không lương | Không lương, tính vào ngưỡng không đóng BH |
+| Ô | Nghỉ ốm có chứng từ (BHXH trả) | Không lương, tính vào ngưỡng không đóng BH |
+| TS | Nghỉ thai sản (BHXH trả) | Không lương, tính vào ngưỡng không đóng BH; không chia nửa ngày |
 | V | Vắng không phép | Không lương, tính vào ngưỡng không đóng BH |
 | N | Nghỉ hằng tuần | Không tính |
+
+Luật của bản mô tả: **tổng công hưởng lương ≤ công chuẩn + số ngày lễ** trong kỳ. Máy chặn khi chốt công và khi tính lương.
 
 ### Chấm từng ngày (NSU06)
 
@@ -108,7 +113,7 @@ Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày l�
 
 ### Đơn từ (NSU07)
 
-1. Bấm **+ Lập đơn**, chọn chi nhánh, nhân viên, loại đơn: phép năm (P), việc riêng có lương (R), không lương (KL), ốm (O), làm thêm giờ, quên chấm công (X).
+1. Bấm **+ Lập đơn**, chọn chi nhánh, nhân viên, loại đơn: phép năm (P), việc riêng có lương (R), không lương (RO), ốm có chứng từ (Ô), thai sản (TS, không chọn nửa ngày được), hỗ trợ cửa hàng khác (HT), làm thêm giờ, quên chấm công (X).
 2. Chọn ngày. Đơn làm thêm, quên chấm công, nghỉ nửa ngày chỉ một ngày. Đơn làm thêm nhập số giờ và phần ban đêm.
 3. Kế toán trưởng mở đơn, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người lập đơn không tự duyệt đơn của mình.
 4. Duyệt thì đơn ghi vào bảng công đang mở (ô có nguồn "đơn"). Đơn nghỉ không trừ vào ngày nghỉ tuần, ngày lễ.
@@ -119,7 +124,7 @@ Kỳ đã chốt công thì không duyệt hay huỷ đơn được. Mở lại 
 ### Chốt công (NSU06, kế toán trưởng)
 
 1. Duyệt hoặc từ chối hết đơn chờ duyệt của kỳ.
-2. Mở bảng công, bấm **Chốt công**. Máy kiểm: không còn đơn chờ duyệt, danh sách nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn.
+2. Mở bảng công, bấm **Chốt công**. Máy kiểm: không còn đơn chờ duyệt, danh sách nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ.
 3. Sau khi chốt, vào bảng lương bấm **Tính lại**.
 
 Cần sửa sau khi chốt: nhập lý do, bấm **Mở lại công**, sửa, chốt lại, rồi tính lại bảng lương. Bảng lương kỳ đó đã gửi duyệt thì phải trả lại về nháp trước.
@@ -199,7 +204,7 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 |---|---|---|
 | NS_BL_NO_EMPLOYEE | Kỳ này chi nhánh không ai có hợp đồng đã duyệt | Duyệt hợp đồng ở NSU03 |
 | NS_BL_EXISTS | Kỳ × chi nhánh đã có bảng chưa huỷ | Mở bảng cũ, hoặc huỷ bảng cũ |
-| NS_LUONG_PAID_DAYS | Công hưởng lương vượt công chuẩn | Sửa công hoặc công chuẩn |
+| NS_LUONG_PAID_DAYS | Công hưởng lương vượt công chuẩn + ngày lễ | Sửa công hoặc công chuẩn |
 | NS_LUONG_OT_CAP | Giờ làm thêm vượt trần tháng | Kiểm lại giờ làm thêm |
 | NS_LUONG_NON_RESIDENT | Có người không cư trú (chưa hỗ trợ) | Sửa hồ sơ nếu nhầm, hoặc ngừng dùng hồ sơ |
 | Phân tách nhiệm vụ (NS_BL_SOD) | Người tính / người gửi / người duyệt cấp 1 tự duyệt | Nhờ người khác duyệt |
@@ -211,7 +216,7 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_CC_NOT_HOLIDAY | Mã L ở ngày không khai là ngày lễ | Thêm ngày lễ ở đầu bảng |
 | NS_CC_REQUEST_PENDING | Chốt khi còn đơn chờ duyệt | Duyệt / từ chối đơn ở NSU07 |
 | NS_CC_STAFF_CHANGED | Nhân viên / hợp đồng đổi sau khi lập bảng công | Bấm Cập nhật lịch, nhân viên rồi chốt |
-| NS_CC_OVER_STANDARD | Công hưởng lương vượt công chuẩn | Đi làm ngày nghỉ ghi là làm thêm; hoặc sửa công chuẩn |
+| NS_CC_OVER_STANDARD | Công hưởng lương vượt công chuẩn + ngày lễ | Đi làm ngày nghỉ ghi là làm thêm; hoặc sửa công chuẩn |
 | NS_CC_RUN_LOCKED | Mở lại công khi bảng lương đã gửi duyệt / ghi sổ | Trả lại / bỏ ghi sổ bảng lương trước |
 | NS_DT_OVERLAP | Đơn nghỉ trùng ngày đơn khác | Huỷ đơn cũ hoặc đổi ngày |
 | NS_DT_SOD | Người lập tự duyệt đơn | Nhờ người khác duyệt |

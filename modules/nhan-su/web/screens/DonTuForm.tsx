@@ -41,7 +41,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
     setBusy(true);
     try {
       const r = await api.post<LeaveRequest>(`${M}/don-tu`, {
-        employeeId: v.employeeId, kind: v.kind, fromDate: v.fromDate, toDate: oneDay ? v.fromDate : v.toDate, halfDay: v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.halfDay,
+        employeeId: v.employeeId, kind: v.kind, fromDate: v.fromDate, toDate: oneDay ? v.fromDate : v.toDate, halfDay: v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && v.halfDay,
         hours: v.kind === 'ot' ? Number(v.hours) : 0, nightHours: v.kind === 'ot' ? Number(v.nightHours || 0) : 0, reason: v.reason.trim(),
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'don-tu'] });
@@ -128,7 +128,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
             </Field>{box('nightHours')}</div>
           </>}
         </div>
-        {v.kind !== 'ot' && v.kind !== 'forgot_punch' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
+        {v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
           <input type="checkbox" checked={v.halfDay} onChange={(e) => set('halfDay', e.target.checked)} /> Nghỉ nửa ngày</label>}
         <Field label="Lý do"><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
         <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Số ngày phép năm còn lại: B7 (chưa làm).</div>

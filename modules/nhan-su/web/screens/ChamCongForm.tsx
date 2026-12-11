@@ -226,7 +226,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             <thead><tr>
               <th title="Mã nhân viên">Mã NV</th>
               {dates.map((d) => <th key={d} title={`${d}${hol.has(d) ? ' — ngày lễ' : ''}`} className={hol.has(d) || weeklyOff.includes(wd(d)) ? 'muted' : ''}>{Number(d.slice(8))}<br />{WEEKDAY[wd(d)]}</th>)}
-              <th title="Công hưởng lương (X + P + L + R)">Công</th><th title="Không lương (KL + O + V)">KL</th><th title="Phép năm">P</th>
+              <th title="Công hưởng lương (X + X/2 + P + L + R + HT)">Công</th><th title="Không làm, không hưởng lương (RO + Ô + TS + V)">KL</th><th title="Phép năm">P</th>
               <th title="Giờ làm thêm: ngày thường / nghỉ tuần / lễ">LT</th><th title="Giờ làm đêm">Đêm</th>
             </tr></thead>
             <tbody>{(ts.employees ?? []).map((e) => (

@@ -2,26 +2,33 @@
  * Chấm công (PHASE-044 B6, S044-8) — hàm thuần: lịch kỳ, mã công mặc định, kiểm một ngày công, tổng hợp công cho bảng lương, ghi đơn vào ngày.
  * Không chạm CSDL. Loại làm thêm (ngày thường / nghỉ tuần / lễ) suy từ LỊCH của bảng công (ngày nghỉ hằng tuần, ngày lễ), không suy từ mã người chấm gõ.
  *
- * Mã công:
- *   X làm việc · P phép năm · L lễ, tết · R việc riêng có lương   → công hưởng lương (paidDays)
- *   KL không lương · O ốm / thai sản hưởng BHXH · V vắng không phép → ngày không làm, không hưởng lương (unpaidDays — ngưỡng không đóng BH)
- *   N nghỉ hằng tuần                                                → không tính
+ * Mã công theo bảng 2.3 của bản mô tả nghiệp vụ (chuỗi bán lẻ):
+ *   X làm việc đủ ca · P phép năm · L lễ, tết · R việc riêng có lương · HT hỗ trợ cửa hàng khác → công hưởng lương 1 (paidDays)
+ *   X/2 làm nửa ca                                                                             → công hưởng lương 0,5
+ *   RO không lương · Ô ốm có chứng từ · TS thai sản (BHXH trả) · V vắng không phép             → không làm, không hưởng lương (unpaidDays — ngưỡng không đóng BH)
+ *   N nghỉ hằng tuần (không có ở bảng 2.3 — ngày không xếp ca)                                 → không tính
  * Ngày chia đôi: nửa theo `code`, nửa theo `halfCode` (0,5 + 0,5).
  */
 // [2026-12-12 09:30 AM khanhtd] PHASE-044 — B6 (S044-8): lịch kỳ, mã công, tổng hợp công cho bảng lương, ghi đơn từ vào ngày công (đóng góp)
+// [2026-12-12 04:00 PM khanhtd] PHASE-044 — B6: mã công theo bảng 2.3 bản mô tả (RO, Ô, TS, X/2, HT); trần công = công chuẩn + ngày lễ (§3.2 bước 3) (đóng góp)
 import type { OtKind } from './luong.js';
 
-export const DAY_CODES = ['X', 'P', 'L', 'R', 'KL', 'O', 'V', 'N'] as const;
+export const DAY_CODES = ['X', 'X/2', 'P', 'L', 'R', 'HT', 'RO', 'Ô', 'TS', 'V', 'N'] as const;
 export type DayCode = (typeof DAY_CODES)[number];
-export const HALF_CODES = ['X', 'P', 'R', 'KL', 'O', 'V'] as const;
+export const HALF_CODES = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V'] as const;
 export type HalfCode = (typeof HALF_CODES)[number];
 
-const PAID = new Set<DayCode>(['X', 'P', 'L', 'R']);
-const UNPAID = new Set<DayCode>(['KL', 'O', 'V']);
+/** Phần công hưởng lương của một đơn vị ngày mang mã này. */
+const PAID_UNITS: Partial<Record<DayCode, number>> = { X: 1, 'X/2': 0.5, P: 1, L: 1, R: 1, HT: 1 };
+const UNPAID = new Set<DayCode>(['RO', 'Ô', 'TS', 'V']);
+/** Mã có đi làm (làm thêm hợp lệ trong ngày thường). */
+const WORKING = new Set<DayCode>(['X', 'X/2', 'HT']);
 
-export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'ot' | 'forgot_punch';
-/** Mã công của đơn nghỉ (đơn làm thêm không đổi mã). */
-export const LEAVE_CODE: Record<Exclude<LeaveKind, 'ot'>, HalfCode> = { annual: 'P', paid: 'R', unpaid: 'KL', sick: 'O', forgot_punch: 'X' };
+export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch';
+/** Mã công của đơn nghỉ / hỗ trợ / quên chấm (đơn làm thêm không đổi mã). */
+export const LEAVE_CODE: Record<Exclude<LeaveKind, 'ot'>, HalfCode | 'TS'> = {
+  annual: 'P', paid: 'R', unpaid: 'RO', sick: 'Ô', maternity: 'TS', support: 'HT', forgot_punch: 'X',
+};
 
 export type Calendar = { period: string; weeklyOff: number[]; holidays: string[] };
 export type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -67,13 +74,13 @@ export function checkDay(d: DayIn, cal: Calendar, field: string): Finding[] {
   const kind = dayKind(d.date, cal);
   if (!d.date.startsWith(`${cal.period}-`)) f.push({ field: `${field}.date`, code: 'NS_CC_DATE_OUT', title: `Ngày ${d.date} không thuộc kỳ ${cal.period}`, level: 'block' });
   if (d.halfCode) {
-    if (d.code === 'N' || d.code === 'L') f.push({ field: `${field}.halfCode`, code: 'NS_CC_HALF', title: 'Ngày nghỉ tuần / lễ không chia nửa ngày', level: 'block' });
+    if (d.code === 'N' || d.code === 'L' || d.code === 'TS' || d.code === 'X/2') f.push({ field: `${field}.halfCode`, code: 'NS_CC_HALF', title: 'Ngày nghỉ tuần, lễ, thai sản, nửa ca không chia đôi', level: 'block' });
     if (d.halfCode === d.code) f.push({ field: `${field}.halfCode`, code: 'NS_CC_HALF', title: 'Nửa ngày sau trùng mã nửa ngày đầu — bỏ chia đôi', level: 'block' });
   }
   if (d.code === 'L' && kind !== 'holiday') f.push({ field: `${field}.code`, code: 'NS_CC_NOT_HOLIDAY', title: `Ngày ${d.date} không có trong danh sách ngày lễ của bảng công — thêm ngày lễ ở đầu bảng`, level: 'block' });
   if (d.otNightHours > d.otHours) f.push({ field: `${field}.otNightHours`, code: 'NS_CC_OT_NIGHT', title: 'Giờ làm thêm ban đêm không quá giờ làm thêm', level: 'block' });
   if (d.otNightHours > d.nightHours) f.push({ field: `${field}.nightHours`, code: 'NS_CC_OT_NIGHT', title: 'Giờ làm đêm phải gồm cả giờ làm thêm ban đêm', level: 'block' });
-  if (d.otHours > 0 && kind === 'weekday' && d.code !== 'X' && d.halfCode !== 'X') {
+  if (d.otHours > 0 && kind === 'weekday' && !WORKING.has(d.code) && !(d.halfCode && WORKING.has(d.halfCode))) {
     f.push({ field: `${field}.otHours`, code: 'NS_CC_OT_NO_WORK', title: `Ngày ${d.date} không đi làm (${d.code}) mà có giờ làm thêm`, level: 'block' });
   }
   if (d.code === 'X' && kind !== 'weekday') {
@@ -85,21 +92,23 @@ export function checkDay(d: DayIn, cal: Calendar, field: string): Finding[] {
 export type DayRow = Pick<DayIn, 'date' | 'code' | 'halfCode' | 'otHours' | 'nightHours' | 'otNightHours'>;
 
 export type Attendance = {
-  paidDays: number; unpaidDays: number; annualDays: number; sickDays: number;
+  paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
 };
 
 const add = (a: Attendance, code: DayCode, units: number) => {
-  if (PAID.has(code)) a.paidDays += units;
+  a.paidDays += (PAID_UNITS[code] ?? 0) * units;
   if (UNPAID.has(code)) a.unpaidDays += units;
   if (code === 'P') a.annualDays += units;
-  if (code === 'O') a.sickDays += units;
+  if (code === 'Ô') a.sickDays += units;
+  if (code === 'TS') a.maternityDays += units;
+  if (code === 'L') a.holidayDays += units;
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Tổng hợp công của một nhân viên trong bảng công (đầu vào cho bộ tính lương). */
 export function summarize(days: DayRow[], cal: Calendar): Attendance {
-  const a: Attendance = { paidDays: 0, unpaidDays: 0, annualDays: 0, sickDays: 0, otWeekday: 0, otWeekend: 0, otHoliday: 0, nightHours: 0, otNightHours: 0 };
+  const a: Attendance = { paidDays: 0, unpaidDays: 0, annualDays: 0, sickDays: 0, maternityDays: 0, holidayDays: 0, otWeekday: 0, otWeekend: 0, otHoliday: 0, nightHours: 0, otNightHours: 0 };
   for (const d of days) {
     if (d.halfCode) { add(a, d.code, 0.5); add(a, d.halfCode, 0.5); } else add(a, d.code, 1);
     const k = dayKind(d.date, cal);
@@ -127,7 +136,7 @@ export function requestEffects(r: LeaveReq, cal: Calendar): DayEffect[] {
   const code = LEAVE_CODE[r.kind];
   return dates
     .filter((d) => dayKind(d, cal) === 'weekday')
-    .map((date) => ({ date, set: r.halfDay ? { code: 'X' as DayCode, halfCode: code === 'X' ? null : code } : { code: code as DayCode, halfCode: null } }));
+    .map((date) => ({ date, set: r.halfDay && code !== 'TS' ? { code: 'X' as DayCode, halfCode: code === 'X' ? null : code } : { code: code as DayCode, halfCode: null } }));
 }
 
 /** Kiểm đầu vào đơn từ (không cần CSDL). */
@@ -141,7 +150,7 @@ export function checkRequest(r: LeaveReq): Finding[] {
   if (r.kind === 'ot' && !(r.hours > 0)) f.push({ field: 'hours', code: 'NS_DT_HOURS', title: 'Nhập số giờ làm thêm', level: 'block' });
   if (r.kind !== 'ot' && (r.hours > 0 || r.nightHours > 0)) f.push({ field: 'hours', code: 'NS_DT_HOURS', title: 'Chỉ đơn làm thêm mới có số giờ', level: 'block' });
   if (r.nightHours > r.hours) f.push({ field: 'nightHours', code: 'NS_DT_HOURS', title: 'Giờ làm thêm ban đêm không quá giờ làm thêm', level: 'block' });
-  if (r.halfDay && (r.kind === 'ot' || r.kind === 'forgot_punch')) f.push({ field: 'halfDay', code: 'NS_DT_HALF', title: 'Nửa ngày chỉ áp cho đơn nghỉ', level: 'block' });
+  if (r.halfDay && (r.kind === 'ot' || r.kind === 'forgot_punch' || r.kind === 'maternity')) f.push({ field: 'halfDay', code: 'NS_DT_HALF', title: 'Nửa ngày chỉ áp cho đơn nghỉ (không áp cho thai sản)', level: 'block' });
   return f;
 }
 

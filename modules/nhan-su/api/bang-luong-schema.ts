@@ -12,7 +12,7 @@ export const policySchema = z.object({
 
 export const lineSchema = z.object({
   employeeId: z.string().regex(/^\d{1,18}$/),
-  paidDays: z.coerce.number().finite(), unpaidDays: z.coerce.number().finite().min(0).max(31).default(0),
+  paidDays: z.coerce.number().finite(), unpaidDays: z.coerce.number().finite().min(0).max(31).default(0), holidayDays: z.coerce.number().finite().min(0).max(31).default(0),
   otWeekday: hours.default(0), otWeekend: hours.default(0), otHoliday: hours.default(0), nightHours: hours.default(0), otNightHours: hours.default(0),
   items: z.array(z.object({
     code: z.string().trim().regex(/^[A-Z][A-Z0-9_]{1,31}$/, 'Mã khoản: chữ in hoa, số, gạch dưới'), label: z.string().trim().min(1).max(120),

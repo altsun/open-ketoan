@@ -12,11 +12,11 @@ import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type Lin
 
 type NumKey = 'paidDays' | 'unpaidDays' | 'otWeekday' | 'otWeekend' | 'otHoliday' | 'nightHours' | 'otNightHours' | 'advance' | 'recovery' | 'otherDeductions';
 /** Một dòng đang sửa: ô số giữ chuỗi để gõ dở được; khoản nhập nhanh tách thành ô riêng, khoản khác giữ nguyên. */
-type Edit = Record<NumKey, string> & { employeeId: string; quick: Record<string, string>; other: PayItem[] };
+type Edit = Record<NumKey, string> & { employeeId: string; holidayDays: number; quick: Record<string, string>; other: PayItem[] };
 
 const COLS: { key: NumKey; label: string; title: string }[] = [
   { key: 'paidDays', label: 'Công', title: 'Công hưởng lương (làm việc + phép + lễ + việc riêng có lương)' },
-  { key: 'unpaidDays', label: 'Nghỉ KL', title: 'Ngày nghỉ không lương trong tháng' },
+  { key: 'unpaidDays', label: 'Nghỉ KL', title: 'Ngày không làm, không hưởng lương trong tháng (RO, Ô, TS, V)' },
   { key: 'otWeekday', label: 'LT thường', title: 'Giờ làm thêm ngày thường' },
   { key: 'otWeekend', label: 'LT nghỉ tuần', title: 'Giờ làm thêm ngày nghỉ hằng tuần' },
   { key: 'otHoliday', label: 'LT lễ', title: 'Giờ làm thêm ngày lễ, tết' },
@@ -31,7 +31,7 @@ const DEDUCT: { key: NumKey; label: string; title: string }[] = [
 const QUICK = new Set(QUICK_ITEMS.map((q) => q.code));
 
 const toEdit = (l: LineInput): Edit => ({
-  employeeId: l.employeeId,
+  employeeId: l.employeeId, holidayDays: l.holidayDays ?? 0,
   paidDays: String(l.paidDays), unpaidDays: String(l.unpaidDays), otWeekday: String(l.otWeekday), otWeekend: String(l.otWeekend),
   otHoliday: String(l.otHoliday), nightHours: String(l.nightHours), otNightHours: String(l.otNightHours),
   advance: String(l.advance), recovery: String(l.recovery), otherDeductions: String(l.otherDeductions),
@@ -39,7 +39,7 @@ const toEdit = (l: LineInput): Edit => ({
   other: l.items.filter((i) => !QUICK.has(i.code)),
 });
 const toInput = (e: Edit): LineInput => ({
-  employeeId: e.employeeId,
+  employeeId: e.employeeId, holidayDays: e.holidayDays,
   paidDays: Number(e.paidDays || 0), unpaidDays: Number(e.unpaidDays || 0), otWeekday: Number(e.otWeekday || 0), otWeekend: Number(e.otWeekend || 0),
   otHoliday: Number(e.otHoliday || 0), nightHours: Number(e.nightHours || 0), otNightHours: Number(e.otNightHours || 0),
   advance: Number(e.advance || 0), recovery: Number(e.recovery || 0), otherDeductions: Number(e.otherDeductions || 0),
@@ -83,7 +83,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     const d = Number(std);
     if (!(d > 0 && d <= 31)) e.standardDays = 'Công chuẩn từ 1 đến 31 ngày';
     if (fromTs) return e;
-    rows.forEach((r, k) => { if (r && Number(r.paidDays || 0) > d) e[`lines[${k}].paidDays`] = `Công hưởng lương vượt công chuẩn (${d})`; });
+    rows.forEach((r, k) => { if (r && Number(r.paidDays || 0) > d + r.holidayDays) e[`lines[${k}].paidDays`] = `Công hưởng lương vượt công chuẩn${r.holidayDays ? ' + ngày lễ' : ''} (${d + r.holidayDays})`; });
     return e;
   }
   async function recompute() {

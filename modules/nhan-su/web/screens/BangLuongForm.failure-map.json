@@ -47,7 +47,7 @@
     {
       "id": "Q-CHUNG-06",
       "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
-      "answer": "Ô trống = 0. Màn báo trước: công chuẩn 1–31, công hưởng lương không vượt công chuẩn. Máy chủ chặn theo dòng (tô ô lines[k].*): công vượt chuẩn (NS_LUONG_PAID_DAYS), làm thêm vượt trần tháng (NS_LUONG_OT_CAP), thu hồi vượt trần (NS_LUONG_RECOVERY_CAP), thực lĩnh âm (NS_LUONG_NET_NEGATIVE), tạm ứng lớn hơn thực lĩnh (NS_LUONG_ADVANCE_OVER), cá nhân không cư trú (NS_LUONG_NON_RESIDENT). Thực lĩnh dưới lương tối thiểu vùng chỉ nhắc."
+      "answer": "Ô trống = 0. Màn báo trước: công chuẩn 1–31, công hưởng lương không vượt công chuẩn + ngày lễ (bản mô tả nghiệp vụ). Máy chủ chặn theo dòng (tô ô lines[k].*): công vượt chuẩn (NS_LUONG_PAID_DAYS), làm thêm vượt trần tháng (NS_LUONG_OT_CAP), thu hồi vượt trần (NS_LUONG_RECOVERY_CAP), thực lĩnh âm (NS_LUONG_NET_NEGATIVE), tạm ứng lớn hơn thực lĩnh (NS_LUONG_ADVANCE_OVER), cá nhân không cư trú (NS_LUONG_NON_RESIDENT). Thực lĩnh dưới lương tối thiểu vùng chỉ nhắc."
     },
     {
       "id": "Q-CHUNG-07",
@@ -86,7 +86,7 @@
       "action": "sua",
       "code": "VALIDATION_ERROR",
       "level": "block",
-      "when": "Công hưởng lương vượt công chuẩn (NS_LUONG_PAID_DAYS)",
+      "when": "Công hưởng lương vượt công chuẩn + ngày lễ (NS_LUONG_PAID_DAYS)",
       "target": {
         "kind": "field",
         "path": "lines[].paidDays"
@@ -95,7 +95,7 @@
         "ui",
         "module"
       ],
-      "hint": "Giảm công hưởng lương về không quá công chuẩn, hoặc sửa công chuẩn",
+      "hint": "Giảm công hưởng lương về không quá công chuẩn + ngày lễ, hoặc sửa công chuẩn",
       "test": "apps/api/test/nhan-su-b2.test.ts#NS_LUONG_PAID_DAYS",
       "basis": "Q-CHUNG-06"
     },

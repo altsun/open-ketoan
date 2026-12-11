@@ -109,7 +109,7 @@ describe.skipIf(!HAS)('PHASE-044 B6 — chấm công, đơn từ, chốt công',
   });
 
   it('sửa ngày công: lỗi trỏ đúng ô; ngày ngoài hợp đồng bị chặn; làm thêm ngày nghỉ tuần', async () => {
-    const bad = await tsAct(kt, 'ngay', { days: [{ employeeId: ids.NV301, date: '2026-12-01', code: 'KL', otHours: 2 }] });
+    const bad = await tsAct(kt, 'ngay', { days: [{ employeeId: ids.NV301, date: '2026-12-01', code: 'RO', otHours: 2 }] });
     expect(bad.json().error?.details?.findings?.[0]).toMatchObject({ code: 'NS_CC_OT_NO_WORK', field: 'days[0].otHours' });
     expect(findings(await tsAct(kt, 'ngay', { days: [{ employeeId: ids.NV302, date: '2026-12-12', code: 'X' }] }))).toEqual(['NS_CC_DAY_OUT']);
     ts = ok(await tsAct(kt, 'ngay', { days: [

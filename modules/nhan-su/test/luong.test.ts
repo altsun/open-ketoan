@@ -119,6 +119,9 @@ describe('PHASE-044 B2 — trường hợp biên', () => {
     expect(codes({ advance: 29_000_000 })).toEqual(['NS_LUONG_ADVANCE_OVER']);
     expect(codes({ otherDeductions: 40_000_000, advance: 0 })).toEqual(['NS_LUONG_NET_NEGATIVE']);
     expect(codes({ paidDays: 27 })).toContain('NS_LUONG_PAID_DAYS');
+    // Bản mô tả nghiệp vụ: tổng công hưởng lương ≤ công chuẩn + ngày lễ
+    expect(codes({ paidDays: 27, holidayDays: 1 })).not.toContain('NS_LUONG_PAID_DAYS');
+    expect(codes({ paidDays: 28, holidayDays: 1 })).toContain('NS_LUONG_PAID_DAYS');
   });
 });
 

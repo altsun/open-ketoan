@@ -10,6 +10,7 @@
  * - Không ghi sổ, không viết số tài khoản.
  */
 // [2026-12-12 10:10 AM khanhtd] PHASE-044 — B6 (S044-8): nghiệp vụ ca, bảng công, đơn từ, chốt công (đóng góp)
+// [2026-12-12 04:15 PM khanhtd] PHASE-044 — B6: trần chốt công = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3) (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
   checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, requestEffects, standardDaysOf, summarize,
@@ -286,8 +287,10 @@ export async function chotCong(ctx: ActionContext, i: VersionIn) {
     d.employees.forEach((e, k) => {
       e.days.forEach((x) => f.push(...checkDay({ ...x, halfCode: x.halfCode ?? null }, cal, `employees[${k}].days`).filter((y) => y.level === 'block')
         .map((y) => ({ ...y, title: `${e.employeeCode} ${e.employeeName}: ${y.title}` }))));
-      if (e.summary.paidDays > n(t.standard_days)) {
-        f.push({ field: `employees[${k}].summary`, code: 'NS_CC_OVER_STANDARD', title: `${e.employeeCode} ${e.employeeName}: công hưởng lương ${e.summary.paidDays} vượt công chuẩn ${n(t.standard_days)} — đi làm ngày nghỉ ghi là giờ làm thêm`, level: 'block' });
+      // Trần = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3)
+      const cap = n(t.standard_days) + e.summary.holidayDays;
+      if (e.summary.paidDays > cap) {
+        f.push({ field: `employees[${k}].summary`, code: 'NS_CC_OVER_STANDARD', title: `${e.employeeCode} ${e.employeeName}: công hưởng lương ${e.summary.paidDays} vượt công chuẩn + ngày lễ (${cap}) — đi làm ngày nghỉ ghi là giờ làm thêm`, level: 'block' });
       }
     });
     throwIfBlocked('Chưa chốt được bảng công — xem các mục được đánh dấu', f);

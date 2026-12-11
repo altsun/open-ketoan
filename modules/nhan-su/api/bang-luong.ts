@@ -28,7 +28,7 @@ import {
 /** Đầu vào kỳ của một nhân viên (màn nhập; mặc định đủ công, không làm thêm, không khoản khác). */
 export type LineInput = {
   employeeId: string;
-  paidDays: number; unpaidDays: number;
+  paidDays: number; unpaidDays: number; holidayDays?: number;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   items: FixedItem[];
   advance: number; recovery: number; otherDeductions: number;
@@ -70,7 +70,7 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
   }
   const result = computePay({
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
-    standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays,
+    standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays, holidayDays: inp.holidayDays ?? 0,
     otHours: { weekday: inp.otWeekday, weekend: inp.otWeekend, holiday: inp.otHoliday }, nightHours: inp.nightHours, otNightHours: inp.otNightHours,
     items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
   }, buildPayParams(snap.values, s.wage_region, policy));
@@ -117,7 +117,7 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
           title: `${s.code} ${s.full_name}: không có trong bảng công đã chốt kỳ ${period} — mở lại công, cập nhật nhân viên rồi chốt lại` });
         return;
       }
-      input = { ...input, paidDays: a.paidDays, unpaidDays: a.unpaidDays, otWeekday: a.otWeekday, otWeekend: a.otWeekend, otHoliday: a.otHoliday,
+      input = { ...input, paidDays: a.paidDays, unpaidDays: a.unpaidDays, holidayDays: a.holidayDays, otWeekday: a.otWeekday, otWeekend: a.otWeekend, otHoliday: a.otHoliday,
         nightHours: a.nightHours, otNightHours: a.otNightHours };
     }
     const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0);

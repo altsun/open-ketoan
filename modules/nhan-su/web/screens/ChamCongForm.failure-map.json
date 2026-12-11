@@ -46,7 +46,7 @@
     {
       "id": "Q-CHUNG-06",
       "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
-      "answer": "Lập: kỳ, chi nhánh bắt buộc; công chuẩn trống = số ngày trong tháng trừ ngày nghỉ tuần; ngày lễ phải thuộc kỳ (báo trước). Ngày công: mã L chỉ ở ngày lễ, giờ làm thêm đêm ≤ giờ làm thêm và ≤ giờ đêm, ngày nghỉ tuần / lễ không chia nửa (báo trước ở ô của ngày); làm thêm ngày vắng → NS_CC_OT_NO_WORK."
+      "answer": "Lập: kỳ, chi nhánh bắt buộc; công chuẩn trống = số ngày trong tháng trừ ngày nghỉ tuần; ngày lễ phải thuộc kỳ (báo trước). Ngày công: mã L chỉ ở ngày lễ, giờ làm thêm đêm ≤ giờ làm thêm và ≤ giờ đêm, ngày nghỉ tuần, lễ, thai sản, nửa ca (X/2) không chia nửa (báo trước ở ô của ngày); mã công theo bảng 2.3 bản mô tả nghiệp vụ (X, X/2, P, L, R, HT, RO, Ô, TS, V); làm thêm ngày vắng → NS_CC_OT_NO_WORK."
     },
     {
       "id": "Q-CHUNG-07",
@@ -71,7 +71,7 @@
     {
       "id": "Q-NSU06-03",
       "ask": "Chốt công cần điều kiện gì?",
-      "answer": "Không còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING), danh sách nhân viên khớp hợp đồng (NS_CC_STAFF_CHANGED), mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn (NS_CC_OVER_STANDARD)."
+      "answer": "Không còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING), danh sách nhân viên khớp hợp đồng (NS_CC_STAFF_CHANGED), mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ (NS_CC_OVER_STANDARD)."
     }
   ],
   "rows": [

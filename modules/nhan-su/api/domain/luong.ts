@@ -44,6 +44,7 @@ export type PayInput = {
   standardDays: number;                      // công chuẩn
   paidDays: number;                          // công hưởng lương (làm việc + phép + lễ + việc riêng có lương)
   unpaidDays: number;                        // ngày làm việc không làm và không hưởng lương trong tháng
+  holidayDays?: number;                      // ngày lễ (mã L) trong công hưởng lương — trần công = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3)
   otHours: Partial<Record<OtKind, number>>;
   nightHours: number;                        // giờ làm ban đêm (kể cả giờ làm thêm ban đêm)
   otNightHours: number;                      // phần giờ làm thêm rơi vào ban đêm
@@ -109,8 +110,10 @@ const OT_LABEL: Record<OtKind, string> = { weekday: 'Làm thêm giờ ngày thư
 export function computePay(i: PayInput, p: PayParams): PayResult {
   const findings: PayFinding[] = [];
   if (!(i.standardDays > 0)) findings.push({ field: 'standardDays', code: 'NS_LUONG_STANDARD_DAYS', title: 'Công chuẩn phải lớn hơn 0', level: 'block' });
-  if (i.paidDays < 0 || i.paidDays > i.standardDays) {
-    findings.push({ field: 'paidDays', code: 'NS_LUONG_PAID_DAYS', title: `Công hưởng lương (${i.paidDays}) phải từ 0 đến công chuẩn (${i.standardDays})`, level: 'block' });
+  // [2026-12-12 04:10 PM khanhtd] PHASE-044 — B6: trần công hưởng lương = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3) (đóng góp)
+  const cap = i.standardDays + (i.holidayDays ?? 0);
+  if (i.paidDays < 0 || i.paidDays > cap) {
+    findings.push({ field: 'paidDays', code: 'NS_LUONG_PAID_DAYS', title: `Công hưởng lương (${i.paidDays}) phải từ 0 đến công chuẩn${i.holidayDays ? ' + ngày lễ' : ''} (${cap})`, level: 'block' });
   }
   const std = i.standardDays > 0 ? i.standardDays : 1;
 

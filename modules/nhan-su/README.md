@@ -39,10 +39,10 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Gọi sổ đứng ngoài `ctx.data.module` (vai trò CSDL của module không đọc được bảng nhân) nhưng cùng giao dịch của runtime: sổ từ chối thì cả action huỷ.
 - **Chấm công** (B6, [api/cham-cong.ts](api/cham-cong.ts), bảng `shifts`, `timesheets`, `timesheet_days`, `leave_requests`; luật thuần [api/domain/cham-cong.ts](api/domain/cham-cong.ts)):
   - Bảng công một kỳ × một chi nhánh (mỗi cặp một bảng chưa huỷ, `NS_CC_EXISTS`). Mỗi nhân viên có hợp đồng đã duyệt một dòng mỗi ngày trong thời gian hợp đồng. Mã mặc định theo lịch của bảng: X ngày thường, N nghỉ tuần, L ngày lễ.
-  - Mã công: X / P / L / R hưởng lương (`paidDays`); KL / O / V không lương (`unpaidDays`, ngưỡng không đóng BH); N không tính. Chia nửa ngày bằng `half_code`. Loại làm thêm (thường / nghỉ tuần / lễ) suy từ lịch, không từ mã.
+  - Mã công theo bảng 2.3 bản mô tả nghiệp vụ: X / X/2 / P / L / R / HT hưởng lương (`paidDays`); RO / Ô / TS / V không lương (`unpaidDays`, ngưỡng không đóng BH); N không tính. Trần: công hưởng lương ≤ công chuẩn + ngày lễ (`holidayDays`). Chia nửa ngày bằng `half_code`. Loại làm thêm (thường / nghỉ tuần / lễ) suy từ lịch, không từ mã.
   - Công chuẩn mặc định = số ngày trong tháng − ngày nghỉ hằng tuần (lễ vẫn tính); người lập sửa được (Q044-8).
   - Đơn từ: phép năm / việc riêng có lương / không lương / ốm / làm thêm / quên chấm công. Chờ duyệt → duyệt / từ chối; huỷ được cả đơn đã duyệt. Duyệt ghi vào ngày công của bảng đang mở (`source = request`); huỷ gỡ ra. Người lập không tự duyệt (`NS_DT_SOD`). Kỳ đã chốt công thì chặn (`NS_DT_TIMESHEET_CLOSED`). Đơn duyệt trước khi lập bảng công được ghi lúc lập bảng.
-  - Chốt công: không còn đơn chờ duyệt, nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai vượt công chuẩn. Mở lại (lý do) chỉ khi bảng lương kỳ đó còn nháp (`NS_CC_RUN_LOCKED`).
+  - Chốt công: không còn đơn chờ duyệt, nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai vượt công chuẩn + ngày lễ. Mở lại (lý do) chỉ khi bảng lương kỳ đó còn nháp (`NS_CC_RUN_LOCKED`).
   - Bảng lương: kỳ có bảng công đã chốt thì công chuẩn, công, làm thêm, giờ đêm lấy từ bảng công (ô nhập tay bị bỏ qua); `payroll_runs.timesheet_id` / `timesheet_closed_at` ghi lần chốt đã dùng. Gửi duyệt bị chặn khi bảng công chưa chốt (`NS_BL_TIMESHEET_OPEN`) hoặc đã chốt lại sau lần tính (`NS_BL_TIMESHEET_STALE`). Kỳ không có bảng công: nhập tay như B2.
   - Chưa kiểm số dư phép năm (B7). Ngày ngoài hợp đồng của người vào / nghỉ giữa tháng chưa tính vào ngưỡng không đóng BH (chờ kế toán trưởng).
 
