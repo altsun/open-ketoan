@@ -31,7 +31,8 @@ export const P = {
   ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
   pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
   thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
-  tncnXem: 'nhan-su:thue-tncn-xem', tncnXuat: 'nhan-su:thue-tncn-xuat',
+  // [2026-12-13 06:05 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN — xem bảng kê / quyết toán, lập (cam kết, uỷ quyền, tính quyết toán), ghi sổ quyết toán (đóng góp)
+  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
   nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
   nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap',
 } as const;
@@ -98,7 +99,7 @@ export async function danhMuc(ctx: ActionContext) {
         nvLap: ctx.can(P.nvLap), nvSua: ctx.can(P.nvSua), hdLap: ctx.can(P.hdLap), hdDuyet: ctx.can(P.hdDuyet), hdHuy: ctx.can(P.hdHuy),
         blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy), blDuyet: ctx.can(P.blDuyet), blBoDuyet: ctx.can(P.blBoDuyet), baoMat: ctx.can(P.baoMat),
         chiLap: ctx.can(P.chiLap), chiHuy: ctx.can(P.chiHuy), ccLap: ctx.can(P.ccLap), ccDuyet: ctx.can(P.ccDuyet), pnLap: ctx.can(P.pnLap),
-        thLap: ctx.can(P.thLap), thDuyet: ctx.can(P.thDuyet), tncnXuat: ctx.can(P.tncnXuat), nvViecLap: ctx.can(P.nvViecLap), nvViecDuyet: ctx.can(P.nvViecDuyet),
+        thLap: ctx.can(P.thLap), thDuyet: ctx.can(P.thDuyet), tncnXem: ctx.can(P.tncnXem), tncnLap: ctx.can(P.tncnLap), tncnDuyet: ctx.can(P.tncnDuyet), allBranches: !ctx.branchScope, nvViecLap: ctx.can(P.nvViecLap), nvViecDuyet: ctx.can(P.nvViecDuyet),
         nsLap: ctx.can(P.nsLap), settings: ctx.can('settings:write'),
         dm04Write: ctx.can('catalog:write'),
       },

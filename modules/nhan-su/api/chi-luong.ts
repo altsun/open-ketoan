@@ -17,6 +17,7 @@ import { settingText, type SettingName } from './cai-dat.js';
 import { REMIT_LABEL, buildPaymentDoc, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { getEmployee, getRun, openRun, postingLines, runLines, setRunState, type RunRow, type Tx } from './store.js';
+import { settlementOf } from './store-qt.js';
 import {
   advancesOf, cancelPayment, getPayment, insertPayment, listPayments, paidOfRun, partnerExists, setLedgerStatus, toPayment,
   type PaymentKind,
@@ -98,7 +99,7 @@ export async function chiTamUng(ctx: ActionContext, i: AdvanceInput) {
 // ── Bảng lương: còn phải chi / phải nộp ──────────────────────────────────────────────────────────────────────────────────────────
 
 type Due = {
-  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; paid: number; due: number }[];
+  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; settlement: number; paid: number; due: number }[];
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
 };
 
@@ -106,6 +107,9 @@ async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   const lines = await postingLines(tx, run.id);
   // Tạm ứng lương chỉ trừ vào bảng lương tháng; đợt thưởng (B8) không trừ tạm ứng
   const adv = run.kind === 'salary' ? await advancesOf(tx, run.period, run.branch_code) : new Map<string, number>();
+  // [2026-12-13 05:50 PM khanhtd] PHASE-044 — B9: quyết toán thuế năm đã ghi sổ bù trừ vào bảng lương tháng kỳ bù trừ (đóng góp)
+  // Thiếu (dương) trừ vào số còn phải chi, thừa (âm) cộng vào; thuế phải nộp của bảng cộng thêm số thiếu / bớt số thừa (cùng 3335).
+  const settle = run.kind === 'salary' ? await settlementOf(tx, run.period, run.branch_code) : new Map<string, number>();
   const paid = await paidOfRun(tx, run.id);
   const paidSalary = new Map(paid.filter((p) => p.kind === 'salary').map((p) => [p.employee_id!, p.total]));
   const manual = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, Number((l.inputs as { advance?: number }).advance ?? 0)]));
@@ -114,9 +118,12 @@ async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
     const ma = manual.get(l.employee_id) ?? 0;
     const ra = adv.get(l.employee_id) ?? 0;
     const pd = paidSalary.get(l.employee_id) ?? 0;
-    return { employeeId: l.employee_id, employeeCode: l.employee_code, net, manualAdvance: ma, recordedAdvance: ra, paid: pd, due: salaryDue(net, ma, ra, pd) };
+    const st = settle.get(l.employee_id) ?? 0;
+    return { employeeId: l.employee_id, employeeCode: l.employee_code, net, manualAdvance: ma, recordedAdvance: ra, settlement: st, paid: pd, due: salaryDue(net, ma, ra + st, pd) };
   });
   const totals = remitDue(lines.map((l) => l.result as unknown as LineResult));
+  const inRun = new Set(lines.map((l) => l.employee_id));
+  totals.pit = (c(totals.pit) + [...settle.entries()].filter(([e]) => inRun.has(e)).reduce((a, [, d]) => a + c(d), 0)) / 100;
   const remit = (Object.keys(totals) as RemitKind[]).map((k) => {
     const p = paid.filter((x) => x.kind === k).reduce((a, x) => a + x.total, 0);
     return { kind: k, label: REMIT_LABEL[k], total: totals[k], paid: p, due: (c(totals[k]) - c(p)) / 100 };

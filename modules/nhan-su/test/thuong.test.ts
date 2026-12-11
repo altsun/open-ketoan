@@ -13,6 +13,7 @@ const P: PayParams = {
       { upTo: 100_000_000, ratePct: 30 }, { upTo: null, ratePct: 35 },
     ],
     selfDeduction: 15_500_000, dependentDeduction: 6_200_000, otExemptFull: false, mealExemptMax: 730_000,
+    nonResidentPct: 20, casualPct: 10, casualThreshold: 5_000_000,
   },
   recoveryMaxPct: 30,
 };
@@ -38,7 +39,7 @@ const chA: PayInput = {
 describe('PHASE-044 B8 — §10.3 lương tháng 13 chi cùng kỳ lương', () => {
   const salary = computePay(chA, P);
   const prior = { taxable: salary.taxableIncome, insurance: salary.deductions.insurance, pit: salary.pit, runs: ['101'] };
-  const x = applyMonthTax(bonus(18_200_000), prior, P.pit.brackets);
+  const x = applyMonthTax(bonus(18_200_000), prior, P.pit);
 
   it('tháng bình thường: TNTT 5.485.200, thuế 274.260', () => {
     expect(salary.assessable).toBe(5_485_200);
@@ -53,20 +54,20 @@ describe('PHASE-044 B8 — §10.3 lương tháng 13 chi cùng kỳ lương', () 
     expect(x.unionFee).toBe(0);
   });
   it('không có bảng trước: giảm trừ bản thân trong đợt thưởng, kết quả giữ nguyên', () => {
-    const alone = applyMonthTax(bonus(18_200_000), NO_PRIOR, P.pit.brackets);
+    const alone = applyMonthTax(bonus(18_200_000), NO_PRIOR, P.pit);
     expect(alone.assessable).toBe(0); // 18.200.000 − 15.500.000 − 6.200.000 < 0
     expect(alone.pit).toBe(0);
     expect(alone.monthTax.runs).toEqual([]);
   });
   it('NS_TH_EXEMPT: thưởng danh hiệu Nhà nước không cộng vào thu nhập chịu thuế (kế toán trưởng 2026-12-11)', () => {
-    const e = applyMonthTax(bonus(18_200_000, true), prior, P.pit.brackets);
+    const e = applyMonthTax(bonus(18_200_000, true), prior, P.pit);
     expect(e.taxableIncome).toBe(0);
     expect(e.pit).toBe(0);
     expect(e.net).toBe(18_200_000);
   });
   it('bảng lương tính sau đợt thưởng: tính trên tổng tháng, trừ thuế đợt thưởng đã khấu trừ', () => {
     const b = bonus(18_200_000);
-    const s = applyMonthTax(computePay(chA, P), { taxable: b.taxableIncome, insurance: 0, pit: b.pit, runs: ['202'] }, P.pit.brackets);
+    const s = applyMonthTax(computePay(chA, P), { taxable: b.taxableIncome, insurance: 0, pit: b.pit, runs: ['202'] }, P.pit);
     expect(s.monthTax.pit).toBe(1_868_520);
     expect(s.pit + b.pit).toBe(1_868_520);
   });

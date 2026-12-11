@@ -20,6 +20,8 @@ import { chiTietBangLuong } from './bang-luong.js';
 import { settingText } from './cai-dat.js';
 import { buildPayParams, computePay, periodEnd, periodStart, type PayFinding, type PayPolicy, type PayResult } from './domain/luong.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
+import { taxMethodOf } from './domain/thue-tncn.js';
+import { commitmentsOf } from './store-qt.js';
 import {
   BONUS_KINDS, NO_PRIOR, accrualDocKey, accrualDocNo, applyMonthTax, checkBonusHead, checkBonusLines, releaseDue, suggest13th,
   type BonusKind, type ExemptCategory,
@@ -53,20 +55,21 @@ async function computeBonus(tx: Tx, staff: Staff[], amounts: Map<string, number>
   const paying = staff.filter((s) => (amounts.get(s.employee_id) ?? 0) > 0);
   const deps = await dependentCounts(tx, paying.map((s) => s.employee_id), period);
   const prior = await priorTaxOf(tx, paying.map((s) => s.employee_id), period, runId);
+  const committed = await commitmentsOf(tx, paying.map((s) => s.employee_id), Number(period.slice(0, 4)));
   const blocks: PayFinding[] = [];
   const rows: { s: Staff; amount: number; result: PayResult; warnings: PayFinding[] }[] = [];
   staff.forEach((s, k) => {
     const amount = amounts.get(s.employee_id) ?? 0;
     if (!(amount > 0)) return;
     const tag = (f: PayFinding): PayFinding => ({ ...f, field: `lines[${k}].${f.field ?? 'amount'}`, title: `${s.code} ${s.full_name}: ${f.title}` });
-    if (!s.tax_resident) blocks.push(tag({ code: 'NS_LUONG_NON_RESIDENT', title: 'Cá nhân không cư trú — thuế 20% làm ở B9; bỏ khỏi đợt hoặc sửa hồ sơ', level: 'block' }));
     const p = buildPayParams(snap.values, s.wage_region, BONUS_POLICY);
     const base = computePay({
       baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
       items: [{ code: 'THUONG', label: head.title, amount, tax: head.exemptCategory ? 'exempt' : 'taxable' }],
       unionMember: false, dependents: deps.get(s.employee_id) ?? 0, advance: 0, recovery: 0, otherDeductions: 0,
+      taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: committed.has(s.employee_id), // B9
     }, p);
-    const result = applyMonthTax(base, prior.get(s.employee_id) ?? NO_PRIOR, p.pit.brackets);
+    const result = applyMonthTax(base, prior.get(s.employee_id) ?? NO_PRIOR, p.pit);
     blocks.push(...result.findings.filter((f) => f.level === 'block').map(tag));
     rows.push({ s, amount, result, warnings: result.findings.filter((f) => f.level === 'warn').map(tag) });
   });
@@ -150,7 +153,7 @@ export async function lapDotThuong(ctx: ActionContext, i: LapThuongInput) {
     if (i.bonusKind === '13th') {
       const base = await monthlyBase(tx, staff.map((s) => s.employee_id), head.accrualYear!);
       // Người không cư trú không gợi ý (thuế 20% làm ở B9) — người lập tự nhập nếu thật sự thưởng
-      for (const s of staff) if (s.tax_resident) amounts.set(s.employee_id, suggest13th((base.get(s.employee_id) ?? []).map((x) => x.base)));
+      for (const s of staff) amounts.set(s.employee_id, suggest13th((base.get(s.employee_id) ?? []).map((x) => x.base)));
     }
     const { rows, totals } = await computeBonus(tx, staff, amounts, snap, head, i.period, null);
     const id = await insertRun(tx, ctx.tenant.id, {

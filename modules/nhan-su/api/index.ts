@@ -54,6 +54,16 @@ import phieuPhepDuyet from './actions/phieu-phep-duyet.js';
 import phieuPhepHuy from './actions/phieu-phep-huy.js';
 import phieuPhepLap from './actions/phieu-phep-lap.js';
 import phieuPhepList from './actions/phieu-phep-list.js';
+import quyetToanBoGhiSo from './actions/quyet-toan-bo-ghi-so.js';
+import quyetToanGet from './actions/quyet-toan-get.js';
+import quyetToanGhiSo from './actions/quyet-toan-ghi-so.js';
+import quyetToanHuy from './actions/quyet-toan-huy.js';
+import quyetToanLap from './actions/quyet-toan-lap.js';
+import quyetToanList from './actions/quyet-toan-list.js';
+import quyetToanTinh from './actions/quyet-toan-tinh.js';
+import thueNamList from './actions/thue-nam-list.js';
+import thueNamSave from './actions/thue-nam-save.js';
+import thueTncnBangKe from './actions/thue-tncn-bang-ke.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -122,6 +132,16 @@ export default defineModule({
     phieuPhepHuy,
     phieuPhepLap,
     phieuPhepList,
+    quyetToanBoGhiSo,
+    quyetToanGet,
+    quyetToanGhiSo,
+    quyetToanHuy,
+    quyetToanLap,
+    quyetToanList,
+    quyetToanTinh,
+    thueNamList,
+    thueNamSave,
+    thueTncnBangKe,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

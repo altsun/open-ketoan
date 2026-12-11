@@ -1,10 +1,11 @@
-# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU10)
+# Nhân sự – tiền lương – bảo hiểm (NSU02–NSU11)
 
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
 <!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
 <!-- [2026-12-12 07:05 PM khanhtd] PHASE-044 — B7: hướng dẫn phép năm (sổ phép, phiếu điều chỉnh, chốt năm) (đóng góp) -->
 <!-- [2026-12-11 11:45 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: lương 33411, KPCĐ 3382, miễn thuế làm thêm trong giới hạn BLLĐ, BH người vào giữa tháng (đóng góp) -->
 <!-- [2026-12-13 02:40 PM khanhtd] PHASE-044 — B8: hướng dẫn đợt thưởng, lương tháng 13, thuế tháng gộp, trích trước / hoàn nhập 335 (NSU10) (đóng góp) -->
+<!-- [2026-12-13 07:20 PM khanhtd] PHASE-044 — B9: hướng dẫn thuế không cư trú / vãng lai, cam kết, uỷ quyền, bảng kê, quyết toán năm (NSU11) (đóng góp) -->
 
 Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, phép năm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
@@ -19,8 +20,9 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU08 | Phép năm | `/app/nhan-su/phep-nam` | kế toán / nhân sự lập phiếu điều chỉnh, kế toán trưởng duyệt, chốt năm |
 | NSU09 | Cài đặt nhân sự – lương | `/app/nhan-su/cai-dat` | kế toán trưởng, chủ đơn vị |
 | NSU10 | Thưởng, lương tháng 13, trích trước | `/app/nhan-su/thuong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
+| NSU11 | Thuế TNCN, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán |
 
-Chưa có: thanh toán phép chưa nghỉ, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
+Chưa có: thanh toán phép chưa nghỉ, nghỉ việc, lương năng suất cửa hàng, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -44,6 +46,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    | Thuế TNCN trên thưởng (NSU10) | 33411 | 3335 |
    | Trích trước lương 13, thưởng Tết (NSU10) | 64111 | 335 |
    | Hoàn nhập trích trước khi chi thưởng (NSU10) | 335 | 64111 |
+   | Thu thuế TNCN còn thiếu khi quyết toán (NSU11) | 33411 | 3335 |
+   | Hoàn thuế TNCN nộp thừa khi quyết toán (NSU11) | 3335 | 33411 |
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
@@ -57,7 +61,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 2. Bắt buộc: mã, họ tên, ngày vào làm, chi nhánh, vùng lương. CCCD (12 số) và MST (10 hoặc 12 số) sai dạng thì không lưu được. Để trống thì màn nhắc.
 3. Ô dùng khi tính lương và ghi sổ:
    - **Đoàn viên công đoàn**: bảng lương trừ đoàn phí.
-   - **Cá nhân cư trú**: chưa hỗ trợ người không cư trú, bảng lương sẽ chặn.
+   - **Cá nhân cư trú**: bỏ chọn với người không cư trú — thuế 20% trên thu nhập chịu thuế, không giảm trừ gia cảnh, không trừ BH (mục 8).
    - **Nhóm chi phí lương**: trực tiếp sản xuất, quản lý phân xưởng, bán hàng, quản lý doanh nghiệp. Quyết định tài khoản chi phí khi ghi sổ.
    - **Bộ phận**: mã phòng ban trên sổ (không bắt buộc).
    - **Mã đối tượng (công nợ)**: mã của nhân viên ở danh mục đối tượng. Cần khi trừ lương thu hồi bồi thường hoặc khoản trừ khác.
@@ -205,7 +209,7 @@ Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hi�
 - Làm đủ tháng: nghỉ không lương (RO, Ô, TS, V) từ 14 ngày trở lên thì tháng đó không đóng.
 - Vào làm hoặc nghỉ việc giữa tháng (hợp đồng không phủ cả tháng): đóng khi công hưởng lương trong tháng từ 14 ngày trở lên.
 
-**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 9) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
+**Làm thêm và thuế TNCN.** Tiền làm thêm vẫn trả đủ. Phần trả cao hơn (miễn toàn bộ hay chỉ phần chênh là theo thư viện, xem mục 10) chỉ được miễn thuế với số giờ nằm trong giới hạn của Bộ luật Lao động 2019:
 
 | Giới hạn | Mức | Phần vượt |
 |---|---|---|
@@ -279,7 +283,7 @@ Kế toán trưởng chốt (2026-12-11): thưởng **cộng vào thu nhập ch�
 - Bảng lương hoặc đợt thưởng khác cùng kỳ đổi sau lần tính thì gửi duyệt bị chặn (NS_BL_TAX_STALE): bấm **Tính lại**.
 - Bảng đã được bảng sau cùng kỳ dùng làm căn cứ tính thuế thì không trả lại / bỏ ghi sổ được (NS_BL_TAX_DEPENDENT): xử lý bảng sau trước.
 
-Người không cư trú chưa hỗ trợ (chờ B9).
+Người không cư trú: 20% trên tổng thu nhập chịu thuế của tháng. Người HĐLĐ dưới 3 tháng: 10% riêng từng đợt (mục 8).
 
 ### Trích trước lương 13, thưởng Tết (hằng tháng, nếu đơn vị trích)
 
@@ -300,7 +304,49 @@ Người không cư trú chưa hỗ trợ (chờ B9).
 
 Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do ghi nhận thưởng Nợ 3531 / Có 33411 ở NSU09. Cài đặt là một lý do cho cả đơn vị; đơn vị dùng cả hai nguồn thì đổi cài đặt trước khi ghi sổ đợt.
 
-## 8. Lỗi thường gặp
+## 8. Thuế TNCN, quyết toán năm (NSU11)
+
+Thuế khấu trừ ngay trên bảng lương và đợt thưởng, theo **kỳ chi trả**. Máy chọn cách khấu trừ từng người:
+
+| Người | Cách khấu trừ | Ghi chú |
+|---|---|---|
+| Cư trú, HĐLĐ từ 3 tháng (hoặc không thời hạn) | Biểu lũy tiến 5 bậc trên tổng thu nhập của tháng | Giảm trừ bản thân, người phụ thuộc, BH bắt buộc |
+| Không cư trú (bỏ chọn **Cá nhân cư trú** ở NSU02) | 20% trên thu nhập chịu thuế, gộp cả tháng | Không giảm trừ gia cảnh, không trừ BH |
+| Hợp đồng có thời hạn dưới 3 tháng | 10% trên thu nhập của từng bảng / đợt, khi số chi của lần đó từ ngưỡng trở lên (5.000.000 từ 01/07/2026) | Có cam kết thu nhập dưới ngưỡng của năm thì không khấu trừ |
+
+Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cuối kỳ. Máy xét theo thời hạn hợp đồng dùng cho dòng bảng: hợp đồng có ngày kết thúc chưa tới 3 tháng kể từ ngày bắt đầu (kể cả hợp đồng thử việc) tính là dưới 3 tháng. Với thử việc, điểm này chờ kế toán trưởng xác nhận (mục 10).
+
+### Cam kết, uỷ quyền (đầu năm và tháng 1 năm sau)
+
+1. NSU11, tab **Cam kết, uỷ quyền**, chọn năm. Danh sách gồm mọi người có hợp đồng trong năm, kể cả người đã nghỉ.
+2. Bấm đúp một người:
+   - **Cam kết thu nhập dưới ngưỡng**: người HĐLĐ dưới 3 tháng nộp bản cam kết hợp lệ của năm → bảng lương không khấu trừ 10%.
+   - **Uỷ quyền quyết toán**: đã nhận giấy uỷ quyền quyết toán năm. Người không cư trú không uỷ quyền được (NS_QT_AUTH_NON_RESIDENT).
+3. Bấm **Lưu**. Đổi cam kết thì bấm **Tính lại** ở bảng lương nháp của kỳ đó.
+
+### Bảng kê đã khấu trừ (hằng tháng / quý)
+
+1. Tab **Bảng kê đã khấu trừ**, nhập kỳ: tháng `2026-11` hoặc quý `2026-Q4`, bấm tìm.
+2. Mỗi dòng một nhân viên × cách khấu trừ: thu nhập chịu thuế, giảm trừ (mỗi tháng tính một lần dù tháng có cả lương và thưởng), thu nhập tính thuế, thuế đã khấu trừ.
+3. Dòng tổng tách theo lũy tiến / không cư trú / vãng lai — số liệu để lập tờ khai khấu trừ tháng / quý trên cổng thuế. Chỉ lấy bảng đã ghi sổ.
+4. Đối chiếu: tổng thuế đã khấu trừ phải khớp số phát sinh Có 3335 từ bảng lương / đợt thưởng của kỳ.
+
+### Quyết toán năm thay nhân viên uỷ quyền (kế toán thuế)
+
+Thiết lập một lần: lý do **Thu thuế còn thiếu** (Nợ 33411 / Có 3335) và **Hoàn thuế nộp thừa** (Nợ 3335 / Có 33411) ở ACC18, khai ở NSU09 nhóm *Quyết toán thuế TNCN năm*.
+
+1. Ghi sổ đủ bảng lương, đợt thưởng có kỳ chi trong năm. Nhập uỷ quyền.
+2. Tab **Quyết toán năm**, bấm **+ Quyết toán năm**: chọn năm, **kỳ lương bù trừ** (tháng của năm sau, ví dụ 2027-03), ngày chứng từ. Bấm **Lập và tính**. Quyết toán tính cho cả đơn vị: người chỉ có quyền một số chi nhánh không lập được.
+3. Mỗi dòng: thu nhập chịu thuế cả năm, giảm trừ (bản thân đủ 12 tháng, người phụ thuộc theo tháng, BH), thuế cả năm theo bậc năm (= bậc tháng × 12), đã khấu trừ, **thiếu (+) / thừa (−)**. Ví dụ §10.3: thu nhập tính thuế năm 84.022.400 → thuế năm 4.201.120, đã khấu trừ 4.885.380 → hoàn 684.260.
+4. Cột **Quyết toán thay** = Không khi: không uỷ quyền, đã nghỉ việc, hoặc có lần chi khấu trừ không cư trú / vãng lai. Những người này tự quyết toán; số vẫn hiện để đối chiếu.
+5. Đổi kỳ bù trừ / ngày thì sửa rồi bấm **Tính lại**. Bảng lương / đợt thưởng trong năm hoặc uỷ quyền đổi sau lần tính thì ghi sổ bị chặn (NS_QT_STALE): bấm **Tính lại**.
+6. Kế toán trưởng bấm **Ghi sổ**: mỗi người thiếu / thừa một phiếu kế toán (thiếu: Nợ 33411 / Có 3335; thừa: Nợ 3335 / Có 33411), đối tượng cơ quan thuế.
+7. Ở NSU05, bảng lương kỳ bù trừ tự trừ số thiếu / cộng số thừa vào **còn phải chi** từng người, và cộng số thiếu / trừ số thừa vào **thuế phải nộp** của bảng đó. Chi lương, nộp thuế như thường.
+8. **Bỏ ghi sổ** (cần lý do) đảo các phiếu, bản về nháp. Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế thì chặn (NS_QT_APPLIED): huỷ phiếu ở NSU05 trước.
+
+Người được hoàn / phải thu phải có dòng trong bảng lương kỳ bù trừ của chi nhánh mình; người đã chuyển chi nhánh hoặc nghỉ trước kỳ đó thì chi / thu bằng phiếu tay.
+
+## 9. Lỗi thường gặp
 
 | Báo | Nghĩa | Làm gì |
 |---|---|---|
@@ -308,7 +354,6 @@ Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do g
 | NS_BL_EXISTS | Kỳ × chi nhánh đã có bảng chưa huỷ | Mở bảng cũ, hoặc huỷ bảng cũ |
 | NS_LUONG_PAID_DAYS | Công hưởng lương vượt công chuẩn + ngày lễ | Sửa công hoặc công chuẩn |
 | NS_LUONG_OT_CAP / NS_LUONG_OT_DAY_CAP / NS_LUONG_OT_YEAR_CAP | Nhắc: làm thêm vượt giới hạn tháng / ngày / năm, phần vượt tính thuế | Kiểm lại giờ làm thêm; đúng thì để nguyên |
-| NS_LUONG_NON_RESIDENT | Có người không cư trú (chưa hỗ trợ) | Sửa hồ sơ nếu nhầm, hoặc ngừng dùng hồ sơ |
 | Phân tách nhiệm vụ (NS_BL_SOD) | Người tính / người gửi / người duyệt cấp 1 tự duyệt | Nhờ người khác duyệt |
 | NS_SO_REASON_MISSING | Có khoản trừ mà chưa khai lý do | Khai ở NSU09 |
 | NS_BL_HAS_PAYMENTS | Bỏ ghi sổ khi đã có phiếu chi / nộp | Huỷ phiếu ở NSU05 trước |
@@ -349,10 +394,18 @@ Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do g
 | NS_TH_ACCRUAL_RELEASED | Huỷ phiếu trích khi năm đó đã hoàn nhập | Bỏ ghi sổ đợt thưởng trước |
 | NS_BL_TAX_STALE | Bảng / đợt khác cùng kỳ đổi sau lần tính thuế tháng | Bấm Tính lại |
 | NS_BL_TAX_DEPENDENT | Bảng sau cùng kỳ đã tính thuế dựa trên bảng này | Trả lại / bỏ ghi sổ bảng sau trước |
+| NS_QT_AUTH_NON_RESIDENT | Uỷ quyền quyết toán cho người không cư trú | Bỏ chọn uỷ quyền, hoặc sửa hồ sơ cư trú nếu nhầm |
+| NS_QT_EXISTS | Năm đã có bản quyết toán chưa huỷ | Mở bản đang có, hoặc huỷ bản nháp |
+| NS_QT_APPLY_PERIOD / NS_QT_DATE | Kỳ bù trừ hoặc ngày chứng từ không sau năm quyết toán | Chọn tháng / ngày của năm sau |
+| NS_QT_PERIOD | Kỳ bảng kê sai dạng | Nhập YYYY-MM hoặc YYYY-Q1…Q4 |
+| NS_QT_REASON_MISSING | Chưa khai lý do thu / hoàn thuế quyết toán | Khai ở NSU09 |
+| NS_QT_STALE | Bảng trong năm hoặc uỷ quyền đổi sau lần tính | Bấm Tính lại |
+| NS_QT_APPLIED | Bỏ ghi sổ quyết toán khi kỳ bù trừ đã chi lương / nộp thuế | Huỷ phiếu ở NSU05 trước |
 | Sổ không nhận phiếu / bảng lương | Lý do không có hoặc không phải loại journal, thiếu đối tượng, kỳ đã khoá | Sửa lý do ở ACC18 / khoá tài khoản ở ACC41; mở kỳ |
 
-## 9. Còn chờ kế toán trưởng chốt
+## 10. Còn chờ kế toán trưởng chốt
 
+- **Thuế (B9)**: hợp đồng thử việc riêng dưới 3 tháng khấu trừ 10% (hiện: có); người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
 - **Q044-6**: trong giới hạn giờ, miễn thuế toàn bộ tiền làm thêm hay chỉ phần trả cao hơn lương giờ thường. Hiện theo thư viện: miễn toàn bộ. (Kế toán trưởng đã chốt giới hạn giờ, chưa chốt điểm này.)
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.

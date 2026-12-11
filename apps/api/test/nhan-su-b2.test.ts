@@ -142,11 +142,12 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     expect(r.statusCode).toBe(409);
   });
 
-  it('NS_LUONG_NON_RESIDENT: nhân viên không cư trú chặn (thuế 20% làm ở B9); ngừng dùng hồ sơ thì ra khỏi bảng', async () => {
+  // [2026-12-13 05:20 PM khanhtd] PHASE-044 — B9: người không cư trú tính thuế 20% trên thu nhập chịu thuế, không còn chặn (đóng góp)
+  it('không cư trú (B9): thuế 20% trên thu nhập chịu thuế, không giảm trừ; ngừng dùng hồ sơ thì ra khỏi bảng', async () => {
     const e = await employee('NV103', { taxResident: false }, { baseSalary: 7_000_000 });
-    const r = await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [] });
-    expect(r.statusCode).toBe(400);
-    expect(findings(r)).toEqual([['NS_LUONG_NON_RESIDENT', 'lines[2].taxResident']]);
+    run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [] }));
+    const nr = run.lines.find((l: any) => l.employeeCode === 'NV103').result;
+    expect([nr.taxMethod, nr.deductions, nr.assessable, nr.pit]).toEqual(['non_resident', { self: 0, dependents: 0, insurance: 0 }, nr.taxableIncome, Math.round(nr.taxableIncome * 0.2)]);
     const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`));
     ok(await req(ctx, 'POST', `${M}/nhan-vien/${e.id}/ngung`, { version: cur.version, active: false }));
     run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [] }));

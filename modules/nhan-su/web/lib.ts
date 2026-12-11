@@ -13,6 +13,8 @@ export const P = {
   ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
   pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
   thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
+  // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN (đóng góp)
+  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -135,6 +137,11 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonRelease13', label: 'Hoàn nhập trích trước khi chi thưởng', hint: 'Nợ 335 / Có chi phí lương', kind: 'reason' },
     { name: 'accrualPartner', label: 'Đối tượng ghi kèm 335', hint: 'Khi tài khoản 335 bắt buộc đối tượng (vd "Cán bộ công nhân viên"); trống = không gửi', kind: 'partner' },
   ] },
+  // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: nhóm quyết toán thuế TNCN năm (đóng góp)
+  { title: 'Quyết toán thuế TNCN năm (loại journal)', note: 'Ghi sổ quyết toán: mỗi người thiếu / thừa thuế một phiếu, đối tượng = cơ quan thuế; số thiếu / thừa bù trừ vào bảng lương kỳ bù trừ (NSU11).', items: [
+    { name: 'reasonPitSettleDue', label: 'Thu thuế còn thiếu', hint: 'Nợ 33411 / Có 3335', kind: 'reason' },
+    { name: 'reasonPitSettleRefund', label: 'Hoàn thuế nộp thừa', hint: 'Nợ 3335 / Có 33411', kind: 'reason' },
+  ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
   ] },
@@ -242,4 +249,33 @@ export type BonusRun = Omit<Run, 'lines'> & {
 export type Accrual = {
   id: string; period: string; branchCode: string; bonusKind: Exclude<BonusKind, 'other'>; accrualYear: number; amount: number; basis: string; reasonCode: string;
   docKey: string; docNo: string; ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;
+};
+
+// ── Thuế TNCN, quyết toán năm (B9) ───────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: kiểu bảng kê, cam kết / uỷ quyền, quyết toán năm (đóng góp)
+export type TaxMethod = 'progressive' | 'non_resident' | 'casual';
+export const TAX_METHOD: Record<TaxMethod, string> = { progressive: 'Lũy tiến', non_resident: 'Không cư trú (20%)', casual: 'Vãng lai (10%)' };
+export type TaxYear = {
+  employeeId: string; employeeCode: string; employeeName: string; branchCode: string; isActive: boolean; taxResident: boolean;
+  id: string | null; commitment: boolean; authorized: boolean; note: string; version: number | null;
+};
+export type TaxListLine = {
+  employeeId: string; employeeCode: string; employeeName: string; taxCode: string | null; taxMethod: TaxMethod;
+  taxableIncome: number; deductions: number; assessable: number; pit: number; runs: number;
+};
+export type TaxList = {
+  period: string; from: string; to: string; lines: TaxListLine[];
+  summary: { people: number; withheldPeople: number; taxableIncome: number; pit: number; byMethod: Record<TaxMethod, { people: number; taxableIncome: number; pit: number }> };
+};
+export type SettleStatus = 'draft' | 'posted' | 'cancelled';
+export const SETTLE_STATUS: Record<SettleStatus, string> = { draft: 'Nháp', posted: 'Đã ghi sổ', cancelled: 'Đã huỷ' };
+export type SettleLine = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; taxCode: string | null; branchCode: string; eligible: boolean; reasons: string[];
+  taxable: number; selfDeduction: number; dependentDeduction: number; insurance: number; assessable: number; annualTax: number; withheld: number; diff: number;
+  months: number; runs: number; docKey: string | null; ledgerStatus: string | null;
+};
+export type Settlement = {
+  id: string; year: number; applyPeriod: string; settleDate: string; status: SettleStatus; note: string; cancelledReason: string | null; version: number;
+  computedAt: string | null; postedBy: string | null; postedAt: string | null;
+  lines?: SettleLine[]; totals?: { people: number; eligible: number; due: number; refund: number; annualTax: number; withheld: number };
 };

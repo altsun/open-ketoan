@@ -18,6 +18,8 @@ export const KEY = {
   leaveCarryExpiry: 'bizcity.nhan_su.leave_carry_expiry',
   // [2026-12-11 03:40 PM khanhtd] PHASE-044 — B8: lý do ghi nhận thưởng, thuế trên thưởng, đối tượng của 335 (đóng góp)
   reasonBonus: 'bizcity.nhan_su.reason_bonus', reasonBonusPit: 'bizcity.nhan_su.reason_bonus_pit', accrualPartner: 'bizcity.nhan_su.accrual_partner',
+  // [2026-12-13 05:30 PM khanhtd] PHASE-044 — B9: lý do thu / hoàn thuế TNCN khi quyết toán năm (đóng góp)
+  reasonPitSettleDue: 'bizcity.nhan_su.reason_pit_settle_due', reasonPitSettleRefund: 'bizcity.nhan_su.reason_pit_settle_refund',
 } as const;
 export type SettingName = keyof typeof KEY;
 

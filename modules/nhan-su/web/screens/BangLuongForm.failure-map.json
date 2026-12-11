@@ -47,7 +47,7 @@
     {
       "id": "Q-CHUNG-06",
       "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
-      "answer": "Ô trống = 0. Màn báo trước: công chuẩn 1–31, công hưởng lương không vượt công chuẩn + ngày lễ (bản mô tả nghiệp vụ). Máy chủ chặn theo dòng (tô ô lines[k].*): công vượt chuẩn (NS_LUONG_PAID_DAYS), thu hồi vượt trần (NS_LUONG_RECOVERY_CAP), thực lĩnh âm (NS_LUONG_NET_NEGATIVE), tạm ứng lớn hơn thực lĩnh (NS_LUONG_ADVANCE_OVER), cá nhân không cư trú (NS_LUONG_NON_RESIDENT). Thực lĩnh dưới lương tối thiểu vùng và làm thêm vượt giới hạn BLLĐ (tháng / ngày / năm — phần vượt không miễn thuế) chỉ nhắc."
+      "answer": "Ô trống = 0. Màn báo trước: công chuẩn 1–31, công hưởng lương không vượt công chuẩn + ngày lễ (bản mô tả nghiệp vụ). Máy chủ chặn theo dòng (tô ô lines[k].*): công vượt chuẩn (NS_LUONG_PAID_DAYS), thu hồi vượt trần (NS_LUONG_RECOVERY_CAP), thực lĩnh âm (NS_LUONG_NET_NEGATIVE), tạm ứng lớn hơn thực lĩnh (NS_LUONG_ADVANCE_OVER). Người không cư trú tính thuế 20%, HĐLĐ dưới 3 tháng khấu trừ vãng lai 10% (B9). Thực lĩnh dưới lương tối thiểu vùng và làm thêm vượt giới hạn BLLĐ (tháng / ngày / năm — phần vượt không miễn thuế) chỉ nhắc."
     },
     {
       "id": "Q-CHUNG-07",
@@ -113,23 +113,6 @@
         "module"
       ],
       "hint": "Kiểm lại giờ làm thêm; phần vượt giới hạn tính thuế TNCN",
-      "basis": "Q-CHUNG-06"
-    },
-    {
-      "id": "NSU04-03",
-      "action": "sua",
-      "code": "VALIDATION_ERROR",
-      "level": "block",
-      "when": "Cá nhân không cư trú trong bảng (NS_LUONG_NON_RESIDENT) — thuế 20% làm ở B9",
-      "target": {
-        "kind": "field",
-        "path": "lines[].taxResident"
-      },
-      "catchAt": [
-        "module"
-      ],
-      "hint": "Sửa hồ sơ ở NSU02 (nếu nhập nhầm) hoặc ngừng dùng hồ sơ khỏi bảng này",
-      "test": "apps/api/test/nhan-su-b2.test.ts#NS_LUONG_NON_RESIDENT",
       "basis": "Q-CHUNG-06"
     },
     {

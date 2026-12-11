@@ -2,13 +2,17 @@
  * Bộ tính lương một nhân viên trong một kỳ (PHASE-044 B2, 00 §8.2) — hàm thuần, không chạm CSDL, không viết số pháp lý cứng.
  * Mọi tỷ lệ, trần, mức giảm trừ, bậc thuế truyền vào qua `PayParams` (service đọc thư viện `vn.tham-so-phap-ly` theo ngày).
  * Tiền là số đồng nguyên: mỗi khoản làm tròn tới đồng ngay khi tính (Math.round), tổng cộng từ các khoản đã làm tròn.
- * Phạm vi B2: cá nhân cư trú, HĐLĐ từ 3 tháng, lương tháng. Part-time theo giờ, vãng lai 10%, không cư trú 20%, lương net → gross: B9.
+ * Phạm vi B2: cá nhân cư trú, HĐLĐ từ 3 tháng, lương tháng. B9: không cư trú (thuế suất toàn phần, không giảm trừ), HĐLĐ dưới 3 tháng
+ * (khấu trừ tỷ lệ vãng lai khi mỗi lần chi từ ngưỡng, có cam kết thì không khấu trừ) — bản mô tả §6.3. Part-time theo giờ, lương net → gross: chưa làm.
  */
 // [2026-12-09 10:40 AM khanhtd] PHASE-044 — B2 (S044-4): bộ tính lương thuần — thu nhập, bảo hiểm, đoàn phí, TNCN, thực lĩnh (đóng góp)
 // [2026-12-11 10:30 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: miễn thuế làm thêm chỉ phần giờ trong giới hạn BLLĐ; người vào / nghỉ giữa tháng đóng BH khi công hưởng lương ≥ ngưỡng (đóng góp)
+// [2026-12-13 04:00 PM khanhtd] PHASE-044 — B9 (S044-11): cách khấu trừ thuế theo người — lũy tiến, không cư trú, vãng lai (đóng góp)
 
 export type OtKind = 'weekday' | 'weekend' | 'holiday';
 export type TaxTreatment = 'taxable' | 'meal' | 'exempt';
+/** Cách khấu trừ TNCN (bản mô tả §6.2–6.3): progressive lũy tiến (cư trú, HĐLĐ từ 3 tháng) · non_resident không cư trú · casual HĐLĐ dưới 3 tháng / không HĐLĐ. */
+export type TaxMethod = 'progressive' | 'non_resident' | 'casual';
 
 /** Tham số pháp lý / chính sách của kỳ. Tỷ lệ tính bằng phần trăm (8 = 8%). */
 export type PayParams = {
@@ -34,6 +38,9 @@ export type PayParams = {
     dependentDeduction: number;              // TNCN_GIAM_TRU_NPT
     otExemptFull: boolean;                   // TNCN_MIEN_LAM_THEM_BAN_DEM = 1: miễn toàn bộ; 0: chỉ phần trả cao hơn giờ thường (Q044-6)
     mealExemptMax: number | null;            // mức miễn tiền ăn giữa ca (kế toán thuế xác nhận); null = không miễn
+    nonResidentPct: number;                  // TNCN_THUE_SUAT_KHONG_CU_TRU — trên thu nhập chịu thuế, không giảm trừ
+    casualPct: number;                       // TNCN_TY_LE_VANG_LAI — trên thu nhập mỗi lần chi
+    casualThreshold: number;                 // TNCN_NGUONG_KHAU_TRU_VANG_LAI — mỗi lần chi từ mức này mới khấu trừ
   };
   recoveryMaxPct: number;                    // trần thu hồi bồi thường mỗi tháng (Điều 102 BLLĐ)
 };
@@ -60,6 +67,8 @@ export type PayInput = {
   partialMonth?: boolean;                    // hợp đồng không phủ cả kỳ (vào / nghỉ giữa tháng): đóng BH khi công hưởng lương ≥ noContribDays (kế toán trưởng 2026-12-11)
   otEligibleHours?: Partial<Record<OtKind, number>>; // giờ làm thêm trong giới hạn ngày (bảng công); không có = coi như trong giới hạn
   otYearUsed?: number;                       // giờ làm thêm đã làm trong năm trước kỳ này (bảng lương các kỳ trước)
+  taxMethod?: TaxMethod;                     // mặc định progressive
+  casualCommitment?: boolean;                // vãng lai: có bản cam kết thu nhập dưới ngưỡng của năm → tạm không khấu trừ
 };
 
 export type PayFinding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -79,6 +88,7 @@ export type PayResult = {
   deductions: { self: number; dependents: number; insurance: number };
   assessable: number;
   pit: number;
+  taxMethod: TaxMethod;
   recovery: number;
   otherDeductions: number;
   net: number;
@@ -185,9 +195,20 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
   otExempt += otTotalHours > 0 ? r(otNight * Math.min(1, otExemptHours / otTotalHours)) : otNight;
   const exemptOther = earnings.filter((l) => l.tax === 'exempt').reduce((s, l) => s + l.amount, 0);
   const taxableIncome = gross - meal - otExempt - exemptOther;
-  const deductions = { self: p.pit.selfDeduction, dependents: p.pit.dependentDeduction * i.dependents, insurance: employeeIns.total };
-  const assessable = Math.max(0, taxableIncome - deductions.self - deductions.dependents - deductions.insurance);
-  const pit = pitProgressive(assessable, p.pit.brackets);
+  const taxMethod: TaxMethod = i.taxMethod ?? 'progressive';
+  let deductions = { self: 0, dependents: 0, insurance: 0 };
+  let assessable = Math.max(0, taxableIncome);
+  let pit: number;
+  if (taxMethod === 'non_resident') {
+    pit = pct(assessable, p.pit.nonResidentPct);                       // không giảm trừ gia cảnh, không trừ BH (§6.3)
+  } else if (taxMethod === 'casual') {
+    // Mỗi lần chi (một bảng / đợt) từ ngưỡng trở lên thì khấu trừ tỷ lệ vãng lai trên thu nhập; có cam kết của năm thì tạm không khấu trừ
+    pit = i.casualCommitment || gross < p.pit.casualThreshold ? 0 : pct(assessable, p.pit.casualPct);
+  } else {
+    deductions = { self: p.pit.selfDeduction, dependents: p.pit.dependentDeduction * i.dependents, insurance: employeeIns.total };
+    assessable = Math.max(0, taxableIncome - deductions.self - deductions.dependents - deductions.insurance);
+    pit = pitProgressive(assessable, p.pit.brackets);
+  }
 
   // 5. Thực lĩnh
   const recoveryCap = pct(gross - employeeIns.total - pit, p.recoveryMaxPct);
@@ -206,7 +227,7 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     earnings, gross, hourRate: Math.round(hourRate * 100) / 100,
     insSalary: { bhxh: bhxhSal, bhtn: bhtnSal, contributes },
     employeeIns, employerIns, unionFee,
-    exempt: { meal, ot: otExempt, otHours: otExemptHours }, taxableIncome, deductions, assessable, pit,
+    exempt: { meal, ot: otExempt, otHours: otExemptHours }, taxableIncome, deductions, assessable, pit, taxMethod,
     recovery: i.recovery, otherDeductions: i.otherDeductions, net, advance: i.advance, transfer,
     employerCost: gross + employerIns.total,
     findings,
@@ -225,6 +246,7 @@ export const PAY_PARAM_CODES = [
   'TNCN_BAC_1_DEN', 'TNCN_BAC_2_DEN', 'TNCN_BAC_3_DEN', 'TNCN_BAC_4_DEN',
   'TNCN_THUE_SUAT_1', 'TNCN_THUE_SUAT_2', 'TNCN_THUE_SUAT_3', 'TNCN_THUE_SUAT_4', 'TNCN_THUE_SUAT_5',
   'TNCN_GIAM_TRU_BAN_THAN', 'TNCN_GIAM_TRU_NPT', 'TNCN_MIEN_LAM_THEM_BAN_DEM',
+  'TNCN_THUE_SUAT_KHONG_CU_TRU', 'TNCN_TY_LE_VANG_LAI', 'TNCN_NGUONG_KHAU_TRU_VANG_LAI',
 ] as const;
 export type PayParamCode = (typeof PAY_PARAM_CODES)[number];
 
@@ -262,6 +284,7 @@ export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: numb
       ],
       selfDeduction: v.TNCN_GIAM_TRU_BAN_THAN, dependentDeduction: v.TNCN_GIAM_TRU_NPT,
       otExemptFull: v.TNCN_MIEN_LAM_THEM_BAN_DEM === 1, mealExemptMax: policy.mealExemptMax,
+      nonResidentPct: v.TNCN_THUE_SUAT_KHONG_CU_TRU, casualPct: v.TNCN_TY_LE_VANG_LAI, casualThreshold: v.TNCN_NGUONG_KHAU_TRU_VANG_LAI,
     },
     recoveryMaxPct: policy.recoveryMaxPct,
   };

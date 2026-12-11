@@ -324,6 +324,40 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pit_settle_due",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pit_settle_due",
+      "schema": "lý do loại journal thu thuế TNCN còn thiếu khi quyết toán năm (Nợ 33411 / Có 3335), đối tượng = remit_tax (B9)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thue-tncn.ts (ghi sổ quyết toán thuế năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pit_settle_refund",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pit_settle_refund",
+      "schema": "lý do loại journal hoàn thuế TNCN nộp thừa khi quyết toán năm (Nợ 3335 / Có 33411), đối tượng = remit_tax (B9)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thue-tncn.ts (ghi sổ quyết toán thuế năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     }
   ]
 }

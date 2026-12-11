@@ -16,6 +16,7 @@ const P: PayParams = {
       { upTo: 100_000_000, ratePct: 30 }, { upTo: null, ratePct: 35 },
     ],
     selfDeduction: 15_500_000, dependentDeduction: 6_200_000, otExemptFull: false, mealExemptMax: 730_000,
+    nonResidentPct: 20, casualPct: 10, casualThreshold: 5_000_000,
   },
   recoveryMaxPct: 30,
 };
@@ -134,6 +135,7 @@ describe('PHASE-044 B2 — ghép tham số kỳ lương từ thư viện', () =>
     TNCN_BAC_1_DEN: 10_000_000, TNCN_BAC_2_DEN: 30_000_000, TNCN_BAC_3_DEN: 60_000_000, TNCN_BAC_4_DEN: 100_000_000,
     TNCN_THUE_SUAT_1: 5, TNCN_THUE_SUAT_2: 10, TNCN_THUE_SUAT_3: 20, TNCN_THUE_SUAT_4: 30, TNCN_THUE_SUAT_5: 35,
     TNCN_GIAM_TRU_BAN_THAN: P.pit.selfDeduction, TNCN_GIAM_TRU_NPT: P.pit.dependentDeduction, TNCN_MIEN_LAM_THEM_BAN_DEM: 0,
+    TNCN_THUE_SUAT_KHONG_CU_TRU: 20, TNCN_TY_LE_VANG_LAI: 10, TNCN_NGUONG_KHAU_TRU_VANG_LAI: 5_000_000,
   };
   const policy = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: 730_000, recoveryMaxPct: 30 };
   it('mã thư viện + chính sách → đúng bộ tham số của golden (BHXH doanh nghiệp = tổng ba quỹ)', () => {

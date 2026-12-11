@@ -82,10 +82,17 @@ export type MonthTax = { taxable: number; assessable: number; pit: number; prior
  * Ví dụ §10.3: lương tháng có TNTT 5.485.200 (thuế 274.260) + lương 13 18.200.000 → TNTT tháng 23.685.200, thuế tháng 1.868.520,
  * đợt thưởng khấu trừ 1.594.260.
  */
-export function applyMonthTax(res: PayResult, prior: PriorTax, brackets: PayParams['pit']['brackets']): PayResult & { monthTax: MonthTax } {
+// [2026-12-13 04:05 PM khanhtd] PHASE-044 — B9 (S044-11): thuế tháng theo cách khấu trừ — không cư trú gộp tháng theo thuế suất toàn phần, vãng lai tính riêng từng lần chi (đóng góp)
+export function applyMonthTax(res: PayResult, prior: PriorTax, pitParams: PayParams['pit']): PayResult & { monthTax: MonthTax } {
+  if (res.taxMethod === 'casual') {
+    // Vãng lai: khấu trừ trên từng lần chi, không gộp tháng (bản mô tả §6.3)
+    return { ...res, monthTax: { taxable: res.taxableIncome, assessable: res.assessable, pit: res.pit, priorTaxable: 0, priorInsurance: 0, withheldBefore: 0, runs: [] } };
+  }
   const taxable = res.taxableIncome + prior.taxable;
-  const assessable = Math.max(0, taxable - res.deductions.self - res.deductions.dependents - res.deductions.insurance - prior.insurance);
-  const monthPit = pitProgressive(assessable, brackets);
+  const nonResident = res.taxMethod === 'non_resident';
+  const assessable = nonResident ? Math.max(0, taxable)
+    : Math.max(0, taxable - res.deductions.self - res.deductions.dependents - res.deductions.insurance - prior.insurance);
+  const monthPit = nonResident ? roundMoney((assessable * pitParams.nonResidentPct) / 100) : pitProgressive(assessable, pitParams.brackets);
   const monthTax: MonthTax = {
     taxable, assessable, pit: monthPit, priorTaxable: prior.taxable, priorInsurance: prior.insurance, withheldBefore: prior.pit, runs: [...prior.runs].sort(),
   };

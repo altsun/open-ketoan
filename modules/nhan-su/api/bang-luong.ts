@@ -25,6 +25,8 @@ import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './servi
 import { attendanceFor } from './cham-cong.js';
 import { advancesOf } from './store-chi.js';
 import { NO_PRIOR, applyMonthTax, type PriorTax } from './domain/thuong.js';
+import { taxMethodOf } from './domain/thue-tncn.js';
+import { commitmentsOf } from './store-qt.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
   updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
@@ -71,11 +73,8 @@ const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
  */
 // [2026-12-11 10:50 AM khanhtd] PHASE-044 — B5 (S044-7): cộng phiếu tạm ứng đã chi trong kỳ vào khoản tạm ứng trừ lương (đóng góp)
 function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance: number,
-  ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax }) {
+  ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax; commitment: boolean }) {
   const findings: PayFinding[] = [];
-  if (!s.tax_resident) {
-    findings.push({ field: 'taxResident', code: 'NS_LUONG_NON_RESIDENT', title: 'Cá nhân không cư trú — bảng lương B2 chưa tính thuế 20% (làm ở B9); bỏ khỏi bảng hoặc sửa hồ sơ', level: 'block' });
-  }
   const params = buildPayParams(snap.values, s.wage_region, policy);
   const base = computePay({
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
@@ -84,8 +83,9 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
     otEligibleHours: inp.otEligWeekday === undefined ? undefined : { weekday: inp.otEligWeekday, weekend: inp.otEligWeekend ?? 0, holiday: inp.otEligHoliday ?? 0 },
     otYearUsed: ctxLine.otYearUsed, partialMonth: ctxLine.partialMonth,
     items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
+    taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: ctxLine.commitment, // B9: không cư trú, vãng lai
   }, params);
-  const result = applyMonthTax(base, ctxLine.prior, params.pit.brackets); // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)
+  const result = applyMonthTax(base, ctxLine.prior, params.pit); // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)
   findings.push(...result.findings);
   const tag = (f: PayFinding): PayFinding => ({
     ...f, field: `lines[${k}].${f.field ?? 'net'}`, title: `${s.code} ${s.full_name}: ${f.title}`,
@@ -121,6 +121,7 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
   const adv = await advancesOf(tx, period, branchCode);
   const ytd = await otHoursYtd(tx, staff.map((s) => s.employee_id), period);
   const prior = await priorTaxOf(tx, staff.map((s) => s.employee_id), period, runId);
+  const committed = await commitmentsOf(tx, staff.map((s) => s.employee_id), Number(period.slice(0, 4)));
   const from = periodStart(period); const to = periodEnd(period);
   const rows: Computed[] = [];
   const blocks: PayFinding[] = [];
@@ -139,7 +140,7 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
         nightHours: a.nightHours, otNightHours: a.otNightHours, otEligWeekday: a.otEligWeekday, otEligWeekend: a.otEligWeekend, otEligHoliday: a.otEligHoliday };
     }
     const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0,
-      { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to, prior: prior.get(s.employee_id) ?? NO_PRIOR });
+      { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to, prior: prior.get(s.employee_id) ?? NO_PRIOR, commitment: committed.has(s.employee_id) });
     blocks.push(...c.blocks);
     rows.push({ s, input, result: c.result, warnings: c.warnings });
   });

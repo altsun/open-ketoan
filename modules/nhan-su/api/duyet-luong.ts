@@ -72,7 +72,8 @@ async function assertTimesheetCurrent(tx: Tx, run: RunRow) {
 async function assertMonthTaxCurrent(tx: Tx, run: RunRow) {
   const lines = await runLines(tx, run.id);
   const prior = await priorTaxOf(tx, lines.map((l) => l.employee_id), run.period, run.id);
-  const off = lines.find((l) => !sameMonthBasis((l.result as { monthTax?: MonthTax }).monthTax, prior.get(l.employee_id) ?? { taxable: 0, insurance: 0, pit: 0, runs: [] }));
+  // Vãng lai khấu trừ riêng từng lần chi, không gộp tháng (B9)
+  const off = lines.find((l) => (l.result as { taxMethod?: string }).taxMethod !== 'casual' && !sameMonthBasis((l.result as { monthTax?: MonthTax }).monthTax, prior.get(l.employee_id) ?? { taxable: 0, insurance: 0, pit: 0, runs: [] }));
   if (off) {
     throw oneBlock('lines', 'NS_BL_TAX_STALE', `${off.employee_code} ${off.employee_name}: kỳ ${run.period} có bảng lương / đợt thưởng khác vừa gửi duyệt hoặc trả lại sau lần tính — bấm Tính lại để thuế tính trên tổng thu nhập của tháng`);
   }
