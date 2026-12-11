@@ -63,6 +63,8 @@ export type EmployeeIn = {
   idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
   bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
   unionMember?: boolean; taxResident?: boolean; // B2: đoàn viên (trừ đoàn phí), cá nhân cư trú (thuế lũy tiến)
+  // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận khi ghi sổ; nhóm lương bảo mật (đóng góp)
+  costGroup?: 'production' | 'production_overhead' | 'selling' | 'admin'; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;
   dependents: DependentIn[];
 };
 export type DependentIn = { fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null };

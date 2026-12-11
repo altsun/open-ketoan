@@ -5,6 +5,7 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): kho dữ liệu hồ sơ nhân viên, người phụ thuộc, hợp đồng (đóng góp)
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; đọc / ghi bảng lương payroll_runs, payroll_lines (đóng góp)
 import { sql, type ActionContext } from '@bizcity/module-sdk';
+import type { CostGroup } from './domain/so-sach.js';
 import type { ContractKind, ContractStatus, DependentIn, OtherContract, ProbationLevel } from './domain/rules.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
@@ -13,10 +14,10 @@ export type EmployeeRow = {
   id: string; code: string; full_name: string; branch_code: string; hire_date: string; wage_region: number; id_number: string | null;
   personal_tax_code: string | null; social_insurance_no: string | null; bank_account: string | null; bank_name: string | null;
   status: 'probation' | 'official' | 'left'; is_active: boolean; note: string; row_version: number; updated_at: Date;
-  union_member: boolean; tax_resident: boolean;
+  union_member: boolean; tax_resident: boolean; cost_group: CostGroup; org_unit_code: string | null; confidential: boolean; partner_code: string | null;
 };
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
-  bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident`;
+  bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code`;
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
@@ -35,7 +36,7 @@ export const toEmployee = (r: EmployeeRow) => ({
   id: r.id, code: r.code, fullName: r.full_name, branchCode: r.branch_code, hireDate: r.hire_date, wageRegion: r.wage_region,
   idNumber: r.id_number, personalTaxCode: r.personal_tax_code, socialInsuranceNo: r.social_insurance_no, bankAccount: r.bank_account,
   bankName: r.bank_name, status: r.status, isActive: r.is_active, note: r.note, version: r.row_version, updatedAt: iso(r.updated_at),
-  unionMember: r.union_member, taxResident: r.tax_resident,
+  unionMember: r.union_member, taxResident: r.tax_resident, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
 });
 export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,
@@ -87,15 +88,15 @@ export async function sameIdentity(tx: Tx, exceptId: string | null, idNumber: st
 export type EmployeeValues = {
   code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null; personalTaxCode: string | null;
   socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: 'probation' | 'official' | 'left'; note: string;
-  unionMember: boolean; taxResident: boolean;
+  unionMember: boolean; taxResident: boolean; costGroup: CostGroup; orgUnitCode: string | null; confidential: boolean; partnerCode: string | null;
 };
 
 export async function insertEmployee(tx: Tx, tenantId: string, v: EmployeeValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.employees (tenant_id, code, full_name, branch_code, hire_date, wage_region, id_number, personal_tax_code,
-      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, created_by, updated_by)
+      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code, created_by, updated_by)
     VALUES (${tenantId}, ${v.code}, ${v.fullName}, ${v.branchCode}, ${v.hireDate}::date, ${v.wageRegion}, ${v.idNumber}, ${v.personalTaxCode},
-      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${actor}, ${actor})
+      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${v.costGroup}, ${v.orgUnitCode}, ${v.confidential}, ${v.partnerCode}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -105,7 +106,8 @@ export async function updateEmployee(tx: Tx, id: string, version: number, v: Emp
     UPDATE mod_nhan_su.employees SET full_name = ${v.fullName}, branch_code = ${v.branchCode}, hire_date = ${v.hireDate}::date,
       wage_region = ${v.wageRegion}, id_number = ${v.idNumber}, personal_tax_code = ${v.personalTaxCode}, social_insurance_no = ${v.socialInsuranceNo},
       bank_account = ${v.bankAccount}, bank_name = ${v.bankName}, status = ${v.status}, note = ${v.note},
-      union_member = ${v.unionMember}, tax_resident = ${v.taxResident},
+      union_member = ${v.unionMember}, tax_resident = ${v.taxResident}, cost_group = ${v.costGroup}, org_unit_code = ${v.orgUnitCode},
+      confidential = ${v.confidential}, partner_code = ${v.partnerCode},
       row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
      WHERE id = ${id}::bigint AND row_version = ${version}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
@@ -215,19 +217,28 @@ export async function setContractStatus(tx: Tx, id: string, version: number, s: 
 
 export type RunRow = {
   id: string; period: string; branch_code: string; standard_days: string; policy: Record<string, unknown>; params: Record<string, unknown>;
-  totals: Record<string, unknown>; status: 'draft' | 'cancelled'; note: string; row_version: number; cancelled_reason: string | null;
+  totals: Record<string, unknown>; status: RunStatus; note: string; row_version: number; cancelled_reason: string | null;
   created_by: string; created_at: Date; updated_at: Date;
+  computed_by: string | null; submitted_by: string | null; submitted_at: Date | null; approval_levels: number; approved1_by: string | null;
+  approved1_at: Date | null; approved_by: string | null; approved_at: Date | null; returned_reason: string | null; doc_key: string | null; doc_no: string | null;
+  ledger_version: number; ledger_status: string | null; posted_by: string | null; posted_at: Date | null;
 };
+// [2026-12-11 09:25 AM khanhtd] PHASE-044 — B4 (S044-6): trạng thái duyệt / ghi sổ của bảng lương (đóng góp)
+export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
 const RUN_COLS = sql`id::text, period, branch_code, standard_days::text, policy, params, totals, status, note, row_version, cancelled_reason,
-  created_by, created_at, updated_at`;
+  created_by, created_at, updated_at, computed_by, submitted_by, submitted_at, approval_levels, approved1_by, approved1_at, approved_by, approved_at,
+  returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at`;
 
 export const toRun = (r: RunRow) => ({
   id: r.id, period: r.period, branchCode: r.branch_code, standardDays: Number(r.standard_days), policy: r.policy, params: r.params, totals: r.totals,
   status: r.status, note: r.note, version: r.row_version, cancelledReason: r.cancelled_reason, createdBy: r.created_by,
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
+  computedBy: r.computed_by, submittedBy: r.submitted_by, submittedAt: iso(r.submitted_at), approvalLevels: r.approval_levels,
+  approved1By: r.approved1_by, approved1At: iso(r.approved1_at), approvedBy: r.approved_by, approvedAt: iso(r.approved_at), returnedReason: r.returned_reason,
+  docKey: r.doc_key, docNo: r.doc_no, ledgerVersion: r.ledger_version, ledgerStatus: r.ledger_status, postedBy: r.posted_by, postedAt: iso(r.posted_at),
 });
 
-export async function listRuns(tx: Tx, f: { period?: string; branches: readonly string[] | null; status?: 'draft' | 'cancelled' }): Promise<RunRow[]> {
+export async function listRuns(tx: Tx, f: { period?: string; branches: readonly string[] | null; status?: RunStatus }): Promise<RunRow[]> {
   if (f.branches && !f.branches.length) return [];
   return (await sql<RunRow>`
     SELECT ${RUN_COLS} FROM mod_nhan_su.payroll_runs
@@ -281,9 +292,9 @@ export type RunValues = { period: string; branchCode: string; standardDays: numb
 
 export async function insertRun(tx: Tx, tenantId: string, v: RunValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by)
+    INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by, computed_by)
     VALUES (${tenantId}, ${v.period}, ${v.branchCode}, ${v.standardDays}, ${JSON.stringify(v.policy)}::jsonb, ${JSON.stringify(v.params)}::jsonb,
-      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor})
+      ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -291,7 +302,8 @@ export async function insertRun(tx: Tx, tenantId: string, v: RunValues, actor: s
 export async function updateRun(tx: Tx, id: string, version: number, v: { standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string }, actor: string): Promise<number> {
   const r = await sql`
     UPDATE mod_nhan_su.payroll_runs SET standard_days = ${v.standardDays}, policy = ${JSON.stringify(v.policy)}::jsonb, params = ${JSON.stringify(v.params)}::jsonb,
-      totals = ${JSON.stringify(v.totals)}::jsonb, note = ${v.note}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
+      totals = ${JSON.stringify(v.totals)}::jsonb, note = ${v.note}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now(),
+      computed_by = ${actor}
      WHERE id = ${id}::bigint AND row_version = ${version} AND status = 'draft'`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
 }
@@ -338,4 +350,39 @@ export async function upsertLine(tx: Tx, tenantId: string, runId: string, v: Lin
 /** Bỏ dòng của nhân viên không còn thuộc bảng lương nháp (hồ sơ ngừng dùng / hết hợp đồng trong kỳ). Chỉ gọi cho bảng nháp, chưa ghi sổ. */
 export async function deleteLinesExcept(tx: Tx, runId: string, keepEmployeeIds: string[]): Promise<void> {
   await sql`DELETE FROM mod_nhan_su.payroll_lines WHERE run_id = ${runId}::bigint AND NOT (employee_id = ANY(${keepEmployeeIds}::bigint[]))`.execute(tx);
+}
+
+// ── Duyệt, ghi sổ (B4) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-11 09:25 AM khanhtd] PHASE-044 — B4 (S044-6): chuyển trạng thái bảng lương có khoá phiên bản; dòng gửi sổ (đóng góp)
+
+/** Cột được đổi khi chuyển trạng thái (chỉ các cột của luồng duyệt / ghi sổ). */
+export type RunPatch = Partial<{
+  status: RunStatus; submitted_by: string | null; submitted_at: 'now' | null; approval_levels: number; approved1_by: string | null; approved1_at: 'now' | null;
+  approved_by: string | null; approved_at: 'now' | null; returned_reason: string | null; doc_key: string; doc_no: string; ledger_version: number;
+  ledger_status: string | null; posted_by: string | null; posted_at: 'now' | null;
+}>;
+
+/** Chuyển trạng thái khi bảng đang ở `from` và đúng phiên bản. Trả số dòng đổi (0 = lệch phiên bản / trạng thái). */
+export async function setRunState(tx: Tx, id: string, version: number, from: RunStatus[], patch: RunPatch, actor: string): Promise<number> {
+  const sets = Object.entries(patch).map(([k, v]) => (v === 'now' ? sql`${sql.ref(k)} = now()` : sql`${sql.ref(k)} = ${v}`));
+  const r = await sql`
+    UPDATE mod_nhan_su.payroll_runs SET ${sql.join(sets)}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
+     WHERE id = ${id}::bigint AND row_version = ${version} AND status = ANY(${from})`.execute(tx);
+  return Number(r.numAffectedRows ?? 0);
+}
+
+/** Dòng bảng lương kèm thông tin ghi sổ (mã DM04, nhóm chi phí, bộ phận) theo thứ tự mã nhân viên. */
+export async function postingLines(tx: Tx, runId: string) {
+  return (await sql<{ employee_id: string; employee_code: string; cost_group: CostGroup; org_unit_code: string | null; partner_code: string | null; result: Record<string, unknown>; net: string; transfer: string }>`
+    SELECT l.employee_id::text, e.code AS employee_code, e.cost_group, e.org_unit_code, e.partner_code, l.result, l.net::text, l.transfer::text
+      FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.employees e ON e.id = l.employee_id
+     WHERE l.run_id = ${runId}::bigint ORDER BY e.code`.execute(tx)).rows;
+}
+
+/** Hồ sơ nhóm lương bảo mật trong bảng (để che số khi người xem không có quyền). */
+export async function confidentialIds(tx: Tx, runId: string): Promise<Set<string>> {
+  const rows = (await sql<{ employee_id: string }>`
+    SELECT l.employee_id::text FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.employees e ON e.id = l.employee_id
+     WHERE l.run_id = ${runId}::bigint AND e.confidential`.execute(tx)).rows;
+  return new Set(rows.map((r) => r.employee_id));
 }

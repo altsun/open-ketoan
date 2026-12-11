@@ -15,10 +15,11 @@ import {
   PAY_PARAM_CODES, buildPayParams, checkRunInput, computePay, periodEnd, periodStart,
   type FixedItem, type PayFinding, type PayParamCode, type PayPolicy, type PayResult,
 } from './domain/luong.js';
-import { LIB, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
+import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
+import { advancesOf } from './store-chi.js';
 import {
-  branches, cancelRun, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, payrollStaff, runLines, toRun, updateRun, upsertLine,
-  type Tx,
+  branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, payrollStaff, runLines, toRun, updateRun, upsertLine,
+  type RunStatus, type Tx,
 } from './store.js';
 
 /** Đầu vào kỳ của một nhân viên (màn nhập; mặc định đủ công, không làm thêm, không khoản khác). */
@@ -54,8 +55,12 @@ const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
   items: [], advance: 0, recovery: 0, otherDeductions: 0,
 });
 
-/** Tính một dòng. Lỗi chặn mang `field` dạng `lines[k].<ô>` để màn tô đúng ô của đúng dòng. */
-function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number) {
+/**
+ * Tính một dòng. Lỗi chặn mang `field` dạng `lines[k].<ô>` để màn tô đúng ô của đúng dòng.
+ * Tạm ứng trừ lương = tạm ứng nhập tay (đã chi ngoài module, Nợ 334) + phiếu tạm ứng lương của module trong kỳ (B5).
+ */
+// [2026-12-11 10:50 AM khanhtd] PHASE-044 — B5 (S044-7): cộng phiếu tạm ứng đã chi trong kỳ vào khoản tạm ứng trừ lương (đóng góp)
+function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance = 0) {
   const findings: PayFinding[] = [];
   if (!s.tax_resident) {
     findings.push({ field: 'taxResident', code: 'NS_LUONG_NON_RESIDENT', title: 'Cá nhân không cư trú — bảng lương B2 chưa tính thuế 20% (làm ở B9); bỏ khỏi bảng hoặc sửa hồ sơ', level: 'block' });
@@ -64,7 +69,7 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
     standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays,
     otHours: { weekday: inp.otWeekday, weekend: inp.otWeekend, holiday: inp.otHoliday }, nightHours: inp.nightHours, otNightHours: inp.otNightHours,
-    items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
+    items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
   }, buildPayParams(snap.values, s.wage_region, policy));
   findings.push(...result.findings);
   const tag = (f: PayFinding): PayFinding => ({
@@ -85,13 +90,14 @@ function totalsOf(rows: Computed[]) {
 }
 
 /** Tính cả bảng; có lỗi chặn ở dòng nào thì chặn cả lần ghi (bảng nháp không chứa dòng sai). */
-async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>, snap: ParamSnap, policy: PayPolicy, standardDays: number, period: string) {
+async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>, snap: ParamSnap, policy: PayPolicy, standardDays: number, period: string, branchCode: string) {
   const deps = await dependentCounts(tx, staff.map((s) => s.employee_id), period);
+  const adv = await advancesOf(tx, period, branchCode);
   const rows: Computed[] = [];
   const blocks: PayFinding[] = [];
   staff.forEach((s, k) => {
     const input = inputs.get(s.employee_id) ?? defaultInput(s.employee_id, standardDays);
-    const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0);
+    const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0);
     blocks.push(...c.blocks);
     rows.push({ s, input, result: c.result, warnings: c.warnings });
   });
@@ -110,19 +116,24 @@ async function writeLines(tx: Tx, tenantId: string, runId: string, rows: Compute
   }
 }
 
-async function detail(tx: Tx, id: string) {
+/**
+ * Bảng lương kèm dòng. Nhóm lương bảo mật (hồ sơ confidential, 00 §8.1 B4): người không có quyền nhan-su:luong-bao-mat-xem chỉ thấy tên,
+ * không thấy đầu vào / kết quả (tổng của bảng vẫn gồm các dòng đó).
+ */
+// [2026-12-11 10:50 AM khanhtd] PHASE-044 — B4 (S044-6): che dòng nhóm lương bảo mật (đóng góp)
+async function detail(ctx: ActionContext, tx: Tx, id: string) {
   const run = await getRun(tx, id);
   if (!run) throw Errors.notFound(`bảng lương ${id}`);
-  const lines = (await runLines(tx, id)).map((l) => ({
-    id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no,
-    inputs: l.inputs, result: l.result, warnings: l.warnings,
-  }));
+  const hidden = ctx.can(P.baoMat) ? new Set<string>() : await confidentialIds(tx, id);
+  const lines = (await runLines(tx, id)).map((l) => (hidden.has(l.employee_id)
+    ? { id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no, inputs: null, result: null, warnings: [], masked: true }
+    : { id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no, inputs: l.inputs, result: l.result, warnings: l.warnings, masked: false }));
   return { ...toRun(run), lines };
 }
 
 // ── Action ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function dsBangLuong(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: 'draft' | 'cancelled' }) {
+export async function dsBangLuong(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: RunStatus }) {
   const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
   return ctx.data.module(async (tx) => {
     const items = (await listRuns(tx, { period: i.period, status: i.status, branches: scopeOf(ctx, asked) })).map(toRun);
@@ -132,7 +143,7 @@ export async function dsBangLuong(ctx: ActionContext, i: { period?: string; bran
 
 export async function chiTietBangLuong(ctx: ActionContext, id: string) {
   return ctx.data.module(async (tx) => {
-    const d = await detail(tx, id);
+    const d = await detail(ctx, tx, id);
     assertBranch(ctx, d.branchCode);
     return d;
   });
@@ -157,12 +168,12 @@ export async function lapBangLuong(ctx: ActionContext, i: LapInput) {
   return ctx.data.module(async (tx) => {
     await assertNoOpenRun(tx, i.period, i.branchCode); // lập song song: chỉ mục duy nhất payroll_runs_open_uq là chốt cuối
     const staff = await payrollStaff(tx, i.branchCode, from, to);
-    const rows = await computeAll(tx, staff, new Map(), snap, i.policy, i.standardDays, i.period);
+    const rows = await computeAll(tx, staff, new Map(), snap, i.policy, i.standardDays, i.period, i.branchCode);
     const id = await insertRun(tx, ctx.tenant.id, {
       period: i.period, branchCode: i.branchCode, standardDays: i.standardDays, policy: i.policy, params: snap.snapshot, totals: totalsOf(rows), note: (i.note ?? '').trim(),
     }, ctx.actor.id);
     await writeLines(tx, ctx.tenant.id, id, rows);
-    return detail(tx, id);
+    return detail(ctx, tx, id);
   });
 }
 
@@ -186,7 +197,7 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
   return ctx.data.module(async (tx) => {
     const run = await getRun(tx, i.id, true);
     if (!run) throw Errors.notFound(`bảng lương ${i.id}`);
-    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} đã huỷ — lập bảng mới`, { cause: 'state', status: run.status });
+    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — trả lại / bỏ ghi sổ về nháp rồi mới tính lại`, { cause: 'state', status: run.status });
     if (i.version !== run.row_version) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại rồi sửa tiếp`, { cause: 'version' });
     const staff = await payrollStaff(tx, run.branch_code, periodStart(run.period), periodEnd(run.period));
     const known = new Set(staff.map((s) => s.employee_id));
@@ -196,13 +207,13 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
     }
     const inputs = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
     for (const l of i.lines) inputs.set(l.employeeId, l);
-    const rows = await computeAll(tx, staff, inputs, snap, i.policy, i.standardDays, run.period);
+    const rows = await computeAll(tx, staff, inputs, snap, i.policy, i.standardDays, run.period, run.branch_code);
     const changed = await updateRun(tx, run.id, i.version, {
       standardDays: i.standardDays, policy: i.policy, params: snap.snapshot, totals: totalsOf(rows), note: (i.note ?? run.note).trim(),
     }, ctx.actor.id);
     if (!changed) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại`, { cause: 'version' });
     await writeLines(tx, ctx.tenant.id, run.id, rows);
-    return detail(tx, run.id);
+    return detail(ctx, tx, run.id);
   });
 }
 
@@ -211,7 +222,7 @@ export async function huyBangLuong(ctx: ActionContext, i: { id: string; version:
     const run = await getRun(tx, i.id, true);
     if (!run) throw Errors.notFound(`bảng lương ${i.id}`);
     assertBranch(ctx, run.branch_code);
-    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} đã huỷ`, { cause: 'state', status: run.status });
+    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — chỉ huỷ được bảng nháp`, { cause: 'state', status: run.status });
     if (!(await cancelRun(tx, i.id, i.version, i.reason, ctx.actor.id))) {
       throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác sửa — tải lại`, { cause: 'version' });
     }

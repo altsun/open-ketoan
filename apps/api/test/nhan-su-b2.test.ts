@@ -19,7 +19,7 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
-const READS = ['bizcity_read.branches', 'bizcity_read.dimensions'];
+const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read.partners'];
 const M = '/api/v1/m/nhan-su';
 
 type Finding = { code: string; field: string };

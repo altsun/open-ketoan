@@ -2,8 +2,9 @@
 
 <!-- [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): nghiệp vụ hồ sơ nhân viên, hợp đồng lao động (đóng góp) -->
 <!-- [2026-12-09 12:20 PM khanhtd] PHASE-044 — B2 (S044-4): bảng lương tính thử — nghiệp vụ, action, màn NSU04, test (đóng góp) -->
+<!-- [2026-12-11 04:10 PM khanhtd] PHASE-044 — B4–B5 (S044-6, S044-7): duyệt, ghi sổ bảng lương, tạm ứng, chi lương, nộp cơ quan (đóng góp) -->
 
-Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Duyệt, khoá bảng lương và chứng từ `payroll` vào sổ thuộc B3–B4.
+Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Đợt B1: hồ sơ nhân viên và hợp đồng lao động. Đợt B2: bảng lương tính thử. Đợt B4: duyệt (phân tách nhiệm vụ), ghi sổ bảng lương (`payroll`). Đợt B5: tạm ứng, chi lương, nộp BH / KPCĐ / thuế (`manual_journal`).
 
 ## Nghiệp vụ
 
@@ -25,6 +26,17 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Miễn thuế tiền làm thêm theo `TNCN_MIEN_LAM_THEM_BAN_DEM` của thư viện (Q044-6 chờ kế toán trưởng); màn ghi rõ đang tính theo cách nào.
   - Cá nhân không cư trú: chặn (`NS_LUONG_NON_RESIDENT`), thuế 20% làm ở B9. Huỷ bảng nháp thay cho xoá.
 
+- **Duyệt và ghi sổ bảng lương** (B4, [api/duyet-luong.ts](api/duyet-luong.ts)): nháp → gửi duyệt (khoá bảng) → duyệt 1 hoặc 2 cấp (cài đặt `bizcity.nhan_su.approval_levels`) → ghi sổ → đã chi lương. Trả lại đưa bảng về nháp; bỏ ghi sổ (khi chưa có phiếu chi / nộp) huỷ chứng từ trong sổ và đưa bảng về nháp, ghi sổ lại là phiên bản kế tiếp cùng `docKey`.
+  - Phân tách nhiệm vụ (`NS_BL_SOD`, 403): người tính lại lần cuối và người gửi duyệt không được duyệt; hai cấp phải là hai người.
+  - Ghi sổ dựng chứng từ `payroll` ([api/domain/so-sach.ts](api/domain/so-sach.ts)): nhóm chi phí theo hồ sơ (`cost_group`), đoàn phí / thu hồi / khoản trừ khác theo lý do loại `journal` ở cài đặt, đối tượng nhận BH / KPCĐ / thuế ở cài đặt `remit_*`. Thiếu lý do → `NS_SO_REASON_MISSING`. `advance` gửi 0 vì tạm ứng đã ghi Nợ 334 lúc chi.
+  - Nhóm lương bảo mật (`employees.confidential`): người không có quyền `nhan-su:luong-bao-mat-xem` thấy tên, không thấy số.
+- **Chi lương, nộp cơ quan** (B5, [api/chi-luong.ts](api/chi-luong.ts), bảng `payroll_payments`): mỗi phiếu là một chứng từ `manual_journal` một dòng theo lý do loại `journal` (Nợ 334 / 338x / 3335 — Có tiền mặt hoặc ngân hàng, kế toán khai ở lý do; chi tiền mặt và chuyển khoản là hai lý do). Lý do mặc định ở cài đặt, người lập chọn lý do khác được. Không dùng `supplier_payment`: luật trả nhà cung cấp luôn ghi Nợ tài khoản phải trả NCC, không theo lý do.
+  - Tạm ứng lương: chỉ khi bảng kỳ đó còn nháp (`NS_CHI_RUN_LOCKED`); phiếu mang `employee` nên 334 theo dõi từng người; bảng lương trừ tạm ứng đã chi khi tính.
+  - Chi lương: mỗi người một phiếu đúng số còn phải chi = thực lĩnh − tạm ứng; chi vượt → `NS_CHI_OVERPAID`; chi đủ mọi người → bảng "đã chi lương".
+  - Nộp BHXH / BHYT / BHTN / KPCĐ (gồm đoàn phí) / thuế TNCN theo số còn phải nộp của bảng, nộp từng phần được; đối tượng nhận lấy ở cài đặt và phải có sẵn ở danh mục đối tượng.
+  - Huỷ phiếu = huỷ chứng từ trong sổ (đảo bút toán), giữ bản ghi. Đối chiếu 334: so số còn phải chi với số dư sổ theo chiều nhân viên của tài khoản người xem nhập.
+  - Gọi sổ đứng ngoài `ctx.data.module` (vai trò CSDL của module không đọc được bảng nhân) nhưng cùng giao dịch của runtime: sổ từ chối thì cả action huỷ.
+
 Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lương [api/domain/luong.ts](api/domain/luong.ts); SQL ở [api/store.ts](api/store.ts); nghiệp vụ ở [api/service.ts](api/service.ts) và [api/bang-luong.ts](api/bang-luong.ts).
 
 ## Action
@@ -45,12 +57,25 @@ Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lư
 | `nhan-su.bang-luong.lap` | `POST /api/v1/m/nhan-su/bang-luong` | `nhan-su:bang-luong-lap` |
 | `nhan-su.bang-luong.tinh` | `POST /api/v1/m/nhan-su/bang-luong/:id/tinh` | `nhan-su:bang-luong-lap` |
 | `nhan-su.bang-luong.huy` | `POST /api/v1/m/nhan-su/bang-luong/:id/huy` | `nhan-su:bang-luong-huy` |
+| `nhan-su.bang-luong.gui-duyet` | `POST /api/v1/m/nhan-su/bang-luong/:id/gui-duyet` | `nhan-su:bang-luong-lap` |
+| `nhan-su.bang-luong.tra-lai` | `POST /api/v1/m/nhan-su/bang-luong/:id/tra-lai` | `nhan-su:bang-luong-duyet` |
+| `nhan-su.bang-luong.duyet` | `POST /api/v1/m/nhan-su/bang-luong/:id/duyet` | `nhan-su:bang-luong-duyet` |
+| `nhan-su.bang-luong.ghi-so` | `POST /api/v1/m/nhan-su/bang-luong/:id/ghi-so` | `nhan-su:bang-luong-duyet` |
+| `nhan-su.bang-luong.bo-ghi-so` | `POST /api/v1/m/nhan-su/bang-luong/:id/bo-ghi-so` | `nhan-su:bang-luong-bo-duyet` |
+| `nhan-su.chi-luong.list` | `GET /api/v1/m/nhan-su/chi-luong` | `nhan-su:chi-luong-xem` |
+| `nhan-su.chi-luong.con-phai-chi` | `GET /api/v1/m/nhan-su/bang-luong/:id/con-phai-chi` | `nhan-su:chi-luong-xem` |
+| `nhan-su.chi-luong.doi-chieu` | `GET /api/v1/m/nhan-su/bang-luong/:id/doi-chieu` | `nhan-su:chi-luong-xem` |
+| `nhan-su.chi-luong.tam-ung` | `POST /api/v1/m/nhan-su/tam-ung` | `nhan-su:chi-luong-lap` |
+| `nhan-su.chi-luong.chi` | `POST /api/v1/m/nhan-su/bang-luong/:id/chi-luong` | `nhan-su:chi-luong-lap` |
+| `nhan-su.chi-luong.nop` | `POST /api/v1/m/nhan-su/bang-luong/:id/nop` | `nhan-su:chi-luong-lap` |
+| `nhan-su.chi-luong.huy` | `POST /api/v1/m/nhan-su/chi-luong/:id/huy` | `nhan-su:chi-luong-huy` |
+| `nhan-su.cai-dat.get` | `GET /api/v1/m/nhan-su/cai-dat` | `nhan-su:bang-luong-xem` |
 
 Mọi action ghi cần `Idempotency-Key`. Không action ghi nào mở cho MCP / AI.
 
 ## Sự kiện
 
-Chưa phát, chưa nghe sự kiện nào. B1–B2 không ghi sổ.
+Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payroll` (bảng lương), `manual_journal` (tạm ứng, chi lương, nộp cơ quan).
 
 ## Màn
 
@@ -66,3 +91,5 @@ Chưa phát, chưa nghe sự kiện nào. B1–B2 không ghi sổ.
 - `modules/nhan-su/test/luong.test.ts`: bộ tính lương, golden theo ví dụ §8, §10.3, §11.3 của bản mô tả nghiệp vụ; ghép tham số từ mã thư viện.
 - `apps/api/test/nhan-su-b1.test.ts`: tích hợp trên CSDL test. Phủ DM04, trùng mã / CCCD, phiên bản, lương tối thiểu, thử việc, duyệt và quyền, chồng thời gian, hợp đồng lần ba, chấm dứt, ngừng dùng.
 - `apps/api/test/nhan-su-b2.test.ts`: bảng lương trên CSDL test. Phủ lập bảng, chính sách sai, kỳ trùng, khớp golden §8 qua API, lỗi theo dòng, phiên bản, không cư trú, dòng lạ, huỷ và quyền.
+- `modules/nhan-su/test/so-sach.test.ts`: dựng chứng từ bảng lương / phiếu chi, số phải chi / phải nộp.
+- `apps/api/test/nhan-su-b4-b5.test.ts`: tạm ứng, gửi duyệt khoá bảng, trả lại, phân tách nhiệm vụ 2 cấp, che dòng bảo mật, ghi sổ thiếu cài đặt, 334 từng người, bỏ ghi sổ và ghi lại phiên bản 2, chi từng người / chi hết, đối chiếu 334, nộp từng phần / nộp vượt, sổ từ chối thì không lưu phiếu, huỷ phiếu và quyền.

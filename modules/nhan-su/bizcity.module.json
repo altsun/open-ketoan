@@ -5,11 +5,11 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Nhân sự",
-  "description": "Nhân sự – tiền lương (PHASE-044). B1: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động có duyệt, kiểm theo thư viện vn.tham-so-phap-ly. B2: bảng lương tính thử theo kỳ × chi nhánh (bảo hiểm, đoàn phí, thuế TNCN, thực lĩnh). Chưa ghi sổ (B3–B4).",
+  "description": "Nhân sự – tiền lương (PHASE-044): hồ sơ nhân viên, hợp đồng lao động có duyệt (B1); bảng lương theo kỳ × chi nhánh với BH, đoàn phí, thuế TNCN (B2); duyệt có phân tách nhiệm vụ, ghi sổ bảng lương (B4); tạm ứng, chi lương, nộp BH / KPCĐ / thuế, đối chiếu 334 (B5).",
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": {
-    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
+    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "ledger.submit", "ledger.cancel", "ledger.query", "settings.registry"]
   },
   "permissions": [
     { "key": "nhan-su:nhan-vien-xem", "label": "Hồ sơ nhân viên — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
@@ -21,32 +21,61 @@
     { "key": "nhan-su:hop-dong-huy", "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:bang-luong-xem", "label": "Bảng lương — xem (lương từng người)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
     { "key": "nhan-su:bang-luong-lap", "label": "Bảng lương — lập, nhập công, tính lại (tính thử)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "nhan-su:bang-luong-huy", "label": "Bảng lương — huỷ bảng nháp", "roles": ["owner", "chief_accountant"], "risk": "high" }
+    { "key": "nhan-su:bang-luong-huy", "label": "Bảng lương — huỷ bảng nháp", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:bang-luong-duyet", "label": "Bảng lương — duyệt, trả lại, ghi sổ", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:bang-luong-bo-duyet", "label": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:luong-bao-mat-xem", "label": "Lương nhóm bảo mật — xem số chi tiết", "roles": ["owner"], "risk": "high" },
+    { "key": "nhan-su:chi-luong-xem", "label": "Chi lương, nộp BH / thuế — xem, đối chiếu", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:chi-luong-lap", "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
+    { "key": "nhan-su:chi-luong-huy", "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)", "roles": ["owner", "chief_accountant"], "risk": "high" }
   ],
   "data": {
     "schema": "mod_nhan_su",
-    "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines"],
-    "reads": ["bizcity_read.branches", "bizcity_read.dimensions"]
+    "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments"],
+    "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners"]
   },
   "libraries": [
     { "id": "vn.tham-so-phap-ly", "at": "docDate", "required": true }
   ],
   "actions": [
+    "nhan-su.bang-luong.bo-ghi-so",
+    "nhan-su.bang-luong.duyet",
+    "nhan-su.bang-luong.get",
+    "nhan-su.bang-luong.ghi-so",
+    "nhan-su.bang-luong.gui-duyet",
+    "nhan-su.bang-luong.huy",
+    "nhan-su.bang-luong.lap",
+    "nhan-su.bang-luong.list",
+    "nhan-su.bang-luong.tinh",
+    "nhan-su.bang-luong.tra-lai",
+    "nhan-su.cai-dat.get",
+    "nhan-su.chi-luong.chi",
+    "nhan-su.chi-luong.con-phai-chi",
+    "nhan-su.chi-luong.doi-chieu",
+    "nhan-su.chi-luong.huy",
+    "nhan-su.chi-luong.list",
+    "nhan-su.chi-luong.nop",
+    "nhan-su.chi-luong.tam-ung",
     "nhan-su.danh-muc.get",
-    "nhan-su.nhan-vien.list",
-    "nhan-su.nhan-vien.get",
-    "nhan-su.nhan-vien.save",
-    "nhan-su.nhan-vien.ngung",
-    "nhan-su.hop-dong.list",
-    "nhan-su.hop-dong.save",
     "nhan-su.hop-dong.duyet",
     "nhan-su.hop-dong.huy",
-    "nhan-su.bang-luong.list",
-    "nhan-su.bang-luong.get",
-    "nhan-su.bang-luong.lap",
-    "nhan-su.bang-luong.tinh",
-    "nhan-su.bang-luong.huy"
+    "nhan-su.hop-dong.list",
+    "nhan-su.hop-dong.save",
+    "nhan-su.nhan-vien.get",
+    "nhan-su.nhan-vien.list",
+    "nhan-su.nhan-vien.ngung",
+    "nhan-su.nhan-vien.save"
   ],
+  "ledger": {
+    "submits": [
+      { "docType": "payroll", "contract": "bizcity_ledger_intake@1" },
+      { "docType": "manual_journal", "contract": "bizcity_ledger_intake@1" }
+    ]
+  },
+  "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
+    "bizcity.nhan_su.reason_union_fee", "bizcity.nhan_su.reason_recovery", "bizcity.nhan_su.reason_other_deduction", "bizcity.nhan_su.reason_salary_payment",
+    "bizcity.nhan_su.reason_pay_bhxh", "bizcity.nhan_su.reason_pay_bhyt", "bizcity.nhan_su.reason_pay_bhtn", "bizcity.nhan_su.reason_pay_kpcd", "bizcity.nhan_su.reason_pay_pit",
+    "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su",
@@ -60,11 +89,19 @@
           "them": { "permission": "nhan-su:hop-dong-lap", "label": "Thêm, sửa bản nháp", "kind": "ghi" },
           "duyet": { "permission": "nhan-su:hop-dong-duyet", "label": "Duyệt", "kind": "ghi" },
           "huy": { "permission": "nhan-su:hop-dong-huy", "label": "Huỷ, chấm dứt", "kind": "huy" } } },
-      { "key": "nhan-su.bang-luong", "code": "NSU04", "group": "Nhân sự", "label": "Bảng lương (tính thử)", "path": "/app/nhan-su/bang-luong",
+      { "key": "nhan-su.bang-luong", "code": "NSU04", "group": "Nhân sự", "label": "Bảng lương", "path": "/app/nhan-su/bang-luong",
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem", "kind": "xem" },
-          "them": { "permission": "nhan-su:bang-luong-lap", "label": "Lập, nhập công, tính lại", "kind": "ghi" },
-          "huy": { "permission": "nhan-su:bang-luong-huy", "label": "Huỷ bảng nháp", "kind": "huy" } } }
+          "them": { "permission": "nhan-su:bang-luong-lap", "label": "Lập, nhập công, tính lại, gửi duyệt", "kind": "ghi" },
+          "duyet": { "permission": "nhan-su:bang-luong-duyet", "label": "Duyệt, trả lại, ghi sổ", "kind": "ghi" },
+          "bo-duyet": { "permission": "nhan-su:bang-luong-bo-duyet", "label": "Bỏ ghi sổ", "kind": "huy" },
+          "bao-mat": { "permission": "nhan-su:luong-bao-mat-xem", "label": "Xem lương nhóm bảo mật", "kind": "xem" },
+          "huy": { "permission": "nhan-su:bang-luong-huy", "label": "Huỷ bảng nháp", "kind": "huy" } } },
+      { "key": "nhan-su.chi-luong", "code": "NSU05", "group": "Nhân sự", "label": "Chi lương, nộp BH / thuế", "path": "/app/nhan-su/chi-luong",
+        "operations": {
+          "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem, đối chiếu", "kind": "xem" },
+          "them": { "permission": "nhan-su:chi-luong-lap", "label": "Tạm ứng, chi lương, nộp", "kind": "ghi" },
+          "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu", "kind": "huy" } } }
     ]
   },
   "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }
