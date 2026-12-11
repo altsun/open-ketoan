@@ -13,7 +13,7 @@
  *   chiều nhân viên (dims.employee = mã DM04): phía payable; tạm ứng thì cả hai phía.
  *   chiều bộ phận (dims.department = orgUnitCode): phía chi phí, khi dòng có orgUnitCode.
  *   đối tượng (Q044-9): Có BH / BHTN / BHYT ← remitTo.insurance, Có KPCĐ ← remitTo.union, Có TNCN ← remitTo.tax, Có tạm ứng ←
- *   advancePartnerCode của dòng. Không có mã thì để trống; tài khoản bắt buộc đối tượng thì sổ cái từ chối (không đoán).
+ *   advancePartnerCode của dòng, Có khoản trừ khác ← otherDeductions[].partnerCode. Không có mã thì để trống; tài khoản bắt buộc đối tượng thì sổ cái từ chối (không đoán).
  *   một bút toán cho cả bảng; cặp trùng hoàn toàn (tài khoản + chiều) thì cộng dồn.
  *
  * Thiếu khoá → lỗi định khoản gộp (assertComplete), không đoán tài khoản. Số dư payable theo nhân viên sau bút toán = Σ net.
@@ -86,7 +86,8 @@ export function buildPayrollParts(doc: PayrollDocument, ctx: RuleContext): Posti
     add(exp, kpcd, l.employerContrib.kpcd, cost, {}, 'Kinh phí công đoàn', remit.union);
     add(payable, pit, l.pit, emp, {}, 'Thuế TNCN khấu trừ', remit.tax);
     add(payable, advance, l.advance ?? 0, emp, emp, 'Trừ tạm ứng', pid(l.advancePartnerCode));
-    for (const d of l.otherDeductions ?? []) add(payable, otherCredit.get(d.reasonCode)!, d.amount, emp, {}, `Khoản trừ ${d.reasonCode}`);
+    // [2026-12-11 11:35 AM khanhtd] PHASE-044 — B4: khoản trừ khác gắn đối tượng của dòng (partnerCode) vào dòng Có — 338x / 1388 của hệ thống tài khoản mẫu bắt buộc đối tượng (đóng góp, chờ Nhóm Lõi duyệt)
+    for (const d of l.otherDeductions ?? []) add(payable, otherCredit.get(d.reasonCode)!, d.amount, emp, {}, `Khoản trừ ${d.reasonCode}`, pid(d.partnerCode));
   }
 
   const lines: DraftLine[] = [];

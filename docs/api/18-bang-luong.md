@@ -35,7 +35,7 @@ Mẫu: [vi-du-module/bang-luong.json](vi-du-module/bang-luong.json)
 | `lines[].employeeCode` | Mã DM04, không trùng giữa hai dòng |
 | `lines[].costGroup` | `production` · `production_overhead` · `selling` · `admin` |
 | `lines[].employeeContrib`, `employerContrib` | BH người lao động đóng; BH + KPCĐ doanh nghiệp đóng |
-| `lines[].pit`, `advance`, `otherDeductions[]` | Thuế TNCN, tạm ứng trừ lương, khoản trừ khác theo lý do loại `journal` |
+| `lines[].pit`, `advance`, `otherDeductions[]` | Thuế TNCN, tạm ứng trừ lương, khoản trừ khác theo lý do loại `journal`; mỗi khoản trừ có `partnerCode` (1.8.0, tuỳ chọn) = đối tượng của dòng Có |
 | `lines[].advancePartnerCode` | Đối tượng của tạm ứng, khi có `advance` và tài khoản tạm ứng bắt buộc đối tượng |
 | `lines[].net` | Thực lĩnh = `gross` − BH người lao động − `pit` − `advance` − khoản trừ khác |
 | `totals` | `gross`, `employerContrib`, `net` = cộng các dòng; `total` = `gross` + `employerContrib` |

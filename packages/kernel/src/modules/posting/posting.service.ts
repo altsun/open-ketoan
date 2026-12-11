@@ -266,5 +266,7 @@ function payrollPartnerRefs(doc: Doc<'payroll'>): { lineKey: string; partnerCode
     { lineKey: 'remitTo.union', partnerCode: r.union },
     { lineKey: 'remitTo.tax', partnerCode: r.tax },
     ...doc.lines.map((l) => ({ lineKey: l.lineKey, partnerCode: l.advancePartnerCode })),
+    // [2026-12-11 11:35 AM khanhtd] PHASE-044 — B4: đối tượng của từng khoản trừ khác (đóng góp, chờ Nhóm Lõi duyệt)
+    ...doc.lines.flatMap((l) => (l.otherDeductions ?? []).map((d, k) => ({ lineKey: `${l.lineKey}.otherDeductions[${k}]`, partnerCode: d.partnerCode }))),
   ];
 }

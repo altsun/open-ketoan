@@ -331,7 +331,7 @@
         "pit": { "type": "number", "minimum": 0 },
         "advance": { "type": "number", "minimum": 0, "default": 0 },
         "advancePartnerCode": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Đối tượng của tạm ứng (danh mục đối tượng), khi tài khoản tạm ứng theo dõi đối tượng" },
-        "otherDeductions": { "type": "array", "maxItems": 20, "default": [], "items": { "type": "object", "additionalProperties": false, "required": ["reasonCode", "amount"], "properties": { "reasonCode": { "$ref": "#/$defs/code32" }, "amount": { "type": "number", "exclusiveMinimum": 0 } } } },
+        "otherDeductions": { "type": "array", "maxItems": 20, "default": [], "items": { "type": "object", "additionalProperties": false, "required": ["reasonCode", "amount"], "properties": { "reasonCode": { "$ref": "#/$defs/code32" }, "amount": { "type": "number", "exclusiveMinimum": 0 }, "partnerCode": { "type": "string", "minLength": 1, "maxLength": 64, "description": "1.8.0: đối tượng của dòng Có (có sẵn ở danh mục; tài khoản Có theo dõi đối tượng thì bắt buộc)" } } } },
         "net": { "type": "number", "minimum": 0, "description": "Thực lĩnh = gross − Σ employeeContrib − pit − advance − Σ otherDeductions (IN-SUM-007)" }
       }
     },
