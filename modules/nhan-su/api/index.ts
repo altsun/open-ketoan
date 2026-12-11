@@ -1,8 +1,17 @@
 /** Nhân sự (PHASE-044) — phần máy chủ. Mọi action khai ở đây VÀ trong bizcity.module.json (`actions`). */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): đăng ký action B1 (đóng góp)
 // [2026-12-09 11:15 AM khanhtd] PHASE-044 — B2 (S044-4): đăng ký action bảng lương (đóng góp)
+// [2026-12-12 11:05 AM khanhtd] PHASE-044 — B6 (S044-8): đăng ký action ca, bảng công, đơn từ (đóng góp)
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
+import bangCongChot from './actions/bang-cong-chot.js';
+import bangCongGet from './actions/bang-cong-get.js';
+import bangCongHuy from './actions/bang-cong-huy.js';
+import bangCongLap from './actions/bang-cong-lap.js';
+import bangCongList from './actions/bang-cong-list.js';
+import bangCongMoLai from './actions/bang-cong-mo-lai.js';
+import bangCongNgay from './actions/bang-cong-ngay.js';
+import bangCongSua from './actions/bang-cong-sua.js';
 import bangLuongBoGhiSo from './actions/bang-luong-bo-ghi-so.js';
 import bangLuongDuyet from './actions/bang-luong-duyet.js';
 import bangLuongGet from './actions/bang-luong-get.js';
@@ -13,6 +22,8 @@ import bangLuongLap from './actions/bang-luong-lap.js';
 import bangLuongList from './actions/bang-luong-list.js';
 import bangLuongTinh from './actions/bang-luong-tinh.js';
 import bangLuongTraLai from './actions/bang-luong-tra-lai.js';
+import caList from './actions/ca-list.js';
+import caSave from './actions/ca-save.js';
 import caiDatGet from './actions/cai-dat-get.js';
 import chiLuongChi from './actions/chi-luong-chi.js';
 import chiLuongConPhaiChi from './actions/chi-luong-con-phai-chi.js';
@@ -22,6 +33,11 @@ import chiLuongList from './actions/chi-luong-list.js';
 import chiLuongNop from './actions/chi-luong-nop.js';
 import chiLuongTamUng from './actions/chi-luong-tam-ung.js';
 import danhMucGet from './actions/danh-muc-get.js';
+import donTuDuyet from './actions/don-tu-duyet.js';
+import donTuHuy from './actions/don-tu-huy.js';
+import donTuLap from './actions/don-tu-lap.js';
+import donTuList from './actions/don-tu-list.js';
+import donTuTuChoi from './actions/don-tu-tu-choi.js';
 import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
@@ -34,6 +50,14 @@ import nhanVienSave from './actions/nhan-vien-save.js';
 export default defineModule({
   manifest,
   actions: [
+    bangCongChot,
+    bangCongGet,
+    bangCongHuy,
+    bangCongLap,
+    bangCongList,
+    bangCongMoLai,
+    bangCongNgay,
+    bangCongSua,
     bangLuongBoGhiSo,
     bangLuongDuyet,
     bangLuongGet,
@@ -44,6 +68,8 @@ export default defineModule({
     bangLuongList,
     bangLuongTinh,
     bangLuongTraLai,
+    caList,
+    caSave,
     caiDatGet,
     chiLuongChi,
     chiLuongConPhaiChi,
@@ -53,6 +79,11 @@ export default defineModule({
     chiLuongNop,
     chiLuongTamUng,
     danhMucGet,
+    donTuDuyet,
+    donTuHuy,
+    donTuLap,
+    donTuList,
+    donTuTuChoi,
     hopDongDuyet,
     hopDongHuy,
     hopDongList,

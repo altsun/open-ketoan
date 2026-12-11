@@ -3,6 +3,7 @@
  * Máy chủ lấy nhân viên có hợp đồng đã duyệt trong kỳ, mặc định đủ công, tính ngay. Kỳ × chi nhánh đã có bảng → mở bảng đó.
  */
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): form lập bảng lương tính thử (đóng góp)
+// [2026-12-12 02:45 PM khanhtd] PHASE-044 — B6: gợi ý công chuẩn lấy từ bảng công đã chốt (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@bizcity/ui-kit';
 import { M, fieldErrors, focusFirst, type DanhMuc, type Policy, type Run } from '../lib';
@@ -79,7 +80,7 @@ export function BangLuongLapForm({ dm, onClose, onCreated, onOpenExisting }: { d
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field>{msg('branchCode')}</div>
-          {num('standardDays', 'Công chuẩn (ngày)', 'Tạm nhập tay — sau lấy từ lịch làm việc (B6)', 'Số ngày công chuẩn của kỳ')}
+          {num('standardDays', 'Công chuẩn (ngày)', 'Kỳ có bảng công đã chốt (NSU06) thì lấy công chuẩn ở đó', 'Số ngày công chuẩn của kỳ')}
         </div>
         <div className="alert" role="note">Chính sách của đơn vị, chưa có ở thư viện tham số pháp lý: số gợi ý theo bản mô tả nghiệp vụ — kế toán trưởng xác nhận theo quy chế của đơn vị.</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>

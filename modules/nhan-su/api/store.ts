@@ -222,12 +222,13 @@ export type RunRow = {
   computed_by: string | null; submitted_by: string | null; submitted_at: Date | null; approval_levels: number; approved1_by: string | null;
   approved1_at: Date | null; approved_by: string | null; approved_at: Date | null; returned_reason: string | null; doc_key: string | null; doc_no: string | null;
   ledger_version: number; ledger_status: string | null; posted_by: string | null; posted_at: Date | null;
+  timesheet_id: string | null; timesheet_closed_at: Date | null;
 };
 // [2026-12-11 09:25 AM khanhtd] PHASE-044 — B4 (S044-6): trạng thái duyệt / ghi sổ của bảng lương (đóng góp)
 export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
 const RUN_COLS = sql`id::text, period, branch_code, standard_days::text, policy, params, totals, status, note, row_version, cancelled_reason,
   created_by, created_at, updated_at, computed_by, submitted_by, submitted_at, approval_levels, approved1_by, approved1_at, approved_by, approved_at,
-  returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at`;
+  returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at, timesheet_id::text, timesheet_closed_at`;
 
 export const toRun = (r: RunRow) => ({
   id: r.id, period: r.period, branchCode: r.branch_code, standardDays: Number(r.standard_days), policy: r.policy, params: r.params, totals: r.totals,
@@ -236,6 +237,7 @@ export const toRun = (r: RunRow) => ({
   computedBy: r.computed_by, submittedBy: r.submitted_by, submittedAt: iso(r.submitted_at), approvalLevels: r.approval_levels,
   approved1By: r.approved1_by, approved1At: iso(r.approved1_at), approvedBy: r.approved_by, approvedAt: iso(r.approved_at), returnedReason: r.returned_reason,
   docKey: r.doc_key, docNo: r.doc_no, ledgerVersion: r.ledger_version, ledgerStatus: r.ledger_status, postedBy: r.posted_by, postedAt: iso(r.posted_at),
+  timesheetId: r.timesheet_id, timesheetClosedAt: iso(r.timesheet_closed_at),
 });
 
 export async function listRuns(tx: Tx, f: { period?: string; branches: readonly string[] | null; status?: RunStatus }): Promise<RunRow[]> {
@@ -306,6 +308,15 @@ export async function updateRun(tx: Tx, id: string, version: number, v: { standa
       computed_by = ${actor}
      WHERE id = ${id}::bigint AND row_version = ${version} AND status = 'draft'`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
+}
+
+/** Ghi bảng công đã chốt mà lần tính vừa rồi lấy công (null = công nhập tay). Không tăng phiên bản: gọi ngay sau insertRun / updateRun. */
+// [2026-12-12 10:30 AM khanhtd] PHASE-044 — B6 (S044-8): bảng lương nhớ bảng công đã chốt và lúc chốt (đóng góp)
+export async function setRunTimesheet(tx: Tx, id: string, timesheetId: string | null): Promise<void> {
+  await sql`
+    UPDATE mod_nhan_su.payroll_runs SET timesheet_id = ${timesheetId}::bigint,
+      timesheet_closed_at = (SELECT closed_at FROM mod_nhan_su.timesheets WHERE id = ${timesheetId}::bigint)
+     WHERE id = ${id}::bigint`.execute(tx);
 }
 
 export async function cancelRun(tx: Tx, id: string, version: number, reason: string, actor: string): Promise<number> {

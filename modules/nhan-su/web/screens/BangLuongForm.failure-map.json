@@ -73,6 +73,11 @@
       "id": "Q-NSU04-04",
       "ask": "Ghi sổ bảng lương thiếu lý do khoản trừ / cơ quan nhận thì sao?",
       "answer": "Bảng có đoàn phí / thu hồi / khoản trừ khác mà chưa khai lý do ở NSU09 → chặn trước khi gửi sổ (NS_SO_REASON_MISSING), không gì được ghi. Cơ quan nhận BH / KPCĐ / thuế chưa khai hoặc chưa có ở danh mục đối tượng → sổ từ chối (tài khoản 338x / 3335 bắt buộc đối tượng)."
+    },
+    {
+      "id": "Q-NSU04-B6",
+      "ask": "Kỳ có bảng công thì công trên bảng lương lấy ở đâu, sửa thế nào?",
+      "answer": "Bảng công đã chốt (NSU06): công chuẩn, công, làm thêm, giờ đêm lấy từ đó, ô trên NSU04 chỉ xem; muốn sửa thì mở lại công, sửa, chốt, Tính lại. Bảng công chưa chốt / đổi sau lần tính thì không gửi duyệt được. Kỳ không có bảng công: nhập tay như B2."
     }
   ],
   "rows": [
@@ -276,6 +281,40 @@
       "hint": "Nhập lý do",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#tra-lai",
       "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-16",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Gửi duyệt khi bảng công kỳ đó chưa chốt (NS_BL_TIMESHEET_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "timesheet"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chốt công ở NSU06, bấm Tính lại rồi gửi duyệt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_BL_TIMESHEET_OPEN",
+      "basis": "Q-NSU04-B6"
+    },
+    {
+      "id": "NSU04-17",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Gửi duyệt khi bảng công đã chốt lại / huỷ sau lần tính gần nhất (NS_BL_TIMESHEET_STALE)",
+      "target": {
+        "kind": "field",
+        "path": "timesheet"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bấm Tính lại rồi gửi duyệt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_BL_TIMESHEET_STALE",
+      "basis": "Q-NSU04-B6"
     }
   ]
 }

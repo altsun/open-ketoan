@@ -2,6 +2,7 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): dùng chung màn nhân sự (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): kiểu bảng lương, quyền bảng lương, trường đoàn viên / cư trú / phụ cấp tính BHXH (đóng góp)
 // [2026-12-11 04:30 PM khanhtd] PHASE-044 — B4–B5: quyền duyệt / chi lương, trạng thái bảng, phiếu chi, cài đặt (đóng góp)
+// [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: quyền chấm công, kiểu bảng công, ngày công, ca, đơn từ (đóng góp)
 export const M = '/api/v1/m/nhan-su';
 export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
@@ -9,6 +10,7 @@ export const P = {
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
   chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
+  ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
 } as const;
 
 export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
@@ -81,6 +83,7 @@ export type Run = {
   computedBy?: string | null; submittedBy?: string | null; submittedAt?: string | null; approvalLevels?: number | null;
   approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
+  timesheetId?: string | null; timesheetClosedAt?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number> };
   lines?: PayLine[];
 };
@@ -138,3 +141,41 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonPayPit', label: 'Nộp thuế TNCN', hint: 'Nợ 3335 / Có 1121', kind: 'reason' },
   ] },
 ];
+
+// ── Chấm công, đơn từ (B6) ───────────────────────────────────────────────────────────────────────────────────────────────────────
+export type DayCode = 'X' | 'P' | 'L' | 'R' | 'KL' | 'O' | 'V' | 'N';
+export type HalfCode = Exclude<DayCode, 'L' | 'N'>;
+export const DAY_CODE: Record<DayCode, string> = {
+  X: 'Làm việc', P: 'Phép năm', L: 'Lễ, tết', R: 'Việc riêng có lương', KL: 'Không lương', O: 'Ốm / thai sản (BHXH trả)', V: 'Vắng không phép', N: 'Nghỉ hằng tuần',
+};
+export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'KL', 'O', 'V'];
+export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+export type TsStatus = 'open' | 'closed' | 'cancelled';
+export const TS_STATUS: Record<TsStatus, string> = { open: 'Đang chấm', closed: 'Đã chốt', cancelled: 'Đã huỷ' };
+export type TsDay = {
+  id: string; date: string; code: DayCode; halfCode: HalfCode | null; shiftCode: string | null; otHours: number; nightHours: number; otNightHours: number;
+  source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
+};
+export type Attendance = {
+  paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
+};
+export type TsEmployee = {
+  employeeId: string; employeeCode: string; employeeName: string; fromDate: string | null; toDate: string | null; inStaff: boolean; days: TsDay[]; summary: Attendance;
+};
+export type Timesheet = {
+  id: string; period: string; branchCode: string; standardDays: number; weeklyOff: number[]; holidays: string[]; status: TsStatus; note: string;
+  closedBy: string | null; closedAt: string | null; reopenedReason: string | null; cancelledReason: string | null; version: number;
+  dates?: string[]; pendingRequests?: number; staffChanged?: boolean; employees?: TsEmployee[];
+};
+export type Shift = { id: string; code: string; name: string; startTime: string; endTime: string; breakMinutes: number; workHours: number; nightHours: number; isActive: boolean; version: number };
+export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'ot' | 'forgot_punch';
+export const LEAVE_KIND: Record<LeaveKind, string> = {
+  annual: 'Nghỉ phép năm (P)', paid: 'Nghỉ việc riêng có lương (R)', unpaid: 'Nghỉ không lương (KL)', sick: 'Nghỉ ốm / thai sản (O)', ot: 'Làm thêm giờ', forgot_punch: 'Quên chấm công (X)',
+};
+export type ReqStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
+export const REQ_STATUS: Record<ReqStatus, string> = { submitted: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', cancelled: 'Đã huỷ' };
+export type LeaveRequest = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; kind: LeaveKind; fromDate: string; toDate: string;
+  halfDay: boolean; hours: number; nightHours: number; reason: string; status: ReqStatus; decidedBy: string | null; decidedAt: string | null;
+  decidedNote: string | null; version: number; createdBy: string;
+};

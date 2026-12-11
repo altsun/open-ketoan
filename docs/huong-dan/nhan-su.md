@@ -1,8 +1,9 @@
 # Nhân sự – tiền lương – bảo hiểm (NSU02–NSU09)
 
 <!-- [2026-12-11 05:30 PM khanhtd] PHASE-044 — B4–B5: hướng dẫn sử dụng nhân sự – lương – bảo hiểm (đóng góp) -->
+<!-- [2026-12-12 03:00 PM khanhtd] PHASE-044 — B6: hướng dẫn chấm công, ca, đơn từ, bảng lương lấy công đã chốt (đóng góp) -->
 
-Quản lý hồ sơ nhân viên và hợp đồng lao động, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
+Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và đơn nghỉ / làm thêm, tính lương tháng (bảo hiểm, đoàn phí, thuế TNCN), duyệt và ghi sổ bảng lương, chi lương, tạm ứng, nộp bảo hiểm, kinh phí công đoàn và thuế.
 
 | Mã | Màn | Đường dẫn | Ai dùng |
 |---|---|---|---|
@@ -10,9 +11,11 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, tính lương th�
 | NSU03 | Hợp đồng lao động | `/app/nhan-su/hop-dong` | kế toán lập, kế toán trưởng duyệt |
 | NSU04 | Bảng lương | `/app/nhan-su/bang-luong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
 | NSU05 | Chi lương, nộp BH / thuế | `/app/nhan-su/chi-luong` | kế toán lập phiếu, kế toán trưởng huỷ phiếu |
+| NSU06 | Bảng công, ca làm việc | `/app/nhan-su/cham-cong` | kế toán / nhân sự chấm, kế toán trưởng chốt |
+| NSU07 | Đơn từ (nghỉ, làm thêm) | `/app/nhan-su/don-tu` | kế toán / nhân sự lập, kế toán trưởng duyệt |
 | NSU09 | Cài đặt nhân sự – lương | `/app/nhan-su/cai-dat` | kế toán trưởng, chủ đơn vị |
 
-Chưa có: chấm công, phép năm, thưởng và lương tháng 13, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Trong lúc chờ, nhập số công và khoản thưởng tay ở bảng lương.
+Chưa có: số dư phép năm, thưởng và lương tháng 13, quyết toán thuế TNCN, nghỉ việc, lương năng suất cửa hàng. Trong lúc chờ, nhập khoản thưởng tay ở bảng lương. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -65,7 +68,63 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
 Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bảng lương.
 
-## 4. Lương hằng tháng
+## 4. Chấm công và đơn từ (NSU06, NSU07)
+
+Làm trước bảng lương mỗi tháng. Bảng lương lấy công từ **bảng công đã chốt**.
+
+### Ca làm việc (một lần, NSU06)
+
+Ở phần **Ca làm việc**, bấm **+ Ca**: mã, tên, giờ vào, giờ ra, phút nghỉ giữa ca, số giờ của ca rơi vào ban đêm (22h–6h). Giờ ra nhỏ hơn giờ vào là ca qua đêm. Máy tự tính giờ làm của ca. Ca không xoá được, chỉ bỏ chọn **Còn dùng**. Không bắt buộc khai ca.
+
+### Lập bảng công (NSU06, kế toán)
+
+1. Bấm **+ Lập bảng công**, chọn kỳ, chi nhánh, ngày nghỉ hằng tuần (mặc định Chủ nhật), ngày lễ trong kỳ (gõ số ngày, cách nhau dấu phẩy).
+2. Công chuẩn để trống thì máy lấy số ngày trong tháng trừ ngày nghỉ hằng tuần. Ngày lễ vẫn tính vào công chuẩn vì được hưởng lương.
+3. Bấm **Lập bảng công**. Mỗi nhân viên có hợp đồng đã duyệt trong kỳ có một dòng mỗi ngày trong thời gian hợp đồng: **X** ngày thường, **N** nghỉ tuần, **L** ngày lễ. Đơn đã duyệt được ghi sẵn vào ngày.
+
+Mã công:
+
+| Mã | Nghĩa | Tính lương |
+|---|---|---|
+| X | Làm việc | Hưởng lương |
+| P | Phép năm | Hưởng lương |
+| L | Lễ, tết | Hưởng lương |
+| R | Việc riêng có lương (cưới, tang…) | Hưởng lương |
+| KL | Nghỉ không lương | Không lương, tính vào ngưỡng không đóng BH |
+| O | Ốm, thai sản (BHXH trả) | Không lương, tính vào ngưỡng không đóng BH |
+| V | Vắng không phép | Không lương, tính vào ngưỡng không đóng BH |
+| N | Nghỉ hằng tuần | Không tính |
+
+### Chấm từng ngày (NSU06)
+
+1. Mở bảng công, bấm vào ô của một ngày. Khung bên dưới hiện ngày đó.
+2. Sửa mã công. Nghỉ nửa ngày: giữ mã nửa đầu, chọn **Nửa ngày sau** (ví dụ X + P = nửa ngày làm, nửa ngày phép).
+3. Nhập giờ làm thêm, giờ làm đêm, phần làm thêm rơi vào ban đêm. Chọn ca thì máy điền sẵn giờ đêm của ca.
+4. Ô đã sửa tô vàng. Bấm **Lưu ngày công**. Ô sai tô đỏ, rê chuột để xem lý do.
+
+Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày lễ là làm thêm ngày lễ, ngày nghỉ tuần là làm thêm nghỉ tuần. Đi làm ngày nghỉ tuần thì giữ mã N, nhập giờ làm thêm.
+
+Đổi ngày nghỉ tuần, ngày lễ, công chuẩn, hoặc có nhân viên mới / hợp đồng mới: sửa ở đầu bảng rồi bấm **Cập nhật lịch, nhân viên**. Ngày chưa ai sửa đổi mã theo lịch mới; ngày đã sửa giữ nguyên.
+
+### Đơn từ (NSU07)
+
+1. Bấm **+ Lập đơn**, chọn chi nhánh, nhân viên, loại đơn: phép năm (P), việc riêng có lương (R), không lương (KL), ốm (O), làm thêm giờ, quên chấm công (X).
+2. Chọn ngày. Đơn làm thêm, quên chấm công, nghỉ nửa ngày chỉ một ngày. Đơn làm thêm nhập số giờ và phần ban đêm.
+3. Kế toán trưởng mở đơn, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người lập đơn không tự duyệt đơn của mình.
+4. Duyệt thì đơn ghi vào bảng công đang mở (ô có nguồn "đơn"). Đơn nghỉ không trừ vào ngày nghỉ tuần, ngày lễ.
+5. Huỷ đơn đã duyệt thì ngày công trở về như cũ.
+
+Kỳ đã chốt công thì không duyệt hay huỷ đơn được. Mở lại công trước.
+
+### Chốt công (NSU06, kế toán trưởng)
+
+1. Duyệt hoặc từ chối hết đơn chờ duyệt của kỳ.
+2. Mở bảng công, bấm **Chốt công**. Máy kiểm: không còn đơn chờ duyệt, danh sách nhân viên khớp hợp đồng, mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn.
+3. Sau khi chốt, vào bảng lương bấm **Tính lại**.
+
+Cần sửa sau khi chốt: nhập lý do, bấm **Mở lại công**, sửa, chốt lại, rồi tính lại bảng lương. Bảng lương kỳ đó đã gửi duyệt thì phải trả lại về nháp trước.
+
+## 5. Lương hằng tháng
 
 ### Bước 1: Tạm ứng giữa tháng (NSU05, nếu có)
 
@@ -77,9 +136,9 @@ Bảng lương kỳ đó đã gửi duyệt thì không lập tạm ứng đư�
 
 ### Bước 2: Lập và tính bảng lương (NSU04, kế toán)
 
-1. Bấm **+ Lập bảng lương**, chọn kỳ, chi nhánh, công chuẩn của tháng, chính sách đơn vị: % đoàn phí và trần, số ngày nghỉ không lương thì không đóng BH, mức miễn thuế tiền ăn ca, trần thu hồi.
+1. Bấm **+ Lập bảng lương**, chọn kỳ, chi nhánh, công chuẩn của tháng (kỳ có bảng công đã chốt thì máy lấy công chuẩn của bảng công), chính sách đơn vị: % đoàn phí và trần, số ngày nghỉ không lương thì không đóng BH, mức miễn thuế tiền ăn ca, trần thu hồi.
 2. Bảng tự lấy mọi nhân viên đủ điều kiện, mặc định đủ công, tính ngay. Mỗi kỳ × chi nhánh chỉ có một bảng chưa huỷ.
-3. Nhập từng dòng: công hưởng lương, nghỉ không lương, giờ làm thêm (ngày thường, nghỉ tuần, lễ), giờ đêm, năng suất, ăn ca, phụ cấp khác, tạm ứng nhập tay (tạm ứng chi ngoài phần mềm), thu hồi, trừ khác.
+3. Kỳ có bảng công đã chốt: công, nghỉ không lương, làm thêm, giờ đêm lấy từ bảng công, ô chỉ xem. Kỳ không có bảng công: nhập tay. Nhập từng dòng: công hưởng lương, nghỉ không lương, giờ làm thêm (ngày thường, nghỉ tuần, lễ), giờ đêm, năng suất, ăn ca, phụ cấp khác, tạm ứng nhập tay (tạm ứng chi ngoài phần mềm), thu hồi, trừ khác.
 4. Bấm **Tính lại**. Máy tính lại cả bảng với hồ sơ, hợp đồng và tham số pháp lý tại ngày cuối kỳ. Dòng sai được tô đỏ; khi có lỗi chặn thì không dòng nào được lưu.
 5. Cột cuối: tổng thu nhập, BH người lao động, đoàn phí, thuế TNCN, **thực lĩnh**, **chuyển khoản** (thực lĩnh − tạm ứng).
 
@@ -87,7 +146,7 @@ Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hi�
 
 ### Bước 3: Gửi duyệt và duyệt (NSU04)
 
-1. Kế toán bấm **Gửi duyệt**. Bảng bị khoá, không tính lại được.
+1. Kế toán bấm **Gửi duyệt**. Bảng bị khoá, không tính lại được. Kỳ có bảng công thì công phải đã chốt và bảng lương phải tính lại sau lần chốt cuối.
 2. Kế toán trưởng hoặc chủ đơn vị mở bảng:
    - **Duyệt**: nếu cài 2 cấp, nút đầu là **Duyệt cấp 1**; người thứ hai bấm **Duyệt** để xong.
    - **Trả lại** (nhập lý do): bảng về nháp để kế toán sửa. Lý do hiện ở đầu bảng.
@@ -134,7 +193,7 @@ Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút
 
 Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
 
-## 5. Lỗi thường gặp
+## 6. Lỗi thường gặp
 
 | Báo | Nghĩa | Làm gì |
 |---|---|---|
@@ -146,6 +205,19 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | Phân tách nhiệm vụ (NS_BL_SOD) | Người tính / người gửi / người duyệt cấp 1 tự duyệt | Nhờ người khác duyệt |
 | NS_SO_REASON_MISSING | Có khoản trừ mà chưa khai lý do | Khai ở NSU09 |
 | NS_BL_HAS_PAYMENTS | Bỏ ghi sổ khi đã có phiếu chi / nộp | Huỷ phiếu ở NSU05 trước |
+| NS_CC_EXISTS | Kỳ × chi nhánh đã có bảng công | Mở bảng cũ, hoặc huỷ bảng cũ |
+| NS_CC_OT_NO_WORK | Có giờ làm thêm ở ngày không đi làm | Đổi mã ngày, hoặc bỏ giờ làm thêm |
+| NS_CC_DAY_OUT | Ngày ngoài thời gian hợp đồng | Kiểm hợp đồng; bấm Cập nhật lịch, nhân viên |
+| NS_CC_NOT_HOLIDAY | Mã L ở ngày không khai là ngày lễ | Thêm ngày lễ ở đầu bảng |
+| NS_CC_REQUEST_PENDING | Chốt khi còn đơn chờ duyệt | Duyệt / từ chối đơn ở NSU07 |
+| NS_CC_STAFF_CHANGED | Nhân viên / hợp đồng đổi sau khi lập bảng công | Bấm Cập nhật lịch, nhân viên rồi chốt |
+| NS_CC_OVER_STANDARD | Công hưởng lương vượt công chuẩn | Đi làm ngày nghỉ ghi là làm thêm; hoặc sửa công chuẩn |
+| NS_CC_RUN_LOCKED | Mở lại công khi bảng lương đã gửi duyệt / ghi sổ | Trả lại / bỏ ghi sổ bảng lương trước |
+| NS_DT_OVERLAP | Đơn nghỉ trùng ngày đơn khác | Huỷ đơn cũ hoặc đổi ngày |
+| NS_DT_SOD | Người lập tự duyệt đơn | Nhờ người khác duyệt |
+| NS_DT_TIMESHEET_CLOSED | Duyệt / huỷ đơn khi kỳ đã chốt công | Mở lại công |
+| NS_BL_TIMESHEET_OPEN | Gửi duyệt bảng lương khi bảng công chưa chốt | Chốt công, tính lại |
+| NS_BL_TIMESHEET_STALE | Bảng công chốt lại sau lần tính | Bấm Tính lại |
 | NS_CHI_RUN_LOCKED | Tạm ứng khi bảng kỳ đó đã gửi duyệt / ghi sổ | Chọn kỳ sau, hoặc trả bảng về nháp |
 | NS_CHI_OVERPAID | Nộp / chi vượt số còn phải trả | Giảm số tiền |
 | NS_CHI_NOTHING | Không còn gì phải chi / nộp | Tải lại; người khác có thể vừa chi |
@@ -153,9 +225,11 @@ Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; 
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
 | Sổ không nhận phiếu / bảng lương | Lý do không có hoặc không phải loại journal, thiếu đối tượng, kỳ đã khoá | Sửa lý do ở ACC18 / khoá tài khoản ở ACC41; mở kỳ |
 
-## 6. Còn chờ kế toán trưởng chốt
+## 7. Còn chờ kế toán trưởng chốt
 
 - **Q044-6**: miễn thuế tiền làm thêm, làm đêm toàn bộ hay chỉ phần chênh. Hiện theo thư viện: miễn toàn bộ.
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
+- **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.
+- Người mới vào / nghỉ giữa tháng có đóng BH tháng đó không. Hiện không tính ngày ngoài hợp đồng vào ngưỡng không đóng BH.
 - Số cấp duyệt mặc định (hiện 1 cấp).
 - Tham số pháp lý trong thư viện chưa được kế toán trưởng xác nhận; màn bảng lương ghi rõ điều này.

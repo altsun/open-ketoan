@@ -13,10 +13,11 @@
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { chiTietBangLuong } from './bang-luong.js';
+import { liveTimesheet } from './store-cc.js';
 import { approvalLevels, postingSettings } from './cai-dat.js';
 import { buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, payrollDocNo, type LineResult } from './domain/so-sach.js';
 import { periodEnd } from './domain/luong.js';
-import { assertBranch, throwIfBlocked } from './service.js';
+import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
 import { getRun, postingLines, setRunState, type RunRow, type RunStatus, type Tx } from './store.js';
 import { activePaymentCount } from './store-chi.js';
 
@@ -42,11 +43,29 @@ const stale = (run: RunRow) => Errors.conflict(`Bảng lương kỳ ${run.period
 /** Phân tách nhiệm vụ: FORBIDDEN (người này không có quyền với bước này của bảng này). Mã NS_BL_SOD nằm trong câu báo. */
 const sod = (title: string) => Errors.forbidden(`${title} [NS_BL_SOD]`);
 
+/**
+ * Bảng công của kỳ (B6): chưa chốt thì không gửi duyệt; đã chốt lại / huỷ sau lần tính gần nhất thì phải tính lại.
+ * Kỳ không có bảng công: công nhập tay như B2.
+ */
+// [2026-12-12 10:40 AM khanhtd] PHASE-044 — B6 (S044-8): chặn gửi duyệt khi bảng công chưa chốt hoặc đã đổi sau lần tính (đóng góp)
+async function assertTimesheetCurrent(tx: Tx, run: RunRow) {
+  const t = await liveTimesheet(tx, run.period, run.branch_code);
+  if (t && t.status !== 'closed') {
+    throw oneBlock('timesheet', 'NS_BL_TIMESHEET_OPEN', `Bảng công kỳ ${run.period} chi nhánh ${run.branch_code} chưa chốt — chốt công rồi tính lại bảng lương trước khi gửi duyệt`);
+  }
+  const used = run.timesheet_closed_at ? new Date(run.timesheet_closed_at).getTime() : null;
+  const now = t?.closed_at ? new Date(t.closed_at).getTime() : null;
+  if ((t?.id ?? null) !== run.timesheet_id || used !== now) {
+    throw oneBlock('timesheet', 'NS_BL_TIMESHEET_STALE', `Bảng công kỳ ${run.period} đã chốt lại / đổi sau lần tính gần nhất — bấm Tính lại rồi gửi duyệt`);
+  }
+}
+
 export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
   const levels = await approvalLevels(ctx);
   await ctx.data.module(async (tx) => {
     const run = await lockRun(ctx, tx, i, ['draft'], 'gửi duyệt');
     if (!Number((run.totals as { count?: number }).count ?? 0)) throw Errors.validation('Bảng lương không có dòng nào — không gửi duyệt');
+    await assertTimesheetCurrent(tx, run);
     const n = await setRunState(tx, run.id, i.version, ['draft'], {
       status: 'submitted', submitted_by: ctx.actor.id, submitted_at: 'now', approval_levels: levels, approved1_by: null, approved1_at: null, returned_reason: null,
     }, ctx.actor.id);

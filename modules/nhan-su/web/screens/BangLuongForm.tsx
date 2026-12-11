@@ -5,6 +5,7 @@
  */
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): form nhập công, tính lại, huỷ bảng lương tính thử (đóng góp)
 // [2026-12-11 04:40 PM khanhtd] PHASE-044 — B4: gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ theo trạng thái; che dòng nhóm lương bảo mật (đóng góp)
+// [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: công lấy từ bảng công đã chốt thì khoá ô công / làm thêm / giờ đêm và công chuẩn (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type LineInput, type PayItem, type Policy, type Run } from '../lib';
@@ -70,6 +71,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
 
   const draft = run?.status === 'draft';
   const editable = draft && can(P.blLap);
+  /** Công lấy từ bảng công đã chốt (NSU06): ô công, làm thêm, giờ đêm, công chuẩn chỉ xem. */
+  const fromTs = !!run?.timesheetId;
   const setCell = (k: number, key: NumKey, val: string) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, [key]: val.replace(/[^\d.]/g, '') } : r)));
   const setQuick = (k: number, code: string, val: string) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, quick: { ...r.quick, [code]: val.replace(/[^\d]/g, '') } } : r)));
   const cellErr = (k: number, f: string) => errs[`lines[${k}].${f}`];
@@ -79,6 +82,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     const e: Record<string, string> = {};
     const d = Number(std);
     if (!(d > 0 && d <= 31)) e.standardDays = 'Công chuẩn từ 1 đến 31 ngày';
+    if (fromTs) return e;
     rows.forEach((r, k) => { if (r && Number(r.paidDays || 0) > d) e[`lines[${k}].paidDays`] = `Công hưởng lương vượt công chuẩn (${d})`; });
     return e;
   }
@@ -159,11 +163,14 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
             : st === 'paid' ? `Đã chi đủ lương (chứng từ ${run.docNo ?? ''}).` : ''}{' '} Tham số pháp lý: thư viện {lib?.library} {lib?.libraryVersion ? `bản ${lib.libraryVersion}` : ''} tại ngày {lib?.at}, <b>chưa được kế toán trưởng xác nhận</b>.
           Miễn thuế tiền làm thêm, làm đêm: {otFull ? 'miễn toàn bộ (theo thư viện)' : 'chỉ phần trả cao hơn giờ thường'} — câu Q044-6 đang chờ kế toán trưởng.
         </div>}
+        {run && (fromTs
+          ? <div className="muted" role="note">Công chuẩn, công, làm thêm, giờ đêm lấy từ bảng công đã chốt (NSU06). Muốn sửa: mở lại công, sửa, chốt rồi bấm Tính lại.</div>
+          : draft && <div className="muted" role="note">Công nhập tay. Kỳ có bảng công (NSU06) thì phải chốt công rồi Tính lại mới gửi duyệt được.</div>)}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {run && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="standardDays"><Field label="Công chuẩn (ngày)">
-            <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
+            <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable || fromTs} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
           </Field>{errs.standardDays && <div className="field-error" role="alert">{errs.standardDays}</div>}</div>
           {policy && <div className="muted" style={{ gridColumn: 'span 3' }} title="Chính sách đơn vị nhập khi lập bảng">
             Chính sách đơn vị: đoàn phí {policy.unionFeePct}% (trần {policy.unionFeeCapPctOfBaseRef}% lương cơ sở) · nghỉ không lương từ {policy.noContribDays} ngày không đóng BH ·
@@ -198,7 +205,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
                     {[...COLS].map((c) => (
                       <td key={c.key} data-field={`lines[${k}].${c.key === 'otWeekday' || c.key === 'otWeekend' || c.key === 'otHoliday' ? 'otHours' : c.key}`}>
                         <input className={`input${cellErr(k, c.key) || (c.key.startsWith('ot') && c.key !== 'otNightHours' && cellErr(k, 'otHours')) ? ' is-invalid' : ''}`} style={{ width: 64 }}
-                          inputMode="decimal" value={r[c.key]} disabled={!editable} onChange={(e) => setCell(k, c.key, e.target.value)} title={c.title} />
+                          inputMode="decimal" value={r[c.key]} disabled={!editable || fromTs} onChange={(e) => setCell(k, c.key, e.target.value)} title={fromTs ? `${c.title} — lấy từ bảng công đã chốt` : c.title} />
                       </td>
                     ))}
                     {QUICK_ITEMS.map((qi) => (
