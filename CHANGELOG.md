@@ -12,9 +12,10 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
-### Thêm
+## [0.6.0-rc.2] - 2026-12-13
+<!-- [2026-12-13 04:58 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — sửa cổng đỏ của rc.1 -->
 
-- <!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — khuôn tài liệu --> Khuôn tài liệu chung `bizcity:khung@1`: bảng ánh xạ ở `docs/architecture/README.md`, bản đồ năng lực lõi ở `docs/CAPABILITY-MAP.md`; liên kết canon chung trỏ về bizcity-platform. Không đổi mã.
+Bản thử thứ hai của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.1: khai hai action mua hàng còn thiếu trong manifest (`mua-hang.purchase.ton-sau-ghi`, `mua-hang.invoice.xu-ly-thay-the`); bài NT-BH-088 cài đủ migration module `voucher`; bài T030-QUEUE-7 nới hạn dựng dữ liệu (ngân sách summary giữ nguyên).
 
 ## [0.6.0-rc.1] - 2026-12-13
 
@@ -26,6 +27,7 @@ Bản thử của 0.6.0; nội dung ở mục [0.6.0] ngay dưới.
 Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự án, **không phải đã đạt**: chạy thử bản rc ≥ 3 ngày làm việc; diagnostics trên bản sao ẩn danh dữ liệu thật. Cổng G4 mới đạt phần runtime; phần nghiệp vụ là nợ ghi ở `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B4-PARITY.md` §9.
 
 ### Thêm
+- <!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — khuôn tài liệu --> Khuôn tài liệu chung `bizcity:khung@1`: bảng ánh xạ ở `docs/architecture/README.md`, bản đồ năng lực lõi ở `docs/CAPABILITY-MAP.md`; liên kết canon chung trỏ về bizcity-platform. Không đổi mã.
 - Máy bán: thu nợ từng đơn, hàng chờ hoá đơn (BH27), đơn online hẹn lại, thẻ kho, quà Z theo chương trình. Mua hàng: bảng giá mua MH38, đổi trả theo hợp đồng, Ghi sổ / Bỏ ghi sổ chứng từ mua, hoá đơn thay thế / điều chỉnh, cột Z trên dòng phiếu. Bảng giá bán tự động theo tỷ lệ lãi; biểu đồ bán hàng BH29; bảng lương tính thử.
 ### Đổi
 - Máy chủ chỉ còn chạy trên Universal App Runner (lõi 0.8.0-beta.21). `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
