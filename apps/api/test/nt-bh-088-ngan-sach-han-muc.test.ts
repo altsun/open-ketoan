@@ -26,6 +26,7 @@ import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
 const PB = fileURLToPath(new URL('../../../modules/phieu-ban/', import.meta.url));
+const VOUCHER = fileURLToPath(new URL('../../../modules/voucher/', import.meta.url));
 const HAS = existsSync(path.join(POS, 'bizcity.module.json')) && existsSync(path.join(PB, 'bizcity.module.json'));
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.branch_prices', 'bizcity_read.stock_on_hand', 'bizcity_read.warehouses', 'bizcity_read.item_kinds',
@@ -91,6 +92,7 @@ describe.skipIf(!HAS)('NT-BH-088 — ngân sách + hạn mức số lượng ch�
     tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
     await runModuleMigrations('pos', path.join(POS, 'migrations'), { reads: READS });
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
+    await runModuleMigrations('voucher', path.join(VOUCHER, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-088', trx as never); });
     oldSecret = env.WP_SSO_SECRET;
     (env as { WP_SSO_SECRET: string }).WP_SSO_SECRET = SECRET;
