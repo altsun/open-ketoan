@@ -12,6 +12,18 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 09:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN -->
+- Sửa: `scripts/cap-nhat.sh` trên Git Bash (Windows) giữ được bản sao lưu từng site trong `./backups/sites` khi nâng bản cài nhiều site.
+
+<!-- [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN -->
+- Thêm: `site restore --discard-newer` — khôi phục một site về bản sao lưu dù database đang chạy đã đổi (vd. sau khi nâng lược đồ).
+
+<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS -->
+- Sửa: `scripts/nang-len.sh` nâng được bản cài nhiều site; lệnh lùi từng site do `nang-len.sh` và `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
+
+<!-- [2026-12-13 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+- Tài liệu: Silk Thread Native — `AGENTS.md` nhận mục 6 của khối chung (agent tra `docs/silk/` trước khi lập kế hoạch nghiệp vụ); README có bảng nghiệp vụ; sợi KHO04, KHO01, định danh mặt hàng, chọn lô FIFO thêm loại quy tắc; dấu bản đồ khuôn đổi sang `bizcity:skeleton@1`. Không đổi mã.
+
 <!-- [2026-12-13 05:12 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
 - Tài liệu: `docs/silk/` — mười Silk Thread **nháp** trích từ tài liệu và mã hiện có (bizcity-platform MAT-11); chưa người nghiệp vụ duyệt, không đổi mã.
 

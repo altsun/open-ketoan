@@ -635,6 +635,40 @@ Toàn văn: **[LICENSE](LICENSE)**. Phạm vi, ghi nhận tác giả và nhãn h
 
 *Không phải ai cũng cần tự viết phần mềm kế toán. Nhưng ai cũng nên có quyền xây dựng hệ thống của mình trên một lõi kế toán đáng tin cậy.*
 
+<!-- bizcity:silk-value:start -->
+## Nghiệp vụ và Silk Thread
+
+Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy tắc, mã, test, bằng chứng.
+
+| Chỉ số | Số |
+|---|---:|
+| Silk ID đã lập chỉ mục | 10 |
+| Đã hiện thực (khai theo nguồn) | 3 |
+| Hiện thực một phần | 5 |
+| Mới có đặc tả | 2 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 4 |
+| Kiểm chứng bằng run_id | 0 |
+| Đã nghiệm thu | 0 |
+| Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
+
+| Silk ID | Nghiệp vụ | Mã | Kiểm | Nghiệm thu |
+|---|---|---|---|---|
+| [accounting.debt-reconciliation](docs/silk/accounting.debt-reconciliation.silk.md) | Đối trừ, đối chiếu và khớp công nợ | implemented | none | not-recorded |
+| [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
+| [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
+| [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
+| [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
+| [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
+| [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
+| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
+| [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
+| [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
+
+[Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
+
+**Hiệu quả:** chưa đo. Không suy ra tiết kiệm token hay chi phí từ số sợi.
+<!-- bizcity:silk-value:end -->
+
 <!-- opensilk:footer:start -->
 ---
 

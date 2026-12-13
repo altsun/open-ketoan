@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_check_baseline@1",
   "note": "Nợ đã biết. Chỉ được BỚT khi đã sửa (chạy --update-baseline). Thêm nợ mới cần người duyệt nhóm Lõi (CODEOWNERS) và trường \"why\"/\"ref\" (ADR, mã audit).",
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-13",
   "checks": {
     "SC-ACT-2": {
       "title": "Action ghi sổ khai sideEffects ledger và errors có PERIOD_LOCKED (STD-ACT-9)",
@@ -781,12 +781,6 @@
           "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|nuot:}) }))).catch(() => undefined);",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): }) }))).catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|nuot:{anCot.length > 0 && <button type=\"button\" className=\"btn btn-xs\" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* bỏ qua */ } }}>Hiện tất cả</button>}",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): {anCot.length > 0 && <button type=\"button\" className=\"btn btn-xs\" onClick={() => { setAnCot([]); try",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -2958,6 +2952,11 @@
           "message": "<PartnerPicker disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
+          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|Boolean(v.rebate)#1",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
+          "message": "<input disabled={Boolean(v.rebate)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
+        },
+        {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly || !v.branchCode#1",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<ListPicker disabled={readOnly || !v.branchCode}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -2971,16 +2970,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#4",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<ChonKho disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|Boolean(v.rebate)#1",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<input disabled={Boolean(v.rebate)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|busy || problems.length > 0#1",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<button disabled={busy || problems.length > 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#5",
