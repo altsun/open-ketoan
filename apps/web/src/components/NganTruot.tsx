@@ -8,6 +8,7 @@
  */
 // [2026-12-13 Nguyễn Văn Thủy] UXMH — ngăn trượt nửa màn phải, phóng toàn màn, bấm nền không đóng (đóng góp)
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import './ngan-truot.css';
 
@@ -27,10 +28,11 @@ export function NganTruot({ title, onClose, children, footer, rong = 'nua', toan
   help?: string;
 }) {
   const [toan, setToan] = useState(Boolean(toanManLuc));
-  const [z] = useState(() => 120 + 2 * ++tang);
+  const [z] = useState(() => 2600 + 2 * ++tang); // trên thanh cửa sổ dưới đáy (2500)
   const [vao, setVao] = useState(false);
   useEffect(() => { const t = requestAnimationFrame(() => setVao(true)); return () => { cancelAnimationFrame(t); tang = Math.max(0, tang - 1); }; }, []);
-  return (
+  // vẽ ra thẳng body: không bị khung phiếu (lớp riêng) hay thanh bên / thanh đáy che
+  return createPortal(
     <>
       <div className="nt-mask" style={{ zIndex: z }} aria-hidden onMouseDown={(e) => e.stopPropagation()} />
       <aside className={`nt${toan ? ' nt-toan' : ''}${rong === 'hep' ? ' nt-hep' : ''}${vao ? ' nt-vao' : ''}`} style={{ zIndex: z + 1 }} role="dialog" aria-modal="true">
@@ -47,6 +49,7 @@ export function NganTruot({ title, onClose, children, footer, rong = 'nua', toan
         <div className="nt-than">{children}</div>
         {footer && <div className="nt-chan">{footer}</div>}
       </aside>
-    </>
+    </>,
+    document.body,
   );
 }
