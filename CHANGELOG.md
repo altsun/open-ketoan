@@ -31,6 +31,7 @@ Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều
 - Lệnh lùi từng site do `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
 - Provisioning API khôi phục được site đã thay đổi sau bản sao lưu, khi phía gọi xác nhận.
 - Git Bash trên Windows: `cap-nhat.sh` không còn làm mất bản sao lưu từng site.
+- `scripts/kiem-nang-cap.sh` kiểm được nâng cấp từ 0.6.0 (bản đã bỏ runtime cũ).
 ### Thay đổi định khoản
 - Không có.
 ### Nâng cấp cần làm
