@@ -14,7 +14,8 @@
     "general-ledger",
     "inventory-valuation",
     "vietnamese-accounting-tt99",
-    "post-pos-sales-to-ledger"
+    "post-pos-sales-to-ledger",
+    "less-rediscovery"
   ],
   "foundations": [
     {
