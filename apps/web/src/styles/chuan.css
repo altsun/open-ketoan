@@ -268,3 +268,9 @@
 .uxc .hd-luoi .field > label { font-size: 13px; margin: 0 0 4px; }
 .uxc details.hd-chi-tiet { margin-top: 4px; }
 .uxc details.hd-chi-tiet > summary { cursor: pointer; font-weight: 600; padding: 6px 0; color: var(--base); }
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Hóa đơn: lưới hoá đơn thay 3 cột phiếu nhập, cùng vị trí (điều khoản, tổng, bảng hàng giữ nguyên) (đóng góp) */
+.uxc .cx-dau-hd > .cx-cot { display: none; }
+.uxc .cx-hd-o { grid-column: 1 / 4; grid-row: 1; }
+.uxc .cx-hd-luoi { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 750px) minmax(0, 260px); gap: 0 20px; }
+.uxc .cx-hd-luoi .cx-cot { display: flex; flex-direction: column; gap: 10px; }
+.uxc .cx-hd-o .hd-buoc { margin-bottom: 12px; }

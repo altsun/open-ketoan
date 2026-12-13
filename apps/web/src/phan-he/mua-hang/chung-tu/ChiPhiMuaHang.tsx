@@ -17,7 +17,8 @@ import { KhongDuLieu } from '@/components/KhongDuLieu';
 
 export const chiPhiCuaPhieu = (docs: StoredDoc[], id: string) => docs.filter((d) => d.kind === 'cost' && d.purchaseCost && d.status !== 'cancelled' && (d.refIds ?? []).includes(id));
 
-export function ChiPhiMuaHang({ phieu, docs, onOpen }: { phieu: PDoc; docs: StoredDoc[]; onOpen?: (d: PDoc) => void }) {
+// [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu nhập chưa ghi vẫn thêm chi phí được: bấm là tự lưu nháp phiếu nhập (luuTruoc) rồi làm tiếp (đóng góp)
+export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; docs: StoredDoc[]; onOpen?: (d: PDoc) => void; luuTruoc?: () => Promise<PDoc | null> }) {
   const names = useNames();
   const qc = useQueryClient();
   const onDoi = () => void qc.invalidateQueries({ queryKey: ['mua-hang'] });
@@ -26,10 +27,12 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen }: { phieu: PDoc; docs: Stor
   const moi = phieu.id.startsWith('new-');
   const da = moi ? [] : chiPhiCuaPhieu(docs, phieu.id);
   const cho = docs.filter((d) => d.kind === 'cost' && d.purchaseCost && d.status !== 'cancelled' && d.status !== 'approved' && !(d.refIds ?? []).length);
-  const them = () => onOpen?.({
-    id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: phieu.docDate, branchCode: phieu.branchCode, partnerCode: phieu.partnerCode,
-    priceIncludesVat: false, purchaseCost: true, refIds: [phieu.id], lines: [{ ...dongDichVuMoi('dv1'), name: 'Cước vận chuyển' }],
-  });
+  /** Phiếu nhập đã có id thật (chưa có thì lưu nháp trước). */
+  const coPhieu = async (): Promise<PDoc | null> => (moi ? (luuTruoc ? luuTruoc() : null) : phieu);
+  const them = async () => { const p = await coPhieu(); if (!p) return; onOpen?.({
+    id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: p.docDate, branchCode: p.branchCode, partnerCode: p.partnerCode,
+    priceIncludesVat: false, purchaseCost: true, refIds: [p.id], lines: [{ ...dongDichVuMoi('dv1'), name: 'Cước vận chuyển' }],
+  }); };
   const tong = da.reduce((s, d) => s + (d.amount ?? 0), 0);
   const pb = moi ? new Map<string, number>() : chiPhiMuaTheoPhieu(docs).get(phieu.id)?.nguon ?? new Map<string, number>();
   const tongNay = da.reduce((s, d) => s + (pb.get(d.id) ?? 0), 0);
@@ -46,17 +49,17 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen }: { phieu: PDoc; docs: Stor
   const dongPb = computeDoc(phieu, []).lines.filter((l) => l.sku && l.lineType !== 'gift_consumer');
   const ganNhieu = async () => {
     setDang('*'); setLoi('');
-    try { for (const id of tich) { const d = cho.find((x) => x.id === id); if (d) await purchaseApi.save({ ...d, refIds: [phieu.id] }); } onDoi(); setChon(false); }
+    try { const p = await coPhieu(); if (!p) return; for (const id of tich) { const d = cho.find((x) => x.id === id); if (d) await purchaseApi.save({ ...d, refIds: [p.id] }); } onDoi(); setChon(false); }
     catch (e) { setLoi(errorText(e)); } finally { setDang(''); }
   };
   return (
     <div className="mh-panel">
       {loi && <ErrorBox error={loi} />}
-      {moi ? <div className="muted">Ghi phiếu nhập trước, rồi thêm chi phí mua hàng.</div> : <>
+      {<>
         {onOpen && <div className="row cp-nut" style={{ gap: 16, marginBottom: 8 }}>
           <button type="button" className="ct-link" data-view-ok onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
           <button type="button" className="ct-link" data-view-ok disabled={!da.length} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
-          <button type="button" className="ct-link" data-view-ok onClick={them} title="Lập Mua dịch vụ ☑ Là chi phí mua hàng, phân bổ vào phiếu nhập này">+ Lập chứng từ chi phí</button>
+          <button type="button" className="ct-link" data-view-ok onClick={() => void them()} title={moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ chi phí (Mua dịch vụ ☑ Là chi phí mua hàng)' : 'Lập Mua dịch vụ ☑ Là chi phí mua hàng, phân bổ vào phiếu nhập này'}>+ Lập chứng từ chi phí</button>
         </div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Chi phí theo bố cục chuẩn: ngày hạch toán, ngày chứng từ, số, NCC, tổng chi phí, luỹ kế đã phân bổ, phân bổ lần này (đóng góp) */}
         <table className="mh-mini cp-bang">
@@ -89,7 +92,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen }: { phieu: PDoc; docs: Stor
               {!locCho.length && <tr><td colSpan={6}><KhongDuLieu /></td></tr>}
             </tbody>
           </table>
-          {onOpen && <button type="button" className="ct-link" style={{ marginTop: 8 }} onClick={() => { setChon(false); them(); }}>+ Lập chứng từ chi phí</button>}
+          {onOpen && <button type="button" className="ct-link" style={{ marginTop: 8 }} onClick={() => { setChon(false); void them(); }}>+ Lập chứng từ chi phí</button>}
         </NganTruot>}
         {xemPb && <NganTruot title="Phân bổ chi phí mua hàng" onClose={() => setXemPb(false)} help="Chi phí của từng chứng từ chi phí rải xuống dòng hàng theo tiêu thức của chứng từ đó (giá trị hoặc số lượng). Đổi tiêu thức ở chứng từ chi phí"
           footer={<button type="button" className="btn btn-primary" onClick={() => setXemPb(false)}>Đóng</button>}>
