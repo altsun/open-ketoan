@@ -14,11 +14,13 @@ spec: decided
 implementation: partial
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Định danh mặt hàng
 
