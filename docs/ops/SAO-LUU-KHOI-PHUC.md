@@ -68,6 +68,8 @@ Muốn kiểm sâu (toàn bộ bộ chẩn đoán) thì dùng `scripts/kiem-khoi
 Dùng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Lệnh đổi tên CSDL đang chạy thành `ketoan_truoc_khoi_phuc_<giờ>` (không xoá), nạp bản sao lưu vào CSDL `ketoan` **trống** trong một giao dịch, lỗi ở đâu thì dừng và trả lại CSDL cũ, rồi gán lại chủ sở hữu bảng module và hàm đặc quyền. Mọi thứ ghi sau giờ sao lưu không còn trong CSDL mới. Cần đĩa trống ít nhất bằng cỡ CSDL.
 
 **Đừng nạp đè bằng `gunzip … | psql -d ketoan`** (cách ghi trong sổ tay cũ, và còn in ra bởi `cap-nhat.sh` của bản 0.5.0 trở về trước). Khi lùi phiên bản, bảng của bản mới chặn lệnh xoá, `psql` bỏ qua lỗi và vẫn báo thành công, dữ liệu bị **nhân đôi**.
+<!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — bản sao lưu tự chặn nạp đè -->
+Bản sao lưu tạo **từ 0.6.0** tự từ chối khi CSDL đích đã có sổ cái (`TU CHOI: CSDL dang co du lieu…`, chưa đổi gì), kể cả khi gõ lệnh cũ. Bản sao lưu tạo bằng 0.5.0 trở về trước **không** có đoạn chặn này. Lỡ nạp đè và bị nhân đôi thì chạy `--khoi-phuc` với đúng tệp đó: CSDL trở về đúng số dòng và đúng chủ sở hữu.
 
 Danh sách kiểm trước khi khôi phục:
 
