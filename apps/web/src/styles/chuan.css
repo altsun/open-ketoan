@@ -282,7 +282,6 @@
 .uxc .ct-ten-hien { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .uxc .ct-ten-hien .select { height: 28px; width: 170px; }
 /* thanh cuộn ngang nổi dính đáy vùng nhìn thấy; ẩn thanh ngang gốc của khung bảng (giữ thanh dọc) */
-.uxc .mh-lines-box::-webkit-scrollbar:horizontal { height: 0; }
 .cuon-ngang-noi { position: sticky; bottom: 0; z-index: 5; overflow-x: auto; overflow-y: hidden; height: 14px; background: #fff; border-top: 1px solid #e3e5e8; }
 .cuon-ngang-noi::-webkit-scrollbar { height: 12px; }
 .cuon-ngang-noi::-webkit-scrollbar-thumb { background: #b7bcc4; border-radius: 6px; }
@@ -302,3 +301,9 @@
 .uxc .tt-bang { background: #fff; border-radius: 8px; padding: 12px 14px; }
 .uxc .tt-thanh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .uxc .tt-thanh b { font-size: 16px; font-weight: 600; }
+.uxc .tt-hang { grid-template-columns: 1fr 200px auto; align-items: end; }
+.uxc .tt-lay { height: 28px; }
+.uxc .tt-trang { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
+.uxc .tt-bang { overflow-x: auto; }
+.uxc .tt-o .picker { display: block; width: 100%; }
+.uxc .tt-o .picker > .input { width: 100%; }

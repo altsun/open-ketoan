@@ -506,7 +506,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'later' && settings.invoiceLater === false) orderChecks.push({ level: 'error', code: 'cai_dat_hd_sau', blocking: true, text: 'Đơn vị không dùng "Nhận hoá đơn sau" (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'list' && settings.invoiceList === false) orderChecks.push({ level: 'error', code: 'cai_dat_bang_ke', blocking: true, text: 'Đơn vị không dùng bảng kê thay hoá đơn (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (nhapTrucTiep && isOutsideOrder(doc, refOrder)) {
-    orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Chế độ "Nhập mua trực tiếp" đang bật: không kiểm đơn đặt hàng, hợp đồng, lý do nhập ngoài đơn — bỏ tích ô "Nhập mua trực tiếp" ở đầu phiếu khi cần kiểm' });
+    orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Hợp đồng, đơn đặt hàng không bắt buộc — chọn ở thẻ Hợp đồng, đơn đặt hàng nếu có' });
   } else if (isOutsideOrder(doc, refOrder)) {
     const reason = doc.outsideOrder?.reason?.trim();
     if (!reason) orderChecks.push({ level: 'error', code: 'po_none_reason', blocking: true, text: 'Phiếu nhập ngoài đơn (không theo đơn đặt nào): ghi "Lý do nhập ngoài đơn" mới duyệt được — đúng quy trình là lập đơn đặt, duyệt, rồi bấm "Lập phiếu nhập" ở đơn' });

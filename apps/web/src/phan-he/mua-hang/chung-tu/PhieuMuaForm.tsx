@@ -1052,10 +1052,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   };
   // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt có dòng hàng mua chưa có giá (giá 0): hỏi xác nhận trước khi ghi / gửi duyệt / duyệt (đóng góp)
   const gia0 = v.kind === 'order' || v.kind === 'receipt' ? v.lines.filter((l) => l.sku && l.lineType === 'buy' && l.qty > 0 && !(l.price > 0) && !giaKhai0(l)) : [];
-  const xacNhanGia0 = (viec: string) => !gia0.length || window.confirm(`${v.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} có ${gia0.length} dòng hàng mua CHƯA CÓ GIÁ (đơn giá 0): ${gia0.slice(0, 5).map((l) => l.sku).join(', ')}${gia0.length > 5 ? '…' : ''}.
-${v.kind === 'order' ? 'NCC chưa báo giá lúc lên đơn? Đơn vẫn ' + viec + ' được — nhập giá khi NCC báo.' : 'Phiếu vẫn ' + viec + ' được với giá 0 — duyệt thì hàng vào kho giá trị 0, giá vốn thiếu tới khi điều chỉnh giá phiếu.'}
-
-Vẫn ${viec}?`);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — hỏi dòng giá 0 bằng hộp xác nhận chung (thay window.confirm) (đóng góp)
+  const xacNhanGia0 = async (viec: string) => !gia0.length || hoiXacNhan({ tieuDe: 'Dòng hàng chưa có giá', dongY: `Vẫn ${viec}`, huy: 'Quay lại nhập giá',
+    noiDung: <>{v.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} có <b>{gia0.length}</b> dòng hàng mua chưa có giá (đơn giá 0): {gia0.slice(0, 5).map((l) => l.sku).join(', ')}{gia0.length > 5 ? '…' : ''}.<br />{v.kind === 'order' ? `NCC chưa báo giá lúc lên đơn? Đơn vẫn ${viec} được — nhập giá khi NCC báo.` : `Phiếu vẫn ${viec} được với giá 0 — ghi sổ thì hàng vào kho giá trị 0, giá vốn thiếu tới khi sửa giá.`}</> });
   // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — ghi xong còn dòng tích Z thì hỏi tách sang phiếu Z (số + "Z"); đồng ý → tách, mở phiếu chính (đóng góp)
   const hoiTachZ = async (s: StoredDoc): Promise<StoredDoc> => {
     const zs = s.kind === 'receipt' && s.invoicePlan?.mode !== 'none' ? s.lines.filter((l) => l.z && l.sku) : [];
@@ -1078,13 +1077,13 @@ Vẫn ${viec}?`);
     await thongBao({ tieuDe: 'Đã tách phiếu Z', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (không hoá đơn) — cùng trạng thái.</> : <>Mọi dòng không hoá đơn — phiếu thành phiếu Z <b>{r.z.docNo}</b>.</> });
     return out;
   };
-  const save = async () => { if ((dirty || v.id.startsWith('new-')) && !xacNhanGia0('ghi')) return false; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
+  const save = async () => { if ((dirty || v.id.startsWith('new-')) && !(await xacNhanGia0('ghi'))) return false; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
   // [2026-12-13 Nguyễn Văn Thủy] MH — LUỒNG NHÁP ⇄ GHI SỔ (đóng góp):
   //   Ghi sổ: kiểm tồn kho của chi nhánh phiếu sau khi ghi; mã nào âm (cuối kỳ hoặc từ ngày hạch toán) → hỏi, kế toán quyết vẫn ghi hay quay lại sửa.
   //   Bỏ ghi sổ: đảo bút toán + tồn, phiếu về nháp ở chế độ xem — bấm Sửa mới sửa được (đỡ bấm nhầm).
   const ghiSo = async () => {
     if (moTroLyNeuCanhBao()) return;
-    if (!xacNhanGia0('ghi sổ') || !(await hoiTachTruoc('ghi sổ'))) return;
+    if (!(await xacNhanGia0('ghi sổ')) || !(await hoiTachTruoc('ghi sổ'))) return;
     if (showKho) {
       try {
         const t = await purchaseApi.tonSauGhi({ ...v, id: v.id.startsWith('new-') ? undefined : v.id } as PDoc);
@@ -2985,7 +2984,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           {viewing && !frozen && <button className="btn" onClick={() => setViewing(false)} title="Mở các ô để sửa (F2)">Sửa</button>}
           {!frozen && <button className="btn btn-primary" disabled={busy || problems.length > 0 || !a}
             title={blocking.length ? `Còn lỗi phải sửa — bấm để xem ở Trợ lý:\n${blocking.map((c) => c.text).join('\n')}` : busy ? 'Đang xử lý — chờ xong' : problems.length ? `Chưa ghi được: ${problems.join(' · ')}` : !a ? 'Đang kiểm tra phiếu — chờ xong' : v.kind === 'order' ? 'Duyệt đơn đặt hàng' : 'Ghi sổ: hạch toán, công nợ, tồn kho theo ngày hạch toán của phiếu'}
-            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao() && xacNhanGia0('duyệt')) void act((id) => purchaseApi.approve(id)); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
+            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao()) void xacNhanGia0('duyệt').then((ok) => { if (ok) void act((id) => purchaseApi.approve(id)); }); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
           {v.status === 'approved' && v.kind !== 'order' && <button className="btn" disabled={busy} title="Đảo bút toán + tồn kho của phiếu, phiếu về Nháp để sửa" onClick={() => void boGhiSo()}>Bỏ ghi sổ</button>}
           {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] nút sửa theo loại phiếu: đơn đặt (không ghi sổ) → Mở lại đơn; phiếu ghi sổ qua cổng chờ → Lập điều chỉnh; phiếu tiền → Huỷ ghi sổ (đóng góp) */}
           {v.status === 'approved' && v.kind === 'order' && (() => { const pn = data.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(v.id)); return <span title={pn.length ? `Đơn đã có ${pn.length} phiếu nhập theo đơn (${pn.map((d) => d.docNo || '(nháp)').join(', ')}) nên không mở lại để sửa được. Muốn sửa đơn: huỷ các phiếu nhập đó trước; NCC giao thiếu thì đóng phần còn lại` : 'Mở lại đơn về nháp để sửa (đơn đặt không phát sinh kế toán) — ghi lý do'}><button className="btn" disabled={busy || pn.length > 0} onClick={() => {

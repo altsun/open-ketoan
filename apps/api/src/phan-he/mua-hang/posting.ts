@@ -502,7 +502,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         if (!it) throw Errors.validation('Không còn khoản nợ của phiếu nhập để ghi chiết khấu thanh toán');
         links.push(await voucher(trx, auth, {
           docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chiết khấu thanh toán được hưởng — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease',
-          lines: [{ debitAccount: it.account_code, creditAccount: A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }],
+          lines: [{ debitAccount: it.account_code, creditAccount: d.tkChietKhau || A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }], // [2026-12-13 Nguyễn Văn Thủy] UXMH — TK chiết khấu chọn ở màn Trả tiền theo hoá đơn (đóng góp)
           settle: [{ debtItemId: String(it.id), amount: Math.min(d.ckttAmount, left(it)) }],
         }, 'Chiết khấu thanh toán', d.contractCode));
       }
