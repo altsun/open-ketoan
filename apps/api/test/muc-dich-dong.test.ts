@@ -173,5 +173,20 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     expect(await tong('3319', 'credit') - c3319).toBe(1_080_000);
     expect(await tong('1561', 'debit') - k1561).toBe(50_000);
   }, 120_000);
+
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí): không chọn phiếu nhập → ghi sổ như chi phí;
+  //   chọn phiếu nhập hàng đã ghi sổ (phanBoVao) → thành tiền vào giá nhập (Nợ kho / Có 331), không vào TK chi phí (đóng góp)
+  it('chứng từ dịch vụ, chi phí: ghi sổ độc lập; chọn phân bổ thì vào giá nhập kho của phiếu nhập hàng', async () => {
+    const pn = await nhapDuyet('MDD-CP1', '2026-10-09');
+    const k156 = await tong('156', 'debit'), k642 = await tong('642', 'debit');
+    const dv = { lineKey: 'a', sku: SKU, name: 'Cước vận chuyển', unit: 'Hộp', qty: 1, price: 200_000, taxCode: 'V08', lineType: 'buy' };
+    await lapDuyet({ docDate: '2026-10-09', invoice: { no: 'MDD-CP2', date: '2026-10-09' }, purposeCode: 'MUA-DV-QL', lines: [dv] });
+    expect(await tong('642', 'debit') - k642).toBe(200_000);
+    expect(await tong('156', 'debit') - k156).toBe(0);
+    const cp = await lapDuyet({ docDate: '2026-10-09', invoice: { no: 'MDD-CP3', date: '2026-10-09' }, purposeCode: 'MUA-DV-QL', phanBoVao: [pn], lines: [dv] });
+    expect(await lienKet(cp)).toContainEqual({ to_ref: 'mua-hang.document:' + pn, role: 'attachesTo' });
+    expect(await tong('642', 'debit') - k642).toBe(200_000);
+    expect(await tong('156', 'debit') - k156).toBe(200_000);
+  }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

@@ -669,17 +669,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             + {ngoaiKy.length} hạch toán ngoài kỳ</button>}
         </div>}
         {notice && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{notice}</div>}
-        {/* [2026-11-20 khanhtd] MUA-HANG — cộng chi phí mua theo khoản mục của các phiếu đang lọc; bấm để lọc khoản mục đó (đóng góp) */}
-        {!embedded && (group === 'receipt' || km) && view === 'phieu' && (() => {
-          const by = new Map<string, { n: number; amount: number }>();
-          for (const d of rows) if (d.kind === 'cost' && d.status !== 'cancelled') { const k = d.costItem ?? '-'; const x = by.get(k) ?? { n: 0, amount: 0 }; x.n++; x.amount += d.amount ?? 0; by.set(k, x); }
-          if (!by.size) return null;
-          return <div className="row" style={{ gap: 6, padding: '0 12px 6px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="muted" style={{ fontSize: 12 }}>Chi phí mua theo khoản mục (chưa thuế, phiếu chưa huỷ):</span>
-            {[...by].sort((a, b) => b[1].amount - a[1].amount).map(([k, x]) => <button key={k} type="button" className={`btn btn-xs ${km === k ? 'btn-primary' : ''}`} onClick={() => setKm(km === k ? '' : k)} title={km === k ? 'Bỏ lọc khoản mục' : 'Lọc khoản mục này'}>
-              {k === '-' ? 'Chưa chọn khoản mục' : `${k} · ${kmName.get(k) ?? ''}`}: <b>{x.amount.toLocaleString('vi-VN')}</b> ({x.n} phiếu)</button>)}
-          </div>;
-        })()}
+        {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — bỏ thanh cộng chi phí theo khoản mục (chưa chọn khoản mục…) ở danh sách: ít quan trọng, gây rối (đóng góp) */}
         <ErrorBox error={error ? errorText(error) : null} />
         {/* [2026-11-25 Nguyễn Văn Thủy] mở từ liên kết chưa có kỳ: gom theo nhóm vẫn cần kỳ → mặc định đầu tháng đến hôm nay (đóng góp) */}
         {view === 'nhom' ? <TongHopTheoNhom from={from || `${today().slice(0, 7)}-01`} to={to || today()} />

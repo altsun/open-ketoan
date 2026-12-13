@@ -363,6 +363,12 @@ export const purchaseService = {
       if (id) await trx.updateTable('purchase_documents').set({ ...values, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
       else newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)
+      if (doc.kind === 'receipt') {
+        const me = 'mua-hang.document:' + newId;
+        await trx.deleteFrom('document_links').where('tenant_id', '=', auth.tenantId).where('from_ref', '=', me).where('role', '=', 'attachesTo').where('to_ref', 'like', 'mua-hang.document:%').execute();
+        for (const r of doc.phanBoVao ?? []) if (/^[1-9][0-9]*$/.test(r) && r !== newId) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${me}, ${'mua-hang.document:' + r}, 'attachesTo', ${auth.actor})`.execute(trx);
+      }
       return { doc: await getDoc(trx, auth.tenantId, newId!), a, before: cur };
     }).catch((e: { code?: string; constraint?: string }) => {
       if (e?.code === '23505') throw Errors.conflict('Hoá đơn hoặc số phiếu này đã có ở chứng từ khác');

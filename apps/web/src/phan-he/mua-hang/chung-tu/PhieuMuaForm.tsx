@@ -225,7 +225,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const doiCot = (k: string) => setAnCot((x) => { const n = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; try { localStorage.setItem(`mh.cot-an.${value.kind}`, JSON.stringify(n)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); return n; });
   // [2026-12-07 Nguyễn Văn Thủy] VD — danh mục mục đích mua vào (Mục đích nhập xuất, ACC41) cho cột Mục đích từng dòng (đóng góp)
   const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; followUp?: string | null; accountCode: string | null }[]>('/api/v1/posting/purposes') });
-  const mdMua = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — mục đích không qua kho, không theo dõi thẻ hiện tên chuẩn "Mua dịch vụ, chi phí" (gồm cả dịch vụ và chi phí) (đóng góp)
+  const mdMua = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive).map((m) => (m.toStock === false && !m.followUp ? { ...m, name: 'Mua dịch vụ, chi phí' } : m));
   // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — MỘT MỤC ĐÍCH Ở ĐẦU PHIẾU (bỏ mục đích từng dòng), chia nhóm: Mua nhập kho (bắt buộc phân kho, theo dõi tồn) ·
   //   Mua không qua kho (CCDC dùng ngay, TSCĐ, chi phí chờ phân bổ) · Mua dịch vụ, chi phí — hai nhóm sau không phân kho, Nợ TK của mục đích là GỢI Ý,
   //   kế toán sửa TK Nợ từng dòng ở thẻ Hạch toán (đóng góp)
@@ -234,6 +235,11 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   /** TK Nợ của dòng không qua kho: TK sửa trên dòng, trống = TK của mục đích; undefined = vào kho. */
   /** Mục đích phải khai thẻ trên dòng (CCDC dùng ngay / TSCĐ / chờ phân bổ). */
   const loaiThe: AssetKind | null = khongQuaKho && mdPhieu?.followUp && ['tool', 'fixed_asset', 'prepaid'].includes(mdPhieu.followUp) ? mdPhieu.followUp as AssetKind : null;
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí = phiếu nhập mục đích chi phí (không qua kho, không thẻ); phân bổ vào phiếu nhập hàng không bắt buộc (đóng góp)
+  const mdChiPhi = mdMua.filter((m) => m.toStock === false && !m.followUp).map((m) => m.code);
+  const pbCp = khongQuaKho && !loaiThe;
+  const pbRefs = pbCp ? v.phanBoVao ?? [] : v.refIds ?? [];
+  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined } : { refIds: ids });
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích Chi phí: chỉ tìm / ghép mã trong cây nhóm Dịch vụ (không lẫn hàng hoá) (đóng góp)
   const chiPhi = khongQuaKho && !loaiThe;
   const nhomDv = useNhomHang().data?.find((c) => c.role === 'service' && c.isActive)?.code;
@@ -682,7 +688,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       return { l, con: Math.round((l.qty - tru) * 10000) / 10000 };
     }).filter((x) => x.con > 0);
   };
-  const phanBoDs = v.kind === 'cost' ? data.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved') : partnerDocs.filter((d) => d.kind === 'receipt');
+  const phanBoDs = pbCp ? data.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && d.id !== v.id && !(d.purposeCode && mdChiPhi.includes(d.purposeCode))) : v.kind === 'cost' ? data.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved') : partnerDocs.filter((d) => d.kind === 'receipt');
   const receipts = partnerDocs.filter((d) => d.kind === 'receipt' && (v.kind !== 'return' || (v.refIds ?? []).includes(d.id) || conTraDuoc(d).length > 0));
   /** Trả lại hàng: chọn phiếu nhập gốc → tự điền phần còn trả được (giá, thuế, kho, lô theo phiếu nhập). */
   const layTuPhieuNhap = (d: StoredDoc) => {
@@ -1324,7 +1330,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
     : isGiftDoc ? [['hang', `Quà (${v.lines.length})`], ['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']] : [['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']];
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ dưới: Hàng tiền (+ Chi phí ở phiếu nhập); Hoá đơn, Phiếu chi lên thẻ trên (đóng góp)
   const tabsDuoi: [Tab, string][] = [...tabs.filter(([t]) => t !== 'hoa-don' && t !== 'chi').map(([t, l]): [Tab, string] => [t, t === 'hang' && coHang && !isGiftDoc && v.kind !== 'order' ? 'Hàng tiền' : l]),
-    ...(v.kind === 'receipt' ? [['chi-phi', `Chi phí${(() => { const n = v.id.startsWith('new-') ? 0 : chiPhiCuaPhieu(data.docs, v.id).length; return n ? ` (${n})` : ''; })()}`] as [Tab, string]] : [])];
+    ...(v.kind === 'receipt' && !pbCp ? [['chi-phi', `Chi phí${(() => { const n = v.id.startsWith('new-') ? 0 : chiPhiCuaPhieu(data.docs, v.id).length; return n ? ` (${n})` : ''; })()}`] as [Tab, string]] : [])];
   const priceLabel = isGiftDoc ? 'Giá trị / ĐVT' : v.priceIncludesVat ? 'Đơn giá gồm thuế' : 'Đơn giá chưa thuế';
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — CỘT BẢNG HÀNG: cột tuỳ chọn ẩn / hiện theo người dùng; dòng có chi nhánh nhận (đơn), phân kho, khoản mục riêng (đóng góp)
   const coKhoDong = !isOrder && showKho;
@@ -1336,8 +1342,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Kho', coKhoDong], ['tonkho', 'Tồn kho (có HĐ / Z)', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
-    ['ck', 'Chiết khấu (% và đ)', !isGiftDoc], ['thue', 'Thuế suất', !isGiftDoc], ['tien', 'Thành tiền (sau CK)', !isGiftDoc], ['giatheohd', 'Giá hợp đồng', Boolean(v.contractCode) && (isOrder || v.kind === 'receipt') && !isGiftDoc], ['chenhhd', 'Chênh lệch so giá hợp đồng', Boolean(v.contractCode) && (isOrder || v.kind === 'receipt') && !isGiftDoc], ['tkck', 'TK chiết khấu', v.kind === 'receipt' && !isGiftDoc], ['cpmua', 'Chi phí mua hàng', v.kind === 'receipt'], ['gtnk', 'Giá trị nhập kho', v.kind === 'receipt'], ['vat', 'Tiền thuế', !isGiftDoc], ['gom', 'Thành tiền gồm thuế', !isGiftDoc],
-    ['gv', 'Giá vốn / ĐVT', !isGiftDoc], ['lo', 'Số lô, hạn dùng', !isOrder], ['nsx', 'Ngày sản xuất', !isOrder], ['gc', 'Ghi chú', true],
+    ['ck', 'Chiết khấu (% và đ)', !isGiftDoc], ['thue', 'Thuế suất', !isGiftDoc], ['tien', 'Thành tiền (sau CK)', !isGiftDoc], ['giatheohd', 'Giá hợp đồng', Boolean(v.contractCode) && (isOrder || v.kind === 'receipt') && !isGiftDoc], ['chenhhd', 'Chênh lệch so giá hợp đồng', Boolean(v.contractCode) && (isOrder || v.kind === 'receipt') && !isGiftDoc], ['tkck', 'TK chiết khấu', v.kind === 'receipt' && !isGiftDoc], ['cpmua', 'Chi phí mua hàng', v.kind === 'receipt' && !pbCp], ['gtnk', 'Giá trị nhập kho', v.kind === 'receipt' && !khongQuaKho], ['vat', 'Tiền thuế', !isGiftDoc], ['gom', 'Thành tiền gồm thuế', !isGiftDoc],
+    ['gv', 'Giá vốn / ĐVT', !isGiftDoc], ['lo', 'Số lô, hạn dùng', !isOrder && !khongQuaKho], ['nsx', 'Ngày sản xuất', !isOrder && !khongQuaKho], ['gc', 'Ghi chú', true],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — #45 tab Test: mã chương trình KM áp vào dòng + đơn giá sau CK gồm VAT (đóng góp)
     ['ctkm', 'Mã CTKM của dòng', !isGiftDoc], ['giasau', 'Đơn giá sau CK, gồm VAT', !isGiftDoc],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — chuỗi hợp đồng → đơn đặt → phiếu nhập → hoá đơn: SL và đơn giá từng bên đặt cạnh nhau (đóng góp)
@@ -1804,10 +1810,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             { key: 'state', header: 'Tình trạng', width: 150, value: (x) => STATE_LABEL[x.state][0], render: (x) => <span className={`badge ${STATE_LABEL[x.state][1]}`} title={x.issues.join('\n') || STATE_LABEL[x.state][2]}>{STATE_LABEL[x.state][0]}</span> },
             { key: 'receipts', header: 'Phiếu nhập đã gắn', width: 160, value: (x) => x.receipts.map((r) => r.docNo || '(nháp)').join(', ') },
           ]} />}
-        {chon === 'phan-bo' && <ChonChungTu<StoredDoc> title={v.kind === 'cost' ? 'Chọn phiếu nhập được phân bổ chi phí mua hàng' : `Chọn phiếu nhập được giảm giá của ${names.partnerName(v.partnerCode) || v.partnerCode}`} storageKey="mh-chon-phan-bo" rows={phanBoDs} rowKey={(d) => d.id}
+        {chon === 'phan-bo' && <ChonChungTu<StoredDoc> title={v.kind === 'cost' || pbCp ? 'Chọn phiếu nhập được phân bổ chi phí mua hàng' : `Chọn phiếu nhập được giảm giá của ${names.partnerName(v.partnerCode) || v.partnerCode}`} storageKey="mh-chon-phan-bo" rows={phanBoDs} rowKey={(d) => d.id}
           dateOf={(d) => d.docDate} searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.branchCode, names.partnerName(d.partnerCode), ...d.lines.map((l) => l.sku)].join(' ')}
-          noneLabel="Không chọn" onNone={() => set({ refIds: [] })} onPick={(d) => set({ refIds: [d.id] })} onClose={() => setChon(null)}
-          multi={{ value: v.refIds ?? [], onPickMany: (rs) => set({ refIds: rs.map((r) => r.id) }), summary: (rs) => `${rs.length} phiếu · tiền hàng ${vnd(rs.reduce((t, r) => t + r.totals.beforeTax, 0))}` }}
+          noneLabel="Không chọn" onNone={() => datPb([])} onPick={(d) => datPb([d.id])} onClose={() => setChon(null)}
+          multi={{ value: pbRefs, onPickMany: (rs) => datPb(rs.map((r) => r.id)), summary: (rs) => `${rs.length} phiếu · tiền hàng ${vnd(rs.reduce((t, r) => t + r.totals.beforeTax, 0))}` }}
           columns={[
             { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
             { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
@@ -1932,10 +1938,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         title={`${x.kind === 'receipt' ? (x.docNo.endsWith('Z') ? 'Phiếu Z (dòng không hoá đơn) tách từ phiếu này' : 'Phiếu nhập liên quan') : KIND_LABEL[x.kind]} — bấm để mở`}>{x.docNo || '(nháp)'}</a>))}
                     <a href="#" role="button" className="lk cx-ba-cham" data-view-ok onClick={(e) => { e.preventDefault(); setDauTab('hd-don'); }} title="Hợp đồng, đơn đặt hàng của phiếu">…</a></span></div>
                   {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — chi phí mua hàng: ô Phân bổ vào phiếu nhập đưa ra thẻ chính, không bắt buộc — ghi sổ trước, phân bổ sau (đóng góp) */}
-                  {v.kind === 'cost' && v.purchaseCost && (
+                  {((v.kind === 'cost' && v.purchaseCost) || pbCp) && (
                     <div className="field"><label title="Không bắt buộc: chưa chọn thì vẫn ghi sổ như chi phí; chọn phiếu nhập để đưa chi phí vào giá vốn hàng nhập">Phân bổ vào phiếu nhập</label>
-                      <OChonChungTu nutChon={false} disabled={readOnly} count={phanBoDs.length} onOpen={() => setChon('phan-bo')} onClear={() => set({ refIds: [] })}
-                        text={(v.refIds ?? []).length ? (() => { const ds = phanBoDs.filter((d) => (v.refIds ?? []).includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
+                      <OChonChungTu nutChon={false} disabled={readOnly} count={phanBoDs.length} onOpen={() => setChon('phan-bo')} onClear={() => datPb([])}
+                        text={pbRefs.length ? (() => { const ds = phanBoDs.filter((d) => pbRefs.includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
                         placeholder={phanBoDs.length ? 'Chưa phân bổ — bấm chọn phiếu nhập (không bắt buộc)' : 'Chưa có phiếu nhập đã ghi sổ để phân bổ'} />
                     </div>
                   )}
@@ -2191,7 +2197,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               </span>
             </div>}
 
-            {tab === 'chi-phi' && <ChiPhiMuaHang phieu={v} docs={data.docs} onOpen={onOpen} luuTruoc={luuNhap} />}
+            {tab === 'chi-phi' && <ChiPhiMuaHang phieu={v} docs={data.docs} onOpen={onOpen} luuTruoc={luuNhap} mdChiPhi={mdChiPhi} />}
             {(tab === 'hang' || tab === 'hoa-don') && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} goiY={AC ? { expense: AC.expense, payable: AC.payable, vatIn: AC.vatIn } : undefined} onChange={(ls) => set({ lines: ls })} />}
             {(tab === 'hang' || tab === 'hoa-don') && v.kind !== 'cost' && (<>
               {(v.kind === 'receipt' || v.kind === 'order') && <KhuyenMaiBar rows={board} note={promoOn ? promoNote : []} onOpen={() => setPromoOpen(true)} />}
@@ -2924,7 +2930,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             {(theXem === 'tep-ncc' || (gon && theXem === 'tep')) && <div className="mh-panel"><h4>Tệp của nhà cung cấp {v.partnerCode ? `${v.partnerCode} — ${names.partnerName(v.partnerCode)}` : ''} (hợp đồng, phụ lục, báo giá, CO / CQ… — dùng chung mọi phiếu của NCC, xem cả ở hồ sơ NCC)</h4>
               {v.partnerCode ? <TepDinhKem ownerType="partner" ownerId={v.partnerCode} defaultKind="hop_dong" /> : <div className="muted">Chọn nhà cung cấp trước.</div>}</div>}
             
-            {phu === 'chi-phi' && <ChiPhiMuaHang phieu={v} docs={data.docs} onOpen={onOpen ? (d) => { setPhu(null); onOpen(d); } : undefined} />}
+            {phu === 'chi-phi' && <ChiPhiMuaHang phieu={v} docs={data.docs} mdChiPhi={mdChiPhi} onOpen={onOpen ? (d) => { setPhu(null); onOpen(d); } : undefined} />}
             {theXem === 'gia-von' && (
               <div className="mh-panel">
                 <h4>Giá vốn thực tế từng dòng (trước thuế)</h4>
