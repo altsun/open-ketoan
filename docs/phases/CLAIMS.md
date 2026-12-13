@@ -181,7 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| REL-0.6.0-NC — script nâng bản cài lên đúng bản phát hành <!-- [2026-12-13 07:48 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ --> | — | `scripts/nang-len.sh`; `docs/ops/SAO-LUU-KHOI-PHUC.md` | hoanganh8389 (phiên Claude, b4a) | `feat/nang-len-ban` | đang làm | 2026-12-13 |
+<!-- [2026-12-13 07:50 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NC — trả chỗ: đã merge scripts/nang-len.sh -->
 <!-- [2026-12-13 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-8 lát 3c-2a trả chỗ: #1582 đã vào main -->
 <!-- [2026-12-13 07:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — trả chỗ: đã phát hành v0.6.0 -->
 <!-- [2026-12-13 01:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 trả chỗ: CLI lõi giữ tên bizcity, đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1562) -->
