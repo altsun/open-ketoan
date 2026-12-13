@@ -377,6 +377,15 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ chưa ghi sổ (mềm: Đã huỷ + dấu đã xoá) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-xoa', title: 'Xoá chứng từ chưa ghi sổ (không xoá cứng: chuyển Đã huỷ, đánh dấu đã xoá); phiếu đã ghi sổ phải Bỏ ghi sổ trước', tags,
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/xoa' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => purchaseService.xoaIn(ctx.data.tx, ctx.legacyAuth, input.id),
+  }),
   defineAction({
     id: 'mua-hang.purchase.products-lookup', title: 'Tra nhiều mã hàng một lần (nhập Excel): tên, ĐVT, thuế đầu vào, nhãn, thời hạn sử dụng', tags,
     permission: 'documents:read', effect: 'read', idempotency: 'none',

@@ -24,6 +24,8 @@ export interface StoredDoc extends PDoc {
   adjustments?: { reason: string; by: string; at: string; fromRevision: number; fromDocNos: string[]; approvedBy: string; approvedAt: string; changes: string[] }[];
   /** [2026-12-13 Nguyễn Văn Thủy] MH — các lần Bỏ ghi sổ (đóng góp) */
   boGhiSo?: { reason: string; by: string; at: string; revision: number; docNos: string[]; ban: { docNo: string; docDate: string; totals: { beforeTax: number; tax: number; total: number }; invoices: unknown[]; lines: Record<string, unknown>[] } }[];
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — đã xoá (mềm): người, giờ (đóng góp) */
+  daXoa?: { by: string; at: string };
   dueDate?: string;
   isDemo: boolean;
   createdByName: string;
@@ -141,6 +143,8 @@ export const purchaseApi = {
   /** Rà soát phiếu nhập ngoài đơn đã duyệt. */
   reviewOutside: (id: string, note: string) => api.post<StoredDoc>(`${P}/documents/${id}/review-outside`, { note }),
   unapprove: (id: string, reason?: string) => api.post<StoredDoc>(`${P}/documents/${id}/unapprove`, reason ? { reason } : {}),
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — xoá mềm phiếu chưa ghi sổ (đóng góp) */
+  xoa: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/xoa`),
   /** [2026-12-13 Nguyễn Văn Thủy] MH — tồn trước / sau khi ghi sổ (kho của chi nhánh phiếu) (đóng góp) */
   tonSauGhi: (d: PDoc) => api.post<{ branchCode: string; rows: DongTon[] }>(`${P}/ton-sau-ghi`, d),
   /** Lập bản điều chỉnh cho phiếu đã ghi sổ (sổ giữ bản cũ tới khi duyệt bản điều chỉnh). */

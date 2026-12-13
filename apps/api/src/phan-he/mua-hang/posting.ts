@@ -436,7 +436,8 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
     }
     case 'cost': {
       // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng, không phải chi phí mua hàng: Nợ TK chi phí từng dòng + 1331 / Có phải trả NCC (đóng góp)
-      if (coDongDichVu(d) && !d.purchaseCost) {
+      // Chi phí mua hàng chưa chọn phiếu nhập: vẫn ghi sổ được như phiếu mua dịch vụ độc lập (phân bổ vào phiếu nhập làm sau, không bắt buộc).
+      if (coDongDichVu(d) && (!d.purchaseCost || !refReceipts(d, docs).length)) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
         // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK trên dòng để thả: kế toán tự chọn, không chặn theo đầu số (đóng góp)
@@ -502,7 +503,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         if (!it) throw Errors.validation('Không còn khoản nợ của phiếu nhập để ghi chiết khấu thanh toán');
         links.push(await voucher(trx, auth, {
           docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chiết khấu thanh toán được hưởng — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease',
-          lines: [{ debitAccount: it.account_code, creditAccount: A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }],
+          lines: [{ debitAccount: it.account_code, creditAccount: d.tkChietKhau || A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }], // [2026-12-13 Nguyễn Văn Thủy] UXMH — TK chiết khấu chọn ở màn Trả tiền theo hoá đơn (đóng góp)
           settle: [{ debtItemId: String(it.id), amount: Math.min(d.ckttAmount, left(it)) }],
         }, 'Chiết khấu thanh toán', d.contractCode));
       }

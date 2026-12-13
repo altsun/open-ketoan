@@ -134,8 +134,19 @@ export const docInputSchema = z.object({
   buyMode: z.enum(['goods', 'service']).optional(),
   rebateAs: z.enum(['goods', 'other_income']).optional(),
   tenHienThi: z.enum(['minh', 'ncc']).optional(),
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — người giao hàng, nhân viên mua hàng, số chứng từ gốc kèm theo, ngày chứng từ (đóng góp)
+  nguoiGiao: z.string().trim().max(200).optional().or(z.literal('')).transform((x) => x || undefined),
+  nvMua: z.string().trim().max(200).optional().or(z.literal('')).transform((x) => x || undefined),
+  kemTheo: z.number().int().min(0).max(9999).optional(),
+  ngayChungTu: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')).transform((x) => x || undefined),
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — dòng ghi chú trên bảng hàng, mã / đường dẫn tra cứu hoá đơn điện tử (đóng góp)
+  ghiChuDong: z.array(z.object({ key: z.string().min(1).max(40), sau: z.string().max(40).optional(), text: z.string().max(500) })).max(200).optional(),
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — trả tiền theo hoá đơn: TK chiết khấu thanh toán (5* / 7*) (đóng góp)
+  tkChietKhau: z.string().trim().max(20).regex(/^[57]/, 'TK chiết khấu thanh toán phải là TK đầu 5 hoặc 7').optional().or(z.literal('')).transform((x) => x || undefined),
+  maTraCuu: z.string().trim().max(100).optional().or(z.literal('')).transform((x) => x || undefined),
+  linkTraCuu: z.string().trim().max(500).optional().or(z.literal('')).transform((x) => x || undefined),
   stockReceiptKey: z.string().regex(/^kho:nk:[A-Za-z0-9-]{8,64}$/, 'Phiếu nhập kho không hợp lệ').optional().or(z.literal('')).transform((x) => x || undefined),
-  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0) }).optional(),
+  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0), basis: z.enum(['gia_tri', 'so_luong', 'tu_nhap']).optional() }).optional(), // [2026-12-13 Nguyễn Văn Thủy] UXMH — basis (đóng góp)
   payNow: z.object({ method: z.enum(['bank', 'cash']), moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* hoặc 112*').optional().or(z.literal('')).transform((x) => x || undefined),
     receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined), reason: z.string().trim().max(1000).optional().or(z.literal('')).transform((x) => x || undefined) }).optional(),
   receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined),
@@ -166,7 +177,7 @@ export const docInputSchema = z.object({
 export type DocInput = z.infer<typeof docInputSchema>;
 
 /** Phần lưu ở cột data (jsonb). */
-const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'purposeCode', 'cachGhiTang', 'skipPolicies', 'adjust', 'adjustments', 'boGhiSo', 'contractCode', 'contractVersion', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses', 'receiveBranches', 'payNow', 'discountMode', 'purchaseCost', 'receiver', 'buyMode', 'stockReceiptKey', 'rebateAs', 'tenHienThi'] as const;
+const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'purposeCode', 'cachGhiTang', 'skipPolicies', 'adjust', 'adjustments', 'boGhiSo', 'daXoa', 'contractCode', 'contractVersion', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses', 'receiveBranches', 'payNow', 'discountMode', 'purchaseCost', 'receiver', 'buyMode', 'stockReceiptKey', 'rebateAs', 'tenHienThi', 'nguoiGiao', 'nvMua', 'kemTheo', 'ngayChungTu', 'ghiChuDong', 'maTraCuu', 'linkTraCuu', 'tkChietKhau'] as const;
 
 type Row = Awaited<ReturnType<typeof selectDocs>>[number];
 function selectDocs(trx: Db, tenantId: string) {
@@ -252,6 +263,8 @@ export interface StoredDoc extends PDoc {
   adjustments?: (AdjustInfo & { approvedBy: string; approvedAt: string; changes: string[] })[];
   /** [2026-12-13 Nguyễn Văn Thủy] MH — các lần Bỏ ghi sổ (đảo bút toán, về nháp): người, lúc, lý do, chứng từ kế toán đã đảo, bản đã ghi sổ lúc đó (đóng góp) */
   boGhiSo?: { reason: string; by: string; at: string; revision: number; docNos: string[]; ban: { docNo: string; docDate: string; totals: StoredDoc['totals']; invoices: unknown[]; lines: Record<string, unknown>[] } }[];
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — đã xoá (mềm) khỏi danh sách: người, giờ; phiếu ở trạng thái Đã huỷ (đóng góp) */
+  daXoa?: { by: string; at: string };
 }
 export interface AdjustInfo { reason: string; by: string; at: string; fromRevision: number; fromDocNos: string[]; snapshot?: Record<string, unknown> }
 /** Loại phiếu sửa sau duyệt bằng BẢN ĐIỀU CHỈNH (ghi sổ qua cổng chờ: đảo bản cũ + ghi bản mới). Phiếu tiền (trả tiền, ứng trước) dùng huỷ. */
@@ -322,7 +335,7 @@ export function toDoc(r: Row): StoredDoc {
     invoice: r.invoice_no ? { no: r.invoice_no, serial: r.invoice_serial || undefined, date: String(r.invoice_date ?? r.doc_date).slice(0, 10), total: d.invoiceTotal } : undefined,
     orderDiscount: d.orderDiscount, term: d.term, cktt: d.cktt, lines: d.lines ?? [], schedule: d.schedule, amount: d.amount, method: d.method, moneyAccount: d.moneyAccount || undefined, ckttAmount: d.ckttAmount,
     taxCode: d.taxCode, costType: d.costType, costItem: d.costItem || undefined, basis: d.basis, refIds: (r.ref_ids ?? []).map(String), settle: d.settle, reason: d.reason, gift: d.gift, rebate: d.rebate, allocation: d.allocation,
-    override: d.override, adjust: d.adjust, adjustments: d.adjustments, boGhiSo: d.boGhiSo, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, receiveBranches: d.receiveBranches?.length ? d.receiveBranches : undefined, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, purposeCode: d.purposeCode || undefined, cachGhiTang: d.cachGhiTang, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, contractVersion: d.contractVersion, invoicePlan: d.invoicePlan, payNow: d.payNow, receiver: d.receiver || undefined, discountMode: d.discountMode, purchaseCost: d.purchaseCost, buyMode: d.buyMode, rebateAs: d.rebateAs, tenHienThi: d.tenHienThi, stockReceiptKey: d.stockReceiptKey || undefined, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
+    override: d.override, adjust: d.adjust, adjustments: d.adjustments, boGhiSo: d.boGhiSo, daXoa: d.daXoa, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, receiveBranches: d.receiveBranches?.length ? d.receiveBranches : undefined, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, purposeCode: d.purposeCode || undefined, cachGhiTang: d.cachGhiTang, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, contractVersion: d.contractVersion, invoicePlan: d.invoicePlan, payNow: d.payNow, receiver: d.receiver || undefined, discountMode: d.discountMode, purchaseCost: d.purchaseCost, buyMode: d.buyMode, rebateAs: d.rebateAs, tenHienThi: d.tenHienThi, nguoiGiao: d.nguoiGiao, nvMua: d.nvMua, kemTheo: d.kemTheo, ngayChungTu: d.ngayChungTu, ghiChuDong: d.ghiChuDong, maTraCuu: d.maTraCuu, linkTraCuu: d.linkTraCuu, tkChietKhau: d.tkChietKhau, stockReceiptKey: d.stockReceiptKey || undefined, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
     revision: r.revision, links: (r.links ?? []) as StoredDoc['links'],
     totals: { beforeTax: toNumber(r.total_before_tax), tax: toNumber(r.total_tax), total: toNumber(r.total) },
     dueDate: r.due_date ? String(r.due_date).slice(0, 10) : undefined,

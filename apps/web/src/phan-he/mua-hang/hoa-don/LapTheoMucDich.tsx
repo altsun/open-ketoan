@@ -139,7 +139,7 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
       const kho = quaKho ? dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '' : '';
       setMo({ loai: 'kho', phieu: {
         id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: (kho && dsKho.find((w) => w.code === kho)?.branchCode) || chiNhanh,
-        partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
+        partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(dung.tenDong === 'hoa_don' ? { tenHienThi: 'ncc' as const } : {}), ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
         outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` },
         // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — Diễn giải tự điền theo mẫu của Tuỳ chọn lập chứng từ: "Mua hàng của <NCC> theo hoá đơn số <số>" (đóng góp)
         note: dienGiaiTheoMau(dung.dienGiai || TUY_CHON_MAC_DINH.dienGiai, hd, quaKho ? 'Mua hàng' : M && /^mua\s/i.test(M.name) ? M.name : M && M.followUp && M.followUp !== 'none' ? `Mua ${M.name.toLowerCase()}` : 'Mua dịch vụ').slice(0, 500),
