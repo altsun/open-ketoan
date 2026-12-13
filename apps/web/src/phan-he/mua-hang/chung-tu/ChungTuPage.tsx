@@ -127,7 +127,7 @@ const lechDon = (r: StoredDoc) => (r.kind === 'receipt' ? (r.checks ?? []).filte
 
 function canXuLy(r: StoredDoc): { text: string; cls: string; all: string } {
   if (r.status === 'cancelled') return { text: '', cls: '', all: '' };
-  if (r.status === 'approved' && r.outsideOrder?.by && !r.outsideOrder.reviewedBy) return { text: 'Nhập ngoài đơn — chờ rà soát', cls: 'badge-warn', all: `Lý do: ${r.outsideOrder.reason} · duyệt: ${r.outsideOrder.by}${r.override ? ` · duyệt ngoại lệ bởi ${r.override.by}: ${r.override.reason}` : ''}` };
+  // [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: bỏ nhãn 'chờ rà soát' của phiếu nhập ngoài đơn (không còn đánh dấu rà soát) (đóng góp)
   if (r.status === 'approved' && lechDon(r).length) { const l = lechDon(r); return { text: `Lệch đơn: ${[...new Set(l.map((c) => LECH_DON[c.code]))].join(', ')}`, cls: 'badge-info', all: [...l.map((c) => `• ${c.text}`), ...(r.override ? [`Duyệt ngoại lệ bởi ${r.override.by}: ${r.override.reason}`] : [])].join('\n') }; }
   if (r.status === 'approved') return r.override ? { text: 'Duyệt ngoại lệ', cls: 'badge-warn', all: `Duyệt ngoại lệ bởi ${r.override.by}: ${r.override.reason}` } : { text: '', cls: '', all: '' };
   const list = (r.checks ?? []).filter((c) => c.level === 'error' || c.level === 'warn').sort((a, b) => Number(b.level === 'error') - Number(a.level === 'error'));
@@ -540,7 +540,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
       {!embedded && report !== 'bao-cao' && <NhapLoi onOpen={(d) => setEditing(d)} />}
       {(() => {
         const statusSel = <select className="select input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
-        const outsideSel = <select className="select input" value={outside} onChange={(e) => setOutside(e.target.value)} title="Phiếu nhập không theo đơn đặt nào (ngoại lệ) — rà soát riêng"><option value="">Theo đơn / ngoài đơn: tất cả</option><option value="all">Chỉ phiếu nhập ngoài đơn</option><option value="cho">Ngoài đơn — chờ rà soát</option><option value="lech">Phiếu nhập lệch đơn đặt (thiếu, thừa, mã ngoài đơn, lệch giá, đổi mã)</option></select>;
+        const outsideSel = <select className="select input" value={outside} onChange={(e) => setOutside(e.target.value)} title="Phiếu nhập không theo đơn đặt nào (ngoại lệ) — rà soát riêng"><option value="">Theo đơn / ngoài đơn: tất cả</option><option value="all">Chỉ phiếu nhập ngoài đơn</option><option value="lech">Phiếu nhập lệch đơn đặt (thiếu, thừa, mã ngoài đơn, lệch giá, đổi mã)</option></select>;
         const searchBox = <input className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, NCC, MST, SĐT, địa chỉ, số HĐ, ghi chú" />;
         // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: MỘT thanh nút — ô tìm · kỳ (chữ bấm được) ‖ Làm mới · Nhập Excel · Xuất Excel · Cột · Bộ lọc (phễu) · Kiểu xem · Hướng dẫn · Thêm ▾ (đóng góp)
         // [2026-12-02 07:08 PM kiennt] NT-MH-039 — thanh nút danh sách dùng thành phần chung ThanhDanhSach (bố cục, thứ tự nút ở một chỗ) (đóng góp)
@@ -569,7 +569,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
                 <div className="field"><label>Trạng thái</label>
                   <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Tất cả</option>{Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                 {(group === 'all' || group === 'receipt') && <div className="field"><label>Theo đơn / ngoài đơn</label>
-                  <select className="select input" value={bl.nhap.outside} onChange={(e) => bl.dat('outside', e.target.value)}><option value="">Tất cả</option><option value="all">Chỉ phiếu nhập ngoài đơn</option><option value="cho">Ngoài đơn — chờ rà soát</option><option value="lech">Phiếu nhập lệch đơn đặt (thiếu, thừa, mã ngoài đơn, lệch giá, đổi mã)</option></select></div>}
+                  <select className="select input" value={bl.nhap.outside} onChange={(e) => bl.dat('outside', e.target.value)}><option value="">Tất cả</option><option value="all">Chỉ phiếu nhập ngoài đơn</option><option value="lech">Phiếu nhập lệch đơn đặt (thiếu, thừa, mã ngoài đơn, lệch giá, đổi mã)</option></select></div>}
                 {group === 'receipt' && <div className="field"><label title="Hoá đơn NCC của phiếu nhập theo kế hoạch khai ở đơn đặt">Hoá đơn của phiếu nhập</label>
                   <select className="select input" value={bl.nhap.hd} onChange={(e) => bl.dat('hd', e.target.value)}><option value="">Tất cả</option>{Object.entries(HD_PHIEU).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>}
                 {(group === 'all' || group === 'order') && <div className="field"><label title="Hoá đơn NCC của đơn đặt, gom từ các phiếu nhập theo đơn">Hoá đơn của đơn đặt</label>

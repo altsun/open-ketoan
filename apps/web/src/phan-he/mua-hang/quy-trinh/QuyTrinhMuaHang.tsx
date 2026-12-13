@@ -103,7 +103,7 @@ const STAGES: Stage[] = [
     config: [],
     side: [
       { label: 'Chi phí mua hàng', icon: 'Truck', color: '#2d9cdb', path: L('cost'), kinds: ['cost'], todo: ['costs'], print: ['cost'], hint: 'Vận chuyển, bốc xếp → phân bổ vào giá vốn' },
-      { label: 'Đối chiếu đơn ↔ phiếu nhập', code: 'MH21', icon: 'GitCompareArrows', color: '#d35400', path: '/mua-hang/doi-chieu', todo: ['outside'], hint: 'Giao thiếu, thừa, lệch giá' },
+      { label: 'Đối chiếu đơn ↔ phiếu nhập', code: 'MH21', icon: 'GitCompareArrows', color: '#d35400', path: '/mua-hang/doi-chieu', hint: 'Giao thiếu, thừa, lệch giá' },
       { label: 'Công nợ & hạn trả', code: 'MH05', icon: 'ShieldCheck', color: '#8e44ad', path: '/mua-hang/han-muc', hint: 'Hạn mức, khoản đến hạn, quá hạn' },
       { label: 'Công nợ phải trả theo hợp đồng', code: 'MH30', icon: 'BookOpenCheck', color: '#0f766e', path: '/mua-hang/cong-no-hop-dong', hint: 'Sổ tổng hợp / chi tiết theo hợp đồng' },
     ],

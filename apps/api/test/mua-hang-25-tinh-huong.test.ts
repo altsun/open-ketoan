@@ -417,16 +417,9 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect(stored.outsideOrder).toMatchObject({ reason });
     expect(stored.outsideOrder?.by).toBeTruthy();
     expect((await call(t, 'GET', '/api/v1/purchase/logs?event=outside_order_approved')).body.data[0].data.reason).toBe(reason);
-    // Việc cần làm: phiếu nhập ngoài đơn chờ rà soát.
-    const todo = async () => ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string; count: number }[]).find((x) => x.key === 'outside');
-    const before = (await todo())?.count ?? 0;
-    expect(before).toBeGreaterThanOrEqual(1);
-    // Kế toán rà soát riêng.
-    const rv = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/review-outside`, { note: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.status, JSON.stringify(rv.body)).toBe(200);
-    expect(rv.body.data.outsideOrder).toMatchObject({ reason, reviewNote: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.body.data.outsideOrder.reviewedBy).toBeTruthy();
-    expect((await todo())?.count ?? 0).toBe(before - 1);
+    // [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: không còn đánh dấu rà soát — Bàn làm việc không nhắc phiếu nhập ngoài đơn (đóng góp)
+    const todo = ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string }[]).find((x) => x.key === 'outside');
+    expect(todo).toBeUndefined();
     // Bật "Phiếu nhập phải lập từ đơn đặt": có lý do vẫn chặn duyệt thường, người có quyền bấm Duyệt ngoại lệ thì được.
     const cur = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
     const put = (requireOrder: boolean) => call(t, 'PUT', '/api/v1/purchase/settings', { holidays: cur.holidays, brandOpening: cur.brandOpening, accounts: {}, warnDays: cur.warnDays, priceWarnPct: cur.priceWarnPct, requireOrder });
