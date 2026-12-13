@@ -64,7 +64,8 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
   const d = ct.data as InvoiceDetail | undefined;
   const inv = d?.invoice;
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — gợi ý trong các mục đích mua đang dùng ở ACC41 (đóng góp)
-  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive), [md.data]);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — mục đích không qua kho, không theo dõi thẻ hiện tên chuẩn "Mua dịch vụ, chi phí" (đóng góp)
+  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive).map((x) => (x.toStock === false && (!x.followUp || x.followUp === 'none') ? { ...x, name: 'Mua dịch vụ, chi phí' } : x)), [md.data]);
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — nút chính làm ĐÚNG như chữ trên nút: "Lập chứng từ mua hàng" = Hàng hoá, "mua dịch vụ" = Chi phí.
   //   Bỏ đoán theo số tiền (dòng lớn → TSCĐ làm hoá đơn sữa mở thành chứng từ tài sản), theo NCC lần trước, theo loại hàng — mục đích khác chọn ở mũi tên ▾
   //   (người dùng chốt: mục đích người dùng chọn, không tự đổi) (đóng góp)
