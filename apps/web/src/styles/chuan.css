@@ -105,3 +105,12 @@
 .pb-dau { display: flex; align-items: flex-end; gap: 16px; margin: 4px 0 14px; flex-wrap: wrap; }
 .pb-dau .field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .pb-dau .nhan { font-size: 13px; color: #10141b; }
+
+/* công tắc gạt (Hiển thị tài khoản) */
+.uxc-cong-tac { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--c-ink); margin-right: 12px; white-space: nowrap; user-select: none; }
+.uxc-cong-tac input { position: absolute; opacity: 0; pointer-events: none; }
+.uxc-cong-tac-nut { width: 34px; height: 18px; border-radius: 9px; background: #c9ccd2; position: relative; transition: background .15s; flex: none; }
+.uxc-cong-tac-nut::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.uxc-cong-tac input:checked + .uxc-cong-tac-nut { background: var(--base); }
+.uxc-cong-tac input:checked + .uxc-cong-tac-nut::after { left: 18px; }
+.uxc .mh-sheet-foot { border-top: 1px solid var(--c-line-soft); padding: 10px 16px; gap: 8px; background: #fff; }
