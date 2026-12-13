@@ -11,6 +11,7 @@ import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
 import { nhanBanPhieu } from '../du-lieu/nhan-ban';
+import { TraTienTheoHoaDon, laCongNo } from './TraTienTheoHoaDon';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 kiểu gọn (đóng góp)
 import { ChucNangDong, type LuaChonThem } from '@/components/khung/NutMenu';
@@ -229,6 +230,17 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const [sel, setSel] = useState<StoredDoc | null>(null);
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — tích chọn nhiều phiếu: Ghi sổ / Bỏ ghi / Xoá hàng loạt; phiếu đã xoá (mềm) ẩn trừ khi bật xem (đóng góp)
   const [chon, setChon] = useState<Set<string>>(() => new Set());
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trả tiền nhà cung cấp theo hoá đơn (ngăn toàn màn như mẫu); phiếu đã ghi sổ còn nợ: nút chính Trả tiền (đóng góp)
+  const [traTien, setTraTien] = useState<{ ncc: string; chon: string[] } | null>(null);
+  const lapTraTien = async (ds: PDoc[]) => {
+    try {
+      const luu: PDoc[] = [];
+      for (const d of ds) luu.push(await purchaseApi.save(d));
+      setTraTien(null);
+      if (luu.length > 1) await thongBao({ tieuDe: 'Đã lập chứng từ trả tiền', noiDung: <>Lập {luu.length} chứng từ trả tiền (nháp): {luu.map((d) => d.docNo || '(nháp)').join(', ')} — mở chứng từ đầu để kiểm và Ghi sổ; các chứng từ khác ở thẻ Trả tiền NCC.</> });
+      if (luu[0]) setEditing(luu[0]);
+    } catch (e) { await thongBao({ tieuDe: 'Chưa lập được chứng từ trả tiền', noiDung: errorText(e) }); }
+  };
   const [hienXoa, setHienXoa] = useState(false);
   const [dangLam, setDangLam] = useState(false);
   const xemRef = useRef<StoredDoc[]>([]);
@@ -495,10 +507,12 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           const lapNhap = cnCho.length > 0;
           const lap = (b: string) => setEditing(receiptFromOrder(r, data!.docs, today(), data!.units, nhieuCN ? b : undefined));
           const chonCN = lapNhap && cnCho.length > 1;
-          const chinh = lapNhap ? 'Lập phiếu nhập' : r.status === 'approved' || r.status === 'cancelled' ? 'Xem' : 'Sửa';
+          const traDuoc = laCongNo(r);
+          const chinh = lapNhap ? 'Lập phiếu nhập' : traDuoc ? 'Trả tiền' : r.status === 'approved' || r.status === 'cancelled' ? 'Xem' : 'Sửa';
           return (
-            <ChucNangDong chinh={chinh} chinhMoMenu={chonCN} onChinh={() => (lapNhap ? lap(cnCho[0]!) : setEditing(r))}
+            <ChucNangDong chinh={chinh} chinhMoMenu={chonCN} onChinh={() => (lapNhap ? lap(cnCho[0]!) : traDuoc ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
               phu={<>
+                {traDuoc && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
                 {chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
                 {lapNhap && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — mũi tên Chức năng: Nhân bản · Ghi sổ / Bỏ ghi sổ · Xoá (phiếu đã ghi sổ: báo phải bỏ ghi trước) (đóng góp) */}
@@ -526,6 +540,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
 
   return (
     <>
+      {traTien && data && <TraTienTheoHoaDon docs={data.docs} ncc={traTien.ncc} chon={traTien.chon} onClose={() => setTraTien(null)} onLap={(ds) => void lapTraTien(ds)} />}
       {!formsOnly && <>
       {/* [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: không dòng tiêu đề (tên màn đã sáng ở thanh chức năng); Hướng dẫn là nút ? trên thanh nút (đóng góp) */}
       {gon ? null : report === 'tong-hop' ? <PageHeader title="Chứng từ mua hàng" code="MH11" helpKey="mua-hang-chung-tu"
