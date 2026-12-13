@@ -10,7 +10,7 @@
  */
 import { NutMenu } from '@/components/NutMenu';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
-import { ArrowDown, BookOpen, Bot, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
+import { ArrowDown, BookOpen, Bot, ChevronDown, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
 import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
@@ -1366,7 +1366,7 @@ Vẫn ${viec}?`);
   };
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — mũi tên chép xuống trong ô (rê chuột vào ô thì hiện): chép giá trị ô này xuống mọi dòng hàng mua bên dưới (đóng góp)
   const chepNut = (l: { lineKey: string }, f: (x: PLine, d: PLine) => Partial<PLine>) => {
-    if (readOnly) return null;
+    if (readOnly || !l || !f || true) return null; // [2026-12-13 Nguyễn Văn Thủy] UXMH — thay bằng nút ▾ của dòng (menuDong) như mẫu (đóng góp)
     const i = v.lines.findIndex((d) => d.lineKey === l.lineKey);
     if (i < 0 || !v.lines.slice(i + 1).some((d) => d.lineType === 'buy' && d.sku)) return null;
     return <button type="button" className="o-chep" tabIndex={-1} title="Chép giá trị ô này xuống các dòng bên dưới"
@@ -1382,6 +1382,14 @@ Vẫn ${viec}?`);
     return m;
   })();
   const giaGanNhat = (sku: string) => giaGanNhatMap.get(sku)?.gia;
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — nút ▾ ở góc ô Tên hàng (hiện khi rê / chọn dòng) như mẫu: sao chép dữ liệu cho các dòng dưới (kho, đơn giá, thuế, CK, TK),
+  //   thêm dòng ngay bên dưới, thêm ghi chú ngay bên dưới (đóng góp)
+  const menuDong = (l: { lineKey: string }) => readOnly ? null : <NutMenu className="o-dong" align="left" label={<ChevronDown size={12} />} title="Thao tác dòng" items={[
+    { key: 'chep', label: 'Sao chép dữ liệu cho các dòng dưới', onClick: () => setV((x) => { const k = x.lines.findIndex((d) => d.lineKey === l.lineKey); if (k < 0) return x; const g = x.lines[k]!; setDirty(true);
+      return { ...x, lines: x.lines.map((d, j) => (j > k && d.lineType === 'buy' && d.sku ? { ...d, warehouseCode: g.warehouseCode, price: g.price, taxCode: g.taxCode, discountPct: g.discountPct, discountAmt: undefined, account: g.account, accounts: g.accounts } : d)) }; }) },
+    { key: 'dong', label: 'Thêm dòng ngay bên dưới', onClick: () => lineOps.blank(l.lineKey) },
+    { key: 'gc', label: 'Thêm ghi chú ngay bên dưới', onClick: () => set({ ghiChuDong: [...(v.ghiChuDong ?? []), { key: newKey(), sau: l.lineKey, text: '' }] }) },
+  ]} />;
   const thuTu = [...thuTuCot.filter((k) => COT_MAC_DINH.includes(k) && k !== '#' && k !== 'xoa'), ...COT_MAC_DINH.filter((k) => k !== '#' && k !== 'xoa' && !thuTuCot.includes(k))];
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-KM — cột Mã CTKM luôn cuối bảng (người dùng chốt), kể cả khi đã kéo thả thứ tự cột (đóng góp)
   // [2026-12-11 08:00 AM kiennt] NT-MH-059 — Đơn giá theo hợp đồng luôn ngay sau Đơn giá (kể cả thứ tự cột đã kéo thả lưu ở máy) (đóng góp)
@@ -2314,7 +2322,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             : loaiThe ? null : <div><span className="badge badge-warn" style={{ fontSize: 10 }} title={khongQuaKho ? 'Dịch vụ, chi phí: phải ghép vào mã dịch vụ bên mình (vd Dịch vụ điện, nước) mới duyệt được phiếu — bấm Ghép mã… hoặc + tạo nhanh' : 'Mã tạm hàng NCC: phải ghép vào mã mình mới duyệt được phiếu (bấm Ghép mã… hoặc + tạo mã)'}>{khongQuaKho ? 'chưa ghép mã dịch vụ' : 'chưa ghép mã'}</span></div>)}</span> : <>{(l.newItem || l.refLineKey) && <span className="badge badge-warn" style={{ fontSize: 10 }} title="Chưa có mã: chọn mã đã tạo ở Danh mục mặt hàng để gắn">Hàng mới — gắn mã</span>}<ItemPicker canAdd groupRole={chiPhi ? 'service' : undefined} {...(chiPhi ? { addInitial: { khai: 'DICH_VU' } } : {})} stockBranch={v.branchCode ?? ''} stockWarehouse={showKho ? v.warehouseCode || defaultWh : undefined} value={l.sku} onChange={(c) => void pickSku(l.lineKey, c)} hideName style={{ width: 125 }} /></>}{l.newItem && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>đã gắn mã (hàng mới)</div>}</td>
                           </>],
                           ['ten', <>
-                          <td style={{ minWidth: 240 }} title={l.sku ? 'Tên theo danh mục mặt hàng — không sửa trên phiếu' : 'Hàng mới: ghi tên theo NCC'}>{v.tenHienThi === 'ncc' && l.sku ? <>{l.nccName || l.name}<div className="muted" style={{ fontSize: 10.5 }}>{l.name}</div></> : !l.sku && !readOnly ? <div className="row" style={{ gap: 4 }}><input className="input" style={{ flex: 1 }} value={l.name} placeholder="Tên hàng (theo NCC)" onChange={(e) => setLine(l.lineKey, { name: e.target.value })} /><input className="input mono" style={{ width: 90 }} value={l.nccSku ?? ''} placeholder="Mã NCC" onChange={(e) => setLine(l.lineKey, { nccSku: e.target.value || undefined })} /></div> : l.name || <span className="muted">—</span>}{l.nccSku && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>Mã NCC: {l.nccSku}</div>}{(l.program || l.autoGift) && <div className="muted" style={{ fontSize: 11 }}>{l.autoGift && <span className="badge badge-ok" title="Phần mềm tự thêm theo chương trình — số lượng tự chạy theo hàng mua; sửa số lượng thì thôi tự chạy">tự</span>} {l.program ? `CT: ${l.program}` : ''}</div>}
+                          <td className="co-dong" style={{ minWidth: 240 }} title={l.sku ? 'Tên theo danh mục mặt hàng — không sửa trên phiếu' : 'Hàng mới: ghi tên theo NCC'}>{menuDong(l)}{v.tenHienThi === 'ncc' && l.sku ? <>{l.nccName || l.name}<div className="muted" style={{ fontSize: 10.5 }}>{l.name}</div></> : !l.sku && !readOnly ? <div className="row" style={{ gap: 4 }}><input className="input" style={{ flex: 1 }} value={l.name} placeholder="Tên hàng (theo NCC)" onChange={(e) => setLine(l.lineKey, { name: e.target.value })} /><input className="input mono" style={{ width: 90 }} value={l.nccSku ?? ''} placeholder="Mã NCC" onChange={(e) => setLine(l.lineKey, { nccSku: e.target.value || undefined })} /></div> : l.name || <span className="muted">—</span>}{l.nccSku && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>Mã NCC: {l.nccSku}</div>}{(l.program || l.autoGift) && <div className="muted" style={{ fontSize: 11 }}>{l.autoGift && <span className="badge badge-ok" title="Phần mềm tự thêm theo chương trình — số lượng tự chạy theo hàng mua; sửa số lượng thì thôi tự chạy">tự</span>} {l.program ? `CT: ${l.program}` : ''}</div>}
                             {theCanKhai && l.lineType === 'buy' && <div className="row" style={{ gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
                               {(l.assetCodes ?? []).length ? <span className="badge badge-ok">{TEN_THE[theCanKhai]}:{(l.assetCodes ?? []).map((c) => <button key={c} type="button" className="mono" style={{ marginLeft: 4, background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }} title={`Mở thẻ ${c}`} onClick={(e) => { e.stopPropagation(); moThe(c); }}>{c}</button>)}</span>
                                 : <span className="badge badge-warn" title="Chưa khai thẻ thì chưa duyệt được phiếu">chưa khai {TEN_THE[theCanKhai]}</span>}

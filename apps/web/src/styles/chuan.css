@@ -274,3 +274,8 @@
 .uxc .cx-hd-luoi { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 750px) minmax(0, 260px); gap: 0 20px; }
 .uxc .cx-hd-luoi .cx-cot { display: flex; flex-direction: column; gap: 10px; }
 .uxc .cx-hd-o .hd-buoc { margin-bottom: 12px; }
+/* nút ▾ thao tác dòng ở góc ô Tên hàng (như mẫu) */
+.uxc .mh-lines td.co-dong { position: relative; }
+.uxc .mh-lines td.co-dong .o-dong { position: absolute; right: 4px; bottom: 3px; z-index: 2; width: 20px; height: 20px; padding: 0; display: none; place-items: center; border: 1px solid var(--c-line); border-radius: 50%; background: #fff; color: var(--c-ink-2); cursor: pointer; }
+.uxc .mh-lines tr:hover td.co-dong .o-dong, .uxc .mh-lines tr.sel td.co-dong .o-dong { display: grid; }
+.uxc .mh-lines td.co-dong .o-dong:hover { border-color: var(--base); color: var(--base); }
