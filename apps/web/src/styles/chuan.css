@@ -331,3 +331,6 @@ body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58p
 .mh-side-rail .mh-mini td, .mh-side-rail .mh-mini th { white-space: nowrap; }
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — hàng thẻ dưới (Hàng đặt / Tiến độ giao…) dư vài px làm hiện thanh cuộn ngang thừa ở đầu bảng: không cuộn (đóng góp) */
 .uxc .cx-the-duoi { overflow: visible; }
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — danh sách gợi ý của ô chọn và hộp thêm nhanh mở từ trong ngăn trượt (lớp 2600+) phải nằm trên ngăn (đóng góp) */
+.picker-drop { z-index: 4000; }
+body:has(.nt) .modal-mask { z-index: 3500; }
