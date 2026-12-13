@@ -221,7 +221,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   };
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — đổi cột / bật tắt TK ở một phiếu thì mọi phiếu đang mở đổi ngay (không phải tải lại trang) (đóng góp)
   const baoDoiCot = () => setTimeout(() => window.dispatchEvent(new Event('mh-cot-doi')), 0);
-  const doiCot = (k: string) => setAnCot((x) => { const n = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; try { localStorage.setItem(`mh.cot-an.${value.kind}`, JSON.stringify(n)); } catch { /* bỏ qua */ } baoDoiCot(); return n; });
+  const doiCot = (k: string) => setAnCot((x) => { const n = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; try { localStorage.setItem(`mh.cot-an.${value.kind}`, JSON.stringify(n)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); return n; });
   // [2026-12-07 Nguyễn Văn Thủy] VD — danh mục mục đích mua vào (Mục đích nhập xuất, ACC41) cho cột Mục đích từng dòng (đóng góp)
   const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; followUp?: string | null; accountCode: string | null }[]>('/api/v1/posting/purposes') });
   const mdMua = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive);
@@ -2246,7 +2246,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         <div className="row" style={{ gap: 6, marginTop: 6 }}>
                           <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); setXepMo(true); }}>Sắp xếp cột…</button>
                           {v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
-                          {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* bỏ qua */ } baoDoiCot(); }}>Hiện tất cả</button>}
+                          {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); }}>Hiện tất cả</button>}
                         </div>
                       </div>}
                     </span>}
