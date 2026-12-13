@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 05:12 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+- Tài liệu: `docs/silk/` — mười Silk Thread **nháp** trích từ tài liệu và mã hiện có (bizcity-platform MAT-11); chưa người nghiệp vụ duyệt, không đổi mã.
+
 ## [0.6.0-rc.5] - 2026-12-13
 <!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
 
