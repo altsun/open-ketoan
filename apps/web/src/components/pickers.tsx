@@ -44,6 +44,8 @@ export interface PickColumn { label: string; width: number; num?: boolean }
 export const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 interface BaseProps {
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — nút thêm ở chân danh sách (vd Bỏ ghép mã) (đóng góp) */
+  footExtra?: { label: string; title?: string; onClick: () => void };
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -190,7 +192,7 @@ function MultiCodePicker({ value, onChange, options, nameOf, onSearch, loading, 
   );
 }
 
-function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240, onQuick }: CodePickerProps) {
+function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240, onQuick, footExtra }: CodePickerProps) {
   const [text, setTextState] = useState(value);
   // Giữ chữ mới nhất ngoài state: rời ô ngay sau khi chọn dòng vẫn đọc đúng mã vừa chọn.
   const textRef = useRef(value);
@@ -346,6 +348,7 @@ function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading,
           <div className="picker-foot">
             {onAdd && <button type="button" className="picker-foot-add" onClick={add}>+ {addLabel}{query && !shown.some((o) => o.code === query) ? ` "${query}"` : ''} (F9)</button>}
             {onQuick && <button type="button" className="picker-foot-add" onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); onQuick(); }}>⌕ Tìm nhanh (F3)</button>}
+            {footExtra && <button type="button" className="picker-foot-add" title={footExtra.title} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); footExtra.onClick(); }}>{footExtra.label}</button>}
             <span>Gõ mã hoặc tên để lọc · ↑ ↓ chọn · Enter lấy · Esc đóng</span>
           </div>
         </div>,
