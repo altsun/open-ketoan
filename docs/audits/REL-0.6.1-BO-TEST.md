@@ -1,11 +1,11 @@
-<!-- [2026-12-13 11:33 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — tiến độ bộ test đầy đủ trên rc.1, cập nhật sau từng mẻ -->
+<!-- [2026-12-13 11:37 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — tiến độ bộ test đầy đủ trên rc.1, cập nhật sau từng mẻ -->
 # REL-0.6.1 — bộ test đầy đủ trên v0.6.1-rc.1
 
 Commit `67c57b006`, lõi open-silk 0.8.0. 540 tệp chia 14 mẻ, mỗi mẻ một CSDL sạch. Mẻ 1–3 chạy tuần tự; mẻ 4–14 chạy song song 4 luồng, mỗi luồng một PostgreSQL và một bản mã riêng.
 
 Nâng cấp từ v0.6.0: **đạt**.
 
-Đã chạy 6/14 mẻ: 240/540 tệp, 1768 ca đạt, 1 ca đỏ, 14 ca bỏ qua.
+Đã chạy 7/14 mẻ: 280/540 tệp, 2061 ca đạt, 2 ca đỏ, 14 ca bỏ qua.
 
 | Mẻ | Xong lúc | Tệp | Ca đạt | Ca đỏ | Bỏ qua | Tệp đỏ |
 |---|---|---|---|---|---|---|
@@ -15,3 +15,4 @@ Nâng cấp từ v0.6.0: **đạt**.
 | 5 | 23:30:43 | 40/40 | 322 | 0 | 2 | — |
 | 4 | 23:32:20 | 40/40 | 267 | 1 | 11 | hang-viec.test.ts |
 | 6 | 23:32:22 | 40/40 | 329 | 0 | 0 | — |
+| 7 | 23:37:16 | 40/40 | 293 | 1 | 0 | mua-hang.test.ts |
