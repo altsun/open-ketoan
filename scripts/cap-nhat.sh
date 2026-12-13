@@ -164,18 +164,19 @@ if [ "$YES" != 1 ]; then
 fi
 
 OLD_COMMIT="$(git rev-parse HEAD)"
+# [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lùi bằng sao-luu.sh --khoi-phuc (nạp đè làm nhân đôi dòng)
 # In đúng lệnh lùi về bản trước khi nâng cấp (commit cũ + bản sao lưu vừa tạo).
 in_lenh_lui() {
   echo "" >&2
   echo "== LỆNH LÙI về bản trước khi nâng cấp (chạy lần lượt từ $(pwd)):" >&2
   echo "   Gom log gửi người sửa (trước khi lùi): ./scripts/lay-log.sh  → logs/goi-bao-loi-<giờ>.tar.gz" >&2
-  echo "   git checkout $OLD_COMMIT" >&2
   if [ -n "$BACKUP_FILE" ]; then
     echo "   ${DC[*]} stop api" >&2
-    echo "   gunzip -c $BACKUP_FILE | ${DC[*]} exec -T db psql -U ketoan -d ketoan    # GHI ĐÈ CSDL bằng bản vừa sao lưu" >&2
+    echo "   ./scripts/sao-luu.sh --khoi-phuc $BACKUP_FILE    # thay CSDL bằng bản vừa sao lưu (CSDL hiện tại được giữ, đổi tên) — chạy TRƯỚC git checkout" >&2
   else
     echo "   (không có bản sao lưu: lần cài đầu)" >&2
   fi
+  echo "   git checkout $OLD_COMMIT" >&2
   echo "   ${DC[*]} up -d --build" >&2
   if [ "$MULTI" = 1 ]; then
     # Site đã nâng bằng lần này: khôi phục từ bản sao lưu site migrate vừa tạo (lý do migrate, sau lúc bắt đầu nâng cấp)
