@@ -5,7 +5,9 @@ import { Paperclip } from 'lucide-react';
 
 export interface DongTong { nhan: string; so: number; dam?: boolean; title?: string; an?: boolean }
 
-export function DuoiBang({ readOnly, onThemDong, onThemGhiChu, onXoaHet, nutThem, maTraCuu, linkTraCuu, onTraCuu, coTraCuu, onDinhKem, soTep, tong, phu }: {
+export function DuoiBang({ tep, readOnly, onThemDong, onThemGhiChu, onXoaHet, nutThem, maTraCuu, linkTraCuu, onTraCuu, coTraCuu, onDinhKem, soTep, tong, phu }: {
+  /** Ô tệp đính kèm thật (kéo thả + danh sách); trống = nút mở hộp đính kèm. */
+  tep?: ReactNode;
   readOnly: boolean;
   onThemDong?: () => void;
   onThemGhiChu?: () => void;
@@ -43,10 +45,7 @@ export function DuoiBang({ readOnly, onThemDong, onThemGhiChu, onXoaHet, nutThem
         </div>}
         <div className="db-tep">
           <div className="db-tep-dau"><Paperclip size={14} /> <b>Đính kèm</b>{soTep > 0 && <span className="muted"> ({soTep} tệp)</span>}</div>
-          <button type="button" className="db-tha" data-view-ok onClick={onDinhKem} title="Tệp của chứng từ (hoá đơn, biên bản…) và tệp của nhà cung cấp">
-            Kéo / thả tệp vào đây hoặc bấm vào đây
-            <span className="muted">Dung lượng tối đa 5MB</span>
-          </button>
+          {tep ?? <button type="button" className="db-tha" data-view-ok onClick={onDinhKem} title="Tệp của chứng từ (hoá đơn, biên bản…) và tệp của nhà cung cấp">Kéo / thả tệp vào đây hoặc bấm vào đây</button>}
         </div>
       </div>
       <div className="db-phai">
