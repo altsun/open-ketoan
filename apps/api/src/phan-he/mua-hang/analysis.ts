@@ -505,15 +505,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — ô Hoá đơn theo cài đặt đơn vị (MH12): không dùng nhận hoá đơn sau / bảng kê thì chặn lựa chọn đó (đóng góp)
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'later' && settings.invoiceLater === false) orderChecks.push({ level: 'error', code: 'cai_dat_hd_sau', blocking: true, text: 'Đơn vị không dùng "Nhận hoá đơn sau" (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'list' && settings.invoiceList === false) orderChecks.push({ level: 'error', code: 'cai_dat_bang_ke', blocking: true, text: 'Đơn vị không dùng bảng kê thay hoá đơn (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
-  if (nhapTrucTiep && isOutsideOrder(doc, refOrder)) {
-    orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Hợp đồng, đơn đặt hàng không bắt buộc — chọn ở thẻ Hợp đồng, đơn đặt hàng nếu có' });
-  } else if (isOutsideOrder(doc, refOrder)) {
-    const reason = doc.outsideOrder?.reason?.trim();
-    if (!reason) orderChecks.push({ level: 'error', code: 'po_none_reason', blocking: true, text: 'Phiếu nhập ngoài đơn (không theo đơn đặt nào): ghi "Lý do nhập ngoài đơn" mới duyệt được — đúng quy trình là lập đơn đặt, duyệt, rồi bấm "Lập phiếu nhập" ở đơn' });
-    else orderChecks.push(settings.requireOrder
-      ? { level: 'error', code: 'po_none', blocking: true, text: `Nhập ngoài đơn — lý do: ${reason}. Đơn vị bật "Phiếu nhập phải lập từ đơn đặt" (MH12): cần người có quyền bấm Duyệt ngoại lệ` }
-      : { level: 'warn', code: 'po_none', text: `Nhập ngoài đơn — lý do: ${reason}` });
-  }
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — đơn đặt hàng không bắt buộc: phiếu nhập không theo đơn không còn cảnh báo / chặn / bắt lý do "nhập ngoài đơn" (đóng góp)
+  void nhapTrucTiep;
   // [2026-12-07 Nguyễn Văn Thủy] VD — xuyên suốt hợp đồng ↔ đơn đặt: phiếu theo đơn thì hợp đồng của phiếu = hợp đồng của đơn (đóng góp)
   if (refOrder && (doc.kind === 'receipt' || doc.kind === 'prepayment') && (doc.contractCode ?? '') !== (refOrder.contractCode ?? '')) {
     // [2026-12-13 Nguyễn Văn Thủy] UXMH — hợp đồng trên phiếu nhập chỉ để đối chiếu: được chọn khác hợp đồng của đơn, Trợ lý nhắc (không chặn) (đóng góp)
