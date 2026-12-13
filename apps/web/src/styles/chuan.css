@@ -329,3 +329,5 @@ body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58p
 .mh-tq-dong { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; border-top: 1px solid var(--line, #e3e5e8); color: inherit; text-decoration: none; font-size: 12.5px; }
 .mh-tq-dong:hover { background: #f3f6fb; }
 .mh-side-rail .mh-mini td, .mh-side-rail .mh-mini th { white-space: nowrap; }
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — hàng thẻ dưới (Hàng đặt / Tiến độ giao…) dư vài px làm hiện thanh cuộn ngang thừa ở đầu bảng: không cuộn (đóng góp) */
+.uxc .cx-the-duoi { overflow: visible; }
