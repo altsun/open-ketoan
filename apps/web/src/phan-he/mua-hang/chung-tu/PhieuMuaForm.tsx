@@ -244,7 +244,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const mdChiPhi = mdMua.filter((m) => m.toStock === false && (!m.followUp || m.followUp === 'none')).map((m) => m.code);
   const pbCp = khongQuaKho && !loaiThe;
   const pbRefs = pbCp ? v.phanBoVao ?? [] : v.refIds ?? [];
-  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined, phanBoTay: undefined } : { refIds: ids });
+  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined, phanBoTay: undefined } : { refIds: ids, phanBoTay: undefined });
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích Chi phí: chỉ tìm / ghép mã trong cây nhóm Dịch vụ (không lẫn hàng hoá) (đóng góp)
   const chiPhi = khongQuaKho && !loaiThe;
   const nhomDv = useNhomHang().data?.find((c) => c.role === 'service' && c.isActive)?.code;
@@ -1709,8 +1709,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
                 {v.kind === 'receipt' && stored?.status === 'approved' && !stored.adjust && (hdMode === 'none' || hdMode === 'later') && <>
                   <button type="button" className="ct-link" data-view-ok disabled={busy} title="Hoá đơn đã về: phiếu chuyển sang Nhận kèm hoá đơn, số phiếu bỏ đuôi Z, cấp số mới nối tiếp dải chính (ghi số hoá đơn sau ở thẻ Hoá đơn hoặc MH22)"
                     onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} đã nhận hoá đơn? Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'with_goods'), false); }}>Đã nhận hoá đơn</button>
-                  <button type="button" className="ct-link" data-view-ok disabled={busy} title="Có bảng kê thay hoá đơn: đính kèm tệp bảng kê trước (nút Đính kèm), số phiếu cấp mới ở dải chính"
-                    onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} kèm bảng kê? Cần đã đính kèm tệp bảng kê. Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'list'), false); }}>Đã có bảng kê</button></>}
+                  {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — đơn vị không dùng bảng kê thay hoá đơn (MH12) thì không hiện nút này (đóng góp) */}
+                  {dungBangKe && <button type="button" className="ct-link" data-view-ok disabled={busy} title="Có bảng kê thay hoá đơn: đính kèm tệp bảng kê trước (nút Đính kèm), số phiếu cấp mới ở dải chính"
+                    onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} kèm bảng kê? Cần đã đính kèm tệp bảng kê. Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'list'), false); }}>Đã có bảng kê</button>}</>}
                 {hdMode === 'list' && <small className="muted" title="Bảng kê tương đương có hoá đơn: bắt buộc tệp đính kèm khi duyệt">đính kèm tệp bảng kê</small>}
                 {hdMode === 'later' && <><small className="muted">ngày nhận</small><NgayInput className="input" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title={khoa ?? "Ngày nhận được hoá đơn — để trống khi chưa nhận"} onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
               </span>}
@@ -1962,9 +1963,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         text={pbRefs.length ? (() => { const ds = phanBoDs.filter((d) => pbRefs.includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
                         placeholder={phanBoDs.length ? 'Chưa phân bổ — bấm chọn phiếu nhập (không bắt buộc)' : 'Chưa có phiếu nhập đã ghi sổ để phân bổ'} />
                       {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ cho nhiều phiếu nhập: Tự chia theo giá trị, kế toán sửa tay cột Phân bổ lần này; tổng phải bằng thành tiền (đóng góp) */}
-                      {pbCp && pbRefs.length > 1 && (() => {
+                      {(pbCp || (v.kind === 'cost' && v.purchaseCost)) && pbRefs.length > 1 && (() => {
                         const ds = pbRefs.map((id) => phanBoDs.find((d) => d.id === id)).filter((d): d is StoredDoc => Boolean(d));
-                        const tien = Math.round(calc.beforeTax);
+                        const tien = Math.round(v.kind === 'cost' ? v.amount ?? calc.beforeTax : calc.beforeTax);
                         const tu = chiaPhan(tien, ds.map((d) => (v.basis === 'qty' ? d.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : d.totals.beforeTax)));
                         const so = (i: number) => (v.phanBoTay?.[ds[i]!.id] !== undefined ? Math.round(v.phanBoTay[ds[i]!.id]!) : tu[i] ?? 0);
                         const tong = ds.reduce((t, _, i) => t + so(i), 0);
