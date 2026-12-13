@@ -13,7 +13,7 @@ import { changedMessage, checkPrices, noPriceMessage, type PriceIssue } from './
 import { giftWarehouses, posSettings } from './settings.js';
 import { openShiftOf } from './shifts.js';
 import { serviceSkus, stockAtWarehouse, stockOf, warehousesFor } from './catalog.js';
-import { stockNeeds, stockShortages, stockShortMessage, type StockShort } from './domain/stock.js';
+import { stockShortMessage, typedShortages, type StockShort } from './domain/stock.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: hạn mức lượt khuyến mại theo cửa hàng (đóng góp)
 import { usesOf } from './domain/promo.js';
 import { checkCustomerQuota, checkQuota, quotaMessage, recordUses } from './promo.js';
@@ -190,22 +190,22 @@ async function quoteVouchers(ctx: ActionContext, tx: Parameters<Parameters<Actio
  * theo chi nhánh × mã (gồm mọi kho của mã — chặt hơn, cùng khoá phiếu bán BH10 lấy).
  */
 export async function checkStock(tx: Parameters<Parameters<ActionContext['data']['module']>[0]>[0], branchCode: string,
-  lines0: readonly { sku: string; qty: number; warehouse?: string }[], day: string = todayVn()): Promise<StockShort[]> {
+  lines0: readonly { sku: string; qty: number; warehouse?: string; z?: boolean }[], day: string = todayVn()): Promise<StockShort[]> {
   // [2026-11-21 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-035 §3.3: dòng mặt hàng dịch vụ không ghi thẻ kho → không khoá, không kiểm tồn (đóng góp)
   const svc = await serviceSkus(tx, lines0.map((l) => l.sku), day);
   const lines = lines0.filter((l) => !svc.has(l.sku));
   const skus = [...new Set(lines.map((l) => l.sku))].sort();
   for (const sku of skus) await lockKey(tx, `pos:stock:${branchCode}:${sku}`);
+  // [2026-12-13 Võ Hoàng] NGHIEM-THU — NT-BH-122: mỗi kho kiểm tồn tổng (mọi dòng) và tồn có hoá đơn (dòng không bill Z) (đóng góp)
+  const typed = (rows: readonly { sku: string; total: number; z: number; available: number }[]) =>
+    new Map(rows.map((x) => [x.sku, { total: x.total, z: x.z, invoiced: x.available }] as const));
   const sale = lines.filter((l) => !l.warehouse);
-  const need = stockNeeds(sale);
-  const have = new Map((await stockOf(tx, branchCode, [...need.keys()])).map((x) => [x.sku, x.available]));
-  const out = stockShortages(need, have);
-  const byWh = new Map<string, { sku: string; qty: number }[]>();
+  const out = typedShortages(sale, typed(await stockOf(tx, branchCode, [...new Set(sale.map((l) => l.sku))])));
+  const byWh = new Map<string, { sku: string; qty: number; z?: boolean }[]>();
   for (const l of lines) if (l.warehouse) byWh.set(l.warehouse, [...(byWh.get(l.warehouse) ?? []), l]);
   for (const [wh, ls] of [...byWh].sort(([a], [b]) => a.localeCompare(b))) {
-    const n = stockNeeds(ls);
-    const h = new Map((await stockAtWarehouse(tx, branchCode, wh, [...n.keys()])).map((x) => [x.sku, x.available]));
-    out.push(...stockShortages(n, h).map((x) => ({ ...x, warehouse: wh, gift: true })));
+    const h = typed(await stockAtWarehouse(tx, branchCode, wh, [...new Set(ls.map((l) => l.sku))]));
+    out.push(...typedShortages(ls, h).map((x) => ({ ...x, warehouse: wh, gift: true })));
   }
   return out;
 }
@@ -294,6 +294,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const warehouses: LineWarehouses | undefined = whs.gift ? { sale: whs.sale, gift: whs.gift } : undefined;
     const stockShort = await checkStock(tx, branch.code, computed.lines.map((l) => ({
       sku: l.item.sku, qty: l.draft.unitQty * l.unitRatio, ...(warehouses && l.draft.isGift ? { warehouse: lineWarehouse(l.draft, warehouses) } : {}),
+      ...(l.draft.zBill ? { z: true } : {}),
     })));
     if (stockShort.length && !draft.offlineCreatedAt) {
       const giftOnly = stockShort.every((x) => x.gift);
