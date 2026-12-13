@@ -588,6 +588,13 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (doc.kind === 'cost' && (doc.purchaseCost || (!doc.lines.length && (doc.amount ?? 0) > 0)) && !refRcpt.length) checks.push(doc.lines.length
     ? { level: 'info', code: 'cost_unassigned', text: 'Chưa phân bổ vào phiếu nhập nào — ghi sổ như chi phí; muốn đưa vào giá vốn thì chọn ở thẻ Chi phí của phiếu nhập' }
     : { level: 'error', code: 'cost_unassigned', blocking: true, text: 'Chi phí chưa có dòng và chưa gắn phiếu nhập — thêm dòng chi phí hoặc chọn phiếu nhập để phân bổ' });
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ tay từng phiếu nhập: tổng phải bằng thành tiền chưa thuế của chứng từ chi phí (đóng góp)
+  if (doc.kind === 'receipt' && doc.phanBoTay && (doc.phanBoVao ?? []).length) {
+    let tienPb = 0;
+    try { tienPb = Math.round(computeDoc(doc, []).beforeTax); } catch { /* nuot-loi: dòng lỗi đã báo ở kiểm tra dòng — bỏ qua so tổng phân bổ */ }
+    const tongPb = (doc.phanBoVao ?? []).reduce((t, id) => t + Math.round(doc.phanBoTay![id] ?? 0), 0);
+    if (tienPb && tongPb !== tienPb) checks.push({ level: 'error', code: 'phan_bo_lech', blocking: true, text: `Tổng phân bổ cho các phiếu nhập ${tongPb.toLocaleString('vi-VN')} khác thành tiền chưa thuế ${tienPb.toLocaleString('vi-VN')} — sửa cột Phân bổ lần này hoặc bấm Tự chia lại` });
+  }
   // [2026-11-20 khanhtd] MUA-HANG — khoản mục của phiếu chi phí phải có trong Danh mục khoản mục; chưa duyệt thì phải đang theo dõi (đóng góp)
   if (doc.kind === 'cost' && doc.costItem) {
     const ci = await trx.selectFrom('dimensions').select(['is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'cost_item').where('code', '=', doc.costItem).executeTakeFirst();

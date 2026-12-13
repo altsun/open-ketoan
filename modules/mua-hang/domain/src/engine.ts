@@ -189,6 +189,8 @@ export interface PDoc {
   tkChietKhau?: string;
   /** Chứng từ mua dịch vụ, chi phí: các phiếu nhập hàng được phân bổ thành tiền (chưa thuế) vào giá nhập; trống = ghi sổ như chi phí. */
   phanBoVao?: string[];
+  /** Số phân bổ (chưa thuế) kế toán nhập tay cho từng phiếu nhập (id → tiền); trống = tự chia theo giá trị / số lượng. Tổng phải bằng thành tiền chưa thuế. */
+  phanBoTay?: Record<string, number>;
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */

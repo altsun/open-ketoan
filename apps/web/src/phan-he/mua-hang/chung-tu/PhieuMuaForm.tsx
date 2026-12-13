@@ -78,7 +78,7 @@ import { factsText, stockSnapshot, useHierarchy, useNeedOf } from '../ton-max/ap
 import { XemMauNcc, xuatMauNcc, type MauNccInfo, type MauNccNhan, type MauNccPart } from './MauDonNcc';
 import { PrintButton } from '@/components/print';
 import { STATE_LABEL, invoiceApi, receiptPartsFromInvoice } from '../hoa-don/api';
-import { invoiceLabel, sameInvoice } from '@bizcity/mua-hang-domain';
+import { invoiceLabel, sameInvoice, allocate as chiaPhan } from '@bizcity/mua-hang-domain';
 import { autoExpDate, computeExpDate, isInboundLine, shelfLifeText, type ShelfLife } from '@bizcity/mua-hang-domain'; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
 import { ChonChungTu } from '../thanh-phan/ChonChungTu';
 // [2026-12-09 kiennt] NT-MH-052 — ô chọn chứng từ theo khung chung: bấm ô là chọn, bỏ nút "Chọn… (n)" trùng việc; nút bỏ chọn trong ô (đóng góp)
@@ -244,7 +244,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const mdChiPhi = mdMua.filter((m) => m.toStock === false && (!m.followUp || m.followUp === 'none')).map((m) => m.code);
   const pbCp = khongQuaKho && !loaiThe;
   const pbRefs = pbCp ? v.phanBoVao ?? [] : v.refIds ?? [];
-  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined } : { refIds: ids });
+  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined, phanBoTay: undefined } : { refIds: ids });
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích Chi phí: chỉ tìm / ghép mã trong cây nhóm Dịch vụ (không lẫn hàng hoá) (đóng góp)
   const chiPhi = khongQuaKho && !loaiThe;
   const nhomDv = useNhomHang().data?.find((c) => c.role === 'service' && c.isActive)?.code;
@@ -1961,6 +1961,18 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       <OChonChungTu nutChon={false} disabled={readOnly} count={phanBoDs.length} onOpen={() => setChon('phan-bo')} onClear={() => datPb([])}
                         text={pbRefs.length ? (() => { const ds = phanBoDs.filter((d) => pbRefs.includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
                         placeholder={phanBoDs.length ? 'Chưa phân bổ — bấm chọn phiếu nhập (không bắt buộc)' : 'Chưa có phiếu nhập đã ghi sổ để phân bổ'} />
+                      {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ cho nhiều phiếu nhập: Tự chia theo giá trị, kế toán sửa tay cột Phân bổ lần này; tổng phải bằng thành tiền (đóng góp) */}
+                      {pbCp && pbRefs.length > 1 && (() => {
+                        const ds = pbRefs.map((id) => phanBoDs.find((d) => d.id === id)).filter((d): d is StoredDoc => Boolean(d));
+                        const tien = Math.round(calc.beforeTax);
+                        const tu = chiaPhan(tien, ds.map((d) => (v.basis === 'qty' ? d.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : d.totals.beforeTax)));
+                        const so = (i: number) => (v.phanBoTay?.[ds[i]!.id] !== undefined ? Math.round(v.phanBoTay[ds[i]!.id]!) : tu[i] ?? 0);
+                        const tong = ds.reduce((t, _, i) => t + so(i), 0);
+                        return <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Phiếu nhập</th><th className="num">Tiền hàng</th><th className="num" title="Chia theo giá trị tiền hàng của từng phiếu">Tự chia</th><th className="num" title="Sửa tay được; tổng phải bằng thành tiền chưa thuế của chứng từ">Phân bổ lần này</th></tr></thead><tbody>
+                          {ds.map((d, i) => <tr key={d.id}><td className="mono">{d.docNo}</td><td className="num">{vnd(d.totals.beforeTax)}</td><td className="num">{vnd(tu[i] ?? 0)}</td>
+                            <td className="num"><NumInput style={{ width: 120 }} decimals={0} blankZero={false} value={so(i)} disabled={readOnly} title={readOnly ? 'Đang xem — bấm Sửa để đổi' : undefined} onChange={(n) => set({ phanBoTay: Object.fromEntries(ds.map((x, j) => [x.id, j === i ? Math.max(0, n ?? 0) : so(j)])) })} /></td></tr>)}
+                        </tbody><tfoot><tr><td colSpan={2}><b>Tổng</b>{!readOnly && v.phanBoTay && <a href="#" role="button" className="lk" style={{ marginLeft: 8 }} onClick={(e) => { e.preventDefault(); set({ phanBoTay: undefined }); }}>Tự chia lại</a>}</td><td className="num">{vnd(tien)}</td><td className={`num ${tong !== tien ? 'mh-bad' : ''}`} title={tong !== tien ? `Lệch ${vnd(tong - tien)} so với thành tiền — chưa ghi sổ được` : undefined}><b>{vnd(tong)}</b></td></tr></tfoot></table>;
+                      })()}
                     </div>
                   )}
                 </div>
