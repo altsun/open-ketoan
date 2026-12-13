@@ -182,7 +182,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| REL-0.6.1 — phát hành bản vá 0.6.1 từ thẻ v0.6.0 <!-- [2026-12-13 09:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ --> | — | `package.json`; `package-lock.json`; `apps/api/package.json`; `apps/web/package.json`; `CHANGELOG.md`; `scripts/kiem-nang-cap.sh` | hoanganh8389 (phiên Claude, b4a) | `release/v0.6.1` | đang làm | 2026-12-13 |
+<!-- [2026-12-14 01:42 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — trả chỗ: đã phát hành v0.6.1, merge main và dev (#1673 #1674); audit #1676; lỗi chạy song song #1675 -->
 <!-- [2026-12-13 09:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API — trả chỗ: đã merge -->
 <!-- [2026-12-13 09:06 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN — trả chỗ: đã merge -->
 <!-- [2026-12-13 08:49 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — trả chỗ: đã merge -->
