@@ -225,7 +225,8 @@ if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   echo "   4b. Nâng lược đồ: database mẫu, rồi từng site (sao lưu trước mỗi site)"
   MIG_LOG="$(mktemp)"
   set +e
-  "${DC[@]}" run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js migrate --all --backup-dir /app/backups/sites 2>&1 | tee "$MIG_LOG"
+  # [2026-12-13 08:51 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN — Git Bash trên Windows đổi /app/... thành đường dẫn Windows: bản sao lưu site nằm trong container tạm rồi mất
+  MSYS_NO_PATHCONV=1 "${DC[@]}" run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js migrate --all --backup-dir /app/backups/sites 2>&1 | tee "$MIG_LOG"
   MIG_RC=${PIPESTATUS[0]}
   set -e
   if [ "$MIG_RC" != 0 ] && grep -qE 'SITE_TEMPLATE_MIGRATION_FAILED|SITE_BACKUP_UNAVAILABLE|SITE_UNKNOWN' "$MIG_LOG"; then
