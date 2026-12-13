@@ -98,10 +98,10 @@ for (const c of commits) {
   }
 }
 
-const layerOf = (f) => expectedLayer(f)?.layer ?? (f.startsWith('apps/web/') ? 'web' : f.startsWith('packages/contracts/') ? 'contracts' : f.startsWith('db/') ? 'db' : f.includes('.test.') || f.startsWith('apps/api/test/') ? 'test' : 'khác');
+const layerOf = (f) => expectedLayer(f)?.layer ?? (f.startsWith('apps/web/') ? 'web' : f.startsWith('packages/accounting-contracts/') ? 'contracts' : f.startsWith('db/') ? 'db' : f.includes('.test.') || f.startsWith('apps/api/test/') ? 'test' : 'khác');
 const fw = [...files.keys()].filter((f) => isFrameworkFile(f));
 const direct = commits.filter((c) => firstParent.has(c.sha));
-const touchedApi = [...files.keys()].some((f) => API_D.test(f) || f.startsWith('packages/contracts/src/'));
+const touchedApi = [...files.keys()].some((f) => API_D.test(f) || f.startsWith('packages/accounting-contracts/src/'));
 const touchedTests = [...files.keys()].some((f) => f.startsWith('apps/api/test/'));
 if (direct.length) findings.push({ id: 'H-DIRECT-MAIN', level: 'cảnh báo', rule: 'R-QG-1, R-REV-1', file: '(git)', line: 0, commit: direct.map((c) => c.short).join(' '), text: `${direct.length}/${commits.length} commit đẩy thẳng ${to}`, msg: 'không qua PR / CI / người duyệt' });
 if (touchedApi && !touchedTests) findings.push({ id: 'H-NO-TEST', level: 'cảnh báo', rule: 'R-QG-2', file: '(tổng)', line: 0, commit: '', text: 'đổi logic API / contracts nhưng không thêm / sửa test', msg: 'mỗi tính năng / sửa lỗi cần test hồi quy' });
@@ -143,3 +143,4 @@ const text = md.join('\n');
 if (out) { writeFileSync(out, text); console.log(`Đã ghi ${out}: ${commits.length} commit, ${count('chặn')} chặn, ${count('cảnh báo')} cảnh báo`); } else console.log(text);
 process.exit(count('chặn') ? 1 : 0);
 // [2026-12-12 06:26 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — dò tên gói @ketoan/kernel (đổi ở S046-17); tên cũ làm luật không bắt gì
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

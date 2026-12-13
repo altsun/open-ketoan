@@ -298,11 +298,11 @@ Module muốn thấy bước riêng (vd "tính thuế") dùng `ctx.trace.step(na
 
 ## Khuôn tài liệu của repo
 
-<!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — bảng ánh xạ khuôn bizcity:khung@1 sang tệp đang có, không chép nội dung -->
+<!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — bảng ánh xạ khuôn bizcity:skeleton@1 sang tệp đang có, không chép nội dung -->
 
 Repo giữ tên tệp sẵn có; bảng này nói ô nào của khuôn chung nằm ở tệp nào. Mỗi ô một nguồn, không tạo bản thứ hai.
 
-<!-- bizcity:khung@1 — ánh xạ -->
+<!-- bizcity:skeleton@1 — ánh xạ -->
 | Ô khuôn | Tệp thật | Ghi chú |
 |---|---|---|
 | CANON | `docs/00-CANON.md` |  |
@@ -312,4 +312,4 @@ Repo giữ tên tệp sẵn có; bảng này nói ô nào của khuôn chung n�
 | CAPABILITY-MAP | `docs/CAPABILITY-MAP.md` | nền rút từ import |
 | ACCEPTANCE | `docs/nghiem-thu/README.md` |  |
 | CONTRIBUTING | `CONTRIBUTING.md` |  |
-<!-- /bizcity:khung -->
+<!-- /bizcity:skeleton -->

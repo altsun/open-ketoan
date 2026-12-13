@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-13 09:00 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-122 (feat/nt-bh-122-ton-theo-loai): #1635 vào dev (8366b6ac) — máy bán kiểm tồn theo loại hoá đơn, hàng bán trừ tồn có hoá đơn, quà Z trừ tồn tổng; tgs_pos #142 / #143 (đóng góp) -->
 <!-- [2026-12-12 09:30 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-121 + NT-BH-120 + NT-BH-053 (feat/nt-bh-121-qua-z-chuong-trinh): #1521 vào dev (ea876138) — quà Z theo chương trình BH18 + công tắc BH17, lưu chứng từ bán khi chuyển Z, thẻ kho POS 0239 (đóng góp) -->
 <!-- [2026-12-12 06:00 PM Võ Hoàng] NGHIEM-THU — dòng NT-BH-053 gộp vào dòng NT-BH-121 + NT-BH-120 (nhánh feat/nt-bh-121-qua-z-chuong-trinh); nhánh feat/nt-bh-053-the-kho-pos không đẩy (đóng góp) -->
 <!-- [2026-12-12 03:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-5c (feat/s046-5c-cai-dat-loi): vào dev f0149835 -->
@@ -181,7 +182,15 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| REL-0.6.0 — phát hành 0.6.0: số bản, CHANGELOG, khoá migration, baseline, vá unzipper <!-- [2026-12-13 01:44 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ (chủ dự án 13/12) --> <!-- [2026-12-13 11:46 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — thêm ghim lõi 0.8.0 ở khung module (chủ dự án quyết đưa lõi 0.8.0 vào 0.6.0) --> | — | `package.json`; `apps/api/package.json`; `apps/web/package.json`; `package-lock.json`; `CHANGELOG.md`; `tests/conformance/baseline.json`; `tests/conformance/locks/migrations.lock.json`; `apps/api/src/phan-he/mua-hang/bizcity.module.json`; `apps/api/test/nt-bh-088-ngan-sach-han-muc.test.ts`; `apps/api/test/hang-viec.test.ts`; `scripts/sao-luu.sh`; `scripts/cap-nhat.sh`; `scripts/phat-hanh/kit/nang-cap.sh`; `docs/ops/SAO-LUU-KHOI-PHUC.md`; `docs/ops/RELEASE.md`; `templates/starter-module/package.json` | hoanganh8389 (phiên Claude, b4a) | `release/v0.6.0` | đang làm | 2026-12-13 |
+| REL-0.6.1 — phát hành bản vá 0.6.1 từ thẻ v0.6.0 <!-- [2026-12-13 09:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ --> | — | `package.json`; `package-lock.json`; `apps/api/package.json`; `apps/web/package.json`; `CHANGELOG.md` | hoanganh8389 (phiên Claude, b4a) | `release/v0.6.1` | đang làm | 2026-12-13 |
+<!-- [2026-12-13 09:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API — trả chỗ: đã merge -->
+<!-- [2026-12-13 09:06 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN — trả chỗ: đã merge -->
+<!-- [2026-12-13 08:49 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — trả chỗ: đã merge -->
+<!-- [2026-12-13 08:30 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS — trả chỗ: đã merge #1639 -->
+<!-- [2026-12-13 08:01 PM Johnny Chu - Chu Hoàng Anh] BL-060 — trả chỗ: đã merge -->
+<!-- [2026-12-13 07:50 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NC — trả chỗ: đã merge scripts/nang-len.sh -->
+<!-- [2026-12-13 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-8 lát 3c-2a trả chỗ: #1582 đã vào main -->
+<!-- [2026-12-13 07:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — trả chỗ: đã phát hành v0.6.0 -->
 <!-- [2026-12-13 01:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 trả chỗ: CLI lõi giữ tên bizcity, đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1562) -->
 <!-- [2026-12-13 01:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 trả chỗ: xoá gói chuyển tiếp ui-kit đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1553) -->
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
@@ -271,3 +280,4 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-13 01:15 AM Johnny Chu - Chu Hoàng Anh] G4-RUNTIME — trả chỗ: #1558 đã vào dev -->
 <!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-15 B6-3 và S045-13 B4c-2: nhánh đã vào dev hết, không còn việc dở -->
 <!-- [2026-12-13 01:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-15 B6-4: #1567 đã vào dev -->
+<!-- [2026-12-13 02:00 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — xong và đã merge (#1587); nhả chỗ -->

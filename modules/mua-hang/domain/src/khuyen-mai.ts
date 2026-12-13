@@ -64,6 +64,8 @@ const vn = (n: number) => n.toLocaleString('vi-VN');
 
 /** Bảng khuyến mại của phiếu (đã áp · cần xem · gợi ý). */
 export function promoBoard(doc: PDoc, policies: Policy[], calc: DocCalc): PromoRow[] {
+  // Dòng dịch vụ / chi phí / CCDC / TSCĐ có thể không có ĐVT (dữ liệu cũ lưu null) — chuẩn hoá về chuỗi rỗng để mọi phép so ĐVT không vỡ.
+  doc = { ...doc, lines: (doc.lines ?? []).map((l) => (typeof l.unit === 'string' ? l : { ...l, unit: '' })) };
   const rows: PromoRow[] = [];
   const commercial = doc.kind === 'receipt' || doc.kind === 'order';
   if (!commercial) return rows;
@@ -194,6 +196,8 @@ const giftKey = () => `G${Date.now().toString(36)}${(seq++).toString(36)}`;
  * Trả về lines mới + câu mô tả thay đổi (rỗng = không đổi).
  */
 export function syncGifts(doc: PDoc, policies: Policy[], info: (sku: string) => { name?: string; unit?: string; taxCode?: string } | undefined = () => undefined): { lines: PLine[]; changes: string[] } {
+  // Dòng dịch vụ / chi phí / CCDC / TSCĐ có thể không có ĐVT (dữ liệu cũ lưu null) — chuẩn hoá về chuỗi rỗng để mọi phép so ĐVT không vỡ.
+  doc = { ...doc, lines: (doc.lines ?? []).map((l) => (typeof l.unit === 'string' ? l : { ...l, unit: '' })) };
   const plan = giftPlan(doc, policies);
   const changes: string[] = [];
   let lines = [...doc.lines];
