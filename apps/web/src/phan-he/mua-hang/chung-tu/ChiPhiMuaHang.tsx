@@ -12,13 +12,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { STATUS_LABEL, purchaseApi, useNames, vnd, type StoredDoc } from '../du-lieu';
 import { dmy, statusBadge } from '../chung';
 import { dongDichVuMoi } from './DongDichVu';
-import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
+import { chiPhiMuaTheoPhieu, pbCua, tienChiPhi } from '../du-lieu/chi-phi-mua';
 import { KhongDuLieu } from '@/components/KhongDuLieu';
 
-export const chiPhiCuaPhieu = (docs: StoredDoc[], id: string) => docs.filter((d) => d.kind === 'cost' && d.purchaseCost && d.status !== 'cancelled' && (d.refIds ?? []).includes(id));
+export const chiPhiCuaPhieu = (docs: StoredDoc[], id: string) => docs.filter((d) => d.status !== 'cancelled' && pbCua(d).includes(id));
 
 // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu nhập chưa ghi vẫn thêm chi phí được: bấm là tự lưu nháp phiếu nhập (luuTruoc) rồi làm tiếp (đóng góp)
-export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; docs: StoredDoc[]; onOpen?: (d: PDoc) => void; luuTruoc?: () => Promise<PDoc | null> }) {
+export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: { phieu: PDoc; docs: StoredDoc[]; onOpen?: (d: PDoc) => void; luuTruoc?: () => Promise<PDoc | null>; /** Mã mục đích "Mua dịch vụ, chi phí" (không qua kho, không theo dõi thẻ). */ mdChiPhi?: string[] }) {
   const names = useNames();
   const qc = useQueryClient();
   const onDoi = () => void qc.invalidateQueries({ queryKey: ['mua-hang'] });
@@ -26,14 +26,15 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
   const [dang, setDang] = useState('');
   const moi = phieu.id.startsWith('new-');
   const da = moi ? [] : chiPhiCuaPhieu(docs, phieu.id);
-  const cho = docs.filter((d) => d.kind === 'cost' && d.purchaseCost && d.status !== 'cancelled' && d.status !== 'approved' && !(d.refIds ?? []).length);
+  // Chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí) chưa phân bổ vào phiếu nào — nháp hay đã ghi sổ đều chọn được.
+  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status !== 'cancelled' && !(d.phanBoVao ?? []).length);
   /** Phiếu nhập đã có id thật (chưa có thì lưu nháp trước). */
   const coPhieu = async (): Promise<PDoc | null> => (moi ? (luuTruoc ? luuTruoc() : null) : phieu);
   const them = async () => { const p = await coPhieu(); if (!p) return; onOpen?.({
-    id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: p.docDate, branchCode: p.branchCode, partnerCode: p.partnerCode,
-    priceIncludesVat: false, purchaseCost: true, refIds: [p.id], lines: [{ ...dongDichVuMoi('dv1'), name: 'Cước vận chuyển' }],
+    id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: p.docDate, branchCode: p.branchCode, partnerCode: p.partnerCode,
+    priceIncludesVat: false, purposeCode: mdChiPhi[0], phanBoVao: [p.id], lines: [{ ...dongDichVuMoi('dv1'), name: 'Cước vận chuyển' }],
   }); };
-  const tong = da.reduce((s, d) => s + (d.amount ?? 0), 0);
+  const tong = da.reduce((s, d) => s + tienChiPhi(d), 0);
   const pb = moi ? new Map<string, number>() : chiPhiMuaTheoPhieu(docs).get(phieu.id)?.nguon ?? new Map<string, number>();
   const tongNay = da.reduce((s, d) => s + (pb.get(d.id) ?? 0), 0);
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — chọn chứng từ chi phí (lọc NCC, kỳ; tích nhiều) và xem phân bổ chi phí xuống dòng trong ngăn trượt (đóng góp)
@@ -49,7 +50,20 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
   const dongPb = (() => { try { return computeDoc(phieu, []).lines; } catch { /* nuot-loi: phiếu thiếu ĐVT làm bộ tính vỡ — tính thô SL × giá để vẫn phân bổ được */ return (phieu.lines ?? []).map((l) => ({ ...l, beforeTax: Math.round((Number(l.qty) || 0) * (Number(l.price) || 0)) })); } })().filter((l) => l.sku && l.lineType !== 'gift_consumer');
   const ganNhieu = async () => {
     setDang('*'); setLoi('');
-    try { const p = await coPhieu(); if (!p) return; for (const id of tich) { const d = cho.find((x) => x.id === id); if (d) await purchaseApi.save({ ...d, refIds: [p.id] }); } onDoi(); setChon(false); }
+    try {
+      const p = await coPhieu(); if (!p) return;
+      for (const id of tich) {
+        const d = cho.find((x) => x.id === id); if (!d) continue;
+        // Chứng từ chi phí đã ghi sổ (vào TK chi phí): bỏ ghi sổ → gắn phiếu nhập → ghi sổ lại để chuyển vào giá nhập; cần phiếu nhập hàng đã ghi sổ.
+        if (d.status === 'approved') {
+          if (p.status !== 'approved') throw new Error(`Chứng từ ${d.docNo} đã ghi sổ — ghi sổ phiếu nhập hàng này trước rồi chọn, để chi phí chuyển vào giá nhập`);
+          await purchaseApi.unapprove(d.id, `Phân bổ vào phiếu nhập ${p.docNo}`);
+          const s = await purchaseApi.save({ ...d, status: 'draft', phanBoVao: [p.id] } as PDoc);
+          await purchaseApi.approve(s.id);
+        } else await purchaseApi.save({ ...d, phanBoVao: [p.id] });
+      }
+      onDoi(); setChon(false);
+    }
     catch (e) { setLoi(errorText(e)); } finally { setDang(''); }
   };
   return (
@@ -59,7 +73,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
         {onOpen && <div className="row cp-nut" style={{ gap: 16, marginBottom: 8 }}>
           <button type="button" className="ct-link" data-view-ok onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
           <button type="button" className="ct-link" data-view-ok disabled={!da.length} title={da.length ? 'Xem chi phí đã chia xuống từng dòng hàng' : 'Chưa có chứng từ chi phí nào gắn vào phiếu — bấm Chọn chứng từ chi phí hoặc + Lập chứng từ chi phí'} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
-          <button type="button" className="ct-link" data-view-ok onClick={() => void them()} title={moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ chi phí (Mua dịch vụ ☑ Là chi phí mua hàng)' : 'Lập Mua dịch vụ ☑ Là chi phí mua hàng, phân bổ vào phiếu nhập này'}>+ Lập chứng từ chi phí</button>
+          <button type="button" className="ct-link" data-view-ok onClick={() => void them()} title={moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này' : 'Lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này'}>+ Lập chứng từ chi phí</button>
         </div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Chi phí theo bố cục chuẩn: ngày hạch toán, ngày chứng từ, số, NCC, tổng chi phí, luỹ kế đã phân bổ, phân bổ lần này (đóng góp) */}
         <table className="mh-mini cp-bang">
@@ -68,14 +82,14 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
             {da.map((d) => { const nay = pb.get(d.id) ?? 0; return <tr key={d.id}>
               <td>{dmy(d.docDate)}</td><td>{dmy(d.ngayChungTu ?? d.docDate)}</td>
               <td>{onOpen ? <button type="button" className="ct-link mono" data-view-ok onClick={() => onOpen(d)}>{d.docNo || '(nháp)'}</button> : d.docNo}</td>
-              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(d.amount ?? 0)}</td><td className="num">{vnd(Math.max(0, (d.amount ?? 0) - nay))}</td><td className="num"><b>{vnd(nay)}</b></td>
-              <td><span className={`badge ${statusBadge(d.status)}`}>{STATUS_LABEL[d.status]}</span>{(d.refIds ?? []).length > 1 && <span className="muted"> · chia {(d.refIds ?? []).length} phiếu</span>}</td>
+              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(tienChiPhi(d))}</td><td className="num">{vnd(Math.max(0, tienChiPhi(d) - nay))}</td><td className="num"><b>{vnd(nay)}</b></td>
+              <td><span className={`badge ${statusBadge(d.status)}`}>{STATUS_LABEL[d.status]}</span>{pbCua(d).length > 1 && <span className="muted"> · chia {pbCua(d).length} phiếu</span>}</td>
             </tr>; })}
             {!da.length && <tr><td colSpan={8}><KhongDuLieu /></td></tr>}
           </tbody>
           {da.length > 0 && <tfoot><tr><td colSpan={4}>Tổng</td><td className="num"><b>{vnd(tong)}</b></td><td /><td className="num"><b>{vnd(tongNay)}</b></td><td /></tr></tfoot>}
         </table>
-        {chon && <NganTruot title="Chọn chứng từ chi phí" onClose={() => setChon(false)} help="Chứng từ Mua dịch vụ ☑ Là chi phí mua hàng chưa chọn phiếu nhập. Tích rồi Đồng ý để phân bổ vào phiếu nhập này"
+        {chon && <NganTruot title="Chọn chứng từ chi phí" onClose={() => setChon(false)} help="Chứng từ mua dịch vụ, chi phí chưa phân bổ vào phiếu nhập nào (nháp hay đã ghi sổ). Tích rồi Đồng ý để phân bổ thành tiền vào giá nhập của phiếu này"
           footer={<><button type="button" className="btn" onClick={() => setChon(false)}>Hủy</button><button type="button" className="btn btn-primary" disabled={!tich.length || Boolean(dang)} title={dang ? 'Đang gắn chứng từ…' : !tich.length ? 'Tích ít nhất một chứng từ chi phí ở bảng trên' : 'Gắn các chứng từ đã tích vào phiếu nhập này'} onClick={() => void ganNhieu()}>Đồng ý</button></>}>
           <div className="row" style={{ gap: 12, alignItems: 'flex-end', marginBottom: 10 }}>
             <div className="field" style={{ width: 280 }}><label>Nhà cung cấp</label><input className="input" value={locNcc} placeholder="Mã / tên nhà cung cấp" onChange={(e) => setLocNcc(e.target.value)} /></div>
@@ -87,7 +101,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
             <tbody>
               {locCho.map((d) => <tr key={d.id}>
                 <td><input type="checkbox" checked={tich.includes(d.id)} onChange={() => setTich(tich.includes(d.id) ? tich.filter((x) => x !== d.id) : [...tich, d.id])} /></td>
-                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo || '(nháp)'}</td><td>{names.partnerName(d.partnerCode)}</td><td>{d.note ?? ''}</td><td className="num">{vnd(d.amount ?? 0)}</td>
+                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo || '(nháp)'}</td><td>{names.partnerName(d.partnerCode)}</td><td>{d.note ?? ''}</td><td className="num">{vnd(tienChiPhi(d))}</td>
               </tr>)}
               {!locCho.length && <tr><td colSpan={6}><KhongDuLieu /></td></tr>}
             </tbody>

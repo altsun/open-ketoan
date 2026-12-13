@@ -187,6 +187,8 @@ export interface PDoc {
   linkTraCuu?: string;
   /** [2026-12-13 Nguyễn Văn Thủy] UXMH — trả tiền NCC theo hoá đơn: TK chiết khấu thanh toán ghi Có (trống = TK doanh thu tài chính mặc định). TK phải trả luôn theo khoản nợ của phiếu nhập (đóng góp) */
   tkChietKhau?: string;
+  /** Chứng từ mua dịch vụ, chi phí: các phiếu nhập hàng được phân bổ thành tiền (chưa thuế) vào giá nhập; trống = ghi sổ như chi phí. */
+  phanBoVao?: string[];
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */

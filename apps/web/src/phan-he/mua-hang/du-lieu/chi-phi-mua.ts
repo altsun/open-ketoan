@@ -16,14 +16,20 @@ export interface ChiPhiPhieu {
 }
 
 /** Chứng từ chi phí mua còn hiệu lực (không huỷ) có chọn phiếu nhập. */
-export const laChiPhiMua = (d: PDoc) => d.kind === 'cost' && Boolean(d.purchaseCost) && d.status !== 'cancelled' && (d.refIds ?? []).length > 0;
+export const laChiPhiMua = (d: PDoc) => d.status !== 'cancelled' && pbCua(d).length > 0;
+// [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí là phiếu nhập mục đích chi phí: phiếu nhập hàng được phân bổ nằm ở phanBoVao;
+//   chứng từ chi phí loại cũ (kind cost) giữ refIds để xem dữ liệu cũ (đóng góp)
+/** Phiếu nhập hàng mà chứng từ chi phí phân bổ vào. */
+export const pbCua = (d: PDoc) => (d.kind === 'cost' ? (d.purchaseCost ? d.refIds ?? [] : []) : d.kind === 'receipt' ? d.phanBoVao ?? [] : []);
+/** Thành tiền chưa thuế của chứng từ chi phí. */
+export const tienChiPhi = (d: PDoc) => { if (d.kind === 'cost') return Math.round(d.amount ?? 0); try { return Math.round(computeDoc(d, []).beforeTax); } catch { /* nuot-loi: phiếu thiếu ĐVT — cộng thô SL × giá */ return Math.round((d.lines ?? []).reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.price) || 0), 0)); } };
 
 export function chiPhiMuaTheoPhieu(docs: PDoc[]): Map<string, ChiPhiPhieu> {
   const out = new Map<string, ChiPhiPhieu>();
   const byId = new Map(docs.map((d) => [d.id, d]));
   for (const c of docs) {
     if (!laChiPhiMua(c)) continue;
-    const phieu = (c.refIds ?? []).map((id) => byId.get(id)).filter((d): d is PDoc => Boolean(d) && d!.kind === 'receipt' && d!.status !== 'cancelled');
+    const phieu = pbCua(c).map((id) => byId.get(id)).filter((d): d is PDoc => Boolean(d) && d!.kind === 'receipt' && d!.status !== 'cancelled');
     const parts: { id: string; lineKey: string; w: number }[] = [];
     for (const r of phieu) {
       // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu dữ liệu lạ (dòng thiếu ĐVT…) làm computeDoc lỗi thì tính theo SL × đơn giá, không làm vỡ cả danh sách (đóng góp)
@@ -35,7 +41,7 @@ export function chiPhiMuaTheoPhieu(docs: PDoc[]): Map<string, ChiPhiPhieu> {
       }
     }
     if (!parts.length) continue;
-    const chia = allocate(Math.round(c.amount ?? 0), parts.map((p) => p.w));
+    const chia = allocate(tienChiPhi(c), parts.map((p) => p.w));
     parts.forEach((p, i) => {
       const x = out.get(p.id) ?? { tong: 0, dong: new Map(), nguon: new Map() };
       const a = chia[i] ?? 0;

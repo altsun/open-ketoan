@@ -310,6 +310,36 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (chuaGhep.length) throw Errors.validation(chuaGhep.join('; '));
       const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.theBatBuoc);
       if (loiThe.length) throw Errors.validation(loiThe.join('; '));
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí) chọn phân bổ vào phiếu nhập hàng đã ghi sổ:
+      //   thành tiền chưa thuế rải vào giá nhập các mã (theo giá trị / số lượng) — Nợ TK kho từng mã / Có phải trả NCC; không chọn thì ghi như chi phí (đóng góp)
+      if (mdd.khongQuaKho && !mdd.loaiThe && (d.phanBoVao ?? []).length) {
+        const rc = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (d.phanBoVao ?? []).includes(x.id));
+        if (!rc.length) throw Errors.validation('Phiếu nhập được phân bổ chi phí chưa ghi sổ — ghi sổ phiếu nhập hàng trước, hoặc bỏ chọn phân bổ để ghi như chi phí');
+        const tien = Math.round(calc.beforeTax);
+        // Phiếu nhập CCDC / TSCĐ / chờ phân bổ (không qua kho): phần chi phí cộng vào TK Nợ của dòng phiếu đó; phiếu nhập kho: vào giá nhập từng mã.
+        const md = await import('./muc-dich-dong.js');
+        const loai = await Promise.all(rc.map(async (r) => ({ r, m: await md.mucDichPhieu(trx, auth.tenantId, r) })));
+        const can = (r: PDoc) => (d.basis === 'qty' ? r.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : computeDoc(r, []).beforeTax);
+        const phan = allocateParts(tien, rc.map(can));
+        const thuePhan = allocateParts(Math.round(calc.tax), phan);
+        const maThue = calc.lines.find((l) => l.taxCode)?.taxCode;
+        const kho = loai.map((x, i) => ({ ...x, i })).filter((x) => !x.m.khongQuaKho);
+        const ngoai = loai.map((x, i) => ({ ...x, i })).filter((x) => x.m.khongQuaKho);
+        const ghiChu = `Chi phí mua hàng phân bổ (${rc.map((r) => r.docNo).join(', ')})`;
+        if (kho.length) {
+          const tienKho = kho.reduce((t, x) => t + phan[x.i]!, 0), thueKho = kho.reduce((t, x) => t + thuePhan[x.i]!, 0);
+          const rows = spreadOverMany(kho.map((x) => x.r), tienKho, d.basis ?? 'value').rows;
+          const taxes = allocateParts(thueKho, rows.map((p) => p.amount));
+          const ls = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: maThue || p.taxCode, taxAmount: taxes[i]!, note: ghiChu }));
+          links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines: ls, payments: [], totals: { beforeTax: tienKho, tax: thueKho, total: tienKho + thueKho } }, 'Chi phí mua hàng phân bổ'));
+        }
+        if (ngoai.length) {
+          const hdv = invoice?.no ? { invoiceNo: invoice.no, invoiceSerial: invoice.serial || undefined, invoiceDate: invoice.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {};
+          const lines = ngoai.filter((x) => phan[x.i]! > 0).map((x) => ({ debitAccount: x.m.tkDong(x.r.lines.find((l) => l.lineType === 'buy') ?? {})!, creditAccount: A.payable, amount: phan[x.i]!, taxCode: maThue, taxAmount: thuePhan[x.i]!, description: `${ghiChu} — ${x.r.docNo}`.slice(0, 500), ...hdv }));
+          if (lines.length) links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chi phí mua phân bổ — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', ...(calc.dueDate ? { dueDate: calc.dueDate } : {}), lines }, 'Chi phí mua phân bổ', d.contractCode));
+        }
+        break;
+      }
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
       if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
       if (d.stockReceiptKey) {
