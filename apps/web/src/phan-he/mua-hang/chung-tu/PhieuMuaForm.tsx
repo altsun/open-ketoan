@@ -263,6 +263,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const coNguoiGiao = GOODS_KINDS.includes(value.kind);
   const autoFolded = useRef(value.lines.filter((l) => l.sku).length >= 4);
   void autoFolded;
+  const [doiChieu, setDoiChieu] = useState<'don' | 'hd' | null>(null);
   const [selKey, setSelKey] = useState<string>(value.lines.find((l) => l.lineType === 'buy')?.lineKey ?? '');
   // Menu chuột phải trên dòng hàng: nhân đôi, thêm dòng ĐVT lẻ cùng mã, chèn dòng trống, xoá.
   const [ctx, setCtx] = useState<{ x: number; y: number; key: string } | null>(null);
@@ -1256,11 +1257,14 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
     return <span className={lech ? 'mh-bad' : undefined} title={lech ? `${l.price > x ? 'Cao hơn' : 'Thấp hơn'} giá hợp đồng ${fmt0(roundPrice(Math.abs(l.price - x)))} đ / ${l.unit}` : 'Khớp giá hợp đồng'}>{fmt0(x)}</span>;
   };
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — chênh lệch đơn giá đang nhập (chưa thuế, trước CK) so giá hợp đồng — thấy ngay đang mua lệch bao nhiêu (đóng góp)
+  /** Quy đơn giá của phiếu về chưa thuế (phiếu nhập giá gồm thuế thì tách thuế). */
+  const truocVat = (p: number, taxCode: string) => (v.priceIncludesVat ? roundPrice(p / (1 + (TAX_RATE[taxCode] ?? 0) / 100)) : p);
+  const chenhHd = (l: PLine) => { const x = giaTheoHd(l); if (x === undefined || !(l.price > 0) || l.lineType !== 'buy') return undefined; const a1 = truocVat(l.price, l.taxCode), b1 = truocVat(x, l.taxCode); return { phieu: a1, hd: b1, d: roundPrice(a1 - b1) }; };
   const oChenhHd = (l: PLine) => {
     if (l.lineType !== 'buy' || !l.sku) return null;
     const x = giaTheoHd(l);
     if (x === undefined || !(l.price > 0)) return <span className="muted" title="Hợp đồng chưa khai giá mặt hàng này">—</span>;
-    const d = roundPrice(l.price - x);
+    const d = chenhHd(l)?.d ?? 0;
     if (!lechGia(x, l.price)) return <span className="muted" title="Khớp giá hợp đồng">0</span>;
     return <span className="mh-bad" title={`${d > 0 ? 'Đắt hơn' : 'Rẻ hơn'} hợp đồng ${fmt0(Math.abs(d))} đ / ${l.unit} · cả dòng ${fmt0(Math.round(Math.abs(d) * l.qty))} đ`}>{d > 0 ? '+' : '−'}{fmt0(Math.abs(d))}</span>;
   };
@@ -2096,8 +2100,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       // [2026-12-07 Nguyễn Văn Thủy] VD — phiếu theo đơn đặt: hợp đồng lấy theo đơn, khoá ô (đổi ở đơn đặt, hoặc bỏ chọn đơn để mua lẻ theo hợp đồng) (đóng góp)
                       const don = (v.kind === 'receipt' || v.kind === 'prepayment') ? orders.find((x) => x.id === v.refIds?.[0]) : undefined;
                       return <>
-                        <ChonHopDong partnerCode={v.partnerCode} value={v.contractCode ?? ''} docDate={v.docDate} branchCode={v.branchCode} legacy={!v.id.startsWith('new-') && !v.contractCode} disabled={readOnly || Boolean(don)} onChange={(c) => { hdTouched.current = true; set({ contractCode: c || undefined }); }} />
-                        {don && !readOnly && <span className="muted" style={{ fontSize: 11 }} title="Hợp đồng đi theo đơn đặt. Muốn mua lẻ theo hợp đồng khác: bỏ chọn đơn đặt">Theo đơn {don.docNo}</span>}
+                        <ChonHopDong partnerCode={v.partnerCode} value={v.contractCode ?? ''} docDate={v.docDate} branchCode={v.branchCode} legacy={!v.id.startsWith('new-') && !v.contractCode} disabled={readOnly} onChange={(c) => { hdTouched.current = true; set({ contractCode: c || undefined }); }} />
+                        {don && !readOnly && <span className="muted" style={{ fontSize: 11 }} title="Gợi ý theo hợp đồng của đơn đặt — đổi sang hợp đồng khác được, chỉ để đối chiếu giá">{don.contractCode && don.contractCode !== v.contractCode ? `Đơn ${don.docNo} theo hợp đồng ${don.contractCode}` : `Theo đơn ${don.docNo}`}</span>}
                         {don && !don.contractCode && !readOnly && <span className="mh-warn" style={{ fontSize: 11 }} title="Đơn đặt nên theo hợp đồng: vào đơn đặt chọn hợp đồng rồi lập lại phiếu">Đơn {don.docNo} chưa có hợp đồng — vào đơn đặt chọn hợp đồng</span>}
                       </>;
                     })()}
@@ -2953,6 +2957,44 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               {lech3.length > 8 && <div className="muted" style={{ fontSize: 11 }}>… còn {lech3.length - 8} mã</div>}
               <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} data-view-ok onClick={() => setTab('hoa-don')}>Xem bảng đối soát 3 bên</button>
             </div>}
+            {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu nhập: Trợ lý chỉ cảnh báo; đối chiếu 2 thẻ — với đơn đặt hàng và với hợp đồng đang chọn (đều không bắt buộc) (đóng góp) */}
+            {v.kind === 'receipt' && !isGiftDoc && (() => {
+              const ds = v.lines.filter((l) => l.sku && l.lineType === 'buy');
+              const the = doiChieu ?? (donGoc ? 'don' : 'hd');
+              const lechHd = ds.filter((l) => (chenhHd(l)?.d ?? 0) !== 0);
+              const tongChenh = ds.reduce((t, l) => t + Math.round((chenhHd(l)?.d ?? 0) * l.qty), 0);
+              const lechDon = ds.filter((l) => { const ol = dongDon(l); return ol && (lechGia(giaDonOf(l), l.price) || Math.abs(quyDvt(ol.qty, l.unit, l) - l.qty) > 0.0001); });
+              return <div className="mh-panel">
+                <div className="tabs" style={{ marginBottom: 6 }}>
+                  <button type="button" className={`tab ${the === 'don' ? 'active' : ''}`} data-view-ok onClick={() => setDoiChieu('don')}>Đối chiếu đơn đặt {donGoc ? (lechDon.length ? <span className="badge badge-warn">{lechDon.length}</span> : <span className="badge badge-ok">khớp</span>) : null}</button>
+                  <button type="button" className={`tab ${the === 'hd' ? 'active' : ''}`} data-view-ok onClick={() => setDoiChieu('hd')}>Đối chiếu hợp đồng {v.contractCode && ds.some((l) => chenhHd(l)) ? (lechHd.length ? <span className="badge badge-warn">{lechHd.length}</span> : <span className="badge badge-ok">khớp</span>) : null}</button>
+                </div>
+                {the === 'don' ? (!donGoc
+                  ? <div className="muted" style={{ fontSize: 12 }}>Chưa chọn đơn đặt hàng (không bắt buộc). <a href="#" role="button" className="lk" data-view-ok onClick={(e) => { e.preventDefault(); setDauTab('hd-don'); }}>Chọn đơn</a> để đối chiếu số lượng, giá — hợp đồng tự gợi ý theo đơn.</div>
+                  : <><div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>Đơn {donGoc.docNo}{donGoc.contractCode ? ` · hợp đồng ${donGoc.contractCode}` : ''} — giá {v.priceIncludesVat ? 'gồm thuế' : 'chưa thuế'}, trước chiết khấu, theo ĐVT của phiếu</div>
+                    <table className="mh-mini"><thead><tr><th>Mã</th><th className="num">SL phiếu</th><th className="num">SL đơn</th><th className="num">Giá phiếu</th><th className="num">Giá đơn</th></tr></thead><tbody>
+                      {ds.map((l) => { const ol = dongDon(l); const sld = ol ? Math.round(quyDvt(ol.qty, l.unit, l) * 10000) / 10000 : undefined; const gd = giaDonOf(l);
+                        return <tr key={l.lineKey} className={!ol || lechGia(gd, l.price) || (sld !== undefined && Math.abs(sld - l.qty) > 0.0001) ? 'mh-row-warn' : ''} title={!ol ? 'Mã không có trên đơn' : undefined}>
+                          <td className="mono">{l.sku}</td><td className="num">{fmt(l.qty)}</td><td className="num">{sld === undefined ? <span className="mh-warn">ngoài đơn</span> : fmt(sld)}</td>
+                          <td className="num">{fmt0(l.price)}</td><td className="num">{gd === undefined ? '—' : <span className={lechGia(gd, l.price) ? 'mh-bad' : undefined}>{fmt0(gd)}</span>}</td></tr>; })}
+                    </tbody></table></>)
+                  : <>
+                    <div className="field" style={{ marginBottom: 6 }}><label>Hợp đồng đối chiếu</label>
+                      <ChonHopDong partnerCode={v.partnerCode} value={v.contractCode ?? ''} docDate={v.docDate} branchCode={v.branchCode} legacy={!v.id.startsWith('new-') && !v.contractCode} disabled={readOnly} onChange={(c) => { hdTouched.current = true; set({ contractCode: c || undefined }); }} />
+                      {donGoc?.contractCode && donGoc.contractCode !== v.contractCode && <span className="muted" style={{ fontSize: 11 }}>Đơn {donGoc.docNo} theo hợp đồng {donGoc.contractCode}</span>}
+                    </div>
+                    {!v.contractCode ? <div className="muted" style={{ fontSize: 12 }}>Chưa chọn hợp đồng (không bắt buộc) — chọn để so đơn giá chưa thuế, trước chiết khấu với giá đã ký.</div>
+                    : <><div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>Đơn giá chưa thuế, trước chiết khấu, theo ĐVT của phiếu</div>
+                      <table className="mh-mini"><thead><tr><th>Mã</th><th className="num">Giá phiếu</th><th className="num">Giá HĐ</th><th className="num">Chênh / ĐVT</th><th className="num">Chênh cả dòng</th></tr></thead><tbody>
+                        {ds.map((l) => { const c = chenhHd(l);
+                          return <tr key={l.lineKey} className={c && c.d !== 0 ? 'mh-row-warn' : ''} title={c ? undefined : 'Hợp đồng chưa khai giá mặt hàng này'}>
+                            <td className="mono">{l.sku}</td><td className="num">{fmt0(truocVat(l.price, l.taxCode))}</td><td className="num">{c ? fmt0(c.hd) : '—'}</td>
+                            <td className="num">{c ? <span className={c.d ? 'mh-bad' : undefined}>{c.d > 0 ? '+' : c.d < 0 ? '−' : ''}{fmt0(Math.abs(c.d))}</span> : ''}</td>
+                            <td className="num">{c && c.d ? <span className="mh-bad">{c.d > 0 ? '+' : '−'}{fmt0(Math.abs(Math.round(c.d * l.qty)))}</span> : ''}</td></tr>; })}
+                      </tbody><tfoot><tr><td colSpan={4}><b>Tổng chênh lệch</b></td><td className="num"><b className={tongChenh ? 'mh-bad' : undefined}>{tongChenh > 0 ? '+' : tongChenh < 0 ? '−' : ''}{fmt0(Math.abs(tongChenh))}</b></td></tr></tfoot></table></>}
+                  </>}
+              </div>;
+            })()}
             <div className="mh-panel">
               <h4>Kiểm tra {!a ? <span className="badge badge-gray">…</span> : checksXem.length ? <span className={`badge ${blocking.length ? 'badge-bad' : checksXem.some((c) => c.level === 'warn') ? 'badge-warn' : 'badge-info'}`}>{checksXem.length}</span> : <span className="badge badge-ok">ổn</span>}</h4>
               {a ? <CheckList checks={checksXem} onPick={(k) => { setSelKey(k); setTab('hang'); }} empty="Phiếu hợp lệ, không có cảnh báo" /> : (

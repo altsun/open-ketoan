@@ -81,7 +81,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   useEffect(() => {
     const b = document.body;
     b.classList.toggle('rail-dock', ganMo);
-    b.style.setProperty('--rail-mo', ganMo ? `min(${rong}px, 45vw)` : '0px');
+    b.style.setProperty('--rail-mo', ganMo ? `min(max(${rong}px, 26vw), 45vw)` : '0px');
     return () => { b.classList.remove('rail-dock'); b.style.removeProperty('--rail-mo'); };
   }, [ganMo, rong]);
   useEffect(() => { if (ganId) { try { localStorage.setItem(GAN_KEY, open === `gan:${ganId}` ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ lựa chọn */ } } }, [open, ganId]);
@@ -133,7 +133,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
         ))}
       </div>
       {cur && (
-        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: ganMo ? `min(${rong}px, 45vw)` : `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
+        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: ganMo ? `min(max(${rong}px, 26vw), 45vw)` : `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
           <div className="rail-keo" onMouseDown={keo} onDoubleClick={() => { setRong(380); try { localStorage.removeItem(RONG_KEY); } catch { /* nuot-loi: như trên */ } }} title="Kéo để đổi bề rộng (bấm đúp: về mặc định)" />
           <div className="rail-head">
             <cur.icon size={17} />

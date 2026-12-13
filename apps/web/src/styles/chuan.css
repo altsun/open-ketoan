@@ -322,3 +322,5 @@ body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58p
   body.rail-dock:has(.mh-sheet.toan-trang:not(.is-min)) .rail-panel { top: var(--env-h, 0px); bottom: 0; box-shadow: none; animation: none; }
   body.rail-dock.has-dock:has(.mh-sheet.toan-trang:not(.is-min)) .rail-panel { bottom: var(--dock-h); }
 }
+.mh-side-rail .mh-panel { overflow-x: auto; }
+.mh-side-rail .mh-panel .tabs { flex-wrap: nowrap; }

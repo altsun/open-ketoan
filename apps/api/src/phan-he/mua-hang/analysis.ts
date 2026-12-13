@@ -516,7 +516,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   }
   // [2026-12-07 Nguyễn Văn Thủy] VD — xuyên suốt hợp đồng ↔ đơn đặt: phiếu theo đơn thì hợp đồng của phiếu = hợp đồng của đơn (đóng góp)
   if (refOrder && (doc.kind === 'receipt' || doc.kind === 'prepayment') && (doc.contractCode ?? '') !== (refOrder.contractCode ?? '')) {
-    orderChecks.push({ level: 'error', code: 'contract_order_mismatch', blocking: true, text: `Phiếu theo đơn ${refOrder.docNo} (${refOrder.contractCode ? `hợp đồng ${refOrder.contractCode}` : 'không hợp đồng'}) nhưng đang chọn ${doc.contractCode ? `hợp đồng ${doc.contractCode}` : 'không hợp đồng'} — chọn lại đơn để lấy hợp đồng theo đơn, hoặc bỏ đơn để mua lẻ theo hợp đồng` });
+    // [2026-12-13 Nguyễn Văn Thủy] UXMH — hợp đồng trên phiếu nhập chỉ để đối chiếu: được chọn khác hợp đồng của đơn, Trợ lý nhắc (không chặn) (đóng góp)
+    orderChecks.push({ level: 'warn', code: 'contract_order_mismatch', text: `Đơn ${refOrder.docNo} theo ${refOrder.contractCode ? `hợp đồng ${refOrder.contractCode}` : 'không hợp đồng'}, phiếu đang đối chiếu ${doc.contractCode ? `hợp đồng ${doc.contractCode}` : 'không hợp đồng'}` });
   }
   if (refOrder && doc.kind === 'receipt') {
     // Đúng quy trình: đơn đặt phải được duyệt (kể cả duyệt ngoại lệ hạn mức) rồi mới nhập kho theo đơn.
