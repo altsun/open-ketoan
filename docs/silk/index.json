@@ -88,7 +88,7 @@
         "item identity",
         "gộp mã"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
@@ -109,14 +109,14 @@
         "xuất lô",
         "expiry"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "c35dc26c87e333c37efbfa86e7e1d707cfd52567",
       "path": "docs/silk/inventory.fefo-picking.silk.md"
     },
     {
@@ -151,7 +151,7 @@
         "picking",
         "lot"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
@@ -195,7 +195,7 @@
         "stock transfer",
         "nhận hàng"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "reported",
@@ -220,7 +220,7 @@
         "transfer request",
         "stock request"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "mixed",
       "implementation": "implemented",
       "verification": "reported",
