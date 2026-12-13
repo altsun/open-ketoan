@@ -14,12 +14,14 @@ spec: mixed
 implementation: partial
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 related: [inventory.fifo-picking]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — ghim lại: engine.ts chỉ thêm trường phân bổ chi phí, không đổi việc chọn lô -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Chọn lô hết hạn trước (FEFO)
 
