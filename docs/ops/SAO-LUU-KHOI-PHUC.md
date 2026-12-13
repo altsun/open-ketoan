@@ -136,6 +136,19 @@ docker compose up -d --build
 
 Sau khi lùi, bản cài ở trạng thái "HEAD tách" (detached); sửa xong nguyên nhân thì `git checkout main` rồi chạy lại `cap-nhat.sh`.
 
+### Nâng lên đúng một bản phát hành (`nang-len.sh`)
+<!-- [2026-12-13 07:49 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — nâng theo thẻ -->
+
+`cap-nhat.sh` chạy `git pull` nên lấy mã mới nhất của nhánh, có thể đi trước bản phát hành. Muốn lên đúng một bản:
+
+```bash
+git fetch --tags origin
+git show origin/main:scripts/nang-len.sh > /tmp/nang-len.sh
+bash /tmp/nang-len.sh v0.6.0
+```
+
+Script kiểm điều kiện (tệp sửa tay, `KETOAN_RUNTIME=cu`, `SEEDS_DIR`, bộ giám sát), sao lưu, dựng ảnh khi bản cũ còn chạy, dừng `api`, sao lưu lần nữa rồi bật bản mới. Dựng ảnh hỏng thì tự về mã cũ; lỗi sau đó thì in lệnh lùi. Bản cài nhiều site (`SITE_MODE=multi`) chưa được hỗ trợ.
+
 ## 9. Rủi ro mất dữ liệu: "Quay về dữ liệu gốc" (TI08)
 
 Nút *Quay về dữ liệu gốc* (màn TI08, nút ở đầu các màn danh mục) chép đè danh mục của đơn vị bằng các tệp trong thư mục dữ liệu gốc. Từ S030-53, `db/seeds` trên repo là **bộ giả lập** cho 11 danh mục định danh / tổ chức / mặt hàng. Bản cài thật chưa đặt `SEEDS_DIR` mà bấm nút này sẽ nạp đối tượng, nhân viên, ngân hàng, chi nhánh, kho, mặt hàng **giả** vào đơn vị thật.
