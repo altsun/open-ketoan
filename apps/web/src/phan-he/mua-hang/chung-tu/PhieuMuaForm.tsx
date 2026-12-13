@@ -1709,8 +1709,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
                 {v.kind === 'receipt' && stored?.status === 'approved' && !stored.adjust && (hdMode === 'none' || hdMode === 'later') && <>
                   <button type="button" className="ct-link" data-view-ok disabled={busy} title="Hoá đơn đã về: phiếu chuyển sang Nhận kèm hoá đơn, số phiếu bỏ đuôi Z, cấp số mới nối tiếp dải chính (ghi số hoá đơn sau ở thẻ Hoá đơn hoặc MH22)"
                     onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} đã nhận hoá đơn? Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'with_goods'), false); }}>Đã nhận hoá đơn</button>
-                  <button type="button" className="ct-link" data-view-ok disabled={busy} title="Có bảng kê thay hoá đơn: đính kèm tệp bảng kê trước (nút Đính kèm), số phiếu cấp mới ở dải chính"
-                    onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} kèm bảng kê? Cần đã đính kèm tệp bảng kê. Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'list'), false); }}>Đã có bảng kê</button></>}
+                  {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — đơn vị không dùng bảng kê thay hoá đơn (MH12) thì không hiện nút này (đóng góp) */}
+                  {dungBangKe && <button type="button" className="ct-link" data-view-ok disabled={busy} title="Có bảng kê thay hoá đơn: đính kèm tệp bảng kê trước (nút Đính kèm), số phiếu cấp mới ở dải chính"
+                    onClick={() => { if (window.confirm(`Đánh dấu phiếu ${v.docNo} kèm bảng kê? Cần đã đính kèm tệp bảng kê. Phiếu được duyệt lại, số phiếu cấp mới ở dải chính.`)) void act((id) => purchaseApi.markInvoice(id, 'list'), false); }}>Đã có bảng kê</button>}</>}
                 {hdMode === 'list' && <small className="muted" title="Bảng kê tương đương có hoá đơn: bắt buộc tệp đính kèm khi duyệt">đính kèm tệp bảng kê</small>}
                 {hdMode === 'later' && <><small className="muted">ngày nhận</small><NgayInput className="input" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title={khoa ?? "Ngày nhận được hoá đơn — để trống khi chưa nhận"} onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
               </span>}
