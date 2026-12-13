@@ -90,7 +90,7 @@ export function TraTienTheoHoaDon({ docs, ncc, chon: chonDau, onClose, onLap }: 
           <div className="tt-o">
             <div className="field tt-pt"><label>Phương thức thanh toán</label>
               <select className="select input" value={cach} onChange={(e) => setCach(e.target.value as typeof cach)}><option value="cash">Tiền mặt</option><option value="bank">Uỷ nhiệm chi</option><option value="sec_ck">Séc chuyển khoản</option><option value="sec_tm">Séc tiền mặt</option></select></div>
-            <div className="field"><label>Nhà cung cấp</label><PartnerPicker kind="supplier" value={doiTac} onChange={(c) => { setDoiTac(c); setTra({}); }} activeOnly /></div>
+            <div className="field"><label>Nhà cung cấp</label><PartnerPicker kind="supplier" value={doiTac} onChange={(c) => { setDoiTac(c); setTra({}); }} activeOnly addKind="supplier" /></div>
             <div className="tt-hang">
               <div className="field"><label>Nhân viên mua hàng</label><input className="input" value={nv} onChange={(e) => setNv(e.target.value)} /></div>
               <div className="field"><label>Ngày trả tiền</label><NgayInput className="input" value={ngay} onValueChange={(x) => x && setNgay(x)} /></div>
