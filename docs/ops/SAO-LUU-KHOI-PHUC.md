@@ -147,7 +147,9 @@ git show origin/main:scripts/nang-len.sh > /tmp/nang-len.sh
 bash /tmp/nang-len.sh v0.6.0
 ```
 
-Script kiểm điều kiện (tệp sửa tay, `KETOAN_RUNTIME=cu`, `SEEDS_DIR`, bộ giám sát), sao lưu, dựng ảnh khi bản cũ còn chạy, dừng `api`, sao lưu lần nữa rồi bật bản mới. Dựng ảnh hỏng thì tự về mã cũ; lỗi sau đó thì in lệnh lùi. Bản cài nhiều site (`SITE_MODE=multi`) chưa được hỗ trợ.
+Script kiểm điều kiện (tệp sửa tay, `KETOAN_RUNTIME=cu`, `SEEDS_DIR`, bộ giám sát), sao lưu, dựng ảnh khi bản cũ còn chạy, dừng `api`, sao lưu lần nữa rồi bật bản mới. Dựng ảnh hỏng thì tự về mã cũ; lỗi sau đó thì in lệnh lùi.
+
+Bản cài nhiều site (`SITE_MODE=multi`)<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS — nâng và lùi nhiều site --> được hỗ trợ: script sao lưu thêm database điều khiển và database mẫu, nâng từng site (sao lưu từng site vào `./backups/sites`), và in thêm lệnh đưa database mẫu và từng site về bản trước. Đã diễn tập 0.5.0 → 0.6.0 với hai site, lùi rồi nâng lại (2026-12-13). Chạy đúng các dòng lệnh script in ra, theo thứ tự.
 
 ## 9. Rủi ro mất dữ liệu: "Quay về dữ liệu gốc" (TI08)
 
