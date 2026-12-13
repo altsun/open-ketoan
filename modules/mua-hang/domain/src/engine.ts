@@ -151,7 +151,7 @@ export interface PDoc {
   /** Trả tiền / ứng trước: người nhận tiền (in trên phiếu chi). */
   receiver?: string;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — chiết khấu trên cả hoá đơn: theo % (mọi dòng mua cùng %) hoặc một số tiền rải theo giá trị dòng; không có = theo mặt hàng (đóng góp) */
-  discountMode?: { mode: 'pct' | 'amount'; value: number };
+  discountMode?: { mode: 'pct' | 'amount'; value: number; /** [2026-12-13 Nguyễn Văn Thủy] UXMH — cách chia số tiền vào dòng: giá trị (mặc định) · số lượng · tự nhập (đóng góp) */ basis?: 'gia_tri' | 'so_luong' | 'tu_nhap' };
   /** Mua dịch vụ: "Là chi phí mua hàng" — phân bổ vào giá các phiếu nhập (refIds) thay vì ghi chi phí. */
   purchaseCost?: boolean;
   /** Hình thức mua của chứng từ không qua kho (kind cost): 'goods' = mua hàng không qua kho (CCDC dùng ngay, TSCĐ…), 'service' / trống = mua dịch vụ, chi phí. */

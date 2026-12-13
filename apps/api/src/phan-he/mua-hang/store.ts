@@ -135,7 +135,7 @@ export const docInputSchema = z.object({
   rebateAs: z.enum(['goods', 'other_income']).optional(),
   tenHienThi: z.enum(['minh', 'ncc']).optional(),
   stockReceiptKey: z.string().regex(/^kho:nk:[A-Za-z0-9-]{8,64}$/, 'Phiếu nhập kho không hợp lệ').optional().or(z.literal('')).transform((x) => x || undefined),
-  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0) }).optional(),
+  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0), basis: z.enum(['gia_tri', 'so_luong', 'tu_nhap']).optional() }).optional(), // [2026-12-13 Nguyễn Văn Thủy] UXMH — basis (đóng góp)
   payNow: z.object({ method: z.enum(['bank', 'cash']), moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* hoặc 112*').optional().or(z.literal('')).transform((x) => x || undefined),
     receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined), reason: z.string().trim().max(1000).optional().or(z.literal('')).transform((x) => x || undefined) }).optional(),
   receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined),

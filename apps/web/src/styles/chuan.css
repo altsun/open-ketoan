@@ -6,7 +6,7 @@
 .uxc {
   --c-ink: #10141b; --c-ink-2: #6b707a; --c-hint: #9da2ac;
   --c-line: #ced1d6; --c-line-soft: #e6e7ea; --c-page: #ecedef; --c-row: #fbfbfc; --c-ro: #f2f2f4;
-  --c-head: color-mix(in srgb, var(--base) 14%, #ebeeed);
+  --c-head: color-mix(in srgb, var(--base) 11%, #f1f3f6);
   --c-head-line: color-mix(in srgb, var(--base) 55%, #fff);
   --c-hover: #f2f9ff; --c-sel: #e5f3ff; --c-foot: #ebedec;
   font-size: 13px; line-height: 1.5; color: var(--c-ink);
@@ -76,3 +76,32 @@
 .uxc table.mh-lines tfoot td, .uxc table.mh-mini tfoot td { background: var(--c-foot); font-weight: 700; height: 32px; }
 .uxc table.mh-lines td .input, .uxc table.mh-lines td .select { height: 28px; min-height: 28px; }
 .uxc .mh-panel { border: 1px solid var(--c-line-soft); border-radius: 8px; }
+
+/* đầu phiếu: cột trái (NCC, địa chỉ, diễn giải, khối đóng mở) · cột giữa (chứng từ) · tổng tiền phải · hàng điều khoản thanh toán */
+.uxc .mh-head.co-nhom { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.25fr) minmax(200px, 0.75fr); gap: 0 24px; align-items: start; }
+.uxc .mh-head.co-nhom .mh-nhom { max-width: none; padding: 0; border-left: 0; gap: 8px 16px; }
+.uxc .mh-head.co-nhom .nhom-ncc { grid-column: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+.uxc .mh-head.co-nhom .nhom-noi { grid-column: 2; }
+.uxc .mh-head.co-nhom .uxc-tong { grid-column: 3; grid-row: 1; text-align: right; padding-top: 2px; }
+.uxc .mh-head.co-nhom .uxc-dk { grid-column: 1 / -1; }
+.uxc .mh-head .field label { font-size: 13px; color: var(--c-ink); margin-bottom: 4px; }
+.uxc .mh-head .field { gap: 0; }
+.uxc-tong small { display: block; font-size: 13px; color: var(--c-ink); }
+.uxc-tong b { display: block; font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--c-ink); }
+.uxc .mh-sheet-head .ct-total { display: none; }
+.uxc details.uxc-khoi, .uxc details.uxc-dk { margin-top: 2px; }
+.uxc details.uxc-khoi > summary, .uxc details.uxc-dk > summary { cursor: pointer; font-size: 13px; color: var(--c-ink); list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; user-select: none; }
+.uxc details.uxc-khoi > summary::-webkit-details-marker, .uxc details.uxc-dk > summary::-webkit-details-marker { display: none; }
+.uxc details.uxc-khoi > summary::before, .uxc details.uxc-dk > summary::before { content: ''; border: 5px solid transparent; border-left-color: var(--base); transform-origin: 3px 5px; transition: transform .15s; }
+.uxc details.uxc-khoi[open] > summary::before, .uxc details.uxc-dk[open] > summary::before { transform: rotate(90deg); }
+.uxc .uxc-khoi-o { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; padding: 2px 0 4px; }
+.uxc .uxc-khoi-o .span4 { grid-column: 1 / -1; }
+.uxc details.uxc-dk .nhom-ct { display: grid; grid-template-columns: repeat(4, minmax(0, 230px)); gap: 8px 16px; padding: 0; border: 0; }
+.uxc .mh-head.co-nhom .span2 { grid-column: 1 / -1; }
+.uxc .mh-head.co-nhom .nhom-noi .span2, .uxc details.uxc-dk .nhom-ct .span2 { grid-column: span 2; }
+.uxc fieldset .input[readonly] { background: var(--c-ro); }
+
+/* ngăn phân bổ: hàng Số tiền · Phương pháp · Phân bổ */
+.pb-dau { display: flex; align-items: flex-end; gap: 16px; margin: 4px 0 14px; flex-wrap: wrap; }
+.pb-dau .field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.pb-dau .nhan { font-size: 13px; color: #10141b; }
