@@ -279,3 +279,5 @@
 .uxc .mh-lines td.co-dong .o-dong { position: absolute; right: 4px; bottom: 3px; z-index: 2; width: 20px; height: 20px; padding: 0; display: none; place-items: center; border: 1px solid var(--c-line); border-radius: 50%; background: #fff; color: var(--c-ink-2); cursor: pointer; }
 .uxc .mh-lines tr:hover td.co-dong .o-dong, .uxc .mh-lines tr.sel td.co-dong .o-dong { display: grid; }
 .uxc .mh-lines td.co-dong .o-dong:hover { border-color: var(--base); color: var(--base); }
+.uxc .ct-ten-hien { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.uxc .ct-ten-hien .select { height: 28px; width: 170px; }
