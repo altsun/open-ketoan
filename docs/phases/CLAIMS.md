@@ -181,7 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| BL-060 — dọn baseline nợ đã hết <!-- [2026-12-13 07:58 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ --> | — | `tests/conformance/baseline.json` | hoanganh8389 (phiên Claude, b4a) | `chore/baseline-060` | đang làm | 2026-12-13 |
+<!-- [2026-12-13 08:01 PM Johnny Chu - Chu Hoàng Anh] BL-060 — trả chỗ: đã merge -->
 <!-- [2026-12-13 07:50 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NC — trả chỗ: đã merge scripts/nang-len.sh -->
 <!-- [2026-12-13 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-8 lát 3c-2a trả chỗ: #1582 đã vào main -->
 <!-- [2026-12-13 07:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — trả chỗ: đã phát hành v0.6.0 -->
