@@ -29,17 +29,17 @@ export function DuoiBang({ tep, readOnly, onThemDong, onThemGhiChu, onXoaHet, nu
     <div className="db-khung">
       <div className="db-trai">
         {!readOnly && <div className="db-nut">
-          {onThemDong && <button type="button" className="ct-link" onClick={onThemDong} title="Thêm dòng hàng (phím tắt F3)">+ Thêm dòng</button>}
+          {onThemDong && <button type="button" className="ct-link" onClick={onThemDong} title="Thêm một dòng trắng vào bảng — gõ mã, tên hàng ngay tại dòng (mở hộp tìm hàng: nút + Thêm hàng hoặc F3)">+ Thêm dòng</button>}
           {onThemGhiChu && <button type="button" className="ct-link" onClick={onThemGhiChu} title="Thêm một dòng chữ ghi chú vào bảng (sau dòng đang chọn) — in trên chứng từ, không tính tiền">Thêm ghi chú</button>}
           {onXoaHet && <button type="button" className="ct-link" onClick={onXoaHet} title="Xoá mọi dòng hàng và dòng ghi chú của chứng từ">Xóa hết dòng</button>}
           {nutThem}
         </div>}
         {coTraCuu && <div className="db-tra-cuu">
           <label>Mã tra cứu HĐĐT</label>
-          <input className="input" value={maTraCuu ?? ''} disabled={readOnly} placeholder="Mã tra cứu trên hoá đơn điện tử" onChange={(e) => onTraCuu({ maTraCuu: e.target.value, linkTraCuu })} />
+          <input className="input" value={maTraCuu ?? ''} disabled={readOnly} title={readOnly ? 'Đang xem — bấm Sửa để nhập' : undefined} placeholder="Mã tra cứu trên hoá đơn điện tử" onChange={(e) => onTraCuu({ maTraCuu: e.target.value, linkTraCuu })} />
           <label>Đường dẫn tra cứu HĐĐT</label>
           <span className="db-link">
-            <input className="input" value={linkTraCuu ?? ''} disabled={readOnly} placeholder="https://…" onChange={(e) => onTraCuu({ maTraCuu, linkTraCuu: e.target.value })} />
+            <input className="input" value={linkTraCuu ?? ''} disabled={readOnly} title={readOnly ? 'Đang xem — bấm Sửa để nhập' : undefined} placeholder="https://…" onChange={(e) => onTraCuu({ maTraCuu, linkTraCuu: e.target.value })} />
             {linkTraCuu && /^https?:\/\//i.test(linkTraCuu) && <a className="ct-link" href={linkTraCuu} target="_blank" rel="noreferrer" data-view-ok title="Mở trang tra cứu hoá đơn">Mở</a>}
           </span>
         </div>}

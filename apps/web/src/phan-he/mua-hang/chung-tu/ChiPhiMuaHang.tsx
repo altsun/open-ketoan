@@ -58,7 +58,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
       {<>
         {onOpen && <div className="row cp-nut" style={{ gap: 16, marginBottom: 8 }}>
           <button type="button" className="ct-link" data-view-ok onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
-          <button type="button" className="ct-link" data-view-ok disabled={!da.length} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
+          <button type="button" className="ct-link" data-view-ok disabled={!da.length} title={da.length ? 'Xem chi phí đã chia xuống từng dòng hàng' : 'Chưa có chứng từ chi phí nào gắn vào phiếu — bấm Chọn chứng từ chi phí hoặc + Lập chứng từ chi phí'} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
           <button type="button" className="ct-link" data-view-ok onClick={() => void them()} title={moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ chi phí (Mua dịch vụ ☑ Là chi phí mua hàng)' : 'Lập Mua dịch vụ ☑ Là chi phí mua hàng, phân bổ vào phiếu nhập này'}>+ Lập chứng từ chi phí</button>
         </div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Chi phí theo bố cục chuẩn: ngày hạch toán, ngày chứng từ, số, NCC, tổng chi phí, luỹ kế đã phân bổ, phân bổ lần này (đóng góp) */}
@@ -76,7 +76,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
           {da.length > 0 && <tfoot><tr><td colSpan={4}>Tổng</td><td className="num"><b>{vnd(tong)}</b></td><td /><td className="num"><b>{vnd(tongNay)}</b></td><td /></tr></tfoot>}
         </table>
         {chon && <NganTruot title="Chọn chứng từ chi phí" onClose={() => setChon(false)} help="Chứng từ Mua dịch vụ ☑ Là chi phí mua hàng chưa chọn phiếu nhập. Tích rồi Đồng ý để phân bổ vào phiếu nhập này"
-          footer={<><button type="button" className="btn" onClick={() => setChon(false)}>Hủy</button><button type="button" className="btn btn-primary" disabled={!tich.length || Boolean(dang)} onClick={() => void ganNhieu()}>Đồng ý</button></>}>
+          footer={<><button type="button" className="btn" onClick={() => setChon(false)}>Hủy</button><button type="button" className="btn btn-primary" disabled={!tich.length || Boolean(dang)} title={dang ? 'Đang gắn chứng từ…' : !tich.length ? 'Tích ít nhất một chứng từ chi phí ở bảng trên' : 'Gắn các chứng từ đã tích vào phiếu nhập này'} onClick={() => void ganNhieu()}>Đồng ý</button></>}>
           <div className="row" style={{ gap: 12, alignItems: 'flex-end', marginBottom: 10 }}>
             <div className="field" style={{ width: 280 }}><label>Nhà cung cấp</label><input className="input" value={locNcc} placeholder="Mã / tên nhà cung cấp" onChange={(e) => setLocNcc(e.target.value)} /></div>
             <div className="field"><label>Từ ngày</label><NgayInput className="input" value={tu} onValueChange={setTu} /></div>

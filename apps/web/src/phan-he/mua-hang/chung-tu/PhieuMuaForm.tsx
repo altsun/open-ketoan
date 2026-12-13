@@ -245,6 +245,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const [dkMo, setDkMo] = useState(true);
   /** Thẻ đầu phiếu: Phiếu nhập (bố cục chuẩn) · Chi nhánh, kho (ô đặc thù của mình). */
   const [ckDong, setCkDong] = useState(false);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — + Thêm dòng = thêm dòng trắng vào bảng (gõ mã ngay tại dòng), không mở hộp tìm hàng (đóng góp)
+  const [themTrong, setThemTrong] = useState(0);
   const hopBang = useRef<HTMLDivElement>(null);
   const [hdChon, setHdChon] = useState('');
   const [dauTab, setDauTab] = useState<'phieu' | 'quan-tri' | 'hd-don'>('phieu');
@@ -1852,9 +1854,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       </div>
                       <div className="cx-cot cx-c3">
                         <div className="field"><label>Mẫu số hoá đơn</label><input className="input mono" readOnly tabIndex={-1} value={goc?.form ?? ''} placeholder="theo hoá đơn NCC" /></div>
-                        <div className="field"><label>Ký hiệu hoá đơn</label><input className="input mono" value={h?.serial ?? ''} disabled={!h} onChange={(e) => i >= 0 && doiHd(i, { serial: e.target.value.trim() || undefined })} /></div>
-                        <div className="field"><label>Số hoá đơn</label><input className="input mono" value={h?.no ?? ''} disabled={!h} onChange={(e) => { const x = e.target.value.trim(); if (x && i >= 0) doiHd(i, { no: x }); }} /></div>
-                        <div className="field"><label>Ngày hoá đơn</label><NgayInput className="input" value={h?.date ?? ''} disabled={!h} onChange={(e) => { if (e.target.value && i >= 0) doiHd(i, { date: e.target.value }); }} /></div>
+                        <div className="field"><label>Ký hiệu hoá đơn</label><input className="input mono" value={h?.serial ?? ''} disabled={!h} title={h ? undefined : 'Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn hoặc Lấy từ › Hoá đơn NCC'} onChange={(e) => i >= 0 && doiHd(i, { serial: e.target.value.trim() || undefined })} /></div>
+                        <div className="field"><label>Số hoá đơn</label><input className="input mono" value={h?.no ?? ''} disabled={!h} title={h ? undefined : 'Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn hoặc Lấy từ › Hoá đơn NCC'} onChange={(e) => { const x = e.target.value.trim(); if (x && i >= 0) doiHd(i, { no: x }); }} /></div>
+                        <div className="field"><label>Ngày hoá đơn</label><NgayInput className="input" value={h?.date ?? ''} disabled={!h} title={h ? undefined : 'Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn hoặc Lấy từ › Hoá đơn NCC'} onChange={(e) => { if (e.target.value && i >= 0) doiHd(i, { date: e.target.value }); }} /></div>
                       </div>
                     </div>
                     {!h && <div className="muted" style={{ marginTop: 6 }}>Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn dưới bảng hàng, hoặc Lấy từ › Hoá đơn NCC.</div>}
@@ -2494,12 +2496,12 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       {dongGhiChu(undefined)}
                       {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — đơn đặt / phiếu mua luôn có sẵn dòng trống (ít nhất 5 dòng, luôn còn 1 dòng cuối): gõ tìm mã ngay ở ô Mã hàng,
                           nút kính lúp mở hộp tìm, + thêm nhanh mã mới. Dòng trống chỉ là ô chờ (không lưu); chọn mã mới thành dòng thật, điền từ đơn / hoá đơn thì thay chỗ (đóng góp) */}
-                      {dongTrong && Array.from({ length: Math.max(1, 2 - v.lines.length) }, (_, i) => (
+                      {dongTrong && Array.from({ length: Math.max(1, 2 - v.lines.length) + themTrong }, (_, i) => (
                         <tr key={`trong-${v.lines.length}-${i}`} className="mh-dong-trong">
                           {cotTheoThuTu.filter((k) => cotHien[k]).map((k) => (k === '#' ? <td key={k} className="muted">{v.lines.length + i + 1}</td>
                             : k === 'ma' ? <td key={k} style={{ whiteSpace: 'nowrap' }}><div className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
                               <ItemPicker canAdd groupRole={chiPhi ? 'service' : undefined} addInitial={{ khai: chiPhi ? 'DICH_VU' : 'HH' }} value="" placeholder={chiPhi ? 'Gõ tìm mã dịch vụ…' : 'Gõ mã, tên hàng…'} hideName style={{ width: 150 }} giaGanNhat={chiPhi ? undefined : giaGanNhat} onQuick={() => setPickGoods({ text: '', lineType: 'buy' })}
-                                onChange={(c) => { if (c) addProduct({ sku: c, name: '', unit: '' } as CatalogItem); }} />
+                                onChange={(c) => { if (c) { addProduct({ sku: c, name: '', unit: '' } as CatalogItem); setThemTrong((n) => Math.max(0, n - 1)); } }} />
                             </div></td>
                             : <td key={k} colSpan={k === 'ck' ? 2 : k === 'lo' ? (co('nsx') ? 3 : 2) : 1} />))}
                         </tr>))}
@@ -2534,7 +2536,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   chỉ một dòng mảnh những gì bảng không có — CK trên đơn, hạn thanh toán, CKTT, ứng trước, số phải trả; rê chuột xem bảng tính đủ (đóng góp) */}
               {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phần dưới bảng như mẫu: nút dòng, tra cứu HĐĐT, đính kèm, khối tổng (đóng góp) */}
               {isGoods && !chuaChonNhan && <DuoiBang tep={v.id.startsWith('new-') ? undefined : <div data-view-ok><TepDinhKem ownerType="document" ownerId={v.id} simple compact /></div>} readOnly={readOnly}
-                onThemDong={!isOrder || cnTab ? () => setPickGoods({ text: '', lineType: 'buy' }) : undefined}
+                onThemDong={dongTrong && (!isOrder || cnTab) ? () => setThemTrong((n) => n + 1) : undefined}
                 onThemGhiChu={() => set({ ghiChuDong: [...(v.ghiChuDong ?? []), { key: newKey(), sau: selKey && v.lines.some((l) => l.lineKey === selKey) ? selKey : v.lines[v.lines.length - 1]?.lineKey, text: '' }] })}
                 onXoaHet={v.lines.length || v.ghiChuDong?.length ? () => void hoiXacNhan({ tieuDe: 'Xóa hết dòng', noiDung: 'Xóa mọi dòng hàng và dòng ghi chú của chứng từ này?', dongY: 'Có', huy: 'Không' }).then((ok) => { if (ok) set({ lines: [], ghiChuDong: undefined }); }) : undefined}
                 coTraCuu={!isOrder && !isGiftDoc} maTraCuu={v.maTraCuu} linkTraCuu={v.linkTraCuu} onTraCuu={(x) => set({ maTraCuu: x.maTraCuu || undefined, linkTraCuu: x.linkTraCuu || undefined })}
