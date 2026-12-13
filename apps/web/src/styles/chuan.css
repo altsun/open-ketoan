@@ -241,3 +241,30 @@
 .uxc .cx-the-duoi { border-bottom: 0; }
 /* quy cách ĐVT (1 Thùng = 48 Lon…) không hiện dưới ô — dễ nhầm với tồn; xem ở nút ✎ ĐVT */
 .uxc .mh-lines .mh-unit-spec { display: none; }
+
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Hóa đơn: hành trình hoá đơn theo bước màu (gốc · thay thế · điều chỉnh) + lưới thông tin hoá đơn (đóng góp) */
+.uxc .hd-dau { background: #fff; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+.uxc .hd-buoc { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin-bottom: 14px; }
+.uxc .hd-b { display: flex; align-items: center; }
+.uxc .hd-noi { width: 48px; height: 2px; background: #d4d7dc; margin: 0 6px; }
+.uxc .hd-b button { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: 1px solid #e3e5e8; border-radius: 22px; background: #fff; font: inherit; color: var(--c-ink); cursor: pointer; text-align: left; }
+.uxc .hd-b button:disabled { cursor: default; }
+.uxc .hd-cham { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; background: var(--hd-mau); flex: none; }
+.uxc .hd-chu { display: flex; flex-direction: column; line-height: 1.25; }
+.uxc .hd-chu b { font-size: 12.5px; color: var(--hd-mau); }
+.uxc .hd-chu .mono { font-size: 13px; }
+.uxc .hd-chu small { font-size: 11.5px; color: var(--c-ink-2, #6b707a); }
+.uxc .hd-goc { --hd-mau: #2563eb; }
+.uxc .hd-thay-the { --hd-mau: #7c3aed; }
+.uxc .hd-dieu-chinh { --hd-mau: #ea580c; }
+.uxc .hd-da-thay { --hd-mau: #9da2ac; }
+.uxc .hd-da-thay .hd-chu .mono { text-decoration: line-through; color: #9da2ac; }
+.uxc .hd-dang button { border-color: color-mix(in srgb, var(--hd-mau) 45%, #fff); background: color-mix(in srgb, var(--hd-mau) 7%, #fff); }
+.uxc .hd-chon button { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hd-mau) 35%, transparent); }
+.uxc .hd-ghi { margin-left: 16px; font-size: 12px; color: var(--c-ink-2, #6b707a); }
+.uxc .hd-luoi { display: grid; grid-template-columns: minmax(0, 700px) minmax(0, 300px); gap: 0 24px; }
+.uxc .hd-luoi .cx-cot { display: flex; flex-direction: column; gap: 10px; }
+.uxc .hd-luoi .field { margin: 0; display: flex; flex-direction: column; }
+.uxc .hd-luoi .field > label { font-size: 13px; margin: 0 0 4px; }
+.uxc details.hd-chi-tiet { margin-top: 4px; }
+.uxc details.hd-chi-tiet > summary { cursor: pointer; font-weight: 600; padding: 6px 0; color: var(--base); }

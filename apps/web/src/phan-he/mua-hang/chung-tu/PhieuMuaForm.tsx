@@ -16,6 +16,7 @@ import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { DuoiBang } from './DuoiBang';
+import { HanhTrinhHoaDon, dungHanhTrinh } from './HanhTrinhHoaDon';
 import { NganTruot } from '@/components/NganTruot';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
 import { KhungHoaDonGoc } from '../hoa-don/KhungHoaDonGoc';
@@ -243,6 +244,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const [dkMo, setDkMo] = useState(true);
   /** Thẻ đầu phiếu: Phiếu nhập (bố cục chuẩn) · Chi nhánh, kho (ô đặc thù của mình). */
   const [ckDong, setCkDong] = useState(false);
+  const [hdChon, setHdChon] = useState('');
   const [dauTab, setDauTab] = useState<'phieu' | 'quan-tri' | 'hd-don'>('phieu');
   const coNguoiGiao = GOODS_KINDS.includes(value.kind);
   const autoFolded = useRef(value.lines.filter((l) => l.sku).length >= 4);
@@ -2576,6 +2578,34 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             )}
             {tab === 'hoa-don' && !(gon && (v.kind === 'receipt' || v.kind === 'cost') && (hdMode === 'none' || hdMode === 'list')) && (
               <fieldset disabled={readOnly} title={readOnly ? 'Đang xem — bấm Sửa để đổi' : undefined} style={{ border: 0, padding: 0, margin: 0 }}>
+                {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — đầu thẻ Hóa đơn như mẫu: hành trình hoá đơn theo bước màu + thông tin hoá đơn đang chọn; danh sách, đối soát thu vào khối dưới (đóng góp) */}
+                {(v.kind === 'receipt' || v.kind === 'cost') && (() => {
+                  const buoc = dungHanhTrinh(invs, (k) => { const x = nccInvoices.find((i) => invoiceKey({ no: i.no, serial: i.series || undefined }) === k); return x ? { ngay: x.date, tong: x.total } : undefined; });
+                  const iChon = Math.max(0, invs.findIndex((h) => invoiceKey(h) === hdChon));
+                  const h = invs[hdChon ? iChon : invs.findIndex((x) => buoc.find((b) => b.key === invoiceKey(x))?.dangDung) >= 0 ? invs.findIndex((x) => buoc.find((b) => b.key === invoiceKey(x))?.dangDung) : 0];
+                  const goc = h ? nccInvoices.find((x) => sameInvoice(x, { no: h.no, series: h.serial })) : undefined;
+                  const i = h ? invs.indexOf(h) : -1;
+                  const pt = names.partner(v.partnerCode);
+                  return <div className="hd-dau">
+                    {buoc.length > 0 && <HanhTrinhHoaDon buoc={buoc} chon={h ? invoiceKey(h) : undefined} onChon={setHdChon} ghiChu={buoc.length > 1 ? 'Ngày hạch toán giữ theo phiếu; ngày hoá đơn theo hoá đơn đang hạch toán' : undefined} />}
+                    <div className="hd-luoi">
+                      <div className="cx-cot">
+                        <div className="field"><label>Nhà cung cấp</label><input className="input" readOnly tabIndex={-1} value={v.partnerCode ? `${v.partnerCode} · ${names.partnerName(v.partnerCode)}` : ''} /></div>
+                        <div className="field"><label>Mã số thuế</label><input className="input mono" readOnly tabIndex={-1} value={pt?.taxCode ?? ''} /></div>
+                        <div className="field"><label>Địa chỉ</label><input className="input" readOnly tabIndex={-1} value={pt?.address ?? ''} /></div>
+                        <div className="field"><label>Tham chiếu</label><span className="cx-tc">{v.docNo ? <span className="mono">{v.docNo}</span> : <span className="muted">phiếu mới</span>}{goc?.id && <button type="button" className="lk" data-view-ok onClick={() => setXemHdGoc(goc.id!)}>Xem bản hoá đơn (PDF)</button>}</span></div>
+                      </div>
+                      <div className="cx-cot cx-c3">
+                        <div className="field"><label>Ký hiệu hoá đơn</label><input className="input mono" value={h?.serial ?? ''} disabled={!h} onChange={(e) => i >= 0 && doiHd(i, { serial: e.target.value.trim() || undefined })} /></div>
+                        <div className="field"><label>Số hoá đơn</label><input className="input mono" value={h?.no ?? ''} disabled={!h} onChange={(e) => { const x = e.target.value.trim(); if (x && i >= 0) doiHd(i, { no: x }); }} /></div>
+                        <div className="field"><label>Ngày hoá đơn</label><NgayInput className="input" value={h?.date ?? ''} disabled={!h} onChange={(e) => { if (e.target.value && i >= 0) doiHd(i, { date: e.target.value }); }} /></div>
+                        <div className="field"><label>Tổng tiền trên hoá đơn</label><NumInput value={h?.total} disabled={!h} onChange={(n) => i >= 0 && doiHd(i, { total: n || undefined })} /></div>
+                      </div>
+                    </div>
+                    {!h && <div className="muted" style={{ marginTop: 6 }}>Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn bên dưới, hoặc Lấy từ › Hoá đơn NCC ở thẻ Phiếu nhập.</div>}
+                  </div>;
+                })()}
+                <details className="hd-chi-tiet" open={!invs.length}><summary>Danh sách hoá đơn, đối soát</summary>
                 {(v.kind === 'receipt' || v.kind === 'cost') && <div className="mh-panel">
                   <h4 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>Hoá đơn của phiếu <span className={`badge ${invs.length ? 'badge-info' : 'badge-gray'}`}>{invs.length ? (invs.length > 1 ? `${invs.length} hoá đơn` : 'đã có') : 'chưa có'}</span>{invs.length > 1 && <span className="muted" style={{ fontWeight: 400, fontSize: 12 }} title="Dữ liệu cũ / hoá đơn điều chỉnh">gồm hoá đơn điều chỉnh</span>}
                     <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} disabled={!v.docNo || v.id.startsWith('new-')} onClick={() => setLsHd(true)} title="Ai thêm / bỏ hoá đơn nào, lúc nào; hoá đơn điều chỉnh cho hoá đơn nào">Lịch sử hoá đơn</button></h4>
@@ -2677,6 +2707,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {lech3.length > 0 && <div className="mh-warn" style={{ fontSize: 12, marginTop: 4 }}>{lech3.length} mã lệch — sửa SL / thêm hoá đơn; lệch SL với hoá đơn vẫn ghi sổ được, kế toán cân nhắc.</div>}
                   </div>
                 )}
+                </details>
               </fieldset>
             )}
 
