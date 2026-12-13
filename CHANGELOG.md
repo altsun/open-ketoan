@@ -12,23 +12,38 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
-<!-- [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API -->
-- Sửa: Provisioning API `restore` nhận `discardNewer` (mặc định `false`); trước đây không khôi phục được site đã đổi sau bản sao lưu.
-
-<!-- [2026-12-13 09:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN -->
-- Sửa: `scripts/cap-nhat.sh` trên Git Bash (Windows) giữ được bản sao lưu từng site trong `./backups/sites` khi nâng bản cài nhiều site.
-
-<!-- [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN -->
-- Thêm: `site restore --discard-newer` — khôi phục một site về bản sao lưu dù database đang chạy đã đổi (vd. sau khi nâng lược đồ).
-
-<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS -->
-- Sửa: `scripts/nang-len.sh` nâng được bản cài nhiều site; lệnh lùi từng site do `nang-len.sh` và `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
-
 <!-- [2026-12-13 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
 - Tài liệu: Silk Thread Native — `AGENTS.md` nhận mục 6 của khối chung (agent tra `docs/silk/` trước khi lập kế hoạch nghiệp vụ); README có bảng nghiệp vụ; sợi KHO04, KHO01, định danh mặt hàng, chọn lô FIFO thêm loại quy tắc; dấu bản đồ khuôn đổi sang `bizcity:skeleton@1`. Không đổi mã.
 
 <!-- [2026-12-13 05:12 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
 - Tài liệu: `docs/silk/` — mười Silk Thread **nháp** trích từ tài liệu và mã hiện có (bizcity-platform MAT-11); chưa người nghiệp vụ duyệt, không đổi mã.
+
+## [0.6.1-rc.1] - 2026-12-13
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 -->
+
+Bản thử của 0.6.1; nội dung ở mục [0.6.1] ngay dưới.
+
+## [0.6.1] - 2026-12-14
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
+
+Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều site. Tách từ thẻ `v0.6.0`, không kèm tính năng khác đang có trên `main`.
+
+### Thêm
+- `scripts/nang-len.sh <thẻ>`: nâng bản cài lên đúng một bản phát hành, một site hoặc nhiều site, và in lệnh lùi.
+- `site restore --discard-newer`; Provisioning API `restore` nhận `discardNewer` (tuỳ chọn, mặc định `false`): xác nhận bỏ dữ liệu ghi sau bản sao lưu.
+### Đổi
+- Không có.
+### Sửa
+- Lệnh lùi từng site do `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
+- Provisioning API khôi phục được site đã thay đổi sau bản sao lưu, khi phía gọi xác nhận.
+- Git Bash trên Windows: `cap-nhat.sh` không còn làm mất bản sao lưu từng site.
+- `scripts/kiem-nang-cap.sh` kiểm được nâng cấp từ 0.6.0 (bản đã bỏ runtime cũ).
+### Thay đổi định khoản
+- Không có.
+### Nâng cấp cần làm
+- Không có migration mới. Từ 0.6.0: `git fetch --tags && git show v0.6.1:scripts/nang-len.sh > /tmp/nang-len.sh && bash /tmp/nang-len.sh v0.6.1`.
+### Bảo mật
+- Người giữ khoá Provisioning gửi `discardNewer: true` thì dữ liệu ghi sau bản sao lưu bị thay bằng bản sao lưu; database trước đó được giữ 7 ngày.
 
 ## [0.6.0-rc.6] - 2026-12-13
 <!-- [2026-12-13 05:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — cài mới kèm công ty mẫu -->

@@ -20,6 +20,20 @@ Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh
 
 > **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
 
+<!-- opensilk:value:start -->
+> **Agent Less. Build More.** Why pay AI to solve the same problem twice?
+>
+> - **Less Rebuilding:** reuse the OpenSilk foundation.
+> - **Less Rewriting:** reuse capabilities from Open Library.
+> - **Less Rediscovery:** reuse business knowledge through Silk Threads.
+>
+> **This repo — Less Rediscovery:** accounting, inventory and costing rules as Silk Threads, with a working ledger.
+>
+> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+>
+> Start with 90% done. Build with Dual Trust.
+<!-- opensilk:value:end -->
+
 ## Dual Trust — the biggest difference
 
 AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
