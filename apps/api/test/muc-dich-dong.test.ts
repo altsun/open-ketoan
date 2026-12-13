@@ -188,5 +188,18 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     expect(await tong('642', 'debit') - k642).toBe(200_000);
     expect(await tong('156', 'debit') - k156).toBe(200_000);
   }, 120_000);
+
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ tay một chứng từ chi phí cho nhiều phiếu nhập; tổng lệch thì chặn ghi sổ (đóng góp)
+  it('chứng từ chi phí phân bổ tay cho 2 phiếu nhập: đúng tổng thì ghi sổ, lệch tổng thì chặn', async () => {
+    const p1 = await nhapDuyet('MDD-PT1', '2026-10-10'), p2 = await nhapDuyet('MDD-PT2', '2026-10-10');
+    const k156 = await tong('156', 'debit');
+    const dv = { lineKey: 'a', sku: SKU, name: 'Cước', unit: 'Hộp', qty: 1, price: 200_000, taxCode: 'V08', lineType: 'buy' };
+    const lech = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, docDate: '2026-10-10', invoice: { no: 'MDD-PT3', date: '2026-10-10' }, purposeCode: 'MUA-DV-QL', phanBoVao: [p1, p2], phanBoTay: { [p1]: 150_000, [p2]: 40_000 }, lines: [dv] });
+    expect(lech.status, JSON.stringify(lech.body)).toBe(201);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${lech.body.data.id}/approve`)).status).not.toBe(200);
+    const ok = await lapDuyet({ docDate: '2026-10-10', invoice: { no: 'MDD-PT4', date: '2026-10-10' }, purposeCode: 'MUA-DV-QL', phanBoVao: [p1, p2], phanBoTay: { [p1]: 150_000, [p2]: 50_000 }, lines: [dv] });
+    expect(ok).toBeTruthy();
+    expect(await tong('156', 'debit') - k156).toBe(200_000);
+  }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

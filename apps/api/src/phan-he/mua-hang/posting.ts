@@ -320,7 +320,10 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         const md = await import('./muc-dich-dong.js');
         const loai = await Promise.all(rc.map(async (r) => ({ r, m: await md.mucDichPhieu(trx, auth.tenantId, r) })));
         const can = (r: PDoc) => (d.basis === 'qty' ? r.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : computeDoc(r, []).beforeTax);
-        const phan = allocateParts(tien, rc.map(can));
+        // [2026-12-13 Nguyễn Văn Thủy] UXMH — số phân bổ từng phiếu nhập kế toán nhập tay (như mẫu: cột Số phân bổ lần này); không nhập thì tự chia (đóng góp)
+        const tay = d.phanBoTay && rc.every((r) => d.phanBoTay![r.id] !== undefined) ? rc.map((r) => Math.round(d.phanBoTay![r.id]!)) : null;
+        if (tay && tay.reduce((t, x) => t + x, 0) !== tien) throw Errors.validation(`Tổng số phân bổ từng phiếu (${tay.reduce((t, x) => t + x, 0).toLocaleString('vi-VN')}) phải bằng thành tiền chưa thuế ${tien.toLocaleString('vi-VN')}`);
+        const phan = tay ?? allocateParts(tien, rc.map(can));
         const thuePhan = allocateParts(Math.round(calc.tax), phan);
         const maThue = calc.lines.find((l) => l.taxCode)?.taxCode;
         const kho = loai.map((x, i) => ({ ...x, i })).filter((x) => !x.m.khongQuaKho);
@@ -328,9 +331,10 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         const ghiChu = `Chi phí mua hàng phân bổ (${rc.map((r) => r.docNo).join(', ')})`;
         if (kho.length) {
           const tienKho = kho.reduce((t, x) => t + phan[x.i]!, 0), thueKho = kho.reduce((t, x) => t + thuePhan[x.i]!, 0);
-          const rows = spreadOverMany(kho.map((x) => x.r), tienKho, d.basis ?? 'value').rows;
+          // Mỗi phiếu nhận đúng phần của mình rồi rải xuống từng mã của phiếu đó.
+          const rows = kho.flatMap((x) => spreadOverMany([x.r], phan[x.i]!, d.basis ?? 'value').rows.map((p) => ({ ...p, i: x.i })));
           const taxes = allocateParts(thueKho, rows.map((p) => p.amount));
-          const ls = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: maThue || p.taxCode, taxAmount: taxes[i]!, note: ghiChu }));
+          const ls = rows.map((p, i) => ({ lineKey: `cp-${p.i}-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: maThue || p.taxCode, taxAmount: taxes[i]!, note: ghiChu }));
           links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines: ls, payments: [], totals: { beforeTax: tienKho, tax: thueKho, total: tienKho + thueKho } }, 'Chi phí mua hàng phân bổ'));
         }
         if (ngoai.length) {
