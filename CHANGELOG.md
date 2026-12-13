@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.5] - 2026-12-13
+<!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
+
+Bản thử thứ năm của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.4: ghim lõi open-silk 0.8.0 (bản chính thức) thay 0.8.0-beta.21, sinh lại `package-lock.json`. Migration không đổi.
+
 ## [0.6.0-rc.4] - 2026-12-13
 <!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — chặn nhân đôi -->
 
