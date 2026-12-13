@@ -18,6 +18,7 @@ import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { DuoiBang } from './DuoiBang';
 import { HanhTrinhHoaDon, dungHanhTrinh } from './HanhTrinhHoaDon';
 import { NganTruot } from '@/components/NganTruot';
+import { CuonNgangNoi } from '@/components/CuonNgangNoi';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
 import { KhungHoaDonGoc } from '../hoa-don/KhungHoaDonGoc';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
@@ -244,6 +245,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const [dkMo, setDkMo] = useState(true);
   /** Thẻ đầu phiếu: Phiếu nhập (bố cục chuẩn) · Chi nhánh, kho (ô đặc thù của mình). */
   const [ckDong, setCkDong] = useState(false);
+  const hopBang = useRef<HTMLDivElement>(null);
   const [hdChon, setHdChon] = useState('');
   const [dauTab, setDauTab] = useState<'phieu' | 'quan-tri' | 'hd-don'>('phieu');
   const coNguoiGiao = GOODS_KINDS.includes(value.kind);
@@ -2217,7 +2219,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     <button type="button" className="btn btn-sm btn-primary" onClick={() => setKhaiThe('*')}>Khai thẻ cả phiếu</button>
                   </div>); })()}
                 {danBao && <div className={`alert ${danBao.ok ? 'alert-ok' : 'alert-warn'}`} style={{ margin: '4px 0', cursor: 'pointer' }} title="Bấm để ẩn" onClick={() => setDanBao(null)}>{danBao.text}</div>}
-                <div className="mh-lines-box">
+                <div className="mh-lines-box" ref={hopBang}>
                   <table className="mh-lines" style={{ minWidth: 1100 }}>
                     <thead><tr>{xepCot([
                       ['#', <th data-minw="56">#</th>],
@@ -2525,6 +2527,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     )}
                   </table>
                 </div>
+                <CuonNgangNoi hop={hopBang} />
               </fieldset>
               </>}
               {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] bỏ khung Tổng tiền dưới bảng (dòng Cộng của bảng đã có tiền hàng, CK, thuế; Phải trả NCC ở góc trên):
