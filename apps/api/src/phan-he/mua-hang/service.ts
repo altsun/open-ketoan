@@ -661,6 +661,20 @@ export const purchaseService = {
     return getDoc(trx, auth.tenantId, id);
   },
 
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ: chỉ phiếu chưa ghi sổ (nháp / đã bỏ ghi sổ); không xoá cứng — phiếu chuyển Đã huỷ kèm dấu
+  //   daXoa (người, giờ) trong sổ chứng từ, danh sách ẩn mặc định; bút toán đã đảo hết lúc Bỏ ghi sổ nên sổ sạch (đóng góp)
+  /** Xoá (mềm) chứng từ chưa ghi sổ. Phiếu đã ghi sổ: báo phải Bỏ ghi sổ trước. */
+  async xoaIn(trx: ActionTx, auth: AuthContext, id: string): Promise<StoredDoc> {
+    const d = await getDoc(trx, auth.tenantId, id);
+    if (d.status === 'approved') throw Errors.conflict(`Chứng từ ${d.docNo} đã ghi sổ — bấm Bỏ ghi sổ trước rồi mới xoá được`);
+    if (d.status !== 'cancelled') await purchaseService.cancelIn(trx, auth, id);
+    const dau = { by: auth.actorName ?? '', at: new Date().toISOString() };
+    await sql`UPDATE purchase_documents SET data = data || jsonb_build_object('daXoa', ${JSON.stringify(dau)}::jsonb), updated_at = now()
+      WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
+    await logEvents(auth.tenantId, [{ event: 'doc_deleted', docNo: d.docNo, user: auth.actorName, data: { kind: d.kind, total: d.totals?.total ?? 0, docDate: d.docDate } }]);
+    return getDoc(trx, auth.tenantId, id);
+  },
+
   /** Tính tiền nhanh không cần cơ sở dữ liệu (dùng cho dữ liệu mẫu). */
   compute: (d: PDoc) => computeDoc(d, []),
 };

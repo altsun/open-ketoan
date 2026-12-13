@@ -1,0 +1,44 @@
+/**
+ * CHI PHÍ MUA HÀNG ĐÃ PHÂN BỔ VÀO PHIẾU NHẬP — tính phía web cho cột "Chi phí mua hàng" / "Giá trị nhập kho" (danh sách MH11,
+ * dòng hàng của phiếu). Cùng cách máy chủ ghi sổ (posting.ts spreadOverMany): mỗi chứng từ chi phí mua còn hiệu lực rải số tiền
+ * chưa thuế (amount) lên các dòng hàng của các phiếu nhập nó chọn (refIds) theo tiêu thức giá trị (mặc định) hoặc số lượng.
+ */
+// [2026-12-13 Nguyễn Văn Thủy] UXMH — cột chi phí mua hàng, giá trị nhập kho (đóng góp)
+import { allocate, computeDoc, type PDoc } from '@bizcity/mua-hang-domain';
+
+export interface ChiPhiPhieu {
+  /** Tổng chi phí mua đã phân bổ vào phiếu. */
+  tong: number;
+  /** Theo dòng (lineKey). */
+  dong: Map<string, number>;
+  /** Các chứng từ chi phí góp vào phiếu: id → số phân bổ. */
+  nguon: Map<string, number>;
+}
+
+/** Chứng từ chi phí mua còn hiệu lực (không huỷ) có chọn phiếu nhập. */
+export const laChiPhiMua = (d: PDoc) => d.kind === 'cost' && Boolean(d.purchaseCost) && d.status !== 'cancelled' && (d.refIds ?? []).length > 0;
+
+export function chiPhiMuaTheoPhieu(docs: PDoc[]): Map<string, ChiPhiPhieu> {
+  const out = new Map<string, ChiPhiPhieu>();
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  for (const c of docs) {
+    if (!laChiPhiMua(c)) continue;
+    const phieu = (c.refIds ?? []).map((id) => byId.get(id)).filter((d): d is PDoc => Boolean(d) && d!.kind === 'receipt' && d!.status !== 'cancelled');
+    const parts: { id: string; lineKey: string; w: number }[] = [];
+    for (const r of phieu) {
+      for (const l of computeDoc(r, []).lines) {
+        if (!l.sku || l.lineType === 'gift_consumer') continue;
+        parts.push({ id: r.id, lineKey: l.lineKey, w: c.basis === 'qty' ? l.qty : l.beforeTax });
+      }
+    }
+    if (!parts.length) continue;
+    const chia = allocate(Math.round(c.amount ?? 0), parts.map((p) => p.w));
+    parts.forEach((p, i) => {
+      const x = out.get(p.id) ?? { tong: 0, dong: new Map(), nguon: new Map() };
+      const a = chia[i] ?? 0;
+      x.tong += a; x.dong.set(p.lineKey, (x.dong.get(p.lineKey) ?? 0) + a); x.nguon.set(c.id, (x.nguon.get(c.id) ?? 0) + a);
+      out.set(p.id, x);
+    });
+  }
+  return out;
+}
