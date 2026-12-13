@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 09:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN -->
+- Sửa: `scripts/cap-nhat.sh` trên Git Bash (Windows) giữ được bản sao lưu từng site trong `./backups/sites` khi nâng bản cài nhiều site.
+
 <!-- [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN -->
 - Thêm: `site restore --discard-newer` — khôi phục một site về bản sao lưu dù database đang chạy đã đổi (vd. sau khi nâng lược đồ).
 
