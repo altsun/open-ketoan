@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN -->
+- Thêm: `site restore --discard-newer` — khôi phục một site về bản sao lưu dù database đang chạy đã đổi (vd. sau khi nâng lược đồ).
+
 <!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS -->
 - Sửa: `scripts/nang-len.sh` nâng được bản cài nhiều site; lệnh lùi từng site do `nang-len.sh` và `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
 
