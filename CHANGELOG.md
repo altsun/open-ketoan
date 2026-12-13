@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API -->
+- Sửa: Provisioning API `restore` nhận `discardNewer` (mặc định `false`); trước đây không khôi phục được site đã đổi sau bản sao lưu.
+
 <!-- [2026-12-13 09:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN -->
 - Sửa: `scripts/cap-nhat.sh` trên Git Bash (Windows) giữ được bản sao lưu từng site trong `./backups/sites` khi nâng bản cài nhiều site.
 
