@@ -42,13 +42,15 @@ describe('Mua dịch vụ theo dòng', () => {
     expect(ap.status).not.toBe(200);
   });
 
-  it('là chi phí mua hàng: phải chọn phiếu nhập; chọn rồi thì phân bổ vào mã hàng và ghi sổ được', async () => {
+  it('là chi phí mua hàng: chưa chọn phiếu nhập vẫn ghi sổ (như chi phí); chọn rồi thì phân bổ vào mã hàng và ghi sổ được', async () => {
     const pn = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, orderDiscount: {},
       lines: [{ lineKey: 'a', sku: 'DV1', name: 'x', unit: 'Hộp', qty: 10, price: 10_000, taxCode: 'V08', lineType: 'buy' }] });
     expect(pn.status, JSON.stringify(pn.body)).toBe(201);
     expect((await call(t, 'POST', `/api/v1/purchase/documents/${pn.body.data.id}/approve`)).status).toBe(200);
     const thieu = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'cost', docDate: '2026-10-22', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, purchaseCost: true, lines: [dong({ name: 'Cước vận chuyển', price: 200_000, taxCode: 'V08' })] });
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${thieu.body.data.id}/approve`)).status).not.toBe(200);
+    // 13/12: chứng từ chi phí đứng độc lập — ghi sổ trước, phân bổ sau (không bắt chọn phiếu nhập)
+    const apThieu = await call(t, 'POST', `/api/v1/purchase/documents/${thieu.body.data.id}/approve`);
+    expect(apThieu.status, JSON.stringify(apThieu.body)).toBe(200);
     const r = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'cost', docDate: '2026-10-22', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, purchaseCost: true, refIds: [pn.body.data.id], lines: [dong({ name: 'Cước vận chuyển', price: 200_000, taxCode: 'V08' })] });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body.data.allocation).toEqual([{ sku: 'DV1', name: 'x', amount: 200_000 }]);

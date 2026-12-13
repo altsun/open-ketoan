@@ -160,7 +160,7 @@ function kiemLeanCode(base) {
 
 /* ── các mục kiểm ── */
 const PKGS = [
-  { name: '@ketoan/contracts', dir: 'packages/contracts' },
+  { name: '@ketoan/contracts', dir: 'packages/accounting-contracts' },
   { name: '@bizcity/mua-hang-domain', dir: 'modules/mua-hang/domain' },
 ];
 
@@ -421,3 +421,4 @@ function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)
