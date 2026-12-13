@@ -10,12 +10,13 @@
  */
 import { NutMenu } from '@/components/NutMenu';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
-import { BookOpen, Bot, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
+import { ArrowDown, BookOpen, Bot, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
 import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { DuoiBang } from './DuoiBang';
+import { NganTruot } from '@/components/NganTruot';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
 import { KhungHoaDonGoc } from '../hoa-don/KhungHoaDonGoc';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
@@ -1347,6 +1348,14 @@ Vẫn ${viec}?`);
       <td />
     </tr>);
   };
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — mũi tên chép xuống trong ô (rê chuột vào ô thì hiện): chép giá trị ô này xuống mọi dòng hàng mua bên dưới (đóng góp)
+  const chepNut = (l: { lineKey: string }, f: (x: PLine, d: PLine) => Partial<PLine>) => {
+    if (readOnly) return null;
+    const i = v.lines.findIndex((d) => d.lineKey === l.lineKey);
+    if (i < 0 || !v.lines.slice(i + 1).some((d) => d.lineType === 'buy' && d.sku)) return null;
+    return <button type="button" className="o-chep" tabIndex={-1} title="Chép giá trị ô này xuống các dòng bên dưới"
+      onClick={(e) => { e.stopPropagation(); setV((x) => { const k = x.lines.findIndex((d) => d.lineKey === l.lineKey); if (k < 0) return x; const goc = x.lines[k]!; return { ...x, lines: x.lines.map((d, j) => (j > k && d.lineType === 'buy' && d.sku ? { ...d, ...f(goc, d) } : d)) }; }); }}><ArrowDown size={12} /></button>;
+  };
   const thuTu = [...thuTuCot.filter((k) => COT_MAC_DINH.includes(k) && k !== '#' && k !== 'xoa'), ...COT_MAC_DINH.filter((k) => k !== '#' && k !== 'xoa' && !thuTuCot.includes(k))];
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-KM — cột Mã CTKM luôn cuối bảng (người dùng chốt), kể cả khi đã kéo thả thứ tự cột (đóng góp)
   // [2026-12-11 08:00 AM kiennt] NT-MH-059 — Đơn giá theo hợp đồng luôn ngay sau Đơn giá (kể cả thứ tự cột đã kéo thả lưu ở máy) (đóng góp)
@@ -2296,7 +2305,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           {co('cn') && <td style={{ minWidth: 130 }}><span className="mono" title="Theo Chi nhánh nhận hàng ở đầu bảng hàng — đổi ở đó">{branchOfLine(l)}</span></td>}
                           </>],
                           ['kho', <>
-                          {co('kho') && <td style={{ whiteSpace: 'nowrap' }}>{(() => {
+                          {co('kho') && <td className="co-chep" style={{ whiteSpace: 'nowrap' }}>{chepNut(l, (x) => ({ warehouseCode: x.warehouseCode }))}{(() => {
                             const b = branchOfLine(l);
                             const macDinh = isOrder ? khoGoiY(b) : v.warehouseCode;
                             if (readOnly) return <span className="mono" title={cay.khoTen(l.warehouseCode || macDinh || '')}>{l.warehouseCode || <span className="muted">{macDinh || 'chưa chọn'}</span>}</span>;
@@ -2362,13 +2371,13 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['giahdon', co('giahdon') && <td className="num">{giaO(l, giaHdonOf(l), 'giá hoá đơn')}</td>],
                           ['gia', <>
                           {/* [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: ô đơn giá sửa tay được (tự điền sẵn giá hợp đồng / giá NCC; lệch giá thoả thuận thì Trợ lý cảnh báo price_fixed) (đóng góp) */}
-                          {<td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : isOrder ? 'chưa có giá' : '0 = tặng'} title={isOrder ? 'Đơn giá tự điền theo hợp đồng / giá mua của NCC — sửa tay được; lệch giá thoả thuận thì Trợ lý cảnh báo. Có số lẻ: gõ dấu phẩy, vd 506.018,52' : 'Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52'} onChange={(n) => { if (isGiftDoc) { setLine(l.lineKey, { price: n ?? 0 }); return; } setPrice(l, n ?? 0); if (isOrder) { const g = giaHd(l); setLine(l.lineKey, { priceManual: !(g > 0 && Math.abs(g - (n ?? 0)) < 0.005) || undefined }); } }} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
+                          {<td className={`${oDong(l, 'price')} co-chep`} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}>{chepNut(l, (x) => ({ price: x.price }))}<NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : isOrder ? 'chưa có giá' : '0 = tặng'} title={isOrder ? 'Đơn giá tự điền theo hợp đồng / giá mua của NCC — sửa tay được; lệch giá thoả thuận thì Trợ lý cảnh báo. Có số lẻ: gõ dấu phẩy, vd 506.018,52' : 'Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52'} onChange={(n) => { if (isGiftDoc) { setLine(l.lineKey, { price: n ?? 0 }); return; } setPrice(l, n ?? 0); if (isOrder) { const g = giaHd(l); setLine(l.lineKey, { priceManual: !(g > 0 && Math.abs(g - (n ?? 0)) < 0.005) || undefined }); } }} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
                           </>],
                           ['ck', <>
                             {/* CK % ⇄ CK (đ): gõ một cột, cột kia tự tính theo tiền hàng của dòng. Trống cả hai = tự lấy theo chính sách. */}
                             {/* [2026-12-12 10:20 PM Nguyễn Văn Thủy] BGM — đơn đặt hàng: CK tự áp theo chính sách nên hai ô khoá; trước chỉ hiện CK dòng, CK trên đơn
                                 (vd 7% trên đơn) đã chia vào dòng và trừ ở thành tiền nhưng ô CK để trống → nay hiện tổng CK dòng + phần CK trên đơn của dòng, % theo tiền hàng (đóng góp) */}
-                            {co('ck') && <><td><NumInput style={{ width: 56 }} decimals={2} value={l.discountAmt !== undefined ? (l.gross ? Math.round((l.lineDiscount / l.gross) * 10000) / 100 : 0) : isOrder ? (l.lineType === 'buy' && l.gross ? Math.round(((l.lineDiscount + (l.orderDiscount ?? 0)) / l.gross) * 10000) / 100 : null) : l.discountPct} blankZero={false} disabled={isOrder || l.lineType !== 'buy' || Boolean(v.discountMode)} placeholder={isOrder ? '' : 'tự'}
+                            {co('ck') && <><td className="co-chep">{chepNut(l, (x) => ({ discountPct: x.discountPct, discountAmt: undefined }))}<NumInput style={{ width: 56 }} decimals={2} value={l.discountAmt !== undefined ? (l.gross ? Math.round((l.lineDiscount / l.gross) * 10000) / 100 : 0) : isOrder ? (l.lineType === 'buy' && l.gross ? Math.round(((l.lineDiscount + (l.orderDiscount ?? 0)) / l.gross) * 10000) / 100 : null) : l.discountPct} blankZero={false} disabled={isOrder || l.lineType !== 'buy' || Boolean(v.discountMode)} placeholder={isOrder ? '' : 'tự'}
                               title={isOrder ? ckDonTitle(l) : v.discountMode ? 'Chiết khấu đang tính trên cả hoá đơn (ô Chiết khấu trên lưới) — chọn "Theo mặt hàng" để gõ từng dòng' : l.discountAmt !== undefined ? 'Đang tính từ CK (đ) — gõ % để chiết khấu theo %. Tối đa 100%' : 'Để trống: tự lấy theo chính sách (bậc số lượng…). Có thể có số lẻ, vd 2,5. Tối đa 100%'}
                               onChange={(n) => setLine(l.lineKey, { discountPct: n === null ? undefined : Math.min(100, n), discountAmt: undefined })} /></td>
                             <td><NumInput style={{ width: 90 }} decimals={0} value={isOrder ? (l.lineType === 'buy' ? l.lineDiscount + (l.orderDiscount ?? 0) : null) : l.lineType === 'buy' && (l.discountAmt !== undefined || l.lineDiscount) ? l.lineDiscount : null} blankZero={!isOrder} disabled={isOrder || l.lineType !== 'buy' || Boolean(v.discountMode)} placeholder={isOrder ? '' : 'tự'}
@@ -2384,7 +2393,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             })()}</td>}
                           </>],
                           ['thue', <>
-                            {(co('thue') || thieuThue.length > 0) && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} title="Thuế suất GTGT — tự điền theo dòng giá (hợp đồng / NCC) rồi theo danh mục mặt hàng; sửa tay được (cả đơn đặt hàng — NT-MH-033)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
+                            {(co('thue') || thieuThue.length > 0) && <td className="co-chep">{chepNut(l, (x) => ({ taxCode: x.taxCode }))}<ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} title="Thuế suất GTGT — tự điền theo dòng giá (hợp đồng / NCC) rồi theo danh mục mặt hàng; sửa tay được (cả đơn đặt hàng — NT-MH-033)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
                           </>],
                           ['tien', <>
                             {co('tien') && <td className="num">{l.lineType === 'buy' ? oTienDong(l, 'beforeTax') : <span className="muted">tặng</span>}</td>}
@@ -2397,14 +2406,14 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['gom', <>
                             {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}
                           </>],
-                          ['tkno', cotHien.tkno && <td>{readOnly
+                          ['tkno', cotHien.tkno && <td className="co-chep">{chepNut(l, (x) => ({ account: x.account }))}{readOnly
                             ? <span className="mono">{tkNoDong(l)}</span>
                             : <AccountPicker postingOnly value={tkNoDong(l)} style={{ width: 92 }}
                               onChange={(c) => setLine(l.lineKey, { account: !c || (!khongQuaKho && c === AC?.stock) || (khongQuaKho && c === mdPhieu?.accountCode) ? undefined : c })} />}</td>],
-                          ['tkco', cotHien.tkco && <td>{readOnly
+                          ['tkco', cotHien.tkco && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, payable: x.accounts?.payable }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
                             ? <span className="mono">{tkCoDong(l)}</span>
                             : <AccountPicker postingOnly value={tkCoDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'payable', c)} />}</td>],
-                          ['tkthue', cotHien.tkthue && <td>{readOnly
+                          ['tkthue', cotHien.tkthue && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, tax: x.accounts?.tax }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
                             ? <span className="mono">{tkThueDong(l)}</span>
                             : <AccountPicker postingOnly value={tkThueDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'tax', c)} />}</td>],
                           ['giasau', <>
@@ -2812,7 +2821,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               </div>
             )}
               </>);
-              return phu ? <Modal wide title={({ 'hach-toan': 'Hạch toán', 'gia-von': 'Giá vốn thực tế', tep: 'Đính kèm', 'lich-su': 'Lịch sử', 'thanh-toan': 'Hạn thanh toán', 'chi-phi': 'Chi phí mua hàng' } as Record<string, string>)[phu] ?? ''} onClose={() => setPhu(null)} footer={<button className="btn" onClick={() => setPhu(null)}>Đóng</button>}><div className="full">{noiDung}</div></Modal> : noiDung;
+              // [2026-12-13 Nguyễn Văn Thủy] UXMH — hộp phụ (nhật ký, hạch toán, giá vốn, đính kèm…) mở ở ngăn trượt nửa màn phải như mẫu (đóng góp)
+              return phu ? <NganTruot title={({ 'hach-toan': 'Hạch toán', 'gia-von': 'Giá vốn thực tế', tep: 'Đính kèm', 'lich-su': 'Nhật ký', 'thanh-toan': 'Hạn thanh toán', 'chi-phi': 'Chi phí mua hàng' } as Record<string, string>)[phu] ?? ''} onClose={() => setPhu(null)} footer={<button className="btn" onClick={() => setPhu(null)}>Đóng</button>}><div className="full uxc">{noiDung}</div></NganTruot> : noiDung;
             })()}
           </div>
 

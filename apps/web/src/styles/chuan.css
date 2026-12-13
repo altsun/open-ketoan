@@ -61,7 +61,7 @@
 .uxc-canh svg { color: #dc6803; }
 
 /* khung trống (không có dữ liệu) */
-.uxc-trong { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 36px 0; color: var(--c-ink-2); }
+.uxc-trong { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 36px 0; color: var(--c-ink-2, #5c6470); font-size: 13px; }
 .uxc-trong svg { opacity: 0.85; }
 
 /* bảng dòng hàng trong phiếu (mh-lines) và bảng nhỏ (mh-mini) */
@@ -202,3 +202,13 @@
 /* tiêu đề cột một dòng như mẫu; bảng cuộn ngang khi nhiều cột */
 .uxc .mh-lines thead th { white-space: nowrap; height: 32px; padding: 0 10px; }
 .uxc .mh-lines-box { overflow-x: auto; }
+/* mũi tên chép xuống trong ô */
+.uxc .mh-lines td.co-chep { position: relative; }
+.uxc .o-chep { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 18px; height: 18px; display: none; place-items: center; padding: 0; border: 1px solid var(--c-line); border-radius: 4px; background: #fff; color: var(--base); cursor: pointer; }
+.uxc .mh-lines tr:hover td.co-chep .o-chep { display: grid; }
+.uxc .o-chep:hover { background: color-mix(in srgb, var(--base) 12%, #fff); }
+/* ô Mã NCC rộng hết cột như mẫu */
+.uxc .cx-c1 .picker { display: block; width: 100%; }
+.uxc .cx-c1 .picker > .input { width: 100%; }
+/* ô số có nút ▲▼: chừa chỗ cho nút (luật .uxc .input ở trên đè padding) */
+.uxc .num-step > .input { padding-right: 20px; }

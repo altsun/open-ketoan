@@ -48,3 +48,13 @@ và bổ sung vài chức năng còn thiếu.
 7. Kết hợp luồng hoá đơn thay thế / điều chỉnh (MH40): sửa SL → cảnh báo SL thay đổi so với hoá đơn.
 
 Thứ tự làm: 1 → 2 → 3 → 4 → 5 → 6 → 7, mỗi bước chạy test 25 tình huống + tự chụp so sánh.
+
+## Tiến độ (13/12/2026)
+
+- Đã xong: 1 (màu giữ bộ màu đang chọn của mình, mẫu chỉ để tham khảo bố cục, cỡ chữ, viền), 2, 3, 4 (đầu phiếu 3 cột,
+  thẻ Phiếu nhập · Phiếu chi · Hóa đơn · Chi nhánh, kho — ô đặc thù như phân kho, chi nhánh, đơn đặt, hợp đồng chi tiết để ở
+  thẻ Chi nhánh, kho, không chen vào bố cục chính; thẻ dưới Hàng tiền · Chi phí; thứ tự cột như mẫu; cột Chi phí mua hàng,
+  Giá trị nhập kho; dòng ghi chú; mũi tên chép xuống trong ô; dưới bảng + khối tổng), phần phân bổ chiết khấu của 5, thẻ Chi phí.
+- Trường mới trên chứng từ: `nguoiGiao`, `nvMua`, `kemTheo`, `ngayChungTu`, `ghiChuDong`, `maTraCuu`, `linkTraCuu`;
+  `discountMode.basis`.
+- Còn: chọn / phân bổ chi phí trong ngăn trượt (5), 6, 7.
