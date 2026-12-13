@@ -12,6 +12,32 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.1-rc.1] - 2026-12-13
+<!-- [2026-12-13 09:37 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 -->
+
+Bản thử của 0.6.1; nội dung ở mục [0.6.1] ngay dưới.
+
+## [0.6.1] - 2026-12-13
+<!-- [2026-12-13 09:37 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
+
+Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều site. Tách từ thẻ `v0.6.0`, không kèm tính năng khác đang có trên `main`.
+
+### Thêm
+- `scripts/nang-len.sh <thẻ>`: nâng bản cài lên đúng một bản phát hành, một site hoặc nhiều site, và in lệnh lùi.
+- `site restore --discard-newer`; Provisioning API `restore` nhận `discardNewer` (tuỳ chọn, mặc định `false`): xác nhận bỏ dữ liệu ghi sau bản sao lưu.
+### Đổi
+- Không có.
+### Sửa
+- Lệnh lùi từng site do `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
+- Provisioning API khôi phục được site đã thay đổi sau bản sao lưu, khi phía gọi xác nhận.
+- Git Bash trên Windows: `cap-nhat.sh` không còn làm mất bản sao lưu từng site.
+### Thay đổi định khoản
+- Không có.
+### Nâng cấp cần làm
+- Không có migration mới. Từ 0.6.0: `git fetch --tags && git show v0.6.1:scripts/nang-len.sh > /tmp/nang-len.sh && bash /tmp/nang-len.sh v0.6.1`.
+### Bảo mật
+- Người giữ khoá Provisioning gửi `discardNewer: true` thì dữ liệu ghi sau bản sao lưu bị thay bằng bản sao lưu; database trước đó được giữ 7 ngày.
+
 ## [0.6.0-rc.6] - 2026-12-13
 <!-- [2026-12-13 05:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — cài mới kèm công ty mẫu -->
 
