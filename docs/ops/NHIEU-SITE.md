@@ -146,6 +146,8 @@ Thư mục sao lưu phải nằm ngoài ổ của database và được chép ra
 3. ngắt kết nối tới database của site, đổi tên: database đang chạy → `kt_<slug>_cu_<giờ>` (**giữ lại để lùi**), database tạm → `kt_<slug>`; vai trò ứng dụng của site chỉ `CONNECT` được database mới;
 4. trả trạng thái cũ; registry ghi `restored_at`, `restored_from`, `previous_db`.
 
+**Lùi sau khi đã nâng lược đồ.**<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS — lệnh restore từ chối sau nâng cấp --> `site restore` từ chối (`SITE_RESTORE_FAILED`) khi database đang chạy khác bản sao lưu, mà sau `site migrate` thì luôn khác; dòng lệnh chưa có cờ xác nhận bỏ phần mới. Dùng lệnh do `scripts/nang-len.sh` hoặc `scripts/cap-nhat.sh` in ra (gọi `restoreSite` với `discardNewer: true`). Lệnh này bỏ mọi dữ liệu ghi sau bản sao lưu; database trước khi lùi giữ ở `kt_<slug>_cu_<giờ>`.
+
 Bản sao lưu có lược đồ cũ hơn ứng dụng → site báo 503 `SITE_UPGRADING` tới khi chạy `bizcity site migrate --slug <slug>` (lệnh khôi phục nhắc). Lùi lần khôi phục: đổi tên ngược bằng tay (`ALTER DATABASE … RENAME`, site đang chặn). Database `_cu_` được `bizcity site sweep` xoá sau 7 ngày (§9).
 
 **Lấy một site ở một thời điểm (PITR, PHASE-008).** PITR là mức cả cụm: không khôi phục thẳng một site được.
