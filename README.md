@@ -53,6 +53,20 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 <https://youtu.be/E2vk-bEWvJg>
 
 
+<!-- opensilk:value:start -->
+> **Agent Less. Build More.** Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?
+>
+> - **Less Rebuilding:** dùng lại nền tảng OpenSilk.
+> - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
+> - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
+>
+> **Repo này — Less Rediscovery:** quy tắc kế toán, kho, giá vốn dưới dạng Silk Thread, kèm sổ cái chạy thật.
+>
+> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+>
+> Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.
+<!-- opensilk:value:end -->
+
 ## Dual Trust — giá trị khác biệt lớn nhất
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
 
