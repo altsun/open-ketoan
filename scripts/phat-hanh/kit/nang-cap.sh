@@ -77,7 +77,8 @@ done
 if [ "$OK" != 1 ]; then
   echo "! $MOI chưa sẵn sàng sau 4 phút. Xem: docker compose logs --tail=100 db-migrate api" >&2
   echo "  Lùi về $CU: cp docker-compose.yml.$CU docker-compose.yml && cp release-manifest.json.$CU release-manifest.json && echo $CU > VERSION" >&2
-  echo "    rồi khôi phục CSDL từ $SAO_LUU (hướng dẫn ở đầu scripts/sao-luu.sh) và docker compose up -d" >&2
+  # [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — in đủ lệnh khôi phục
+  echo "    rồi: docker compose stop api && ./scripts/sao-luu.sh --khoi-phuc $SAO_LUU && docker compose up -d" >&2
   exit 1
 fi
 echo "✓ Đã lên $MOI — http://localhost:$PORT · bản sao lưu trước khi nâng: $SAO_LUU"

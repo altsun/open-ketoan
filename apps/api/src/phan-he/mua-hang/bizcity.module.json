@@ -642,6 +642,7 @@
   ],
   "actions": [
     "mua-hang.purchase.document-upsert",
+    "mua-hang.purchase.ton-sau-ghi",
     "mua-hang.purchase.analyze",
     "mua-hang.purchase.documents-submit",
     "mua-hang.purchase.documents-approve",
@@ -740,7 +741,8 @@
     "mua-hang.invoice.import-mst",
     "mua-hang.invoice.ai-doc",
     "mua-hang.invoice.ai-ghi",
-    "mua-hang.invoice.ai-gan-tep"
+    "mua-hang.invoice.ai-gan-tep",
+    "mua-hang.invoice.xu-ly-thay-the"
   ],
   "ui": {
     "icon": "Truck",

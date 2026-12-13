@@ -176,3 +176,82 @@ So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 
 **Nhận định G4 trên beta.19: CHƯA ĐẠT.** Lượt cả bộ là FAIL và được giữ nguyên là FAIL (không đổi thành PASS vì lượt chạy lại đạt). Lượt chạy lại chỉ cho biết nguyên nhân là máy thử, không thay được lượt cả bộ. dev đã ghim **beta.20** (#1431) ⇒ lượt cả bộ kế tiếp chạy trên beta.20, máy không có bộ test song song; G4 chỉ nhận định trên lượt đó.
 
 **Việc còn lại để G4 đạt (cập nhật):** (1) ~~L-205~~ xong ở beta.19; chạy lại B4a cả bộ trên beta.20, máy rảnh; (2) ~~`preset`, bộ so~~ xong; (3) ký Q045-2: chủ dự án 11/12 cho bỏ qua (G5, B5-DIEN-TAP §6) — G4 ghi theo cùng quyết định; (4) P12 mục 5–6 theo B6; (5) tệp gọi `buildApp()` trực tiếp (97 ở lượt này) — B6-3.
+
+<!-- b4a-lan6:start -->
+## 6. B4a lần 6 — chạy theo mẻ trên `dev` 6174fca1 (2026-12-12)
+<!-- [2026-12-13 12:02 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: B4a chạy theo mẻ, chạy tiếp được; mục này sinh từ tệp kết quả, cập nhật sau mỗi mẻ -->
+
+Đường cũ: một lượt cả bộ (533 tệp) cộng mẻ chạy lại cho tệp mất vì tiến trình test chết. UAR: 55 tệp đạt đủ trong lượt cả bộ bị dừng (bằng chứng: dòng log từng tệp, số ca đạt khớp đường cũ), phần còn lại chạy theo mẻ 40 tệp trên CSDL mới.
+
+| Mẻ UAR | Tệp | Ca đạt | Ca đỏ | Đạt ở đường cũ mà không đạt ở UAR |
+|---|---|---|---|---|
+| uar-001 | 40 | 266 | 1 | 0 |
+| uar-002 | 40 | 246 | 0 | 0 |
+| uar-003 | 40 | 217 | 0 | 0 |
+| uar-004 | 40 | 242 | 1 | 1 |
+| uar-005 | 40 | 314 | 0 | 0 |
+| uar-006 | 40 | 214 | 0 | 0 |
+| uar-007 | 40 | 209 | 1 | 0 |
+| uar-008 | 40 | 216 | 0 | 0 |
+| uar-009 | 40 | 237 | 1 | 0 |
+| uar-010 | 40 | 315 | 0 | 0 |
+| uar-011 | 40 | 227 | 1 | 1 |
+| uar-012 | 38 | 232 | 0 | 0 |
+| uar-013 | 3 | 0 | 0 | 0 |
+
+**Tới giờ:** UAR đã có kết quả 530 / 533 tệp · hồi quy đang mở 2 · đỏ cả hai đường 3. Chưa kết luận G4 cho tới khi đủ tệp.
+
+Hồi quy đang mở (chờ chạy lại riêng tệp):
+- test/evidence-seal.test.ts › T030-SEAL — bản niêm phong của bằng chứng T030-SEAL-1 băm TypeScript hashVersion 1 trùng hash đã lưu (đơn vị test + tới 5 đơn vị khác)
+- test/so-chung-tu.test.ts › Ghi sổ chứng từ từ vai trò module (0167) mod_pos_rw ghi chứng từ của đơn vị khác phiên → lỗi 42501 (hàm và liên kết)
+<!-- b4a-lan6:end -->
+
+## 7. Kết luận B4a lần 6 (2026-12-13)
+<!-- [2026-12-13 12:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: kết luận B4a lần 6, việc còn lại của G4 -->
+
+**B4a: ĐẠT, hồi quy 0.** Gốc: `dev` `6174fca1`, lõi 0.8.0-beta.21. Đủ 533 tệp (3 tệp là bộ `skipIf`, không có ca ở cả hai đường). Đây là kết quả **ghép mẻ** (chủ dự án 12/12: chia nhỏ, giữ kết quả đã đạt), không phải một lượt cả bộ liền mạch.
+
+Hai ca còn nghi hồi quy (`evidence-seal` T030-SEAL-1, `so-chung-tu` ghi chứng từ của đơn vị khác phiên) phụ thuộc dữ liệu do tệp khác tạo: chạy riêng thì đỏ ở **cả hai** đường; chạy kèm 14 tệp lớn nhất thì 17/17 tệp, 355/356 ca đạt ở cả hai đường (1 `todo`).
+
+| Đỏ ở cả hai đường | Nguyên nhân | Xử lý |
+|---|---|---|
+| `db-rules` — bản cất phiên bản cũ chỉ thêm | test lấy một sự việc bất kỳ, có lúc trúng sự việc đã có bản cất; trigger chặn là đúng | đã sửa trên `dev` (#1513) |
+| `phan-he-ranh-gioi` | commit đo nằm giữa lúc dời màn BH29 và lúc sửa đường import | đã sửa trên `dev` (`19da92f9`) |
+| `nt-bh-005` — app `tgs-wp` | NT-BH-110 thêm sự kiện `pos.einvoice.requested`, test còn danh sách cũ | TEST-TGS-WP-EINVOICE |
+| `authz-manifest` | `bizcity.authz.json` lệch sổ quyền đang chạy | đã sinh lại (TEST-TGS-WP-EINVOICE): thêm 3 quyền `nhan-su:bang-luong-*` của PHASE-044 B2 cho kế toán (lập, xem) và kế toán trưởng; phạm vi khoá API không đổi |
+
+**G4: chưa ghi đạt trọn.** B4a chỉ là một phần (§5). Chủ dự án 2026-12-13 tách phạm vi: chỉ làm phần thuộc runtime để UAR chạy trọn, gỡ runtime cũ rồi phát hành stable; phần nghiệp vụ giao contributor khác.
+
+| Phần | Việc | Ai |
+|---|---|---|
+| Runtime, làm trước khi gỡ đường cũ | P08 ca âm nhiều site; P09 bề mặt MCP / sự kiện / job; P11 HMAC / webhook; P12 ca 5–6 (migration / hook hỏng, thiếu module) | lane R |
+| Nghiệp vụ, **nợ, không chặn phát hành** | P02 ghi lùi ngày, mở khoá kỳ, kết chuyển nhiều tháng / chi nhánh; P03 duyệt, bỏ ghi; P04 FIFO, nhận lệch / một phần; P05 sáu luồng item; P06 làm tròn thuế, hoá đơn điện tử sandbox; P11 nhật ký khoá / mở kỳ, bỏ ghi | contributor |
+
+Đường lùi của bản stable sau khi gỡ runtime cũ: cài lại v0.5.0.
+
+## 8. G4 phần runtime (2026-12-13)
+<!-- [2026-12-13 01:15 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: bằng chứng phần runtime của G4 -->
+
+| Nhóm | Bằng chứng trên UAR | Mức |
+|---|---|---|
+| P08 nhiều site | `uar-g4-site.test.ts`: hai site thật; mật khẩu và phiên của site này không qua được ở site kia; tên miền lạ ⇒ 404 `SITE_NOT_FOUND` trước xác thực | đạt |
+| P09 MCP / sự kiện / job | ca `mcp-*` chạy cả hai đường trong B4a; `uar-events` (subscriber trùng đường cũ); `uar-g4-webhook.test.ts` (vòng gửi ra ngoài chạy trong tiến trình UAR) | đạt; chưa có bản chụp bề mặt riêng |
+| P11 HMAC / webhook | `uar-g4-webhook.test.ts`: tiến trình UAR tự giao, chữ ký HMAC và `Idempotency-Key` đúng; đối chứng `events: false` ⇒ đỏ | đạt |
+| P12 ca 5–6 | `uar-g4-khoi-dong.test.ts`: migration chưa áp ⇒ từ chối khởi động; lock có module không còn ⇒ `UAR_LOCK_DRIFT` | đạt phần chặn khởi động; chưa tiêm được tệp migration / hook hỏng giữa chừng ở mức app |
+
+Sáu ca đạt trên CSDL test riêng, `dev` sau #1549. Phần nghiệp vụ (§7) không đổi.
+
+## 9. Nợ nghiệp vụ của G4 — CHƯA VERIFIED
+<!-- [2026-12-13 01:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: sổ nợ nghiệp vụ tách khỏi đường găng runtime (chủ dự án 13/12) -->
+
+Không chặn bản stable. **Không mục nào dưới đây được tính là đạt**: G4 giữ 🟡 cho tới khi từng dòng có test trên số mong đợi. Người chịu trách nhiệm theo dõi: chủ dự án (Johnny Chu). Người làm là đề xuất, chờ người đó nhận.
+
+| Mã | Việc còn thiếu | Người làm (đề xuất) | Trạng thái |
+|---|---|---|---|
+| G4-NV-P02 | ghi lùi ngày có quyền; mở khoá kỳ có lý do; kết chuyển nhiều tháng / nhiều chi nhánh | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P03 | nháp → duyệt; bỏ ghi sổ trong fixture | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P04 | FIFO; nhận lệch / nhận một phần | Nguyễn Văn Thủy | NỢ (lô / hạn dùng đã có ở lát 7) |
+| G4-NV-P05 | sáu luồng item có số mong đợi (dịch vụ, NVL, serial: app chưa có bảng ⇒ BLOCKED) | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P06 | làm tròn khi app tự tính thuế; hoá đơn điện tử sandbox | Nguyễn Văn Thủy | NỢ (sandbox cần tài khoản nhà cung cấp) |
+| G4-NV-P11 | nhật ký khoá / mở kỳ, bỏ ghi | Nguyễn Văn Thủy | NỢ |
+| G4-RT-P12 | tiêm tệp migration / hook hỏng giữa chừng ở mức app (chặn khởi động đã đạt) | lane R | NỢ |

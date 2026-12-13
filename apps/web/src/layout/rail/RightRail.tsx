@@ -6,7 +6,7 @@
  *  - Nội dung đi theo nhóm đang làm (`active`), đổi nhóm là việc và lối tắt đổi theo.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ClipboardCheck, ListChecks, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, ListChecks, Maximize2, Minimize2, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
 import { datChoChua, useOGanThemHien } from './oGanThem';
 import type { MenuItem } from '@ketoan/contracts';
 import type { GonGroup } from '../menu-gon';
@@ -35,6 +35,9 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const close = () => setOpen(null);
   const [rong, setRong] = useState(readRong);
   const ganMo = Boolean(open?.startsWith('gan:'));
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trợ lý mua hàng phóng to phủ cả phiếu để đọc kỹ, bấm lại thu về cột bên phải (đóng góp)
+  const [phongTo, setPhongTo] = useState(false);
+  useEffect(() => { if (!ganMo) setPhongTo(false); }, [ganMo]);
   // Bấm một việc, một màn: mở màn đó và thu bảng để nhường chỗ (đã ghim thì giữ).
   const onGo = () => { if (!pinned) close(); };
   const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
@@ -50,13 +53,13 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       const t = e.target as HTMLElement;
-      if (!pinned && !root.current?.contains(t) && !t.closest('.modal-mask, .help-drawer')) close();
+      if (!pinned && !ganMo && !root.current?.contains(t) && !t.closest('.modal-mask, .help-drawer')) close();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !ganMo) close(); };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open, pinned]);
+  }, [open, pinned, ganMo]);
   // Trang Trợ lý gọi mở bảng.
   useEffect(() => {
     const show = () => setOpen('tro-ly');
@@ -75,7 +78,15 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   }, []);
   useEffect(() => { if (open?.startsWith('gan:') && !cacGan.some((g) => `gan:${g.id}` === open)) setOpen(null); }, [cacGan, open]);
   // Mở phiếu: lần trước để mở bảng thì tự mở; đóng / mở được nhớ lại.
-  useEffect(() => { if (ganId && readGanMo()) setOpen(`gan:${ganId}`); }, [ganId]);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — vào phiếu không tự mở Trợ lý mua hàng; cần thì bấm icon (đóng góp)
+  void readGanMo;
+  // Trợ lý mua hàng mở thành cột bên phải: phiếu co lại nhường chỗ (không đè lên phiếu như hộp nổi).
+  useEffect(() => {
+    const b = document.body;
+    b.classList.toggle('rail-dock', ganMo);
+    b.style.setProperty('--rail-mo', ganMo && !phongTo ? `min(max(${rong}px, 26vw), 45vw)` : '0px');
+    return () => { b.classList.remove('rail-dock'); b.style.removeProperty('--rail-mo'); };
+  }, [ganMo, rong, phongTo]);
   useEffect(() => { if (ganId) { try { localStorage.setItem(GAN_KEY, open === `gan:${ganId}` ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ lựa chọn */ } } }, [open, ganId]);
   // Màn gọi mở / thu bảng gắn của mình (moOGanThem / dongOGanThem).
   useEffect(() => {
@@ -125,11 +136,12 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
         ))}
       </div>
       {cur && (
-        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
+        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: ganMo && phongTo ? 'calc(100vw - var(--rail-w))' : ganMo ? `min(max(${rong}px, 26vw), 45vw)` : `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
           <div className="rail-keo" onMouseDown={keo} onDoubleClick={() => { setRong(380); try { localStorage.removeItem(RONG_KEY); } catch { /* nuot-loi: như trên */ } }} title="Kéo để đổi bề rộng (bấm đúp: về mặc định)" />
           <div className="rail-head">
             <cur.icon size={17} />
             <b>{cur.label}</b>
+            {ganMo && <button type="button" className="rail-mini" title={phongTo ? 'Thu gọn về cột bên phải' : 'Mở rộng Trợ lý ra toàn phiếu'} aria-pressed={phongTo} onClick={() => setPhongTo((x) => !x)}>{phongTo ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>}
             <button type="button" className="rail-mini" title={pinned ? 'Bỏ ghim: đưa chuột ra ngoài sẽ tự thu' : 'Ghim: giữ bảng mở khi đưa chuột ra ngoài'} aria-pressed={pinned} onClick={togglePin}>{pinned ? <PinOff size={15} /> : <Pin size={15} />}</button>
             <button type="button" className="rail-mini" title="Thu nhỏ về thanh mép phải" onClick={close}><PanelRightClose size={16} /></button>
           </div>

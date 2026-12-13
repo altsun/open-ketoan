@@ -310,6 +310,40 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (chuaGhep.length) throw Errors.validation(chuaGhep.join('; '));
       const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.theBatBuoc);
       if (loiThe.length) throw Errors.validation(loiThe.join('; '));
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí) chọn phân bổ vào phiếu nhập hàng đã ghi sổ:
+      //   thành tiền chưa thuế rải vào giá nhập các mã (theo giá trị / số lượng) — Nợ TK kho từng mã / Có phải trả NCC; không chọn thì ghi như chi phí (đóng góp)
+      if (mdd.khongQuaKho && !mdd.loaiThe && (d.phanBoVao ?? []).length) {
+        const rc = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (d.phanBoVao ?? []).includes(x.id));
+        if (!rc.length) throw Errors.validation('Phiếu nhập được phân bổ chi phí chưa ghi sổ — ghi sổ phiếu nhập hàng trước, hoặc bỏ chọn phân bổ để ghi như chi phí');
+        const tien = Math.round(calc.beforeTax);
+        // Phiếu nhập CCDC / TSCĐ / chờ phân bổ (không qua kho): phần chi phí cộng vào TK Nợ của dòng phiếu đó; phiếu nhập kho: vào giá nhập từng mã.
+        const md = await import('./muc-dich-dong.js');
+        const loai = await Promise.all(rc.map(async (r) => ({ r, m: await md.mucDichPhieu(trx, auth.tenantId, r) })));
+        const can = (r: PDoc) => (d.basis === 'qty' ? r.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : computeDoc(r, []).beforeTax);
+        // [2026-12-13 Nguyễn Văn Thủy] UXMH — số phân bổ từng phiếu nhập kế toán nhập tay (như mẫu: cột Số phân bổ lần này); không nhập thì tự chia (đóng góp)
+        const tay = d.phanBoTay && rc.every((r) => d.phanBoTay![r.id] !== undefined) ? rc.map((r) => Math.round(d.phanBoTay![r.id]!)) : null;
+        if (tay && tay.reduce((t, x) => t + x, 0) !== tien) throw Errors.validation(`Tổng số phân bổ từng phiếu (${tay.reduce((t, x) => t + x, 0).toLocaleString('vi-VN')}) phải bằng thành tiền chưa thuế ${tien.toLocaleString('vi-VN')}`);
+        const phan = tay ?? allocateParts(tien, rc.map(can));
+        const thuePhan = allocateParts(Math.round(calc.tax), phan);
+        const maThue = calc.lines.find((l) => l.taxCode)?.taxCode;
+        const kho = loai.map((x, i) => ({ ...x, i })).filter((x) => !x.m.khongQuaKho);
+        const ngoai = loai.map((x, i) => ({ ...x, i })).filter((x) => x.m.khongQuaKho);
+        const ghiChu = `Chi phí mua hàng phân bổ (${rc.map((r) => r.docNo).join(', ')})`;
+        if (kho.length) {
+          const tienKho = kho.reduce((t, x) => t + phan[x.i]!, 0), thueKho = kho.reduce((t, x) => t + thuePhan[x.i]!, 0);
+          // Mỗi phiếu nhận đúng phần của mình rồi rải xuống từng mã của phiếu đó.
+          const rows = kho.flatMap((x) => spreadOverMany([x.r], phan[x.i]!, d.basis ?? 'value').rows.map((p) => ({ ...p, i: x.i })));
+          const taxes = allocateParts(thueKho, rows.map((p) => p.amount));
+          const ls = rows.map((p, i) => ({ lineKey: `cp-${p.i}-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: maThue || p.taxCode, taxAmount: taxes[i]!, note: ghiChu }));
+          links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines: ls, payments: [], totals: { beforeTax: tienKho, tax: thueKho, total: tienKho + thueKho } }, 'Chi phí mua hàng phân bổ'));
+        }
+        if (ngoai.length) {
+          const hdv = invoice?.no ? { invoiceNo: invoice.no, invoiceSerial: invoice.serial || undefined, invoiceDate: invoice.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {};
+          const lines = ngoai.filter((x) => phan[x.i]! > 0).map((x) => ({ debitAccount: x.m.tkDong(x.r.lines.find((l) => l.lineType === 'buy') ?? {})!, creditAccount: A.payable, amount: phan[x.i]!, taxCode: maThue, taxAmount: thuePhan[x.i]!, description: `${ghiChu} — ${x.r.docNo}`.slice(0, 500), ...hdv }));
+          if (lines.length) links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chi phí mua phân bổ — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', ...(calc.dueDate ? { dueDate: calc.dueDate } : {}), lines }, 'Chi phí mua phân bổ', d.contractCode));
+        }
+        break;
+      }
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
       if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
       if (d.stockReceiptKey) {
@@ -436,7 +470,8 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
     }
     case 'cost': {
       // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng, không phải chi phí mua hàng: Nợ TK chi phí từng dòng + 1331 / Có phải trả NCC (đóng góp)
-      if (coDongDichVu(d) && !d.purchaseCost) {
+      // Chi phí mua hàng chưa chọn phiếu nhập: vẫn ghi sổ được như phiếu mua dịch vụ độc lập (phân bổ vào phiếu nhập làm sau, không bắt buộc).
+      if (coDongDichVu(d) && (!d.purchaseCost || !refReceipts(d, docs).length)) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
         // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK trên dòng để thả: kế toán tự chọn, không chặn theo đầu số (đóng góp)
@@ -456,9 +491,12 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       }
       const receipts = refReceipts(d, docs);
       if (!receipts.length) throw Errors.validation('Chi phí chưa gắn phiếu nhập đã duyệt để phân bổ');
-      const rows = spreadOverMany(receipts, d.amount ?? 0, d.basis ?? 'value').rows;
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ chi phí kiểu cũ cũng nhận phân bổ tay từng phiếu nhập (phanBoTay); không có thì tự chia (đóng góp)
+      const tayCu = d.phanBoTay && receipts.every((r) => d.phanBoTay![r.id] !== undefined) ? receipts.map((r) => Math.round(d.phanBoTay![r.id]!)) : null;
+      if (tayCu && tayCu.reduce((t, x) => t + x, 0) !== Math.round(d.amount ?? 0)) throw Errors.validation('Tổng số phân bổ từng phiếu nhập phải bằng số tiền chi phí');
+      const rows = tayCu ? receipts.flatMap((r, i) => spreadOverMany([r], tayCu[i]!, d.basis ?? 'value').rows.map((p) => ({ ...p, sku: p.sku, k: i }))) : spreadOverMany(receipts, d.amount ?? 0, d.basis ?? 'value').rows.map((p) => ({ ...p, k: 0 }));
       const taxes = allocateParts(coDongDichVu(d) ? calc.tax : amountTax(d), rows.map((p) => p.amount));
-      const lines = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
+      const lines = rows.map((p, i) => ({ lineKey: `cp-${p.k}-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
       const tax = taxes.reduce((s, t) => s + t, 0);
       links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines, payments: [], totals: { beforeTax: d.amount ?? 0, tax, total: (d.amount ?? 0) + tax } }, 'Chi phí phân bổ'));
       break;
@@ -502,7 +540,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         if (!it) throw Errors.validation('Không còn khoản nợ của phiếu nhập để ghi chiết khấu thanh toán');
         links.push(await voucher(trx, auth, {
           docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chiết khấu thanh toán được hưởng — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease',
-          lines: [{ debitAccount: it.account_code, creditAccount: A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }],
+          lines: [{ debitAccount: it.account_code, creditAccount: d.tkChietKhau || A.finIncome, amount: d.ckttAmount, description: 'Chiết khấu thanh toán trả đúng hạn' }], // [2026-12-13 Nguyễn Văn Thủy] UXMH — TK chiết khấu chọn ở màn Trả tiền theo hoá đơn (đóng góp)
           settle: [{ debtItemId: String(it.id), amount: Math.min(d.ckttAmount, left(it)) }],
         }, 'Chiết khấu thanh toán', d.contractCode));
       }

@@ -44,6 +44,8 @@ export interface PickColumn { label: string; width: number; num?: boolean }
 export const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 interface BaseProps {
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — nút thêm ở chân danh sách (vd Bỏ ghép mã) (đóng góp) */
+  footExtra?: { label: string; title?: string; onClick: () => void };
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -80,6 +82,8 @@ interface CodePickerProps extends BaseProps {
   columns?: PickColumn[];
   /** Bề rộng cột Tên khi có `columns` (mặc định 240). */
   nameWidth?: number;
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — nút "Tìm nhanh (F3)" ở chân danh sách: mở hộp tìm đầy đủ (đóng góp) */
+  onQuick?: () => void;
 }
 
 const MAX_SHOWN = 300;
@@ -188,7 +192,7 @@ function MultiCodePicker({ value, onChange, options, nameOf, onSearch, loading, 
   );
 }
 
-function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240 }: CodePickerProps) {
+function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240, onQuick, footExtra }: CodePickerProps) {
   const [text, setTextState] = useState(value);
   // Giữ chữ mới nhất ngoài state: rời ô ngay sau khi chọn dòng vẫn đọc đúng mã vừa chọn.
   const textRef = useRef(value);
@@ -343,6 +347,8 @@ function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading,
           {options.length > MAX_SHOWN && <div className="picker-empty">Còn {options.length - MAX_SHOWN} dòng nữa — gõ thêm để thu hẹp</div>}
           <div className="picker-foot">
             {onAdd && <button type="button" className="picker-foot-add" onClick={add}>+ {addLabel}{query && !shown.some((o) => o.code === query) ? ` "${query}"` : ''} (F9)</button>}
+            {onQuick && <button type="button" className="picker-foot-add" onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); onQuick(); }}>⌕ Tìm nhanh (F3)</button>}
+            {footExtra && <button type="button" className="picker-foot-add" title={footExtra.title} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); footExtra.onClick(); }}>{footExtra.label}</button>}
             <span>Gõ mã hoặc tên để lọc · ↑ ↓ chọn · Enter lấy · Esc đóng</span>
           </div>
         </div>,
@@ -457,7 +463,7 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 export interface ThemHangGoiY { /** Khai sẵn loại khi thêm nhanh: 'HH' hàng hoá, 'DICH_VU' dịch vụ — bỏ bước "Khai báo gì?". */ khai?: string; name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
 // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
 // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
-export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, groupRole, ...p }: BaseProps & { /** Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd 'service' = nhóm Dịch vụ). */ groupRole?: string; /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, groupRole, giaGanNhat, onQuick, ...p }: BaseProps & { /** Đơn giá mua gần nhất của mã (cột thêm trong danh sách gợi ý). */ giaGanNhat?: (sku: string) => number | undefined; /** Nút Tìm nhanh (F3) ở chân danh sách. */ onQuick?: () => void;  /** Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd 'service' = nhóm Dịch vụ). */ groupRole?: string; /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -472,7 +478,7 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
   const warehouseCode = ton.warehouse;
   const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey, groupRole], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined, groupRole }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
-  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–'] })), [list.data, ton.show]);
+  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–', ...(giaGanNhat ? [giaGanNhat(x.sku) ?? null] : [])] })), [list.data, ton.show, giaGanNhat]);
   return (
     <>
       <CodePicker
@@ -482,8 +488,9 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
         onSearch={setQ}
         loading={list.isFetching}
         emptyText={skuKey ? 'Không có mã khớp trong hàng hoá của hợp đồng' : brandKey ? 'Không có mặt hàng khớp thuộc nhãn đã chọn' : 'Không có mặt hàng khớp'}
-        columns={[{ label: 'ĐVT', width: 70 }, { label: ton.label, width: 90, num: true }]}
-        nameWidth={300}
+        columns={[{ label: 'ĐVT', width: 70 }, { label: ton.label, width: 90, num: true }, ...(giaGanNhat ? [{ label: 'Đơn giá mua gần nhất', width: 150, num: true }] : [])]}
+        nameWidth={giaGanNhat ? 320 : 300}
+        onQuick={onQuick}
         onAdd={canAdd && can('catalog:write') ? (t) => setAdding(t) : undefined}
         addLabel="Thêm mặt hàng"
       />

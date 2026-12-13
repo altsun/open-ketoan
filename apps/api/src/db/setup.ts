@@ -158,7 +158,8 @@ async function main(): Promise<void> {
   const changes = await syncBundled('setup');
   console.log(changes.length ? `Registry module: ${changes.map((c) => `${c.action} ${c.key}`).join(', ')}` : 'Registry module: đã khớp bản dựng');
   if (main) await sampleTenant(tenantsBefore, main.adminPassword);
-  await pool.end();
+  // [2026-12-13 05:22 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — Công ty mẫu dựng createKetoanServer rồi close() đã đóng pool; đóng lần nữa làm job cài mới sập
+  if (!pool.ended) await pool.end();
   writeSync('info', { evt: 'bizcity.system.migrate_done', msg: `Job cơ sở dữ liệu xong: áp ${applied.length} migration`, applied }, { service: SERVICE, thuMuc: THU_MUC });
 }
 
