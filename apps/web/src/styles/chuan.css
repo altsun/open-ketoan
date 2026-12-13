@@ -239,3 +239,5 @@
 .uxc .view-plain table.mh-lines td .input, .uxc .view-plain table.mh-lines td .select { border-color: transparent; background: transparent; box-shadow: none; }
 .uxc fieldset:disabled table.mh-lines td .picker-add { display: none; }
 .uxc .cx-the-duoi { border-bottom: 0; }
+/* quy cách ĐVT (1 Thùng = 48 Lon…) không hiện dưới ô — dễ nhầm với tồn; xem ở nút ✎ ĐVT */
+.uxc .mh-lines .mh-unit-spec { display: none; }

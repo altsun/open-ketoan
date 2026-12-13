@@ -1364,6 +1364,16 @@ Vẫn ${viec}?`);
     return <button type="button" className="o-chep" tabIndex={-1} title="Chép giá trị ô này xuống các dòng bên dưới"
       onClick={(e) => { e.stopPropagation(); setV((x) => { const k = x.lines.findIndex((d) => d.lineKey === l.lineKey); if (k < 0) return x; const goc = x.lines[k]!; return { ...x, lines: x.lines.map((d, j) => (j > k && d.lineType === 'buy' && d.sku ? { ...d, ...f(goc, d) } : d)) }; }); }}><ArrowDown size={12} /></button>;
   };
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — đơn giá mua gần nhất của từng mã (phiếu nhập đã ghi sổ mới nhất, giá chưa thuế theo ĐVT của dòng) cho hộp gợi ý mã (đóng góp)
+  const giaGanNhatMap = (() => {
+    const m = new Map<string, { ngay: string; gia: number }>();
+    for (const d of data.docs) {
+      if (d.kind !== 'receipt' || d.status !== 'approved') continue;
+      for (const l of d.lines) if (l.sku && l.lineType === 'buy' && l.price > 0) { const c = m.get(l.sku); if (!c || d.docDate > c.ngay) m.set(l.sku, { ngay: d.docDate, gia: l.price }); }
+    }
+    return m;
+  })();
+  const giaGanNhat = (sku: string) => giaGanNhatMap.get(sku)?.gia;
   const thuTu = [...thuTuCot.filter((k) => COT_MAC_DINH.includes(k) && k !== '#' && k !== 'xoa'), ...COT_MAC_DINH.filter((k) => k !== '#' && k !== 'xoa' && !thuTuCot.includes(k))];
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-KM — cột Mã CTKM luôn cuối bảng (người dùng chốt), kể cả khi đã kéo thả thứ tự cột (đóng góp)
   // [2026-12-11 08:00 AM kiennt] NT-MH-059 — Đơn giá theo hợp đồng luôn ngay sau Đơn giá (kể cả thứ tự cột đã kéo thả lưu ở máy) (đóng góp)
@@ -2316,7 +2326,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             const laZ = Boolean(l.z) || v.invoicePlan?.mode === 'none';
                             const so = laZ ? t.tonZ : t.ton - t.tonZ;
                             const sg = tsgQ.data?.rows.find((x) => x.sku === l.sku && x.warehouseCode === (l.warehouseCode || v.warehouseCode || defaultWh));
-                            return <span title={`${laZ ? 'Tồn không hoá đơn (Z)' : 'Tồn có hoá đơn'} của mã ở kho này: ${so.toLocaleString('vi-VN')} — tổng tồn ${t.ton.toLocaleString('vi-VN')} = có HĐ ${(t.ton - t.tonZ).toLocaleString('vi-VN')} + Z ${t.tonZ.toLocaleString('vi-VN')}${sg ? `\nSau khi ghi sổ (${sg.unit}): ${sg.truoc.toLocaleString('vi-VN')} ${sg.phieu >= 0 ? '+' : '−'} ${Math.abs(sg.phieu).toLocaleString('vi-VN')} = ${sg.sau.toLocaleString('vi-VN')}; thấp nhất từ ngày hạch toán ${sg.thapNhat.toLocaleString('vi-VN')} (${fmtDate(sg.ngayThapNhat)})` : ''}`}>{so.toLocaleString('vi-VN')}{sg && !frozen && <span className={sg.am ? 'mh-bad' : 'muted'} style={{ marginLeft: 4, fontWeight: sg.am ? 600 : 400 }}>→ {(so + Math.min(sg.sau, sg.thapNhat) - sg.truoc).toLocaleString('vi-VN')}</span>}</span>;
+                            return <span title={`${laZ ? 'Tồn không hoá đơn (Z)' : 'Tồn có hoá đơn'} của mã ở kho này: ${so.toLocaleString('vi-VN')} — tổng tồn ${t.ton.toLocaleString('vi-VN')} = có HĐ ${(t.ton - t.tonZ).toLocaleString('vi-VN')} + Z ${t.tonZ.toLocaleString('vi-VN')}${sg ? `\nSau khi ghi sổ (${sg.unit}): ${sg.truoc.toLocaleString('vi-VN')} ${sg.phieu >= 0 ? '+' : '−'} ${Math.abs(sg.phieu).toLocaleString('vi-VN')} = ${sg.sau.toLocaleString('vi-VN')}; thấp nhất từ ngày hạch toán ${sg.thapNhat.toLocaleString('vi-VN')} (${fmtDate(sg.ngayThapNhat)})` : ''}`}>{so.toLocaleString('vi-VN')}</span>;
                           })()}</td>],
                           ['km', <>
                           {co('km') && <td>{readOnly || v.costItem ? <span title={v.costItem && !readOnly ? 'Theo khoản mục ở đầu phiếu — đổi ở đầu phiếu' : undefined}>{l.costItem || v.costItem || <span className="muted">—</span>}</span>
@@ -2448,11 +2458,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         <tr key={`trong-${v.lines.length}-${i}`} className="mh-dong-trong">
                           {cotTheoThuTu.filter((k) => cotHien[k]).map((k) => (k === '#' ? <td key={k} className="muted">{v.lines.length + i + 1}</td>
                             : k === 'ma' ? <td key={k} style={{ whiteSpace: 'nowrap' }}><div className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
-                              <ItemPicker canAdd groupRole={chiPhi ? 'service' : undefined} addInitial={{ khai: chiPhi ? 'DICH_VU' : 'HH' }} value="" placeholder={chiPhi ? 'Gõ tìm mã dịch vụ…' : 'Gõ tìm mã…'} hideName style={{ width: 112 }}
+                              <ItemPicker canAdd groupRole={chiPhi ? 'service' : undefined} addInitial={{ khai: chiPhi ? 'DICH_VU' : 'HH' }} value="" placeholder={chiPhi ? 'Gõ tìm mã dịch vụ…' : 'Gõ mã, tên hàng…'} hideName style={{ width: 150 }} giaGanNhat={chiPhi ? undefined : giaGanNhat} onQuick={() => setPickGoods({ text: '', lineType: 'buy' })}
                                 onChange={(c) => { if (c) addProduct({ sku: c, name: '', unit: '' } as CatalogItem); }} />
-                              <button type="button" className="btn btn-xs" title={chiPhi ? 'Mở hộp tìm mã dịch vụ (F3)' : 'Mở hộp tìm hàng (F3)'} onClick={() => setPickGoods({ text: '', lineType: 'buy' })}><Search size={13} /></button>
                             </div></td>
-                            : <td key={k} colSpan={k === 'ck' ? 2 : k === 'lo' ? 3 : 1} />))}
+                            : <td key={k} colSpan={k === 'ck' ? 2 : k === 'lo' ? (co('nsx') ? 3 : 2) : 1} />))}
                         </tr>))}
                       {/* [2026-12-09 kiennt] NT-MH-054 — bỏ nút "Điền mặt hàng của NCC" + chữ "hoặc Ctrl + V…" dưới dòng trống (đã có ở Lấy từ ▾; dán Excel vẫn dùng được) (đóng góp) */}
                       {dongTrong && !v.lines.length && !isGiftDoc && lastOfPartner && <tr><td colSpan={40} className="muted" style={{ fontSize: 12 }}>
@@ -2485,6 +2494,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phần dưới bảng như mẫu: nút dòng, tra cứu HĐĐT, đính kèm, khối tổng (đóng góp) */}
               {isGoods && !chuaChonNhan && <DuoiBang tep={v.id.startsWith('new-') ? undefined : <div data-view-ok><TepDinhKem ownerType="document" ownerId={v.id} simple compact /></div>} readOnly={readOnly}
                 onThemDong={!isOrder || cnTab ? () => setPickGoods({ text: '', lineType: 'buy' }) : undefined}
+                onThemGhiChu={() => set({ ghiChuDong: [...(v.ghiChuDong ?? []), { key: newKey(), sau: selKey && v.lines.some((l) => l.lineKey === selKey) ? selKey : v.lines[v.lines.length - 1]?.lineKey, text: '' }] })}
                 onXoaHet={v.lines.length || v.ghiChuDong?.length ? () => void hoiXacNhan({ tieuDe: 'Xóa hết dòng', noiDung: 'Xóa mọi dòng hàng và dòng ghi chú của chứng từ này?', dongY: 'Có', huy: 'Không' }).then((ok) => { if (ok) set({ lines: [], ghiChuDong: undefined }); }) : undefined}
                 coTraCuu={!isOrder && !isGiftDoc} maTraCuu={v.maTraCuu} linkTraCuu={v.linkTraCuu} onTraCuu={(x) => set({ maTraCuu: x.maTraCuu || undefined, linkTraCuu: x.linkTraCuu || undefined })}
                 onDinhKem={() => setPhu('tep')} soTep={hdCoTep.length}
