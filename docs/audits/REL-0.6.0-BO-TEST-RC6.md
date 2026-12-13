@@ -15,3 +15,6 @@ Nâng cấp từ v0.5.0: **đạt**.
 | 4 | 18:29:57 | 40/40 | 272 | 0 | — |
 | 5 | 18:40:09 | 40/40 | 320 | 0 | — |
 | 6 | 18:51:21 | 40/40 | 329 | 0 | — |
+
+<!-- [2026-12-13 07:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — dừng theo quyết định chủ dự án -->
+Dừng sau mẻ 6 theo quyết định của chủ dự án: v0.6.0 phát hành bằng kết quả bộ đủ của rc.5 (539/539 tệp, 0 đỏ). Tám mẻ còn lại **chưa chạy** trên rc.6.
