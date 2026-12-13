@@ -12,6 +12,54 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.5] - 2026-12-13
+<!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
+
+Bản thử thứ năm của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.4: ghim lõi open-silk 0.8.0 (bản chính thức) thay 0.8.0-beta.21, sinh lại `package-lock.json`. Migration không đổi.
+
+## [0.6.0-rc.4] - 2026-12-13
+<!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — chặn nhân đôi -->
+
+Bản thử thứ tư của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.3: bản sao lưu tự từ chối nạp đè lên CSDL đang có dữ liệu; `--khoi-phuc` cứu được cả CSDL đã bị nhân đôi. Chỉ `scripts/sao-luu.sh` và tài liệu; mã ứng dụng và migration không đổi.
+
+## [0.6.0-rc.3] - 2026-12-13
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — đường lùi -->
+
+Bản thử thứ ba của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.2: chỉ sửa đường khôi phục / lùi phiên bản (`sao-luu.sh --khoi-phuc`, `cap-nhat.sh`, `nang-cap.sh`, sổ tay). Mã ứng dụng và migration không đổi.
+
+## [0.6.0-rc.2] - 2026-12-13
+<!-- [2026-12-13 04:58 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — sửa cổng đỏ của rc.1 -->
+
+Bản thử thứ hai của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.1: khai hai action mua hàng còn thiếu trong manifest (`mua-hang.purchase.ton-sau-ghi`, `mua-hang.invoice.xu-ly-thay-the`); bài NT-BH-088 cài đủ migration module `voucher`; bài T030-QUEUE-7 nới hạn dựng dữ liệu (ngân sách summary giữ nguyên).
+
+## [0.6.0-rc.1] - 2026-12-13
+
+Bản thử của 0.6.0; nội dung ở mục [0.6.0] ngay dưới.
+
+## [0.6.0] - 2026-12-13
+<!-- [2026-12-13 01:48 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — tóm tắt bản phát hành -->
+
+Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự án, **không phải đã đạt**: chạy thử bản rc ≥ 3 ngày làm việc; diagnostics trên bản sao ẩn danh dữ liệu thật. Cổng G4 mới đạt phần runtime; phần nghiệp vụ là nợ ghi ở `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B4-PARITY.md` §9.
+
+### Thêm
+- <!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — khuôn tài liệu --> Khuôn tài liệu chung `bizcity:khung@1`: bảng ánh xạ ở `docs/architecture/README.md`, bản đồ năng lực lõi ở `docs/CAPABILITY-MAP.md`; liên kết canon chung trỏ về bizcity-platform. Không đổi mã.
+- Máy bán: thu nợ từng đơn, hàng chờ hoá đơn (BH27), đơn online hẹn lại, thẻ kho, quà Z theo chương trình. Mua hàng: bảng giá mua MH38, đổi trả theo hợp đồng, Ghi sổ / Bỏ ghi sổ chứng từ mua, hoá đơn thay thế / điều chỉnh, cột Z trên dòng phiếu. Bảng giá bán tự động theo tỷ lệ lãi; biểu đồ bán hàng BH29; bảng lương tính thử.
+### Đổi
+- Máy chủ chỉ còn chạy trên Universal App Runner (lõi open-silk 0.8.0, bản chính thức — đổi từ beta.21 sau rc.4, chủ dự án quyết 13/12; bốn thư viện fastify, kysely, zod, pg là peerDependencies, app cài một bản mỗi thứ). <!-- [2026-12-13 11:30 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 --> `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
+### Sửa
+- Khôi phục và lùi phiên bản: cách cũ (`gunzip | psql` đè lên CSDL đang có) làm **nhân đôi dữ liệu** khi lùi từ bản mới hơn mà vẫn báo thành công, và làm mất chủ sở hữu của bảng module. Thay bằng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Bản sao lưu tạo từ 0.6.0 tự từ chối bị nạp đè; CSDL đã lỡ nhân đôi thì `--khoi-phuc` đưa về đúng.
+- Xem thêm chi tiết theo tính năng bên dưới.
+### Thay đổi định khoản
+- Bản này **chưa rà riêng khác biệt tình huống mẫu** cho các tính năng mua hàng / bill Z mới. Bút toán đã ghi không đổi. Đối chiếu số trên bản sao trước khi dùng cho sổ thật.
+### Nâng cấp cần làm
+- Sao lưu trước (`./scripts/sao-luu.sh`), chạy job `db-migrate` (migration app 0229–0242 và migration module `pos`, `nhan-su`).
+- **Nâng từ 0.5.0: đừng làm theo lệnh lùi mà `cap-nhat.sh` in ra** (vẫn là script 0.5.0, in cách nạp đè). Cần lùi thì: `docker compose stop api`, `./scripts/sao-luu.sh --khoi-phuc <tệp vừa sao lưu>` (trước khi đổi mã), rồi mới `git checkout` bản cũ và `docker compose up -d --build`.
+- Bỏ `KETOAN_RUNTIME=cu` nếu còn trong `.env`. Lùi: cài lại 0.5.0 **và** khôi phục bản sao lưu trước nâng cấp.
+### Bảo mật
+- Ép `unzipper` 0.12.5 (GHSA-2756-j7rr-9464, kéo theo từ `exceljs` ở web).
+
+### Chi tiết theo tính năng
+
 <!-- [2026-12-13 01:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: gỡ runtime cũ -->
 ### Đổi
 - **Máy chủ chỉ còn một đường chạy: Universal App Runner** (`dist/main-uar.js`). Đã gỡ `main.ts`, `npm run start:cu` / `dev:cu` và đường lùi `KETOAN_RUNTIME=cu`.

@@ -166,7 +166,7 @@ async function doctor() {
   const major = Number(process.versions.node.split('.')[0]);
   add(major >= 20, `Node ${process.versions.node}`, 'cần Node ≥ 20');
   add(existsSync(path.join(ROOT, 'node_modules')), 'đã npm install', 'chạy npm install');
-  for (const p of ['packages/contracts', 'packages/platform', 'packages/kernel', 'packages/module-sdk']) add(existsSync(path.join(ROOT, p, 'dist')), `${p} đã dựng`, 'chạy npm run build');
+  for (const p of ['packages/accounting-contracts', 'packages/platform', 'packages/kernel', 'packages/module-sdk']) add(existsSync(path.join(ROOT, p, 'dist')), `${p} đã dựng`, 'chạy npm run build');
   const url = process.env.DATABASE_URL ?? 'postgres://ketoan:ketoan@localhost:5434/ketoan';
   try {
     const { default: pg } = await import('pg');
@@ -326,3 +326,4 @@ else if (cmd === 'explain') await explain([sub, ...rest].filter((x) => x !== und
 else if (cmd === 'library') await library(sub, rest);
 else if (cmd === 'skills' && sub === 'install') await skillsInstall(rest);
 else { out(`bizcity — lệnh cho developer Bizcity Core\n\n${HELP}`); process.exit(cmd ? 1 : 0); }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

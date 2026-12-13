@@ -81,7 +81,7 @@ test('explain COGS_STALE (repo thật): nối tới ca F22-STK-04, vai kế toá
   const j = JSON.parse(r.stdout);
   assert.ok(j.faults.some((f) => f.id === 'F22-STK-04'));
   assert.ok(j.views.chief_accountant.some((l) => l.startsWith('F22-STK-04')));
-  if (!existsSync(path.join(REPO, 'packages/contracts/dist/index.js'))) assert.ok(j.missing.some((m) => m.includes('chưa dựng')));
+  if (!existsSync(path.join(REPO, 'packages/accounting-contracts/dist/index.js'))) assert.ok(j.missing.some((m) => m.includes('chưa dựng')));
 });
 
 test('explain DG-INV-1 (repo thật): DG ↔ INVENTORY_NEGATIVE ↔ F22-STK-01', async () => {
@@ -266,7 +266,7 @@ test('mỗi SKILL.md có frontmatter name trùng thư mục và description, ch�
 });
 
 // ── bản dựng THẬT của repo (chạy trong CI sau npm run build; máy chưa dựng thì bỏ qua, ghi rõ) ──
-const REAL_BUILT = existsSync(path.join(REPO, 'packages/contracts/dist/index.js')) && existsSync(path.join(REPO, 'packages/kernel/dist/modules/documents/document.service.js'));
+const REAL_BUILT = existsSync(path.join(REPO, 'packages/accounting-contracts/dist/index.js')) && existsSync(path.join(REPO, 'packages/kernel/dist/modules/documents/document.service.js'));
 const realOpts = REAL_BUILT ? {} : { skip: 'chưa dựng contracts + kernel (npm run build) — chạy trong CI' };
 
 test('bản dựng thật: chứng từ của pos-mini qua L1 khuôn + L2 tổng tiền của cửa nạp', realOpts, async () => {
@@ -421,3 +421,4 @@ test('event check: docType của cổng sản xuất → SKIP "cổng chưa mở
   assert.match(r.stdout, /Không lách bằng stock_adjustment/);
   assert.doesNotMatch(r.stdout, /Nộp vào sổ/);
 });
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)
