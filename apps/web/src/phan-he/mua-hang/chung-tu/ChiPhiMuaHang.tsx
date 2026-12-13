@@ -46,7 +46,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc }: { phieu: PDoc; 
   const kq = locNcc.trim().toLowerCase();
   const locCho = cho.filter((d) => (!kq || d.partnerCode.toLowerCase().includes(kq) || names.partnerName(d.partnerCode).toLowerCase().includes(kq)) && (!tu || d.docDate >= tu) && (!den || d.docDate <= den));
   const cpDong = moi ? new Map<string, number>() : chiPhiMuaTheoPhieu(docs).get(phieu.id)?.dong ?? new Map<string, number>();
-  const dongPb = computeDoc(phieu, []).lines.filter((l) => l.sku && l.lineType !== 'gift_consumer');
+  const dongPb = (() => { try { return computeDoc(phieu, []).lines; } catch { return (phieu.lines ?? []).map((l) => ({ ...l, beforeTax: Math.round((Number(l.qty) || 0) * (Number(l.price) || 0)) })); } })().filter((l) => l.sku && l.lineType !== 'gift_consumer');
   const ganNhieu = async () => {
     setDang('*'); setLoi('');
     try { const p = await coPhieu(); if (!p) return; for (const id of tich) { const d = cho.find((x) => x.id === id); if (d) await purchaseApi.save({ ...d, refIds: [p.id] }); } onDoi(); setChon(false); }

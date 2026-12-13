@@ -26,7 +26,10 @@ export function chiPhiMuaTheoPhieu(docs: PDoc[]): Map<string, ChiPhiPhieu> {
     const phieu = (c.refIds ?? []).map((id) => byId.get(id)).filter((d): d is PDoc => Boolean(d) && d!.kind === 'receipt' && d!.status !== 'cancelled');
     const parts: { id: string; lineKey: string; w: number }[] = [];
     for (const r of phieu) {
-      for (const l of computeDoc(r, []).lines) {
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu dữ liệu lạ (dòng thiếu ĐVT…) làm computeDoc lỗi thì tính theo SL × đơn giá, không làm vỡ cả danh sách (đóng góp)
+      let ls: { lineKey: string; sku: string; lineType: string; qty: number; beforeTax: number }[];
+      try { ls = computeDoc(r, []).lines; } catch { ls = (r.lines ?? []).map((l) => ({ lineKey: l.lineKey, sku: l.sku, lineType: l.lineType, qty: Number(l.qty) || 0, beforeTax: Math.round((Number(l.qty) || 0) * (Number(l.price) || 0)) })); }
+      for (const l of ls) {
         if (!l.sku || l.lineType === 'gift_consumer') continue;
         parts.push({ id: r.id, lineKey: l.lineKey, w: c.basis === 'qty' ? l.qty : l.beforeTax });
       }

@@ -315,3 +315,10 @@
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — khung Trợ lý (mép phải) dừng trên chân phiếu đang mở: không che nút Ghi / Ghi sổ / Bỏ ghi sổ (đóng góp) */
 body:has(.mh-sheet-foot) .rail-panel { bottom: 58px; }
 body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58px); }
+
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — Trợ lý mua hàng là cột bên phải: phiếu toàn trang co lại, bảng không đè lên phiếu (đóng góp) */
+@media screen and (min-width: 901px) {
+  body.rail-dock .mh-sheet.toan-trang { right: calc(var(--rail-w, 0px) + var(--rail-mo, 0px)); }
+  body.rail-dock:has(.mh-sheet.toan-trang:not(.is-min)) .rail-panel { top: var(--env-h, 0px); bottom: 0; box-shadow: none; animation: none; }
+  body.rail-dock.has-dock:has(.mh-sheet.toan-trang:not(.is-min)) .rail-panel { bottom: var(--dock-h); }
+}
