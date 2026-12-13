@@ -491,9 +491,12 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       }
       const receipts = refReceipts(d, docs);
       if (!receipts.length) throw Errors.validation('Chi phí chưa gắn phiếu nhập đã duyệt để phân bổ');
-      const rows = spreadOverMany(receipts, d.amount ?? 0, d.basis ?? 'value').rows;
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ chi phí kiểu cũ cũng nhận phân bổ tay từng phiếu nhập (phanBoTay); không có thì tự chia (đóng góp)
+      const tayCu = d.phanBoTay && receipts.every((r) => d.phanBoTay![r.id] !== undefined) ? receipts.map((r) => Math.round(d.phanBoTay![r.id]!)) : null;
+      if (tayCu && tayCu.reduce((t, x) => t + x, 0) !== Math.round(d.amount ?? 0)) throw Errors.validation('Tổng số phân bổ từng phiếu nhập phải bằng số tiền chi phí');
+      const rows = tayCu ? receipts.flatMap((r, i) => spreadOverMany([r], tayCu[i]!, d.basis ?? 'value').rows.map((p) => ({ ...p, sku: p.sku, k: i }))) : spreadOverMany(receipts, d.amount ?? 0, d.basis ?? 'value').rows.map((p) => ({ ...p, k: 0 }));
       const taxes = allocateParts(coDongDichVu(d) ? calc.tax : amountTax(d), rows.map((p) => p.amount));
-      const lines = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
+      const lines = rows.map((p, i) => ({ lineKey: `cp-${p.k}-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
       const tax = taxes.reduce((s, t) => s + t, 0);
       links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines, payments: [], totals: { beforeTax: d.amount ?? 0, tax, total: (d.amount ?? 0) + tax } }, 'Chi phí phân bổ'));
       break;

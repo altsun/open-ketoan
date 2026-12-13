@@ -27,7 +27,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
   const moi = phieu.id.startsWith('new-');
   const da = moi ? [] : chiPhiCuaPhieu(docs, phieu.id);
   // Chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí) chưa phân bổ vào phiếu nào — nháp hay đã ghi sổ đều chọn được.
-  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status !== 'cancelled' && !(d.phanBoVao ?? []).length);
+  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status !== 'cancelled' && !(d.phanBoVao ?? []).includes(phieu.id));
   /** Phiếu nhập đã có id thật (chưa có thì lưu nháp trước). */
   const coPhieu = async (): Promise<PDoc | null> => (moi ? (luuTruoc ? luuTruoc() : null) : phieu);
   const them = async () => { const p = await coPhieu(); if (!p) return; onOpen?.({
@@ -58,9 +58,9 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
         if (d.status === 'approved') {
           if (p.status !== 'approved') throw new Error(`Chứng từ ${d.docNo} đã ghi sổ — ghi sổ phiếu nhập hàng này trước rồi chọn, để chi phí chuyển vào giá nhập`);
           await purchaseApi.unapprove(d.id, `Phân bổ vào phiếu nhập ${p.docNo}`);
-          const s = await purchaseApi.save({ ...d, status: 'draft', phanBoVao: [p.id] } as PDoc);
+          const s = await purchaseApi.save({ ...d, status: 'draft', phanBoVao: [...new Set([...(d.phanBoVao ?? []), p.id])], phanBoTay: undefined } as PDoc);
           await purchaseApi.approve(s.id);
-        } else await purchaseApi.save({ ...d, phanBoVao: [p.id] });
+        } else await purchaseApi.save({ ...d, phanBoVao: [...new Set([...(d.phanBoVao ?? []), p.id])], phanBoTay: undefined });
       }
       onDoi(); setChon(false);
     }

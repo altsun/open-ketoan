@@ -244,7 +244,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const mdChiPhi = mdMua.filter((m) => m.toStock === false && (!m.followUp || m.followUp === 'none')).map((m) => m.code);
   const pbCp = khongQuaKho && !loaiThe;
   const pbRefs = pbCp ? v.phanBoVao ?? [] : v.refIds ?? [];
-  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined, phanBoTay: undefined } : { refIds: ids });
+  const datPb = (ids: string[]) => set(pbCp ? { phanBoVao: ids.length ? ids : undefined, phanBoTay: undefined } : { refIds: ids, phanBoTay: undefined });
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích Chi phí: chỉ tìm / ghép mã trong cây nhóm Dịch vụ (không lẫn hàng hoá) (đóng góp)
   const chiPhi = khongQuaKho && !loaiThe;
   const nhomDv = useNhomHang().data?.find((c) => c.role === 'service' && c.isActive)?.code;
@@ -1963,9 +1963,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         text={pbRefs.length ? (() => { const ds = phanBoDs.filter((d) => pbRefs.includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
                         placeholder={phanBoDs.length ? 'Chưa phân bổ — bấm chọn phiếu nhập (không bắt buộc)' : 'Chưa có phiếu nhập đã ghi sổ để phân bổ'} />
                       {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ cho nhiều phiếu nhập: Tự chia theo giá trị, kế toán sửa tay cột Phân bổ lần này; tổng phải bằng thành tiền (đóng góp) */}
-                      {pbCp && pbRefs.length > 1 && (() => {
+                      {(pbCp || (v.kind === 'cost' && v.purchaseCost)) && pbRefs.length > 1 && (() => {
                         const ds = pbRefs.map((id) => phanBoDs.find((d) => d.id === id)).filter((d): d is StoredDoc => Boolean(d));
-                        const tien = Math.round(calc.beforeTax);
+                        const tien = Math.round(v.kind === 'cost' ? v.amount ?? calc.beforeTax : calc.beforeTax);
                         const tu = chiaPhan(tien, ds.map((d) => (v.basis === 'qty' ? d.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : d.totals.beforeTax)));
                         const so = (i: number) => (v.phanBoTay?.[ds[i]!.id] !== undefined ? Math.round(v.phanBoTay[ds[i]!.id]!) : tu[i] ?? 0);
                         const tong = ds.reduce((t, _, i) => t + so(i), 0);

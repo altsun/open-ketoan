@@ -43,7 +43,7 @@ export function chiPhiMuaTheoPhieu(docs: PDoc[]): Map<string, ChiPhiPhieu> {
     if (!parts.length) continue;
     // [2026-12-13 Nguyễn Văn Thủy] UXMH — phần của từng phiếu nhập: số kế toán nhập tay (phanBoTay) hoặc tự chia theo tiêu thức; trong phiếu rải xuống từng dòng (đóng góp)
     const ids = [...new Set(parts.map((p) => p.id))];
-    const tay = c.kind === 'receipt' && c.phanBoTay && ids.every((id) => c.phanBoTay![id] !== undefined) ? ids.map((id) => Math.round(c.phanBoTay![id]!)) : null;
+    const tay = c.phanBoTay && ids.every((id) => c.phanBoTay![id] !== undefined) ? ids.map((id) => Math.round(c.phanBoTay![id]!)) : null;
     const phan = tay ?? allocate(tienChiPhi(c), ids.map((id) => parts.filter((p) => p.id === id).reduce((t, p) => t + p.w, 0)));
     const chia: number[] = new Array(parts.length).fill(0);
     ids.forEach((id, k) => { const idx = parts.map((p, i) => (p.id === id ? i : -1)).filter((i) => i >= 0); allocate(phan[k] ?? 0, idx.map((i) => parts[i]!.w)).forEach((a, j) => { chia[idx[j]!] = a; }); });
