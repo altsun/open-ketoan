@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.5] - 2026-12-13
+<!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
+
+Bản thử thứ năm của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.4: ghim lõi open-silk 0.8.0 (bản chính thức) thay 0.8.0-beta.21, sinh lại `package-lock.json`. Migration không đổi.
+
 ## [0.6.0-rc.4] - 2026-12-13
 <!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — chặn nhân đôi -->
 
@@ -40,7 +45,7 @@ Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự 
 - <!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — khuôn tài liệu --> Khuôn tài liệu chung `bizcity:khung@1`: bảng ánh xạ ở `docs/architecture/README.md`, bản đồ năng lực lõi ở `docs/CAPABILITY-MAP.md`; liên kết canon chung trỏ về bizcity-platform. Không đổi mã.
 - Máy bán: thu nợ từng đơn, hàng chờ hoá đơn (BH27), đơn online hẹn lại, thẻ kho, quà Z theo chương trình. Mua hàng: bảng giá mua MH38, đổi trả theo hợp đồng, Ghi sổ / Bỏ ghi sổ chứng từ mua, hoá đơn thay thế / điều chỉnh, cột Z trên dòng phiếu. Bảng giá bán tự động theo tỷ lệ lãi; biểu đồ bán hàng BH29; bảng lương tính thử.
 ### Đổi
-- Máy chủ chỉ còn chạy trên Universal App Runner (lõi 0.8.0-beta.21). `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
+- Máy chủ chỉ còn chạy trên Universal App Runner (lõi open-silk 0.8.0, bản chính thức — đổi từ beta.21 sau rc.4, chủ dự án quyết 13/12; bốn thư viện fastify, kysely, zod, pg là peerDependencies, app cài một bản mỗi thứ). <!-- [2026-12-13 11:30 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 --> `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
 ### Sửa
 - Khôi phục và lùi phiên bản: cách cũ (`gunzip | psql` đè lên CSDL đang có) làm **nhân đôi dữ liệu** khi lùi từ bản mới hơn mà vẫn báo thành công, và làm mất chủ sở hữu của bảng module. Thay bằng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Bản sao lưu tạo từ 0.6.0 tự từ chối bị nạp đè; CSDL đã lỡ nhân đôi thì `--khoi-phuc` đưa về đúng.
 - Xem thêm chi tiết theo tính năng bên dưới.
