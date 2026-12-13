@@ -19,12 +19,12 @@ Mỗi bản ghi đủ sáu mục:
 - Tài liệu: `docs/silk/` — mười Silk Thread **nháp** trích từ tài liệu và mã hiện có (bizcity-platform MAT-11); chưa người nghiệp vụ duyệt, không đổi mã.
 
 ## [0.6.1-rc.1] - 2026-12-13
-<!-- [2026-12-13 10:20 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 -->
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 -->
 
 Bản thử của 0.6.1; nội dung ở mục [0.6.1] ngay dưới.
 
-## [0.6.1] - 2026-12-13
-<!-- [2026-12-13 10:20 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
+## [0.6.1] - 2026-12-14
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
 
 Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều site. Tách từ thẻ `v0.6.0`, không kèm tính năng khác đang có trên `main`.
 
