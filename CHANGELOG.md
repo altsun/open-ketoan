@@ -17,7 +17,7 @@ Mỗi bản ghi đủ sáu mục:
 
 Bản thử của 0.6.1; nội dung ở mục [0.6.1] ngay dưới.
 
-## [0.6.1] - 2026-12-13
+## [0.6.1] - 2026-12-14
 <!-- [2026-12-13 09:37 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
 
 Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều site. Tách từ thẻ `v0.6.0`, không kèm tính năng khác đang có trên `main`.
