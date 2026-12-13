@@ -64,7 +64,10 @@ Muốn kiểm sâu (toàn bộ bộ chẩn đoán) thì dùng `scripts/kiem-khoi
 
 ## 6. Khôi phục thật (GHI ĐÈ toàn bộ dữ liệu)
 
-Bản sao lưu tạo bằng `--clean --if-exists`: nạp vào CSDL `ketoan` sẽ **xoá và tạo lại mọi bảng** — mọi thứ ghi sau giờ sao lưu mất hết.
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — khôi phục / lùi bằng --khoi-phuc (diễn tập lùi 0.6.0 → 0.5.0) -->
+Dùng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Lệnh đổi tên CSDL đang chạy thành `ketoan_truoc_khoi_phuc_<giờ>` (không xoá), nạp bản sao lưu vào CSDL `ketoan` **trống** trong một giao dịch, lỗi ở đâu thì dừng và trả lại CSDL cũ, rồi gán lại chủ sở hữu bảng module và hàm đặc quyền. Mọi thứ ghi sau giờ sao lưu không còn trong CSDL mới. Cần đĩa trống ít nhất bằng cỡ CSDL.
+
+**Đừng nạp đè bằng `gunzip … | psql -d ketoan`** (cách ghi trong sổ tay cũ, và còn in ra bởi `cap-nhat.sh` của bản 0.5.0 trở về trước). Khi lùi phiên bản, bảng của bản mới chặn lệnh xoá, `psql` bỏ qua lỗi và vẫn báo thành công, dữ liệu bị **nhân đôi**.
 
 Danh sách kiểm trước khi khôi phục:
 
@@ -78,7 +81,7 @@ Lệnh:
 
 ```bash
 docker compose stop api
-gunzip -c backups/ketoan-20261113-013000.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-20261113-013000.sql.gz
 docker compose start api
 # tệp dữ liệu của API (trợ lý, tệp đính kèm, bằng chứng niêm phong) — cùng giờ với bản CSDL:
 docker compose exec -T api sh -c 'tar xzf - -C /app/apps/api/data' < backups/tep-20261113-013000.tar.gz
@@ -123,9 +126,9 @@ Các bước:
 5. Lỗi ở bước dựng / khởi động / khoẻ: script in nhật ký và **lệnh lùi** đúng commit cũ và đúng tệp vừa sao lưu:
 
 ```bash
-git checkout <commit cũ>
 docker compose stop api
-gunzip -c backups/ketoan-<giờ vừa sao lưu>.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-<giờ vừa sao lưu>.sql.gz   # TRƯỚC khi đổi mã: bản cũ chưa có --khoi-phuc
+git checkout <commit cũ>
 docker compose up -d --build
 ```
 

@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.3] - 2026-12-13
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — đường lùi -->
+
+Bản thử thứ ba của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.2: chỉ sửa đường khôi phục / lùi phiên bản (`sao-luu.sh --khoi-phuc`, `cap-nhat.sh`, `nang-cap.sh`, sổ tay). Mã ứng dụng và migration không đổi.
+
 ## [0.6.0-rc.2] - 2026-12-13
 <!-- [2026-12-13 04:58 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — sửa cổng đỏ của rc.1 -->
 
@@ -32,11 +37,13 @@ Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự 
 ### Đổi
 - Máy chủ chỉ còn chạy trên Universal App Runner (lõi 0.8.0-beta.21). `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
 ### Sửa
-- Xem chi tiết theo tính năng bên dưới.
+- Khôi phục và lùi phiên bản: cách cũ (`gunzip | psql` đè lên CSDL đang có) làm **nhân đôi dữ liệu** khi lùi từ bản mới hơn mà vẫn báo thành công, và làm mất chủ sở hữu của bảng module. Thay bằng `./scripts/sao-luu.sh --khoi-phuc <tệp>`.
+- Xem thêm chi tiết theo tính năng bên dưới.
 ### Thay đổi định khoản
 - Bản này **chưa rà riêng khác biệt tình huống mẫu** cho các tính năng mua hàng / bill Z mới. Bút toán đã ghi không đổi. Đối chiếu số trên bản sao trước khi dùng cho sổ thật.
 ### Nâng cấp cần làm
 - Sao lưu trước (`./scripts/sao-luu.sh`), chạy job `db-migrate` (migration app 0229–0242 và migration module `pos`, `nhan-su`).
+- **Nâng từ 0.5.0: đừng làm theo lệnh lùi mà `cap-nhat.sh` in ra** (vẫn là script 0.5.0, in cách nạp đè). Cần lùi thì: `docker compose stop api`, `./scripts/sao-luu.sh --khoi-phuc <tệp vừa sao lưu>` (trước khi đổi mã), rồi mới `git checkout` bản cũ và `docker compose up -d --build`.
 - Bỏ `KETOAN_RUNTIME=cu` nếu còn trong `.env`. Lùi: cài lại 0.5.0 **và** khôi phục bản sao lưu trước nâng cấp.
 ### Bảo mật
 - Ép `unzipper` 0.12.5 (GHSA-2756-j7rr-9464, kéo theo từ `exceljs` ở web).
