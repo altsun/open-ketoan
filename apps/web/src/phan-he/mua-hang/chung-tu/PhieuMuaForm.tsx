@@ -2617,6 +2617,18 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           </div>
                         </>}
                       </td></tr>}
+                      {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — dòng diễn giải cuối bảng: chứng từ chi phí đã phân bổ vào phiếu (không phải dòng hàng; tiền đã rải vào cột Chi phí mua hàng từng dòng) (đóng góp) */}
+                      {cpPhieu && [...cpPhieu.nguon].map(([id, tien]) => {
+                        const c = data.docs.find((d) => d.id === id);
+                        const ds = cotTheoThuTu.filter((k) => cotHien[k]);
+                        const nCot = ds.reduce((n, k) => n + (k === 'ck' ? 2 : k === 'lo' ? (co('nsx') ? 3 : 2) : 1), 0);
+                        const truoc = Math.max(0, ds.indexOf('ten'));
+                        return <tr key={`cp-${id}`} className="dong-ghi-chu dong-chi-phi">
+                          {truoc > 0 && <td colSpan={truoc} />}
+                          <td colSpan={Math.max(1, nCot - truoc)}><i>Chi phí mua hàng: {c && onOpen ? <a href="#" role="button" className="lk" data-view-ok onClick={(e) => { e.preventDefault(); onOpen(c); }} title="Mở chứng từ chi phí">{c.docNo || '(nháp)'}</a> : c?.docNo}{c ? ` · ${names.partnerName(c.partnerCode)}` : ''} — <b>{vnd(tien)}</b> (đã rải vào cột Chi phí mua hàng của từng dòng)</i></td>
+                          <td />
+                        </tr>;
+                      })}
                     </tbody>
                     {!isGiftDoc && (
                       <tfoot>
