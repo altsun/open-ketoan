@@ -114,3 +114,51 @@
 .uxc-cong-tac input:checked + .uxc-cong-tac-nut { background: var(--base); }
 .uxc-cong-tac input:checked + .uxc-cong-tac-nut::after { left: 18px; }
 .uxc .mh-sheet-foot { border-top: 1px solid var(--c-line-soft); padding: 10px 16px; gap: 8px; background: #fff; }
+
+/* ===== Form chứng từ theo bố cục chuẩn (13/12) ===== */
+.uxc { font-weight: 420; }
+.uxc b, .uxc strong, .uxc th { font-weight: 700; }
+.uxc.mh-sheet-box { background: var(--c-page); }
+.uxc .mh-sheet-head { background: #fff; border-bottom: 1px solid var(--c-line-soft); padding: 10px 20px; gap: 12px; }
+.uxc .mh-sheet-head h2 { font-size: 20px; font-weight: 700; margin-right: 8px; white-space: nowrap; }
+.uxc .cx-loai { width: 340px; height: 32px; }
+.uxc .cx-hop-dong { width: 360px; height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border: 1px solid var(--c-line); border-radius: 6px; background: #fff; font: inherit; color: var(--c-ink); cursor: pointer; }
+.uxc .cx-hop-dong:hover { border-color: var(--base); }
+.uxc .cx-goi-y { color: var(--c-hint); }
+.uxc .cx-kinh { color: var(--c-ink-2); font-size: 15px; }
+.uxc .cx-gian { flex: 1; }
+.uxc .cx-an { display: none !important; }
+.uxc .ct-chon { background: transparent; border: 0; padding: 10px 20px 0; gap: 14px; }
+.uxc .mh-main { background: var(--c-page); padding: 0 20px 12px; }
+.uxc .mh-main > fieldset { background: transparent; border: 0 !important; box-shadow: none !important; }
+.uxc .cx-the-tren { margin: 6px 0 0; max-width: 1420px; border-bottom: 1px solid #d0d3d8; }
+.uxc .cx-the-tren .tab { height: 36px; padding: 0 16px; }
+
+.uxc .mh-head.cx-dau { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 750px) minmax(0, 260px) minmax(200px, 1fr); gap: 0 20px; padding: 14px 0 4px; margin: 0; border: 0; background: transparent; align-items: start; }
+.uxc .cx-cot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.uxc .cx-c3 { padding-left: 20px; border-left: 1px solid #d8dadf; }
+.uxc .cx-dau .field { margin: 0; display: flex; flex-direction: column; }
+.uxc .cx-dau .field > label { font-size: 13px; font-weight: 420; color: var(--c-ink); margin: 0 0 4px; line-height: 20px; }
+.uxc .cx-dau .input, .uxc .cx-dau .select { height: 28px; }
+.uxc .cx-dau .uxc-tong { grid-column: 4; grid-row: 1; text-align: right; padding-top: 0; }
+.uxc .cx-kem-o { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.uxc .cx-kem-o .input { width: 160px; }
+.uxc .cx-tc { display: flex; align-items: center; gap: 10px; min-height: 28px; flex-wrap: wrap; }
+.uxc .cx-tc .lk { color: #1570ef; text-decoration: underline; }
+.uxc .cx-ba-cham { text-decoration: none !important; font-weight: 700; letter-spacing: 1px; }
+.uxc .cx-dau details.uxc-dk { grid-column: 1 / -1; margin-top: 10px; }
+.uxc .cx-dau details.uxc-dk .nhom-ct { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 150px) minmax(0, 170px) minmax(0, 260px); gap: 8px 20px; }
+.uxc .cx-dau details.uxc-dk .nhom-ct .span2 { grid-column: auto; }
+.uxc .cx-qt { display: none; }
+.uxc .cx-mo-qt .cx-cot, .uxc .cx-mo-qt details.uxc-dk { display: none; }
+.uxc .cx-mo-qt .cx-qt { display: block; grid-column: 1 / 4; }
+.uxc .cx-qt .nhom-noi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 20px; padding: 0; border: 0; }
+.uxc .cx-qt .uxc-khoi-o { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-top: 10px; }
+.uxc .cx-qt .span2 { grid-column: span 2; }
+.uxc .cx-qt .span4 { grid-column: 1 / -1; }
+@media (max-width: 1280px) { .uxc .mh-head.cx-dau { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); } .uxc .cx-dau .uxc-tong { grid-column: 1 / -1; grid-row: auto; text-align: left; } }
+
+/* khối bảng hàng: thẻ trắng bo góc như mẫu */
+.uxc .ct-the { background: #fff; border-radius: 8px 8px 0 0; padding: 0 16px; margin-top: 12px; border-bottom: 1px solid var(--c-line-soft); }
+.uxc .mh-lines-wrap, .uxc .ct-the ~ div:not(.alert) { background: #fff; }
+.uxc .mh-lines-wrap { padding: 8px 16px 12px; border-radius: 0 0 8px 8px; }
