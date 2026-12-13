@@ -16,6 +16,7 @@ import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { DuoiBang } from './DuoiBang';
+import { TraTienTheoHoaDon } from './TraTienTheoHoaDon';
 import { HanhTrinhHoaDon, dungHanhTrinh } from './HanhTrinhHoaDon';
 import { NganTruot } from '@/components/NganTruot';
 import { CuonNgangNoi } from '@/components/CuonNgangNoi';
@@ -245,6 +246,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const [dkMo, setDkMo] = useState(true);
   /** Thẻ đầu phiếu: Phiếu nhập (bố cục chuẩn) · Chi nhánh, kho (ô đặc thù của mình). */
   const [ckDong, setCkDong] = useState(false);
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — nút Trả tiền trong phiếu mở cùng màn Trả tiền theo hoá đơn như danh sách (đóng góp)
+  const [traTien, setTraTien] = useState(false);
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — + Thêm dòng = thêm dòng trắng vào bảng (gõ mã ngay tại dòng), không mở hộp tìm hàng (đóng góp)
   const [themTrong, setThemTrong] = useState(0);
   const hopBang = useRef<HTMLDivElement>(null);
@@ -1719,6 +1722,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             <hr />
             <button type="button" className="danger" onClick={() => { lineOps.del(l.lineKey); setCtx(null); }}>Xoá dòng <kbd>Ctrl+Delete</kbd></button>
           </div>; })()}
+        {traTien && <TraTienTheoHoaDon docs={data.docs} ncc={v.partnerCode} chon={[v.id]} onClose={() => setTraTien(false)}
+          onLap={(ds) => void (async () => { try { const luu: PDoc[] = []; for (const d of ds) luu.push(await purchaseApi.save(d)); setTraTien(false); if (luu[0] && onOpen) onOpen(luu[0]); } catch (e) { setErr(errorText(e)); setTraTien(false); } })()} />}
         {xemHd && <HoaDonModal id={xemHd} partnerCode={v.partnerCode} lockPartner onClose={() => setXemHd(null)} onSaved={() => { setXemHd(null); void invQ.refetch(); }} />}
         {hdFix && <HoaDonModal id={hdFix.id} partnerCode={v.partnerCode} lockPartner onClose={() => setHdFix(null)}
           onSaved={() => { const id = hdFix.id; setHdFix(null); void takeInvoice(id, 'fixed'); }}
@@ -1924,8 +1929,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         Còn phải trả <span className={`badge ${conLai <= 0 ? 'badge-ok' : congNo.data && congNo.data.settled > 0 ? 'badge-warn' : 'badge-gray'}`} style={{ marginLeft: 4 }}>{tt}</span></label>
                         {congNo.data?.allocs.length ? <small className="muted" style={{ display: 'block' }}>Đã trả: {congNo.data.allocs.map((x) => `${x.docNo} ${vnd(x.amount)}`).join(', ')}</small> : null}
                         <div className="row" style={{ gap: 4 }}><input className="input num" readOnly value={vnd(conLai)} style={{ flex: 1 }} />
-                          {conLai > 0 && <NutKhiXem className="btn btn-sm btn-primary" title="Lập phiếu Trả tiền NCC cho phiếu này (chứng từ con trong sổ chứng từ)"
-                            onClick={() => onOpen({ id: `new-${Date.now()}`, kind: 'payment', status: 'draft', docNo: '', docDate: today(), branchCode: v.branchCode, partnerCode: v.partnerCode, priceIncludesVat: false, lines: [], method: 'bank', refIds: [v.id], amount: conLai, ...(v.contractCode ? { contractCode: v.contractCode } : {}) } as PDoc)}>Trả tiền</NutKhiXem>}</div></div>;
+                          {conLai > 0 && <NutKhiXem className="btn btn-sm btn-primary" title="Trả tiền nhà cung cấp theo hoá đơn — phiếu này tích sẵn, chọn thêm phiếu khác của NCC nếu cần"
+                            onClick={() => setTraTien(true)}>Trả tiền</NutKhiXem>}</div></div>;
                     })()}
                   </>;
                 })()}

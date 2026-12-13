@@ -393,6 +393,8 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     if (ncc) setPartner(ncc);
     // [2026-11-18 Nguyễn Văn Thủy] ?hd=<số hợp đồng>: lập phiếu theo hợp đồng (từ màn Hợp đồng mua hàng) (đóng góp)
     const hd = params.get('hd');
+    // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trả tiền NCC mọi lối đều mở màn Trả tiền theo hoá đơn (một màn, đồng nhất) (đóng góp)
+    if (k === 'payment') { setTraTien({ ncc: ncc ?? '', chon: [] }); return; }
     setEditing({ ...newDoc(k, ncc ?? undefined), ...(hd ? { contractCode: hd } : {}) });
     // [2026-11-25 Nguyễn Văn Thủy] lệnh ?moi đã chạy: bỏ khỏi địa chỉ (replace) — quay lại thẻ / bấm lại menu không mở phiếu mới đè phiếu đang dở (đóng góp)
     if (!embedded) { const p = new URLSearchParams(params); p.delete('moi'); p.delete('hd'); const q = p.toString(); navigate({ search: q ? `?${q}` : '' }, { replace: true }); }
@@ -573,7 +575,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
               // [2026-12-09 kiennt] NT-MH-051 — giữ luật 09/12: mũi tên mỗi thẻ chỉ có nghiệp vụ con của thẻ đó; thẻ Tất cả đủ danh sách + Hợp đồng; thẻ Hợp đồng: nút chính lập hợp đồng (đóng góp)
               if (group === 'hop-dong') return { chinh: hdMoi, luaChon: [] };
-              const loai: LuaChonThem[] = (cuaThe.length ? lapDuoc(cuaThe) : NEW_KINDS).map((k) => ({ key: k, label: tenLoai(k), onClick: () => setEditing(newDoc(k)) }));
+              const loai: LuaChonThem[] = (cuaThe.length ? lapDuoc(cuaThe) : NEW_KINDS).map((k) => ({ key: k, label: k === 'payment' ? 'Trả tiền theo hoá đơn' : tenLoai(k), onClick: () => (k === 'payment' ? setTraTien({ ncc: partner, chon: [] }) : setEditing(newDoc(k))) }));
               return cuaThe.length ? { chinh: loai[0], luaChon: loai.slice(1) } : { luaChon: [hdMoi, ...loai] };
             })() : undefined}
             lamMoi={() => void refresh()}
