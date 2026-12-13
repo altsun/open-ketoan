@@ -25,9 +25,12 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState('');
   const moi = phieu.id.startsWith('new-');
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — chỉ phân bổ chi phí vào phiếu nhập ĐÃ GHI SỔ (ghi sổ xong dòng Z đã tách bill riêng, biết đúng phiếu nhận chi phí) (đóng góp)
+  const daGhi = phieu.status === 'approved';
+  const chuaGhi = 'Ghi sổ phiếu nhập trước (dòng Z tách thành phiếu riêng) rồi mới chọn / lập chứng từ chi phí';
   const da = moi ? [] : chiPhiCuaPhieu(docs, phieu.id);
-  // Chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí) chưa phân bổ vào phiếu nào — nháp hay đã ghi sổ đều chọn được.
-  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status !== 'cancelled' && !(d.phanBoVao ?? []).includes(phieu.id));
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — từ phiếu nhập: chỉ chứng từ chi phí CHƯA phân bổ cho phiếu nào; chọn là tính trọn cho phiếu này. Chia nhiều phiếu thì làm ở chính chứng từ chi phí (đóng góp)
+  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status === 'approved' && !(d.phanBoVao ?? []).length);
   /** Phiếu nhập đã có id thật (chưa có thì lưu nháp trước). */
   const coPhieu = async (): Promise<PDoc | null> => (moi ? (luuTruoc ? luuTruoc() : null) : phieu);
   const them = async () => { const p = await coPhieu(); if (!p) return; onOpen?.({
@@ -58,9 +61,9 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
         if (d.status === 'approved') {
           if (p.status !== 'approved') throw new Error(`Chứng từ ${d.docNo} đã ghi sổ — ghi sổ phiếu nhập hàng này trước rồi chọn, để chi phí chuyển vào giá nhập`);
           await purchaseApi.unapprove(d.id, `Phân bổ vào phiếu nhập ${p.docNo}`);
-          const s = await purchaseApi.save({ ...d, status: 'draft', phanBoVao: [...new Set([...(d.phanBoVao ?? []), p.id])], phanBoTay: undefined } as PDoc);
+          const s = await purchaseApi.save({ ...d, status: 'draft', phanBoVao: [p.id], phanBoTay: undefined } as PDoc);
           await purchaseApi.approve(s.id);
-        } else await purchaseApi.save({ ...d, phanBoVao: [...new Set([...(d.phanBoVao ?? []), p.id])], phanBoTay: undefined });
+        } else await purchaseApi.save({ ...d, phanBoVao: [p.id], phanBoTay: undefined });
       }
       onDoi(); setChon(false);
     }
@@ -71,9 +74,9 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
       {loi && <ErrorBox error={loi} />}
       {<>
         {onOpen && <div className="row cp-nut" style={{ gap: 16, marginBottom: 8 }}>
-          <button type="button" className="ct-link" data-view-ok onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
+          <button type="button" className="ct-link" data-view-ok disabled={!daGhi} title={daGhi ? 'Chọn chứng từ mua dịch vụ, chi phí đã ghi sổ, chưa phân bổ — tính trọn cho phiếu này' : chuaGhi} onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
           <button type="button" className="ct-link" data-view-ok disabled={!da.length} title={da.length ? 'Xem chi phí đã chia xuống từng dòng hàng' : 'Chưa có chứng từ chi phí nào gắn vào phiếu — bấm Chọn chứng từ chi phí hoặc + Lập chứng từ chi phí'} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
-          <button type="button" className="ct-link" data-view-ok onClick={() => void them()} title={moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này' : 'Lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này'}>+ Lập chứng từ chi phí</button>
+          <button type="button" className="ct-link" data-view-ok disabled={!daGhi} onClick={() => void them()} title={!daGhi ? chuaGhi : moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này' : 'Lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này'}>+ Lập chứng từ chi phí</button>
         </div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Chi phí theo bố cục chuẩn: ngày hạch toán, ngày chứng từ, số, NCC, tổng chi phí, luỹ kế đã phân bổ, phân bổ lần này (đóng góp) */}
         <table className="mh-mini cp-bang">
