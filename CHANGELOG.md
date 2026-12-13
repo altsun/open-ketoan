@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.6] - 2026-12-13
+<!-- [2026-12-13 05:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — cài mới kèm công ty mẫu -->
+
+Bản thử thứ sáu của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.5: sửa lỗi cài mới — job `db-migrate` sập `Called end on pool more than once` sau khi nạp công ty mẫu, API không khởi động. Thêm bài test chạy job này trên CSDL trống.
+
 ## [0.6.0-rc.5] - 2026-12-13
 <!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
 
@@ -48,6 +53,7 @@ Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự 
 - Máy chủ chỉ còn chạy trên Universal App Runner (lõi open-silk 0.8.0, bản chính thức — đổi từ beta.21 sau rc.4, chủ dự án quyết 13/12; bốn thư viện fastify, kysely, zod, pg là peerDependencies, app cài một bản mỗi thứ). <!-- [2026-12-13 11:30 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 --> `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
 ### Sửa
 - Khôi phục và lùi phiên bản: cách cũ (`gunzip | psql` đè lên CSDL đang có) làm **nhân đôi dữ liệu** khi lùi từ bản mới hơn mà vẫn báo thành công, và làm mất chủ sở hữu của bảng module. Thay bằng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Bản sao lưu tạo từ 0.6.0 tự từ chối bị nạp đè; CSDL đã lỡ nhân đôi thì `--khoi-phuc` đưa về đúng.
+- Cài mới từ bộ phát hành kèm công ty mẫu: job `db-migrate` không còn sập sau khi nạp dữ liệu mẫu (lỗi phát sinh khi chuyển sang Universal App Runner, chưa có trong bản nào đã phát hành).
 - Xem thêm chi tiết theo tính năng bên dưới.
 ### Thay đổi định khoản
 - Bản này **chưa rà riêng khác biệt tình huống mẫu** cho các tính năng mua hàng / bill Z mới. Bút toán đã ghi không đổi. Đối chiếu số trên bản sao trước khi dùng cho sổ thật.
