@@ -2802,7 +2802,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               const nccLink = v.partnerCode ? '/mua-hang/hop-dong' : '';
               const sum = (v.schedule ?? []).reduce((x, y) => x + y.amount, 0);
               return (
-              <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
+              <fieldset disabled={readOnly} title={readOnly ? 'Đang xem — bấm Sửa để đổi' : undefined} style={{ border: 0, padding: 0, margin: 0 }}>
                 <div className="mh-grid2">
                   <div className="mh-panel mh-qa">
                     <h4>① Khi nào phải trả tiền cho nhà cung cấp?</h4>
