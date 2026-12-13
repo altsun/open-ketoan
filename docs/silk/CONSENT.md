@@ -4,7 +4,12 @@
 
 Ngày 13/12/2026, chủ dự án (Johnny Chu) xác nhận: **các contributor được ghi công đã đồng ý** đưa sợi vào Bizcity Open Library. Đây là lời chủ dự án ghi lại, không phải chữ ký riêng của từng người.
 
-Phạm vi: thẻ của sợi (ý định, trạng thái, ghi công, link tới tệp ở commit cố định). Sợi phải khai `sharing: library` và trỏ `consent_ref` về tệp này.
+<!-- [2026-12-14 12:46 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — mở rộng phạm vi từ thẻ sang nội dung -->
+Ngày 14/12/2026, chủ dự án xác nhận các contributor được ghi công đã đồng ý đăng **cả nội dung** của các sợi trong bảng dưới lên trang công khai của Open Library. Đây cũng là lời chủ dự án ghi lại, không phải chữ ký riêng của từng người.
+
+Phạm vi: thẻ của sợi (ý định, trạng thái, ghi công, link tới tệp ở commit cố định) và nội dung có cấu trúc (ý định, cảnh báo, quy tắc kèm link nguồn, luồng, ví dụ, test, ghi chú nghiệm thu và dùng lại). Sợi phải khai `sharing: library` và trỏ `consent_ref` về tệp này.
+
+silk-scope: content
 
 | Silk ID |
 |---|
@@ -17,6 +22,6 @@ Phạm vi: thẻ của sợi (ý định, trạng thái, ghi công, link tới t
 | `inventory.stock-transfer` |
 | `inventory.transfer-request` |
 
-**Rút lại:** người được ghi công mở PR hoặc issue nêu Silk ID; sợi đó trở về `sharing: repo` và bị gỡ ở lần dựng index kế tiếp. Bản đã nằm trong lịch sử Git vẫn còn.
+**Rút lại:** người được ghi công mở PR hoặc issue nêu Silk ID; sợi đó trở về `sharing: repo` và bị gỡ ở lần dựng index kế tiếp; muốn chỉ rút nội dung mà giữ thẻ thì bỏ Silk ID khỏi phạm vi nội dung. Bản đã nằm trong lịch sử Git vẫn còn.
 
 Đồng ý công bố không phải là duyệt nghiệp vụ: trạng thái kiểm chứng và nghiệm thu của sợi giữ nguyên.
