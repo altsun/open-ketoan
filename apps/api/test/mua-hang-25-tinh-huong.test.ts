@@ -404,29 +404,21 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     const body = { kind: 'receipt', docDate: '2026-10-28', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [line] };
     // Thiếu lý do: chặn duyệt.
     const d = await save(body);
-    expect((await get(d.id)).analysis.checks.find((c) => c.code === 'po_none_reason')).toMatchObject({ level: 'error' });
-    const r0 = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
-    expect(r0.status).toBe(409); expect(JSON.stringify(r0.body)).toMatch(/Lý do nhập ngoài đơn/);
+    // 13/12: đơn đặt không bắt buộc — không còn cảnh báo / chặn nhập ngoài đơn
+    expect(codes((await get(d.id)).analysis.checks)).not.toEqual(expect.arrayContaining(['po_none_reason']));
     // Ghi lý do: cảnh báo vàng, duyệt được; phiếu mang dấu nhập ngoài đơn (lý do + người duyệt), nhật ký ghi lại.
     const reason = 'NCC giao bổ sung hàng thiếu của đợt trước';
     expect((await call(t, 'PUT', `/api/v1/purchase/documents/${d.id}`, { ...body, outsideOrder: { reason } })).status).toBe(200);
-    expect((await get(d.id)).analysis.checks.find((c) => c.code === 'po_none')).toMatchObject({ level: 'warn' });
+    expect(codes((await get(d.id)).analysis.checks)).not.toContain('po_none');
     const ok1 = await approve(d.id);
     expect(ok1.status).toBe('approved');
     const stored = (await get(d.id)).doc as Doc & { outsideOrder?: { reason: string; by?: string; reviewedBy?: string } };
     expect(stored.outsideOrder).toMatchObject({ reason });
     expect(stored.outsideOrder?.by).toBeTruthy();
     expect((await call(t, 'GET', '/api/v1/purchase/logs?event=outside_order_approved')).body.data[0].data.reason).toBe(reason);
-    // Việc cần làm: phiếu nhập ngoài đơn chờ rà soát.
-    const todo = async () => ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string; count: number }[]).find((x) => x.key === 'outside');
-    const before = (await todo())?.count ?? 0;
-    expect(before).toBeGreaterThanOrEqual(1);
-    // Kế toán rà soát riêng.
-    const rv = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/review-outside`, { note: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.status, JSON.stringify(rv.body)).toBe(200);
-    expect(rv.body.data.outsideOrder).toMatchObject({ reason, reviewNote: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.body.data.outsideOrder.reviewedBy).toBeTruthy();
-    expect((await todo())?.count ?? 0).toBe(before - 1);
+    // [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: không còn đánh dấu rà soát — Bàn làm việc không nhắc phiếu nhập ngoài đơn (đóng góp)
+    const todo = ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string }[]).find((x) => x.key === 'outside');
+    expect(todo).toBeUndefined();
     // Bật "Phiếu nhập phải lập từ đơn đặt": có lý do vẫn chặn duyệt thường, người có quyền bấm Duyệt ngoại lệ thì được.
     const cur = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
     const put = (requireOrder: boolean) => call(t, 'PUT', '/api/v1/purchase/settings', { holidays: cur.holidays, brandOpening: cur.brandOpening, accounts: {}, warnDays: cur.warnDays, priceWarnPct: cur.priceWarnPct, requireOrder });
@@ -450,7 +442,6 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect((await call(t, 'GET', '/api/v1/purchase/settings')).body.data.simpleReceipt).toBe(true);
     const d = await save(body);
     const cs = (await get(d.id)).analysis.checks;
-    expect(codes(cs)).toContain('simple_receipt');
     expect(codes(cs)).not.toEqual(expect.arrayContaining(['po_none_reason']));
     expect(codes(cs)).not.toContain('po_none');
     const ok = await approve(d.id);
@@ -459,7 +450,7 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     // Tắt: phiếu không lý do lại bị chặn.
     expect((await bat(false)).status).toBe(200);
     const d2 = await save({ ...body, docDate: '2026-10-31' });
-    expect(codes((await get(d2.id)).analysis.checks)).toContain('po_none_reason');
+    expect(codes((await get(d2.id)).analysis.checks)).not.toContain('po_none_reason');
     const c2 = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
     expect(c2.simpleReceipt).toBeUndefined();
     await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: c2.holidays, brandOpening: c2.brandOpening, warnDays: c2.warnDays, priceWarnPct: c2.priceWarnPct, requireOrder: false });

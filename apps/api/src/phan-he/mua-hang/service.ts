@@ -363,6 +363,12 @@ export const purchaseService = {
       if (id) await trx.updateTable('purchase_documents').set({ ...values, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
       else newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
+      // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)
+      if (doc.kind === 'receipt') {
+        const me = 'mua-hang.document:' + newId;
+        await trx.deleteFrom('document_links').where('tenant_id', '=', auth.tenantId).where('from_ref', '=', me).where('role', '=', 'attachesTo').where('to_ref', 'like', 'mua-hang.document:%').execute();
+        for (const r of doc.phanBoVao ?? []) if (/^[1-9][0-9]*$/.test(r) && r !== newId) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${me}, ${'mua-hang.document:' + r}, 'attachesTo', ${auth.actor})`.execute(trx);
+      }
       return { doc: await getDoc(trx, auth.tenantId, newId!), a, before: cur };
     }).catch((e: { code?: string; constraint?: string }) => {
       if (e?.code === '23505') throw Errors.conflict('Hoá đơn hoặc số phiếu này đã có ở chứng từ khác');
@@ -658,6 +664,20 @@ export const purchaseService = {
     const step = wf.plan('cancel', d, workflowActor(auth));
     await trx.updateTable('purchase_documents').set({ status: step.to, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
     await logEvents(auth.tenantId, [{ event: 'doc_cancelled', docNo: d.docNo, user: auth.actorName, data: {} }]);
+    return getDoc(trx, auth.tenantId, id);
+  },
+
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ: chỉ phiếu chưa ghi sổ (nháp / đã bỏ ghi sổ); không xoá cứng — phiếu chuyển Đã huỷ kèm dấu
+  //   daXoa (người, giờ) trong sổ chứng từ, danh sách ẩn mặc định; bút toán đã đảo hết lúc Bỏ ghi sổ nên sổ sạch (đóng góp)
+  /** Xoá (mềm) chứng từ chưa ghi sổ. Phiếu đã ghi sổ: báo phải Bỏ ghi sổ trước. */
+  async xoaIn(trx: ActionTx, auth: AuthContext, id: string): Promise<StoredDoc> {
+    const d = await getDoc(trx, auth.tenantId, id);
+    if (d.status === 'approved') throw Errors.conflict(`Chứng từ ${d.docNo} đã ghi sổ — bấm Bỏ ghi sổ trước rồi mới xoá được`);
+    if (d.status !== 'cancelled') await purchaseService.cancelIn(trx, auth, id);
+    const dau = { by: auth.actorName ?? '', at: new Date().toISOString() };
+    await sql`UPDATE purchase_documents SET data = data || jsonb_build_object('daXoa', ${JSON.stringify(dau)}::jsonb), updated_at = now()
+      WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
+    await logEvents(auth.tenantId, [{ event: 'doc_deleted', docNo: d.docNo, user: auth.actorName, data: { kind: d.kind, total: d.totals?.total ?? 0, docDate: d.docDate } }]);
     return getDoc(trx, auth.tenantId, id);
   },
 

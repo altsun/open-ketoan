@@ -52,7 +52,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc' }, { label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang' }] },
         { nhom: 'Đơn đặt hàng', icon: 'ClipboardList', viec: ['order_pending', 'credit_over', 'blocked', 'order_no_contract', 'price_diff'], lap: [{ label: 'Đơn đặt', path: '/mua-hang/tong-hop?moi=order' }], items: [
           { label: 'Đơn mua hàng', path: mua('order') }, { label: 'Đơn chờ duyệt', path: '/mua-hang/tong-hop?loai=order&trang-thai=pending_approval' }] },
-        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'outside', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
+        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
           { label: 'Mua hàng', path: mua('receipt') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Mua hàng', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
