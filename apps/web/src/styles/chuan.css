@@ -307,3 +307,11 @@
 .uxc .tt-bang { overflow-x: auto; }
 .uxc .tt-o .picker { display: block; width: 100%; }
 .uxc .tt-o .picker > .input { width: 100%; }
+
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — danh sách chứng từ như mẫu: chỉ hai màu chữ — đen (thường) và cam (phiếu chưa ghi sổ); nhãn trạng thái
+   (TT nhận hoá đơn, TT thanh toán, cảnh báo…) hiện chữ thường, không nền màu (đóng góp) */
+.card.uxc td .badge, .uxc .dgrid td .badge, .uxc table td .badge { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; font-weight: 420 !important; box-shadow: none !important; }
+.card.uxc td .muted { color: inherit; }
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — khung Trợ lý (mép phải) dừng trên chân phiếu đang mở: không che nút Ghi / Ghi sổ / Bỏ ghi sổ (đóng góp) */
+body:has(.mh-sheet-foot) .rail-panel { bottom: 58px; }
+body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58px); }
