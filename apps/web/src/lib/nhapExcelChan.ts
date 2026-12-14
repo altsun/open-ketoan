@@ -1,4 +1,4 @@
-// [2026-12-14 11:40 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: tuỳ chọn thêm của trình nhập Excel cho loại nhập "tất cả hoặc không" (đơn giá DM14) —
+// [2026-12-14 10:40 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: tuỳ chọn thêm của trình nhập Excel cho loại nhập "tất cả hoặc không" (đơn giá DM14) —
 // tách tệp riêng để không sửa nhapExcel.ts (đang trong phạm vi giữ chỗ UXMH); loại nhập khác không khai thì trình nhập chạy như cũ (đóng góp)
 import type { NhapDong, NhapLoai } from './nhapExcel';
 

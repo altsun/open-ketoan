@@ -17,7 +17,7 @@ const TEN_LOAI: Record<Loai, string> = { industry: 'ngành', brand: 'nhãn', gro
 // làm tròn GẦN NHẤT 500 đ, điểm giữa làm tròn lên (half-up); KHÔNG nhân thuế GTGT (thay công thức cũ × (1 + thuế), làm tròn lên 1.000 đ) (đóng góp)
 /** Làm tròn gần nhất bội 500 đ, điểm giữa làm tròn lên (506.250 → 506.500; 495.110 → 495.000; 495.330 → 495.500). */
 export const tron500 = (v: number) => Math.floor(Math.round(v * 100) / 50000 + 0.5) * 500;
-// [2026-12-14 11:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1 (14/12): bảng giá bán là giá ĐÃ GỒM THUẾ (máy bán, product_prices) — giá bán cố định
+// [2026-12-14 10:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1 (14/12): bảng giá bán là giá ĐÃ GỒM THUẾ (máy bán, product_prices) — giá bán cố định
 // nhân thêm (1 + thuế suất đầu ra của mặt hàng) để lãi thực (trên giá chưa thuế) đúng bằng % khai; thuế 0 / không khai thuế thì đúng số của đặc tả (đóng góp)
 /** Giá bán cố định (đã gồm thuế) của một ĐVT: giá vốn ĐVT gốc × hệ số quy đổi × (1 + % lãi / 100) × (1 + thuế / 100), làm tròn gần nhất 500 đ. */
 export const giaCoDinh = (costBase: number, ratio: number, pct: number, tax = 0) => tron500((costBase * ratio * (100 + pct) * (100 + tax)) / 10000);
@@ -59,7 +59,7 @@ export async function vonBinhQuan(trx: Db, tenantId: string, sku?: string) {
      GROUP BY c.sku`.execute(trx)).rows.map((x) => [x.sku, { cost: toNumber(x.cost), ky: `${String(x.m).padStart(2, '0')}/${x.y}` }]));
 }
 
-// [2026-12-14 11:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2 (14/12): giá vốn chính thức = giá vốn bình quân kỳ đã tính gần nhất (ACC49); KHÔNG lấy
+// [2026-12-14 10:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2 (14/12): giá vốn chính thức = giá vốn bình quân kỳ đã tính gần nhất (ACC49); KHÔNG lấy
 // giá mua NCC thay (bỏ phần NT-DM-024) — chưa có giá vốn thì cảnh báo, giữ giá cũ; mã mới chưa nhập kho chưa có giá bán cố định (đóng góp)
 /** Giá vốn dùng cho giá bán cố định: giá vốn bình quân kỳ đã tính gần nhất. from = nguồn để hiện cho người dùng. */
 export async function giaVonApGia(trx: Db, tenantId: string, skus?: string[]) {
@@ -109,7 +109,7 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
     const tax = thueCua(thue, x.tax_out_code);
     const cost = v ? Math.round(v.cost * ratio) : null;
     const price = x.price === null ? null : toNumber(x.price), companyPrice = x.company_price === null ? null : toNumber(x.company_price);
-    const suggested = v && lay ? giaCoDinh(v.cost, ratio, lay.pct, tax) : null; // [2026-12-14 11:00 PM Võ Hoàng] NT-DM-025 — × (1 + thuế), tròn 500 đ (đóng góp)
+    const suggested = v && lay ? giaCoDinh(v.cost, ratio, lay.pct, tax) : null; // [2026-12-14 10:30 PM Võ Hoàng] NT-DM-025 — × (1 + thuế), tròn 500 đ (đóng góp)
     const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào)'
       : price !== null ? 'Đã có giá cố định — chỉ ghi đè khi chọn' : !list.is_company && companyPrice !== null ? 'Đang lấy giá bảng giá công ty — chỉ ghi khi chọn' : '';
     return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', costFrom: v?.from ?? '', pct: lay?.pct ?? null,

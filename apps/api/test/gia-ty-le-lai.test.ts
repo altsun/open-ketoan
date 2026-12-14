@@ -26,7 +26,7 @@ describe('Làm tròn giá (thuần) — UAT 15–17 của đặc tả giá bán 
     expect(giaCoDinh(450000, 1, 20)).toBe(540000);
     expect(giaCoDinh(500000, 1, 10)).toBe(550000);
   });
-  // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: nhân thuế bán ra, lãi thực trên giá chưa thuế đúng % khai (đóng góp)
+  // [2026-12-14 10:35 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: nhân thuế bán ra, lãi thực trên giá chưa thuế đúng % khai (đóng góp)
   it('TH3: có thuế bán ra — 450.000 lãi 10% thuế 10% = 544.500; thuế 8% = 534.600 → 534.500; thùng ×6 thuế 10% = 3.267.000', () => {
     expect(giaCoDinh(450000, 1, 10, 10)).toBe(544500);
     expect(giaCoDinh(450000, 1, 10, 8)).toBe(534500);

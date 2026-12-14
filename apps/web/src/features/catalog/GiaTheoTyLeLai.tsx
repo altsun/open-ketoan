@@ -18,7 +18,7 @@ const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
 /** Gợi ý giá bán theo tỷ lệ lãi cho form khai mặt hàng (bước Bán hàng & giá). cost = giá vốn ĐVT gốc, chưa thuế. */
 export type GoiYLai = ({ ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string } | { ok: false; why: string }) & { node?: { kind: string; code: string } };
 // [2026-12-14 07:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: cùng công thức máy chủ (gia-ty-le-lai.ts giaCoDinh) — gần nhất 500 đ, điểm giữa lên (đóng góp)
-// [2026-12-14 11:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: × (1 + thuế bán ra) — bảng giá là giá đã gồm thuế (đóng góp)
+// [2026-12-14 10:32 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: × (1 + thuế bán ra) — bảng giá là giá đã gồm thuế (đóng góp)
 /** Làm tròn gần nhất bội 500 đ, điểm giữa làm tròn lên (cùng công thức với máy chủ). */
 export const tron500 = (v: number) => Math.floor(Math.round(v * 100) / 50000 + 0.5) * 500;
 export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => tron500((g.cost * ratio * (100 + g.pct) * (100 + g.tax)) / 10000);
@@ -37,7 +37,7 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | n
   if (o.ownPct !== null && o.ownPct !== undefined) lay = { pct: o.ownPct, from: 'khai trên mặt hàng', node: lay?.node ?? (o.groupCode ? { kind: 'group', code: o.groupCode } : undefined) };
   if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Chưa có tỷ lệ lãi: khai ở ô Tỷ lệ lãi yêu cầu, hoặc theo nhóm hàng (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
   if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
-  // [2026-12-14 11:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: không lấy giá mua NCC thay giá vốn — chưa tính giá vốn kỳ nào thì chưa có giá cố định (đóng góp)
+  // [2026-12-14 10:32 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: không lấy giá mua NCC thay giá vốn — chưa tính giá vốn kỳ nào thì chưa có giá cố định (đóng góp)
   return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào) — chưa có giá bán cố định' };
 }
 

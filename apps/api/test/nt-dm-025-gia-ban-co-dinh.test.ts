@@ -103,7 +103,7 @@ describe('NT-DM-025 giá bán cố định + khai giá DM14', () => {
     expect(JSON.stringify(r.body)).toContain('DM14');
     expect(await gia('D25-CTY', 'D25-SUA', 'Lon')).toBe(920_000);
   });
-  // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: giá bán cố định × (1 + thuế bán ra) — lãi thực trên giá chưa thuế đúng % khai (đóng góp)
+  // [2026-12-14 10:35 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: giá bán cố định × (1 + thuế bán ra) — lãi thực trên giá chưa thuế đúng % khai (đóng góp)
   it('TN7: thuế bán ra 10% → Lon 544.500, Thùng 3.267.000', async () => {
     if (!(await db.selectFrom('tax_codes').select('id').where('tenant_id', '=', tid).where('code', '=', 'R10').executeTakeFirst()))
       await db.insertInto('tax_codes').values({ tenant_id: tid, code: 'R10', name: 'Thuế 10%', rate: '10', direction: 'output', account_code: null, report_group: '', valid_from: null, valid_to: null, legal_basis: null, replaced_by: null }).execute();

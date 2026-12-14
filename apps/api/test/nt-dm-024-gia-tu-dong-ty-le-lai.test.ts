@@ -54,7 +54,7 @@ describe('NT-DM-024 — giá bán tự động theo tỷ lệ lãi (API)', () =>
     expect(await giaTuDong('D24-CHINH')).toBeNull();
   });
 
-  // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: bỏ lấy giá mua NCC thay giá vốn; × (1 + thuế bán ra) (đóng góp)
+  // [2026-12-14 10:35 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: bỏ lấy giá mua NCC thay giá vốn; × (1 + thuế bán ra) (đóng góp)
   it('TN2: có giá mua NCC nhưng chưa có giá vốn → không ghi giá tự động, cảnh báo; có giá vốn 100.000 → 143.000 / Cái, 1.430.000 / Thùng', async () => {
     await db.insertInto('supplier_products').values({ tenant_id: tid, partner_code: null, sku: 'D24-CHINH', unit: 'Thùng', price: '1100000', price_includes_vat: true, tax_code: 'R10' }).execute();
     const r = await call<{ data: { saved: number; warnings: { sku: string; reason: string }[] } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', { skus: ['D24-CHINH'] });
