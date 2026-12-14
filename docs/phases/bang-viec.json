@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -11947,6 +11947,25 @@
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 41
+    },
+    {
+      "id": "S047-30",
+      "phase": "PHASE-047",
+      "title": "Nối LineGrid, ScopeSelector, DialogHost (lõi 0.8.2) vào @/components/khung, gắn một lần ở gốc app; làm thử mỗi thành phần một màn",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (view-framework)",
+        "branch": "feat/s047-30-noi-loi-082",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-30 — nối LineGrid, ScopeSelector, DialogHost của lõi 0.8.2 vào cửa @/components/kh…"
+      },
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 42
     }
   ]
 }
