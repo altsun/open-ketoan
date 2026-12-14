@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { paymentKind } from './domain/order.js';
-import { dashboard, shiftNumbers, type OrderSnap, type ReturnSnap } from './domain/shifts.js';
+import { dashboard, shiftNumbers, type OrderSnap, type ReturnSnap, type TransferSnap } from './domain/shifts.js';
 import { lockKey } from './order-service.js';
 import { activePaymentMethods, todayVn } from './read.js';
 import { waitingCount } from './einvoice-holds.js';
@@ -32,7 +32,7 @@ export async function openShiftOf(tx: Tx, branch: string): Promise<ShiftRow | nu
       FROM mod_pos.shifts WHERE branch_code = ${branch} AND status = 'open'`.execute(tx)).rows[0] ?? null;
 }
 
-async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): Promise<{ orders: OrderSnap[]; returns: ReturnSnap[]; collections: { method: string; amount: number }[] }> {
+async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): Promise<{ orders: OrderSnap[]; returns: ReturnSnap[]; collections: { method: string; amount: number }[]; transfers: TransferSnap[] }> {
   const until = to ?? new Date('9999-12-31T00:00:00Z');
   const orders = (await sql<{ snapshot: OrderSnap; status: string }>`
     SELECT snapshot, status FROM mod_pos.orders WHERE branch_code = ${branch} AND created_at >= ${from} AND created_at <= ${until} ORDER BY created_at`.execute(tx))
@@ -44,12 +44,19 @@ async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): 
   const collections = (await sql<{ method_code: string; amount: string }>`
     SELECT method_code, amount FROM mod_pos.debt_collections WHERE branch_code = ${branch} AND created_at >= ${from} AND created_at <= ${until}`.execute(tx))
     .rows.map((r) => ({ method: r.method_code, amount: Number(r.amount) }));
-  return { orders, returns, collections };
+  // [2026-12-14 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: phiếu chuyển tiền đã ghi sổ, lập trong giờ ca (khung nhìn 0243) — trừ / cộng két phải có (đóng góp)
+  const transfers = (await sql<{ doc_no: string; branch_code: string; to_branch_code: string | null; from_method_code: string; from_bank_code: string | null; to_method_code: string; to_bank_code: string | null; amount: string }>`
+    SELECT doc_no, branch_code, to_branch_code, from_method_code, from_bank_code, to_method_code, to_bank_code, amount
+      FROM bizcity_read.cash_transfers
+     WHERE branch_code = ${branch} AND status = 'posted' AND received_at >= ${from} AND received_at <= ${until} ORDER BY received_at`.execute(tx))
+    .rows.map((r) => ({ docNo: r.doc_no, branchCode: r.branch_code, toBranchCode: r.to_branch_code, fromMethodCode: r.from_method_code, fromBankCode: r.from_bank_code,
+      toMethodCode: r.to_method_code, toBankCode: r.to_bank_code, amount: Number(r.amount) }));
+  return { orders, returns, collections, transfers };
 }
 
 export async function summaryOf(tx: Tx, s: ShiftRow) {
   const data = await windowData(tx, s.branch_code, s.opened_at, s.closed_at);
-  const n = shiftNumbers({ openingCash: Number(s.opening_cash), ...data, ...(await methodsOf(tx)) });
+  const n = shiftNumbers({ openingCash: Number(s.opening_cash), ...data, branchCode: s.branch_code, ...(await methodsOf(tx)) });
   // [2026-12-11 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: còn hoá đơn chờ kế toán phát hành → cảnh báo khi chốt ca, KHÔNG chặn (chốt 11/12 "chỉ cảnh báo") (đóng góp)
   const waiting = await waitingCount(tx, s.branch_code, todayVn());
   const warnings = waiting ? [{ kind: 'einvoice_waiting' as const, count: waiting, message: `Còn ${waiting} đơn chờ kế toán phát hành hoá đơn (BH27)` }] : [];

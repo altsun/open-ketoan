@@ -41,11 +41,52 @@ export type ShiftNumbers = {
   debtSales: number; debtOrderCount: number; debtCollected: MethodAmount[]; cashDebtCollected: number;
   /** NT-BH-111: tiền ship thu hộ trong ca (đã nằm trong byPayment / két theo hình thức; không vào doanh thu ca). */
   shipCollected: number;
+  // [2026-12-14 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: phiếu chuyển tiền lập trong ca — tiền mặt mang ra khỏi két (nộp ngân hàng / chuyển chi nhánh) trừ két phải có (đóng góp)
+  /** NT-BH-123: tiền mặt ra khỏi két bằng phiếu chuyển tiền trong ca (đã trừ ở expectedCash). */
+  cashTransferOut: number;
+  /** NT-BH-123: tiền mặt vào két bằng phiếu chuyển tiền trong chi nhánh (vd rút ngân hàng về két) trong ca (đã cộng ở expectedCash). */
+  cashTransferIn: number;
+  /** NT-BH-123: từng phiếu chuyển tiền làm đổi két trong ca; amount âm = ra khỏi két. */
+  cashTransfers: { docNo: string; amount: number; toBranchCode: string | null; toBankCode: string | null }[];
   blockers: { kind: 'awaiting_payment'; ref: string; message: string }[];
 };
 
+/**
+ * NT-BH-123: phiếu chuyển tiền (khung nhìn bizcity_read.cash_transfers, đã lọc trong giờ ca + đã ghi sổ). `branchCode` = chi nhánh chuyển;
+ * `toBranchCode` vắng = cùng chi nhánh.
+ */
+export type TransferSnap = {
+  docNo: string; branchCode: string; toBranchCode: string | null; fromMethodCode: string; fromBankCode: string | null;
+  toMethodCode: string; toBankCode: string | null; amount: number;
+};
+
+/**
+ * Phiếu chuyển tiền làm đổi tiền mặt trong két của chi nhánh `branch` (NT-BH-123, Hoàng chốt 14/12):
+ *   - RA khỏi két: chi nhánh chuyển = `branch`, chuyển từ hình thức tiền mặt (không từ tài khoản ngân hàng) — vd mang tiền đi nộp ngân hàng.
+ *   - VÀO két: chuyển TRONG chi nhánh (chi nhánh nhận = `branch`) vào hình thức tiền mặt — vd rút ngân hàng về két. Tiền chi nhánh khác
+ *     chuyển tới không tính (kế toán xác nhận đã nhận mới vào sổ nơi nhận; tiền không tự vào két quầy).
+ *   - Tiền mặt → tiền mặt cùng chi nhánh: ra và vào bù nhau = 0.
+ */
+export function shiftTransfers(branch: string, transfers: readonly TransferSnap[], cashCode: string) {
+  const isCash = (m: string) => paymentKind(m) === 'cash' || m === cashCode;
+  let out = 0, inn = 0;
+  const list: ShiftNumbers['cashTransfers'] = [];
+  for (const t of transfers) {
+    const amount = Math.abs(t.amount);
+    const o = t.branchCode === branch && !t.fromBankCode && isCash(t.fromMethodCode) ? amount : 0;
+    const i = t.branchCode === branch && (t.toBranchCode ?? branch) === branch && !t.toBankCode && isCash(t.toMethodCode) ? amount : 0;
+    if (!o && !i) continue;
+    out += o; inn += i;
+    if (i - o !== 0) list.push({ docNo: t.docNo, amount: roundMoney(i - o), toBranchCode: t.toBranchCode, toBankCode: t.toBankCode });
+  }
+  return { cashTransferOut: roundMoney(out), cashTransferIn: roundMoney(inn), cashTransfers: list };
+}
+
 /** Số liệu ca: chỉ đơn hoàn tất tính doanh thu; đơn chờ trả tiền là việc dở chặn chốt ca thường. */
-export function shiftNumbers(input: { openingCash: number; orders: readonly OrderSnap[]; returns: readonly ReturnSnap[]; cashCode: string; methodNames?: Record<string, string>; collections?: readonly { method: string; amount: number }[] }): ShiftNumbers {
+export function shiftNumbers(input: {
+  openingCash: number; orders: readonly OrderSnap[]; returns: readonly ReturnSnap[]; cashCode: string; methodNames?: Record<string, string>;
+  collections?: readonly { method: string; amount: number }[]; branchCode?: string; transfers?: readonly TransferSnap[];
+}): ShiftNumbers {
   const done = input.orders.filter((o) => o.status === 'completed');
   const by = new Map<string, number>();
   for (const o of done) for (const p of orderPayments(o, input.cashCode)) addTo(by, p.method, p.amount);
@@ -55,6 +96,7 @@ export function shiftNumbers(input: { openingCash: number; orders: readonly Orde
   const coll = new Map<string, number>();
   for (const c of input.collections ?? []) if (c.amount > 0) addTo(coll, c.method, c.amount);
   const cashDebtCollected = [...coll].filter(([m]) => paymentKind(m) === 'cash' || m === input.cashCode).reduce((s, [, v]) => s + v, 0);
+  const tr = shiftTransfers(input.branchCode ?? '', input.transfers ?? [], input.cashCode);
   return {
     orderCount: done.length,
     total: done.reduce((s, o) => s + o.total, 0),
@@ -62,12 +104,14 @@ export function shiftNumbers(input: { openingCash: number; orders: readonly Orde
     cashSales,
     returnCount: input.returns.length,
     cashRefunds,
-    expectedCash: input.openingCash + cashSales + cashDebtCollected - cashRefunds,
+    // NT-BH-123: két phải có = đầu ca + bán tiền mặt + thu nợ tiền mặt − hoàn tiền mặt − tiền mặt chuyển đi + tiền mặt chuyển về két.
+    expectedCash: roundMoney(input.openingCash + cashSales + cashDebtCollected - cashRefunds - tr.cashTransferOut + tr.cashTransferIn),
     debtSales: indebted.reduce((s, o) => s + (o.debt?.amount ?? 0), 0),
     debtOrderCount: indebted.length,
     debtCollected: sorted(coll, input.methodNames),
     cashDebtCollected,
     shipCollected: done.reduce((s, o) => s + (o.shipCollect?.amount ?? 0), 0),
+    ...tr,
     blockers: input.orders.filter((o) => o.status === 'awaiting_payment')
       .map((o) => ({ kind: 'awaiting_payment' as const, ref: o.code, message: `Đơn ${o.code} còn chờ trả tiền` })),
   };

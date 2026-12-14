@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -219,7 +219,7 @@ export async function priceHistory(trx: Db, tenantId: string, sku: string, befor
   const own = docs.filter((d) => d.id !== excludeId).flatMap((d) => {
     const c = computeDoc(d, []);
     return c.lines.filter((l) => l.sku === sku && l.lineType === 'buy' && l.qty > 0).map((l) => ({
-      date: d.docDate, partnerCode: d.partnerCode, docNo: d.docNo, unitPrice: l.price, includesVat: d.priceIncludesVat, unit: l.unit, qty: l.qty,
+      date: ngayCT(d), partnerCode: d.partnerCode, docNo: d.docNo, unitPrice: l.price, includesVat: d.priceIncludesVat, unit: l.unit, qty: l.qty,
       discountPct: l.gross ? Math.round(((l.lineDiscount + l.orderDiscount) / l.gross) * 10000) / 100 : 0,
     }));
   });
@@ -299,16 +299,16 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
   let overdueRows: { docNo: string; remaining: number }[] | null = null;
   for (const p of policies) {
     const a = activationOf(p);
-    if (!a || !p.isActive || (p.validFrom && doc.docDate < p.validFrom) || (p.validTo && doc.docDate > p.validTo) || !contractApplies(p, hd)) continue;
+    if (!a || !p.isActive || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractApplies(p, hd)) continue;
     const pool = p.scope.partnerCode ? [p.scope.partnerCode, ...(p.scope.withChildren ? p.familyCodes ?? [] : [])] : null;
     if (pool && !pool.includes(doc.partnerCode)) continue;
     if (scopeBranches(p.scope).length && !scopeBranches(p.scope).includes(doc.branchCode)) continue;
     const inScope = (d: { partnerCode: string; contractCode?: string; branchCode: string }) => (!pool || pool.includes(d.partnerCode)) && contractApplies(p, d.contractCode) && (!scopeBranches(p.scope).length || scopeBranches(p.scope).includes(d.branchCode));
     let purchased: number | undefined, periodText: string | undefined;
     if (a.minPurchase) {
-      const [from, to, txt] = a.minPurchase.period === 'contract' ? [p.validFrom ?? '0000-01-01', doc.docDate, hd ? `hợp đồng ${hd}` : 'từ ngày áp chính sách'] : periodRange(a.minPurchase.period, doc.docDate);
+      const [from, to, txt] = a.minPurchase.period === 'contract' ? [p.validFrom ?? '0000-01-01', ngayCT(doc), hd ? `hợp đồng ${hd}` : 'từ ngày áp chính sách'] : periodRange(a.minPurchase.period, ngayCT(doc));
       periodText = txt;
-      purchased = Math.round(docs.filter((d) => d.status === 'approved' && d.id !== doc.id && (d.kind === 'receipt' || d.kind === 'return') && d.docDate >= from && d.docDate <= to && inScope(d))
+      purchased = Math.round(docs.filter((d) => d.status === 'approved' && d.id !== doc.id && (d.kind === 'receipt' || d.kind === 'return') && ngayCT(d) >= from && ngayCT(d) <= to && inScope(d))
         .reduce((t, d) => t + (d.kind === 'return' ? -1 : 1) * d.totals.beforeTax * (p.scope.brandCode ? brandShare(d, p.scope.brandCode) : 1), 0));
     }
     let overdue: number | undefined;
@@ -321,7 +321,7 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
     // Điều kiện thanh toán riêng (#49): hạn trên phiếu, không có thì điều khoản thanh toán của hợp đồng / NCC.
     let payDays: number | undefined;
     if (a.maxPayDays !== undefined) {
-      const t = doc.term ?? (() => { const tp = findPolicy(policies, 'payment_term', { date: doc.docDate, partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: hd }); return tp ? termFromRule(tp.rule) : undefined; })();
+      const t = doc.term ?? (() => { const tp = findPolicy(policies, 'payment_term', { date: ngayCT(doc), partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: hd }); return tp ? termFromRule(tp.rule) : undefined; })();
       payDays = t ? Number(t.days) || 0 : undefined;
     }
     const r = activationResult(a, { purchased, docValue, overdue, creditExceeded, periodText, payDays });
@@ -401,7 +401,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}` });
       }
       // GĐ6.3: điều khoản theo NGÀY PHIẾU (phụ lục hiệu lực sau ngày phiếu chưa tính).
-      const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10))).terms;
+      const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, ngayCT(doc).slice(0, 10))).terms;
       // GĐ6.3: hạn mức mỗi giao dịch (khung hồ sơ mua lẻ / hợp đồng) — vượt thì duyệt ngoại lệ (trình duyệt bổ sung).
       if (Number(hdx.txLimit) > 0 && (doc.kind === 'order' || doc.kind === 'receipt' || doc.kind === 'exchange')) {
         const cs = creditStatus(pol('HD-GD', 'Hạn mức mỗi giao dịch', Number(hdx.txLimit)), 0, 0, calc.beforeTax);
@@ -617,7 +617,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const isGift = (d: PDoc, l: PDoc['lines'][number]) => Boolean(d.gift) || d.kind === 'gift_in' || l.lineType === 'gift_consumer';
     const mine = [...new Set(doc.lines.filter((l) => isGift(doc, l) && progOf(doc, l)).map((l) => progOf(doc, l)))];
     for (const program of mine) {
-      const bp = policies.find((p) => p.kind === 'gift_budget' && p.isActive && String(p.rule.program) === program && (!p.validFrom || p.validFrom <= doc.docDate) && (!p.validTo || p.validTo >= doc.docDate));
+      const bp = policies.find((p) => p.kind === 'gift_budget' && p.isActive && String(p.rule.program) === program && (!p.validFrom || p.validFrom <= ngayCT(doc)) && (!p.validTo || p.validTo >= ngayCT(doc)));
       if (!bp) continue;
       const valueOf = (d: PDoc) => d.lines.filter((l) => isGift(d, l) && progOf(d, l) === program).reduce((s, l) => s + l.qty * (l.price || 0), 0);
       const before = docs.filter((d) => d.id !== doc.id && d.status === 'approved' && (d.kind === 'receipt' || d.kind === 'gift_in')).reduce((s, d) => s + valueOf(d), 0);
@@ -676,7 +676,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (doc.partnerCode && doc.kind !== 'gift_out' && (doc as { status?: string }).status !== 'approved') {
     if (!doc.contractCode) { if (!(Boolean(settings.simpleReceipt) && doc.kind === 'receipt') && !(await internalPartners(trx, tenantId, [doc.partnerCode])).has(doc.partnerCode)) issues.push({ rule: 'hd.thieu', text: 'Phiếu mua chưa theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm Mua lẻ' }); }
     else {
-      const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
+      const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, ngayCT(doc).slice(0, 10));
       issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
       // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — đổi trả: tỷ lệ cả hợp đồng + từng nhãn hàng, trong N ngày, date hàng trả; luôn hiện
       //   mức đã dùng / còn được trả cho người lập (thông tin), điểm vượt theo quy tắc kiểm soát "doi-tra" (đóng góp)

@@ -6,7 +6,7 @@
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, RangeLayout, usePage, useRange, vnd } from '../lib';
+import { Badge, M, RangeLayout, usePage, useRange, vnToday, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
 // [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ máy bán (tên công ty, SĐT), cảnh báo ô thiếu trước khi phát hành (đóng góp)
@@ -37,6 +37,8 @@ export function HoaDonChoPage() {
   const q = usePage<Row[]>('einvoice-holds', '/einvoice-holds', { ...r.applied });
   const rows = q.data?.data ?? [];
   const late = Number((q.data?.meta as { late?: number } | undefined)?.late ?? 0);
+  // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: ngày + cửa hàng còn đơn chưa phát hành; bấm ngày → lọc đúng ngày, Chờ + Lỗi (đóng góp)
+  const lateDays = ((q.data?.meta as { lateDays?: LateDay[] } | undefined)?.lateDays ?? []);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['pos-admin', 'einvoice-holds'] }); void qc.invalidateQueries({ queryKey: ['pos-einvoice-hold'] }); };
   const issue = useMutation({
     mutationFn: (ids: string[]) => api.post<{ orderId: string; code: string; ok: boolean; message?: string }[]>(`${M}/einvoice-holds/issue`, { orderIds: ids }),
@@ -84,11 +86,7 @@ export function HoaDonChoPage() {
       <PageHeader helpKey="pos-hoa-don-cho" title="Hoá đơn chờ phát hành" code="BH27"
         subtitle="Đơn máy bán chờ kế toán phát hành hoá đơn (công tắc ở BH17). Xem, sửa nếu sai (sổ sửa theo), chọn đơn rồi bấm Phát hành — website phát hành và báo số hoá đơn về." />
       <RangeLayout r={r} id="pos-hoa-don-cho" more={filters}>
-        {late > 0 && (
-          <div className="card" style={{ padding: 8, marginBottom: 8, borderColor: 'var(--bad)', color: 'var(--bad)' }} title="Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán">
-            ⚠ Còn {late} đơn của ngày trước chưa phát hành hoá đơn — chọn kỳ có các ngày đó để phát hành.
-          </div>
-        )}
+        {late > 0 && <LateBanner late={late} days={lateDays} onPick={(from, to) => { r.go({ from, to, status: 'open' }); setPicked(new Set()); setCur(null); }} />}
         <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" disabled={!picked.size || issue.isPending} onClick={() => issue.mutate([...picked])}
             title="Gửi các đơn đã chọn sang website phát hành hoá đơn">Phát hành ({picked.size})</button>
@@ -105,6 +103,35 @@ export function HoaDonChoPage() {
       </RangeLayout>
       {cur && editing && <EditDialog orderId={cur.orderId} onClose={() => setEditing(false)} onSaved={(m) => { setMsg(m); refresh(); }} />}
     </>
+  );
+}
+
+type LateDay = { date: string; count: number; branches: { code: string; count: number }[] };
+const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+/**
+ * NT-BH-123: cảnh báo đơn ngày trước còn chờ / lỗi — ghi rõ từng ngày (cũ nhất trước) + cửa hàng; bấm một ngày = lọc đúng ngày đó,
+ * "Xem tất cả" = từ ngày cũ nhất tới hôm nay. Cả hai chỉ lọc Chờ + Lỗi nên không lẫn đơn đã phát hành.
+ */
+function LateBanner({ late, days, onPick }: { late: number; days: LateDay[]; onPick: (from: string, to: string) => void }) {
+  const shown = days.slice(0, 10);
+  return (
+    <div className="card" style={{ padding: 8, marginBottom: 8, borderColor: 'var(--bad)', color: 'var(--bad)' }} title="Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán">
+      <div>⚠ Còn {late} đơn của ngày trước chưa phát hành hoá đơn{days.length ? ' — bấm ngày để xem và phát hành:' : '.'}</div>
+      {days.length > 0 && (
+        <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {shown.map((d) => (
+            <button key={d.date} type="button" className="btn btn-sm" onClick={() => onPick(d.date, d.date)}
+              title={`Lọc ngày ${dmy(d.date)}, trạng thái Chờ + Lỗi`}>
+              <b>{dmy(d.date)}</b> · {d.branches.map((b) => `${b.code} (${b.count})`).join(', ')}
+            </button>
+          ))}
+          {days.length > shown.length && <span className="muted">… và {days.length - shown.length} ngày khác</span>}
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => onPick(days[0]!.date, vnToday())}
+            title={`Lọc từ ${dmy(days[0]!.date)} tới hôm nay, trạng thái Chờ + Lỗi`}>Xem tất cả đơn còn chờ ({late})</button>
+        </div>
+      )}
+    </div>
   );
 }
 

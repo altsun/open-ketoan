@@ -6,7 +6,7 @@
  * (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  */
 import { sql } from 'kysely';
-import { coDongDichVu, computeDoc, computeExpDate, ganCtkm, invoiceKey, invoicesOf, isInboundLine, promoBoard, toShelfLife, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
+import { ngayCT, coDongDichVu, computeDoc, computeExpDate, ganCtkm, invoiceKey, invoicesOf, isInboundLine, promoBoard, toShelfLife, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { db, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -251,7 +251,7 @@ export const purchaseService = {
           const hsd = new Map((await trx.selectFrom('products').select(['sku', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
             .where('tenant_id', '=', auth.tenantId).where('sku', 'in', [...new Set(can.map((l) => l.sku))]).where('shelf_life_value', 'is not', null).execute())
             .map((p) => [p.sku, toShelfLife(p.shelf_life_value, p.shelf_life_unit, p.shelf_life_basis)]));
-          for (const l of can) { const d = computeExpDate(hsd.get(l.sku), { mfgDate: l.mfgDate, docDate: doc.docDate }); if (d) l.expDate = d; }
+          for (const l of can) { const d = computeExpDate(hsd.get(l.sku), { mfgDate: l.mfgDate, docDate: ngayCT(doc) }); if (d) l.expDate = d; }
         }
       }
       // [2026-11-18 12:00 AM Nguyễn Văn Thủy] MH — hợp đồng: trống mà phiếu gắn phiếu thuộc hợp đồng (nhập từ đơn, trả / chi phí / trả tiền theo phiếu nhập) thì kế thừa; có thì kiểm (đóng góp)
@@ -279,8 +279,8 @@ export const purchaseService = {
         await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc);
         // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 / 6.3: phiếu lưu PHIÊN BẢN hợp đồng hiệu lực ở NGÀY PHIẾU (1 + số phụ lục đã duyệt có hiệu lực ≤ ngày phiếu);
         // sửa phiếu không đổi hợp đồng / ngày thì giữ phiên bản cũ (đóng góp)
-        if (cur?.contractCode === doc.contractCode && cur?.docDate === doc.docDate && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
-        else doc.contractVersion = (await contractTermsAt(trx, auth.tenantId, doc.contractCode, doc.docDate)).version;
+        if (cur?.contractCode === doc.contractCode && (cur ? ngayCT(cur) : undefined) === ngayCT(doc) && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
+        else doc.contractVersion = (await contractTermsAt(trx, auth.tenantId, doc.contractCode, ngayCT(doc))).version;
       } else delete doc.contractVersion;
       // Thiếu hợp đồng / sai phạm vi: quy tắc kiểm soát 3 mức ở phân tích phiếu (GĐ6.3) — phiếu luôn lưu được Nháp.
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.

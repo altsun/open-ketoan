@@ -615,6 +615,8 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
     ...(o.shipPayments.length ? { shipCollect: { amount: o.shipPayments.reduce((t, p) => t + p.amount, 0), payments: o.shipPayments } } : {}),
     businessDate: draft.businessDate,
     createdAt: meta.createdAt,
+    // [2026-12-14 10:20 AM Võ Hoàng] SUA-LOI — ghi chú hoá đơn thu ngân gõ (draft.note) vào bản chụp đơn: màn Đơn hàng, bill, BH13 đọc được (trước chỉ nằm ở draft) (đóng góp)
+    ...(draft.note?.trim() ? { note: draft.note.trim() } : {}),
     // NT-BH-034: MST / email / địa chỉ / tên công ty thu ngân sửa tại chỗ — có thì lưu kèm để màn hoá đơn điền sẵn.
     customer: o.customer ? { id: o.customer.code, name: o.customer.name, phone: o.customer.phone, ...customerInvoiceInfoOf(draft.customer) } : { id: '', name: 'Khách lẻ', phone: '' },
     lines: bill.main,
