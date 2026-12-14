@@ -1186,16 +1186,17 @@ function OverrideDialog({ row, period, onClose }: { row: RegisterRow; period: st
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-register'] }); onClose(); },
   });
   return (
-    <Modal title={`Sửa tay số trích tháng ${period.slice(5)}/${period.slice(0, 4)} — ${row.code}`} onClose={onClose}
+    // [2026-12-14 07:00 PM Nguyễn Văn Thủy] CPTT — hộp nhỏ; chữ hướng dẫn theo nút mới của ACC31 (Ghi sổ / Ghi sổ lại) (đóng góp)
+    <Modal small title={`Sửa tay số trích tháng ${period.slice(5)}/${period.slice(0, 4)} — ${row.code}`} onClose={onClose}
       footer={<>
         {row.overridden && <button className="btn" style={{ marginRight: 'auto' }} disabled={save.isPending} onClick={() => save.mutate(true)}>Bỏ sửa tay</button>}
         <button className="btn" onClick={onClose}>Đóng</button>
-        <button className="btn btn-primary" disabled={save.isPending || amount === '' || !reason.trim()} onClick={() => save.mutate(false)}>Ghi</button>
+        <button className="btn btn-primary" disabled={save.isPending || amount === '' || !reason.trim()} title={amount === '' ? 'Nhập số trích tháng này' : !reason.trim() ? 'Nhập lý do sửa tay' : 'Lưu số sửa tay'} onClick={() => save.mutate(false)}>Ghi</button>
       </>}>
       <div className="full">{row.name} · số đang tính: <b>{money(row.charge)}</b></div>
       <Field label="Số trích tháng này"><input className="input num" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
       <Field label="Lý do (*)" full><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: tài sản tạm dừng sửa chữa nửa tháng" /></Field>
-      <div className="full muted">Ghi xong bấm "Tính tháng" lại để áp dụng.</div>
+      <div className="full muted">Số sửa tay dùng thay số máy tính khi ghi sổ. Tháng đã ghi sổ: lưu xong bấm <b>Ghi sổ lại</b> để áp dụng.</div>
       <ErrorBox error={save.error ? errorText(save.error) : null} />
     </Modal>
   );
