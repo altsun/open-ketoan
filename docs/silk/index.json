@@ -249,14 +249,14 @@
         "markup",
         "price list"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "proposed",
       "implementation": "spec-only",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "a8904c60bb224a6d8dad1aad872cbc0e9af68862",
+      "commit": "f92a8966af66814165e25e0701e4394f4fbcb47d",
       "path": "docs/silk/pricing.fixed-selling-price.silk.md"
     }
   ]

@@ -98,7 +98,7 @@ Làm theo skill `../bizcity-platform/skills/business-silk-intake/SKILL.md` (chư
 5. **Tạo hoặc sửa sợi** `docs/silk/<id>.silk.md` ghim commit đó, chạy `index` và `check`. Commit. Đã có sợi cùng ý định thì sửa sợi đó, không tạo ID thứ hai.
 6. **Hỏi gọn một lần** các điều chưa chốt, kèm đề xuất. Không tự chốt thay bộ phận nghiệp vụ; phiếu chưa "Đã chốt" thì chưa code.
 
-Khi code xong: gắn mã, test, `run_id` vào đúng sợi đó, cùng PR. Không có tri thức mới thì thêm vào commit một dòng `Silk: NO-OP — <lý do>`; dùng nguyên sợi cũ thì `Silk: REUSE <id>`. Chi tiết sau khi code: khối "Lõi trước" mục 6.
+Khi code xong: gắn mã, test, `run_id` vào đúng sợi đó, cùng PR; cập nhật mục `Màn và mockup` (phần nào đã có mã) và chuyển câu đã chốt từ `Chưa quyết` sang `Quyết định`. Tài liệu nghiệp vụ lần sau viết tiếp từ sợi này, nên thiếu hai chỗ đó là người sau phải vẽ lại và hỏi lại. <!-- [2026-12-14 08:07 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — khép vòng --> Không có tri thức mới thì thêm vào commit một dòng `Silk: NO-OP — <lý do>`; dùng nguyên sợi cũ thì `Silk: REUSE <id>`. Chi tiết sau khi code: khối "Lõi trước" mục 6.
 
 Người dùng chỉ cần **tài liệu**, chưa cần code ("tạo tài liệu nghiệp vụ", "thể hiện flow và mockup", "bôi đỏ phần cần bổ sung"): làm theo [skills/business-specification/SKILL.md](skills/business-specification/SKILL.md), trả một tệp PDF, không sửa mã. <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->
 
