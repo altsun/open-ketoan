@@ -2,11 +2,11 @@
  * Thẻ VAI TRÒ: danh sách vai trò của đơn vị (số luật, số người giữ), tạo mới, đổi tên, vô hiệu / bật lại.
  * Mã, loại, vai trò nền không đổi được sau khi tạo (đổi nền = tạo vai trò mới) — lần gán cũ vẫn trỏ đúng nghĩa cũ.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { RoleEditor } from './RoleEditor';
-import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData } from '../lib/matrix';
+import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 
 /** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
@@ -20,6 +20,9 @@ const BASE_ROLES: { value: string; label: string }[] = [
   { value: 'developer', label: 'Nhà phát triển' }, { value: 'auditor', label: 'Kiểm soát' }, { value: 'staff', label: 'Nhân viên (chỉ theo chi nhánh)' }, // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 ];
 // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): vai tạo mới theo lõi có mã r-<slug> (người nhập phần sau, màn tự thêm tiền tố)
+
+/** Một dòng của bảng vai trò: tiêu đề nhóm, vai trò của đơn vị, hoặc vai trò mặc định (chỉ xem). */
+type Row = { kind: 'group'; key: string; label: ReactNode } | { kind: 'tenant'; role: RoleRow } | { kind: 'system'; role: MatrixRole };
 
 type Dialog = { kind: 'create' } | { kind: 'rename'; role: RoleRow } | { kind: 'toggle'; role: RoleRow } | { kind: 'template' };
 
@@ -42,6 +45,16 @@ export function RolesTab() {
 
   const close = () => { setDialog(null); setCode(''); setLabel(''); setKind('job'); setBaseRole('viewer'); setNewLabel(''); };
 
+  const tenantRoles = roles.data ?? [];
+  const rows: Row[] = [
+    { kind: 'group', key: 'tenant', label: 'Vai trò của đơn vị' },
+    ...(tenantRoles.length ? tenantRoles.map((role): Row => ({ kind: 'tenant', role })) : [{ kind: 'group', key: 'tenant-empty', label: <span className="muted" style={{ fontWeight: 400 }}>Chưa có — bấm Tạo vai trò hoặc Dùng mẫu.</span> } as Row]),
+    { kind: 'group', key: 'system', label: <>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>— có sẵn, chỉ xem; dùng làm vai trò nền</span></> },
+    ...(matrix.data?.roles ?? []).filter((r) => r.system).map((role): Row => ({ kind: 'system', role })),
+  ];
+  /** Mã vai trò ở bảng quyền: vai trò của đơn vị dạng tenant:<id>, vai trò mặc định giữ id gốc. */
+  const idOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? `tenant:${x.role.id}` : x.role.id);
+
   if (editing) return <RoleEditor roleId={editing} onClose={() => setEditing(null)} />;
   return (
     <div>
@@ -53,35 +66,24 @@ export function RolesTab() {
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <div>
           {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung, hai nhóm vai trò thành hai bảng (DataGrid của ui-kit chưa có dòng nhóm) (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-          <div style={{ background: 'rgba(100,116,139,.09)', fontWeight: 600, padding: '4px 8px' }}>Vai trò của đơn vị</div>
-          <DataGrid rows={roles.data ?? []} rowKey={(r) => String(r.id)} footerLabel={false} maxHeight="none" emptyText="Chưa có — bấm Tạo vai trò hoặc Dùng mẫu." rowClassName={(r) => (r.isActive ? '' : 'muted')} columns={[
-            { key: 'label', header: 'Vai trò', width: 220, value: (r) => r.label, render: (r) => <>
-              <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(`tenant:${r.id}`); }} title="Sửa quyền theo bảng chức năng × thao tác">{r.label}</a>
-              <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
-            </> },
-            { key: 'kind', header: 'Loại', value: (r) => KIND_TEXT[r.kind] },
-            { key: 'baseRole', header: 'Vai trò nền', value: (r) => (r.baseRole ? ROLE_TEXT[r.baseRole] ?? r.baseRole : '—') },
-            { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (r) => permCount(`tenant:${r.id}`) ?? '', render: (r) => <>{permCount(`tenant:${r.id}`) ?? '…'}{r.rules ? <span className="muted"> · {r.rules} luật riêng</span> : null}</> },
-            { key: 'holders', header: 'Người giữ', value: (r) => r.holders },
-            { key: 'isActive', header: 'Trạng thái', value: (r) => (r.isActive ? 'Đang dùng' : 'Vô hiệu'), render: (r) => (r.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>) },
-            { key: 'act', header: '', noSort: true, noFilter: true, render: (r) => <span style={{ whiteSpace: 'nowrap' }}>
-              <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(`tenant:${r.id}`)}>Sửa quyền</button>{' '}
-              <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(r.label); setDialog({ kind: 'rename', role: r }); }}>Đổi tên</button>{' '}
-              <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: r })}>{r.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
-            </span> },
-          ]} />
-          <div style={{ ...{ background: 'rgba(100,116,139,.09)', fontWeight: 600, padding: '4px 8px' }, marginTop: 10 }}>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>— có sẵn, chỉ xem; dùng làm vai trò nền</span></div>
-          <DataGrid rows={(matrix.data?.roles ?? []).filter((r) => r.system)} rowKey={(r) => String(r.id)} footerLabel={false} maxHeight="none" columns={[
-            { key: 'label', header: 'Vai trò', width: 220, value: (r) => roleLabel(r), render: (r) => <>
-              <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(r.id); }}>{roleLabel(r)}</a>
-              <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
-            </> },
-            { key: 'kind', header: 'Loại', value: () => 'Mặc định' },
-            { key: 'baseRole', header: 'Vai trò nền', value: () => '—' },
-            { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (r) => permCount(r.id) ?? '', render: (r) => permCount(r.id) ?? '…' },
-            { key: 'holders', header: 'Người giữ', value: () => '', render: () => <span className="muted">—</span> },
-            { key: 'isActive', header: 'Trạng thái', value: () => 'Đang dùng', render: () => <span className="badge badge-ok">Đang dùng</span> },
-            { key: 'act', header: '', noSort: true, noFilter: true, render: (r) => <button type="button" className="btn btn-xs" onClick={() => setEditing(r.id)}>Xem quyền</button> },
+          {/* // [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: ui-kit có dòng nhóm (rowKind / groupLabel) → gộp lại một bảng hai nhóm như bảng thô ban đầu; lọc / sắp xếp thì dòng nhóm ẩn (đóng góp) */}
+          <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none"
+            rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}
+            rowClassName={(x) => (x.kind === 'tenant' && !x.role.isActive ? 'muted' : '')} columns={[
+            { key: 'label', header: 'Vai trò', width: 220, value: (x) => (x.kind === 'tenant' ? x.role.label : x.kind === 'system' ? roleLabel(x.role) : ''), render: (x) => (x.kind === 'group' ? null : <>
+              <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(idOf(x)); }} title={x.kind === 'tenant' ? 'Sửa quyền theo bảng chức năng × thao tác' : undefined}>{x.kind === 'tenant' ? x.role.label : roleLabel(x.role)}</a>
+              <div className="muted" style={{ fontSize: 12 }}><code>{x.role.code}</code></div>
+            </>) },
+            { key: 'kind', header: 'Loại', value: (x) => (x.kind === 'tenant' ? KIND_TEXT[x.role.kind] : x.kind === 'system' ? 'Mặc định' : '') },
+            { key: 'baseRole', header: 'Vai trò nền', value: (x) => (x.kind === 'tenant' && x.role.baseRole ? ROLE_TEXT[x.role.baseRole] ?? x.role.baseRole : x.kind === 'group' ? '' : '—') },
+            { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (x) => (x.kind === 'group' ? '' : permCount(idOf(x)) ?? ''), render: (x) => (x.kind === 'group' ? null : <>{permCount(idOf(x)) ?? '…'}{x.kind === 'tenant' && x.role.rules ? <span className="muted"> · {x.role.rules} luật riêng</span> : null}</>) },
+            { key: 'holders', header: 'Người giữ', value: (x) => (x.kind === 'tenant' ? x.role.holders : ''), render: (x) => (x.kind === 'tenant' ? x.role.holders : x.kind === 'system' ? <span className="muted">—</span> : null) },
+            { key: 'isActive', header: 'Trạng thái', value: (x) => (x.kind === 'group' ? '' : x.role.isActive || x.kind === 'system' ? 'Đang dùng' : 'Vô hiệu'), render: (x) => (x.kind === 'group' ? null : x.kind === 'system' || x.role.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>) },
+            { key: 'act', header: '', noSort: true, noFilter: true, render: (x) => (x.kind === 'tenant' ? <span style={{ whiteSpace: 'nowrap' }}>
+              <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(idOf(x))}>Sửa quyền</button>{' '}
+              <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(x.role.label); setDialog({ kind: 'rename', role: x.role }); }}>Đổi tên</button>{' '}
+              <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: x.role })}>{x.role.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
+            </span> : x.kind === 'system' ? <button type="button" className="btn btn-xs" onClick={() => setEditing(idOf(x))}>Xem quyền</button> : null) },
           ]} />
         </div>
       )}

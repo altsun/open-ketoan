@@ -7,12 +7,12 @@
 |---|---|
 | Đang làm | 3 |
 | Chờ merge | 0 |
-| Bị chặn | 39 |
+| Bị chặn | 38 |
 | Chưa ai nhận | 230 |
 | Chờ đủ tín hiệu | 92 |
 | Hoãn | 3 |
-| Xong | 408 |
-| **Tổng** | **775** |
+| Xong | 410 |
+| **Tổng** | **776** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 27 | 2 | 0 | 14 | 43 |
+| *(chưa gắn phân hệ)* | 29 | 2 | 0 | 13 | 44 |
 
 ## Đang làm (3)
 
@@ -42,7 +42,7 @@
 
 —
 
-## Bị chặn (39)
+## Bị chặn (38)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -84,7 +84,6 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
-| [S047-18](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L30) | PHASE-047 | — | i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi | P1 | — |
 
 ## Chưa ai nhận (230)
 
@@ -426,6 +425,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (408)
+## Xong (410)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

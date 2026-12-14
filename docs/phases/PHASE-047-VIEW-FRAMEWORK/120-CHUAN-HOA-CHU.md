@@ -63,8 +63,10 @@ node docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/phan-tich-chu.mjs /tmp/chu.jso
 | Có (trả lời có / không) | `ketoan:answer.yes` | Yes |
 | Nợ (cột bút toán) | `ketoan:ledger.debit` | Debit |
 | Nợ (còn phải trả) | `ketoan:debt.outstanding` | Outstanding |
-| Ghi (lưu nháp) | `core:action.save` | Save |
+| Ghi (lưu nháp) | `ketoan:action.save` | Save |
 | Ghi sổ | `ketoan:action.post` | Post |
+
+Vùng `core` nằm ở máy chủ và API của open-ketoan chưa mở `core.i18n.catalog`, nên ở web hiện chỉ có `shell` và `ketoan`. <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: vùng dùng được ở web -->
 
 ## 4. Chuẩn cho component của View Framework
 

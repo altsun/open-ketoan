@@ -10,7 +10,8 @@
 <!-- [2026-11-21 07:58 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft: §3c khung phiếu DocSheet / DocSheetPanel ở @bizcity/ui-kit cho form chứng từ của module, cùng mẫu phiếu mua (đóng góp, chờ chủ dự án duyệt) -->
 
 <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.6.0-draft · 2026-12-07 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
+> **Phiên bản:** 1.7.0-draft · 2026-12-14 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -54,7 +55,7 @@ Luật slot: thành phần chỉ dùng `@bizcity/ui-kit` và client action; lỗ
 
 | Thành phần ui-kit | Bản thật (`apps/web`) | Props hợp đồng |
 |---|---|---|
-| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`datetime`·`check` — đúng ColType của DataGrid; `date` hiện dd/mm/yyyy, `datetime` dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày thật — NT-BH-098) <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: GridColType thêm datetime (đóng góp) -->, `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
+| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`, `rowKind?: (row) => 'data'·'group'·'subtotal'`, `groupLabel?: (row) => ReactNode` (dòng nhóm — xem "Dòng nhóm" dưới bảng) <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28 (Q047-8): thêm `rowKind`, `groupLabel` tuỳ chọn (đóng góp) -->. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`datetime`·`check` — đúng ColType của DataGrid; `date` hiện dd/mm/yyyy, `datetime` dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày thật — NT-BH-098) <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: GridColType thêm datetime (đóng góp) -->, `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
 | `KpiCards` | `components/KpiCards` | `items: { key, label, value, tone?: 'ok'·'warn'·'bad'·'info', onClick? }[]`, `at?` |
 | `FilterLayout` | `components/ReportPanel` | `filters`, `children`, `onSearch?`, `boThamSo?: { value, onApply, id? }` — bảng tham số bên trái + bộ tham số đã lưu (`docs/cap-nhat-ux/07-bo-tham-so-bao-cao.md`); `ghim?: boolean` — màn luôn ghim bảng tham số bên trái (không theo lựa chọn ghim / ngăn kéo chung của máy, không có nút Bỏ ghim); `side?: ReactNode` — khối dưới nút Tìm kiếm (vd số liệu tổng xếp dọc), chỉ hiện khi có `ghim`. Không truyền hai tham số → như cũ <!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: thêm `ghim`, `side` tuỳ chọn (đóng góp) -->; `cotTrai?: ReactNode` — cột trái cố định của màn (ô chọn, số tổng dạng chữ), bộ lọc chỉ ở thanh lọc ngang có Tìm kiếm · In · Tất cả bộ lọc (ngăn kéo: ô lọc riêng + bộ tham số), bỏ qua `ghim` / `side` <!-- [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7 (đóng góp) -->; cột trái là thẻ riêng như khung Nhóm hàng DM10 (nút « thu gọn ở đầu thẻ, nút dọc » mở lại, kéo mép giãn / co, nhớ theo máy), `tenCotTrai?: string` — tên đầu thẻ cột trái (mặc định "Chọn xem") <!-- [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (đóng góp) -->; `locTrai?: ReactNode` — ô lọc chính (kỳ, chi nhánh) ở đầu cột trái cùng `cotTrai`: có thì bỏ thanh lọc ngang, dưới ô lọc là Tìm kiếm · In, "Bộ lọc khác" (ngăn kéo ô lọc riêng + bộ lọc đã lưu), Nhóm hàng nếu màn có <!-- [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (8) (đóng góp) --> |
 | `PeriodField` | `ReportPanel.SideKy` | `from`, `to`, `onChange(from, to)` — kỳ chọn nhanh (tháng này, quý này…) |
@@ -65,6 +66,27 @@ Luật slot: thành phần chỉ dùng `@bizcity/ui-kit` và client action; lỗ
 | `PageHeader` (thêm `helpKey?`) <!-- [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17) (đóng góp) --> | `components/PageHeader` | như cũ + `helpKey?` — nút **Hướng dẫn** mở `docs/huong-dan/<helpKey>.md` như màn Core; tiêu đề tự ẩn Làm mới / In khi màn đã có nút đó trên thanh (lớp `btn-nap`, `nut-in-thanh`) |
 | `Steps` <!-- [2026-11-14 07:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-5 (00 §12): thanh chỉ báo bước --> | thành phần thuần trong ui-kit (`packages/ui-kit/src/steps.tsx`), lớp CSS `.nx-steps` của thanh bước nhập Excel | `steps: string[]`, `current: number` — bước trước `current` là xong; chỉ hiển thị |
 | `useApi().getPage(path, query)` | `lib/api.getPage` | trả `{ data, meta }` — `meta` = `ctx.meta` của action (trang, tổng dòng, tổng tiền của cả kết quả lọc); `get` giữ nguyên chỉ trả `data` |
+
+**Dòng nhóm của `DataGrid` (S047-28, chốt 2026-12-14).** <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28: chữ chốt R-FLOW-2 cho Q047-8 (Võ Hoàng chọn A, toàn quyền View Framework D047-1) (đóng góp) -->
+
+- *Vấn đề.* `DataGrid` của app (`apps/web/src/components/DataGrid.tsx`) và `BangNho` đã có dòng tiêu đề nhóm / dòng cộng nhóm (`rowKind`, `groupLabel`), nhưng mặt tiền ui-kit chưa khai hai props này. Màn module có nhóm phải tách thành nhiều bảng (vd `modules/phan-quyen/web/screens/RolesTab.tsx`, PHASE-047 S047-16) hoặc tự vẽ `<table>` (nợ SC-UI-4).
+- *Lựa chọn.* Thêm hai props **tuỳ chọn** vào `DataGridProps<T>`, cùng tên, cùng kiểu với `DataGrid` của app. Hàm chuyển của ui-kit vốn chuyển nguyên props, nên `uiKitHost.ts` và `DataGrid` của app không đổi. Đã loại: (a) để module tự tách bảng (lệch giao diện, mất lọc / xuất chung một bảng); (b) thêm thành phần `GroupedGrid` riêng (hai chữ ký cho một bảng); (c) chờ `DataGrid` của web-shell lõi (đã có `rowKind`, nhưng module chưa đi qua web-shell — S046-9).
+- *Hình dạng.*
+
+  ```ts
+  export type GridRowKind = 'data' | 'group' | 'subtotal';
+  export interface DataGridProps<T> {
+    // … như cũ
+    /** Loại dòng; bỏ trống = mọi dòng là 'data'. */
+    rowKind?: (row: T) => GridRowKind;
+    /** Dòng 'group' hiện một ô kéo dài cả bảng với nội dung này; bỏ trống = hiện theo từng cột. */
+    groupLabel?: (row: T) => ReactNode;
+  }
+  ```
+
+  Hành vi (giữ đúng `DataGrid` của app, không định nghĩa thêm): khi người dùng lọc, sắp xếp, chọn giá trị cột hoặc nhóm theo cột, dòng `group` / `subtotal` ẩn để bảng thành danh sách phẳng; số dòng và dòng tổng (`sum`) chỉ tính dòng `data`; dòng `subtotal` in đậm, cộng của nó do màn tự tính.
+- *Ảnh hưởng.* Thêm trường tuỳ chọn ở `packages/ui-kit/src/grid.tsx` (minor, VER-1; phiên bản hợp đồng giữ 1.6.0-draft như các lần thêm props trước), tái xuất kiểu `GridRowKind` ở `packages/ui-kit/src/index.tsx`. Module cũ không đổi. Màn đầu tiên dùng: `RolesTab` gộp lại một bảng.
+- *Kiểm bằng.* typecheck `apps/web` (`uiKitHost.ts` gán `DataGrid` của app vào mặt tiền: lệch kiểu `rowKind` là không biên dịch được) và `tsc` của `modules/phan-quyen/web`; `vite build`; selfcheck `--strict` (SC-MOD-1, SC-UI-4 không tăng). Thử trên giao diện: màn Phân quyền → Vai trò hiện dòng nhóm, lọc thì dòng nhóm ẩn.
 
 **Ảnh hưởng.** Chỉ thêm vào `packages/ui-kit` và `apps/web/src/lib/uiKitHost.ts`; màn Core không đổi; module cũ không đổi. Kiểu `UiKitImpl` thêm trường → bản thật phải cung cấp (một chỗ duy nhất: `uiKitHost.ts`).
 
@@ -109,6 +131,29 @@ Hành vi: hiện / gõ dd/mm/yyyy, HH:mm; tự chèn `/`, `:` (gõ liền `01122
 **Ảnh hưởng.** Thêm vào `packages/ui-kit`, `uiKitHost.ts`; `UiKitImpl` thêm ba trường. Mọi ô gốc ngày / giờ ở `apps/web/src` và `modules/*/web` đã thay (giá trị gửi API không đổi). Màn mới không dùng ô gốc nữa.
 
 **Kiểm bằng.** typecheck (`UiKitImpl` thiếu trường → không biên dịch); `apps/web/src/lib/ngayNhap.test.ts` (đọc / viết / kiểm, năm nhuận, min / max, giờ 24, lịch tuần bắt đầu thứ Hai); rào `apps/web/src/components/o-ngay-goc.test.ts` đỏ khi có ô gốc `type="date|time|datetime-local"` mới ở `apps/web/src`, `modules/*/web`.
+
+## 3e. Chữ đa ngôn ngữ: `useT` ở `@ketoan/ui-kit` (1.7.0-draft)
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: §3e, Q047-9 = qua mặt tiền -->
+
+**Vấn đề.** Màn của module chỉ được import `@ketoan/ui-kit` nên chưa gọi được bộ dịch của lõi (`@bizcity/web-shell/i18n`). Không có lối này thì mỗi module sẽ tự viết bộ dịch.
+
+**Lựa chọn.** Thêm một hàm chuyển tiếp ở mặt tiền; bản thật là `useT` của lõi. Đã loại: (a) cho module import thẳng `@bizcity/web-shell` (nới R-BOUND vì một hàm); (b) bộ dịch riêng ở ui-kit (hai bộ dịch).
+
+```ts
+export type UiKitT = (key: string, params?: Record<string, string | number>) => string;
+export function useT(): { t: UiKitT; locale: 'vi' | 'en' };   // UiKitImpl.useT là tuỳ chọn
+```
+
+| Điều | Quy ước |
+|---|---|
+| Khoá | `<vùng>:<khoá>`; không ghi vùng là `shell` (chữ khung của lõi) |
+| Danh mục của app | `apps/web/src/i18n/chu.ts`: hằng `CHU_KETOAN` có `vi` và `en`, vùng `ketoan`. Phân hệ thêm vùng của mình ở đây cho tới khi SDK có chỗ khai (VFER-019) |
+| Provider | gắn một lần ở `apps/web/src/App.tsx`, ngôn ngữ **khoá `vi`** |
+| Khung chưa cấp `useT` | trả chính khoá, không làm vỡ màn |
+
+**Ảnh hưởng.** Chỉ thêm. Màn và module đang có không đổi. Chưa có nút đổi ngôn ngữ.
+
+**Kiểm bằng.** typecheck; test: không chọn gì thì ra tiếng Việt, `vi` / `en` cùng khoá và cùng tham số, module lấy được chữ qua mặt tiền, thành phần lõi vẽ giống hệt khi có và không có provider.
 
 ## 3a. Khung nhúng app ngoài tiến trình (ADR-0011 mức 2)
 
