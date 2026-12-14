@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 408
+      "count": 409
     }
   ],
   "items": [
@@ -11928,14 +11928,8 @@
       "title": "Mặt tiền DataGrid của @ketoan/ui-kit thêm rowKind / groupLabel (Q047-8); RolesTab gộp lại một bảng. Chữ chốt: BIZCITY-EXTENSION §3b \"Dòng nhóm\"",
       "priority": "P2",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-28-uikit-dong-nhom",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-28 — mặt tiền DataGrid của @ketoan/ui-kit thêm rowKind / groupLabel tuỳ chọn (Q047…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
