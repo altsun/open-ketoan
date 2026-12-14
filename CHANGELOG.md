@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Nhà phát triển, Kế toán, Kho (P6, lượt 2): 10 màn / khối đổi bảng thô sang bảng chung `BangNho` — ghi sổ (nhật ký, chứng từ kẹt), lỗi theo module, sự kiện, toàn vẹn sổ (giữ tô dòng và cuộn tới mã kiểm), tổng quan DEV, vận hành, chọn chứng từ nguồn (bấm dòng để chọn), sửa đầu bút toán, kiểm soát chứng từ / hoá đơn (5 bảng), lịch sử công thức giá vốn (thêm tiêu đề cột). Báo cáo kết quả kinh doanh và mẫu in kiểm soát giữ bảng riêng (mẫu theo chế độ / mẫu in — ngoại lệ có lý do).
+
 <!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện hệ thống, danh mục, chứng từ, sổ, chính sách (P6, lượt 1): 23 màn / khối đổi bảng thô sang bảng chung (`BangNho`, danh sách khoá API dùng `DataGrid` nhớ cột) — khoá API, lãi thực theo mặt hàng, chi nhánh, đối tượng (hợp đồng có thêm tiêu đề cột), kho, chi tiết chứng từ, điểm nạp, xem trước định khoản, phiếu bán, sổ chứng từ, dữ liệu mặc định, bút toán, chính sách (nguồn gốc, đăng ký, rà soát), hồ sơ kế toán, add-in, cấu hình AI, khoá thu hôm nay, nhật ký kiểm, bảng công cụ nhà phát triển, lỗi hệ thống, ứng dụng kết nối. Chữ từng ô và nút giữ nguyên. Danh sách khoá ở Trung tâm cấu hình giữ bảng riêng (chọn dòng bằng bàn phím — ngoại lệ có lý do).
 
