@@ -10,7 +10,8 @@
 <!-- [2026-11-21 07:58 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft: §3c khung phiếu DocSheet / DocSheetPanel ở @bizcity/ui-kit cho form chứng từ của module, cùng mẫu phiếu mua (đóng góp, chờ chủ dự án duyệt) -->
 
 <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.6.0-draft · 2026-12-07 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
+> **Phiên bản:** 1.7.0-draft · 2026-12-14 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -130,6 +131,29 @@ Hành vi: hiện / gõ dd/mm/yyyy, HH:mm; tự chèn `/`, `:` (gõ liền `01122
 **Ảnh hưởng.** Thêm vào `packages/ui-kit`, `uiKitHost.ts`; `UiKitImpl` thêm ba trường. Mọi ô gốc ngày / giờ ở `apps/web/src` và `modules/*/web` đã thay (giá trị gửi API không đổi). Màn mới không dùng ô gốc nữa.
 
 **Kiểm bằng.** typecheck (`UiKitImpl` thiếu trường → không biên dịch); `apps/web/src/lib/ngayNhap.test.ts` (đọc / viết / kiểm, năm nhuận, min / max, giờ 24, lịch tuần bắt đầu thứ Hai); rào `apps/web/src/components/o-ngay-goc.test.ts` đỏ khi có ô gốc `type="date|time|datetime-local"` mới ở `apps/web/src`, `modules/*/web`.
+
+## 3e. Chữ đa ngôn ngữ: `useT` ở `@ketoan/ui-kit` (1.7.0-draft)
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: §3e, Q047-9 = qua mặt tiền -->
+
+**Vấn đề.** Màn của module chỉ được import `@ketoan/ui-kit` nên chưa gọi được bộ dịch của lõi (`@bizcity/web-shell/i18n`). Không có lối này thì mỗi module sẽ tự viết bộ dịch.
+
+**Lựa chọn.** Thêm một hàm chuyển tiếp ở mặt tiền; bản thật là `useT` của lõi. Đã loại: (a) cho module import thẳng `@bizcity/web-shell` (nới R-BOUND vì một hàm); (b) bộ dịch riêng ở ui-kit (hai bộ dịch).
+
+```ts
+export type UiKitT = (key: string, params?: Record<string, string | number>) => string;
+export function useT(): { t: UiKitT; locale: 'vi' | 'en' };   // UiKitImpl.useT là tuỳ chọn
+```
+
+| Điều | Quy ước |
+|---|---|
+| Khoá | `<vùng>:<khoá>`; không ghi vùng là `shell` (chữ khung của lõi) |
+| Danh mục của app | `apps/web/src/i18n/chu.ts` (sẽ tạo ở S047-18): hằng `vi` và `en`, vùng `ketoan`. Phân hệ thêm vùng của mình ở đây cho tới khi SDK có chỗ khai (VFER-019) |
+| Provider | gắn một lần ở `apps/web/src/App.tsx`, ngôn ngữ **khoá `vi`** |
+| Khung chưa cấp `useT` | trả chính khoá, không làm vỡ màn |
+
+**Ảnh hưởng.** Chỉ thêm. Màn và module đang có không đổi. Chưa có nút đổi ngôn ngữ.
+
+**Kiểm bằng.** typecheck; test: không chọn gì thì ra tiếng Việt, `vi` / `en` cùng khoá và cùng tham số, module lấy được chữ qua mặt tiền, thành phần lõi vẽ giống hệt khi có và không có provider.
 
 ## 3a. Khung nhúng app ngoài tiến trình (ADR-0011 mức 2)
 

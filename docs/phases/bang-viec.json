@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 39
+      "count": 38
     },
     {
       "key": "todo",
@@ -11797,9 +11797,15 @@
       "phase": "PHASE-047",
       "title": "i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên i18n-xuyen-suot)",
+        "branch": "feat/s047-18-i18n-nen",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-18 — nền i18n ở web: I18nProvider (khoá vi), danh mục ketoan, useT qua mặt tiền; m…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
