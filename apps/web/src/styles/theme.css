@@ -1367,6 +1367,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 @page pLabel { size: A4 portrait; margin: 6mm 5mm; }
 @media print {
   body.printing-doc #root, body.printing-doc .modal-mask { display: none !important; }
+  /* [2026-12-14 07:20 PM Nguyễn Văn Thủy] UXMH — menu Chức năng của dòng / hộp chọn mẫu in (gắn vào body, giữ mở trong lúc in) không lên tờ in (đóng góp) */
+  body.printing-doc .ct-dong-menu, body.printing-doc .pbtn-menu { display: none !important; }
   body.printing-doc .pdoc-root { display: block; }
 }
 .pdoc { color: #000; font-family: 'Times New Roman', Times, serif; font-size: 13px; line-height: 1.35; }

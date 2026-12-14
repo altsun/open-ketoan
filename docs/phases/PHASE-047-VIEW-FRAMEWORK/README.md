@@ -21,6 +21,7 @@
 | [50-VFER](50-VFER.md) | quy trình đề xuất năng lực View Framework (gắn Core Admission của lõi), sổ VFER, sổ component |
 | [60-TUAN-THU-MUA-BAN](60-TUAN-THU-MUA-BAN.md) | ma trận Mua hàng (mẫu) và Bán hàng (tuân thủ 100%) — số gốc |
 | [70-SC-UI-4](70-SC-UI-4.md) | chữ chốt phép kiểm chặn SC-UI-4 (R-VF-1…3): màn mới không tự dựng hộp thoại, không `<table>` thô |
+| [80-BO-KHUNG-CHUNG](80-BO-KHUNG-CHUNG.md) | **tra trước khi viết màn**: cần gì → dùng gì (app · module · đích lõi), một cửa `@/components/khung` |
 | [90-NHIN-LAI](90-NHIN-LAI.md) | nhìn lại sau P0: điều sai so với giả định, việc nên đổi |
 
 ## Đề bài
