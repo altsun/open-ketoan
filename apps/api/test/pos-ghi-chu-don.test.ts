@@ -1,6 +1,6 @@
 /**
  * Ghi chú hoá đơn của máy bán (tester 08/12): thu ngân gõ "Ghi chú hóa đơn…" → lưu vào bản chụp đơn; GET /orders/:id trả `note`
- * (đơn cũ chỉ có ở draft cũng trả); BH13 (GET /admin/orders) có cột ghi chú.
+ * (đơn cũ chỉ có ở draft cũng trả). Cột Ghi chú BH13 (GET /admin/orders) đi cùng nhánh NT-BH-123 (admin.ts thuộc phạm vi dòng đó).
  */
 // [2026-12-14 10:40 AM Võ Hoàng] SUA-LOI — test ghi chú hoá đơn máy bán (đóng góp)
 import { existsSync } from 'node:fs';
@@ -56,16 +56,13 @@ describe.skipIf(!HAS)('Ghi chú hoá đơn máy bán', () => {
     await ctx?.app.close();
   });
 
-  it('đơn có ghi chú → đơn trả về, GET /orders/:id, BH13 đều có note; đơn không ghi chú thì không có', async () => {
+  it('đơn có ghi chú → đơn trả về, GET /orders/:id đều có note; đơn không ghi chú thì không có', async () => {
     const r = await post('/orders', order(ID(1), '  Khách hẹn lấy hàng 17h, gói quà  '));
     expect(r.statusCode, r.body).toBe(201);
     expect(r.json().data.order.note).toBe('Khách hẹn lấy hàng 17h, gói quà');
     expect((await get(`/orders/${ID(1)}`)).json().data.note).toBe('Khách hẹn lấy hàng 17h, gói quà');
     expect((await post('/orders', order(ID(2)))).statusCode).toBe(201);
     expect((await get(`/orders/${ID(2)}`)).json().data.note).toBeUndefined();
-    const list = (await get(`/admin/orders?from=${TODAY}&to=${TODAY}&branches=CN01`)).json().data as { id: string; note: string }[];
-    expect(list.find((x) => x.id === ID(1))?.note).toBe('Khách hẹn lấy hàng 17h, gói quà');
-    expect(list.find((x) => x.id === ID(2))?.note).toBe('');
   });
 
   it('đơn bán trước bản sửa (ghi chú chỉ ở draft) → GET /orders/:id vẫn trả note', async () => {
