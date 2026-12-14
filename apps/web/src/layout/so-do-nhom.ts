@@ -130,12 +130,8 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Quy trình tiền mặt',
     rows: [
       [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/quy/thu-chi?them=thu', dem: ['finance.receipt', 'finance.customer_receipt'] },
-        { label: 'Thu tiền khách hàng theo hoá đơn', icon: 'FileCheck2', path: '/quy/thu-chi?them=thu-hd' },
-        { label: 'Kiểm kê quỹ', icon: 'ListChecks' }],
-      [{ label: 'Đề nghị chi', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan', dem: ['finance.payment_request'] },
-        { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/quy/thu-chi?them=chi', dem: ['finance.cash_payment'] },
-        { label: 'Trả tiền nhà cung cấp theo hoá đơn', icon: 'FileCheck2', path: '/quy/thu-chi?them=chi-hd' }],
-      [{ label: 'Thu, chi tiền (danh sách)', icon: 'Banknote', path: '/quy/thu-chi' }, { label: 'Sổ quỹ tiền mặt', icon: 'BookOpen', path: '/quy/so-quy-tien-mat' }],
+        { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/quy/thu-chi?them=chi', dem: ['finance.cash_payment'] }],
+      [{ label: 'Thu, chi tiền (danh sách)', icon: 'Banknote', path: '/quy/thu-chi' }],
     ],
     reports: [
       { label: 'Sổ quỹ tiền mặt', path: '/quy/so-quy-tien-mat' }, { label: 'Sổ kế toán chi tiết quỹ tiền mặt', path: '/quy/so-chi-tiet-quy' },
@@ -148,12 +144,9 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Quy trình tiền gửi',
     rows: [
       [{ label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/quy/thu-chi-tien-gui?them=thu', dem: ['finance.bank_receipt'] },
-        { label: 'Thu tiền khách hàng theo hoá đơn', icon: 'FileCheck2', path: '/quy/thu-chi-tien-gui?them=thu-hd' },
-        { label: 'Đối chiếu ngân hàng', icon: 'ListChecks' }],
-      [{ label: 'Đề nghị chi', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan', dem: ['finance.payment_request'] },
         { label: 'Chi tiền gửi', icon: 'ArrowUpRight', path: '/quy/thu-chi-tien-gui?them=chi', dem: ['finance.bank_payment'] },
-        { label: 'Trả tiền nhà cung cấp theo hoá đơn', icon: 'FileCheck2', path: '/quy/thu-chi-tien-gui?them=chi-hd' }],
-      [{ label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }, { label: 'Thu, chi tiền gửi (danh sách)', icon: 'Landmark', path: '/quy/thu-chi-tien-gui' }],
+        { label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }],
+      [{ label: 'Thu, chi tiền gửi (danh sách)', icon: 'Landmark', path: '/quy/thu-chi-tien-gui' }],
     ],
     reports: [
       { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' }, { label: 'Bảng kê số dư ngân hàng', path: '/quy/so-du-ngan-hang' },

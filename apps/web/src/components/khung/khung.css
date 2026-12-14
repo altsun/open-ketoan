@@ -546,3 +546,8 @@ html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 .o-chon-ct > button.input { display: flex; align-items: center; gap: 6px; }
 .o-chon-ct > button.input > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .o-chon-ct > button.input > .o-chon-so { float: none; flex: none; margin-left: 0; }
+
+/* [2026-12-15 Nguyễn Văn Thủy] KHO — phiếu kho toàn màn cùng nền với phiếu mua (--c-page), bảng hàng giữ nền trắng (đóng góp) */
+html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
+html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
+html .hop-toan :is(table, .bang-dong-khung, .dgrid, .vf-grid-wrap) { background: #fff; }
