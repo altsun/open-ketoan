@@ -18,7 +18,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-8 | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không `<table>` thô ngoài ngoại lệ) — từ công cụ đo này | P7 | P2 | có | ☐ cần PR chốt thiết kế (R-FLOW §3) sau Q047-5 |
 | S047-9 | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn [60](60-TUAN-THU-MUA-BAN.md) | P8 | P3 | không | ☐ |
 | S047-10 | Thêm dòng PHASE-047 vào `docs/phases/README.md` | — | P3 | không | ⛔ tệp đang trong phạm vi dòng PHASE-044 |
-| S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | 🟡 2026-12-14: giữ chỗ #1689, nhánh `fix/s047-11-sc-mod-1-ui-kit` — nhận `@ketoan/ui-kit`, `@ketoan/ledger-port`; ca tự kiểm đỏ trước / xanh sau; còn `@ketoan/contracts` ở `modules/mua-hang` (3 dòng) chờ căn cứ |
+| S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ✅ 2026-12-14: #1690 vào `main` (ec92359f), giữ chỗ #1689 — nhận `@ketoan/ui-kit`, `@ketoan/ledger-port`; ca tự kiểm đỏ trước / xanh sau; còn `@ketoan/contracts` ở `modules/mua-hang` (3 dòng) chờ căn cứ |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
