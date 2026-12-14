@@ -121,8 +121,9 @@ export const CatalogToolbar = (p: CatalogToolbarProps): ReactElement => {
     p.onAdd ? createElement('button', { type: 'button', className: 'btn btn-sm btn-primary', disabled: !p.canWrite, onClick: p.onAdd }, '+ Thêm') : null,
     p.extra, p.left);
 };
+// [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: tái xuất GridRowKind (đóng góp)
 export type {
-  BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,
+  BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, GridRowKind, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,
 } from './grid';
 
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: hàm chuyển tới khung phiếu Core KhungPhieu và khối Trợ lý (đóng góp)

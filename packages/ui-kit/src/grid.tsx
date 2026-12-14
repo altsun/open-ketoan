@@ -31,6 +31,10 @@ export interface GridColumn<T> {
   title?: string;
 }
 
+// [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28 (Q047-8, chữ chốt BIZCITY-EXTENSION §3b "Dòng nhóm"): loại dòng như RowKind của DataGrid Core (đóng góp)
+/** Loại dòng — đúng RowKind của DataGrid Core. `group`: tiêu đề nhóm; `subtotal`: dòng cộng nhóm (in đậm, số do màn tự tính). */
+export type GridRowKind = 'data' | 'group' | 'subtotal';
+
 export interface DataGridProps<T> {
   rows: T[];
   columns: GridColumn<T>[];
@@ -40,6 +44,11 @@ export interface DataGridProps<T> {
   onRowClick?: (row: T) => void;
   onRowDoubleClick?: (row: T) => void;
   rowClassName?: (row: T) => string;
+  // [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: dòng nhóm tuỳ chọn, chuyển thẳng xuống DataGrid Core; không truyền thì như cũ (đóng góp)
+  /** Loại dòng; bỏ trống = mọi dòng là `data`. Khi người dùng lọc / sắp xếp / nhóm theo cột, dòng `group` / `subtotal` ẩn; số dòng và dòng tổng chỉ tính dòng `data`. */
+  rowKind?: (row: T) => GridRowKind;
+  /** Dòng `group` hiện một ô kéo dài cả bảng với nội dung này; bỏ trống = hiện theo từng cột. */
+  groupLabel?: (row: T) => ReactNode;
   emptyText?: string;
   maxHeight?: string;
   /** Tên tệp / tiêu đề khi Xuất Excel (định dạng chuẩn của phần mềm). */
