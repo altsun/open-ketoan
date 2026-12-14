@@ -59,19 +59,39 @@ export const theoPhienLoi = (): { refreshTransport?: 'cookie' } => (dungPhienLoi
 /** Vé từ phản hồi đăng nhập / đổi mật khẩu — khuôn lõi (accessToken) hoặc khuôn cũ (token). */
 export const veTu = (r: { accessToken?: string; token?: string }): string | undefined => r.accessToken ?? r.token;
 
-/** Làm mới vé truy cập một lần cho mọi yêu cầu đang chờ (vé làm mới xoay vòng: gửi lại vé cũ ⇒ lõi thu hồi cả họ phiên). */
-let dangLamMoi: Promise<boolean> | null = null;
-function lamMoiPhien(): Promise<boolean> {
+/** Làm mới vé truy cập một lần cho mọi yêu cầu đang chờ (vé làm mới xoay vòng: gửi lại vé cũ ⇒ lõi thu hồi cả họ phiên).
+ * [2026-12-14 Nguyễn Văn Thủy] UXMH — hay bị đăng xuất (đóng góp):
+ *   - nhiều thẻ cùng làm mới ⇒ thẻ sau gửi vé cũ, lõi thu hồi cả phiên → khoá chung giữa các thẻ (Web Locks): một thẻ làm mới,
+ *     thẻ khác thấy vé trong máy đã đổi thì dùng luôn;
+ *   - máy chủ đang dựng lại / mất mạng (5xx, không nối được) KHÔNG phải hết phiên → 'loi', không đăng xuất.
+ *   Kết quả: 'ok' (có vé mới) · 'het' (phiên hết thật — đăng xuất) · 'loi' (lỗi tạm — giữ phiên). */
+export type KetQuaLamMoi = 'ok' | 'het' | 'loi';
+let dangLamMoi: Promise<KetQuaLamMoi> | null = null;
+async function goiLamMoi(): Promise<KetQuaLamMoi> {
+  try {
+    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
+    if (res.status >= 500 || res.status === 429) return 'loi';
+    // nuot-loi: thân không phải JSON (proxy trả trang lỗi khi máy chủ đang dựng) = lỗi tạm, giữ phiên
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
+    if (!json) return 'loi';
+    if (!res.ok || !json.ok || !json.data?.accessToken) return 'het';
+    tokenStore.set(json.data.accessToken);
+    return 'ok';
+  } catch {
+    return 'loi'; // không nối được máy chủ
+  }
+}
+export function lamMoiPhien(veCu?: string | null): Promise<KetQuaLamMoi> {
   dangLamMoi ??= (async () => {
     try {
-      const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
-      // nuot-loi: thân không phải JSON = làm mới thất bại, trả false để đăng xuất như cũ
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
-      if (!res.ok || !json?.ok || !json.data?.accessToken) return false;
-      tokenStore.set(json.data.accessToken);
-      return true;
-    } catch {
-      return false;
+      const chay = async (): Promise<KetQuaLamMoi> => {
+        // Thẻ khác vừa làm mới xong (vé trong máy đã khác vé mình gửi) ⇒ dùng luôn, không gửi lại vé làm mới cũ.
+        const nay = tokenStore.get();
+        if (veCu && nay && nay !== veCu) return 'ok';
+        return goiLamMoi();
+      };
+      const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: (n: string, f: () => Promise<KetQuaLamMoi>) => Promise<KetQuaLamMoi> } }).locks : undefined;
+      return locks ? await locks.request('ketoan-lam-moi-phien', chay) : await chay();
     } finally {
       dangLamMoi = null;
     }
@@ -130,8 +150,11 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
   if (!json.ok) {
     const laDuongDangNhap = path === '/api/v1/auth/login' || path === '/api/v1/auth/wp-sso' || path === '/api/v1/auth/refresh';
     // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)
-    if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi() && (await lamMoiPhien())) {
-      return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
+    if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi()) {
+      const kq = await lamMoiPhien(token);
+      if (kq === 'ok') return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
+      // Máy chủ đang dựng lại / mất mạng: giữ phiên, báo lỗi tạm (không đăng xuất).
+      if (kq === 'loi') throw failure(res, method, path, 'SERVICE_UNAVAILABLE', 'Máy chủ đang khởi động lại hoặc mất kết nối — thử lại sau ít giây', json.error, json.error.details, true);
     }
     if (res.status === 401 && !laDuongDangNhap) {
       tokenStore.clear();

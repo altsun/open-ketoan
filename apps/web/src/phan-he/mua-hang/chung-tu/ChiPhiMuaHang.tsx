@@ -30,7 +30,9 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
   const chuaGhi = 'Ghi sổ phiếu nhập trước (dòng Z tách thành phiếu riêng) rồi mới chọn / lập chứng từ chi phí';
   const da = moi ? [] : chiPhiCuaPhieu(docs, phieu.id);
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — từ phiếu nhập: chỉ chứng từ chi phí CHƯA phân bổ cho phiếu nào; chọn là tính trọn cho phiếu này. Chia nhiều phiếu thì làm ở chính chứng từ chi phí (đóng góp)
-  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status === 'approved' && !(d.phanBoVao ?? []).length);
+  const cho = docs.filter((d) => d.kind === 'receipt' && d.id !== phieu.id && Boolean(d.purposeCode) && mdChiPhi.includes(d.purposeCode!) && d.status !== 'cancelled' && !(d.phanBoVao ?? []).length);
+  // [2026-12-14 11:40 AM Nguyễn Văn Thủy] UXMH — hộp chọn hiện cả chứng từ chi phí chưa ghi sổ (cột Tình trạng) nhưng chỉ tích được chứng từ đã ghi sổ (đóng góp)
+  const choGhi = cho.filter((d) => d.status === 'approved');
   /** Phiếu nhập đã có id thật (chưa có thì lưu nháp trước). */
   const coPhieu = async (): Promise<PDoc | null> => (moi ? (luuTruoc ? luuTruoc() : null) : phieu);
   const them = async () => { const p = await coPhieu(); if (!p) return; onOpen?.({
@@ -74,10 +76,11 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
       {loi && <ErrorBox error={loi} />}
       {<>
         {onOpen && <div className="row cp-nut" style={{ gap: 16, marginBottom: 8 }}>
-          <button type="button" className="ct-link" data-view-ok disabled={!daGhi} title={daGhi ? 'Chọn chứng từ mua dịch vụ, chi phí đã ghi sổ, chưa phân bổ — tính trọn cho phiếu này' : chuaGhi} onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{cho.length ? ` (${cho.length})` : ''}</button>
+          <button type="button" className="ct-link" data-view-ok disabled={!daGhi} title={daGhi ? 'Chọn chứng từ mua dịch vụ, chi phí đã ghi sổ, chưa phân bổ — tính trọn cho phiếu này' : chuaGhi} onClick={() => { setTich([]); setChon(true); }}>Chọn chứng từ chi phí{choGhi.length ? ` (${choGhi.length})` : ''}</button>
           <button type="button" className="ct-link" data-view-ok disabled={!da.length} title={da.length ? 'Xem chi phí đã chia xuống từng dòng hàng' : 'Chưa có chứng từ chi phí nào gắn vào phiếu — bấm Chọn chứng từ chi phí hoặc + Lập chứng từ chi phí'} onClick={() => setXemPb(true)}>Phân bổ chi phí mua hàng</button>
           <button type="button" className="ct-link" data-view-ok disabled={!daGhi} onClick={() => void them()} title={!daGhi ? chuaGhi : moi ? 'Lưu nháp phiếu nhập rồi lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này' : 'Lập chứng từ mua dịch vụ, chi phí phân bổ vào phiếu này'}>+ Lập chứng từ chi phí</button>
         </div>}
+        {onOpen && !daGhi && <div className="cp-canh" role="note">⚠ Phiếu nhập chưa ghi sổ — bấm <b>Ghi sổ</b> phiếu nhập này trước (dòng Z tách thành phiếu riêng), rồi quay lại thẻ Chi phí để chọn hoặc lập chứng từ chi phí.</div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Chi phí theo bố cục chuẩn: ngày hạch toán, ngày chứng từ, số, NCC, tổng chi phí, luỹ kế đã phân bổ, phân bổ lần này (đóng góp) */}
         <table className="mh-mini cp-bang">
           <thead><tr><th>Ngày hạch toán</th><th>Ngày chứng từ</th><th>Số chứng từ</th><th>Nhà cung cấp</th><th className="num">Tổng chi phí</th><th className="num" title="Phần chứng từ chi phí này đã phân bổ cho các phiếu nhập khác">Lũy kế đã phân bổ</th><th className="num" title="Phần phân bổ vào phiếu nhập này">Phân bổ lần này</th><th>Tình trạng</th></tr></thead>
@@ -92,7 +95,7 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
           </tbody>
           {da.length > 0 && <tfoot><tr><td colSpan={4}>Tổng</td><td className="num"><b>{vnd(tong)}</b></td><td /><td className="num"><b>{vnd(tongNay)}</b></td><td /></tr></tfoot>}
         </table>
-        {chon && <NganTruot title="Chọn chứng từ chi phí" onClose={() => setChon(false)} help="Chứng từ mua dịch vụ, chi phí chưa phân bổ vào phiếu nhập nào (nháp hay đã ghi sổ). Tích rồi Đồng ý để phân bổ thành tiền vào giá nhập của phiếu này"
+        {chon && <NganTruot title="Chọn chứng từ chi phí" onClose={() => setChon(false)} help="Chứng từ mua dịch vụ, chi phí chưa phân bổ vào phiếu nhập nào. Chỉ chọn được chứng từ đã ghi sổ (chứng từ nháp: mở ghi sổ trước). Tích rồi Đồng ý để phân bổ trọn vào giá nhập của phiếu này"
           footer={<><button type="button" className="btn" onClick={() => setChon(false)}>Hủy</button><button type="button" className="btn btn-primary" disabled={!tich.length || Boolean(dang)} title={dang ? 'Đang gắn chứng từ…' : !tich.length ? 'Tích ít nhất một chứng từ chi phí ở bảng trên' : 'Gắn các chứng từ đã tích vào phiếu nhập này'} onClick={() => void ganNhieu()}>Đồng ý</button></>}>
           <div className="row" style={{ gap: 12, alignItems: 'flex-end', marginBottom: 10 }}>
             <div className="field" style={{ width: 280 }}><label>Nhà cung cấp</label><input className="input" value={locNcc} placeholder="Mã / tên nhà cung cấp" onChange={(e) => setLocNcc(e.target.value)} /></div>
@@ -100,13 +103,13 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
             <div className="field"><label>Đến ngày</label><NgayInput className="input" value={den} onValueChange={setDen} /></div>
           </div>
           <table className="mh-mini cp-bang">
-            <thead><tr><th style={{ width: 32 }}><input type="checkbox" checked={locCho.length > 0 && tich.length === locCho.length} onChange={(e) => setTich(e.target.checked ? locCho.map((d) => d.id) : [])} /></th><th>Ngày hạch toán</th><th>Số chứng từ</th><th>Nhà cung cấp</th><th>Diễn giải</th><th className="num">Tổng chi phí</th></tr></thead>
+            <thead><tr><th style={{ width: 32 }}><input type="checkbox" checked={locCho.some((d) => d.status === 'approved') && tich.length === locCho.filter((d) => d.status === 'approved').length} onChange={(e) => setTich(e.target.checked ? locCho.filter((d) => d.status === 'approved').map((d) => d.id) : [])} title="Tích mọi chứng từ đã ghi sổ" /></th><th>Ngày hạch toán</th><th>Số chứng từ</th><th>Nhà cung cấp</th><th>Diễn giải</th><th className="num">Tổng chi phí</th><th>Tình trạng</th></tr></thead>
             <tbody>
               {locCho.map((d) => <tr key={d.id}>
-                <td><input type="checkbox" checked={tich.includes(d.id)} onChange={() => setTich(tich.includes(d.id) ? tich.filter((x) => x !== d.id) : [...tich, d.id])} /></td>
-                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo || '(nháp)'}</td><td>{names.partnerName(d.partnerCode)}</td><td>{d.note ?? ''}</td><td className="num">{vnd(tienChiPhi(d))}</td>
+                <td><input type="checkbox" disabled={d.status !== 'approved'} title={d.status === 'approved' ? 'Chọn chứng từ này' : 'Chứng từ chưa ghi sổ — mở chứng từ, bấm Ghi sổ rồi mới chọn được'} checked={tich.includes(d.id)} onChange={() => setTich(tich.includes(d.id) ? tich.filter((x) => x !== d.id) : [...tich, d.id])} /></td>
+                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo || '(nháp)'}</td><td>{names.partnerName(d.partnerCode)}</td><td>{d.note ?? ''}</td><td className="num">{vnd(tienChiPhi(d))}</td><td><span className={`badge ${statusBadge(d.status)}`}>{STATUS_LABEL[d.status]}</span></td>
               </tr>)}
-              {!locCho.length && <tr><td colSpan={6}><KhongDuLieu /></td></tr>}
+              {!locCho.length && <tr><td colSpan={7}><KhongDuLieu /></td></tr>}
             </tbody>
           </table>
           {onOpen && <button type="button" className="ct-link" style={{ marginTop: 8 }} onClick={() => { setChon(false); void them(); }}>+ Lập chứng từ chi phí</button>}

@@ -84,17 +84,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
+    let thuLai = false;
     try {
       const me = await api.get<SessionUser>('/api/v1/auth/me');
       // [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): còn mật khẩu tạm ⇒ cổng lõi chặn mọi đường khác, không hỏi quyền theo chi nhánh
       // nuot-loi: quyền theo chi nhánh là phần thêm; lỗi ⇒ coi như không có (như trước)
       const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
-    } catch {
-      tokenStore.clear();
-      setUser(null);
+    } catch (e) {
+      // [2026-12-14 Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
+      //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)
+      const status = (e as { status?: number })?.status;
+      if (status === 401 || status === 403) { tokenStore.clear(); setUser(null); }
+      else { thuLai = true; setTimeout(() => void loadMe(), 3000); }
     } finally {
-      setLoading(false);
+      if (!thuLai) setLoading(false);
     }
   }, []);
 
