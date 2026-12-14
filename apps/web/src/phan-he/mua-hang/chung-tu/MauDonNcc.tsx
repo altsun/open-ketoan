@@ -84,8 +84,9 @@ export function XemMauNcc({ doc: doc0, info: info0, parts, onClose, onExport }: 
         <div style={{ textAlign: 'center', fontFamily: '"Times New Roman", serif', fontSize: 24, fontWeight: 700, marginBottom: 10 }}>ĐƠN ĐẶT HÀNG</div>
         {/* vf-ngoai-le: mẫu đơn đặt hàng gửi nhà cung cấp — hiện như bản in (Times New Roman, tiêu đề hai tầng, ô gộp) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: '"Times New Roman", serif', fontSize: 14, marginBottom: 8 }}><tbody>
+          {/* [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dòng thứ hai của khối phải là ngày giao hàng, in đậm như bản Excel bên dưới */}
           {(() => { const k = khoiDau(doc, info); return Array.from({ length: Math.max(k.trai.length, k.phai.length) }, (_, i) => [...(k.trai[i] ?? ['', '']), ...(k.phai[i] ?? ['', ''])]); })().map(([a, b, c, d], i) => (
-            <tr key={i}><td style={{ fontWeight: 700, width: 130 }}>{a}</td><td style={{ background: a ? '#F3F4F6' : undefined, borderBottom: a ? '1px dotted #111' : 0 }}>{b}</td><td style={{ width: 20 }} /><td style={{ fontWeight: 700, width: 140 }}>{c}</td><td style={{ background: '#F3F4F6', borderBottom: c ? '1px dotted #111' : 0, fontWeight: c === 'Ngày Giao hàng' ? 700 : 400, width: 260 }}>{d}</td></tr>
+            <tr key={i}><td style={{ fontWeight: 700, width: 130 }}>{a}</td><td style={{ background: a ? '#F3F4F6' : undefined, borderBottom: a ? '1px dotted #111' : 0 }}>{b}</td><td style={{ width: 20 }} /><td style={{ fontWeight: 700, width: 140 }}>{c}</td><td style={{ background: '#F3F4F6', borderBottom: c ? '1px dotted #111' : 0, fontWeight: i === 1 ? 700 : 400, width: 260 }}>{d}</td></tr>
           ))}
         </tbody></table>
         <div style={{ fontFamily: '"Times New Roman", serif', fontStyle: 'italic', fontWeight: 700, borderBottom: '1px solid #111', paddingBottom: 4, marginBottom: 6 }}>Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hoá đơn khi giao hàng :</div>

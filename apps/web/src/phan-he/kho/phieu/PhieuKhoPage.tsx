@@ -50,7 +50,7 @@ interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'dire
     lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; price: number; warehouseCode: string; lotNo: string; expDate: string }[] };
 }
 interface TruyVet { lotNo: string; expDate: string | null; sku: string; qty: number; traceable: boolean; note?: string; purchaseName?: string; moves: { date: string; kind: string; branch: string; warehouse: string; qty: number; docNo: string; ref: string }[] }
-interface LyDo { code: string; name: string; account: string | null; doiTuong: string | null }
+interface LyDo { code: string; name: string; account: string | null; doiTuong: string | null; loaiDoiTuong: 'supplier' | 'customer' | null }
 
 // Phiếu kho chỉ có ba trạng thái (sinh từ sổ kho, docs/nghiep-vu/44): chờ ghi sổ · đã ghi sổ · đã huỷ.
 // [2026-12-08 kiennt] NT-KHO-010 — phiếu lập ở Kho đang chờ = "Chờ duyệt" (Duyệt mới ghi sổ); phiếu sinh từ chứng từ khác giữ "Chờ ghi sổ" (đóng góp)
@@ -317,9 +317,10 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const tongSl = coMa.reduce((s, l) => s + (l.qty || 0), 0);
   const tkTitle = (sku: string, no: boolean) => { const t = tkDong(sku); return t ? (no ? `${t.debit} ${t.debitName}` : `${t.credit} ${t.creditName}`) : 'Chọn lý do và mã hàng để xem TK'; };
   const loiO = (k: string) => (loi[k] ? ' input-error' : '');
-  const loaiDt = md?.doiTuong ?? null;
+  // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: loại đối tượng theo mã của máy chủ; doiTuong chỉ để hiện
+  const loaiDt = md?.loaiDoiTuong ?? null;
   const coDt = xem ? Boolean(phieu?.partner) || Boolean(loaiDt) : Boolean(loaiDt);
-  const nhanDt = loaiDt === 'nhà cung cấp' ? 'Nhà cung cấp' : loaiDt ? 'Khách hàng' : 'Đối tượng';
+  const nhanDt = loaiDt === 'supplier' ? 'Nhà cung cấp' : loaiDt ? 'Khách hàng' : 'Đối tượng';
   const trangThai = phieu ? nhanTT(phieu)[0] : 'Mới';
   const nguon = phieu?.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho';
   return (
@@ -361,7 +362,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
             </div>}
             {coDt
               ? <><div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{nhanDt}{xem ? '' : ' (*)'}</label>
-                  <div className={loi.partnerCode ? 'input-error' : ''}><PartnerPicker kind={loaiDt === 'nhà cung cấp' ? 'supplier' : loaiDt ? 'customer' : undefined} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={`Chọn ${loaiDt ?? 'đối tượng'}`} /></div>
+                  <div className={loi.partnerCode ? 'input-error' : ''}><PartnerPicker kind={loaiDt ?? undefined} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={`Chọn ${loaiDt ?? 'đối tượng'}`} /></div>
                   {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
                 <div className="field"><label>Tên {nhanDt.toLowerCase()}</label><input className="input" readOnly tabIndex={-1} value={tenDt} placeholder="Theo mã đã chọn" /></div></>
               : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
