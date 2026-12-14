@@ -1155,7 +1155,7 @@ interface RunResult {
 // [2026-12-14 05:10 PM Nguyễn Văn Thủy] CPTT — M03 ACC31 gọn theo kế toán: một hàng công cụ (Tháng · Dồn tháng thiếu · Xem trước · Ghi sổ · Bỏ ghi sổ), một dòng tình trạng tháng,
 //   MỘT bảng có cột (Nhóm, Mã thẻ, Tên, Hợp đồng, Chi nhánh, TK Nợ, TK Có, Số phân bổ kỳ này, Đã ghi sổ, Tình trạng); chữ thường, không nhãn màu. Số "kỳ này" tính
 //   bằng cùng hàm với lúc ghi sổ (xem trước không ghi gì). Ghi sổ / Bỏ ghi sổ như chứng từ mua: chứng từ "KH mm/yyyy <chi nhánh>" ở sổ chứng từ (asset.depreciation) (đóng góp)
-interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing'];
+interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing']; nguonHuy?: { assetCode: string; docNo: string | null }[];
   items: { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq?: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }[] }
 type DongXem = XemTruoc['items'][number];
 
@@ -1190,6 +1190,7 @@ export function DepreciationPage() {
   const soThang = (r: DongXem) => (r.posted > 0 ? r.posted : r.amount);
   const tong = rows.reduce((s, r) => s + soThang(r), 0);
   const thieu = xem.data?.missing ?? [];
+  const nguonHuy = xem.data?.nguonHuy ?? [];
   const quyen = can('periods:lock') && tt.tinh;
   const khongQuyen = 'Tài khoản chưa được quyền (cần quyền khoá sổ + thao tác Tính ở ACC31) — nhờ quản trị cấp quyền';
   // [2026-12-14 08:40 PM Nguyễn Văn Thủy] CPTT — M03 đúng mẫu: Nhóm · Thẻ · Hợp đồng · Tháng · Dự kiến kỳ này · Đã ghi sổ · TK Nợ / Có · Trạng thái (đóng góp)
@@ -1198,10 +1199,10 @@ export function DepreciationPage() {
     { key: 'code', header: 'Thẻ', type: 'code', width: 120, title: 'Mã thẻ — rê chuột xem tên', render: (r) => <span title={r.name}>{r.code}</span> },
     { key: 'contractCode', header: 'Hợp đồng', width: 130, value: (r) => (r.contractCode ? `${r.contractCode}${r.contractSeq ? ` · Kỳ ${r.contractSeq}` : ''}` : '') },
     { key: 'thang', header: 'Tháng', width: 90, value: () => mm },
-    { key: 'duKien', header: 'Dự kiến kỳ này', type: 'money', sum: true, width: 140, title: 'Số sẽ ghi khi bấm Ghi sổ (tháng đã ghi sổ thì về 0)', value: (r) => (r.posted > 0 ? 0 : r.amount),
+    { key: 'duKien', header: 'Dự kiến kỳ này', type: 'money', sum: true, showZero: true, width: 140, title: 'Số sẽ ghi khi bấm Ghi sổ (tháng đã ghi sổ thì về 0)', value: (r) => (r.posted > 0 ? 0 : r.amount),
       render: (r) => <span title={r.overridden ? 'Số sửa tay' : ''}>{money(r.posted > 0 ? 0 : r.amount)}{r.overridden && r.posted === 0 ? ' *' : ''}</span> },
     ...(catchUp && !daGhi ? [{ key: 'catchUp', header: 'Trong đó tháng trước', type: 'money', sum: true, width: 150, title: 'Phần dồn của các tháng trước chưa trích', value: (r: DongXem) => r.catchUp } as Column<DongXem>] : []),
-    { key: 'posted', header: 'Đã ghi sổ', type: 'money', sum: true, width: 130 },
+    { key: 'posted', header: 'Đã ghi sổ', type: 'money', sum: true, width: 130, showZero: true },
     { key: 'tk', header: 'TK Nợ / Có', type: 'code', width: 120, value: (r) => `${r.expenseAccount} / ${r.creditAccount}` },
     { key: 'tt', header: 'Trạng thái', width: 120, value: (r) => (r.posted > 0 ? 'Đã ghi sổ' : 'Chưa ghi sổ') },
   ];
@@ -1233,6 +1234,13 @@ export function DepreciationPage() {
             <Hoi text="Đường thẳng: mức tháng = giá trị ÷ số tháng; tháng đầu, tháng ghi giảm theo số ngày; tháng cuối trích nốt phần còn lại. Ghi sổ ngày cuối tháng, mỗi chi nhánh một chứng từ: Nợ TK chi phí / Có 214x (TSCĐ) hoặc 242x (CCDC, chờ phân bổ). Thứ tự cuối tháng: tính giá vốn → khấu hao, phân bổ → kết chuyển → khoá sổ. Tháng sau đã ghi sổ thì phải bỏ ghi tháng sau trước." />
           </div>
           {baoTin && <div style={{ marginTop: 6, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>{baoTin}</div>}
+          {/* [2026-12-15 09:00 AM Nguyễn Văn Thủy] CPTT — tình huống 05: nguồn Nợ 242 của thẻ theo hợp đồng đã huỷ → thẻ không ghi tháng này, báo để xử lý (đóng góp) */}
+          {nguonHuy.length > 0 && (
+            <div className="text-bad" style={{ marginTop: 4 }}>
+              {nguonHuy.length} thẻ theo hợp đồng không ghi sổ tháng này vì chứng từ nguồn đã huỷ: {nguonHuy.slice(0, 3).map((n) => `${n.assetCode}${n.docNo ? ` (${n.docNo})` : ''}`).join(', ')}
+              <span className="muted"> — lập lại chứng từ chi cho kỳ thanh toán, hoặc ghi giảm thẻ ở ACC23, rồi Xem trước lại.</span>
+            </div>
+          )}
           {thieu.length > 0 && !daGhi && (
             <div className="row" style={{ gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
               <span className="text-bad">{thieu.length} thẻ còn tháng trước chưa ghi sổ (vd {thieu.slice(0, 3).map((m) => `${m.assetCode} từ ${m.firstMissing.slice(5)}/${m.firstMissing.slice(0, 4)}`).join(', ')}) — </span>

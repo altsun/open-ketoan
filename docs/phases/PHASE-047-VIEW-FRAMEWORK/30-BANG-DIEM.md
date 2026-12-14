@@ -38,7 +38,8 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 <!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
 | `style={{…}}` / màu hex cứng | 4 798 / 567 | — | chỉ giảm | 🔴 |
 | Ngoại lệ đã duyệt | 0 | 1 (`OrderEditor` lưới dòng, `vf-ngoai-le:` chờ VFER-005) | có hạn, có chủ | — |
-| Lỗi a11y nghiêm trọng | UNKNOWN | — | 0 | cần bộ đo (S047-6) |
+| Lỗi a11y nghiêm trọng | UNKNOWN | bộ khung chung: 3 lỗi tìm ra, 3 đã sửa (S047-14 — `TheDem` thiếu `aria-selected`, `OTimNho` ô tìm không tên, `ChipTrangThai` mục chọn chỉ báo bằng màu); toàn app vẫn UNKNOWN | 0 | cần bộ đo toàn app (S047-6) |
+| Test bộ khung chung (`components/khung`) | 0 | 19 ca (một cửa, BangNho, BangO, TheDem, ChipTrangThai, OTimNho / NutBieuTuong, DauPhieu) + 3 ca cầu nối token | mỗi khung ≥ 1 ca a11y | 🟡 <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
 | Lỗi build / typecheck do phase này | 0 | 0 | 0 | ✅ (phase chưa sửa màn) |
 
 ## 3. Bảng theo phase
@@ -47,7 +48,7 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 |---|---|---|
 | P0 Kiểm toán nguồn | danh mục đã kiểm + báo cáo khoảng trống | 🟡 tài liệu xong, chờ PR vào `main` |
 | P1 Dọn và gộp | chiến lược bản trùng được duyệt (Q047-1…3) | ☐ |
-| P2 Nền / token | token `bz-*` nối đủ, không đè màu app | 🟡 lát 0 xong (S046-9a) |
+| P2 Nền / token | token `bz-*` nối đủ, không đè màu app | ✅ 14/12: lát 0 (S046-9a) + S047-14 — 47 / 47 biến lõi 0.8.0 đọc đều có ở CSS app; bốn tên trùng không đặt ở `:root`; giữ bằng test `styles/bz-cau-noi.test.ts` (thử đột biến đỏ đúng) <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
 | P3 Action / Data / Filter | 9c, 9e + VFER-001/003/006 | ☐ chờ open-silk #594, claim nhả |
 | P4 Form / Chứng từ / Hộp thoại | 9d + VFER-005/007/008 | ☐ |
 | P5 View | `KpiStrip`, `ListScreen` khi API đổi | ☐ |
