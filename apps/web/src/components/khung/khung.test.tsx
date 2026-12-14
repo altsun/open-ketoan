@@ -200,4 +200,18 @@ describe('S047-31 — VungChuan', () => {
     expect(muaHangRoutes.props.element.type).toBe(VungChuan);
     expect(muaHangRoutes.props.path).toBeUndefined();
   });
+  // [2026-12-15 04:35 AM Võ Hoàng] PHASE-047 S047-34 — Bán hàng, Kho, Danh mục, module cùng vùng .uxc; màn kế toán chưa đổi (đóng góp)
+  it('S047-34: Bán hàng, Kho, Danh mục, module nằm dưới VungChuan; Kế toán chưa', async () => {
+    const { VungChuan } = await import('./index');
+    const { createRoutesFromChildren, matchRoutes } = await import('react-router-dom');
+    const { pageRoutes } = await import('@/pages');
+    const routes = createRoutesFromChildren(pageRoutes);
+    const trongVung = (duong: string) => (matchRoutes(routes, duong) ?? []).some((m) => (m.route.element as { type?: unknown } | undefined)?.type === VungChuan);
+    for (const d of ['/ban-hang/phieu-ban', '/kho/phieu-nhap', '/danh-muc/mat-hang', '/danh-muc/loai-thue', '/mua-hang/bang-gia-mua']) expect(trongVung(d), d).toBe(true);
+    expect(trongVung('/nghiep-vu/phieu-thu')).toBe(false);
+    // Route module (/app/<key>/…) dựng từ import.meta.glob — trong vitest danh sách rỗng, nên kiểm theo cấu trúc: sdkRoutes là con của một VungChuan.
+    const { sdkRoutes } = await import('@/phan-he/sdk-routes');
+    const con = (pageRoutes.props as { children: unknown[] }).children.flat() as { props?: { element?: { type?: unknown }; children?: unknown } }[];
+    expect(con.some((r) => r?.props?.element?.type === VungChuan && ([] as unknown[]).concat(r.props.children).includes(sdkRoutes))).toBe(true);
+  }, 30_000);
 });

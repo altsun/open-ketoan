@@ -14,6 +14,8 @@ import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { vnd, STATUS_LABEL } from '../du-lieu';
 import { dmy } from '../chung';
 import { BangNho } from '@/components/khung';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: MH40 theo bố cục chung như MH11 (ThanhDanhSach: ô kỳ, ô Trạng thái) (đóng góp)
+import { ChipTrangThai, ThanhDanhSach, type MucTrangThai } from '@/components/khung';
 
 const P = '/api/v1/purchase';
 type Phieu = { id: string; docNo: string; docDate: string; status: string };
@@ -162,19 +164,17 @@ export function HoaDonThayThePage() {
   const [mo, setMo] = useState<DongThayThe | null>(null);
   const rows = (q.data ?? []).filter((r) => !loc || r.trangThai === loc);
   const dem = (t: DongThayThe['trangThai']) => (q.data ?? []).filter((r) => r.trangThai === t).length;
+  const tatCa = { key: '' as const, ten: 'Tất cả', so: q.data?.length ?? 0, title: 'Mọi hoá đơn' };
+  const dsLoc: MucTrangThai<'' | DongThayThe['trangThai']>[] = [tatCa, ...(['chua_xu_ly', 'da_xu_ly', 'chua_co_phieu', 'chua_ro_goc'] as const).map((t) => ({ key: t, ten: TRANG_THAI_TT[t].ten, so: dem(t), title: TRANG_THAI_TT[t].goi }))];
   return (
     <>
       <PageHeader title="Hoá đơn thay thế, điều chỉnh" code="MH40" helpKey="mua-hang-hoa-don-thay-the"
         subtitle="Hoá đơn gốc → phiếu nhập → hoá đơn mới. Bấm một dòng để xử lý" />
       <div className="card">
-        <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-          Ngày hoá đơn từ <input type="date" value={ky.from} onChange={(e) => setKy({ ...ky, from: e.target.value })} />
-          đến <input type="date" value={ky.to} onChange={(e) => setKy({ ...ky, to: e.target.value })} />
-          <span style={{ marginLeft: 12 }} />
-          {(['', 'chua_xu_ly', 'da_xu_ly', 'chua_co_phieu', 'chua_ro_goc'] as const).map((t) => (
-            <label key={t || 'all'} title={t ? TRANG_THAI_TT[t].goi : 'Mọi hoá đơn'}><input type="radio" checked={loc === t} onChange={() => setLoc(t)} /> {t ? `${TRANG_THAI_TT[t].ten} (${dem(t)})` : `Tất cả (${q.data?.length ?? 0})`}</label>
-          ))}
-        </div>
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: hai ô ngày + nút chọn trạng thái → thanh nút chung (ô kỳ · ô Trạng thái) (đóng góp) */}
+        <ThanhDanhSach huongDan="mua-hang-hoa-don-thay-the" inDs={false} lamMoi={() => void q.refetch()}
+          ky={{ from: ky.from, to: ky.to, onChange: (from, to) => setKy({ from, to }) }}
+          trai={<ChipTrangThai ds={dsLoc} chon={loc} onChon={setLoc} />} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <div className="table-wrap">

@@ -11,9 +11,11 @@ import { useMemo, useState } from 'react';
 import { luuExcel } from '@/lib/excelChuan';
 import { ProductEditor } from './ProductsPage';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, FileDown, History, Pencil, Plus, Search } from 'lucide-react';
+import { Check, History, Pencil, Plus, Search } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { ThungRacDanhMuc } from '@/components/ThungRacDanhMuc';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung danh mục CatalogToolbar (đóng góp)
+import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { useAuth } from '@/lib/auth';
 import { NutQuyTac } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
@@ -112,16 +114,21 @@ export function NhomHangPage() {
       <PageHeader actions={<NutQuyTac entity="group" logEntity="item-classes" ten="nhóm hàng / phân loại" />} title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: Ngành → Nhãn → Nhóm (mã số 3 cấp) · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" />
       <div className="card nh3">
         {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái, tiêu đề khung sang phải; nút Nhân bản nhóm đang chọn (đóng góp) */}
-        <div className="catalog-toolbar canh-phai">
-          {canWrite && <button className="btn btn-sm btn-primary" onClick={() => setThemMH({ group: sel })} title={sel ? `Thêm mặt hàng vào "${ix.path(sel)}" — mã tự sinh theo nhóm` : 'Thêm mặt hàng'}><Plus size={14} /> Thêm mặt hàng</button>}
-          {canWrite && <button className="btn btn-sm" disabled={!chain.length} title={chain.length ? `Nhân bản nhóm "${chain[chain.length - 1]!.name}": thêm nhóm mới cùng cấp, chép tên, ghi chú (mã ngắn gợi ý mới)` : 'Chọn một nhóm để nhân bản'} onClick={() => { const c = chain[chain.length - 1]; if (c) setForm({ mode: 'add', parent: ix.parentOf(c.code), copy: c.code }); }}><Copy size={14} /> Nhân bản</button>}
-          {canWrite && <NutNhapExcel loai={nhapLoai('nhom-hang')!} />}
-          <button className="btn btn-sm" onClick={xuat}><FileDown size={14} /> Xuất</button>
-          {/* [2026-11-17 Nguyễn Văn Thủy] Thùng rác chung cho danh mục — xoá nhóm đang chọn (đóng góp) */}
-          <ThungRacDanhMuc catalog="item-classes.group" title="Nhóm hàng" sel={chain.length ? { key: chain[chain.length - 1]!.code, label: chain[chain.length - 1]!.name } : null} onDone={() => chonNhom(null)} />
-          <span className="spacer" />
-          <b className="nh3-title">Duyệt theo Ngành → Nhãn → Nhóm</b>
-        </div>
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: CatalogToolbar như DM15 / kho / chi nhánh — Thêm (mặt hàng vào nhóm đang chọn) · Nhân bản (nhóm đang chọn) · Làm mới · Xuất · In; Nhập Excel + Thùng rác ở phần mở rộng (đóng góp) */}
+        <CatalogToolbar
+          canWrite={canWrite}
+          hasSelection={chain.length > 0}
+          onAdd={canWrite ? () => setThemMH({ group: sel }) : undefined}
+          onCopy={() => { const c = chain[chain.length - 1]; if (c) setForm({ mode: 'add', parent: ix.parentOf(c.code), copy: c.code }); }}
+          onRefresh={() => Promise.all([q.refetch(), mh.refetch()])}
+          onExport={xuat}
+          extra={<>
+            {canWrite && <NutNhapExcel loai={nhapLoai('nhom-hang')!} />}
+            {/* [2026-11-17 Nguyễn Văn Thủy] Thùng rác chung cho danh mục — xoá nhóm đang chọn (đóng góp) */}
+            <ThungRacDanhMuc catalog="item-classes.group" title="Nhóm hàng" sel={chain.length ? { key: chain[chain.length - 1]!.code, label: chain[chain.length - 1]!.name } : null} onDone={() => chonNhom(null)} />
+          </>}
+          left={<b className="nh3-title">Duyệt theo Ngành → Nhãn → Nhóm</b>}
+        />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         <BaCotNhomHang sel={sel} onSel={chonNhom} />
         <div className="nh3-mh">

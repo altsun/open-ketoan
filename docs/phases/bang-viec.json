@@ -12005,7 +12005,7 @@
       "phase": "PHASE-047",
       "title": "Mặt tiền @ketoan/ui-kit có thanh danh sách chung (BIZCITY-EXTENSION §3f); vùng .uxc bọc route Bán hàng, Kho, Danh mục, module; Mua hàng còn lại (MH38, MH29…), …",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng",
