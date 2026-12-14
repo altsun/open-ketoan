@@ -32,6 +32,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-14 10:32 PM Johnny Chu - Chu Hoàng Anh] LINT-07 — trả chỗ (feat/lint-07-opensilk-lint); giữ chỗ #1761 -->
 <!-- [2026-12-14 05:52 PM Võ Hoàng] PHASE-047 — trả chỗ S047-14 P2 lát 1 (feat/s047-14-khung-test, #1725, 9158097b); giữ chỗ #1723 (đóng góp) -->
 <!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — trả chỗ đợt 2 S047-7 (feat/s047-7-bo-khung-chung, #1707, 0f655bfa) và đợt 3 S047-4 (feat/s047-4-mua-hang-mau, #1710, e745fd57); giữ chỗ #1705 (đóng góp) -->
 <!-- [2026-12-14 12:04 PM Võ Hoàng] PHASE-047 — trả chỗ S047-13 (fix/s047-13-ngoai-le-co-ly-do): #1700 đã merge vào main (47eb9c48); giữ chỗ #1699 (đóng góp) -->
