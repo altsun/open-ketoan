@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Sửa: SC-MOD-1 (chế độ `--module`) nhận `@ketoan/ui-kit` và `@ketoan/ledger-port` — trước đó báo nhầm 52 dòng ở 12 module (S047-11); CONF-STATIC-1 ở `docs/standard/CONFORMANCE.md` ghi cùng danh sách.
+
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Tài liệu + công cụ: mở PHASE-047 View Framework — kiểm toán nguồn giao diện (P0), đối chiếu chuẩn v0.9 với `@bizcity/web-shell` 0.8.0, bảng điểm gốc 27/100, quy trình VFER, ma trận Mua / Bán; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` (không chặn, không đổi màn).
+
 <!-- [2026-12-13 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
 - Tài liệu: Silk Thread Native — `AGENTS.md` nhận mục 6 của khối chung (agent tra `docs/silk/` trước khi lập kế hoạch nghiệp vụ); README có bảng nghiệp vụ; sợi KHO04, KHO01, định danh mặt hàng, chọn lô FIFO thêm loại quy tắc; dấu bản đồ khuôn đổi sang `bizcity:skeleton@1`. Không đổi mã.
 
