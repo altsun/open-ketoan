@@ -64,7 +64,7 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 >
 > [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.
+> Nền tảng mã nguồn mở để cùng AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sổ đúng. Dữ liệu của mình.
 <!-- opensilk:value:end -->
 
 ## Dual Trust — giá trị khác biệt lớn nhất
@@ -574,31 +574,47 @@ Tiến độ chi tiết từng phase: [PHASES](docs/standard/PHASES.md) (máy đ
 
 ### OpenSilk là gì?
 
-OpenSilk là framework ứng dụng nghiệp vụ AI-Native, đặt niềm tin lên trước (Trust-First): nền móng mã nguồn mở TypeScript để con người và trợ lý AI xây phần mềm nghiệp vụ, có sẵn tin cậy kỹ thuật và kế toán. Không chỉ ERP.
+OpenSilk là nền tảng TypeScript mã nguồn mở để cùng AI xây phần mềm doanh nghiệp liên thông kế toán. Anh em dùng lại nền móng, năng lực và tri thức nghiệp vụ đã có, rồi kiểm chứng kết quả theo đúng phạm vi.
+
+### Đây có phải ERP hay phần mềm kế toán không?
+
+Không. OpenSilk là nền móng để anh em xây ứng dụng của chính mình. Việc ghi sổ thuộc Open-Kế Toán, một lõi riêng. Ứng dụng chạy độc lập hoặc kết nối qua hợp đồng.
+
+### Ứng dụng nào cũng phải ghi sổ à?
+
+Không. Chỉ nghiệp vụ có ảnh hưởng tài chính mới đi vào kế toán. CRM hay phê duyệt nêu rõ lúc nào phát sinh; công cụ không liên quan tài chính thì không cần sổ.
 
 ### Làm được phần mềm gì?
 
-Mọi phần mềm nghiệp vụ: kế toán, cửa hàng và POS, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ. Đăng nhập, phân quyền, tách dữ liệu theo công ty, dữ liệu gốc, chứng từ và đồng bộ đã có sẵn, nên AI chỉ viết phần nghiệp vụ riêng của anh em.
+Cửa hàng và POS, bán hàng, mua hàng, kho và giá vốn, công nợ, CRM, phê duyệt, lương, tài sản: phần mềm mà số liệu cuối cùng vào sổ. Đăng nhập, phân quyền, tách dữ liệu theo công ty, dữ liệu gốc, chứng từ và đồng bộ đã có sẵn.
+
+### Có thay Supabase không?
+
+Không nhất thiết. Supabase là nền tảng backend phổ thông; OpenSilk tập trung vào nền móng nghiệp vụ và luồng liên thông kế toán. Chọn theo độ phù hợp. OpenSilk chưa công bố kết quả so sánh và chưa có adapter Supabase.
 
 ### Khác gì Odoo hay ERPNext?
 
-Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. OpenSilk là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em. Kế toán nằm ở một lõi riêng là Open-Kế Toán, ứng dụng ghi sổ vào đó.
+Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. OpenSilk là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em.
 
-### Sao không để AI tự viết cả ứng dụng từ đầu?
+### Tiết kiệm được bao nhiêu token?
 
-AI viết một app bán hàng hay quản lý kho trong một buổi chiều. Cái khó đến sau khi app chạy: ai được xem, được sửa gì; tồn kho, công nợ, giá vốn, lãi lỗ có khớp không; lần nâng cấp sau có làm hỏng không. OpenSilk có sẵn những nền móng đó (Dual Trust: tin cậy kỹ thuật và tin cậy nghiệp vụ, kế toán), để AI dồn token vào phần nghiệp vụ riêng.
+Chưa công bố kết quả Less Rebuilding, Less Rewriting hay Less Rediscovery. Cách đo và mọi lượt chạy nằm ở opensilk-benchmarks; một bài chỉ có kết quả khi mỗi nhánh đủ 5 lượt đạt.
+
+### Business Silk là gì?
+
+Một năng lực nghiệp vụ được ghi lại một lần: ý định, quy tắc, ngoại lệ và liên kết tới nguồn, test chống lưng. Nó là tri thức, không phải runtime, và chỉ chia sẻ khi chủ sở hữu đồng ý.
 
 ### Có làm được kế toán Việt Nam không?
 
-Có, qua Open-Kế Toán: lõi kế toán Việt Nam mã nguồn mở (TT99), mọi nghiệp vụ bán hàng, mua hàng, xuất nhập kho đều ghi vào sổ kép.
+Có đường đi qua Open-Kế Toán, lõi kế toán Việt Nam mã nguồn mở (TT99) với sổ kép. Hãy kiểm phạm vi đã kiểm chứng của từng luồng trước khi dựa vào.
 
 ### Dùng được với trợ lý AI nào?
 
-Claude Code, Cursor, Codex và Gemini CLI, qua bộ OpenSilk Agent Skills. Clone Everything biến một tài liệu nghiệp vụ thành ứng dụng chạy được; Excel to Anything và Screenshot to Anything bắt đầu từ file Excel hoặc ảnh chụp màn hình.
+Claude Code, Cursor, Codex và Gemini CLI, qua bộ OpenSilk Agent Skills. AgentLess Skill dùng được cả khi không dùng OpenSilk và chọn đường ngắn nhất mà an toàn.
 
 ### Giá bao nhiêu, giấy phép gì?
 
-Phần mềm miễn phí, mã nguồn mở theo GPL-2.0-or-later. Anh em tự cài trên máy chủ của mình hoặc chạy trên đám mây Bizcity.
+Các thành phần mã nguồn mở theo GPL-2.0-or-later, không thu phí bản quyền. Hạ tầng, lượt AI, triển khai và hỗ trợ có thể phát sinh chi phí.
 <!-- opensilk:faq:end -->
 
 <!-- opensilk:scoreboard:start -->
@@ -688,9 +704,9 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
 
-**Bắt đầu với 90% đã hoàn tất.**
+**Bắt đầu với 90% đã hoàn tất** (mục tiêu).
 
-Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút.
+Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút (mục tiêu).
 
 Không cần xây dựng mọi thứ từ đầu. Chỉ cần tập trung vào nghiệp vụ đặc thù của bạn.
 
