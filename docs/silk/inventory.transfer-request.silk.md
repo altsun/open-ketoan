@@ -4,7 +4,7 @@ id: inventory.transfer-request
 title: Đề nghị điều chuyển hàng hoá (KHO04)
 intent: Cửa hàng đề nghị chuyển hàng giữa chi nhánh, được duyệt rồi mới lập phiếu chuyển kho.
 keywords: [điều chuyển, đề nghị, chi nhánh, KHO04, transfer request, stock request]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 7157f5ccff761243c959603024c56bf2a55a5860
@@ -14,11 +14,14 @@ spec: mixed
 implementation: implemented
 verification: reported
 acceptance: mixed
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 related: [inventory.stock-transfer, catalog.item-identity]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Đề nghị điều chuyển hàng hoá (KHO04)
 
@@ -30,15 +33,15 @@ Cửa hàng thừa hoặc chậm bán lập đề nghị chuyển cho chi nhánh
 
 ## Quy tắc hiện hành
 
-| ID | Quy tắc | Nguồn |
-|---|---|---|
-| R01 | Chi nhánh nhận là cha và anh em theo cây tổ chức DM16, bỏ chính mình và đơn vị ngừng | `docs/nghiem-thu/ban-hang/NT-BH-080-chi-nhanh-nhan-theo-co-cau.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#receiveCandidates` |
-| R02 | Bỏ dòng thiếu mã hoặc số lượng ≤ 0; chặn mã lạ / ngừng dùng, hạn sai, vượt tồn, không còn dòng | `docs/nghiem-thu/ban-hang/NT-BH-056-de-nghi-dieu-chuyen.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#checkLines` |
-| R03 | Chỉ sửa / huỷ khi Chờ duyệt; người không có quyền duyệt chỉ xử lý đề nghị chi nhánh mình trong ngày | `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#canChange` |
-| R04 | Duyệt tách khỏi xuất kho: phiếu KHO01 được tạo ở trạng thái nháp; cần quyền kho:chuyen-kho-lap | `docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md` · `modules/de-nghi-dieu-chuyen/api/service.ts#duyetDeNghi` |
-| R05 | Shop nhận có quyền riêng để duyệt hoặc từ chối | `docs/nghiem-thu/ban-hang/NT-BH-107-duyet-de-nghi-shop-nhan.md` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-approve-nhan.ts` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-reject-nhan.ts` |
-| R06 | Từ chối cần lý do; được từ chối khi Chờ duyệt hoặc Đã duyệt | `docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md` · `modules/de-nghi-dieu-chuyen/api/service.ts#reject` |
-| R07 | Tồn của chi nhánh gửi chỉ trả cho người thuộc chi nhánh gửi hoặc không giới hạn phạm vi (phạm vi đã nêu: API đọc) | `docs/nghiem-thu/ban-hang/NT-BH-093-ton-kho-chua-phan-kho.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#stripSenderStock` |
+| ID | Loại | Quy tắc | Nguồn |
+|---|---|---|---|
+| R01 | policy | Chi nhánh nhận là cha và anh em theo cây tổ chức DM16, bỏ chính mình và đơn vị ngừng | `docs/nghiem-thu/ban-hang/NT-BH-080-chi-nhanh-nhan-theo-co-cau.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#receiveCandidates` |
+| R02 | invariant | Bỏ dòng thiếu mã hoặc số lượng ≤ 0; chặn mã lạ / ngừng dùng, hạn sai, vượt tồn, không còn dòng | `docs/nghiem-thu/ban-hang/NT-BH-056-de-nghi-dieu-chuyen.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#checkLines` |
+| R03 | policy | Chỉ sửa / huỷ khi Chờ duyệt; người không có quyền duyệt chỉ xử lý đề nghị chi nhánh mình trong ngày | `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#canChange` |
+| R04 | decision | Duyệt tách khỏi xuất kho: phiếu KHO01 được tạo ở trạng thái nháp; cần quyền kho:chuyen-kho-lap | `docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md` · `modules/de-nghi-dieu-chuyen/api/service.ts#duyetDeNghi` |
+| R05 | policy | Shop nhận có quyền riêng để duyệt hoặc từ chối | `docs/nghiem-thu/ban-hang/NT-BH-107-duyet-de-nghi-shop-nhan.md` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-approve-nhan.ts` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-reject-nhan.ts` |
+| R06 | policy | Từ chối cần lý do; được từ chối khi Chờ duyệt hoặc Đã duyệt | `docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md` · `modules/de-nghi-dieu-chuyen/api/service.ts#reject` |
+| R07 | policy | Tồn của chi nhánh gửi chỉ trả cho người thuộc chi nhánh gửi hoặc không giới hạn phạm vi (phạm vi đã nêu: API đọc) | `docs/nghiem-thu/ban-hang/NT-BH-093-ton-kho-chua-phan-kho.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#stripSenderStock` |
 
 ## Luồng
 

@@ -1,11 +1,11 @@
-<!-- [2026-12-13 04:48 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — tiến độ bộ test đầy đủ trên rc.5, cập nhật sau từng mẻ -->
+<!-- [2026-12-13 05:06 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — tiến độ bộ test đầy đủ trên rc.5, cập nhật sau từng mẻ -->
 # REL-0.6.0 — bộ test đầy đủ trên v0.6.0-rc.5
 
 Commit `2d669938a`, lõi open-silk 0.8.0. 539 tệp chia 14 mẻ, mỗi mẻ một CSDL sạch.
 
 Nâng cấp từ v0.5.0: **đạt**.
 
-Đã chạy 12/14 mẻ: 480/539 tệp, 3466 ca đạt, 0 ca đỏ.
+Đã chạy 14/14 mẻ: 539/539 tệp, 3904 ca đạt, 0 ca đỏ.
 
 | Mẻ | Xong lúc | Tệp | Ca đạt | Ca đỏ | Tệp đỏ |
 |---|---|---|---|---|---|
@@ -21,3 +21,5 @@ Nâng cấp từ v0.5.0: **đạt**.
 | 10 | 16:14:21 | 40/40 | 225 | 0 | — |
 | 11 | 16:32:10 | 40/40 | 329 | 0 | — |
 | 12 | 16:48:17 | 40/40 | 316 | 0 | — |
+| 13 | 17:00:22 | 40/40 | 259 | 0 | — |
+| 14 | 17:05:46 | 19/19 | 179 | 0 | — |

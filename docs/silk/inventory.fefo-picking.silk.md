@@ -4,21 +4,24 @@ id: inventory.fefo-picking
 title: Chọn lô hết hạn trước (FEFO)
 intent: Ưu tiên xuất lô hết hạn sớm trước.
 keywords: [FEFO, hạn dùng, cận date, xuất lô, expiry]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 7157f5ccff761243c959603024c56bf2a55a5860
+commit: c35dc26c87e333c37efbfa86e7e1d707cfd52567
 updated: 2026-12-13
 origin: retrospective
 spec: mixed
 implementation: partial
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 related: [inventory.fifo-picking]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — ghim lại: engine.ts chỉ thêm trường phân bổ chi phí, không đổi việc chọn lô -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Chọn lô hết hạn trước (FEFO)
 

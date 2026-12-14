@@ -4,7 +4,7 @@ id: inventory.stock-transfer
 title: Chuyển kho (KHO01)
 intent: Chuyển hàng giữa kho hoặc chi nhánh: đầu xuất ghi xuất, đầu nhận xác nhận số thực nhận, giá trị đi qua hàng đang chuyển.
 keywords: [chuyển kho, KHO01, hàng đang chuyển, stock transfer, nhận hàng]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 7157f5ccff761243c959603024c56bf2a55a5860
@@ -14,12 +14,15 @@ spec: mixed
 implementation: partial
 verification: reported
 acceptance: pending
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 requires: [catalog.item-identity, accounting.posting-traceability]
 related: [inventory.transfer-request, inventory.short-receipt-return]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Chuyển kho (KHO01)
 
@@ -31,14 +34,14 @@ Phiếu chuyển hai đầu. Đã có mã cho chuyển nội bộ; cặp mua bá
 
 ## Quy tắc hiện hành
 
-| ID | Quy tắc | Nguồn |
-|---|---|---|
-| R01 | Hai vế sổ: xuất Nợ 1579 (13681 khi khác đơn vị hạch toán) / Có 1561; nhận Nợ 1561 / Có 1579 | `docs/nghiep-vu/17-chuyen-kho.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postOut` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postIn` |
-| R02 | Kho đi khác kho đến; cùng chi nhánh phải khác kho; mã tạm "~" không chuyển tới shop | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#validate` |
-| R03 | Âm kho theo chính sách `bizcity.kho.negative_stock`: mặc định cảnh báo, `block` thì chặn | `docs/nghiem-thu/kho/NT-KHO-003-chan-xuat-am.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#chanXuatAm` |
-| R04 | Tách tồn có hoá đơn và tồn Z | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#tachZTransfer` |
-| R05 | Đầu nhận kế thừa đúng lô đầu xuất đã ra | `docs/nghiep-vu/16-lo-hang.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postIn` |
-| R06 | Khác pháp nhân phải có cặp bán / mua nội bộ — chưa có mã | `docs/rules/RULE-INVENTORY.md` |
+| ID | Loại | Quy tắc | Nguồn |
+|---|---|---|---|
+| R01 | invariant | Hai vế sổ: xuất Nợ 1579 (13681 khi khác đơn vị hạch toán) / Có 1561; nhận Nợ 1561 / Có 1579 | `docs/nghiep-vu/17-chuyen-kho.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postOut` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postIn` |
+| R02 | invariant | Kho đi khác kho đến; cùng chi nhánh phải khác kho; mã tạm "~" không chuyển tới shop | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#validate` |
+| R03 | policy | Âm kho theo chính sách `bizcity.kho.negative_stock`: mặc định cảnh báo, `block` thì chặn | `docs/nghiem-thu/kho/NT-KHO-003-chan-xuat-am.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#chanXuatAm` |
+| R04 | policy | Tách tồn có hoá đơn và tồn Z | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#tachZTransfer` |
+| R05 | invariant | Đầu nhận kế thừa đúng lô đầu xuất đã ra | `docs/nghiep-vu/16-lo-hang.md` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postIn` |
+| R06 | policy | Khác pháp nhân phải có cặp bán / mua nội bộ — chưa có mã | `docs/rules/RULE-INVENTORY.md` |
 
 ## Luồng
 

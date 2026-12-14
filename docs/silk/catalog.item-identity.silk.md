@@ -4,7 +4,7 @@ id: catalog.item-identity
 title: Định danh mặt hàng
 intent: Mỗi mặt hàng có định danh bất biến; mã và tên đổi được, gộp được mà không đứt lịch sử.
 keywords: [định danh, mặt hàng, mã hàng, item_id, SKU, item identity, gộp mã]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 7157f5ccff761243c959603024c56bf2a55a5860
@@ -14,10 +14,13 @@ spec: decided
 implementation: partial
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
+<!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Định danh mặt hàng
 
@@ -29,13 +32,13 @@ Nền cho mọi nghiệp vụ hàng hoá. Phần lớn đã có mã; một số 
 
 ## Quy tắc hiện hành
 
-| ID | Quy tắc | Nguồn |
-|---|---|---|
-| R01 | `item_id`, đơn vị, ngày tạo không đổi; không xoá mặt hàng, chỉ ngừng | `docs/rules/RULE-ITEM.md` · `db/migrations/0065_mat_hang_dinh_danh.sql#items_guard` |
-| R02 | Mã chỉ thêm, có ngày hiệu lực; một mã tại một ngày trỏ đúng một mặt hàng | `docs/adr/ADR-0017-dinh-danh-hang-hoa-bat-bien.md` · `db/migrations/0065_mat_hang_dinh_danh.sql#item_codes_guard` |
-| R03 | Đổi mã, thêm mã, ngừng mã, phân loại, gộp đều qua action `core.item.*` | `apps/api/src/modules/catalog/item.actions.ts` |
-| R04 | Dòng gửi cả `sku` và `itemId` trỏ hai mặt hàng khác nhau thì từ chối | `packages/kernel/src/modules/documents/document.service.ts` · `packages/kernel/src/modules/masterdata/item-resolver.ts` |
-| R05 | Mã lạ: theo cấu hình đơn vị, tự tạo kèm nhắc hoặc giữ ở mặt hàng nháp | `docs/nghiep-vu/10-dinh-danh-mat-hang.md` · `packages/kernel/src/modules/intake/draft-items.ts#createDraftItemsFromLines` |
+| ID | Loại | Quy tắc | Nguồn |
+|---|---|---|---|
+| R01 | invariant | `item_id`, đơn vị, ngày tạo không đổi; không xoá mặt hàng, chỉ ngừng | `docs/rules/RULE-ITEM.md` · `db/migrations/0065_mat_hang_dinh_danh.sql#items_guard` |
+| R02 | invariant | Mã chỉ thêm, có ngày hiệu lực; một mã tại một ngày trỏ đúng một mặt hàng | `docs/adr/ADR-0017-dinh-danh-hang-hoa-bat-bien.md` · `db/migrations/0065_mat_hang_dinh_danh.sql#item_codes_guard` |
+| R03 | policy | Đổi mã, thêm mã, ngừng mã, phân loại, gộp đều qua action `core.item.*` | `apps/api/src/modules/catalog/item.actions.ts` |
+| R04 | invariant | Dòng gửi cả `sku` và `itemId` trỏ hai mặt hàng khác nhau thì từ chối | `packages/kernel/src/modules/documents/document.service.ts` · `packages/kernel/src/modules/masterdata/item-resolver.ts` |
+| R05 | policy | Mã lạ: theo cấu hình đơn vị, tự tạo kèm nhắc hoặc giữ ở mặt hàng nháp | `docs/nghiep-vu/10-dinh-danh-mat-hang.md` · `packages/kernel/src/modules/intake/draft-items.ts#createDraftItemsFromLines` |
 
 ## Test
 
