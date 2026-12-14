@@ -181,4 +181,37 @@ describe('Chi phí chờ phân bổ theo hợp đồng', () => {
     expect(cho.find((x) => x.contractCode === 'UHKH-2' && x.seq === 1)).toMatchObject({ nguon: null, lyDo: 'Chờ chứng từ Nợ 242 của bên cho thuê' });
     expect(k2.nguon!.docNo).not.toBe('PK27-000018');
   });
+  // [2026-12-15 09:00 AM Nguyễn Văn Thủy] CPTT — tình huống 05 (huỷ nguồn) và 04 (kỳ khoá) của bản "Flow và mockup" (đóng góp)
+  it('08 · huỷ chứng từ nguồn của thẻ đã trích: tháng sau không ghi thẻ đó, báo "chứng từ nguồn đã huỷ"; tháng đã ghi giữ nguyên', async () => {
+    expect((await call(ctx, 'PUT', '/api/v1/dimensions/contract/UHKH-3', { name: 'Thuê kho 3', extra: { type: 'rent', partnerCode: 'DO-VAN-LUYEN', signedDate: '2026-07-01', endDate: '2030-07-31', value: 6000000 } })).status).toBe(200);
+    expect((await call(ctx, 'PUT', '/api/v1/contracts/UHKH-3/schedules', { schedules: [{ seq: 1, dueDate: '2026-07-26', amount: 6000000, serviceFrom: '2026-08-01', serviceTo: '2027-01-31' }] })).status).toBe(200);
+    await lapNguon('PK-NGUON-03', 'DO-VAN-LUYEN', 6000000);
+    const ds = (await call(ctx, 'GET', '/api/v1/assets/from-purchases?kind=prepaid&partnerCode=DO-VAN-LUYEN')).body.data as { docNo: string; eventId: string; lineNo: number }[];
+    const n = ds.find((x) => x.docNo === 'PK-NGUON-03')!;
+    expect(n, JSON.stringify(ds)).toBeTruthy();
+    const the = await call(ctx, 'POST', '/api/v1/assets', { code: 'TT-NGUON-03', name: 'Thuê kho 3', kind: 'prepaid', branchCode: 'CN01', startDate: '2026-08-01',
+      originalCost: 6000000, usefulLifeMonths: 6, depreciationAccount: '24218', expenseAccount: '6424', contractCode: 'UHKH-3', contractSeq: 1, source: { eventId: n.eventId, lineNo: n.lineNo } });
+    expect(the.status, JSON.stringify(the.body)).toBe(201);
+    // 08/2026 đã ghi sổ (test 05 ghi lại 07, 08) → thẻ mới vào khi Ghi sổ lại tháng 08
+    expect((await ghi('2026-08')).status).toBe(200);
+    const truoc = (await call(ctx, 'GET', '/api/v1/assets/depreciation/preview?period=2026-08')).body.data.items.find((x: { code: string }) => x.code === 'TT-NGUON-03');
+    expect(truoc).toMatchObject({ posted: 1000000 });
+    const docs = (await call(ctx, 'GET', '/api/v1/documents?docType=manual&pageSize=200')).body.data as { docNo: string; docKey: string }[];
+    const huy = await call(ctx, 'POST', '/api/v1/documents/cancel', { docKey: docs.find((d) => d.docNo === 'PK-NGUON-03')!.docKey, reason: 'Thử huỷ nguồn của thẻ đã trích' });
+    expect(huy.status, JSON.stringify(huy.body)).toBe(200);
+    const xem9 = (await call(ctx, 'GET', '/api/v1/assets/depreciation/preview?period=2026-09')).body.data;
+    expect(xem9.nguonHuy).toEqual([{ assetCode: 'TT-NGUON-03', docNo: 'PK-NGUON-03' }]);
+    expect(xem9.items.find((x: { code: string }) => x.code === 'TT-NGUON-03')).toBeUndefined();
+    // Tháng 08 đã ghi giữ nguyên số
+    expect((await call(ctx, 'GET', '/api/v1/assets/depreciation/preview?period=2026-08')).body.data.items.find((x: { code: string }) => x.code === 'TT-NGUON-03')).toMatchObject({ posted: 1000000 });
+  });
+
+  it('09 · kỳ kế toán đã khoá: từ chối ghi sổ phân bổ, số thẻ giữ nguyên', async () => {
+    const truoc = await ky('2027-02');
+    const khoa = await call(ctx, 'POST', '/api/v1/periods/locks', { year: 2026, month: 9 });
+    expect(khoa.status, JSON.stringify(khoa.body)).toBe(200);
+    const r = await ghi('2026-09');
+    expect(r.status, JSON.stringify(r.body)).toBeGreaterThanOrEqual(400);
+    expect(await ky('2027-02')).toMatchObject({ luyKe: truoc.luyKe, conTheoSo: truoc.conTheoSo });
+  });
 });
