@@ -54,6 +54,13 @@ export interface NhapLoai {
   /** Khoá dữ liệu cần tải lại sau khi ghi. */
   invalidate: string[];
   run: (rows: Record<string, string>[], opt: { dryRun: boolean; mode: NhapCheDo }) => Promise<NhapKetQua>;
+  // [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: nhập nguyên tử theo tệp — còn dòng lỗi thì khoá nút ghi, ghi 0 dòng (đơn giá DM14) (đóng góp)
+  /** Còn dòng không hợp lệ thì không cho ghi cả tệp (mặc định: ghi các dòng hợp lệ). */
+  chanKhiLoi?: boolean;
+  /** Chữ trên nút ghi (mặc định "Nhập N dòng hợp lệ"). */
+  nutGhi?: string;
+  /** Dòng nói rõ nơi ghi ở đầu trình nhập (vd "Bảng đích: Bảng giá công ty (BGCTY)"). */
+  dich?: string;
 }
 
 const rowsOut = (rows: Record<string, string>[]) => rows.map(({ _row, ...r }) => ({ ...r, row: Number(_row) }) as Record<string, string | number> & { row: number });
