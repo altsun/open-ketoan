@@ -91,7 +91,7 @@ Dự án: **Bizcity Core Framework** (open-ketoan) — hạ tầng ứng dụng 
 
 Làm theo skill `../bizcity-platform/skills/business-silk-intake/SKILL.md` (chưa có thư mục đó thì chạy lệnh dựng môi trường ở mục dưới). Tóm tắt, **trước commit mã đầu tiên**:
 
-1. **Đọc hết nguồn**, cả hình. Phần nào không đọc được thì nói rõ.
+1. **Đọc hết nguồn**, cả hình. Phần nào không đọc được thì nói rõ. Tài liệu có khối `silk_handoff` (viết theo [business-specification](skills/business-specification/SKILL.md)) thì đi tiếp từ khối đó: giữ nguyên mã BR / FR / UAT, đối chiếu lại từng Silk, commit và nguồn trước khi tin, lấy `open_decisions` làm câu hỏi ở bước 6. <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — nhận PDF đặc tả -->
 2. **Tìm cái đã có:** `node ../bizcity-platform/tools/silk.mjs find "<ý định>" --repo .`, rồi phiếu nghiệm thu, `docs/huong-dan/`, hợp đồng, mã, migration. Tính năng có thể đã chạy mà chưa có sợi.
 3. **Tách:** quy tắc (giữ mã nguồn như `FR01`), điều không được sai, ngoại lệ, tình huống nghiệm thu, **điều chưa chốt**, **mâu thuẫn** với thứ đang chạy.
 4. **Ghi phiếu** `docs/nghiem-thu/<phân hệ>/NT-….md` trạng thái Nháp, đã làm sạch: không tệp gốc, ảnh chụp, tên người, tên cửa hàng, số liệu thật. Commit.
@@ -99,6 +99,8 @@ Làm theo skill `../bizcity-platform/skills/business-silk-intake/SKILL.md` (chư
 6. **Hỏi gọn một lần** các điều chưa chốt, kèm đề xuất. Không tự chốt thay bộ phận nghiệp vụ; phiếu chưa "Đã chốt" thì chưa code.
 
 Khi code xong: gắn mã, test, `run_id` vào đúng sợi đó, cùng PR. Không có tri thức mới thì thêm vào commit một dòng `Silk: NO-OP — <lý do>`; dùng nguyên sợi cũ thì `Silk: REUSE <id>`. Chi tiết sau khi code: khối "Lõi trước" mục 6.
+
+Người dùng chỉ cần **tài liệu**, chưa cần code ("tạo tài liệu nghiệp vụ", "thể hiện flow và mockup", "bôi đỏ phần cần bổ sung"): làm theo [skills/business-specification/SKILL.md](skills/business-specification/SKILL.md), trả một tệp PDF, không sửa mã. <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->
 
 ## Đầu mỗi phiên: dựng môi trường dev (một lệnh) <!-- [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: chủ chỉ đạo 2026-11-25 "selfcheck máy contributor và agent tự động cài các công cụ hỗ trợ dev có env ổn để selfcheck" -->
 
