@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 3 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 227 |
+| Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
 | Xong | 397 |
@@ -28,15 +28,16 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 16 | 0 | 0 | 11 | 27 |
+| *(chưa gắn phân hệ)* | 16 | 0 | 1 | 10 | 27 |
 
-## Đang làm (3)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
+| [S047-11](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/rea… | P1 | Võ Hoàng (phiên Claude, view-framework) · `fix/s047-11-sc-mod-1-ui-kit` |
 
 ## Chờ merge (0)
 
@@ -86,7 +87,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (227)
+## Chưa ai nhận (226)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -316,7 +317,6 @@
 | [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); xoá khu… | P2 | — |
 | [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ)… | P2 | — |
 | [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
-| [S047-11](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/rea… | P1 | — |
 
 ## Chờ đủ tín hiệu (90)
 

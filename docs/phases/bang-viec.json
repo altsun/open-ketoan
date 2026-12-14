@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 226
     },
     {
       "key": "partial",
@@ -11707,8 +11707,14 @@
       "title": "Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/react-query mà mặt tiền tái xuất) thay tên cũ @bizcit…",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework)",
+        "branch": "fix/s047-11-sc-mod-1-ui-kit",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-11 — SC-MOD-1 chế độ module báo nhầm @ketoan/ui-kit (tên sau S046-17) và @ketoan/l…"
+      },
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
