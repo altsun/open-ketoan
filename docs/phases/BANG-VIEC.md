@@ -5,9 +5,9 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 3 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
-| Bị chặn | 39 |
+| Bị chặn | 38 |
 | Chưa ai nhận | 230 |
 | Chờ đủ tín hiệu | 92 |
 | Hoãn | 3 |
@@ -28,21 +28,22 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 27 | 2 | 0 | 14 | 43 |
+| *(chưa gắn phân hệ)* | 27 | 2 | 1 | 13 | 43 |
 
-## Đang làm (3)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
+| [S047-18](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L30) | PHASE-047 | — | i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi | P1 | hoanganh8389 (phiên i18n-xuyen-suot) · `feat/s047-18-i18n-nen` |
 
 ## Chờ merge (0)
 
 —
 
-## Bị chặn (39)
+## Bị chặn (38)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -84,7 +85,6 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
-| [S047-18](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L30) | PHASE-047 | — | i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi | P1 | — |
 
 ## Chưa ai nhận (230)
 
