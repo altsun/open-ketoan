@@ -54,12 +54,12 @@ interface Row {
   taxCode: string; employee: string; taxAmount: string; invoiceDate: string; costItem: string; invoiceNo: string; invoiceSerial: string; invoiceForm: string;
   invoicePartnerName: string; invoicePartnerTaxCode: string; department: string; contract: string; case: string; project: string; capitalSource: string; cashItem: string;
   settleItemId: string; settleDocNo: string; settleDocDate: string; settleTotal: number | null; settleRemaining: number | null;
-  /** [2026-12-15 Nguyễn Văn Thủy] TIEN — TK tiền riêng của dòng (cột TK Có của phiếu chi / TK Nợ của phiếu thu): trống = theo tài khoản ở đầu phiếu,
+  /** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — TK tiền riêng của dòng (cột TK Có của phiếu chi / TK Nợ của phiếu thu): trống = theo tài khoản ở đầu phiếu,
    *  sửa trên dòng thì giữ giá trị đó. Dòng chiết khấu thanh toán (discount) dùng ô này cho TK chiết khấu (515 / 635) (đóng góp) */
   discount: boolean; contra: string;
 }
 
-/** [2026-12-15 Nguyễn Văn Thủy] TIEN — chi tiền gửi ba hình thức như mẫu (đóng góp) */
+/** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — chi tiền gửi ba hình thức như mẫu (đóng góp) */
 export const HINH_THUC_CHI = { unc: 'Uỷ nhiệm chi', sec_ck: 'Séc chuyển khoản', sec_tm: 'Séc tiền mặt' } as const;
 
 let seq = 0;
@@ -231,7 +231,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
 
   /** Tài khoản tiền mặc định: theo loại phiếu, không có thì tài khoản tiền đầu tiên (1111, 1121…). */
   const defaultMoney = () => pickAccount(moneyAccounts, isReceipt ? loaiList[Math.max(loai, 0)]?.no : loaiList[Math.max(loai, 0)]?.co) || moneyAccounts[0]?.code || '';
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — công ty chỉ có một tài khoản ngân hàng đang dùng thì chọn sẵn (nhiều tài khoản: người lập chọn) (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — công ty chỉ có một tài khoản ngân hàng đang dùng thì chọn sẵn (nhiều tài khoản: người lập chọn) (đóng góp)
   const nhDangDung = banks.filter((b) => b.isActive && b.accountCode);
   const moneyAccount = h.moneyAccount || (isBank ? (nhDangDung.length === 1 ? nhDangDung[0]!.accountCode : '') : defaultMoney());
   // Phiếu mới chưa có dòng: thêm sẵn một dòng (diễn giải theo lý do), như mẫu.
@@ -450,7 +450,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
     });
   };
 
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — tiêu đề như mẫu: phiếu trả / thu theo chứng từ công nợ là "Uỷ nhiệm chi trả tiền nhà cung cấp", "Phiếu thu tiền khách hàng"… (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tiêu đề như mẫu: phiếu trả / thu theo chứng từ công nợ là "Uỷ nhiệm chi trả tiền nhà cung cấp", "Phiếu thu tiền khách hàng"… (đóng góp)
   const theoCt = rows.some((r) => r.settleItemId);
   const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : HINH_THUC_CHI[h.paymentMethod]) : meta.title) + (theoCt || (theoHoaDon && !existing) ? (isReceipt ? ' khách hàng' : ' trả tiền nhà cung cấp') : '');
   const thamChieu = /[A-Za-z]/.test(h.reference) ? h.reference.split(/[,;]\s*/).filter(Boolean) : [];
@@ -465,7 +465,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
           <ListPicker className="input" style={{ width: 340 }} nameFirst items={loaiList.map((l, i) => ({ code: String(i + 1), name: `${i + 1}. ${l.name}` }))} value={String(loai + 1)} disabled={dis} onChange={(v) => v && chooseLoai(Number(v) - 1)} />
         </span>
       }
-      // [2026-12-15 Nguyễn Văn Thủy] TIEN — phiếu tiền không có bước lưu nháp: tạo là ghi sổ luôn, sai thì Bỏ ghi sổ (tài liệu 57) (đóng góp)
+      // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — phiếu tiền không có bước lưu nháp: tạo là ghi sổ luôn, sai thì Bỏ ghi sổ (tài liệu 57) (đóng góp)
       onSave={() => { if (!readOnly) ghi('ghi'); }} onSaveNew={() => { che.current = 'ghi'; doSave(true); }}
       chip={existing && <ChipTrangThaiCt lop="kinh-te" tt={tt} />}
       chan={<ChanChungTu lop="kinh-te" tt={tt} dangXem={dangXem} ban={saving || ban}
@@ -586,7 +586,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
                   <td data-f="taxAmount"><input className="input num" inputMode="numeric" value={r.taxAmount} disabled={dis} onChange={(e) => setRow(r.key, { taxAmount: e.target.value })} onBlur={() => setRow(r.key, { taxAmount: showAmount(r.taxAmount) })} /></td>
                   <td data-f="invoiceNo">{text(r, 'invoiceNo', 'input mono')}</td>
                   <td data-f="invoiceSerial">{text(r, 'invoiceSerial', 'input mono')}</td>
-                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
+                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Bỏ ghi sổ để sửa' : undefined} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
                   <td data-f="invoicePartnerName">{text(r, 'invoicePartnerName')}</td>
                   <td data-f="invoicePartnerTaxCode">{text(r, 'invoicePartnerTaxCode', 'input mono')}</td>
                 </>}
@@ -614,7 +614,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
         </table>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 6 }}>
-        <button className="btn btn-sm" disabled={dis} onClick={addRow}><Plus size={14} /> Thêm dòng</button>
+        <button className="btn btn-sm" disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Bỏ ghi sổ để sửa' : undefined} onClick={addRow}><Plus size={14} /> Thêm dòng</button>
         <button className="btn btn-sm" disabled={dis || !rows.length} onClick={() => setRows([])}><Trash2 size={14} /> Xóa hết dòng</button>
       </div>
 

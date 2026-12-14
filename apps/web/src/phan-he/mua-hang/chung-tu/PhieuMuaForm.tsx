@@ -1802,7 +1802,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
             <hr />
             <button type="button" className="danger" onClick={() => { lineOps.del(l.lineKey); setCtx(null); }}>Xoá dòng <kbd>Ctrl+Delete</kbd></button>
           </div>; })()}
-        {/* [2026-12-15 Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ (tài liệu 57 bước 5) (đóng góp) */}
+        {/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ (tài liệu 57 bước 5) (đóng góp) */}
         {traTien && <TraTienChung ncc={v.partnerCode} chonSan={v.docNo ? [v.docNo] : []} onClose={() => setTraTien(false)} />}
         {xemHd && <HoaDonModal id={xemHd} partnerCode={v.partnerCode} lockPartner onClose={() => setXemHd(null)} onSaved={() => { setXemHd(null); void invQ.refetch(); }} />}
         {hdFix && <HoaDonModal id={hdFix.id} partnerCode={v.partnerCode} lockPartner onClose={() => setHdFix(null)}

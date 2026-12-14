@@ -521,7 +521,7 @@ function fromVoucher(input: VoucherInput): ManualDoc {
       input.lines.forEach((l, i) => {
         const row = `Dòng ${i + 1}`;
         if (l.debitAccount === l.creditAccount) problems.push(`${row}: tài khoản Nợ và Có trùng nhau`);
-        // [2026-12-15 Nguyễn Văn Thủy] TIEN — dòng chiết khấu thanh toán (gắn khoản công nợ) không qua TK tiền (đóng góp)
+        // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dòng chiết khấu thanh toán (gắn khoản công nợ) không qua TK tiền (đóng góp)
         if (l.paymentDiscount && !l.settleItemId) problems.push(`${row}: dòng chiết khấu thanh toán phải gắn chứng từ công nợ được chiết khấu`);
         if (rule && !l.paymentDiscount && !isMoneyAccountFor(input.docType, rule.side === 'debit' ? l.debitAccount : l.creditAccount)) problems.push(`${row}: ${rule.label}`);
 

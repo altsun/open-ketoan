@@ -78,7 +78,7 @@ export async function debtRoutes(app: FastifyInstance): Promise<void> {
           'i.id', 'i.event_id', 'i.account_code', 'i.side', 'i.amount', 'i.settled_amount', 'i.doc_no', 'i.doc_date', 'i.due_date',
           'p.code as partner_code', 'p.name as partner_name', 'b.code as branch_code', 'd.doc_type', 'd.doc_key',
           sql<string | null>`d.payload->>'purpose'`.as('purpose'), sql<string | null>`d.payload->>'description'`.as('description'),
-          // [2026-12-15 Nguyễn Văn Thủy] TIEN — màn Trả / Thu tiền theo hoá đơn: số chứng từ gốc (phiếu nhập, phiếu bán) + số, ngày hoá đơn (đóng góp)
+          // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — màn Trả / Thu tiền theo hoá đơn: số chứng từ gốc (phiếu nhập, phiếu bán) + số, ngày hoá đơn (đóng góp)
           sql<string | null>`d.payload->>'reference'`.as('reference'), sql<string | null>`d.payload->'lines'->0->>'invoiceNo'`.as('invoice_no'), sql<string | null>`d.payload->'lines'->0->>'invoiceDate'`.as('invoice_date'),
         ]).orderBy('i.due_date').orderBy('i.doc_date').orderBy('i.id').limit(f.pageSize).offset((f.page - 1) * f.pageSize).execute(),
         q.select([

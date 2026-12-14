@@ -551,7 +551,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
 
   return (
     <>
-      {/* [2026-12-15 Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ: một chứng từ UNC / PC, không lập UC (tài liệu 57 bước 5) (đóng góp) */}
+      {/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ: một chứng từ UNC / PC, không lập UC (tài liệu 57 bước 5) (đóng góp) */}
       {traTien && data && <TraTienChung ncc={traTien.ncc} chonSan={traTien.chon.map((id) => data.docs.find((d) => d.id === id)?.docNo ?? '').filter(Boolean)} onClose={() => setTraTien(null)} onDone={() => void refresh()} />}
       {!formsOnly && <>
       {/* [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: không dòng tiêu đề (tên màn đã sáng ở thanh chức năng); Hướng dẫn là nút ? trên thanh nút (đóng góp) */}

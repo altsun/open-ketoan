@@ -26,7 +26,7 @@ export function ChiTietChungTu({ id }: { id: string | null }) {
         <span className="muted">{id ? 'bấm đúp phiếu ở trên để mở' : 'bấm một phiếu ở trên để xem dòng hạch toán'}</span>
         {gon ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
-      {/* [2026-12-15 Nguyễn Văn Thủy] TIEN — chứng từ bán / mua (dòng có mã hàng): hiện dòng hàng như mẫu, không phải dòng hạch toán (đóng góp) */}
+      {/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — chứng từ bán / mua (dòng có mã hàng): hiện dòng hàng như mẫu, không phải dòng hạch toán (đóng góp) */}
       {!gon && id && lines.some((l) => l.sku) && (
         <DataGrid
           storageKey="ct-duoi-hang-v1" rows={lines} rowKey={(l) => String(l.i)} maxHeight="260px" footerLabel="Cộng"

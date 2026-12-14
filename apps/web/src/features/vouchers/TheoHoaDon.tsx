@@ -1,4 +1,4 @@
-// [2026-12-15 Nguyễn Văn Thủy] TIEN — màn xem trước "Trả tiền nhà cung cấp theo hoá đơn" / "Thu tiền theo hoá đơn" theo mẫu (tài liệu 57 mục 4) (đóng góp)
+// [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — màn xem trước "Trả tiền nhà cung cấp theo hoá đơn" / "Thu tiền theo hoá đơn" theo mẫu (tài liệu 57 mục 4) (đóng góp)
 /**
  * THU / TRẢ TIỀN THEO HOÁ ĐƠN — màn xem trước dùng chung cho Tiền mặt, Tiền gửi và Mua hàng (nút Trả tiền).
  *
@@ -20,6 +20,7 @@ import { useDimension } from '@/components/voucher/lookups';
 import { useAuth } from '@/lib/auth';
 import { DimensionForm } from '../catalog/DimensionsPage';
 import { parseAmount, showAmount } from './CashVoucherForm';
+import { BlockedHint } from '@/components/BlockedHint';
 
 interface Item { id: string; docNo: string; docDate: string; dueDate: string; accountCode: string; amount: number; remaining: number; description: string; reference: string; invoiceNo: string; invoiceDate: string }
 interface PartnerInfo { code: string; name: string; address?: string | null; contactName?: string | null }
@@ -54,7 +55,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
   const [tim, setTim] = useState('');
   const [chon, setChon] = useState<Record<string, string>>({});
   const [nhapSo, setNhapSo] = useState('');
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — chiết khấu thanh toán từng chứng từ (tỷ lệ hoặc tiền) + TK chiết khấu, như màn trả tiền cũ của Mua (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — chiết khấu thanh toán từng chứng từ (tỷ lệ hoặc tiền) + TK chiết khấu, như màn trả tiền cũ của Mua (đóng góp)
   const [ck, setCk] = useState<Record<string, string>>({});
   const [tkCk, setTkCk] = useState<Record<string, string>>({});
   // TK chiết khấu mặc định: TK chi tiết của 515 (trả) / 635 (thu) có tên chiết khấu thanh toán (5152 / 6352), không có thì TK chi tiết đầu tiên.
@@ -128,6 +129,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
   const tieuDe = chi ? 'Trả tiền nhà cung cấp theo hoá đơn' : 'Thu tiền theo hoá đơn';
   return (
     <div className="kct-sheet mh-sheet">
+      {/* vf-ngoai-le: khung phiếu toàn màn cùng mẫu phiếu mua (mh-sheet) — Modal chung chưa có kiểu toàn màn có thanh tổng (đóng góp) */}
       <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
         <div className="mh-sheet-head">
           <h2>{tieuDe}</h2>
@@ -150,7 +152,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
                     onAdd={canAddDim ? (t) => setThemNv(t) : undefined} addLabel="Thêm nhân viên" />
                 </div>
                 <div className="pt-f"><label className="req">{chi ? 'Ngày trả tiền' : 'Ngày thu tiền'}</label><NgayInput className="input" value={ngay} onChange={(e) => setNgay(e.target.value)} /></div>
-                <div className="pt-f" style={{ alignSelf: 'end' }}><button type="button" className="btn" style={{ width: "auto", alignSelf: "flex-start" }} disabled={!partner} onClick={() => { setLay(true); void q.refetch(); }}>Lấy dữ liệu</button></div>
+                <div className="pt-f" style={{ alignSelf: 'end' }}><button type="button" className="btn" style={{ width: "auto", alignSelf: "flex-start" }} disabled={!partner} title={partner ? undefined : 'Chọn đối tượng trước rồi bấm Lấy dữ liệu'} onClick={() => { setLay(true); void q.refetch(); }}>Lấy dữ liệu</button></div>
               </div>
             </div>
             <div className="pt-tabs">
@@ -158,10 +160,11 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
               <input className="input" style={{ width: 260, marginLeft: 12 }} placeholder="Tìm theo số chứng từ, số hoá đơn" value={tim} onChange={(e) => setTim(e.target.value)} />
               <div className="pt-tools">
                 <label style={{ marginRight: 6 }}>Nhập số {chi ? 'trả' : 'thu'}</label>
-                <input className="input num" style={{ width: 160 }} inputMode="numeric" value={nhapSo} disabled={!items.length} onChange={(e) => chia(e.target.value)} onBlur={() => setNhapSo(showAmount(nhapSo))} />
+                <input className="input num" style={{ width: 160 }} inputMode="numeric" value={nhapSo} disabled={!items.length} title={items.length ? undefined : 'Chưa có chứng từ còn nợ — chọn đối tượng rồi bấm Lấy dữ liệu'} onChange={(e) => chia(e.target.value)} onBlur={() => setNhapSo(showAmount(nhapSo))} />
               </div>
             </div>
             <div className="vf-grid-wrap">
+              {/* vf-ngoai-le: bảng nhập — tích chọn, ô số trả, chiết khấu, TK chiết khấu sửa tại chỗ từng dòng, chờ lưới nhập chung (VFER-005) (đóng góp) */}
               <table className="vf-grid">
                 <thead>
                   <tr>
@@ -194,8 +197,8 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
                         <td className="ro">{dieuKhoan(i)}</td>
                         <td><input className="input num" style={{ width: 70 }} inputMode="decimal" disabled={!chon[i.id]} value={chon[i.id] && parseAmount(ck[i.id] ?? '') ? String(Math.round((parseAmount(ck[i.id]!) / Math.max(1, parseAmount(chon[i.id]!))) * 10000) / 100) : ''}
                           onChange={(e) => { const tl = Math.min(100, Number(e.target.value.replace(',', '.')) || 0); setCk((m) => ({ ...m, [i.id]: tl ? money(Math.round((parseAmount(chon[i.id] ?? '') * tl) / 100)) : '' })); }} /></td>
-                        <td><input className="input num" inputMode="numeric" disabled={!chon[i.id]} value={ck[i.id] ?? ''} onChange={(e) => setCk((m) => ({ ...m, [i.id]: e.target.value }))} onBlur={() => setCk((m) => ({ ...m, [i.id]: showAmount(m[i.id] ?? '') }))} /></td>
-                        <td><AccountPicker postingOnly hideName className="input mono" value={tkCk[i.id] || tkCkMacDinh} disabled={!parseAmount(ck[i.id] ?? '')} onChange={(v) => setTkCk((m) => ({ ...m, [i.id]: v }))} /></td>
+                        <td><input className="input num" inputMode="numeric" disabled={!chon[i.id]} title={chon[i.id] ? undefined : 'Tích chọn chứng từ trước rồi mới nhập chiết khấu'} value={ck[i.id] ?? ''} onChange={(e) => setCk((m) => ({ ...m, [i.id]: e.target.value }))} onBlur={() => setCk((m) => ({ ...m, [i.id]: showAmount(m[i.id] ?? '') }))} /></td>
+                        <td><BlockedHint blocked={parseAmount(ck[i.id] ?? '') ? null : { why: 'Chưa có tiền chiết khấu', fix: 'Nhập tiền chiết khấu ở cột bên trái' }}><AccountPicker postingOnly hideName className="input mono" value={tkCk[i.id] || tkCkMacDinh} disabled={!parseAmount(ck[i.id] ?? '')} onChange={(v) => setTkCk((m) => ({ ...m, [i.id]: v }))} /></BlockedHint></td>
                       </tr>
                     ))}
                 </tbody>
@@ -211,7 +214,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
         <div className="ct-chan">
           <span className="grow">{loi && <span className="mh-bad">{loi}</span>}</span>
           <button className="btn" onClick={onClose}>Huỷ</button>
-          <button className="btn btn-primary" disabled={!partner} onClick={() => void tiep()}>{chi ? 'Trả tiền' : 'Thu tiền'}</button>
+          <button className="btn btn-primary" disabled={!partner} title={partner ? undefined : 'Chọn đối tượng và tích chứng từ cần ' + (chi ? 'trả' : 'thu')} onClick={() => void tiep()}>{chi ? 'Trả tiền' : 'Thu tiền'}</button>
         </div>
       </div>
       {themNv !== null && <DimensionForm kind="employee" value={{ isNew: true, isActive: true, code: '', name: themNv }} parents={[]} onClose={() => setThemNv(null)} onSaved={(c) => { setNv(c); setThemNv(null); }} />}

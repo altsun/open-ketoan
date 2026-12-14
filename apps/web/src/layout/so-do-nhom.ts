@@ -124,7 +124,7 @@ export const SO_DO: Record<string, SoDo> = {
     ],
     links: [L.tkNganHang, L.khach, L.ncc, L.nhanVien],
   },
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — tách menu Tiền mặt / Tiền gửi thì mỗi phân hệ một sơ đồ quy trình riêng (tài liệu 57); mọi bước mở thẳng
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách menu Tiền mặt / Tiền gửi thì mỗi phân hệ một sơ đồ quy trình riêng (tài liệu 57); mọi bước mở thẳng
   //   form lập trên màn "Thu, chi tiền" (?them=…), phiếu tự sinh từ bán, mua vẫn nằm chung một danh sách (đóng góp)
   'tien-mat': {
     title: 'Quy trình tiền mặt',

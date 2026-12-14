@@ -62,6 +62,7 @@ export function BangChungTuTra({ v, docs, hienTk, readOnly, onBo, onMo }: {
   const cot = 9 + (coCk ? 1 : 0) + (hienTk ? 2 : 0) + (readOnly ? 0 : 1);
   return (
     <div className="ctt">
+      {/* vf-ngoai-le: bảng nhập trong phiếu — ô số trả sửa tại chỗ từng chứng từ, cột chiết khấu / TK bật tắt theo phiếu, chờ lưới nhập chung (VFER-005) (đóng góp) */}
       <table className="mh-mini cp-bang">
         <thead><tr>
           <th>Ngày chứng từ</th><th>Số chứng từ</th><th>Ngày hoá đơn</th><th>Số hoá đơn</th><th>Hạn thanh toán</th>

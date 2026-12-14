@@ -86,7 +86,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [readOnly, saving, onSave]);
-  // [2026-12-15 Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
   if (chan) return (
     <DockScope>
     <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`}>

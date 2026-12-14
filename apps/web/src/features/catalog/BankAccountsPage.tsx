@@ -89,7 +89,7 @@ export function BankAccountsPage() {
   );
 }
 
-// [2026-12-15 Nguyễn Văn Thủy] TIEN — dùng để thêm nhanh tài khoản ngân hàng ngay ở ô Tài khoản chi / Nộp vào tài khoản của phiếu tiền gửi (đóng góp)
+// [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dùng để thêm nhanh tài khoản ngân hàng ngay ở ô Tài khoản chi / Nộp vào tài khoản của phiếu tiền gửi (đóng góp)
 export function BankForm({ value, onClose, onSaved }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void; onSaved?: (code: string) => void }) {
   const qc = useQueryClient();
   const branches = useBranches().data ?? [];

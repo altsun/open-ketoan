@@ -60,7 +60,7 @@ interface Row {
   status: string;
   /** Loại phiếu của dòng (màn gộp thu, chi). */
   docType: CashType;
-  /** [2026-12-15 Nguyễn Văn Thủy] TIEN — dòng từ chứng từ khác (bán, mua, trả hàng…) có tiền: mang số gốc, mở chứng từ gốc (đóng góp) */
+  /** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dòng từ chứng từ khác (bán, mua, trả hàng…) có tiền: mang số gốc, mở chứng từ gốc (đóng góp) */
   nguon?: 'khac';
   loaiCt?: string;
 }
@@ -115,7 +115,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     queryFn: async () => {
       const get = (t: CashType, status: string) => api.getPage<Row[]>('/api/v1/documents', { from: f.from, to: f.to, branchCodes: f.branchCodes || undefined, docType: t, status, voucherInfo: true, pageSize: ALL_ROWS }).then((r) => r.data.map((x) => ({ ...x, docType: t })));
       const all = await Promise.all(types.flatMap((t) => [get(t, 'pending'), get(t, 'posted')]));
-      // [2026-12-15 Nguyễn Văn Thủy] TIEN — một bảng chứa hết như mẫu (tài liệu 57 mục 2): chứng từ bán, mua, trả hàng… có dòng tiền 111 / 112
+      // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — một bảng chứa hết như mẫu (tài liệu 57 mục 2): chứng từ bán, mua, trả hàng… có dòng tiền 111 / 112
       // nằm chung với phiếu tự lập, mang số của chính chứng từ đó (không lập phiếu thứ hai) — thay khối "Thu, chi từ chứng từ khác" (đóng góp)
       if (pair && !tatCa) {
         const kind = type === 'receipt' ? 'cash' : 'bank';
@@ -139,7 +139,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     const docs = await Promise.all(sorted(picked).map((r) => load(r.id)));
     return docs.map((d, i) => ({ type: sorted(picked)[i]!.docType ?? type, docNo: d.docNo, voucher: d.payload, signatures: d.signatures, banks, branchName: branches?.find((b) => b.code === d.payload.branchCode)?.name ?? d.payload.branchCode }));
   };
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — khung danh sách như Mua: chọn nhiều, làm hàng loạt, xem nhanh (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — khung danh sách như Mua: chọn nhiều, làm hàng loạt, xem nhanh (đóng góp)
   const [ttLoc, setTtLoc] = useState('');
   const [chon, setChon] = useState<Set<string>>(new Set());
   const xemRef = useRef<Row[]>([]);
@@ -254,7 +254,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi('payment'),
       menu: [{ key: 'chi-tm', label: 'Chi tiền mặt', onClick: moi('payment') }, { key: 'chi-unc', label: 'Uỷ nhiệm chi', onClick: moi('bank_payment') }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: moi('payment', true) }] },
   ] : pair ? [
-    // [2026-12-15 Nguyễn Văn Thủy] TIEN — nút như mẫu: theo hoá đơn đi qua màn xem trước (chọn khách hàng / nhà cung cấp, phương thức) (đóng góp)
+    // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — nút như mẫu: theo hoá đơn đi qua màn xem trước (chọn khách hàng / nhà cung cấp, phương thức) (đóng góp)
     { key: 'thu', label: 'Thu tiền', icon: <Plus size={15} />, onClick: moi(type),
       menu: [{ key: 'thu-phieu', label: isBank ? 'Thu tiền' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: () => setTheoHd('thu') },
         ...(isBank ? [{ key: 'thu-ctnb', label: 'Chuyển tiền nội bộ', onClick: () => navigate('/quy/phieu-chuyen-tien') }] : [])] },
@@ -274,7 +274,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
           setForm(addNew ? { seq: Date.now(), type: form.type } : null);
           filter.widen(docDate);
         };
-        // [2026-12-15 Nguyễn Văn Thủy] CHUNG-TU — khoá theo bản + trạng thái: Ghi / Ghi sổ / Bỏ ghi sổ xong form dựng lại ở chế độ xem (đóng góp)
+        // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — khoá theo bản + trạng thái: Ghi / Ghi sổ / Bỏ ghi sổ xong form dựng lại ở chế độ xem (đóng góp)
         const key = form.existing ? `${form.existing.id}:${form.existing.version}:${form.existing.status}` : `new-${form.seq}`;
         return type === 'manual'
           ? <ManualVoucherForm key={key} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved} />
@@ -284,7 +284,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
       })()}
   </>);
 
-  // [2026-12-15 Nguyễn Văn Thủy] TIEN — màn "Thu, chi tiền" / "Thu, chi tiền gửi" theo khung danh sách của Mua: nút gọn góc phải (Thêm ▾, làm mới, nhập, xuất, in, cột,
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — màn "Thu, chi tiền" / "Thu, chi tiền gửi" theo khung danh sách của Mua: nút gọn góc phải (Thêm ▾, làm mới, nhập, xuất, in, cột,
   //   hướng dẫn), cột Chức năng ghim phải (Sửa / Xem ▾ Nhân bản · Ghi sổ · Bỏ ghi sổ · Xoá · In phiếu), tích chọn làm hàng loạt, xem nhanh dòng hạch toán ở dưới.
   //   Bỏ ký trên phần mềm: phiếu in ra giấy, người liên quan ký tay (đóng góp)
   if (pair && !tatCa) {

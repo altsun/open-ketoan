@@ -1,5 +1,5 @@
 /**
- * [2026-12-15 Nguyễn Văn Thủy] TIEN — bước 5 tài liệu 57: nút "Trả tiền" ở Mua hàng (danh sách, trong phiếu) dùng chung luồng của Quỹ (đóng góp)
+ * [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — bước 5 tài liệu 57: nút "Trả tiền" ở Mua hàng (danh sách, trong phiếu) dùng chung luồng của Quỹ (đóng góp)
  *   B1 màn Trả tiền theo hoá đơn (NCC + chứng từ tích sẵn, mặc định Uỷ nhiệm chi) → B2 Uỷ nhiệm chi / Phiếu chi điền sẵn, bấm Ghi sổ.
  *   Một lần trả = một chứng từ tiền (UNC… / PC…) nằm ở Tiền gửi / Tiền mặt, Tham chiếu về phiếu nhập; không lập chứng từ UC ở Mua nữa.
  */
