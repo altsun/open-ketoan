@@ -523,7 +523,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
             {!v.taxOutCode && <span className="muted" style={{ fontSize: 12 }}>Chưa khai: máy bán POS không bán được mã này; phiếu bán / phiếu mua phải chọn thuế tay trên dòng.</span>}
           </Field>
           {/* [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế — tích = khai thuế (mặc định), bỏ tích = không khai thuế; mã đuôi Z (Nội bộ) luôn không khai, khoá ô (đóng góp) */}
-          <Field truong="declareTax" label="Khai thuế" tip="Tích = mặt hàng thuộc diện khai thuế (có hoá đơn, kê khai thuế GTGT) — mặc định. Bỏ tích = Không khai thuế. Mã đuôi Z (hàng Nội bộ) luôn Không khai thuế">
+          <Field truong="declareTax" label="Khai thuế" tip="Tích = Khai thuế (mặc định): dòng bán lên hoá đơn điện tử, kê khai thuế GTGT. Bỏ tích = Không khai thuế: bán tại quầy vẫn thu tiền, vẫn ghi doanh thu, giá vốn, tồn kho, nhưng dòng không lên hoá đơn điện tử (không vào tờ khai GTGT) và trừ tồn không hoá đơn. Áp cho đơn bán sau khi lưu. Mã đuôi Z (hàng Nội bộ) luôn Không khai thuế">
             <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: /Z$/i.test(v.sku.trim()) ? 'not-allowed' : 'pointer' }}>
               <input type="checkbox" checked={!/Z$/i.test(v.sku.trim()) && v.declareTax !== false} disabled={/Z$/i.test(v.sku.trim())} title={/Z$/i.test(v.sku.trim()) ? 'Khoá vì mã đuôi Z là hàng Nội bộ, luôn Không khai thuế. Muốn khai thuế: đổi sang mã không có đuôi Z' : 'Tích = Khai thuế (mặc định); bỏ tích = Không khai thuế'} onChange={(e) => set({ declareTax: e.target.checked })} />
               {/Z$/i.test(v.sku.trim()) || v.declareTax === false ? 'Không khai thuế' : 'Khai thuế'}

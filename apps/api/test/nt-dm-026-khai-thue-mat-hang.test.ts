@@ -20,7 +20,6 @@ const putProduct = (sku: string, body: Record<string, unknown>, isNew = false) =
   call(t, 'PUT', `/api/v1/catalog/products/${sku}${isNew ? '?new=1' : ''}`, { ...ack, ...body });
 const detail = async (sku: string) => (await call(t, 'GET', `/api/v1/catalog/products/${sku}`)).body.data as { declareTax: boolean; sendToTax: boolean };
 const cot = async (sku: string) => (await sql<{ d: boolean; s: boolean }>`SELECT declare_tax AS d, send_to_tax AS s FROM products WHERE tenant_id = ${tenantId} AND sku = ${sku}`.execute(db)).rows[0];
-const imp = (rows: Record<string, unknown>[], dryRun = false) => call(t, 'POST', '/api/v1/catalog/products/import', { dryRun, rows });
 
 beforeAll(async () => {
   t = await setupTenant();
@@ -92,29 +91,5 @@ describe('NT-DM-026 — mã đuôi Z (Nội bộ) luôn Không khai thuế', () 
     // CSDL ép kể cả ghi thẳng
     await sql`UPDATE products SET declare_tax = true WHERE tenant_id = ${tenantId} AND sku = 'KT-08Z'`.execute(db);
     expect((await cot('KT-08Z'))?.d).toBe(false);
-  });
-});
-
-describe('NT-DM-026 — nhập Excel mặt hàng, cột Khai thuế', () => {
-  it('Không / Có / trống giữ nguyên; chữ lạ và mã Z ghi Có báo lỗi; mặt hàng mới hiện Có', async () => {
-    const a = await imp([{ row: 2, sku: 'KT-01', declareTax: 'Không' }]);
-    expect(a.status, JSON.stringify(a.body)).toBe(200);
-    expect(a.body.data.updated).toBe(1);
-    expect((a.body.data.rows as { before: { declareTax: string }; values: { declareTax: string } }[])[0]).toMatchObject({ before: { declareTax: 'Có' }, values: { declareTax: 'Không' } });
-    expect((await detail('KT-01')).declareTax).toBe(false);
-    // trống = giữ nguyên
-    await imp([{ row: 2, sku: 'KT-01', name: 'Hàng khai thuế KT-01 tên mới' }]);
-    expect((await detail('KT-01')).declareTax).toBe(false);
-    await imp([{ row: 2, sku: 'KT-01', declareTax: 'Có' }]);
-    expect((await detail('KT-01')).declareTax).toBe(true);
-    const sai = await imp([{ row: 2, sku: 'KT-01', declareTax: 'hình như có' }, { row: 3, sku: 'KT-08Z', declareTax: 'Có' }], true);
-    expect(sai.body.data.failed).toBe(2);
-    expect((sai.body.data.rows as { errors: string[] }[]).flatMap((x) => x.errors).join(' | ')).toMatch(/Khai thuế "hình như có" không hiểu.*mã đuôi Z là hàng Nội bộ, luôn Không khai thuế/);
-    // mã Z ghi Không: hợp lệ
-    const zKhong = await imp([{ row: 2, sku: 'KT-08Z', declareTax: 'Không' }], true);
-    expect(zKhong.body.data.failed, JSON.stringify(zKhong.body.data.rows)).toBe(0);
-    // mặt hàng mới không có cột → hiện Có ở bước kiểm tra
-    const moi = await imp([{ row: 2, sku: 'KT-NEW', name: 'Hàng mới khai thuế', unit: 'Hộp', vatRate: '8' }], true);
-    expect((moi.body.data.rows as { values: { declareTax: string } }[])[0]?.values.declareTax, JSON.stringify(moi.body.data.rows)).toBe('Có');
   });
 });

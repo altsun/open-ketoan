@@ -60,7 +60,7 @@ const rowsOut = (rows: Record<string, string>[]) => rows.map(({ _row, ...r }) =>
 
 /* ------------------------------------------------------------------ Mặt hàng */
 const MAT_HANG: NhapLoai = {
-  id: 'mat-hang', nhom: 'Danh mục', title: 'Hàng hoá, dịch vụ', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng (cả Dịch vụ, CCDC, TSCĐ…), barcode, thời hạn sử dụng, thuế suất GTGT, khai thuế, trạng thái', keyField: 'sku',
+  id: 'mat-hang', nhom: 'Danh mục', title: 'Hàng hoá, dịch vụ', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng (cả Dịch vụ, CCDC, TSCĐ…), barcode, thời hạn sử dụng, thuế suất GTGT, trạng thái', keyField: 'sku',
   listPath: '/danh-muc/mat-hang', invalidate: ['products', 'inventory-items'], modes: false,
   fields: [
     { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Hàng hoá: mã mới không có chữ ở đầu hoặc cuối; mã biến thể giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu). Nhóm mã linh động (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình…): để TRỐNG thì tự cấp tiền tố + số thứ tự (vd DV000001); mã biến thể = mã cha + "-" + 1–2 ký tự (vd CCDC000001-A).' },
@@ -77,8 +77,6 @@ const MAT_HANG: NhapLoai = {
     // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng + mốc tính (như cột của tệp Xuất DM10) (đóng góp)
     { key: 'shelfLife', header: 'Thời hạn sử dụng', aliases: ['thoi han su dung', 'thoi han', 'han su dung', 'shelf life'], example: '2 tháng', note: 'Số + ngày / tháng / năm (tháng = 30 ngày, năm = 365 ngày), vd "3 ngày", "18 tháng". Không = bỏ khai. Trống = giữ nguyên.' },
     { key: 'shelfLifeBasis', header: 'HSD tính từ', aliases: ['hsd tinh tu', 'tinh tu', 'moc tinh hsd'], example: 'NSX', note: 'NSX (ngày sản xuất) hoặc Ngày nhập. Trống: mặt hàng mới tính từ NSX, mặt hàng đã có giữ nguyên.' },
-    // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: cột Khai thuế (như cột của tệp Xuất DM10) (đóng góp)
-    { key: 'declareTax', header: 'Khai thuế', aliases: ['khai thue', 'kê khai thuế', 'ke khai thue', 'co khai thue'], example: 'Có', note: 'Có = khai thuế / Không = không khai thuế. Trống = giữ nguyên (mới: Có). Mã đuôi Z (Nội bộ) luôn Không.' },
     // [2026-11-17 09:11 PM kiennt] NT-DM-003 E2, E3 — ghép cột "Thuế GTGT (%)" của tệp xuất DM10 (đóng góp)
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất không bắt buộc: bỏ required (đóng góp)
     { key: 'vatRate', header: 'Thuế suất GTGT (%)', aliases: ['thue suat', 'thue gtgt', 'thue gtgt %', 'vat', 'thue suat gtgt'], example: '8', note: 'KCT, 0, 5, 8 (hoặc 8%), 10 hoặc mã thuế đầu ra khác — phải có ở danh mục Biểu thuế. Không bắt buộc: chưa khai thì máy bán POS không bán được, phiếu bán / mua phải chọn thuế tay.' },
