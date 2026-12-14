@@ -993,7 +993,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
        AND (CASE WHEN l.account_code LIKE ${DAU_TK_CHO + '%'} THEN l.debit > ${daLapTuDong}
             ELSE NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL)) END)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
-       ${f.partnerCode ? sql`AND e.partner_id = (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${f.partnerCode})` : sql``}
+       ${f.partnerCode ? sql`AND (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${f.partnerCode}) IN (e.partner_id, l.partner_id, (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1))` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
     choGhiTang: x.account_code.startsWith(DAU_TK_CHO), lineAmount: Number(x.debit),

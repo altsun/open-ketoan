@@ -108,10 +108,26 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
     originalCost: u.amount, source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
   // [2026-12-14 06:10 PM Nguyễn Văn Thủy] UXMH — M01: ?lap-tu-hd=<mã HĐ>&ky=<số kỳ> (nút "Lập thẻ chi phí" ở Kỳ thanh toán của hợp đồng): mở hộp chọn chứng từ nguồn
   //   đã ghi sổ Nợ 242; chọn dòng → thẻ điền sẵn hợp đồng, kỳ, ngày bắt đầu phân bổ = sử dụng từ, số tháng theo khoảng sử dụng (đóng góp)
-  const [tuHd, setTuHd] = useState(() => { const s = new URLSearchParams(window.location.search); const c = s.get('lap-tu-hd'); return c ? { code: c, seq: Number(s.get('ky')) || 0, ncc: s.get('ncc') ?? '' } : null; });
+  const [tuHd, setTuHd] = useState(() => { const s = new URLSearchParams(window.location.search); const c = s.get('lap-tu-hd'); return c ? { code: c, seq: Number(s.get('ky')) || 0, ncc: s.get('ncc') ?? '', nguon: s.get('nguon') ?? '' } : null; });
+  // [2026-12-14 09:40 PM Nguyễn Văn Thủy] CPTT — kỳ thanh toán chờ lập thẻ (cảnh báo tự động) + lập thẻ một bấm với chứng từ nguồn đã tự ghép (tài liệu M01) (đóng góp)
+  const choQ2 = useQuery({ enabled: kind === 'prepaid' && !decrease, queryKey: ['assets', 'ky-cho-lap-the'], queryFn: () => api.get<{ rows: KyCho[]; duDieuKien: number }>('/api/v1/assets/ky-cho-lap-the') });
+  const [xemKyCho, setXemKyCho] = useState(false);
+  const lapTheTuKy = (k: KyCho) => {
+    if (!k.nguon) return;
+    const u: UngVien = { eventId: k.nguon.eventId, lineNo: k.nguon.lineNo, docNo: k.nguon.docNo, docDate: k.nguon.docDate, branchCode: k.nguon.branchCode, account: k.nguon.account, amount: k.nguon.amount,
+      description: `Chi phí ${k.contractName || 'thuê'} — HĐ ${k.contractCode} kỳ ${k.seq}`, sku: null, productName: null, partnerName: k.partnerName };
+    lapTuDong(u);
+    setEditing((e) => e && { ...e, name: `Chi phí ${k.contractName || 'thuê'} — HĐ ${k.contractCode} kỳ ${k.seq}`, contractCode: k.contractCode, contractSeq: k.seq,
+      ...(k.serviceFrom ? { startDate: k.serviceFrom, acquiredDate: k.serviceFrom } : {}), ...(k.serviceFrom && k.serviceTo ? { usefulLifeMonths: soThang(k.serviceFrom, k.serviceTo) } : {}) });
+  };
+  useEffect(() => {
+    if (!tuHd || !choQ2.data) return;
+    const k = choQ2.data.rows.find((x) => x.contractCode === tuHd.code && x.seq === tuHd.seq);
+    if (k?.nguon && (!tuHd.nguon || tuHd.nguon === `${k.nguon.eventId}:${k.nguon.lineNo}`)) { lapTheTuKy(k); setTuHd(null); }
+  }, [tuHd, choQ2.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const kyHd = useQuery({ enabled: Boolean(tuHd), queryKey: ['contract-schedules', tuHd?.code], queryFn: () => api.get<{ seq: number; dueDate: string; amount: number; description: string; serviceFrom: string | null; serviceTo: string | null }[]>(`/api/v1/contracts/${encodeURIComponent(tuHd!.code)}/schedules`) });
   const kyTt = kyHd.data?.find((k) => k.seq === tuHd?.seq);
-  const soThang = (a: string, b: string) => { const [y1, m1, d1] = a.split('-').map(Number); const [y2, m2, d2] = b.split('-').map(Number); return Math.max(1, (y2! - y1!) * 12 + (m2! - m1!) + (d2! >= d1! ? 1 : 0)); };
+  function soThang(a: string, b: string) { const [y1, m1, d1] = a.split('-').map(Number); const [y2, m2, d2] = b.split('-').map(Number); return Math.max(1, (y2! - y1!) * 12 + (m2! - m1!) + (d2! >= d1! ? 1 : 0)); };
   const lapTuKy = (u: UngVien) => {
     lapTuDong(u);
     setEditing((e) => e && tuHd ? { ...e, contractCode: tuHd.code, contractSeq: tuHd.seq,
@@ -193,6 +209,33 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               : <>CCDC mua về được khai thẻ ngay trên chứng từ mua. Bấm <b>Ghi tăng</b> để thêm thẻ không qua mua; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x. Chứng từ mua / xuất kho còn sót chưa lập thẻ: mũi tên cạnh Ghi tăng." /></>}
           </GoiY>
         </div>
+        {coKy && (choQ2.data?.rows.length ?? 0) > 0 && (() => {
+          const ds = choQ2.data!.rows; const du = ds.filter((k) => !k.lyDo);
+          return (
+            <div className="card-body" style={{ paddingTop: 4 }}>
+              <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 12px' }}>
+                <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+                  <b>Kỳ thanh toán hợp đồng chờ lập thẻ chi phí</b>
+                  <span>{du.length} kỳ đủ điều kiện{ds.length > du.length ? <span className="muted"> · {ds.length - du.length} kỳ chưa đủ điều kiện</span> : null}</span>
+                  <span style={{ flex: 1 }} />
+                  <button type="button" className="btn btn-sm" onClick={() => setXemKyCho(!xemKyCho)}>{xemKyCho ? 'Thu gọn' : 'Xem danh sách'}</button>
+                </div>
+                {xemKyCho && <div className="table-wrap" style={{ marginTop: 8, maxHeight: 320 }}><table className="grid">
+                  <thead><tr><th>Hợp đồng</th><th>Kỳ thanh toán</th><th>Thời gian hưởng chi phí</th><th>Chứng từ nguồn / giá trị</th><th /></tr></thead>
+                  <tbody>{ds.map((k) => (
+                    <tr key={`${k.contractCode}-${k.seq}`}>
+                      <td>{k.contractCode}{k.partnerName ? ` · ${k.partnerName}` : ''}</td>
+                      <td>Kỳ {k.seq} · Hạn {k.dueDate.split('-').reverse().join('/')}</td>
+                      <td>{k.serviceFrom ? `${k.serviceFrom.split('-').reverse().join('/')}–${(k.serviceTo ?? '').split('-').reverse().join('/')}` : ''}</td>
+                      <td>{k.nguon ? `${k.nguon.docNo} · ${money(k.nguon.amount)}` : <span className="text-bad">{k.lyDo}</span>}</td>
+                      <td>{k.lyDo ? <span className="muted" title={`Chưa đủ điều kiện lập thẻ: ${k.lyDo}`}>Chưa đủ điều kiện</span>
+                        : <button type="button" className="btn btn-sm" disabled={!can('catalog:write') || !tt.them} title="Mở form thẻ điền sẵn hợp đồng, kỳ, thời gian hưởng chi phí, chứng từ nguồn — kiểm rồi Ghi" onClick={() => lapTheTuKy(k)}>Lập thẻ chi phí chờ phân bổ</button>}</td>
+                    </tr>))}
+                  </tbody></table></div>}
+              </div>
+            </div>
+          );
+        })()}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={decrease ? 'Không có tài sản nào' : 'Chưa có thẻ nào. Bấm Thêm, hoặc Nhập từ Excel để chuyển cả danh sách tài sản sang.'} /> : (
           <DataGrid
@@ -259,6 +302,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   );
 }
 
+interface KyCho { contractCode: string; contractName: string; partnerCode: string | null; partnerName: string | null; seq: number; dueDate: string; amount: number; serviceFrom: string | null; serviceTo: string | null; lyDo: string;
+  nguon: { eventId: string; lineNo: number; docNo: string; docDate: string; amount: number; account: string; branchCode: string } | null; soUngVien: number }
 interface SoKy { code: string; contractCode?: string | null; contractSeq?: number | null; partnerName?: string | null; sourceDocNo?: string | null; depreciable: number; luyKe: number; conTheoSo: number; duKien: number; daGhi: number; conDuKien: number; postedDocNo: string | null; thieu: { assetCode: string; firstMissing: string; months: number } | null }
 
 // [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — chọn dòng chứng từ mua đã ghi sổ (Nợ 211 / 213 / 242, đối ứng phải trả / tiền) chưa có thẻ → mở thẻ điền sẵn; lập thẻ không ghi sổ lại (tài liệu 40 B4) (đóng góp)
@@ -470,6 +515,20 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
           save.mutate();
         }}>Ghi</button>}
       </>}>
+      {/* [2026-12-14 09:40 PM Nguyễn Văn Thủy] CPTT — M01 "Dữ liệu điền sẵn khi mở form thẻ" (đóng góp) */}
+      {kind === 'prepaid' && value.isNew && value.contractCode && value.contractSeq ? (
+        <div className="full" style={{ border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', marginBottom: 6 }}>
+          <div style={{ padding: '6px 10px', fontWeight: 600 }}>Dữ liệu điền sẵn từ kỳ thanh toán</div>
+          <table className="grid" style={{ width: '100%' }}>
+            <thead><tr><th>Hợp đồng</th><th>Kỳ thanh toán</th><th>Thời gian hưởng chi phí</th><th>Chứng từ nguồn / giá trị</th></tr></thead>
+            <tbody><tr>
+              <td>{value.contractCode}</td><td>Kỳ {value.contractSeq}</td>
+              <td>{v.startDate ? (() => { const x = new Date(`${v.startDate}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() + (v.usefulLifeMonths ?? 0)); x.setUTCDate(x.getUTCDate() - 1); return `${v.startDate.split('-').reverse().join('/')}–${x.toISOString().slice(0, 10).split('-').reverse().join('/')}`; })() : ''}</td>
+              <td>{value.sourceDocNo ?? ''}{v.originalCost ? ` · ${money(v.originalCost)}` : ''}</td>
+            </tr></tbody>
+          </table>
+        </div>
+      ) : null}
       {ghiTang && value.isNew && <div className="full muted" title="Ghi thẻ là ghi sổ luôn chứng từ ghi tăng theo hoá đơn — không phải hạch toán ghi tăng lại">{ghiTang.nhan} · Ghi: lập thẻ và hạch toán Nợ <b className="mono">{(kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) || '…'}</b>, thuế GTGT / Có phải trả</div>}
       {/* [2026-12-05 06:00 PM Nguyễn Văn Thủy] HD — T03: nguyên giá thẻ lệch số trên sổ của chứng từ nguồn → báo + Lấy theo sổ (đóng góp) */}
       {v.sourceDocNo && v.nguyenGiaSo != null && Math.abs(v.nguyenGiaSo - (v.originalCost ?? 0)) >= 1 && (
