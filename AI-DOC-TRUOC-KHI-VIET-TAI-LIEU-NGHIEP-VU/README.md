@@ -22,6 +22,8 @@ Khoá của khối `silk_handoff:` ở mục 20, giữ đúng tên:
 - `rules, invariants, exceptions, requirements, uat`
 - `confirmed, open_decisions, blocking, sources, contributors, sharing`
 
+`decision` chỉ nhận một trong bốn chữ: `REUSE`, `EVOLVE`, `CREATE`, `NO-OP`.
+
 Mã viết đủ từng cái: `BR01, BR02`, không viết `BR01..BR10`. Câu hỏi ở mục 19 mang mã `Q1`, `Q2`.
 
 ## Các trang phải mở
