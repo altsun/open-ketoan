@@ -7,7 +7,7 @@ keywords: [giá bán, giá bán cố định, bảng giá, tỷ lệ lãi, giá 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 8bf9b2103236378ebbb49ef5e25586931170383d
+commit: a8904c60bb224a6d8dad1aad872cbc0e9af68862
 updated: 2026-12-14
 origin: native
 spec: proposed
