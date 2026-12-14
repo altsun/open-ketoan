@@ -134,7 +134,12 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
               Tỷ lệ lãi yêu cầu <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
             </label>
             {lai?.ok && all.length > 0 ? <span title={`Giá vốn ${fmt(Math.round(lai.cost))}/ĐVT gốc (${lai.costFrom}) × quy đổi × (1 + ${lai.pct}%), làm tròn gần nhất 500 đ. Ghi vào ${tuDong?.name ?? 'bảng giá tự động'} khi lưu; giá vốn kỳ mới tự ghi lại`}>
-                Giá bán cố định ({lai.pct}% — {lai.from}): {all.map((u) => <span key={u.unit} style={{ marginRight: 8 }}>{u.unit} <b>{fmt(giaTheoLai(lai, Number(u.ratio) || 1))}</b></span>)}{onlyCompany && <span className="muted"> — hàng chính: chỉ dùng khi chưa có giá công ty</span>}</span>
+                {/* [2026-12-14 10:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: hiện giá vốn + phép tính để người xem thấy giá bán cố định tính từ giá vốn, không từ giá công ty (đóng góp) */}
+                Giá bán cố định ({lai.pct}% — {lai.from}){onlyCompany && <span className="muted"> — hàng chính: chỉ dùng khi chưa có giá công ty</span>}:
+                {all.map((u) => { const r = Number(u.ratio) || 1; const von = lai.cost * r; return (
+                  <span key={u.unit} style={{ display: 'block', marginLeft: 12 }}>
+                    {u.unit}: <b>{fmt(giaTheoLai(lai, r))}</b> <span className="muted">= giá vốn {fmt(Math.round(von))}{r !== 1 && <> (= {fmt(Math.round(lai.cost))} × {r})</>} ({lai.costFrom}) × (1 + {lai.pct}%) = {fmt(Math.round(von * (100 + lai.pct) / 100))} → làm tròn gần nhất 500 đ</span>
+                  </span>); })}</span>
               : <span className="muted">{lai && !lai.ok && lai.why ? lai.why : 'Chưa đủ giá vốn (hoặc giá mua NCC) / tỷ lệ lãi'} — giữ giá bán cố định cũ (nếu có), {onlyCompany ? 'bán theo giá công ty' : 'bán theo giá chi nhánh / công ty'}.</span>}
             {nutLai}
           </div>
