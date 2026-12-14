@@ -24,6 +24,7 @@ import { useDimension } from '@/components/voucher/lookups';
 import { indexOrg, invalidateOrg, useOrgTree } from '@/lib/orgUnits';
 import { CayDonVi, ChonSoDoToChuc } from '@/components/CayDonVi';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 interface SourceSite { blogId: number; name: string; url: string; siteCode: string; branchCode: string | null; isMain: boolean; active: boolean }
 interface BranchSites { connection: { code: string; name: string } | null; sites: SourceSite[]; error?: string }
@@ -207,13 +208,15 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
               : sites.data?.error ? <CanhBao text={sites.data.error} />
               : mine.length === 0 ? <span className="muted">Chưa có website nào nối với chi nhánh này (nối ở Cấu hình phân cấp multisite bên hệ thống bán hàng).</span>
               : (
-                <table className="grid">
-                  <thead><tr><th>Blog id</th><th>Tên website</th><th>Mã kho website</th><th>Địa chỉ</th></tr></thead>
-                  <tbody>{mine.map((x) => (
-                    <tr key={x.blogId}><td className="mono">{x.blogId}{x.isMain ? ' (site tổng)' : ''}</td><td>{x.name}{x.active ? '' : ' (ngừng)'}</td><td className="mono">{x.siteCode}</td>
-                      <td><a href={x.url} target="_blank" rel="noreferrer">{x.url}</a></td></tr>
-                  ))}</tbody>
-                </table>
+                <>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={mine} rowKey={(x) => String(x.blogId)} columns={[
+                  { key: 'blogId', header: 'Blog id', className: 'mono', value: (x) => `${x.blogId}${x.isMain ? ' (site tổng)' : ''}` },
+                  { key: 'name', header: 'Tên website', value: (x) => `${x.name}${x.active ? '' : ' (ngừng)'}` },
+                  { key: 'siteCode', header: 'Mã kho website', className: 'mono' },
+                  { key: 'url', header: 'Địa chỉ', render: (x) => <a href={x.url} target="_blank" rel="noreferrer">{x.url}</a> },
+                ]} />
+                </>
               )}
           </div>
         </fieldset>

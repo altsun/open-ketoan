@@ -12,6 +12,32 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- LINT-07: thêm OpenSilk Lint (`bizcity.lint.json`, sổ nợ `tools/lint/no.json`), năm luật chỉ cảnh báo. Chạy trước PR: `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-14 10:31 PM Johnny Chu - Chu Hoàng Anh] LINT-07 -->
+- PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
+<!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện kế toán, kho, tra mã lỗi, phân quyền, khuyến mãi (S047-16, lượt 3): 14 bảng nữa đổi sang bảng chung. Gồm: nhật ký tra mã (cột Trace chỉ hiện khi cần), chi tiết lỗi (`BangO`), bước kết chuyển và kết quả chuyển lãi lỗ, yêu cầu, tính thử giá vốn hàng trả, xem nhanh phiếu kho, nhật ký sửa hạn mức. Danh sách vai trò tách hai bảng: vai trò của đơn vị và vai trò mặc định. 17 bảng giữ khung riêng có ghi lý do (mẫu in biên bản đối chiếu công nợ, thẻ tài sản, báo cáo thuế, phiếu xuất 02-VT; mẫu bảng cân đối kế toán; dòng mở rộng; gộp ô dọc; bảng nhập; thẻ bảng điều khiển bán hàng). **Hết phạm vi S047-16.**
+- Giao diện hệ thống, danh mục, quy tắc hạch toán (S047-16, lượt 2): 38 bảng nữa đổi sang bảng chung `BangNho`. Gồm: đơn vị con và lịch sử MST / tên / địa chỉ, lịch sử cơ cấu, theo dõi chính sách, dòng bút toán, bảng động cơ, cổng kiểm và trụ cột (dòng nhóm của bảng chung), ma trận nền móng, xu hướng tự kiểm, bảng của trang kiến trúc, quy tắc hạch toán (dòng nhóm, danh sách nguồn, xem thử bút toán có dòng tổng Cân / Lệch). Chữ ô, nút Đổi, dòng đang chọn giữ nguyên. Tiến độ hợp đồng mua lấy lại khoảng cách trên bảng. 16 bảng giữ khung riêng có ghi lý do (bảng cây, dòng mở rộng, bảng tài liệu tĩnh, bảng nhập, mẫu in, chuỗi HTML của trình soạn).
+- Giao diện Mua hàng (S047-16, lượt 1): 33 bảng nữa đổi sang bảng chung `BangNho`. Chữ ô, nút, dòng đang chọn, dòng tổng và tô đỏ khi lệch giữ nguyên; dòng "chưa có dữ liệu" chuyển thành chữ trống của bảng. Gồm: chính sách, lịch sử bảng giá, giá mua, hoá đơn NCC, hoá đơn liên quan, thay thế / điều chỉnh, đối chiếu hoá đơn – phiếu, tình trạng cầu nối, hợp đồng, lô hạn, quà tặng, thưởng, tệp đính kèm, trang CSDL. Chi tiết nhật ký dùng `BangO`. 15 bảng giữ khung riêng có ghi lý do (mẫu in, so sánh hai dòng cố định, lưới nhập, danh sách chọn bằng bàn phím, dòng mở rộng, xem tệp Excel).
+
+<!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện module Phân quyền, Thư viện (P6, lượt 3): 11 bảng đổi sang `DataGrid` chung của `@ketoan/ui-kit` — giới hạn chi nhánh, lịch sử gán vai trò (dòng hết hiệu lực vẫn mờ), xác nhận căn cứ, đề xuất, mục / lịch sử bản / luật của thư viện, tổng quan thư viện (4 bảng), thư viện theo module. Ma trận quyền và hai bộ sửa quyền giữ lưới riêng (ô bấm bật / tắt — chờ lưới sửa được VFER-005); trình xem hoá đơn đầu vào giữ khung riêng (chia đôi kéo giãn, phím ← / →). Hết phạm vi S047-15.
+
+<!-- [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Nhà phát triển, Kế toán, Kho (P6, lượt 2): 10 màn / khối đổi bảng thô sang bảng chung `BangNho` — ghi sổ (nhật ký, chứng từ kẹt), lỗi theo module, sự kiện, toàn vẹn sổ (giữ tô dòng và cuộn tới mã kiểm), tổng quan DEV, vận hành, chọn chứng từ nguồn (bấm dòng để chọn), sửa đầu bút toán, kiểm soát chứng từ / hoá đơn (5 bảng), lịch sử công thức giá vốn (thêm tiêu đề cột). Báo cáo kết quả kinh doanh và mẫu in kiểm soát giữ bảng riêng (mẫu theo chế độ / mẫu in — ngoại lệ có lý do).
+
+<!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện hệ thống, danh mục, chứng từ, sổ, chính sách (P6, lượt 1): 23 màn / khối đổi bảng thô sang bảng chung (`BangNho`, danh sách khoá API dùng `DataGrid` nhớ cột) — khoá API, lãi thực theo mặt hàng, chi nhánh, đối tượng (hợp đồng có thêm tiêu đề cột), kho, chi tiết chứng từ, điểm nạp, xem trước định khoản, phiếu bán, sổ chứng từ, dữ liệu mặc định, bút toán, chính sách (nguồn gốc, đăng ký, rà soát), hồ sơ kế toán, add-in, cấu hình AI, khoá thu hôm nay, nhật ký kiểm, bảng công cụ nhà phát triển, lỗi hệ thống, ứng dụng kết nối. Chữ từng ô và nút giữ nguyên. Danh sách khoá ở Trung tâm cấu hình giữ bảng riêng (chọn dòng bằng bàn phím — ngoại lệ có lý do).
+
+<!-- [2026-12-14 06:15 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện máy bán (P5): cài đặt cảnh báo cửa hàng (ngưỡng chung, ngưỡng riêng) và lịch sử xử lý cảnh báo khuyến mãi vẽ bằng `DataGrid` chung; ô nhập ngưỡng giữ nguyên. Bản đồ nhiệt kênh × cửa hàng, khối nhãn · giá trị của chi tiết CTKM, hai lưới nhập dòng của form chính sách ghi ngoại lệ có lý do (lưới nhập chờ VFER-005). Nợ SC-UI-4 186 → 181 — S047-15.
+
+<!-- [2026-12-14 06:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Mua hàng (P4): 14 màn / khối đổi bảng thô sang bảng chung `BangNho` — có lọc theo cột, sắp xếp, ẩn hiện cột, giãn cột; chữ từng ô giữ nguyên: hiểu giá vốn (MH28), loại chính sách, phiên bản chính sách, phiếu lưu lỗi, phiếu nhập chờ chứng từ, chỉ tiêu cung ứng, đối soát hoá đơn, kết quả nhập XML, hướng dẫn cột Excel, xem trước nhập Excel, đề nghị chuyển shop, phiếu theo dòng tổng hợp, ví dụ / tình huống tổng quan, phân bổ chi phí / thưởng / giá thực tế (dòng Cộng tính như cũ). Hai bảng không phải danh sách (giải thích phép tính SL cần nhập, trình xem JSON nhận diện lồng) ghi ngoại lệ có lý do. Nợ SC-UI-4 202 → 186 — S047-15.
+
+<!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện (trợ năng): hàng thẻ đếm `TheDem` báo thẻ đang chọn cho trình đọc màn hình (`aria-selected`); ô tìm nhỏ của hộp thoại chung có tên đọc được (theo chữ gợi ý, mặc định "Tìm"); mục đang chọn của ô lọc trạng thái báo `aria-pressed`. Không đổi giao diện. Bộ khung chung có test đơn vị + trợ năng (`components/khung/khung.test.tsx`), cầu nối token lõi ↔ app có test chặn khi lõi nâng bản thêm biến chưa nối (`styles/bz-cau-noi.test.ts`) — S047-14.
+
 <!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện: MH01 (xem nhanh phiếu mua / phiếu trả tiền) và phiếu mua (phân bổ theo mã hàng, các lần bỏ ghi sổ, các lần điều chỉnh) vẽ bằng bảng nhỏ chung `BangNho` — có lọc / sắp / chọn cột; dòng tổng vẫn là tổng của chứng từ (S047-4).
 

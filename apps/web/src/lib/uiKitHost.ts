@@ -2,6 +2,8 @@
 /** Gọi một lần trước khi vẽ (main.tsx). Màn của module SDK lấy thành phần + client API qua @ketoan/ui-kit, không import src/*. */
 import { Suspense, createElement, lazy } from 'react';
 import { provideUiKit } from '@ketoan/ui-kit';
+// [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: chuyển useT của lõi cho module
+import { useT } from '@bizcity/web-shell/i18n';
 import { PageHeader } from '@/components/PageHeader';
 // [2026-11-12 10:00 PM Võ Hoàng] POS-UIKIT — BIZCITY-EXTENSION 1.4.0-draft §3b: bản thật của bảng lưới, thẻ chỉ số, bộ tham số, ô chọn (đóng góp)
 import { DataGrid } from '@/components/DataGrid';
@@ -55,5 +57,6 @@ export function installUiKit(): void {
     },
     errorText,
     useCan: () => useAuth().can,
+    useT,
   });
 }

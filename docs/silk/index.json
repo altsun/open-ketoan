@@ -130,14 +130,14 @@
         "bình quân gia quyền",
         "costing"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "mixed",
       "implementation": "spec-only",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b7dc4a392ae2634b507cd06c23b002ef04f4609f",
       "path": "docs/silk/inventory.fifo-costing.silk.md"
     },
     {
@@ -229,6 +229,35 @@
       "repo": "hoanganh8389/open-ketoan",
       "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
       "path": "docs/silk/inventory.transfer-request.silk.md"
+    },
+    {
+      "id": "pricing.fixed-selling-price",
+      "title": "Giá bán cố định theo giá vốn và tỷ lệ lãi (CO-DINH)",
+      "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định theo từng đơn vị tính và đưa sang bảng giá riêng.",
+      "keywords": [
+        "giá bán",
+        "giá bán cố định",
+        "bảng giá",
+        "tỷ lệ lãi",
+        "giá vốn",
+        "làm tròn",
+        "CO-DINH",
+        "TU-DONG",
+        "DM10",
+        "DM14",
+        "selling price",
+        "markup",
+        "price list"
+      ],
+      "version": "0.1.1",
+      "spec": "proposed",
+      "implementation": "spec-only",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "f92a8966af66814165e25e0701e4394f4fbcb47d",
+      "path": "docs/silk/pricing.fixed-selling-price.silk.md"
     }
   ]
 }

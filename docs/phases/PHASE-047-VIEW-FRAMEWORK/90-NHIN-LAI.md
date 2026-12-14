@@ -59,3 +59,15 @@ Học được:   worktree dùng junction node_modules của repo chính cho typ
 Phase kế:   (không làm trong lượt này theo yêu cầu) — đợi lõi phản hồi VFER, làm S047-6 khi S046-17 nhả `apps/web/package.json`,
             thử trình duyệt các màn đã đổi, chấm lại bảng điểm.
 ```
+
+## i18n — 2026-12-14
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: nhìn lại phần i18n -->
+
+```text
+Làm được:   baseline ba vùng, tiêu chuẩn, thứ tự làm, chữ đề xuất SC-UI-5.
+Sai giả định: tưởng việc chính là dịch chữ. Việc phải làm trước là 52 chỗ so bằng chữ và ô số chỉ đọc kiểu Việt —
+            cả hai có thể đổi tiền nếu bật tiếng Anh sớm.
+Không cần:  bộ dịch ở open-ketoan; lõi đã có đủ.
+Rủi ro còn: giá trị 'Trên phiếu' đã nằm trong dữ liệu đã ghi; chưa có phép thử bút toán hai ngôn ngữ.
+Phase kế:   S047-18 và S047-19, sau khi Võ Hoàng duyệt.
+```

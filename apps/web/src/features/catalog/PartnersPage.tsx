@@ -39,6 +39,7 @@ import type { CatalogWarnAck } from '@ketoan/contracts';
 import { CayDoiTuong, DonViCon, LichSuDoiTuong, LichSuThuocTinh, ODonViCha } from './DoiTuongChaCon';
 import { ArrowLeft } from 'lucide-react';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 interface Partner {
   code: string; name: string; kind: string; taxCode: string | null; address: string | null; email: string | null; phone: string | null;
@@ -728,8 +729,12 @@ function HopDongCuaNcc({ code }: { code: string }) {
   return (
     <fieldset className="fgroup full" data-view-ok>
       <legend title="Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu của NCC khai ở hợp đồng">Hợp đồng của NCC ({ds.length})</legend>
-      {ds.length ? <table className="mh-mini" style={{ width: '100%' }}><tbody>{ds.map((h) => (
-        <tr key={h.code}><td className="mono" style={{ width: 160 }}><Link to={hopDongPath(h.code)}>{h.code}</Link></td><td>{h.name}</td><td style={{ width: 150 }}>{h.statusText}</td></tr>))}</tbody></table>
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      {ds.length ? <BangNho rows={ds} rowKey={(h) => h.code} columns={[
+        { key: 'code', header: 'Số hợp đồng', width: 160, className: 'mono', render: (h) => <Link to={hopDongPath(h.code)}>{h.code}</Link> },
+        { key: 'name', header: 'Tên hợp đồng' },
+        { key: 'statusText', header: 'Trạng thái', width: 150 },
+      ]} />
         : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có hợp đồng — phiếu mua của NCC chưa có hạn thanh toán, hạn mức, giá theo hợp đồng.</div>}
       <Link className="btn btn-sm" style={{ marginTop: 6 }} to={hopDongMoiPath(code)}>+ Lập hợp đồng với NCC này</Link>
     </fieldset>

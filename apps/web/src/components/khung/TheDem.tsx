@@ -12,12 +12,13 @@ import './khung.css';
 
 export interface TheDemMuc { key: string; ma?: ReactNode; ten: ReactNode; so: number; title?: string; canhBao?: boolean }
 
+// [2026-12-14 05:29 PM Võ Hoàng] PHASE-047 S047-14 — a11y: thẻ đang chọn báo aria-selected (role=tab bắt buộc có), không đổi giao diện (đóng góp)
 export function TheDem({ ds, chon, onChon, title }: { ds: TheDemMuc[]; chon: string; onChon: (key: string) => void; title?: string }) {
   if (!ds.length) return null;
   return (
     <div className="the-dem" role="tablist" title={title}>
       {ds.map((m) => (
-        <button key={m.key} type="button" role="tab" className={`${chon === m.key ? 'on' : ''}${m.canhBao ? ' canh-bao' : ''}`} title={m.title} onClick={() => onChon(m.key)}>
+        <button key={m.key} type="button" role="tab" aria-selected={chon === m.key} className={`${chon === m.key ? 'on' : ''}${m.canhBao ? ' canh-bao' : ''}`} title={m.title} onClick={() => onChon(m.key)}>
           {m.ma ? <><b>{m.ma}</b><em>{m.ten}</em></> : <b>{m.ten}</b>}<span>{m.so.toLocaleString('vi-VN')}</span>
         </button>
       ))}

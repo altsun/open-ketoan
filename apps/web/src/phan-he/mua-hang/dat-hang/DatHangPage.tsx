@@ -248,6 +248,7 @@ export function DatHangPage() {
       </FilterLayout>
       {why && <Modal title={`Vì sao ${why.sku} cần nhập ${qtyFmt(why.need)} ${why.baseUnit}`} onClose={() => setWhy(null)} footer={<button className="btn" onClick={() => setWhy(null)}>Đóng</button>}>
         <div className="full"><div className="muted" style={{ marginBottom: 6 }}>{why.name}</div>
+          {/* vf-ngoai-le: bảng giải thích phép tính SL cần nhập (nhãn · số, không tiêu đề cột) — không phải danh sách dữ liệu — [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
           <table className="tm-terms tm-example"><tbody>
             {why.parts.map((p) => <tr key={p.key}><td>{p.signed < 0 ? '−' : '+'} {p.label}</td><td className="num">{qtyFmt(Math.abs(p.signed))}</td></tr>)}
             <tr><td><b>= SL cần nhập</b></td><td className={`num ${why.need > 0 ? 'tm-need' : 'tm-need-neg'}`}><b>{qtyFmt(why.need)}</b></td></tr>

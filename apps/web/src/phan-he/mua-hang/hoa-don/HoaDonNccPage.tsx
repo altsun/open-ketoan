@@ -35,6 +35,7 @@ import { NhanHoaDon } from './NhanHoaDon';
 import { HangChuaGhep } from './HangChuaGhep';
 import { CanhBaoThayThe } from './HoaDonThayThe';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
+import { BangNho } from '@/components/khung';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
 const gdtStatusOf = (r: InvoiceRow) => GDT_STATUS[Number(gdtOf(r).tthai)];
@@ -276,18 +277,19 @@ function ChiTietDong({ id }: { id: string | null }) {
       <div className="hd-chi-tiet-tieu-de">Chi tiết <span className="muted">· hoá đơn {q.data ? invoiceNoShown(q.data.invoice.no) : ''} · {ls.length} dòng</span></div>
       {!id ? <div className="muted hd-chi-tiet-trong">Chọn một hoá đơn ở bảng trên để xem dòng hàng.</div> : q.isLoading ? <Loading /> : (
         <div className="hd-chi-tiet-cuon">
-          <table className="mh-mini">
-            <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Chiết khấu</th><th className="num">% thuế</th><th className="num">Tiền thuế</th></tr></thead>
-            <tbody>{ls.map((l) => (
-              <tr key={l.lineNo}>
-                <td>{l.lineNo}</td>
-                <td className="mono">{l.sku ? <b>{l.sku}</b> : <span className="muted" title="Chưa nhận diện mã bên mình">{l.nccSku || '—'}</span>}</td>
-                <td>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td>
-                <td>{l.nccUnit}</td><td className="num">{so(l.qty)}</td><td className="num">{l.isGift ? '0' : so(l.price)}</td><td className="num">{vnd(l.amount)}</td>
-                <td className="num">{l.discountAmount ? vnd(l.discountAmount) : ''}</td><td className="num">{nhanThue(l.taxRate, l.kkknt)}</td><td className="num">{vnd(l.taxAmount)}</td>
-              </tr>
-            ))}{!ls.length && <tr><td colSpan={10} className="muted">Hoá đơn không có chi tiết dòng.</td></tr>}</tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={ls} rowKey={(l) => String(l.lineNo)} emptyText="Hoá đơn không có chi tiết dòng." columns={[
+            { key: 'lineNo', header: '#' },
+            { key: 'sku', header: 'Mã hàng', className: 'mono', value: (l) => l.sku || l.nccSku || '', render: (l) => (l.sku ? <b>{l.sku}</b> : <span className="muted" title="Chưa nhận diện mã bên mình">{l.nccSku || '—'}</span>) },
+            { key: 'nccName', header: 'Tên hàng', render: (l) => <>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</> },
+            { key: 'nccUnit', header: 'ĐVT' },
+            { key: 'qty', header: 'Số lượng', className: 'num', render: (l) => so(l.qty) },
+            { key: 'price', header: 'Đơn giá', className: 'num', value: (l) => (l.isGift ? 0 : l.price), render: (l) => (l.isGift ? '0' : so(l.price)) },
+            { key: 'amount', header: 'Thành tiền', className: 'num', render: (l) => vnd(l.amount) },
+            { key: 'discountAmount', header: 'Chiết khấu', className: 'num', render: (l) => (l.discountAmount ? vnd(l.discountAmount) : '') },
+            { key: 'taxRate', header: '% thuế', className: 'num', render: (l) => nhanThue(l.taxRate, l.kkknt) },
+            { key: 'taxAmount', header: 'Tiền thuế', className: 'num', render: (l) => vnd(l.taxAmount) },
+          ]} />
         </div>
       )}
     </div>
@@ -309,21 +311,22 @@ function BangNhanDien({ partnerCode, onClose }: { partnerCode: string; onClose: 
       <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Mỗi dòng là một cách NCC ghi trên hoá đơn mà phần mềm đã học (khi bạn chọn mã cho dòng hoá đơn). Hoá đơn sau ghi y như vậy thì tự nhận đúng mã. NCC đổi tên hàng: chọn mã một lần là phần mềm nhớ thêm cách ghi mới.</div>
       {err && <div className="alert alert-bad">{err}</div>}
       {q.isLoading ? <Loading /> : (
-        <table className="mh-mini">
-          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã nhà cung cấp</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
-          <tbody>
-            {(q.data ?? []).map((a) => (
-              <tr key={a.id}>
-                {!partnerCode && <td className="mono">{a.partnerCode}</td>}
-                <td className="mono">{a.nccSku}</td><td>{a.nccName}</td><td>{a.nccUnit}</td><td className="mono"><b>{a.sku}</b></td><td>{a.productName}</td><td>{a.unit}</td>
-                <td className="num">{a.hits}</td><td>{a.source === 'ai' ? 'AI' : a.source === 'auto' ? 'Tự động' : 'Chọn tay'}</td><td>{a.updatedBy || a.createdBy}</td>
-                <td>{a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString('vi-VN', { hour12: false }) : ''}</td>
-                <td />
-              </tr>
-            ))}
-            {!q.isLoading && !(q.data ?? []).length && <tr><td colSpan={12} className="muted">Chưa học cách ghi nào — chọn mã cho dòng hoá đơn chưa nhận diện rồi Ghi.</td></tr>}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={q.data ?? []} rowKey={(a) => String(a.id)} emptyText={!q.isLoading ? 'Chưa học cách ghi nào — chọn mã cho dòng hoá đơn chưa nhận diện rồi Ghi.' : ''} columns={[
+          ...(partnerCode ? [] : [{ key: 'partnerCode', header: 'NCC', className: 'mono' }]),
+          { key: 'nccSku', header: 'Mã nhà cung cấp', className: 'mono' },
+          { key: 'nccName', header: 'Tên NCC ghi' },
+          { key: 'nccUnit', header: 'ĐVT NCC' },
+          { key: 'sku', header: '→ Mã bên mình', className: 'mono', render: (a) => <b>{a.sku}</b> },
+          { key: 'productName', header: 'Tên hàng' },
+          { key: 'unit', header: 'ĐVT' },
+          { key: 'hits', header: 'Số lần gặp', className: 'num' },
+          { key: 'source', header: 'Nguồn', value: (a) => (a.source === 'ai' ? 'AI' : a.source === 'auto' ? 'Tự động' : 'Chọn tay') },
+          { key: 'updatedBy', header: 'Người dạy', value: (a) => a.updatedBy || a.createdBy },
+          { key: 'lastSeenAt', header: 'Lần gặp gần nhất', value: (a) => (a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+        ]} />
+        </>
       )}
       </div>
     </Modal>

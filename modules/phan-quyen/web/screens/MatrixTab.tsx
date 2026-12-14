@@ -142,6 +142,7 @@ export function MatrixTab() {
       </div>
       {!groups.length ? <Empty text="Không có quyền khớp." /> : (
         <div className="table-wrap">
+          {/* vf-ngoai-le: ma trận quyền × vai trò — dòng nhóm theo module, mỗi ô bấm để chọn mức, tiêu đề cột là vai trò kèm tóm tắt; bảng chung chưa có lưới ma trận sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
           <table className="grid">
             <thead>
               <tr>
