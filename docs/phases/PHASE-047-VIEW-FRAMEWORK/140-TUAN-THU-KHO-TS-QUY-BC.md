@@ -11,7 +11,7 @@ Khuôn và nghĩa trạng thái như [60](60-TUAN-THU-MUA-BAN.md):
 | **Extend** | còn thành phần chờ VFER |
 | **Replace** | màn còn bảng `<table>` thô hoặc hộp thoại tự dựng, phải thay |
 
-Từ 14/12, mảnh của VFER-001…008 đã có trong lõi 0.8.2. "Extend" vì vậy nghĩa là đích đã có ở lõi, chỉ chờ app nâng ghim (dòng NANG-LOI-082) rồi đổi nguồn. Không còn phải chờ open-silk làm thêm.
+Từ 14/12, mảnh của VFER-001…008 đã có trong lõi 0.8.2. "Extend" vì vậy nghĩa là đích đã có ở lõi. App đã ghim 0.8.2 từ 14/12 (PR #1764); việc còn lại là đổi nguồn ở từng màn. <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
 
 **Gộp bốn phân hệ:** 44 tệp màn khác nhau. Replace 7 · Extend 33 · Configure 4 · Reuse 0, tức **tuân thủ đã kiểm 0 %**, giống Bán hàng ở [60](60-TUAN-THU-MUA-BAN.md). Không màn nào tự dựng hộp thoại, trừ phiếu thu / chi.
 
@@ -152,7 +152,8 @@ Bảng nhập chờ lưới dòng `LineGrid` của lõi (VFER-005, đã có ở 
 
 ## 6. Đường tới 100 % (cả bốn phân hệ)
 
-1. **Nâng ghim lõi 0.8.2** (NANG-LOI-082), rồi thay `BranchSelect` / `BranchCheckList` / `ChonKho` bằng `ScopeSelector` (VFER-002). Bước này một mình chuyển **25 tệp màn** Extend sang Configure (đếm theo phân hệ: Báo cáo 18, Quỹ 7, Kho 5, Tài sản 1; một số màn có mặt ở nhiều phân hệ). Đây là đòn bẩy lớn nhất.
+1. ~~Nâng ghim lõi 0.8.2~~ (xong, #1764). Thay `BranchSelect` / `BranchCheckList` / `ChonKho` bằng `ScopeSelector` (VFER-002). **Cập nhật S047-30:** `ScopeSelector` đã nối (`ChonPhamVi` ở cửa khung, làm thử ở `TienTuChungTu`), nhưng hộp bật của nó bị bảng lọc trái (`.rp-panel`) cắt. Phần lớn 25 tệp dưới đây đặt bộ lọc chi nhánh trong bảng lọc đó, nên chỉ thay được sau ứng viên VFER-016 ([130 §5](130-DOI-CHIEU-LOI-DOD.md)); chỗ đặt trên thanh công cụ thay được ngay. <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
+   Bước này một mình chuyển **25 tệp màn** Extend sang Configure (đếm theo phân hệ: Báo cáo 18, Quỹ 7, Kho 5, Tài sản 1; một số màn có mặt ở nhiều phân hệ). Đây là đòn bẩy lớn nhất.
 2. **Lượt đổi nguồn cung S046-9b…9e** (`PageHeader`, `DataGrid`, `Modal` / `Field`, `FilterLayout`): Configure → Reuse.
 3. **Kho:** thanh công cụ và thao tác dòng (`ThanhDanhSach`, `ChucNangDong`, `CatalogToolbar` → VFER-003, 10 màn); phiếu kho, chuyển kho, kiểm kê sang `LineGrid` (VFER-005), hộp hỏi (VFER-007), đầu phiếu (VFER-008).
 4. **Bảng thô:** chỉ đọc (7 bảng không vướng chỗ giữ) làm ngay; bảng nhập sau bước 1; `AssetPages` / `AssetPosting` / `ProductFullForm` sau khi dòng giữ chỗ của người khác nhả.

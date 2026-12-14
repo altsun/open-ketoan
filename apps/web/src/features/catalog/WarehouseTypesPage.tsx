@@ -15,7 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid } from '@/components/DataGrid';
-import { BangNho } from '@/components/khung';
+import { BangNho, LineGrid } from '@/components/khung';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
@@ -135,7 +135,7 @@ export function LoaiKhoForm({ value, onClose, onSaved }: { value: Partial<Wareho
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title={value.isNew ? 'Thêm loại kho' : `Loại kho ${value.code} - ${value.name ?? ''}`} onClose={onClose}
       footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.name?.trim() || Boolean(tkLoi) || Boolean(maTrung) || (giuHo && Boolean(tk))} title={maTrung || (giuHo && tk ? 'Hàng nhận giữ hộ không ghi sổ kho — bấm Bỏ TK rồi Ghi' : undefined)} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <Field label="Mã (*)" tip={value.isSystem ? 'Loại gốc — không đổi mã' : 'Chữ in hoa / số, 2–12 ký tự'} error={maTrung || null}>
-        <input className="input mono" maxLength={12} value={v.code ?? ''} disabled={!value.isNew} autoFocus onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })} />
+        <input className="input mono" maxLength={12} value={v.code ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : 'Mã loại kho không đổi sau khi tạo (kho, chứng từ đã dùng mã này) — cần mã khác thì tạo loại mới'} autoFocus onChange={(e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })} />
       </Field>
       <Field label="Tên loại kho (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Công dụng" full><input className="input" value={v.purpose ?? ''} onChange={(e) => set({ purpose: e.target.value })} /></Field>
@@ -177,7 +177,7 @@ function ThungRac({ rows, loading, canWrite, canPurge, onClose }: { rows: TrashR
             { key: 'deletedAt', header: 'Xoá lúc', width: 150, className: 'mono', value: (r) => (r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
             { key: 'deletedBy', header: 'Người xoá', width: 140, value: (r) => r.deletedBy },
             { key: 'act', header: '', width: 210, noSort: true, noFilter: true, noExport: true, render: (r) => <span style={{ whiteSpace: 'nowrap' }}>
-              <button className="btn btn-sm" disabled={!canWrite || restore.isPending} onClick={() => restore.mutate(r.code)}>Khôi phục</button>{' '}
+              <button className="btn btn-sm" disabled={!canWrite || restore.isPending} title={!canWrite ? 'Cần quyền sửa danh mục' : restore.isPending ? 'Đang khôi phục…' : 'Đưa loại kho về danh sách đang dùng'} onClick={() => restore.mutate(r.code)}>Khôi phục</button>{' '}
               <button className="btn btn-sm" disabled={!canPurge || purge.isPending} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
                 onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${r.code} - ${r.name}? Không khôi phục được nữa.`)) purge.mutate(r.code); }}>Xoá vĩnh viễn</button>
             </span> },
@@ -207,6 +207,10 @@ function NghiepVu({ types, ops, canWrite }: { types: WarehouseType[]; ops: Wareh
   );
 }
 
+// [2026-12-15 12:15 AM Võ Hoàng] PHASE-047 S047-30 — trả 3 nợ SC-UI-1 của tệp: nút / ô bị khoá ghi lý do và cách gỡ (R-BLOCK-1) (đóng góp)
+/** Một dòng của bảng chọn loại kho cho nghiệp vụ (S047-30). */
+interface DongLoai { code: string; name: string; dung: boolean }
+
 function NghiepVuForm({ op, types, onClose }: { op: WarehouseOp; types: WarehouseType[]; onClose: () => void }) {
   const qc = useQueryClient();
   const [on, setOn] = useState<string[]>(op.typeCodes);
@@ -223,18 +227,26 @@ function NghiepVuForm({ op, types, onClose }: { op: WarehouseOp; types: Warehous
   };
   return (
     <Modal title={`${op.label} — loại kho dùng được`} onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={save.isPending || !on.length || !first} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={save.isPending || !on.length || !first} title={save.isPending ? 'Đang ghi…' : !on.length ? 'Tích ít nhất một loại kho dùng được' : !first ? 'Chấm Tự chọn cho một loại kho đã tích' : undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="muted full" style={{ fontSize: 12.5 }}>Tích các loại kho chọn được trên chứng từ; chấm <b>Tự chọn</b> cho loại được điền sẵn.</div>
-      <table className="grid full">
-        <thead><tr><th style={{ width: 90 }}>Dùng được</th><th style={{ width: 80 }}>Tự chọn</th><th>Loại kho</th></tr></thead>
-        <tbody>{types.map((t) => (
-          <tr key={t.code}>
-            <td style={{ textAlign: 'center' }}><input type="checkbox" checked={on.includes(t.code)} onChange={(e) => toggle(t.code, e.target.checked)} /></td>
-            <td style={{ textAlign: 'center' }}><input type="radio" name="tu-chon" disabled={!on.includes(t.code)} checked={first === t.code} onChange={() => setFirst(t.code)} /></td>
-            <td><b className="mono">{t.code}</b> {t.name}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      {/* [2026-12-14 11:52 PM Võ Hoàng] PHASE-047 S047-30 — bảng chọn loại kho vẽ bằng LineGrid của lõi (Tab / Enter đi ô, nhãn ô cho trình đọc màn hình); dòng cố định theo danh mục loại kho, không thêm / bớt (đóng góp) */}
+      <div className="full">
+        <LineGrid<DongLoai>
+          name="types"
+          label="Loại kho dùng được"
+          lines={types.map((t) => ({ code: t.code, name: t.name, dung: on.includes(t.code) }))}
+          rowKey={(l) => l.code}
+          canRemove={false}
+          onChange={(next) => next.forEach((l) => { if (l.dung !== on.includes(l.code)) toggle(l.code, l.dung); })}
+          columns={[
+            { key: 'dung', header: 'Dùng được', type: 'check', width: 90 },
+            { key: 'tuChon', header: 'Tự chọn', width: 80, readOnly: (l) => !l.dung,
+              value: (l) => (first === l.code ? '●' : ''),
+              edit: ({ line, inputProps }) => <input type="radio" name="tu-chon" checked={first === line.code} onChange={() => setFirst(line.code)} {...inputProps} /> },
+            { key: 'name', header: 'Loại kho', value: (l) => `${l.code} ${l.name}` },
+          ]}
+        />
+      </div>
       {save.error && <div className="alert alert-bad full">{errorText(save.error)}</div>}
     </Modal>
   );

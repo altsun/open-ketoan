@@ -19,6 +19,7 @@ export * from './HopThoaiChung';
 export * from './HopXacNhan';
 export * from './LocCot';
 export * from './LocGon';
+export * from './LoiDung'; // [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30 — LineGrid, ScopeSelector / ChonPhamVi, confirmDialog… của lõi qua một cửa (đóng góp)
 export * from './NutMenu';
 export * from './ThanhDanhSach';
 export * from './TheDem';

@@ -10,6 +10,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './khung.css';
+// [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 S047-30 — hoiXacNhan / thongBao vẽ bằng hộp thoại lõi (DialogHost gắn ở App.tsx qua KhungLoiGoc): giữ tiêu điểm trong hộp, trả tiêu điểm về nút đã bấm, xếp chồng đúng thứ tự.
+//   Giữ nguyên chữ ký và câu mặc định; hoiNhap vẫn dùng hộp riêng dưới đây vì cần `toiThieu` (promptDialog của lõi chỉ có `required`) (đóng góp)
+import { alertDialog, confirmDialog } from '@bizcity/web-shell/dialog-host';
 
 type Hoi = { tieuDe: string; noiDung?: ReactNode; dongY?: string; huy?: string | false; nguyHiem?: boolean; nhap?: { nhan: string; toiThieu?: number } };
 
@@ -62,7 +65,8 @@ function HopXacNhan({ hoi, xong }: { hoi: Hoi; xong: (dongY: boolean, chu?: stri
   );
 }
 
-export const hoiXacNhan = (h: { tieuDe: string; noiDung: ReactNode; dongY?: string; huy?: string; nguyHiem?: boolean }) => mo(h, (ok) => ok);
+export const hoiXacNhan = (h: { tieuDe: string; noiDung: ReactNode; dongY?: string; huy?: string; nguyHiem?: boolean }) =>
+  confirmDialog({ title: h.tieuDe, body: h.noiDung, danger: h.nguyHiem, confirmLabel: h.dongY ?? 'Đồng ý', cancelLabel: h.huy ?? 'Huỷ' });
 export const hoiNhap = (h: { tieuDe: string; nhan: string; toiThieu?: number; noiDung?: ReactNode; dongY?: string; nguyHiem?: boolean }) =>
   mo({ ...h, nhap: { nhan: h.nhan, toiThieu: h.toiThieu } }, (ok, chu) => (ok ? chu : null));
-export const thongBao = (h: { tieuDe: string; noiDung: ReactNode }) => mo({ ...h, dongY: 'Đóng', huy: false }, () => undefined);
+export const thongBao = (h: { tieuDe: string; noiDung: ReactNode }) => alertDialog({ title: h.tieuDe, body: h.noiDung, closeLabel: 'Đóng' });

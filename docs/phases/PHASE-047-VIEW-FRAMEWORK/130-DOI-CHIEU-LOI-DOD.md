@@ -25,7 +25,8 @@
 
 ## 1. Cách đo
 
-- **Nguồn:** open-silk thẻ `v0.8.0` (`22463505`, bản app đang ghim ở `package.json`). Mảnh mới của thẻ `v0.8.2` (`ca8eebe5`) đo riêng ở §3, vì app chưa nâng ghim (dòng NANG-LOI-082 đang làm).
+- **Nguồn:** open-silk thẻ `v0.8.0` (`22463505`, bản app đang ghim ở `package.json`). Mảnh mới của thẻ `v0.8.2` (`ca8eebe5`) đo riêng ở §3, vì lúc đo app chưa nâng ghim (dòng NANG-LOI-082 đang làm).
+- **Cập nhật 14/12 (S047-30):** app đã ghim 0.8.2 (PR #1764). Câu "chưa ghim" ở đây là lúc đo, không còn đúng. `LineGrid`, `ScopeSelector`, `DialogHost` đã nối vào cửa `@/components/khung`; `hoiXacNhan` / `thongBao` vẽ bằng `DialogHost`. <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
 - **Quét thô:** [`cong-cu/quet-dod-loi.mjs`](cong-cu/quet-dod-loi.mjs). Công cụ này chỉ chỉ chỗ cần đọc, không chấm điểm.
 
   ```bash
@@ -85,7 +86,7 @@ Cột **Phím / trợ năng** và **Trạng thái** đọc tay. Cột **Test** l
 - **Khi chuyển màn sang `Modal` / `Sheet` / `Confirm` của 0.8.0** (lượt 9d / 9f), màn mất cách giữ con trỏ mà màn tự có (nếu có). Nên chuyển thẳng sang `DialogHost` của 0.8.2 (§3) sau khi nâng ghim, không qua `Modal` 0.8.0.
 - **`DateRange`** (lượt 9e): lỗi nhãn là lỗi lõi. Ghi ứng viên VFER-013 (§5); app không bọc thêm nhãn riêng.
 
-## 3. Mảnh mới của 0.8.2 (VFER-001…008, chưa ghim)
+## 3. Mảnh mới của 0.8.2 (VFER-001…008; app ghim từ 14/12, #1764)
 
 | Thành phần | VFER | Điểm cộng so với 0.8.0 | Còn thiếu theo §16.2 |
 |---|---|---|---|
@@ -123,5 +124,7 @@ Ghi để khỏi đo lại. Gửi khi một màn của app thật sự cần, th
 | VFER-013 | nhãn không gắn vào ô: `DateRange` không có `htmlFor` / `id`; `Field` không đặt `aria-describedby` / `aria-invalid` | `DateRange`, `Field` |
 | VFER-014 | chọn tất cả ở tiêu đề, chọn dải bằng Shift, bỏ ô tích ở dòng nhóm | `DataGrid` `selection` |
 | VFER-015 | hạ tầng kiểm cho gói: test thao tác DOM, kiểm trợ năng tự động, so ảnh với mốc, owner theo thành phần, đưa web-shell vào ảnh bề mặt công khai | cả gói |
+| VFER-016 | hộp bật định vị tuyệt đối trong khung cha: bảng lọc trái của app (`.rp-panel`, `overflow: hidden`) cắt mất hộp. Cần vẽ ra ngoài khung (portal / `position: fixed` theo nút), hoặc chế độ `ScopePanel` nằm sẵn trong bảng lọc mà Áp dụng do nút Tìm kiếm của bảng gọi. Gặp khi nối ở S047-30 <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) --> | `ScopeSelector` |
+| VFER-017 | `promptDialog` chỉ có `required`, chưa có số ký tự ít nhất (lý do huỷ / bỏ duyệt). App vẫn giữ `hoiNhap` riêng vì thiếu điều này <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) --> | `promptDialog` |
 
 `Modal`, `Sheet` và `Confirm` không giữ con trỏ, nhưng không cần ứng viên riêng: 0.8.2 đã có `DialogHost` (§3).

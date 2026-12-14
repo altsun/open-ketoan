@@ -1660,34 +1660,6 @@
           "message": "<input disabled={used}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!value.isNew#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<input disabled={!value.isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!canWrite || restore.isPending#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={!canWrite || restore.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|save.isPending || !on.length || !first#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={save.isPending || !on.length || !first}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!on.includes(t.code)#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<input disabled={!on.includes(t.code)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/catalog/WarehousesPage.tsx|!canWrite#1",
           "file": "apps/web/src/features/catalog/WarehousesPage.tsx",
           "message": "<NutNhapExcel disabled={!canWrite}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
@@ -3599,11 +3571,6 @@
           "message": "1 thẻ <table> thô (dòng 735) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|apps/web/src/features/catalog/WarehouseTypesPage.tsx|table",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "1 thẻ <table> thô (dòng 228) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|apps/web/src/features/catalog/autoCreate.tsx|table",
           "file": "apps/web/src/features/catalog/autoCreate.tsx",
           "message": "1 thẻ <table> thô (dòng 90) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
@@ -3791,7 +3758,7 @@
         {
           "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/BoLocHoaDon.tsx|modal",
           "file": "apps/web/src/phan-he/mua-hang/hoa-don/BoLocHoaDon.tsx",
-          "message": "1 chỗ tự dựng hộp thoại (dòng 110) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
+          "message": "1 chỗ tự dựng hộp thoại (dòng 111) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
         },
         {
           "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/HoaDonModal.tsx|modal",
