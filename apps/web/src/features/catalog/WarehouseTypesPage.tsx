@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid } from '@/components/DataGrid';
+import { BangNho } from '@/components/khung';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
@@ -168,21 +169,19 @@ function ThungRac({ rows, loading, canWrite, canPurge, onClose }: { rows: TrashR
       <div className="muted full" style={{ fontSize: 12.5 }}>Loại kho đã xoá vẫn lưu ở đây. <b>Khôi phục</b> để dùng lại; <b>Xoá vĩnh viễn</b> để bỏ hẳn (nhật ký vẫn ghi lại nội dung).</div>
       <ErrorBox error={err ? errorText(err) : null} />
       {loading ? <Loading /> : !rows.length ? <div className="muted full" style={{ padding: 16, textAlign: 'center' }}>Thùng rác trống.</div> : (
-        <div className="table-wrap full">
-          <table className="grid">
-            <thead><tr><th style={{ width: 90 }}>Mã</th><th>Tên loại kho</th><th style={{ width: 150 }}>Xoá lúc</th><th style={{ width: 140 }}>Người xoá</th><th style={{ width: 210 }} /></tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={r.code}>
-                <td className="mono">{r.code}</td><td>{r.name}<div className="muted" style={{ fontSize: 12 }}>{r.purpose}</div></td>
-                <td className="mono">{r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : ''}</td><td>{r.deletedBy}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn btn-sm" disabled={!canWrite || restore.isPending} onClick={() => restore.mutate(r.code)}>Khôi phục</button>{' '}
-                  <button className="btn btn-sm" disabled={!canPurge || purge.isPending} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
-                    onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${r.code} - ${r.name}? Không khôi phục được nữa.`)) purge.mutate(r.code); }}>Xoá vĩnh viễn</button>
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
+        <div className="full">
+          {/* // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(r) => r.code} columns={[
+            { key: 'code', header: 'Mã', width: 90, className: 'mono', value: (r) => r.code },
+            { key: 'name', header: 'Tên loại kho', value: (r) => r.name, render: (r) => <>{r.name}<div className="muted" style={{ fontSize: 12 }}>{r.purpose}</div></> },
+            { key: 'deletedAt', header: 'Xoá lúc', width: 150, className: 'mono', value: (r) => (r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+            { key: 'deletedBy', header: 'Người xoá', width: 140, value: (r) => r.deletedBy },
+            { key: 'act', header: '', width: 210, noSort: true, noFilter: true, noExport: true, render: (r) => <span style={{ whiteSpace: 'nowrap' }}>
+              <button className="btn btn-sm" disabled={!canWrite || restore.isPending} onClick={() => restore.mutate(r.code)}>Khôi phục</button>{' '}
+              <button className="btn btn-sm" disabled={!canPurge || purge.isPending} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
+                onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${r.code} - ${r.name}? Không khôi phục được nữa.`)) purge.mutate(r.code); }}>Xoá vĩnh viễn</button>
+            </span> },
+          ]} />
         </div>
       )}
     </Modal>
@@ -195,22 +194,14 @@ function NghiepVu({ types, ops, canWrite }: { types: WarehouseType[]; ops: Wareh
   const name = (c: string) => types.find((t) => t.code === c)?.name ?? c;
   return (
     <div style={{ padding: 8 }}>
-      <table className="grid full">
-        <thead><tr>
-          <th style={{ width: 90 }}>Phân hệ</th><th style={{ width: 220 }}>Nghiệp vụ</th>
-          <th style={{ width: 260 }} title="Chứng từ của nghiệp vụ tự điền kho thuộc loại này">Tự chọn kho loại</th>
-          <th title="Các loại kho khác chọn được trên chứng từ; kho loại khác thì không chọn được">Dùng được thêm</th><th style={{ width: 70 }} />
-        </tr></thead>
-        <tbody>{ops.map((o) => (
-          <tr key={o.op} style={{ cursor: canWrite ? 'pointer' : undefined }} onDoubleClick={() => canWrite && setEdit(o)}>
-            <td className="muted">{o.area}</td>
-            <td>{o.label}</td>
-            <td>{o.typeCodes[0] ? <b>{name(o.typeCodes[0])}</b> : <span className="muted">mọi loại</span>}</td>
-            <td>{o.typeCodes.length > 1 ? o.typeCodes.slice(1).map(name).join(', ') : <span className="muted">—</span>}</td>
-            <td>{canWrite && <button className="btn btn-sm" onClick={() => setEdit(o)}>Sửa</button>}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      {/* // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng thô → bảng chung; nhấp đúp dòng = Sửa như cũ (đóng góp) */}
+      <BangNho rows={ops} rowKey={(o) => o.op} onRowDoubleClick={canWrite ? (o) => setEdit(o) : undefined} columns={[
+        { key: 'area', header: 'Phân hệ', width: 90, className: 'muted', value: (o) => o.area },
+        { key: 'label', header: 'Nghiệp vụ', width: 220, value: (o) => o.label },
+        { key: 'first', header: 'Tự chọn kho loại', title: 'Chứng từ của nghiệp vụ tự điền kho thuộc loại này', width: 260, value: (o) => (o.typeCodes[0] ? name(o.typeCodes[0]) : 'mọi loại'), render: (o) => (o.typeCodes[0] ? <b>{name(o.typeCodes[0])}</b> : <span className="muted">mọi loại</span>) },
+        { key: 'more', header: 'Dùng được thêm', title: 'Các loại kho khác chọn được trên chứng từ; kho loại khác thì không chọn được', value: (o) => o.typeCodes.slice(1).map(name).join(', '), render: (o) => (o.typeCodes.length > 1 ? o.typeCodes.slice(1).map(name).join(', ') : <span className="muted">—</span>) },
+        { key: 'act', header: '', width: 70, noSort: true, noFilter: true, noExport: true, render: (o) => (canWrite ? <button className="btn btn-sm" onClick={() => setEdit(o)}>Sửa</button> : null) },
+      ]} />
       {edit && <NghiepVuForm op={edit} types={types} onClose={() => setEdit(null)} />}
     </div>
   );
