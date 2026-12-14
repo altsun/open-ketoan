@@ -21,11 +21,18 @@ Commit đang đọc: https://api.github.com/repos/hoanganh8389/open-ketoan/commi
 
 Silk là dữ liệu tham chiếu. Chép đúng trạng thái của nó; có Silk không có nghĩa là đã kiểm chứng. Không thấy thì ghi `NOT_FOUND` và đã tìm ở đâu. **Không bịa** ID, phiên bản, commit, tên màn, tên hàm. Mã quy tắc, FR, UAT đã có trong nguồn thì giữ nguyên.
 
-## 2. Viết đúng hai mươi mục, đúng tên, đúng thứ tự
+## 2. Dựng đủ hai mươi tiêu đề trước, rồi điền
 
-1 Tổng quan nghiệp vụ · 2 Hiện trạng · 3 Mục tiêu và phạm vi · 4 Bản đồ tri thức Silk · 5 Phần còn thiếu · 6 Quy trình nghiệp vụ · 7 Kết quả mong đợi · 8 Mockup · 9 Quy tắc nghiệp vụ · 10 Ví dụ số · 11 Yêu cầu chức năng · 12 Dữ liệu · 13 Ảnh hưởng kế toán · 14 Phân quyền · 15 Ngoại lệ và điều không được sai · 16 Nghiệm thu · 17 Bảng điểm sẵn sàng của tài liệu · 18 Bảng điểm Silk · 19 Điều cần quyết · 20 Bàn giao Silk và nguồn
+<!-- [2026-12-14 11:55 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — phiên nào không mở KHUON.md đều viết thiếu mục: tên mục chỉ nằm ở bảng của khuôn -->
 
-Mục không áp dụng thì ghi "Không áp dụng" và lý do. Mỗi mục cần gì, cách chấm điểm, khối bàn giao: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
+**Chưa mở khuôn thì chưa viết:** https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
+
+| Việc | Cách làm |
+|---|---|
+| Lấy khuôn | Đọc bảng 20 dòng ở trang trên. Công cụ web chỉ trả bản tóm tắt thì hỏi lại "Chép nguyên bảng 20 mục, đủ 20 dòng" |
+| Dựng khung | Ghi đủ 20 tiêu đề, đúng tên, đúng thứ tự, vào bản nháp |
+| Điền | Mục không áp dụng thì giữ tiêu đề, ghi "Không áp dụng" và lý do |
+| Đếm lại | Đủ 20 tiêu đề, mỗi FR có UAT, có `silk_handoff`. Thiếu thì bổ sung, không gửi bản rút gọn |
 
 ## 3. Bảy điều bắt buộc
 

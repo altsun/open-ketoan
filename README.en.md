@@ -23,15 +23,15 @@ Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh
 ## Need a business specification? Paste the link
 <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — a business person gives the link and one sentence, the AI returns a PDF -->
 
-No code needed. Open ChatGPT or Claude, paste this repo's link and say what you want:
+No code needed. Open ChatGPT or Claude, copy the two lines below and change the second one to what you want: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — link to the guide page -->
 
-> https://github.com/hoanganh8389/open-ketoan
+> https://github.com/hoanganh8389/open-ketoan/blob/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md
 >
 > Research this repo and write a business specification for prepaid expenses. I want to see every lease contract with the expense expected this period. Show the flow and mockups, and mark in red what has to be added.
 
 You get one PDF: what already exists, what is missing, the flow, mockups with the additions marked in red, rules, worked numbers, journal entries, acceptance tests and the decisions to make. Hand it to a developer, or to an AI agent with the repo open, and say *"Implement this."*
 
-Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). How an AI assistant writes it, on one page: [SKILL.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/SKILL.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
+Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
 <!-- opensilk:value:start -->
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
