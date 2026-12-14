@@ -38,6 +38,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-26 | i18n: khuôn `templates/starter-module` có danh mục chữ vi / en | chung | P1 | có | ☐ sau S047-18; module tự khai cần VFER-019 |
 | S047-27 | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P6 | P3 | có | ☐ sau S047-20, S047-21 |
 | S047-28 | Mặt tiền `DataGrid` của `@ketoan/ui-kit` thêm `rowKind` / `groupLabel` (Q047-8); `RolesTab` gộp lại một bảng. Chữ chốt: [BIZCITY-EXTENSION §3b "Dòng nhóm"](../../contracts/BIZCITY-EXTENSION-v1.md) <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 (đóng góp) --> | P2 | P2 | có | ✅ 2026-12-14: chữ chốt + giữ chỗ #1757; mã: `GridRowKind`, `rowKind` / `groupLabel` ở mặt tiền, `RolesTab` một bảng <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
+| S047-29 | 7 bảng chỉ đọc còn lại ở Kho / Báo cáo (`WarehouseTypesPage` 2, `StatementPages` 5) sang `BangNho` ([140 §5](140-TUAN-THU-KHO-TS-QUY-BC.md)) <!-- [2026-12-14 11:30 PM Võ Hoàng] PHASE-047 (đóng góp) --> | P6 | P2 | có | ☐ giữ chỗ |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
