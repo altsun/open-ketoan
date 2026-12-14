@@ -31,7 +31,8 @@ import { NutTao } from '@/components/NutTao';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
-import { errorText } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
 import { GOODS_KINDS, KIND_LABEL, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
@@ -304,7 +305,17 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   }, [data, group, status, onlyErr, outside, partner, from, to, search, names, khoOf, branchCodes, whCodes, hd, km, invOf, hienXoa]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — chi phí mua đã phân bổ vào từng phiếu nhập (cột Chi phí mua hàng, Giá trị nhập kho) (đóng góp)
   const cpMua = useMemo(() => (data ? chiPhiMuaTheoPhieu(data.docs) : new Map<string, { tong: number }>()), [data]);
-  const giaTriKho = (r: StoredDoc) => (r.kind === 'receipt' ? r.totals.beforeTax + (cpMua.get(r.id)?.tong ?? 0) : null);
+  // [2026-12-14 11:00 AM Nguyễn Văn Thủy] UXMH — loại chứng từ và giá trị nhập kho theo mục đích mua của phiếu: chỉ mục đích nhập kho (Hàng hoá…) mới có giá trị nhập kho; CCDC, TSCĐ, dịch vụ – chi phí thì không (đóng góp)
+  const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; followUp?: string | null }[]>('/api/v1/posting/purposes') });
+  const mdCua = (r: StoredDoc) => (mdQ.data ?? []).find((m) => m.direction === 'purchase' && m.code === (r.purposeCode || 'MUA-HH'));
+  const nhapKho = (r: StoredDoc) => r.kind === 'receipt' && mdCua(r)?.toStock !== false;
+  const loaiNhap = (r: StoredDoc) => {
+    const md = mdCua(r);
+    if (!md || md.toStock !== false) return 'Mua hàng nhập kho';
+    if (!md.followUp || md.followUp === 'none') return 'Mua dịch vụ, chi phí';
+    return `Mua ${md.name.charAt(0).toLowerCase()}${md.name.slice(1)}`;
+  };
+  const giaTriKho = (r: StoredDoc) => (nhapKho(r) ? r.totals.beforeTax + (cpMua.get(r.id)?.tong ?? 0) : null);
   /** Thao tác hàng loạt trên các phiếu đã tích: chạy lần lượt, gom lỗi. */
   const lamHangLoat = async (ten: string, ds: StoredDoc[], fn: (d: StoredDoc) => Promise<unknown>) => {
     if (!ds.length) { setNotice(`Không có chứng từ nào ${ten} được trong các dòng đã chọn`); return; }
@@ -429,7 +440,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     { key: 'docDate', header: 'Ngày hạch toán', width: 104, value: (r) => dmy(r.docDate) },
     // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: số phiếu bấm là mở phiếu (đóng góp)
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 110, ...(gon ? { render: (r: StoredDoc) => <button type="button" className="ct-so" onClick={(e) => { e.stopPropagation(); setEditing(r); }} title="Mở phiếu">{r.docNo}</button> } : {}) },
-    { key: 'kind', header: 'Loại chứng từ', width: 150, value: (r) => (r.kind === 'cost' ? (r.purchaseCost ? 'Chi phí mua hàng' : r.buyMode === 'goods' ? 'Mua hàng không qua kho' : 'Mua dịch vụ, chi phí') : r.kind === 'receipt' ? 'Mua hàng nhập kho' : KIND_LABEL[r.kind]) },
+    { key: 'kind', header: 'Loại chứng từ', width: 150, value: (r) => (r.kind === 'cost' ? (r.purchaseCost ? 'Chi phí mua hàng' : r.buyMode === 'goods' ? 'Mua hàng không qua kho' : 'Mua dịch vụ, chi phí') : r.kind === 'receipt' ? loaiNhap(r) : KIND_LABEL[r.kind]) },
     { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
     { key: 'partnerFull', header: 'Nhà cung cấp', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
