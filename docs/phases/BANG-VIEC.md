@@ -82,9 +82,9 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L13) | PHASE-047 | — | Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần … | P1 | — |
-| [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
-| [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
+| [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L14) | PHASE-047 | — | Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần … | P1 | — |
+| [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
+| [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
 ## Chưa ai nhận (227)
 
@@ -310,13 +310,13 @@
 | [S045-24](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L33) | PHASE-045 | he-thong · tong-hop | Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của lo… | P1 | — |
 | [S045-25](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L34) | PHASE-045 | he-thong · tong-hop | UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên … | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
-| [S047-2](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L11) | PHASE-047 | — | Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở op… | P1 | — |
-| [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L12) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
-| [S047-5](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L14) | PHASE-047 | — | Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tu… | P1 | — |
-| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); xoá khu… | P2 | — |
-| [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ)… | P2 | — |
-| [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
-| [S047-11](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/rea… | P1 | — |
+| [S047-2](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L12) | PHASE-047 | — | Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở op… | P1 | — |
+| [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L13) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
+| [S047-5](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tu… | P1 | — |
+| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); xoá khu… | P2 | — |
+| [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ)… | P2 | — |
+| [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
+| [S047-11](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/rea… | P1 | — |
 
 ## Chờ đủ tín hiệu (91)
 
@@ -412,7 +412,7 @@
 | [S046-12](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L23) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, x… | P1 | — |
 | [S046-14](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L25) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printp… | P2 | — |
 | [S046-15](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L26) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn | P2 | — |
-| [S047-1](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L10) | PHASE-047 | — | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đ… | P0 | — |
+| [S047-1](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L11) | PHASE-047 | — | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đ… | P0 | — |
 
 ## Hoãn (3)
 
