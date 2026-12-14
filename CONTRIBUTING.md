@@ -19,6 +19,9 @@ Cảm ơn bạn muốn đóng góp. Đây là **phần mềm kế toán**: một
 
 > Người mới: đọc [docs/00-CANON.md](docs/00-CANON.md) (luật), [docs/architecture/README.md](docs/architecture/README.md) (kiến trúc), [docs/phat-trien.md](docs/phat-trien.md) (chạy máy dev). Agent AI: [AGENTS.md](AGENTS.md).
 
+<!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+> **Có tài liệu nghiệp vụ?** Kéo `main` mới nhất, mở trợ lý AI trong thư mục này, đưa tệp và nói "Triển khai nghiệp vụ này". Trợ lý tự tìm phần đã có, viết phiếu, hỏi bạn những điều chưa chốt rồi mới làm. Bạn không phải viết thêm tài liệu nào. Đừng commit tệp gốc của doanh nghiệp: repo này công khai.
+
 ## 1. Bốn câu không thương lượng
 
 1. Không sự việc (`accounting_events`) thì không bút toán.
