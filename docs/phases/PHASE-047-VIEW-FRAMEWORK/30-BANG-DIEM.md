@@ -41,6 +41,11 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Lỗi a11y nghiêm trọng | UNKNOWN | bộ khung chung: 3 lỗi tìm ra, 3 đã sửa (S047-14 — `TheDem` thiếu `aria-selected`, `OTimNho` ô tìm không tên, `ChipTrangThai` mục chọn chỉ báo bằng màu); toàn app vẫn UNKNOWN | 0 | cần bộ đo toàn app (S047-6) |
 | Test bộ khung chung (`components/khung`) | 0 | 19 ca (một cửa, BangNho, BangO, TheDem, ChipTrangThai, OTimNho / NutBieuTuong, DauPhieu) + 3 ca cầu nối token | mỗi khung ≥ 1 ca a11y | 🟡 <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
 | Lỗi build / typecheck do phase này | 0 | 0 | 0 | ✅ (phase chưa sửa màn) |
+| i18n: lời gọi `t()` toàn app <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: chỉ số i18n, đo bằng i18n-check --> | 0 | 0 | tăng theo S047-20, 21 | 🔴 |
+| i18n: chữ JSX viết thẳng — toàn app / Mua hàng / Bán hàng | 21 949 / 6 584 / 501 | như gốc | chỉ giảm; Bán hàng 0 (trừ ngoại lệ) | 🔴 |
+| i18n: so sánh bằng chữ hiển thị — toàn app / Mua hàng / Bán hàng | 52 / 27 / 1 | như gốc | 0 | 🔴 |
+| i18n: định dạng số / ngày riêng — toàn app / Mua hàng / Bán hàng | 654 / 297 / 14 | như gốc | chỉ giảm | 🔴 |
+| i18n: mức tuân thủ (0–4) | 0 | 0 | Bán hàng 3, rồi 4 khi có người soát | 🔴 |
 
 ## 3. Bảng theo phase — 7 phase của v0.9 §16
 <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
@@ -61,3 +66,6 @@ Từ 14/12 PHASE-047 dùng đúng 7 phase P0–P6 của bản chuẩn ([00 §16]
 
 <!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — đo lại sau đợt 2 + 3 (đóng góp) -->
 **Đo lại 14/12 (sau #1695…#1710):** chưa chấm lại điểm tổng (cần đối chiếu đủ tiêu chí §1). Thay đổi có bằng chứng: có cổng chặn SC-UI-4 + ca tự kiểm (mục Quản trị / Test), 8 VFER đã gửi (Quản trị), danh mục chọn thành phần [80](80-BO-KHUNG-CHUNG.md) (Tài liệu), BH20 + MH01 dùng bảng chung (Tuân thủ). Chấm lại ở lần nhìn lại kế tiếp.
+
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: cách tính điểm i18n -->
+**i18n và điểm tổng:** năm chỉ số trên đứng riêng, **chưa** cộng vào 27 / 100 để không đổi gốc so sánh. Bằng chứng nằm ở sổ `ledger/i18n` của bizcity-platform. Đưa vào thang điểm hay không: Q047-10.

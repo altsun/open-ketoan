@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 39
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 222
+      "count": 226
     },
     {
       "key": "partial",
@@ -11778,6 +11778,90 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 28
+    },
+    {
+      "id": "S047-17",
+      "phase": "PHASE-047",
+      "title": "i18n: kiểm toán, chính sách đo bizcity.i18n.json, baseline, tiêu chuẩn trong bộ tài liệu này (100)",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên i18n-xuyen-suot)",
+        "branch": "docs/phase-047-i18n",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · i18n — tài liệu, chính sách đo, baseline; không đổi mã màn; Võ Hoàng (chủ phạm vi) duyệ…"
+      },
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 29
+    },
+    {
+      "id": "S047-18",
+      "phase": "PHASE-047",
+      "title": "i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi",
+      "priority": "P1",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 30
+    },
+    {
+      "id": "S047-19",
+      "phase": "PHASE-047",
+      "title": "i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5)",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 31
+    },
+    {
+      "id": "S047-20",
+      "phase": "PHASE-047",
+      "title": "i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 32
+    },
+    {
+      "id": "S047-21",
+      "phase": "PHASE-047",
+      "title": "i18n: Mua hàng VI/EN theo từng màn, đi cùng lát S047-4 / S047-15",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S047-22",
+      "phase": "PHASE-047",
+      "title": "i18n: cổng SC-UI-5 chặn nợ mới (đề xuất 110)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 34
     }
   ]
 }

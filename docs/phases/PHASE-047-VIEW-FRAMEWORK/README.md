@@ -25,6 +25,8 @@
 | [70-SC-UI-4](70-SC-UI-4.md) | chữ chốt phép kiểm chặn SC-UI-4 (R-VF-1…3): màn mới không tự dựng hộp thoại, không `<table>` thô |
 | [80-BO-KHUNG-CHUNG](80-BO-KHUNG-CHUNG.md) | **tra trước khi viết màn**: cần gì → dùng gì (app · module · đích lõi), một cửa `@/components/khung` |
 | [90-NHIN-LAI](90-NHIN-LAI.md) | nhìn lại sau P0: điều sai so với giả định, việc nên đổi |
+| [100-I18N](100-I18N.md) | đa ngôn ngữ: baseline, phần việc của app, thứ tự Bán hàng → Mua hàng <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: thêm hai tệp i18n --> |
+| [110-SC-UI-5](110-SC-UI-5.md) | **đề xuất** phép kiểm chặn nợ i18n mới — chưa chốt, chưa bật |
 
 ## Đề bài
 
