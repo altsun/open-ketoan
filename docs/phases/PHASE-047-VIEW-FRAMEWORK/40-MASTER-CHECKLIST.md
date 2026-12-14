@@ -1,0 +1,38 @@
+# PHASE-047 · 40 — Checklist
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — W0: việc S047-*, câu hỏi Q047-*, nhật ký (đóng góp) -->
+
+Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nhóm / phụ thuộc repo khác.
+
+## Việc
+
+| ID | Việc | Phase VF | Ưu tiên | Code? | Trạng thái |
+|---|---|---|---|---|---|
+| S047-1 | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` + 4 test | P0 | P0 | công cụ đo | 🟡 2026-12-14: nhánh `docs/phase-047-view-framework-p0`, chờ PR vào `main` |
+| S047-2 | Gửi VFER-001…008 sang open-silk (issue / PR nhãn `rut-len-loi`), đúng mẫu [50 §2](50-VFER.md); mỗi VFER một dòng giữ chỗ ở `open-silk/docs/phases/CLAIMS.md` khi có mã | P1 | P1 | — | ☐ chờ Q047-1…3 |
+| S047-3 | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ; chốt mục UNKNOWN (chọn nhiều dòng của `data-grid`) | P1 | P1 | không | ☐ |
+| S047-4 | Mua hàng thành mẫu: tách `PhieuMuaForm.tsx` (22 `<table>`, hộp thoại tự dựng) và `ChungTuPage.tsx` sang thành phần chung theo [60 §1](60-TUAN-THU-MUA-BAN.md), giữ hành vi, có hồi quy | P6 | P1 | có | ⛔ dòng UXMH / TACHZ đang giữ hai tệp; lượt 9c / 9d |
+| S047-5 | Bán hàng: thay 8 `<table>` thô ở `phieu-ban` + `bieu-do/the.tsx`; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g | P7 | P1 | có | ☐ (bảng thô làm được ngay, không chờ lõi) |
+| S047-6 | Chạy test web: script `test` cho `apps/web` (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề xuất cách đo ảnh / a11y | P2 | P2 | có | ⛔ `apps/web/package.json` thuộc S046-17 — giữ chỗ sau khi nhả |
+| S047-7 | CLEAN trong app: gộp hai `NutMenu`, hai `FormGrid` / `Field`, ba ngăn trượt (`Drawer`, `NganTruot`, `Sheet` lõi); xoá `khung/BangNho`, `BangO`, `TheDem` (0 nơi import) | P1 | P2 | có | ☐ cần giữ chỗ riêng (chạm `components/**`) |
+| S047-8 | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không `<table>` thô ngoài ngoại lệ) — từ công cụ đo này | P7 | P2 | có | ☐ cần PR chốt thiết kế (R-FLOW §3) sau Q047-5 |
+| S047-9 | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn [60](60-TUAN-THU-MUA-BAN.md) | P8 | P3 | không | ☐ |
+| S047-10 | Thêm dòng PHASE-047 vào `docs/phases/README.md` | — | P3 | không | ⛔ tệp đang trong phạm vi dòng PHASE-044 |
+| S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ☐ cần giữ chỗ (bộ kiểm — bậc 5, Nhóm Lõi duyệt) |
+
+Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
+
+## Câu hỏi cho chủ dự án
+
+| ID | Câu hỏi | Đề xuất | Chốt |
+|---|---|---|---|
+| Q047-1 | v0.9 là danh mục đích, PHASE-047 là lớp chuẩn + đo + quản trị **trên** S046-9 (không làm song song lượt đổi nguồn cung)? | có | ☐ |
+| Q047-2 | Bộ chọn chi nhánh / kho (VFER-002): lõi làm thành phần ghép có adapter dữ liệu (app cấp cây, quyền ở máy chủ), hay mỗi app giữ bản riêng? Kế hoạch lõi hiện ghi `BranchSelect` "không chuyển" | lõi làm phần trình bày + mô hình nháp / áp dụng; nguồn chi nhánh làm việc ở lại app | ☐ |
+| Q047-3 | Kanban, Tracking, Calendar, BottomSheet, ViewSwitcher: chỉ làm khi ≥ 2 app cần (Core Admission)? | có — DEFER | ☐ |
+| Q047-4 | "Bán hàng 100 %" gồm `phan-he/ban-hang` + `modules/phieu-ban`; máy bán (`modules/pos/web`) đo riêng? | có | ☐ |
+| Q047-5 | Khi nào công cụ đo thành phép kiểm chặn cho Bán hàng? | sau 9c + 9d + S047-5, bằng PR chốt thiết kế SC-UI-4 | ☐ |
+| Q047-6 | Tài liệu: đề bài liệt cây `docs/architecture/`, `docs/standards/`, `docs/governance/`, `docs/progress/` — tạo mới hay gom vào thư mục phase + tài liệu lõi đã có? | gom vào thư mục phase này và `open-silk/docs/ui/`; không tạo cây thứ hai | ☐ |
+
+## Nhật ký
+
+- 2026-12-14 — Giữ chỗ W0 + P0 (`claims/phase-047-view-framework`). P0 đo trên `origin/main` `9b20a897` + web-shell 0.8.0: 401 màn, 200 không bản trùng (proxy 49,9 %), 215 tệp / 427 thẻ `<table>` thô, 11 tệp tự dựng hộp thoại, 9 tệp import web-shell; lõi có 21 / 61 mục v0.9. Bảng điểm gốc 27 / 100 (Critical). Phát hiện lớn: View Framework đã có ở lõi (Q-UI-1…5) — phase đổi hướng từ "dựng" sang "chuẩn + đo + gỡ bản trùng".
