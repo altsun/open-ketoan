@@ -47,6 +47,23 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | i18n: định dạng số / ngày riêng — toàn app / Mua hàng / Bán hàng | 654 / 297 / 14 | như gốc | chỉ giảm | 🔴 |
 | i18n: mức tuân thủ (0–4) | 0 | 0 | Bán hàng 3, rồi 4 khi có người soát | 🔴 |
 
+## 2b. Đo lại 15/12 (W0, `origin/main` `1ba1dab22`) <!-- [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 — W0: đo lại trên origin/main 1ba1dab22 (đóng góp) -->
+
+Cột 14/12 giữ nguyên ở §2. Lệnh: `node scripts/view-framework/do-view-framework.mjs`, `node tests/conformance/selfcheck.mjs --only SC-UI-4`, `node ../bizcity-platform/tools/i18n-check.mjs measure --repo .`.
+
+| Chỉ số | Gốc 14/12 | 15/12 | Ghi chú |
+|---|---:|---:|---|
+| Màn không bản trùng (proxy) | 200 / 401 (49,9 %) | 328 / 402 (81,6 %) | proxy: không hộp thoại tự dựng, không `<table>` thô, không import nội bộ; **không** phải tỷ lệ tuân thủ |
+| Tệp `<table>` thô / thẻ | 215 / 427 | 87 / 180 | S047-15, 16, 29, 30 |
+| Tệp tự dựng hộp thoại / thẻ | 11 | 10 / 13 | |
+| Nợ SC-UI-4 (tệp) | 206 | 76 | chỉ giảm |
+| Tệp import web-shell (apps/web, trừ test) | 9 | 12 | + i18n, dialog-host, line-grid, scope-selector |
+| i18n: `t()` / JSX thẳng — toàn app | 0 / 21 949 | 0 / 21 930 | |
+| i18n: so bằng chữ — toàn app / Mua hàng / Bán hàng | 52 / 27 / 1 | 17 / 12 / 0 | S047-19 lát 1; 7 trong 17 là chỗ miễn có lý do |
+| i18n: định dạng riêng — toàn app / Mua hàng / Bán hàng | 654 / 297 / 14 | 654 / 297 / 14 | |
+| i18n: danh mục chữ `ketoan` | 0 | 309 khoá | |
+| Điểm tổng View | 27 / 100 | **chưa chấm lại** | chỉ chấm khi đủ bằng chứng từng mục §1; số proxy tăng không tự cộng điểm |
+
 ## 3. Bảng theo phase — 7 phase của v0.9 §16
 <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
 
