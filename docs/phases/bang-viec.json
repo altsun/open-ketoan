@@ -11979,7 +11979,7 @@
       "phase": "PHASE-047",
       "title": "Bố cục chung Mua hàng: màn danh sách / làm việc theo ThanhDanhSach như MH11; báo cáo giữ FilterLayout",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",

@@ -34,7 +34,8 @@ export function kyDaNho(): Ky | null {
     return v?.from && v.to ? { from: v.from, to: v.to } : null;
   } catch { return null; } // nuot-loi: không đọc được bộ nhớ trình duyệt → coi như chưa chọn, tự lấy tháng có hoá đơn mới nhất
 }
-function nhoKy(k: Ky) {
+// [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 S047-32 — xuất nhoKy: MH22 dùng ô kỳ chung của ThanhDanhSach mà vẫn nhớ kỳ đã chọn (đóng góp)
+export function nhoKy(k: Ky) {
   const preset = presetOf(k.from, k.to);
   try { localStorage.setItem(KHOA_KY, JSON.stringify(preset ? { preset } : k)); } catch { /* nuot-loi: chế độ riêng tư — lần sau tự chọn lại */ }
 }
