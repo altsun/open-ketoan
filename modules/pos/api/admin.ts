@@ -141,7 +141,11 @@ export async function adminShifts(tx: Tx, f: Range & { diffOnly?: boolean; alert
     const item = {
       id: s.shift_id, branchCode: s.branch_code, status: s.status, openedAt: s.opened_at.toISOString(), closedAt: s.closed_at?.toISOString() ?? null,
       cashier: s.opened_by_name, openingCash: Number(s.opening_cash), orderCount: Number(rep.orderCount ?? 0), total: Number(rep.total ?? 0),
-      cashSales: Number(rep.cashSales ?? 0), cashRefunds: Number(rep.cashRefunds ?? 0), expectedCash: Number(s.expected_cash ?? rep.expectedCash ?? 0),
+      cashSales: Number(rep.cashSales ?? 0), cashRefunds: Number(rep.cashRefunds ?? 0),
+      // [2026-12-14 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: tiền mặt chuyển ra / vào két bằng phiếu chuyển tiền trong ca (ca chốt trước 14/12 không có = 0) (đóng góp)
+      cashTransferNet: Number(rep.cashTransferIn ?? 0) - Number(rep.cashTransferOut ?? 0),
+      cashTransfers: (rep.cashTransfers as unknown[] | undefined) ?? [],
+      expectedCash: Number(s.expected_cash ?? rep.expectedCash ?? 0),
       countedCash: s.counted_cash === null ? null : Number(s.counted_cash), difference, forced: s.forced, note: s.note ?? '',
       // Vượt ngưỡng Cài đặt bán hàng (bizcity.pos.cash_diff_alert; 0 = mọi chênh lệch).
       alert: difference !== null && difference !== 0 && Math.abs(difference) >= f.alert,

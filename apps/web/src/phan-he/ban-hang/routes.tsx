@@ -11,7 +11,8 @@ import { SalesSummaryPage } from './sales/SalesSummaryPage';
 // [2026-11-10 04:30 PM Nguyễn Văn Thủy] PHASE-026 — chương trình bán có hạn mức (đóng góp)
 import { ChuongTrinhBanPage } from '@/features/sale-programs/ChuongTrinhBanPage';
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 báo cáo biểu đồ bán hàng (đóng góp)
-import { BieuDoBanHangPage } from './bieu-do/BieuDoBanHangPage';
+// [2026-12-14 09:35 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH29 hai thẻ, thẻ "Bán lẻ tại quầy" = BH16 (đóng góp)
+import { BieuDoBanHangTabs } from './bieu-do/BieuDoBanHangTabs';
 
 export const banHangRoutes = (
   <>
@@ -22,6 +23,6 @@ export const banHangRoutes = (
     <Route path="ban-hang/thu-tien" element={<SalesPaymentsPage />} />
     <Route path="ban-hang/thu-tien-ban-hang" element={<SalesReceiptsPage />} />
     <Route path="ban-hang/chuong-trinh" element={<ChuongTrinhBanPage />} />
-    <Route path="ban-hang/bieu-do" element={<BieuDoBanHangPage />} />
+    <Route path="ban-hang/bieu-do" element={<BieuDoBanHangTabs />} />
   </>
 );
