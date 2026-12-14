@@ -120,7 +120,7 @@ Q1–Q4 do đặc tả tự nêu ở mục "cần xác nhận". Q5–Q8 phát hi
 4. Màn DM10 và DM14: khung giá cố định, nhãn cột, cảnh báo, lịch sử, quyền.
 5. Chạy 17 tình huống, ghi kết quả vào mục 9.
 
-Không đụng sổ cái, định khoản hay công thức giá vốn. Phải giữ chỗ ở `docs/phases/CLAIMS.md` trước bước 1.
+Không đụng sổ cái, định khoản hay công thức giá vốn. Phải giữ chỗ ở `docs/phases/CLAIMS.md` trước bước 1. Dòng giữ chỗ của NT-DM-024 vẫn còn trên `main` và trùng các tệp cần sửa: chờ trả chỗ hoặc thoả thuận với người giữ.
 
 ## 9. Kết quả chạy
 
