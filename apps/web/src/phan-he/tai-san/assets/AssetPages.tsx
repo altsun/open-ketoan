@@ -112,12 +112,15 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   // [2026-12-14 09:40 PM Nguyễn Văn Thủy] CPTT — kỳ thanh toán chờ lập thẻ (cảnh báo tự động) + lập thẻ một bấm với chứng từ nguồn đã tự ghép (tài liệu M01) (đóng góp)
   const choQ2 = useQuery({ enabled: kind === 'prepaid' && !decrease, queryKey: ['assets', 'ky-cho-lap-the'], queryFn: () => api.get<{ rows: KyCho[]; duDieuKien: number }>('/api/v1/assets/ky-cho-lap-the') });
   const [xemKyCho, setXemKyCho] = useState(false);
+  const nhomCpQ = useQuery({ enabled: kind === 'prepaid' && !decrease, queryKey: ['asset-categories'], queryFn: () => api.get<{ code: string; kind: string; depreciationAccount: string | null; expenseAccount: string | null }[]>('/api/v1/asset-categories') });
   const lapTheTuKy = (k: KyCho) => {
     if (!k.nguon) return;
     const u: UngVien = { eventId: k.nguon.eventId, lineNo: k.nguon.lineNo, docNo: k.nguon.docNo, docDate: k.nguon.docDate, branchCode: k.nguon.branchCode, account: k.nguon.account, amount: k.nguon.amount,
       description: `Chi phí ${k.contractName || 'thuê'} — HĐ ${k.contractCode} kỳ ${k.seq}`, sku: null, productName: null, partnerName: k.partnerName };
     lapTuDong(u);
-    setEditing((e) => e && { ...e, name: `Chi phí ${k.contractName || 'thuê'} — HĐ ${k.contractCode} kỳ ${k.seq}`, contractCode: k.contractCode, contractSeq: k.seq,
+    const nhom = nhomCpQ.data?.find((c) => c.kind === 'prepaid' && c.expenseAccount);
+    setEditing((e) => e && { ...e, code: e.code || `TT-${k.contractCode}-K${k.seq}`.slice(0, 40), name: `Chi phí ${k.contractName || 'thuê'} — HĐ ${k.contractCode} kỳ ${k.seq}`, contractCode: k.contractCode, contractSeq: k.seq,
+      ...(nhom ? { categoryCode: nhom.code, expenseAccount: e.expenseAccount || nhom.expenseAccount || '', depreciationAccount: e.depreciationAccount || nhom.depreciationAccount || '' } : {}),
       ...(k.serviceFrom ? { startDate: k.serviceFrom, acquiredDate: k.serviceFrom } : {}), ...(k.serviceFrom && k.serviceTo ? { usefulLifeMonths: soThang(k.serviceFrom, k.serviceTo) } : {}) });
   };
   useEffect(() => {
@@ -509,7 +512,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
           // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — AC3 tài liệu kế toán: thẻ CCDC / chi phí trả trước có nguyên giá đạt ngưỡng TSCĐ (30.000.000 đ) → cảnh báo,
           //   chỉ ghi khi kế toán xác nhận (đóng góp)
           const giaMax = dongMua ? Math.max(0, ...dsThe.map((t) => t.cost)) : v.originalCost ?? 0;
-          if (kind !== 'fixed_asset' && giaMax >= NGUONG_TSCD && !window.confirm(`Nguyên giá ${money(giaMax)} đ đạt ngưỡng tài sản cố định (${money(NGUONG_TSCD)} đ). Cân nhắc ghi nhận ở phân hệ Tài sản cố định.
+          if (kind === 'tool' && giaMax >= NGUONG_TSCD && !window.confirm(`Nguyên giá ${money(giaMax)} đ đạt ngưỡng tài sản cố định (${money(NGUONG_TSCD)} đ). Cân nhắc ghi nhận ở phân hệ Tài sản cố định.
 
 Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
           save.mutate();
