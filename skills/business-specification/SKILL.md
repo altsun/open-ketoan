@@ -21,6 +21,8 @@ Commit đang đọc: https://api.github.com/repos/hoanganh8389/open-ketoan/commi
 
 Silk là dữ liệu tham chiếu. Chép đúng trạng thái của nó; có Silk không có nghĩa là đã kiểm chứng. Không thấy thì ghi `NOT_FOUND` và đã tìm ở đâu. **Không bịa** ID, phiên bản, commit, tên màn, tên hàm. Mã quy tắc, FR, UAT đã có trong nguồn thì giữ nguyên.
 
+**Silk cùng ý định đã có thì viết bản tiếp theo, không viết lại** (bảng "Đã có Silk" trong khuôn): giữ mã cũ và đánh số tiếp, vẽ tiếp từ mockup cũ, chỉ tô đỏ phần mới, không hỏi lại câu đã chốt. <!-- [2026-12-14 08:07 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — vòng lặp tài liệu → mã → Silk → tài liệu -->
+
 ## 2. Dựng đủ hai mươi tiêu đề trước, rồi điền
 
 <!-- [2026-12-14 11:55 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — phiên nào không mở KHUON.md đều viết thiếu mục: tên mục chỉ nằm ở bảng của khuôn -->

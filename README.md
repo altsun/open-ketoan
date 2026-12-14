@@ -52,9 +52,9 @@ Anh chị làm kế toán, quản lý, chủ doanh nghiệp không cần biết 
 
 > https://github.com/hoanganh8389/open-ketoan
 >
-> Research repo này để tạo tài liệu nghiệp vụ chi phí chờ phân bổ. Tôi muốn nhìn thấy các hợp đồng thuê nhà cùng với chi phí dự kiến sẽ phân bổ trong kỳ. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung.
+> Research repo này để tạo tài liệu nghiệp vụ chi phí chờ phân bổ, theo khuôn 20 mục của repo. Tôi muốn nhìn thấy các hợp đồng thuê nhà cùng với chi phí dự kiến sẽ phân bổ trong kỳ. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung.
 
-Anh chị nhận một tệp PDF: phần nào đã có, phần nào còn thiếu, quy trình, mockup khoanh đỏ chỗ cần thêm, quy tắc, ví dụ số, bút toán, cách nghiệm thu và những điều cần quyết. Đưa tệp đó cho người làm, hoặc cho AI đang mở repo, và nói *"Triển khai nghiệp vụ này."*
+Anh chị nhận một tệp PDF: phần nào đã có, phần nào còn thiếu, quy trình, mockup khoanh đỏ chỗ cần thêm, quy tắc, ví dụ số, bút toán, cách nghiệm thu và những điều cần quyết. Xin thêm bản Markdown cùng nội dung, rồi đưa cả hai tệp cho người làm, hoặc cho AI đang mở repo, và nói *"Triển khai nghiệp vụ này."*
 
 Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [chi phí thuê nhà chờ phân bổ](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **Trợ lý AI** đọc trang này trước khi viết: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), rồi lấy [khuôn 20 mục](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Nguồn để viết: [danh mục Silk](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [tài liệu nghiệp vụ](docs/nghiep-vu) · [hướng dẫn từng màn](docs/huong-dan) · [phiếu yêu cầu](docs/nghiem-thu).
 

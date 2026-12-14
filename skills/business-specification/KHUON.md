@@ -41,7 +41,11 @@ Mỗi câu định hỏi, tìm ở đây trước:
 | Công thức, giá vốn, làm tròn, hàng quà | `docs/huong-dan` của màn tính số đó, `docs/nghiep-vu` |
 | Có lưu lịch sử, có bảng hay cột chưa | `db/migrations`, tìm theo tên bảng |
 | Luật chung: khoá kỳ, sửa sổ, chặn hay chỉ nhắc | `docs/00-CANON.md`, `docs/rules` |
-| Đã ai hỏi, ai chốt chưa | `docs/nghiem-thu`, phiếu cùng màn |
+| Đã ai hỏi, ai chốt chưa | `docs/nghiem-thu`: mở **mọi phiếu cùng mã màn**, không chỉ phiếu đầu tiên. Phiếu sau thường sửa quyền hoặc luật của phiếu trước |
+| Phần mềm mặc định gì khi người dùng chưa nhập | mã của màn trong `apps/web/src/phan-he`. Ô điền sẵn làm việc chưa làm trông như đã làm |
+| Giới hạn quyền tới đâu: chi nhánh hay từng kho | mục "Chưa làm" của phiếu phân quyền. Đừng giả định có mức chi tiết hơn repo đang có |
+
+Điều phiếu đã chốt mà mã chưa có thì ghi ở mục 2 là "đã chốt, chưa có mã" và dẫn phiếu; không trình bày như đề xuất mới. <!-- [2026-12-14 08:14 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — ChatGPT thật, nghiệp vụ kiểm kê: bỏ sót phiếu sau cùng màn và hai điều phiếu cũ đã chốt -->
 
 Rồi ghi vào cột "repo đã có gì":
 
@@ -51,6 +55,24 @@ Rồi ghi vào cột "repo đã có gì":
 | Một phần | Nêu phần đã có, dẫn nguồn; chỉ hỏi phần còn lại. Ví dụ: "Đã có quyền `ke-toan:gia-von-xem`. Dùng lại quyền này cho cột giá trị không?" |
 | Không thấy | Ghi `NOT_FOUND` và đã tìm ở đâu, rồi mới hỏi |
 | Không mở được nguồn | Nói rõ chưa tra được. Không viết như thể repo chưa có |
+
+## Đã có Silk: viết bản tiếp theo, không viết lại
+
+<!-- [2026-12-14 08:07 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — tài liệu sau đứng trên tài liệu trước: Silk là chỗ nối hai lần -->
+
+Bước 3 thấy Silk cùng ý định thì tài liệu này là **bản tiếp theo** của nó (`decision: EVOLVE`). Người đọc phải thấy ngay cái gì giữ, cái gì đổi:
+
+| Phần | Làm |
+|---|---|
+| Mục 1 | Một câu: "Bổ sung cho `<silk id>` <phiên bản>: thêm …, đổi …" |
+| Mục 4, mục 9 | Quy tắc cũ giữ nguyên mã của Silk (`R01` vẫn là `R01`, không đổi thành `BR01`), ghi **kế thừa**, **sửa** hoặc **thay**. Sửa hay thay thì viết cả câu cũ, câu mới và lý do. Quy tắc mới lấy số kế tiếp (`R11`), không đánh lại từ đầu |
+| Mục 8 | Vẽ tiếp từ mockup ở mục `Màn và mockup` của Silk: giữ mã màn (`M01`), tên cột, vị trí. Phần đã có mã vẽ như hiện trạng. Phần đề xuất từ lần trước mà chưa có mã vẽ nét đứt màu xám, ghi "đề xuất trước". **Chỉ phần mới của lần này tô đỏ** |
+| Mục 10 | Dùng lại ví dụ số cũ để thấy quy tắc kế thừa không đổi kết quả, rồi thêm ca mới |
+| Mục 11, mục 16 | Chỉ viết FR và UAT mới hoặc đổi, đánh số tiếp: Silk đã dùng tới `FR13` thì cái mới đầu tiên là `FR14`. Đánh lại từ `FR01` là hai yêu cầu khác nhau chung một mã. FR, UAT cũ dẫn bằng mã |
+| Mục 19 | Câu ở `Chưa quyết` giữ nguyên mã (`Q4`) và nội dung; yêu cầu lần này trả lời được câu nào thì nói rõ, ghi là người yêu cầu đề xuất, chờ người có quyền chốt. Câu đã nằm ở `Quyết định` thì **không hỏi lại**. Câu mới lấy số kế tiếp |
+| Mục 20 | `existing` ghi Silk gốc; `rules`, `requirements`, `uat` ghi cả mã kế thừa lẫn mã mới |
+
+Silk không có mục `Màn và mockup` thì lấy màn từ `docs/huong-dan` và phiếu. Silk cùng ý định đã đủ, không có gì mới: nói vậy, dẫn Silk và tài liệu đã có, không viết tài liệu thứ hai (`REUSE`). Yêu cầu có ý định khác thì viết tài liệu mới (`CREATE`), vẫn kế thừa quy tắc dùng chung.
 
 ## Trình bày
 
@@ -69,7 +91,8 @@ Rồi ghi vào cột "repo đã có gì":
 
   Nghiệp vụ không có ca nào thì ghi "Không áp dụng" và lý do. Mỗi ca có ít nhất một UAT.
 - **Viết đủ từng mã:** `FR03, FR04, FR05`. Không viết `FR03/04/05`, `FR03–05`: người và máy tìm `FR04` sẽ không ra. Áp dụng cho BR, FR, UAT, EX, INV, Q.
-- Mã và số không bị ngắt giữa chừng (`FR0` / `4`, `69/10` / `0`): nới cột hoặc giảm chữ. Không để trang trống quá nửa, trừ trang cuối.
+- Mã và số không bị ngắt giữa chừng (`BR` / `01`, `FR0` / `4`, `69/10` / `0`): cột mã đặt không xuống dòng (`white-space: nowrap`), rộng ít nhất 14 mm. Không để trang trống quá nửa, trừ trang cuối: **mục mới viết tiếp trên cùng trang**, đừng cho mỗi mục một trang.
+- **Chữ chép ra phải đọc được.** Xuất xong thì trích chữ từ PDF, nhất là khối `silk_handoff`, và so với bản Markdown: mã, dấu tiếng Việt phải y nguyên. Phông chữ đều (monospace) hay làm hỏng phần chép ra dù nhìn trên trang vẫn đúng; khi đó đặt khối bằng phông của thân bài. <!-- [2026-12-14 08:14 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — PDF thật: nhìn đúng, chép ra thành ký tự lạ -->
 - Quy tắc quan trọng nằm trong hình thì phải lặp lại bằng chữ hoặc bảng, để AI và người làm đọc được.
 
 ## Bản đồ tri thức Silk (mục 4)
@@ -130,6 +153,6 @@ Câu kết của tài liệu: "Đưa tệp PDF này cho Claude, Codex hoặc Cur
 
 ## Công cụ
 
-- Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown.
+- Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown. Người làm nên nhận **cả hai tệp**: PDF để đọc, Markdown để AI lấy mã và khối bàn giao.
 - Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, rồi chạy `node skills/business-specification/xuat-pdf.mjs <tài-liệu>.md` trong repo đã `npm ci`. Lệnh ra PDF cạnh tệp Markdown và báo phần còn thiếu so với khuôn này; bổ sung tới khi báo đủ. `--kiem` chỉ kiểm, không cần Chrome. Không có repo trên máy thì dựng trang HTML và in bằng Chrome headless. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — lệnh xuất và kiểm khuôn -->
 - Môi trường không tạo được PDF hoặc không đọc được repo: **nói thẳng giới hạn đó**, đưa đủ nội dung hai mươi mục dạng Markdown. Không nói đã tạo tệp khi chưa có tệp.

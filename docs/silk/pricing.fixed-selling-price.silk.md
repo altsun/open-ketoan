@@ -4,10 +4,10 @@ id: pricing.fixed-selling-price
 title: Giá bán cố định theo giá vốn và tỷ lệ lãi (CO-DINH)
 intent: Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định theo từng đơn vị tính và đưa sang bảng giá riêng.
 keywords: [giá bán, giá bán cố định, bảng giá, tỷ lệ lãi, giá vốn, làm tròn, CO-DINH, TU-DONG, DM10, DM14, selling price, markup, price list]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: a8904c60bb224a6d8dad1aad872cbc0e9af68862
+commit: f92a8966af66814165e25e0701e4394f4fbcb47d
 updated: 2026-12-14
 origin: native
 spec: proposed
@@ -22,6 +22,8 @@ related: [catalog.item-identity, inventory.fifo-costing]
 <!-- [2026-12-14 07:25 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — sợi native đầu tiên, tạo lúc tiếp nhận yêu cầu, trước khi có mã -->
 
 # Silk — Giá bán cố định (CO-DINH)
+
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
 
 > Nháp. Mọi quy tắc dưới đây là **đề xuất trong đặc tả**, chưa bộ phận nào chốt và chưa có mã. Đọc mục Mâu thuẫn trước khi dùng.
 
@@ -55,6 +57,15 @@ Q1 cộng thuế khi lập chứng từ · Q2 giá vốn chính thức và lúc 
 - **Thiếu giá vốn.** R06 giữ giá cũ; TU-DONG lấy giá mua nhà cung cấp thay (`apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaVonApGia`).
 - **Một hay hai bảng tự động.** Cơ sở dữ liệu chỉ cho một bảng mỗi đơn vị (`db/migrations/0242_gia_ban_tu_dong.sql#price_lists_mot_bang_tu_dong`).
 
+## Màn và mockup
+
+| Màn | Đang có | Phần đề xuất (chưa có mã) | Mockup gần nhất |
+|---|---|---|---|
+| M01 · DM10 Mặt hàng, thẻ Giá bán | cột giá TU-DONG, ô tỷ lệ lãi | 1 cột giá CO-DINH và lãi trên giá vốn (FR01, FR03, FR07) · 2 câu nhắc giá chưa thuế, mở lịch sử (FR02, FR09) | `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/mockup-m01.svg` |
+| M02 · DM14 Bảng giá bán | lưới bảng giá, bảng tự động không cho gõ tay | 3 bảng giá CO-DINH chỉ đọc (FR04, FR08) · 4 cột giá, lúc cập nhật, trạng thái (FR07, FR11) · 5 lịch sử giá (FR09) | `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/mockup-m02.svg` |
+
+Tài liệu gần nhất: `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.md`. Đã dùng tới R10, FR13, UAT19, Q8; lần sau đánh số tiếp.
+
 ## Dùng lại
 
 Công thức và cách xử lý thiếu dữ liệu dùng lại được. Trước khi dùng phải trả lời hai câu: bảng giá của mình gồm thuế hay chưa, và giá vốn nào là chính thức.
@@ -65,6 +76,7 @@ Công thức và cách xử lý thiếu dữ liệu dùng lại được. Trư�
 
 ## Lịch sử
 
+- 14/12/2026: 0.1.1, thêm mục Màn và mockup để tài liệu sau vẽ tiếp. Không đổi quy tắc, không chốt câu nào.
 - 14/12/2026: 0.1.0, tạo từ đặc tả lúc tiếp nhận yêu cầu.
 
 ## Ghi công
