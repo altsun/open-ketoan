@@ -53,7 +53,8 @@ Nơi dùng = số tệp trong `apps/web/src` + `modules/*/web` + `packages/ui-ki
 | `components/FormBlocks.tsx` · 54 (`GroupBox`, `Field`, `FormGrid`, `FormTabs`) và `packages/ui-kit/src/form-page.tsx` (`FormGrid`, `FormPage`) | 6 · — | `form-kit` `Field` | DUPLICATE (tên `Field`, `FormGrid` có ở hai nơi) | 9d + dọn |
 | `components/khung/BangDong.tsx` · 93 (bảng sửa được) | 7 | — | LOCAL · lõi MISSING (lưới dòng chứng từ sửa tại chỗ) | VFER-005 |
 | `components/phieu-hang/**`, `components/voucher/**` (khung phiếu hàng dùng chung cho BH10, phiếu mua cũ) | — | `form-kit` `VoucherFrame` (một phần) | LOCAL (nghiệp vụ chứng từ — ở lại app theo kế hoạch lõi §3) | — |
-| `components/khung/BangNho.tsx`, `BangO.tsx`, `TheDem.tsx` | 0 | — | DEPRECATED (0 nơi import — mã chết) | dọn |
+| `components/khung/BangNho.tsx`, `BangO.tsx`, `TheDem.tsx` | 0 | — | LOCAL — khung chung mới (kiennt, NT-KHO-009, 08/12), **chưa có màn dùng**; không phải mã chết. Không xoá; hỏi người viết đích dùng, gom vào VFER-003 / VFER-005 nếu là bảng / thẻ chung | hỏi kiennt |
+<!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
 
 ## 4. Bản trùng ở màn (proxy, `do-view-framework.mjs`)
 
