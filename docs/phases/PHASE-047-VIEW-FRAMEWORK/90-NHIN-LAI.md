@@ -1,0 +1,40 @@
+# PHASE-047 · 90 — Nhìn lại sau mỗi phase
+<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: nhìn lại lần đầu (đóng góp) -->
+
+## P0 — 2026-12-14
+
+```text
+PHASE REFLECTION — P0
+Làm được:   danh mục thật (lõi 0.8.0 + app), 61 mục v0.9 đã gán lõi / app / thiếu, 9 nhóm bản trùng app ↔ lõi,
+            5 nhóm bản trùng trong app, ma trận Mua / Bán, bảng điểm gốc, công cụ đo chạy lại được.
+Sai giả định: đề bài và v0.9 giả định phải "xây" View Framework. Thực tế lõi đã có (web-shell: data-grid, form-kit,
+            filter-kit, picker-kit, nav-kit, dock-kit, ListScreen…), phần lớn là hành vi của open-ketoan đã chuyển lên;
+            kế hoạch đổi nguồn cung đã chốt (Q-UI-1…5) và đang chạy (S046-9, 9a xong).
+Không cần:  cây gói `view-framework/` (§12.1 v0.9), họ token `--vf-*` (§5.1), cây docs/architecture… của đề bài —
+            làm sẽ thành framework / tài liệu thứ hai.
+Trùng:      không thêm bản trùng nào; công cụ đo mới không trùng `do-app-mong.mjs` (đo dòng theo nhóm, không đo mẫu giao diện).
+Học được:   "bản chung của app" (`components/*`) không bằng "tuân thủ View Framework": 145 tệp dùng `DataGrid` nhưng là
+            bản app; chỉ số phải tách hai mức (dùng chung trong app / trỏ lõi).
+Đổi kiến trúc: không đổi; PHASE-047 đứng trên S046-9 (Q047-1 chờ chốt).
+Rủi ro còn: (1) hai tệp mẫu Mua hàng đang bị giữ chỗ (UXMH / TACHZ); (2) lượt 9b–9e chờ open-silk #593 / #594;
+            (3) dòng tổng sẽ sai nghĩa khi lưới chuyển chế độ máy chủ nếu VFER-001 chưa có; (4) web không có lượt chạy test.
+Cải thiện:  đo bằng phân tích cú pháp thay vì mẫu chữ khi thành phép kiểm chặn; phân loại `<table>` hợp lệ (bảng in,
+            mẫu nhà nước) bằng danh sách ngoại lệ có chủ.
+Phase kế:   P1 — chốt Q047-1…3, gửi VFER-001/002/007 (ba mục ảnh hưởng nhiều nhất), S047-5 (bảng thô Bán hàng,
+            không chờ lõi), giữ chỗ S047-7 (CLEAN trong app).
+```
+
+Mười hai câu hỏi tự rà (đề bài §16), trả lời ngắn:
+
+1. Đã chuẩn hoá gì? Chưa đổi màn; đã chuẩn hoá *cách đo* và *danh mục đích*.
+2. Lõi đã có gì? [10 §2](10-KIEM-TOAN-NGUON.md).
+3. Bỏ được bản trùng nào? Chưa bỏ; đã đếm 14 nhóm và gán lượt.
+4. Có tạo trừu tượng thứ hai? Không — chỉ một script đo chỉ báo.
+5. Hợp đồng đủ đơn giản? Hợp đồng lõi (`Column`, `CoreFilter`, `ModalProps`) giữ props của app ⇒ đổi nguồn cung không sửa nơi dùng.
+6. Thành phần dính chặt Mua hàng? `KhungXemNhanh`, `khung/ThanhDanhSach`, `khung/NutMenu` sinh ra từ MH01 — VFER-003/004 phải tổng quát hoá.
+7. Bán hàng dùng lại không viết giao diện? Bốn màn `sales/*` có; ba màn `phieu-ban` có sau 9g; BH10 cần VFER-005/008.
+8. Ảnh hưởng nghiệp vụ? Không — P0 không đổi màn.
+9. Giả định sai? Xem trên.
+10. Nợ còn: 4 798 `style={{}}`, 567 màu hex, 215 tệp `<table>` thô.
+11. Phase kế vẫn đúng? Có, nhưng P2–P5 chính là lượt 9b–9g của PHASE-046 — PHASE-047 chỉ theo dõi và lấp VFER.
+12. Nên đơn giản hoá gì? Gộp P2–P5 của đề bài thành một cột "lượt đổi nguồn cung" trong bảng điểm, bám S046-9.
