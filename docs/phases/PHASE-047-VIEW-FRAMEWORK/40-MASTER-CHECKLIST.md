@@ -9,16 +9,17 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | ID | Việc | Phase VF | Ưu tiên | Code? | Trạng thái |
 |---|---|---|---|---|---|
 | S047-1 | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` + 4 test | P0 | P0 | công cụ đo | ✅ 2026-12-14: #1685 vào `main` (9809a64c), giữ chỗ #1683 |
-| S047-2 | Gửi VFER-001…008 sang open-silk (issue / PR nhãn `rut-len-loi`), đúng mẫu [50 §2](50-VFER.md); mỗi VFER một dòng giữ chỗ ở `open-silk/docs/phases/CLAIMS.md` khi có mã | P1 | P1 | — | ☐ chờ Q047-1…3 |
+| S047-2 | Gửi VFER-001…008 sang open-silk (issue / PR nhãn `rut-len-loi`), đúng mẫu [50 §2](50-VFER.md); mỗi VFER một dòng giữ chỗ ở `open-silk/docs/phases/CLAIMS.md` khi có mã | P1 | P1 | — | ☐ Q047-1…3 đã chốt — gửi VFER-002 trước |
 | S047-3 | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ; chốt mục UNKNOWN (chọn nhiều dòng của `data-grid`) | P1 | P1 | không | ☐ |
 | S047-4 | Mua hàng thành mẫu: tách `PhieuMuaForm.tsx` (22 `<table>`, hộp thoại tự dựng) và `ChungTuPage.tsx` sang thành phần chung theo [60 §1](60-TUAN-THU-MUA-BAN.md), giữ hành vi, có hồi quy | P6 | P1 | có | ⛔ dòng UXMH / TACHZ đang giữ hai tệp; lượt 9c / 9d |
-| S047-5 | Bán hàng: thay 8 `<table>` thô ở `phieu-ban` + `bieu-do/the.tsx`; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g | P7 | P1 | có | ☐ (bảng thô làm được ngay, không chờ lõi) |
+| S047-5 | Bán hàng: thay 8 `<table>` thô ở `phieu-ban` + `bieu-do/the.tsx`; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g | P7 | P1 | có | ☐ dòng NT-BH-045/046/047 đã nhả (Võ Hoàng quyết 14/12); giữ chỗ cùng PR chốt P1 |
 | S047-6 | Chạy test web: script `test` cho `apps/web` (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề xuất cách đo ảnh / a11y | P2 | P2 | có | ⛔ `apps/web/package.json` thuộc S046-17 — giữ chỗ sau khi nhả |
 | S047-7 | CLEAN trong app: gộp hai `NutMenu`, hai `FormGrid` / `Field`, ba ngăn trượt (`Drawer`, `NganTruot`, `Sheet` lõi); `khung/BangNho`, `BangO`, `TheDem` (0 nơi import) **không xoá** — khung chung mới của kiennt (NT-KHO-009), hỏi người viết trước | P1 | P2 | có | ☐ cần giữ chỗ riêng (chạm `components/**`) |
-| S047-8 | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không `<table>` thô ngoài ngoại lệ) — từ công cụ đo này | P7 | P2 | có | ☐ cần PR chốt thiết kế (R-FLOW §3) sau Q047-5 |
+| S047-8 | Phép kiểm chặn SC-UI-4 ([chữ chốt 70](70-SC-UI-4.md)) (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không `<table>` thô ngoài ngoại lệ) — từ công cụ đo này | P7 | P2 | có | ☐ chữ chốt ở PR chốt P1; giữ chỗ cùng PR |
 | S047-9 | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn [60](60-TUAN-THU-MUA-BAN.md) | P8 | P3 | không | ☐ |
 | S047-10 | Thêm dòng PHASE-047 vào `docs/phases/README.md` | — | P3 | không | ⛔ tệp đang trong phạm vi dòng PHASE-044 |
 | S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ✅ 2026-12-14: #1690 vào `main` (ec92359f), giữ chỗ #1689 — nhận `@ketoan/ui-kit`, `@ketoan/ledger-port`; ca tự kiểm đỏ trước / xanh sau; còn `@ketoan/contracts` ở `modules/mua-hang` (3 dòng) chờ căn cứ |
+| S047-12 | SC-MOD-1 / CONF-STATIC-1 nhận `@ketoan/contracts` (Q047-7) + ca tự kiểm | P1 | P2 | có | ☐ giữ chỗ trong PR chốt P1 |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
@@ -26,12 +27,13 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 
 | ID | Câu hỏi | Đề xuất | Chốt |
 |---|---|---|---|
-| Q047-1 | v0.9 là danh mục đích, PHASE-047 là lớp chuẩn + đo + quản trị **trên** S046-9 (không làm song song lượt đổi nguồn cung)? | có | ☐ |
-| Q047-2 | Bộ chọn chi nhánh / kho (VFER-002): lõi làm thành phần ghép có adapter dữ liệu (app cấp cây, quyền ở máy chủ), hay mỗi app giữ bản riêng? Kế hoạch lõi hiện ghi `BranchSelect` "không chuyển" | lõi làm phần trình bày + mô hình nháp / áp dụng; nguồn chi nhánh làm việc ở lại app | ☐ |
-| Q047-3 | Kanban, Tracking, Calendar, BottomSheet, ViewSwitcher: chỉ làm khi ≥ 2 app cần (Core Admission)? | có — DEFER | ☐ |
-| Q047-4 | "Bán hàng 100 %" gồm `phan-he/ban-hang` + `modules/phieu-ban`; máy bán (`modules/pos/web`) đo riêng? | có | ☐ |
-| Q047-5 | Khi nào công cụ đo thành phép kiểm chặn cho Bán hàng? | sau 9c + 9d + S047-5, bằng PR chốt thiết kế SC-UI-4 | ☐ |
-| Q047-6 | Tài liệu: đề bài liệt cây `docs/architecture/`, `docs/standards/`, `docs/governance/`, `docs/progress/` — tạo mới hay gom vào thư mục phase + tài liệu lõi đã có? | gom vào thư mục phase này và `open-silk/docs/ui/`; không tạo cây thứ hai | ☐ |
+| Q047-1 | v0.9 là danh mục đích, PHASE-047 là lớp chuẩn + đo + quản trị **trên** S046-9 (không làm song song lượt đổi nguồn cung)? | có | ✅ 14/12 có — Võ Hoàng chốt theo đề xuất (D047-1) |
+| Q047-2 | Bộ chọn chi nhánh / kho (VFER-002): lõi làm thành phần ghép có adapter dữ liệu (app cấp cây, quyền ở máy chủ), hay mỗi app giữ bản riêng? Kế hoạch lõi hiện ghi `BranchSelect` "không chuyển" | lõi làm phần trình bày + mô hình nháp / áp dụng; nguồn chi nhánh làm việc ở lại app | ✅ 14/12 lõi + adapter — Võ Hoàng chọn; gửi VFER-002 sang open-silk |
+| Q047-3 | Kanban, Tracking, Calendar, BottomSheet, ViewSwitcher: chỉ làm khi ≥ 2 app cần (Core Admission)? | có — DEFER | ✅ 14/12 DEFER — Võ Hoàng chốt theo đề xuất (D047-1) |
+| Q047-4 | "Bán hàng 100 %" gồm `phan-he/ban-hang` + `modules/phieu-ban`; máy bán (`modules/pos/web`) đo riêng? | có | ✅ 14/12 có — Võ Hoàng chốt theo đề xuất (D047-1) |
+| Q047-5 | Khi nào công cụ đo thành phép kiểm chặn cho Bán hàng? | sau 9c + 9d + S047-5, bằng PR chốt thiết kế SC-UI-4 | ✅ 14/12 **chặn tệp mới ngay** (ratchet, nợ cũ ở baseline) — Võ Hoàng chọn; chữ chốt [70-SC-UI-4](70-SC-UI-4.md) |
+| Q047-6 | Tài liệu: đề bài liệt cây `docs/architecture/`, `docs/standards/`, `docs/governance/`, `docs/progress/` — tạo mới hay gom vào thư mục phase + tài liệu lõi đã có? | gom vào thư mục phase này và `open-silk/docs/ui/`; không tạo cây thứ hai | ✅ 14/12 gom vào thư mục phase — Võ Hoàng chốt theo đề xuất (D047-1) |
+| Q047-7 | `modules/mua-hang` import `@ketoan/contracts` (gói hợp đồng công khai, tái xuất `@bizcity/contracts`): cho phép trong SC-MOD-1 / CONF-STATIC-1? | cho phép | ✅ 14/12 cho phép — Võ Hoàng chọn; làm ở S047-12 |
 
 ## Nhật ký
 
@@ -39,3 +41,4 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 - 2026-12-14 — S047-1 xong: #1685 vào `main`; trả chỗ. Kế tiếp P1: chốt Q047-1…3, gửi VFER-001/002/007, S047-5, giữ chỗ S047-7 / S047-11.
 - 2026-12-14 — S047-11: SC-MOD-1 chế độ module hết báo nhầm ở 12 module (52 dòng); còn `modules/mua-hang` import `@ketoan/contracts` 3 dòng — chưa nới, cần chủ chốt gói này có phải API công khai cho module không. <!-- [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 — S047-11 (đóng góp) -->
 - 2026-12-14 — Sửa nhận định P0: ba tệp `khung/BangNho`, `BangO`, `TheDem` là khung chung mới của kiennt (08/12), chưa có màn dùng — không phải mã chết; S047-7 không xoá. <!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
+- 2026-12-14 — D047-1: Võ Hoàng được giao toàn quyền phạm vi View Framework; chốt Q047-1…7 (Q047-2 lõi + adapter, Q047-5 chặn tệp mới ngay, Q047-7 cho phép `@ketoan/contracts`; còn lại theo đề xuất). Nhả dòng NT-BH-045/046/047 (Võ Hoàng quyết). Chữ chốt SC-UI-4 ở [70](70-SC-UI-4.md). <!-- [2026-12-14 11:47 AM Võ Hoàng] PHASE-047 — D047-1, chốt P1 (đóng góp) -->
