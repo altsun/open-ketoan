@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 414
+      "count": 415
     }
   ],
   "items": [
@@ -11967,14 +11967,8 @@
       "title": "Mọi màn Mua hàng cùng giao diện chuẩn .uxc của MH11 (bọc ở route)",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-31-mua-hang-chuan",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-31 — mọi màn Mua hàng cùng một giao diện: bọc route Mua hàng trong vùng giao diện …"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
