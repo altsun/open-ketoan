@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 5
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 226
     },
     {
       "key": "partial",
@@ -11999,8 +11999,14 @@
       "title": "Bố cục chung Kho: cùng khuôn S047-32",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (view-framework)",
+        "branch": "feat/s047-33-bo-cuc-kho",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-33 — bố cục chung cho màn danh sách Kho theo khuôn S047-32 (ThanhDanhSach + bảng g…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
