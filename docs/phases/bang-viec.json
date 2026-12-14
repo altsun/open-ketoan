@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 225
+      "count": 223
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 90
+      "count": 91
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 400
+      "count": 402
     }
   ],
   "items": [
@@ -11589,8 +11589,8 @@
       "phase": "PHASE-047",
       "title": "Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở open-silk/docs/phases/CLAIMS.md khi có mã",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F7",
@@ -11628,15 +11628,9 @@
       "phase": "PHASE-047",
       "title": "Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework-ban-hang)",
-        "branch": "feat/s047-5-ban-hang-bang",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-5 — Bán hàng: thay <table> thô ở màn modules/phieu-ban/web (đơn đặt hàng, soạn đơn…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11738,8 +11732,8 @@
       "phase": "PHASE-047",
       "title": "SC-UI-4 (R-VF-3): ghi chú vf-ngoai-le: không lý do (vd vf-ngoai-le: /}) vẫn được nhận vì biểu thức vf-ngoai-le:\\s\\S khớp cả ký tự đóng chú thích — đòi lý do bằ…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F5",

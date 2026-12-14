@@ -47,4 +47,6 @@ test('ngoại lệ vf-ngoai-le: trên cùng dòng hoặc dòng ngay trên thì k
   assert.equal(doTep(f, '{/* vf-ngoai-le: mẫu in */}\n<table>').table, 0);
   assert.equal(doTep(f, '<table>{/* vf-ngoai-le: mẫu in */}').table, 0);
   assert.equal(doTep(f, '{/* vf-ngoai-le: mẫu in */}\n<div/>\n<table>').table, 1, 'cách một dòng thì không còn là ngoại lệ');
+  // [2026-12-14 12:02 PM Võ Hoàng] PHASE-047 — S047-13 (đóng góp)
+  assert.equal(doTep(f, '{/* vf-ngoai-le: */}\n<table>').table, 1, 'ghi chú không lý do thì không phải ngoại lệ');
 });
