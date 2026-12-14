@@ -7,7 +7,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 trong module (đóng góp)
 import { useMemo, useState } from 'react';
-import { BranchCheckList, ChungTuKeToan, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, PeriodField, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 import { PhieuXuatForm } from './PhieuXuatForm';
@@ -96,24 +96,29 @@ export function XuatDieuChinhPage() {
   }
 
   const chosen = rows.filter((r) => picked.has(r.id));
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) thay FilterLayout: Chi nhánh · Kỳ bên trái, Loại / Trạng thái vào ngăn Bộ lọc,
+  //   Thêm → nút Thêm, In 02-VT → nút riêng; bỏ nút ở đầu trang (đóng góp)
+  const nb = useNutBang();
+  const bl = useBoLoc({ kind, status }, (v) => { setKind(v.kind); setStatus(v.status); }, { kind: '', status: '' });
+  const themPhieu = { key: 'phieu', label: 'Phiếu xuất điều chỉnh', onClick: () => setOpen({ phieu: null }) };
   return (
     <div>
-      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là ghi sổ và trừ kho; phiếu có giá là bán nội bộ, không hoá đơn điện tử"
-        actions={<div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn" disabled={!chosen.length} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>
-          {can(P_LAP) && <button type="button" className="btn btn-primary" onClick={() => setOpen({ phieu: null })}>Thêm</button>}
-        </div>} />
-      <ErrorBox error={q.error ? errorText(q.error) : null} />
-      <FilterLayout onSearch={() => q.refetch()} filters={<>
-        <PeriodField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Loại <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="zero">0 đ</option><option value="priced">Có giá</option></select></label>
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Tất cả</option><option value="draft">Nháp</option><option value="posted">Đã ghi sổ</option><option value="cancelled">Đã huỷ</option></select></label>
-      </>}>
-        <DataGrid<Row> rows={rows} columns={columns} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
+      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là ghi sổ và trừ kho; phiếu có giá là bán nội bộ, không hoá đơn điện tử" />
+      <div className="card">
+        <ThanhDanhSach huongDan="xuat-dieu-chinh" lamMoi={() => { void q.refetch(); if (can('documents:read')) void core.refetch(); }} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
+          them={can(P_LAP) ? { chinh: themPhieu, luaChon: [] } : undefined}
+          nutRieng={<button type="button" className="btn btn-sm" disabled={!chosen.length} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>}
+          boLoc={bl.boLoc(<>
+            <label>Loại <select className="input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value)}><option value="">Tất cả</option><option value="zero">0 đ</option><option value="priced">Có giá</option></select></label>
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Tất cả</option><option value="draft">Nháp</option><option value="posted">Đã ghi sổ</option><option value="cancelled">Đã huỷ</option></select></label>
+          </>)} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        <DataGrid<Row> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
           emptyText="Không có phiếu xuất điều chỉnh trong khoảng đã chọn."
           onRowClick={moDong} />
-      </FilterLayout>
+      </div>
       {keToan && (
         <ChungTuKeToan docKey={keToan.source === 'module' ? `xuat-dieu-chinh:${keToan.id}` : keToan.coreDocKey ?? ''} title={`Phiếu xuất điều chỉnh ${keToan.docNo ?? ''}`} onClose={() => setKeToan(null)}
           actions={<button type="button" className="btn btn-sm btn-primary" title={keToan.source === 'module' ? 'Mở form phiếu: xem đủ dòng hàng, in, huỷ, sao chép' : 'Phiếu cũ của cầu nối: xem, huỷ'}
