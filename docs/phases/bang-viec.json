@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 229
+      "count": 228
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 411
+      "count": 412
     }
   ],
   "items": [
@@ -11680,8 +11680,8 @@
       "phase": "PHASE-047",
       "title": "Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60",
       "priority": "P3",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F8",

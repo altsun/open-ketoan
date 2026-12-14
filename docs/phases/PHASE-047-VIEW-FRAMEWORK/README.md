@@ -29,6 +29,7 @@
 | [110-SC-UI-5](110-SC-UI-5.md) | **đề xuất** phép kiểm chặn nợ i18n mới — chưa chốt, chưa bật |
 | [120-CHUAN-HOA-CHU](120-CHUAN-HOA-CHU.md) | **đọc trước khi viết chữ lên màn**: 21 949 chỗ gồm gì, chữ để ở đâu, luật cho nghiệp vụ mới, thứ tự trả nợ <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ --> |
 | [130-DOI-CHIEU-LOI-DOD](130-DOI-CHIEU-LOI-DOD.md) | thành phần lõi (web-shell 0.8.0, mảnh 0.8.2) so với tiêu chí "xong" v0.9 §16.2; SelectionModel <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — S047-3 (đóng góp) --> |
+| [140-TUAN-THU-KHO-TS-QUY-BC](140-TUAN-THU-KHO-TS-QUY-BC.md) | ma trận tuân thủ Kho, Tài sản, Quỹ, Báo cáo theo khuôn 60 — 44 màn, đo lại bằng `cong-cu/ma-tran-phan-he.mjs` <!-- [2026-12-14 11:10 PM Võ Hoàng] PHASE-047 — S047-9 (đóng góp) --> |
 
 ## Đề bài
 
