@@ -1,6 +1,7 @@
 // [2026-12-14 11:58 PM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô "Xuất VAT" trên dòng mặt hàng — dùng chung cho đơn mua, chính sách mua, đơn bán,
 // chính sách bán (BR-01). Tích (mặc định) = có hoá đơn, kê khai GTGT; bỏ tích = không hoá đơn (BR-02, BR-03). Đổi ô cần quyền
 // thue:bo-tich-xuat-vat (BR-06); chứng từ đã xuất hoá đơn / kê khai thì khoá (BR-07). Máy chủ kiểm lại cả hai (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
 
 export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
@@ -22,10 +23,11 @@ export function useQuyenXuatVat(): boolean {
  */
 export function XuatVatO({ value, onChange, khoa, lyDoKhoa }: { value: boolean; onChange: (v: boolean) => void; khoa?: boolean; lyDoKhoa?: string }) {
   const quyen = useQuyenXuatVat();
+  const { t } = useT();
   return (
     <input type="checkbox" style={{ display: 'block', margin: '0 auto' }} checked={value} disabled={Boolean(khoa)}
       title={khoa ? (lyDoKhoa ?? MSG_XUAT_VAT_DA_KHOA) : quyen ? TIP_XUAT_VAT : `${TIP_XUAT_VAT} ${MSG_XUAT_VAT_KHONG_QUYEN}`}
-      aria-label="Xuất VAT"
+      aria-label={t('ketoan:vat.export')}
       onChange={(e) => {
         if (!quyen) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; }
         onChange(e.target.checked);

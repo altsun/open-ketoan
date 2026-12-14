@@ -742,7 +742,7 @@ export async function chiTietTraTien(trx: Db, tenantId: string, id: string): Pro
   const tra = new Map<string, { tien: number; ck: number }>();
   if (pay.status === 'approved' && pay.links.length) {
     const ev = pay.links.map((l) => String(l.eventId)).filter(Boolean);
-    const ckEv = new Set(pay.links.filter((l) => l.role === 'Chiết khấu thanh toán').map((l) => String(l.eventId)));
+    const ckEv = new Set(pay.links.filter((l) => l.role === 'Chiết khấu thanh toán').map((l) => String(l.eventId))); // i18n: miễn — vai trò liên kết lưu trong dữ liệu chứng từ, so giá trị dữ liệu, không phải chữ hiển thị
     const r = await sql<{ pay_ev: string; doc_ev: string; amount: string }>`
       SELECT dd.event_id::text AS pay_ev, dc.event_id::text AS doc_ev, SUM(a.amount)::text AS amount
         FROM debt_allocations a JOIN debt_items dd ON dd.id = a.debit_item_id JOIN debt_items dc ON dc.id = a.credit_item_id

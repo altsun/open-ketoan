@@ -6,6 +6,7 @@
  *     Duyệt (ghi sổ) / Bỏ duyệt nằm trong phiếu (chân phiếu) như phiếu mua; chứng từ không xoá (§7).
  *   - Nhãn "DỮ LIỆU GIẢ" khi loại phiếu đang chạy dữ liệu mẫu (đổi ở API → Nguồn dữ liệu màn hình).
  */
+import { useT } from '@bizcity/web-shell/i18n';
 import { dongChungTu } from '@/lib/trangThai';
 import { workBranch } from '@/lib/workBranch';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -39,6 +40,8 @@ import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
 
 export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
+  // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
+  const { t } = useT();
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
   const tt = useThaoTac(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
@@ -83,10 +86,10 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   const soDongKhongVat = (d: TradeDoc) => d.lines.filter((l) => l.xuatVat === false).length;
   const coDongKhongVat = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && soDongKhongVat(d) > 0;
   const tachKhongVat = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
-  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (hàng không xuất VAT, không hoá đơn), cùng khách, cùng trạng thái.</> : <>Mọi dòng không xuất VAT — phiếu đổi số thành <b>{r.z.docNo}</b> (không hoá đơn).</> });
+  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? t('ketoan:vat.split_done', { main: r.main.docNo ?? '', z: r.z.docNo ?? '' }) : t('ketoan:vat.split_all', { z: r.z.docNo ?? '' }) });
   const luuRoiTach = async (d: TradeDoc) => {
     const saved = await svc.save(d);
-    if (!coDongKhongVat(saved) || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <><b>{soDongKhongVat(saved)}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{saved.docNo}Z</b>, cùng khách, cùng ngày; hoá đơn của phiếu {saved.docNo} chỉ còn dòng có Xuất VAT.<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return saved;
+    if (!coDongKhongVat(saved) || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <>{t('ketoan:vat.split_ask', { n: soDongKhongVat(saved), z: `${saved.docNo ?? ''}Z`, main: saved.docNo ?? '' })}<br /><span className="muted">{t('ketoan:vat.split_later_note')}</span></> }))) return saved;
     const r = await tachKhongVat(saved.id);
     await baoTach(r);
     vuaTach.current = true;
@@ -103,7 +106,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     mutationFn: async (p: { doc: TradeDoc; s: 'draft' | 'approved'; dirty?: boolean }) => {
       const doc = p.dirty || !p.doc.id ? await svc.save(p.doc) : p.doc;
       if (p.s === 'approved' && coDongKhongVat(doc)) {
-        if (!(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: <>Dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{doc.docNo}Z</b>, rồi duyệt cả hai phiếu cùng lúc.</> }))) throw new Error('Chưa tách hàng không xuất VAT: tích lại Xuất VAT hoặc tách sang phiếu số + Z rồi mới duyệt');
+        if (!(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: t('ketoan:vat.split_approve_ask', { z: `${doc.docNo ?? ''}Z` }) }))) throw new Error('Chưa tách hàng không xuất VAT: tích lại Xuất VAT hoặc tách sang phiếu số + Z rồi mới duyệt');
         const r = await tachKhongVat(doc.id);
         if (r.main) await svc.setStatus(r.z.id, 'approved');
         return svc.setStatus((r.main ?? r.z).id, 'approved');
@@ -113,7 +116,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       if (p.s === 'approved' && kind === 'sale' && svc.source === 'api' && !/Z$/.test(out.docNo ?? '')) {
         const z = (await svc.list({ search: `${out.docNo}Z`, pageSize: 5 })).data.find((d) => d.docNo === `${out.docNo}Z` && d.status === 'draft');
         if (z && await hoiXacNhan({ tieuDe: 'Duyệt luôn phiếu hàng không xuất VAT', dongY: 'Duyệt cả phiếu Z', huy: 'Để sau',
-          noiDung: <>Phiếu <b>{z.docNo}</b> (hàng không xuất VAT, tách từ phiếu này) đang <b>nháp</b> — duyệt luôn để kho, doanh thu, công nợ đủ cả hai phiếu?</> })) await svc.setStatus(z.id, 'approved');
+          noiDung: t('ketoan:vat.approve_z_too', { z: z.docNo ?? '' }) })) await svc.setStatus(z.id, 'approved');
       }
       return out;
     },

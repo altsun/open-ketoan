@@ -16,6 +16,7 @@
  *   Chỉ đổi chỗ đặt và kiểu hiện; lệnh gọi API, dữ liệu gửi đi, điều kiện chặn Ghi giữ nguyên.
  */
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: phiếu bán / trả bán cùng mẫu phiếu mua — chỉ giao diện, nghiệp vụ giữ nguyên (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -91,6 +92,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   /** Bỏ duyệt từ chân phiếu (phiếu đã duyệt). */
   onUnapprove?: () => void;
 }) {
+  // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
+  const { t } = useT();
   const info = KIND_INFO[value.docType];
   const [v, setV] = useState<TradeDoc>(khoiPhuc?.v ?? value);
   const gate = useDocumentGate(readOnly ? undefined : v.docDate);
@@ -622,9 +625,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               // tách sang phiếu số + "Z"; đổi ô cần quyền Bỏ tích Xuất VAT (đóng góp)
               ...(coCotXuatVat ? [{
                 k: 'xuatVat', w: 58, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
-                th: <span style={{ display: 'block', textAlign: 'center' }}>Xuất VAT</span>,
+                th: <span style={{ display: 'block', textAlign: 'center' }}>{t('ketoan:vat.export')}</span>,
                 td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || Boolean(v.xuatVatKhoa)}
-                  lyDoKhoa={laPhieuKhongHd ? 'Phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng không xuất VAT (cố định)' : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
+                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
                   onChange={(x) => setLine(i, { xuatVat: x })} />,
               }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
@@ -721,7 +724,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       {curTab === 'hoa-don' && info.hasInvoice && (
         <fieldset className="fgroup" disabled={ro} title={khoaTitle}>
           <legend>Hoá đơn (nếu có)</legend>
-          {khongHangXuatHd && <div className="full mh-check warn">⚠ {MSG_KHONG_CO_HANG_XUAT_HD} Mọi dòng bỏ tích Xuất VAT — phiếu không có hoá đơn.</div>}
+          {khongHangXuatHd && <div className="full mh-check warn">⚠ {MSG_KHONG_CO_HANG_XUAT_HD} {t('ketoan:vat.no_invoice_all_lines')}</div>}
           <Field label="Số hoá đơn"><input className="input mono" value={v.invoice?.no ?? ''} disabled={khongHangXuatHd && !v.invoice?.no} title={khongHangXuatHd ? MSG_KHONG_CO_HANG_XUAT_HD : undefined} onChange={(e) => set({ invoice: e.target.value ? { no: e.target.value.trim(), serial: v.invoice?.serial, date: v.invoice?.date || v.docDate } : undefined })} /></Field>
           <Field label="Ký hiệu"><input className="input mono" value={v.invoice?.serial ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, serial: e.target.value.trim() } })} /></Field>
           <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.invoice?.date ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, date: e.target.value } })} /></Field>
