@@ -9,6 +9,7 @@
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
  *   Chữ          useT() — { t, locale }; bộ dịch là của @bizcity/web-shell (1.7.0-draft, §3e)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
+ *   Danh sách    ThanhDanhSach · TheDanhSach · useNutBang · useBoLoc — thanh nút chung như MH11 (1.8.0-draft, §3f; chữ ký ở src/thanh-ds.tsx)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
  *   Chứng từ     ChungTuKeToan — mở chứng từ kế toán theo mã nguồn (docKey): modal BH01 Chứng từ · Bút toán · Nhật ký định khoản (NT-BH-104)
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
@@ -27,6 +28,8 @@ import type {
 import type { DocSheetPanelProps, DocSheetProps, UiKitDocSheetImpl } from './doc-sheet';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: kiểu ô ngày / giờ / ngày giờ (đóng góp)
 import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
+// [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung (đóng góp)
+import type { ListToolbarProps, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
 
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>;
 
@@ -52,7 +55,7 @@ export interface MoneyProps { value: number | null | undefined; blankZero?: bool
 /** Bản thật khung giao diện cung cấp. */
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: bản thật phải cung cấp DocSheet / DocSheetPanel (đóng góp)
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl {
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -121,6 +124,25 @@ export const CatalogToolbar = (p: CatalogToolbarProps): ReactElement => {
     p.onAdd ? createElement('button', { type: 'button', className: 'btn btn-sm btn-primary', disabled: !p.canWrite, onClick: p.onAdd }, '+ Thêm') : null,
     p.extra, p.left);
 };
+// [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — hàm chuyển tới thanh danh sách của khung; khung cũ thì vẽ hàng nút tối thiểu cùng lớp CSS (đóng góp)
+/** Thanh nút một hàng trên bảng danh sách (như MH11): trái Chi nhánh · Kỳ · ô lọc; phải nút chính · Thêm · nút riêng · Làm mới · Excel · In · Bộ lọc · Cột · Hướng dẫn. */
+export const ThanhDanhSach = (p: ListToolbarProps): ReactElement => {
+  const T = kit().ThanhDanhSach;
+  if (T) return createElement(T, p);
+  const nut = (key: string, label: string, onClick: () => void) => createElement('button', { key, type: 'button', className: 'btn btn-sm', onClick }, label);
+  return createElement('div', { className: 'ct-toolbar' }, p.trai,
+    createElement('span', { className: 'ct-toolbar-phai' }, p.nutChinh,
+      p.them?.chinh ? createElement('button', { type: 'button', className: 'btn btn-sm btn-primary', onClick: p.them.chinh.onClick }, p.them.chinh.label) : null,
+      p.nutRieng, p.lamMoi ? nut('nap', 'Làm mới', p.lamMoi) : null));
+};
+/** Hàng thẻ chia nhóm đặt ngay trên `ThanhDanhSach`; một thẻ thì không vẽ. */
+export function TheDanhSach<K extends string>(p: TheDanhSachProps<K>): ReactElement | null {
+  if (p.ds.length < 2) return null;
+  const T = kit().TheDanhSach as ComponentType<TheDanhSachProps<K>> | undefined;
+  if (T) return createElement(T, p);
+  return createElement('div', { className: 'tabs', role: 'tablist' }, p.ds.map(([k, l]) => createElement('button', { key: k, type: 'button', role: 'tab', 'aria-selected': p.chon === k, className: `tab ${p.chon === k ? 'active' : ''}`, onClick: () => p.onChon(k) }, l)));
+}
+export { useBoLoc, useNutBang, type BoLocDanhSach, type ListToolbarProps, type LuaChonThem, type NutBang, type TheDanhSachProps } from './thanh-ds';
 // [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: tái xuất GridRowKind (đóng góp)
 export type {
   BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, GridRowKind, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,
