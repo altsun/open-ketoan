@@ -1,5 +1,5 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
-// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
+// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính (trần 92 ngày bỏ từ NT-BH-123 — CSDL tự cộng) (đóng góp)
 // [2026-12-14 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-123 (góp ý 14/12): BH16 là thẻ "Bán lẻ tại quầy" của BH29 — bỏ tiêu đề riêng; Tổng quan / Theo kênh cùng
 //   khung giao diện với Tốc độ bán hàng (thẻ số, thẻ biểu đồ, nút kỳ nhanh + Bộ lọc thay bảng tham số trái), thêm bảng chi nhánh hiện sẵn (đóng góp)
 import { useEffect, useState } from 'react';
@@ -91,7 +91,7 @@ const TABS: [Tab, string][] = [['tong-quan', 'Tổng quan'], ['kenh', 'Theo kên
 
 type KyNhanh = KyMa | 'tuy-chon';
 const KY_NHANH: { ma: KyMa; nhan: string }[] = [
-  { ma: 'hom-nay', nhan: 'Hôm nay' }, { ma: '7-ngay', nhan: '7 ngày' }, { ma: '28-ngay', nhan: '28 ngày' }, { ma: 'thang', nhan: 'Tháng này' }, { ma: 'quy', nhan: 'Quý này' },
+  { ma: 'hom-nay', nhan: 'Hôm nay' }, { ma: '7-ngay', nhan: '7 ngày' }, { ma: '28-ngay', nhan: '28 ngày' }, { ma: 'thang', nhan: 'Tháng này' }, { ma: 'quy', nhan: 'Quý này' }, { ma: 'nam', nhan: 'Năm nay' },
 ];
 const kyNhanh = (ma: KyMa) => kyNhanhTu(ma, vnToday());
 

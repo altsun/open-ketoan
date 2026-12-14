@@ -43,5 +43,6 @@ describe('NT-BH-123 — kỳ nhanh thẻ Bán lẻ tại quầy', () => {
     expect(kyNhanh('thang', '2026-12-14')).toEqual({ from: '2026-12-01', to: '2026-12-14' });
     expect(kyNhanh('quy', '2026-12-14')).toEqual({ from: '2026-10-01', to: '2026-12-14' });
     expect(kyNhanh('quy', '2026-02-28')).toEqual({ from: '2026-01-01', to: '2026-02-28' });
+    expect(kyNhanh('nam', '2026-12-14')).toEqual({ from: '2026-01-01', to: '2026-12-14' });
   });
 });
