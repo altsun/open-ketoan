@@ -5,7 +5,7 @@
  */
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: cột trạng thái, lọc, xử lý nhiều dòng, chi tiết + lịch sử cảnh báo khuyến mại (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P8): giờ xử lý / lịch sử cảnh báo dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
 import { M, time } from '../../lib';
 
@@ -142,18 +142,15 @@ export function CanhBaoChiTiet({ id, onClose }: { id: number; onClose: () => voi
       {!d.alert.canHandle && (d.alert.status === 'new' || d.alert.status === 'seen') && (
         <div className="muted" title="Cần quyền pos:promo-alert-handle (gán ở màn phân quyền); người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình">Chỉ xem — không có quyền xử lý cảnh báo này</div>
       )}
-      <table className="table" style={{ marginTop: 6 }}>
-        <thead><tr><th title="Lúc đổi trạng thái">Lúc</th><th>Người</th><th title="Trạng thái cũ → mới">Đổi</th><th>Ghi chú</th></tr></thead>
-        <tbody>
-          {d.history.map((h, i) => (
-            <tr key={i}>
-              <td>{time(h.at)}</td><td>{h.actor}</td>
-              <td>{h.from ? `${STATUS_LABEL[h.from]} → ` : ''}{STATUS_LABEL[h.to]}</td>
-              <td>{h.note ?? ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div style={{ marginTop: 6 }}>
+      {/* // [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <DataGrid rows={d.history} rowKey={(_h, i) => String(i)} footerLabel={false} maxHeight="none" columns={[
+        { key: 'at', header: 'Lúc', title: 'Lúc đổi trạng thái', value: (h) => h.at, render: (h) => time(h.at) },
+        { key: 'actor', header: 'Người' },
+        { key: 'to', header: 'Đổi', title: 'Trạng thái cũ → mới', value: (h) => `${h.from ? `${STATUS_LABEL[h.from]} → ` : ''}${STATUS_LABEL[h.to]}` },
+        { key: 'note', header: 'Ghi chú', value: (h) => h.note ?? '' },
+      ] satisfies GridColumn<(typeof d.history)[number]>[]} />
+      </div>
     </div>
   );
 }

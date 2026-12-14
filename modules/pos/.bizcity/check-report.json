@@ -1,8 +1,8 @@
 {
   "contract": "bizcity_check_report@1",
   "module": "bizcity.pos",
-  "version": "0.10.0",
-  "sourceHash": "sha256:ccd1c25ae4a26074ade5799ae8b6d8f11227c380c22b8e89d6c62d073893b9cd",
+  "version": "0.11.0",
+  "sourceHash": "sha256:149435d904ae4280fcfdc9df7f0081d951430f06be6416e78204c511859fa231",
   "core": {
     "standard": "1.0.0-draft"
   },
@@ -136,5 +136,5 @@
     }
   ],
   "note": "CONF-RUN, CONF-UPG (chạy trên Core thật) chưa có ở bộ kiểm tĩnh — Phase 4.",
-  "ranAt": "2026-12-04T09:55:13.781Z"
+  "ranAt": "2026-12-14T10:56:26.439Z"
 }

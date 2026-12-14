@@ -23,6 +23,7 @@ type The = (typeof THE)[number][0];
 
 function Bang({ rows }: { rows: DongXem[] }) {
   return (
+    // vf-ngoai-le: khối nhãn · giá trị của màn chi tiết (không tiêu đề cột), không phải danh sách — chờ thành phần nhãn / giá trị của lõi — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
     <table className="grid-table" style={{ width: '100%', maxWidth: 900 }}>
       <tbody>{rows.map((r, i) => <tr key={`${r.muc}-${i}`}><td style={{ width: 240 }} className="muted">{r.muc}</td><td>{r.giaTri}</td></tr>)}</tbody>
     </table>
