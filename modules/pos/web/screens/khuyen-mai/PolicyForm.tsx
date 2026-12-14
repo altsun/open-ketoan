@@ -16,6 +16,7 @@ import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Draf
 import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
   OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, coTheDung, formDung, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
+  MSG_XUAT_VAT_KHONG_QUYEN, TIP_XUAT_VAT_CS, XUAT_VAT_PERMISSION,
   type CkRow, type FixedRow, type OldForm, type OldType, type QtyRow, type UnitRow,
 } from './old-types';
 
@@ -71,9 +72,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
-  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z chỉ hiện khi BH17 bật "Tách quà Z theo chương trình" (Ớt Chuông tắt) (đóng góp)
-  const giftZQ = useQuery({ queryKey: ['pos-setting', 'feature_gift_z'], queryFn: () => api.get<{ value: unknown }>('/api/v1/settings/values/bizcity.pos.feature_gift_z') });
-  const giftZ = giftZQ.data?.value === true;
+  // [2026-12-15 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Mã Z (NT-BH-121) thống nhất thành ô Xuất VAT trên dòng quà / dòng mặt hàng — luôn hiện
+  // (đặc tả BR-01); đổi ô cần quyền thue:bo-tich-xuat-vat (BR-06). Máy bán vẫn theo công tắc BH17 "Tách quà Z theo chương trình" cho quà (đóng góp)
+  const quyenXuatVat = can(XUAT_VAT_PERMISSION);
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
@@ -207,12 +208,14 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     );
   };
   const buyHsdTitle = 'Chỉ đếm phần hàng mua xuất từ lô khớp (máy chủ tự chọn lô hạn gần trước); quà không lọc lô';
-  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z trên dòng quà — tích = quà tách sang bill Z, không lên hoá đơn; thu ngân không thao tác (đóng góp)
-  const zCol = (onZ: (i: number, v: boolean) => void): Col<QtyRow> => ({
-    k: 'z', h: 'Mã Z', w: 70,
+  // NT-BH-124: ô Xuất VAT của dòng — tích (mặc định) = có hoá đơn; bỏ tích = không hoá đơn, đơn / phiếu bán áp chương trình kế thừa (sửa chương trình
+  // không đổi đơn đã lưu). Không có quyền: bấm thì giữ nguyên ô và báo câu của đặc tả.
+  const vatCol = <R extends { sku: string; xuatVat?: boolean }>(onV: (i: number, v: boolean) => void, gift = false): Col<R> => ({
+    k: 'xuatVat', h: 'Xuất VAT', w: 80,
     cell: (r, i) => (
-      <label title="Tích = quà này tự tách sang bill Z (mã đơn + Z), không lên hoá đơn. Chỉ quà; hàng bán luôn lên thuế." style={{ display: 'flex', justifyContent: 'center' }}>
-        <input type="checkbox" aria-label={`Quà ${r.sku || i + 1} tách bill Z`} checked={!!r.z} onChange={(e) => onZ(i, e.target.checked)} />
+      <label title={`${TIP_XUAT_VAT_CS}${gift ? ' Quà bỏ tích: máy bán tách sang bill Z khi bật công tắc BH17.' : ''}${quyenXuatVat ? '' : ` ${MSG_XUAT_VAT_KHONG_QUYEN}`}`} style={{ display: 'flex', justifyContent: 'center' }}>
+        <input type="checkbox" aria-label={`${gift ? 'Quà' : 'Mặt hàng'} ${r.sku || i + 1} xuất VAT`} checked={r.xuatVat !== false}
+          onChange={(e) => { if (!quyenXuatVat) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } onV(i, e.target.checked); }} />
       </label>
     ),
   });
@@ -220,7 +223,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
       cols={[skuCol(k), nameCol(), { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => upd(k, i, { qty: v }), { right: true }) }, unitCol(k),
         ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : []),
-        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => upd(k, i, { z: v }))] : [])]} />
+        vatCol<QtyRow>((i, v) => upd(k, i, { xuatVat: v }), k === 'giftRows')]} />
   );
 
   const applyPaste = () => {
@@ -423,6 +426,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                 { k: 'amt', h: 'Chiết khấu đ', w: 120, cell: (r, i) => inp(r.amount, (v) => upd('ckRows', i, { amount: v }), { right: true, ph: 'VNĐ / đơn vị' }) },
                 { k: 'max', h: 'Tối đa (đ)', w: 120, opt: true, cell: (r, i) => inp(r.maxDiscount, (v) => upd('ckRows', i, { maxDiscount: v }), { right: true, title: 'Trần tiền giảm của cả mã trên một đơn' }) },
                 hsdCol<CkRow>('ckRows'),
+                vatCol<CkRow>((i, v) => upd('ckRows', i, { xuatVat: v })),
               ]} />
             )}
             {(f.type === 'fixed' || f.type === 'batch') && (
@@ -431,6 +435,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                 { k: 'from', h: 'Từ SL', w: 90, cell: (r, i) => inp(r.fromQty, (v) => upd('fixedRows', i, { fromQty: v }), { right: true }) },
                 { k: 'price', h: 'Giá mới', w: 140, cell: (r, i) => inp(r.price, (v) => upd('fixedRows', i, { price: v }), { right: true, ph: 'VNĐ / đơn vị' }) },
                 ...(f.type === 'batch' ? [lotCol] : [hsdCol<FixedRow>('fixedRows')]),
+                vatCol<FixedRow>((i, v) => upd('fixedRows', i, { xuatVat: v })),
               ]} />
             )}
             {/* [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: câu nhắc lọc lô cho Mua X tặng Y / quà theo tổng đơn (đóng góp) */}
@@ -458,7 +463,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                         { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, qty: v } : x)) }), { right: true }) },
                         { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) })) },
                         ...(k === 'buyRows' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) }), buyHsdTitle) } as Col<QtyRow>] : []),
-                        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, z: v } : x)) }))] : []),
+                        vatCol<QtyRow>((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, xuatVat: v } : x)) }), k === 'giftRows'),
                       ]} />
                   );
                   return (

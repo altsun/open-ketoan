@@ -7,7 +7,7 @@ import { saveSaleDraft } from '../order-service.js';
 
 export default defineAction({
   id: 'phieu-ban.doc.update', title: 'Sửa phiếu bán / trả nhập tay (nháp)', tags: ['Phiếu bán nhập tay'],
-  permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
+  permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: docInput.extend({ id: z.string().trim().min(1).max(64), docType: z.enum(KINDS) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/docs/:id' }, mcp: false, ai: 'propose' },

@@ -79,13 +79,15 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     if (g?.v) { setKhoiPhuc(g); setStartEdit(Boolean(g.startEdit)); setEditing(g.v); }
   });
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — phiếu bán có dòng tích Z: Ghi xong hỏi tách bill Z (số + "Z", cùng khách); Duyệt thì tách rồi duyệt cả hai (đóng góp)
-  const coZ = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && d.lines.some((l) => l.z);
-  const tachZ = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
-  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách bill Z', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và bill <b>{r.z.docNo}</b> (không hoá đơn), cùng khách, cùng trạng thái.</> : <>Mọi dòng không hoá đơn — phiếu đổi số thành <b>{r.z.docNo}</b>.</> });
+  // [2026-12-15 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: theo ô Xuất VAT của dòng (thay cột Z) — "tách hàng không xuất VAT (phiếu số + Z)" (đóng góp)
+  const soDongKhongVat = (d: TradeDoc) => d.lines.filter((l) => l.xuatVat === false).length;
+  const coDongKhongVat = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && soDongKhongVat(d) > 0;
+  const tachKhongVat = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
+  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (hàng không xuất VAT, không hoá đơn), cùng khách, cùng trạng thái.</> : <>Mọi dòng không xuất VAT — phiếu đổi số thành <b>{r.z.docNo}</b> (không hoá đơn).</> });
   const luuRoiTach = async (d: TradeDoc) => {
     const saved = await svc.save(d);
-    if (!coZ(saved) || !(await hoiXacNhan({ tieuDe: 'Tách bill Z', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <><b>{saved.lines.filter((l) => l.z).length}</b> dòng tích Z (không xuất hoá đơn) sẽ sang bill <b>{saved.docNo}Z</b>, cùng khách, cùng ngày.<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return saved;
-    const r = await tachZ(saved.id);
+    if (!coDongKhongVat(saved) || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <><b>{soDongKhongVat(saved)}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{saved.docNo}Z</b>, cùng khách, cùng ngày; hoá đơn của phiếu {saved.docNo} chỉ còn dòng có Xuất VAT.<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return saved;
+    const r = await tachKhongVat(saved.id);
     await baoTach(r);
     return r.main ?? r.z;
   };
@@ -97,9 +99,9 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     /** Duyệt: phiếu mới / đang sửa chưa ghi → Ghi trước (bản đang thấy trên màn) rồi Duyệt. */
     mutationFn: async (p: { doc: TradeDoc; s: 'draft' | 'approved'; dirty?: boolean }) => {
       const doc = p.dirty || !p.doc.id ? await svc.save(p.doc) : p.doc;
-      if (p.s === 'approved' && coZ(doc)) {
-        if (!(await hoiXacNhan({ tieuDe: 'Tách bill Z rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: <>Dòng tích Z (không xuất hoá đơn) sẽ sang bill <b>{doc.docNo}Z</b>, rồi duyệt cả hai phiếu cùng lúc.</> }))) throw new Error('Chưa tách bill Z: bỏ tích Z hoặc tách bill Z rồi mới duyệt');
-        const r = await tachZ(doc.id);
+      if (p.s === 'approved' && coDongKhongVat(doc)) {
+        if (!(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: <>Dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{doc.docNo}Z</b>, rồi duyệt cả hai phiếu cùng lúc.</> }))) throw new Error('Chưa tách hàng không xuất VAT: tích lại Xuất VAT hoặc tách sang phiếu số + Z rồi mới duyệt');
+        const r = await tachKhongVat(doc.id);
         if (r.main) await svc.setStatus(r.z.id, 'approved');
         return svc.setStatus((r.main ?? r.z).id, 'approved');
       }

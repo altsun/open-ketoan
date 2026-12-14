@@ -22,7 +22,11 @@ const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', man
 
 // [2026-11-25 khanhtd] NGHIEM-THU — BH20: giữ căn cứ khuyến mại (policyRef dòng, policyRefs đơn) khi Ghi — trước đây form bỏ mất, đơn có
 //   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
-type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef };
+// [2026-12-15 01:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
+type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef; xuatVat?: boolean };
+const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+const TIP_XUAT_VAT = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn (phiếu bán khi giao tách sang phiếu số + Z); vẫn ghi doanh thu, giá vốn, tồn kho. Dòng áp chương trình khuyến mại kế thừa ô của chương trình.';
 type Draft = {
   orderDate: string; validUntil: string; branchCode: string; warehouseCode: string; partnerCode: string; customerName: string; phone: string;
   source: 'manual' | 'livestream'; note: string; lines: DraftLine[]; policyRefs: NonNullable<Order['policyRefs']>;
@@ -38,7 +42,7 @@ const fromOrder = (o: Order): Draft => ({
   customerName: o.customer?.name ?? '', phone: o.customer?.phone ?? o.phone ?? '', source: o.source, note: o.note ?? '', policyRefs: o.policyRefs ?? [], saleChannel: o.saleChannel ?? '',
   saleType: o.saleType === 'wholesale' ? 'wholesale' : 'retail',
   lines: o.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: String(l.qty), unitPrice: String(l.unitPrice), discount: l.discount ? String(l.discount) : '', isGift: l.isGift,
-    ...(l.policyRef ? { policyRef: l.policyRef } : {}) })),
+    ...(l.policyRef ? { policyRef: l.policyRef } : {}), ...(l.xuatVat === false ? { xuatVat: false } : {}) })),
   receiver: o.shipping?.receiver ?? '', shipPhone: o.shipping?.phone ?? '', address: o.shipping?.address ?? '', fee: o.shipping?.fee ? String(o.shipping.fee) : '',
   carrier: o.shipping?.carrier ?? '', trackingNo: o.shipping?.trackingNo ?? '', cod: o.shipping?.cod ? String(o.shipping.cod) : '',
 });
@@ -67,6 +71,7 @@ function toInput(d: Draft) {
     lines: lines.map((l) => ({
       lineKey: l.lineKey, sku: l.sku, qty: n(l.qty) ?? 0, ...(n(l.unitPrice) !== undefined ? { unitPrice: n(l.unitPrice) } : {}),
       ...(n(l.discount) ? { discount: n(l.discount) } : {}), ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef ? { policyRef: l.policyRef } : {}),
+      ...(l.xuatVat !== undefined ? { xuatVat: l.xuatVat } : {}),
     })),
   };
 }
@@ -88,6 +93,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
   const canWholesale = can('phieu-ban:ban-buon');
+  const quyenXuatVat = can(XUAT_VAT_PERMISSION);
   const shipLap = can('phieu-ban:giao-hang-lap');
   const shipSua = can('phieu-ban:giao-hang-sua');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
@@ -146,7 +152,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const setLine = (i: number, patch: Partial<DraftLine>) => setD({ ...d, lines: d.lines.map((l, k) => {
     if (k !== i) return l;
     const manual = ['sku', 'unitPrice', 'discount', 'isGift'].some((f) => f in patch);
-    return manual ? { ...l, ...patch, policyRef: undefined } : { ...l, ...patch };
+    // NT-BH-124: dòng khuyến mại thành dòng gõ tay thì thôi kế thừa ô Xuất VAT của chương trình — máy chủ điền lại.
+    return manual ? { ...l, ...(l.policyRef ? { xuatVat: undefined } : {}), ...patch, policyRef: undefined } : { ...l, ...patch };
   }) });
   const addLine = () => {
     let k = d.lines.length + 1;
@@ -355,7 +362,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           <table className="grid" style={{ minWidth: status === 'open' ? 1040 : 950 }}>
             <thead><tr>
               <th style={{ width: 150 }}>Mã hàng</th><th style={{ minWidth: 120 }}>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 105 }}>Đơn giá</th><th style={{ width: 90 }}>Chiết khấu</th>
-              <th style={{ width: 46 }}>Quà</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
+              <th style={{ width: 46 }}>Quà</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>Xuất VAT</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
               {status === 'open' && <th style={{ width: 90 }}>Giao lần này</th>}<th style={{ width: 52 }} />
             </tr></thead>
             <tbody>{d.lines.map((l, i) => {
@@ -368,6 +375,9 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
                   <td><input className="input" value={l.unitPrice} placeholder="giá cửa hàng" disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: giá 0' : ''} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></td>
                   <td><input className="input" value={l.discount} disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: không chiết khấu' : ''} onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
                   <td style={{ textAlign: 'center' }}><input type="checkbox" checked={l.isGift} disabled={!editable} onChange={(e) => setLine(i, { isGift: e.target.checked })} /></td>
+                  <td style={{ textAlign: 'center' }}><input type="checkbox" aria-label="Xuất VAT" checked={l.xuatVat !== false} disabled={!editable}
+                    title={quyenXuatVat ? TIP_XUAT_VAT : `${TIP_XUAT_VAT} ${MSG_XUAT_VAT_KHONG_QUYEN}`}
+                    onChange={(e) => { if (!quyenXuatVat) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } setLine(i, { xuatVat: e.target.checked }); }} /></td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.amountBeforeTax + s.taxAmount) : ''}</td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.delivered) : ''}</td>
                   <td style={{ textAlign: 'right' }}>{s?.shipping ? vnd(s.shipping) : ''}</td>
