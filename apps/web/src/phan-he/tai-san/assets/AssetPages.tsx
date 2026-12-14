@@ -130,6 +130,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const lech = (r: Asset) => r.status !== 'disposed' && r.nguyenGiaSo != null && Math.abs(r.nguyenGiaSo - r.originalCost) >= 1;
   const soLech = decrease ? 0 : (q.data ?? []).filter(lech).length;
   const soChuaGan = decrease ? 0 : (q.data ?? []).filter((r) => !r.sku && r.status !== 'disposed').length;
+  // [2026-12-14 08:10 PM Nguyễn Văn Thủy] CPTT — M02: lọc theo hợp đồng / chi nhánh ở đầu màn (đóng góp)
+  const [locHd, setLocHd] = useState('');
+  const [locCn, setLocCn] = useState('');
   const rowsGoc = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'))
     .filter((r) => !chuaGan || (!r.sku && r.status !== 'disposed')).filter((r) => !lechSo || lech(r));
   const rows = rowsGoc.filter((r) => (!locHd || r.contractCode === locHd) && (!locCn || r.branchCode === locCn));
@@ -140,9 +143,6 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const [lich, setLich] = useState<string | null>(null);
   const kyQ = useQuery({ enabled: coKy, queryKey: ['assets-ky', kind, ky], queryFn: () => api.get<{ period: string; rows: SoKy[] }>('/api/v1/assets/ky', { period: ky, kind }) });
   const soKy = useMemo(() => new Map((kyQ.data?.rows ?? []).map((r) => [r.code, r])), [kyQ.data]);
-  // [2026-12-14 08:10 PM Nguyễn Văn Thủy] CPTT — M02: lọc theo hợp đồng / chi nhánh ở đầu màn (đóng góp)
-  const [locHd, setLocHd] = useState('');
-  const [locCn, setLocCn] = useState('');
   const kyMm = `${ky.slice(5)}/${ky.slice(0, 4)}`;
   const conDuKien = rows.reduce((s, r) => s + (soKy.get(r.code)?.conDuKien ?? 0), 0);
   const thieuKy = (kyQ.data?.rows ?? []).filter((r) => r.thieu && rows.some((x) => x.code === r.code));
