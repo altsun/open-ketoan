@@ -108,7 +108,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
     originalCost: u.amount, source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
   // [2026-12-14 06:10 PM Nguyễn Văn Thủy] UXMH — M01: ?lap-tu-hd=<mã HĐ>&ky=<số kỳ> (nút "Lập thẻ chi phí" ở Kỳ thanh toán của hợp đồng): mở hộp chọn chứng từ nguồn
   //   đã ghi sổ Nợ 242; chọn dòng → thẻ điền sẵn hợp đồng, kỳ, ngày bắt đầu phân bổ = sử dụng từ, số tháng theo khoảng sử dụng (đóng góp)
-  const [tuHd, setTuHd] = useState(() => { const s = new URLSearchParams(window.location.search); const c = s.get('lap-tu-hd'); return c ? { code: c, seq: Number(s.get('ky')) || 0 } : null; });
+  const [tuHd, setTuHd] = useState(() => { const s = new URLSearchParams(window.location.search); const c = s.get('lap-tu-hd'); return c ? { code: c, seq: Number(s.get('ky')) || 0, ncc: s.get('ncc') ?? '' } : null; });
   const kyHd = useQuery({ enabled: Boolean(tuHd), queryKey: ['contract-schedules', tuHd?.code], queryFn: () => api.get<{ seq: number; dueDate: string; amount: number; description: string; serviceFrom: string | null; serviceTo: string | null }[]>(`/api/v1/contracts/${encodeURIComponent(tuHd!.code)}/schedules`) });
   const kyTt = kyHd.data?.find((k) => k.seq === tuHd?.seq);
   const soThang = (a: string, b: string) => { const [y1, m1, d1] = a.split('-').map(Number); const [y2, m2, d2] = b.split('-').map(Number); return Math.max(1, (y2! - y1!) * 12 + (m2! - m1!) + (d2! >= d1! ? 1 : 0)); };
@@ -130,8 +130,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const lech = (r: Asset) => r.status !== 'disposed' && r.nguyenGiaSo != null && Math.abs(r.nguyenGiaSo - r.originalCost) >= 1;
   const soLech = decrease ? 0 : (q.data ?? []).filter(lech).length;
   const soChuaGan = decrease ? 0 : (q.data ?? []).filter((r) => !r.sku && r.status !== 'disposed').length;
-  const rows = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'))
+  const rowsGoc = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'))
     .filter((r) => !chuaGan || (!r.sku && r.status !== 'disposed')).filter((r) => !lechSo || lech(r));
+  const rows = rowsGoc.filter((r) => (!locHd || r.contractCode === locHd) && (!locCn || r.branchCode === locCn));
   const picked = rows.filter((r) => selected.has(r.code));
   // [2026-12-14 04:20 PM Nguyễn Văn Thủy] CPTT — M02: chọn tháng → mỗi thẻ có dự kiến trong kỳ (cùng hàm tính với ACC31), đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ; Mở lịch (M04) (đóng góp)
   const coKy = kind === 'prepaid' && !decrease;
@@ -139,6 +140,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const [lich, setLich] = useState<string | null>(null);
   const kyQ = useQuery({ enabled: coKy, queryKey: ['assets-ky', kind, ky], queryFn: () => api.get<{ period: string; rows: SoKy[] }>('/api/v1/assets/ky', { period: ky, kind }) });
   const soKy = useMemo(() => new Map((kyQ.data?.rows ?? []).map((r) => [r.code, r])), [kyQ.data]);
+  // [2026-12-14 08:10 PM Nguyễn Văn Thủy] CPTT — M02: lọc theo hợp đồng / chi nhánh ở đầu màn (đóng góp)
+  const [locHd, setLocHd] = useState('');
+  const [locCn, setLocCn] = useState('');
   const kyMm = `${ky.slice(5)}/${ky.slice(0, 4)}`;
   const conDuKien = rows.reduce((s, r) => s + (soKy.get(r.code)?.conDuKien ?? 0), 0);
   const thieuKy = (kyQ.data?.rows ?? []).filter((r) => r.thieu && rows.some((x) => x.code === r.code));
@@ -173,6 +177,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           <button className="btn btn-sm" style={gomTen ? { fontWeight: 600, borderColor: 'var(--base, #2563eb)', color: 'var(--base, #2563eb)' } : undefined} onClick={() => setGomTen(!gomTen)}
             title={gomTen ? 'Hiện từng thẻ' : 'Gom các thẻ cùng tên: bấm tên để mở / thu danh sách thẻ'}>{gomTen ? 'Đang gom theo tên ✕' : 'Gom theo tên'}</button>
           {coKy && <span className="row" style={{ gap: 6, alignItems: 'center' }} title="Tháng xem số dự kiến / đã ghi trong kỳ"><span className="muted">Tháng</span><input type="month" className="input" style={{ width: 150 }} value={ky} onChange={(e) => e.target.value && setKy(e.target.value)} /></span>}
+          {coKy && <select className="select input" style={{ width: 170 }} value={locHd} onChange={(e) => setLocHd(e.target.value)} title="Lọc theo hợp đồng"><option value="">Mọi hợp đồng</option>{[...new Set(rowsGoc.map((r) => r.contractCode).filter(Boolean))].map((c) => <option key={c!} value={c!}>{c}</option>)}</select>}
+          {coKy && <select className="select input" style={{ width: 150 }} value={locCn} onChange={(e) => setLocCn(e.target.value)} title="Lọc theo chi nhánh"><option value="">Mọi chi nhánh</option>{[...new Set(rowsGoc.map((r) => r.branchCode).filter(Boolean))].sort().map((c) => <option key={c} value={c}>{c}</option>)}</select>}
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
         </div>
         <div className="card-body" style={{ paddingTop: 10, paddingBottom: 6 }}>
@@ -246,7 +252,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       {editing && <AssetForm value={editing} kind={kind} printScreen={meta.code} onClose={() => setEditing(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => { setTuChungTu(false); lapTuDong(u); }} />}
-      {tuHd && <ChonChungTuMua kind={kind} onClose={() => setTuHd(null)} onPick={lapTuKy}
+      {tuHd && <ChonChungTuMua kind={kind} partnerCode={tuHd.ncc || undefined} onClose={() => setTuHd(null)} onPick={lapTuKy}
         ghiChu={<>Lập thẻ cho <b>HĐ {tuHd.code} · kỳ {tuHd.seq}</b>{kyTt ? <> — hạn {kyTt.dueDate.split('-').reverse().join('/')}, {money(kyTt.amount)}{kyTt.serviceFrom ? <>, sử dụng {kyTt.serviceFrom.split('-').reverse().join('/')} – {(kyTt.serviceTo ?? '').split('-').reverse().join('/')}</> : null}</> : null}. Chọn dòng chứng từ đã ghi sổ <b>Nợ 242</b> làm nguồn; chưa có thì lập chứng từ (phiếu chi / phiếu kế toán / chứng từ mua) ghi Nợ 242 trước — chưa đủ điều kiện lập thẻ.</>} />}
       {soDuCho && <SoDuChoGhiTang onClose={() => setSoDuCho(false)} onPick={(u) => { setSoDuCho(false); lapTuDong(u); }} />}
     </>
@@ -259,8 +265,8 @@ interface SoKy { code: string; depreciable: number; luyKe: number; conTheoSo: nu
 // [2026-12-09 kiennt] NT-MH-053 — dòng chờ ghi tăng (Nợ 2411): amount = số còn lại, lineAmount = tiền dòng; lập thẻ dần, mỗi thẻ ghi Nợ TK nguyên giá / Có 2411 (đóng góp)
 interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; lineAmount?: number; choGhiTang?: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null }
 interface SoDuCho { to: string; total: number; ledgerBalance: number; rows: { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; description: string; partnerName: string | null; lineAmount: number; increased: number; remaining: number }[] }
-function ChonChungTuMua({ kind, onClose, onPick, ghiChu }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void; ghiChu?: React.ReactNode }) {
-  const q = useQuery({ queryKey: ['assets', 'from-purchases', kind], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind }) });
+function ChonChungTuMua({ kind, onClose, onPick, ghiChu, partnerCode }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void; ghiChu?: React.ReactNode; /** Chỉ chứng từ của NCC này (kỳ thanh toán hợp đồng). */ partnerCode?: string }) {
+  const q = useQuery({ queryKey: ['assets', 'from-purchases', kind, partnerCode ?? ''], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind, ...(partnerCode ? { partnerCode } : {}) }) });
   return (
     <Modal title="Lập thẻ từ chứng từ (mua, xuất kho)" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
@@ -1143,7 +1149,7 @@ export function DepreciationPage() {
         <div className="filters" style={{ alignItems: 'flex-end' }}>
           <div className="field"><label>Tháng</label><input type="month" className="input w-md" value={period} onChange={(e) => { if (e.target.value) { setPeriod(e.target.value); setBaoTin(''); setCatchUp(false); } }} /></div>
           <div style={{ marginBottom: 8 }}>
-            Tình trạng: <b>{daGhi ? 'Đã ghi sổ' : 'Chưa ghi sổ'}</b>{chungTu.length ? <span className="muted"> · chứng từ {chungTu.join(', ')}</span> : null}
+            Tình trạng: <b>{daGhi ? 'Đã ghi sổ' : 'Chưa ghi sổ'}</b>{chungTu.length ? <span className="muted"> · chứng từ {chungTu.map((c, i) => <span key={c}>{i ? ', ' : ''}<a href={`/he-thong/so-chung-tu?q=${encodeURIComponent(c)}&xem=danh-sach&trang-thai=all`} className="ct-link mono" title="Mở chứng từ ở Sổ chứng từ (HT18)">{c}</a></span>)}</span> : null}
           </div>
           <span style={{ flex: 1 }} />
           {daGhi
@@ -1161,7 +1167,9 @@ export function DepreciationPage() {
           {baoTin && <div style={{ marginTop: 4 }}>{baoTin}</div>}
           {thieu.length > 0 && !daGhi && (
             <div className="row" style={{ gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span className="text-bad">{thieu.length} thẻ còn tháng trước chưa ghi sổ (vd {thieu.slice(0, 3).map((m) => `${m.assetCode} từ ${m.firstMissing.slice(5)}/${m.firstMissing.slice(0, 4)}`).join(', ')}) — chọn tháng đó ghi trước, hoặc:</span>
+              <span className="text-bad">{thieu.length} thẻ còn tháng trước chưa ghi sổ (vd {thieu.slice(0, 3).map((m) => `${m.assetCode} từ ${m.firstMissing.slice(5)}/${m.firstMissing.slice(0, 4)}`).join(', ')}) — </span>
+              <button type="button" className="btn btn-sm" title="Chuyển sang tháng thiếu sớm nhất để ghi trước" onClick={() => { const m = [...thieu].sort((a, b) => a.firstMissing.localeCompare(b.firstMissing))[0]!; setPeriod(m.firstMissing.slice(0, 7)); setBaoTin(''); setCatchUp(false); }}>Về tháng {[...thieu].sort((a, b) => a.firstMissing.localeCompare(b.firstMissing))[0]!.firstMissing.slice(5, 7)}/{thieu[0]!.firstMissing.slice(0, 4)}</button>
+              <span className="muted">hoặc</span>
               <label className="checkbox" title="Tính các tháng thiếu và ghi dồn vào tháng này"><input type="checkbox" checked={catchUp} onChange={(e) => setCatchUp(e.target.checked)} /> Dồn vào tháng {mm}</label>
             </div>
           )}

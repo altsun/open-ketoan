@@ -116,8 +116,8 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — dòng chứng từ mua chờ ghi tăng thẻ (tài liệu 40 B4) (đóng góp)
   r.get('/api/v1/assets/from-purchases', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind }) },
-    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind)),
+    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind, partnerCode: z.string().trim().max(64).optional() }) },
+    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind, req.query.partnerCode ? { partnerCode: req.query.partnerCode } : {})),
   });
 
   // [2026-12-09 kiennt] NT-MH-053 — số dư chờ ghi tăng (TK đầu 2411) đến ngày: dòng còn chờ lập thẻ + số dư Sổ cái để đối chiếu (đóng góp)

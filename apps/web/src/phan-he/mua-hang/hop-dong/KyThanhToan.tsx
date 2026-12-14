@@ -15,7 +15,8 @@ interface Recon { revenue: number; fee: number; other: number; net: number; note
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
   acceptedAt?: string | null; acceptedBy?: string; acceptanceNote?: string; recon?: Recon | null; paymentRequestNo?: string; paymentRequestStatus?: string;
   /** [2026-12-14 06:00 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ + thẻ chi phí chờ phân bổ đã lập từ kỳ (đóng góp) */
-  serviceFrom?: string | null; serviceTo?: string | null; cards?: { code: string; status: string }[] }
+  serviceFrom?: string | null; serviceTo?: string | null; cards?: { code: string; status: string }[];
+  /** Chứng từ đã ghi sổ Nợ 242 của NCC hợp đồng chưa lập thẻ (nguồn ghi nhận). */ sources?: { docNo: string; docDate: string; amount: number }[] }
 /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: cờ loại hợp đồng + thông tin hợp đồng dùng cho nghiệm thu, đối soát, cọc, yêu cầu thanh toán (đóng góp) */
 export interface KyCo { hasAcceptance?: boolean; hasReconcile?: boolean; hasDeposit?: boolean; group?: string }
 export interface KyHd { partnerCode: string; partnerName: string; deposit: number | null; startDate: string | null; custom?: Record<string, string> }
@@ -106,9 +107,15 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hie
                 {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.cards?.length
                   ? k.cards.map((c) => <button key={c.code} type="button" className="btn btn-xs" title="Mở thẻ chi phí chờ phân bổ đã liên kết (ACC23)" onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?the=${encodeURIComponent(c.code)}`)}>Mở thẻ {c.code}</button>)
                   : (() => {
+                    const nguon = k.sources ?? [];
                     const ly = !hieuLuc ? 'hợp đồng chưa duyệt / chưa hiệu lực' : !k.serviceFrom || !k.serviceTo ? 'kỳ chưa có thời gian sử dụng (bấm Sửa lịch, ghi Sử dụng từ – đến)' : k.status === 'cancelled' ? 'kỳ đã huỷ' : !k.id ? 'lưu lịch trước' : '';
-                    return <button type="button" className="btn btn-xs" disabled={Boolean(ly) || readOnly} title={ly ? `Chưa đủ điều kiện lập thẻ: ${ly}` : 'Lập thẻ chi phí chờ phân bổ từ kỳ này: chọn chứng từ đã ghi sổ Nợ 242 làm nguồn, hợp đồng / kỳ / thời gian sử dụng điền sẵn'}
-                      onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?lap-tu-hd=${encodeURIComponent(code)}&ky=${k.seq}`)}>Lập thẻ chi phí</button>;
+                    // [2026-12-14 08:10 PM Nguyễn Văn Thủy] CPTT — bước 2: chưa có chứng từ đã ghi sổ Nợ 242 của NCC → "Chờ chứng từ" kèm lý do; có thì bấm số chứng từ để mở (đóng góp)
+                    if (!ly && !nguon.length) return <span className="text-bad" title={`Chưa có chứng từ đã ghi sổ Nợ 242 của ${hd?.partnerName ?? 'nhà cung cấp'} (phiếu chi, phiếu kế toán hoặc chứng từ mua Nợ 242 / Có 331, 111, 112) — lập và ghi sổ chứng từ đó trước`}>Chờ chứng từ Nợ 242</span>;
+                    return <span className="row" style={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button type="button" className="btn btn-xs" disabled={Boolean(ly) || readOnly} title={ly ? `Chưa đủ điều kiện lập thẻ: ${ly}` : 'Lập thẻ chi phí chờ phân bổ từ kỳ này: chọn chứng từ đã ghi sổ Nợ 242 làm nguồn, hợp đồng / kỳ / thời gian sử dụng điền sẵn'}
+                        onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?lap-tu-hd=${encodeURIComponent(code)}&ky=${k.seq}${hd?.partnerCode ? `&ncc=${encodeURIComponent(hd.partnerCode)}` : ''}`)}>Lập thẻ chi phí</button>
+                      {!ly && nguon.slice(0, 2).map((n) => <button key={n.docNo} type="button" className="ct-link mono" title={`Mở chứng từ nguồn ${n.docNo} (${n.docDate.split('-').reverse().join('/')}, ${vnd(n.amount)})`} onClick={() => navigate(`/he-thong/so-chung-tu?q=${encodeURIComponent(n.docNo)}&xem=danh-sach&trang-thai=all`)}>{n.docNo}</button>)}
+                    </span>;
                   })()}</td>}
                 {sua && <td>{k.status !== 'paid' && !(rows.some((x, j) => j >= i && x.cards?.length)) && <button type="button" className="btn btn-xs btn-ghost" title="Bỏ kỳ này" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={11} /></button>}</td>}
               </tr>

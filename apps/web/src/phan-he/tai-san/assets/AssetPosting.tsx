@@ -161,7 +161,7 @@ export function PlanDialog({ code, onClose }: { code: string; onClose: () => voi
                       <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
                       <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
                       <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
-                      <td className="mono">{m.status === 'posted' ? `KH ${mm(m.period)} ${d.branchCode}` : ''}</td>
+                      <td className="mono">{m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : ''}</td>
                     </tr>); })}
                 </tbody>
               </table>

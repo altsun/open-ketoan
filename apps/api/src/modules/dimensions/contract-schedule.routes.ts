@@ -17,6 +17,7 @@ import { ok } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { defineSubscriber } from '../../core/events.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
+import { ungVienGhiTang } from '../assets/asset.service.js';
 
 const tags = ['Danh mục: Hợp đồng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -76,8 +77,11 @@ export async function contractScheduleRoutes(app: FastifyInstance): Promise<void
         .where('contract_schedule_id', 'in', ids).where('status', 'not in', ['rejected', 'cancelled']).execute() : [];
       // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — thẻ chi phí chờ phân bổ đã lập từ từng kỳ (assets.contract_seq, 0244) (đóng góp)
       const the = await db.selectFrom('assets').select(['code', 'contract_seq', 'status']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', req.params.code).where('contract_seq', 'is not', null).execute();
+      // [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — bước 2 luồng: chứng từ đã ghi sổ Nợ 242 của NCC hợp đồng chưa lập thẻ (nguồn ghi nhận); không có → kỳ "Chờ chứng từ" (đóng góp)
+      const ncc = String(((await db.selectFrom('dimensions').select('extra').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'contract').where('code', '=', req.params.code).executeTakeFirst())?.extra as { partnerCode?: string } | undefined)?.partnerCode ?? '');
+      const nguon = ncc ? (await ungVienGhiTang(db, auth.tenantId, 'prepaid', { partnerCode: ncc })).map((u) => ({ docNo: u.docNo, docDate: u.docDate, amount: u.amount })) : [];
       return ok(rows.map((s) => { const pr = reqs.find((r) => r.contract_schedule_id === s.id); return { ...toDto(s), paymentRequestNo: pr?.request_no ?? '', paymentRequestStatus: pr?.status ?? '',
-        cards: the.filter((a) => a.contract_seq === s.seq).map((a) => ({ code: a.code, status: a.status })) }; }));
+        cards: the.filter((a) => a.contract_seq === s.seq).map((a) => ({ code: a.code, status: a.status })), sources: nguon }; }));
     },
   });
 
@@ -193,6 +197,12 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
       const b = reqBody;
+      // [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — kỳ đã lập thẻ chi phí chờ phân bổ không huỷ được (mất truy vết thẻ → kỳ) (đóng góp)
+      if (b.status === 'cancelled') {
+        const ky = await trx.selectFrom('contract_schedules').select(['contract_code', 'seq']).where('tenant_id', '=', auth.tenantId).where('id', '=', input.id).executeTakeFirst();
+        const coThe = ky ? await trx.selectFrom('assets').select('code').where('tenant_id', '=', auth.tenantId).where('contract_code', '=', ky.contract_code).where('contract_seq', '=', ky.seq).execute() : [];
+        if (coThe.length) throw Errors.validation(`Kỳ ${ky!.seq} đã lập thẻ chi phí chờ phân bổ (${coThe.map((a) => a.code).join(', ')}) — không huỷ được kỳ; ghi giảm thẻ trước`);
+      }
       const res = await trx.updateTable('contract_schedules')
         .set({ status: b.status, paid_date: b.status === 'paid' ? b.paidDate ?? new Date().toISOString().slice(0, 10) : null, paid_ref: b.status === 'paid' ? b.paidRef : '', updated_by: auth.actor, updated_at: new Date() })
         .where('tenant_id', '=', auth.tenantId).where('id', '=', input.id)
