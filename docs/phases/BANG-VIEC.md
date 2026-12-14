@@ -38,7 +38,7 @@
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L14) | PHASE-047 | — | Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần … | P1 | Võ Hoàng (phiên Claude, view-framework-mua-hang) · `feat/s047-4-mua-hang-mau` |
-| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/B… | P2 | Võ Hoàng (phiên Claude, view-framework) · `feat/s047-7-bo-khung-chung` |
+| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | Đợt 2 — bộ khung chung: một cửa @/components/khung (13 tệp, gồm khung kiennt BangNho, BangO, TheDem, BangDong… | P2 | Võ Hoàng (phiên Claude, view-framework) · `feat/s047-7-bo-khung-chung` |
 
 ## Chờ merge (0)
 

@@ -8,6 +8,7 @@
  * Phạm vi: `.tsx` dưới apps/web/src/{phan-he,features}/** và modules/<key>/web/** — không quét components / layout / ui-kit (thư viện).
  * Mỗi tệp tối đa hai phát hiện (khoá `modal`, `table`); nợ cũ ở baseline.json, chỉ được bớt. Mẫu khớp cùng scripts/view-framework/do-view-framework.mjs.
  */
+// [2026-12-14 02:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-7: câu báo chỉ đúng thành phần thay thế (BangNho, NganTruot, hoiXacNhan); Võ Hoàng soạn (R-SIG-7)
 const UNDER = ['apps/web/src', 'modules'];
 const SCREEN = /^(apps\/web\/src\/(phan-he|features)\/|modules\/[^/]+\/web\/)/;
 const NOT = /(^|\/)(test|tests|dist|node_modules|fixtures)\/|\.test\.tsx$/;
@@ -41,12 +42,12 @@ export const checks = [
         const m = violations(text, MODAL_RE);
         if (m.length) {
           modalFiles++;
-          findings.push(ctx.finding(f, m[0], `${m.length} chỗ tự dựng hộp thoại (dòng ${m.slice(0, 5).join(', ')}) — dùng Modal / Sheet / Confirm của bộ chung; ngoại lệ ghi "vf-ngoai-le: <lý do>" (R-VF-1)`, 'modal'));
+          findings.push(ctx.finding(f, m[0], `${m.length} chỗ tự dựng hộp thoại (dòng ${m.slice(0, 5).join(', ')}) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi "vf-ngoai-le: <lý do>" (R-VF-1)`, 'modal'));
         }
         const t = violations(text, TABLE_RE);
         if (t.length) {
           tableFiles++;
-          findings.push(ctx.finding(f, t[0], `${t.length} thẻ <table> thô (dòng ${t.slice(0, 5).join(', ')}) — dùng DataGrid; bảng in / mẫu nhà nước ghi "vf-ngoai-le: <lý do>" (R-VF-2)`, 'table'));
+          findings.push(ctx.finding(f, t[0], `${t.length} thẻ <table> thô (dòng ${t.slice(0, 5).join(', ')}) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi "vf-ngoai-le: <lý do>" (R-VF-2)`, 'table'));
         }
       }
       return {

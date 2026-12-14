@@ -10,7 +10,7 @@ import { BarChart3 } from 'lucide-react';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 
 interface Markup { kind: 'industry' | 'brand' | 'group'; code: string; name: string; parentCode: string | null; isActive: boolean; pct: number | null }
-interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; pct: number | null; pctFrom: string; taxRate: number;
+interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; costFrom?: string; pct: number | null; pctFrom: string; taxRate: number;
   suggested: number | null; price: number | null; companyPrice: number | null; preselect: boolean; reason: string }
 const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
@@ -150,7 +150,7 @@ export function TinhGiaTheoLai({ code, name, onClose }: { code: string; name: st
                 <tr key={k} className={r.suggested === null ? 'muted' : ''}>
                   <td>{r.suggested !== null && <input type="checkbox" checked={sel.has(k)} onChange={() => doi(k)} />}</td>
                   <td className="mono">{r.sku}</td><td>{r.name}</td><td>{r.unit}</td>
-                  <td className="num" title={r.costPeriod ? `Giá vốn bình quân kỳ ${r.costPeriod}` : undefined}>{vnd(r.cost)}</td>
+                  <td className="num" title={r.costFrom || (r.costPeriod ? `Giá vốn bình quân kỳ ${r.costPeriod}` : undefined)}>{vnd(r.cost)}</td>
                   <td className="num" title={r.pctFrom ? `Theo ${r.pctFrom}` : undefined}>{r.pct === null ? '' : `${r.pct}%`}</td>
                   <td className="num">{r.cost === null ? '' : `${r.taxRate}%`}</td>
                   <td className="num"><b>{vnd(r.suggested)}</b></td>
