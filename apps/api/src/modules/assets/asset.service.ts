@@ -729,7 +729,9 @@ export const assetService = {
 
 interface PostLine { branchId: string; expense: string; credit: string; costItem: string | null; department: string | null; contract: string | null; cents: number; kind: string; catchUp?: boolean }
 
-async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false) {
+// [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xemTruoc: tính đúng như khi ghi sổ (cùng công thức, cùng số dồn) nhưng dừng trước bước xoá / ghi —
+//   ACC31 "Xem trước" và ACC23 "Dự kiến trong kỳ" dùng chung số này (tài liệu Chi phí chờ phân bổ theo hợp đồng, mục 03) (đóng góp)
+export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false, xemTruoc = false) {
   const idx = monthIndex(p);
   const assets = await sql<CalcRow & {
     id: string; code: string; name: string; kind: string; branch_id: string; depreciation_account: string; expense_account: string;
@@ -825,6 +827,20 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     }
   }
 
+  if (xemTruoc) {
+    const daGhiThang = (id: string) => postedBy.get(id)?.get(idx) ?? 0;
+    const ct = await trx.selectFrom('accounting_events').select(['branch_id', 'doc_no']).where('tenant_id', '=', auth.tenantId).where('doc_type', '=', 'depreciation')
+      .where('doc_key', 'like', `depreciation:%:${periodLabel(p)}`).where('status', '<>', 'cancelled').execute();
+    const ctCn = new Map(ct.map((r) => [r.branch_id, r.doc_no]));
+    return {
+      items: items.filter((c) => c.cents > 0 || c.overridden || daGhiThang(c.a.id) > 0).map((c) => ({
+        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code,
+        amount: fromCents(c.cents), catchUp: fromCents(c.catchUp), overridden: c.overridden, posted: fromCents(daGhiThang(c.a.id)),
+        postedDocNo: ctCn.get(c.a.branch_id) ?? null, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account,
+      })),
+      missing, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), total: fromCents(items.reduce((s, c) => s + c.cents, 0)),
+    };
+  }
   // Tính lại tháng: xoá số trích cũ của tháng, ghi lại; giữ số sửa tay (cột override_*, 0212) của mọi tài sản trong tháng.
   const keptOv = new Map((await trx.selectFrom('asset_depreciations').select(['asset_id', 'override_amount', 'override_reason', 'override_by', 'override_at'])
     .where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is not', null).execute())
@@ -1082,3 +1098,9 @@ export const theTuPhieuMuaSubscriber = defineSubscriber({
     await ganTheChungTuMua(ctx.tx as unknown as Db, ctx.tenantId, 'subscriber:tai-san.asset-cards-from-purchase', { docNo: d.docNo, docDate: d.docDate, lines: [{ assetCodes: d.codes }] }, d.eventId);
   },
 });
+
+/** [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng: số sẽ ghi khi chạy (cùng hàm tính), số đã ghi của tháng, chứng từ tháng (đóng góp) */
+export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
+export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number }> {
+  return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number };
+}
