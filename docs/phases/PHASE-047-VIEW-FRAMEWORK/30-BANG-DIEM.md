@@ -27,16 +27,17 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Chỉ số | Gốc 14/12 | Hiện tại | Đích | Trạng thái |
 |---|---:|---:|---:|---|
 | Màn (mẫu số) | 401 | 401 | — | đo |
-| Màn không bản trùng (proxy) | 200 (49,9 %) | 200 | Bán hàng 100 % | 🔴 |
+| Màn không bản trùng (proxy) | 200 (49,9 %) | 205 / 402 (51,0 %) — 14/12 sau #1697, #1710 | Bán hàng 100 % | 🔴 |
 | Tệp `<table>` thô / thẻ | 215 / 427 | 215 / 427 | giảm theo màn (bảng in / mẫu nhà nước là ngoại lệ có ghi) | 🔴 |
 | Tệp tự dựng hộp thoại | 11 | 11 | 0 chưa duyệt | 🔴 |
+| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 202 | chỉ giảm | 🟡 |
 | Tệp import web-shell | 9 | 9 | tăng theo lượt 9b…9g | 🟡 |
 | Bản trùng app ↔ lõi (thành phần) | 9 nhóm ([10 §3](10-KIEM-TOAN-NGUON.md)) | 9 | 0 chưa giải quyết | 🔴 |
 | Bản trùng trong app (cùng việc, nhiều bản) | 5 nhóm (chọn chi nhánh / kho, ngăn trượt, `NutMenu`, `FormGrid`/`Field`, thanh công cụ) | 5 | 0 | 🔴 |
 | Khung chung chưa có nơi dùng | 3 tệp (`khung/BangNho`, `BangO`, `TheDem` — kiennt, 08/12) | 3 | có nơi dùng hoặc gộp vào lõi | 🟡 hỏi người viết |
 <!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
 | `style={{…}}` / màu hex cứng | 4 798 / 567 | — | chỉ giảm | 🔴 |
-| Ngoại lệ đã duyệt | 0 | 0 | có hạn, có chủ | — |
+| Ngoại lệ đã duyệt | 0 | 1 (`OrderEditor` lưới dòng, `vf-ngoai-le:` chờ VFER-005) | có hạn, có chủ | — |
 | Lỗi a11y nghiêm trọng | UNKNOWN | — | 0 | cần bộ đo (S047-6) |
 | Lỗi build / typecheck do phase này | 0 | 0 | 0 | ✅ (phase chưa sửa màn) |
 
@@ -53,3 +54,6 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | P6 Mua hàng mẫu | ma trận [60](60-TUAN-THU-MUA-BAN.md) đạt, hồi quy đạt | ☐ chờ UXMH / TACHZ nhả |
 | P7 Bán hàng 100 % | không còn bản trùng chưa duyệt | ☐ |
 | P8–P9 Nhân ra, module cắm vào | báo cáo theo phân hệ, module mẫu | ☐ |
+
+<!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — đo lại sau đợt 2 + 3 (đóng góp) -->
+**Đo lại 14/12 (sau #1695…#1710):** chưa chấm lại điểm tổng (cần đối chiếu đủ tiêu chí §1). Thay đổi có bằng chứng: có cổng chặn SC-UI-4 + ca tự kiểm (mục Quản trị / Test), 8 VFER đã gửi (Quản trị), danh mục chọn thành phần [80](80-BO-KHUNG-CHUNG.md) (Tài liệu), BH20 + MH01 dùng bảng chung (Tuân thủ). Chấm lại ở lần nhìn lại kế tiếp.

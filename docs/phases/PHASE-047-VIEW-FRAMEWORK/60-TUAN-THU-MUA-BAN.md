@@ -21,7 +21,7 @@ Trạng thái ô: **Reuse** (đã dùng bản chung đúng đích) · **Configur
 | Xem nhanh + chia khung | `KhungXemNhanh`, `useCaoBangKeo` (`BangXemNhanh.tsx`) | VFER-004 | Extend |
 | Trạng thái tải / lỗi | `Loading`, `ErrorBox` (`components/ui.tsx` → lõi) | `ui-kit` | Reuse ✅ |
 | Tiêu đề màn | `PageHeader` | `ui-kit` `PageHeader` | Configure (9b) |
-| `<table>` thô | 2 thẻ | `DataGrid` / VFER-004 | Replace |
+| `<table>` thô | ~~2 thẻ~~ → `BangNho` (#1710, 14/12), dòng tổng giữ tổng của chứng từ | `BangNho` (`@/components/khung`) | Reuse (app) ✅ |
 
 ### 1b. Phiếu mua — `chung-tu/PhieuMuaForm.tsx` (3 280 dòng)
 
@@ -30,7 +30,7 @@ Trạng thái ô: **Reuse** (đã dùng bản chung đúng đích) · **Configur
 | Khung cửa sổ phiếu | tự dựng `role="dialog"` ở dòng 1626 + `useDockWindow` | `dock-kit` `WindowDock` / VFER-007 | Replace |
 | Đầu phiếu / nhóm thông tin | `NhomThongTin` (`khung/DauPhieu.tsx`) | VFER-008 | Extend |
 | NCC / hàng / tài khoản / kho | `PartnerPicker`, `ItemPicker`, `ListPicker`, `AccountPicker` (`pickers.tsx`), `ChonKho`, `ChonNhieuKho`, `ChonNhieuChiNhanh` (`phieu-hang/*`), `BranchPicker` | `picker-kit`; `AccountPicker` ở lại (C); chi nhánh / kho VFER-002 | Configure + Extend |
-| Lưới dòng hàng / chi phí / hoá đơn | **22** `<table>` thô | VFER-005 | Replace |
+| Lưới dòng hàng / chi phí / hoá đơn | ~~22~~ **19** `<table>` thô (14/12, #1710: phân bổ, bỏ ghi sổ, điều chỉnh → `BangNho`); còn bảng hạch toán (rowSpan) và lưới có ô nhập | VFER-005 ([#704](https://github.com/hoanganh8389/open-silk/issues/704)) | Replace (một phần) |
 | Ô số / hộp nhập | `Modal`, `NumInput` (`ui.tsx`) | `form-kit` | Configure (9d) |
 | Ngăn trượt | `NganTruot` | `ui-kit` `Sheet` | Configure |
 | Kiểm lỗi | `useKiemLoi` + bản đồ lỗi | VFER-008 (tóm tắt lỗi) | Extend |
@@ -38,7 +38,7 @@ Trạng thái ô: **Reuse** (đã dùng bản chung đúng đích) · **Configur
 | Menu | `NutMenu` (`components/NutMenu.tsx` — bản thứ hai) | VFER-003 | Replace (CLEAN) |
 | Tiêu đề màn | không dùng `PageHeader` | `ui-kit` `PageHeader` | Replace |
 
-**Chặn:** cả `ChungTuPage.tsx` và `PhieuMuaForm.tsx` đang trong phạm vi dòng giữ chỗ **UXMH** và **TACHZ** (Nguyễn Văn Thủy) ở `docs/phases/CLAIMS.md`. PHASE-047 không sửa hai tệp này cho tới khi dòng đó nhả; việc tách phiếu mua thành mẫu (S047-4) sẽ thoả thuận với người giữ.
+**Đã gỡ chặn (14/12):** Võ Hoàng quyết chuyển `ChungTuPage.tsx`, `PhieuMuaForm.tsx` từ dòng UXMH sang S047-4 (#1705). Ghi chú cũ: cả hai tệp từng trong phạm vi dòng giữ chỗ **UXMH** và **TACHZ** (Nguyễn Văn Thủy) ở `docs/phases/CLAIMS.md`. PHASE-047 không sửa hai tệp này cho tới khi dòng đó nhả; việc tách phiếu mua thành mẫu (S047-4) sẽ thoả thuận với người giữ.
 
 ## 2. Bán hàng
 
@@ -57,3 +57,6 @@ Phạm vi đề xuất (Q047-4): `apps/web/src/phan-he/ban-hang` + `modules/phie
 **Gốc Bán hàng:** 11 màn; 0 màn trỏ thẳng lõi (**tuân thủ đã kiểm 0 %**); 0 hộp thoại tự dựng; 8 thẻ `<table>` thô ở 4 tệp màn (thêm 1 thẻ trong chuỗi in của `modules/phieu-ban/web/lib.ts` — công cụ đo đếm, ma trận không tính); module `phieu-ban` đã đi đúng mặt tiền `@ketoan/ui-kit` ⇒ khi S046-9g trỏ `provideUiKit` sang lõi, ba màn module đổi nguồn cung mà không sửa tệp.
 
 **Đường tới 100 %:** (1) 9b–9e đổi nguồn cung → bốn màn `sales/*` thành Reuse; (2) thay 8 bảng thô bằng `DataGrid` hoặc lưới dòng (VFER-005); (3) 9g → ba màn `phieu-ban` thành Reuse; (4) VFER-008 cho khung phiếu BH10; (5) sau đó mới đề xuất phép kiểm chặn cho thư mục Bán hàng (Q047-5).
+
+<!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — cập nhật ma trận sau S047-4 lát 1 và S047-5 (đóng góp) -->
+**Cập nhật 14/12:** Bán hàng — `modules/phieu-ban/web` hết nợ `table` của SC-UI-4 (#1697; lưới dòng soạn đơn ghi `vf-ngoai-le:` chờ VFER-005). Mua hàng — MH01 hết bảng thô; phiếu mua còn 19 (#1710).
