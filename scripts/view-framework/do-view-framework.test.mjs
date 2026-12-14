@@ -16,7 +16,8 @@ test('khu: phân theo components / phan-he / features / modules / ui-kit; bỏ t
 
 test('hộp thoại tự dựng: lớp modal / modal-mask / overlay đứng riêng, role=dialog; không tính modal-viewing', () => {
   const f = 'apps/web/src/phan-he/x/A.tsx';
-  assert.equal(doTep(f, '<div className="modal-mask"><div className="modal wide">').modal, 2);
+  assert.equal(doTep(f, '<div className="modal-mask"><div className="modal wide">').modal, 1, 'đếm theo dòng, như SC-UI-4');
+  assert.equal(doTep(f, '<div className="modal-mask">\n<div className="modal wide">').modal, 2);
   assert.equal(doTep(f, '<div role="dialog">').modal, 1);
   assert.equal(doTep(f, '<span className="badge modal-viewing">').modal, 0);
   assert.equal(doTep(f, '<Modal title="x">').modal, 0, 'dùng <Modal> chung không phải bản trùng');
@@ -38,4 +39,14 @@ test('màn sạch = màn không modal tự dựng, không <table> thô, không i
   assert.equal(kq.tong.man, 2);
   assert.equal(kq.tong.manSach, 1);
   assert.equal(kq.tong.tepTable, 1);
+});
+
+// [2026-12-14 12:00 PM Võ Hoàng] PHASE-047 — S047-5: ngoại lệ vf-ngoai-le: như SC-UI-4 (đóng góp)
+test('ngoại lệ vf-ngoai-le: trên cùng dòng hoặc dòng ngay trên thì không tính', () => {
+  const f = 'modules/a/web/A.tsx';
+  assert.equal(doTep(f, '{/* vf-ngoai-le: mẫu in */}\n<table>').table, 0);
+  assert.equal(doTep(f, '<table>{/* vf-ngoai-le: mẫu in */}').table, 0);
+  assert.equal(doTep(f, '{/* vf-ngoai-le: mẫu in */}\n<div/>\n<table>').table, 1, 'cách một dòng thì không còn là ngoại lệ');
+  // [2026-12-14 12:02 PM Võ Hoàng] PHASE-047 — S047-13 (đóng góp)
+  assert.equal(doTep(f, '{/* vf-ngoai-le: */}\n<table>').table, 1, 'ghi chú không lý do thì không phải ngoại lệ');
 });

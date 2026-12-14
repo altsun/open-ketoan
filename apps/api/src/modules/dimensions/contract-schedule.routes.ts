@@ -28,7 +28,9 @@ async function contractOf(tenantId: string, code: string) {
   return c;
 }
 
-const toDto = (s: { id: string; contract_code: string; seq: number; due_date: string; amount: string; tax_amount: string; description: string; status: string; paid_date: string | null; paid_ref: string; accepted_at?: Date | null; accepted_by?: string; acceptance_note?: string; recon?: unknown }) => ({
+const toDto = (s: { id: string; contract_code: string; seq: number; due_date: string; amount: string; tax_amount: string; description: string; status: string; paid_date: string | null; paid_ref: string; accepted_at?: Date | null; accepted_by?: string; acceptance_note?: string; recon?: unknown; service_from?: string | null; service_to?: string | null }) => ({
+  // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ của kỳ (đóng góp)
+  serviceFrom: s.service_from ?? null, serviceTo: s.service_to ?? null,
   id: s.id, contractCode: s.contract_code, seq: s.seq, dueDate: s.due_date, amount: toNumber(s.amount), taxAmount: toNumber(s.tax_amount),
   description: s.description, status: s.status, paidDate: s.paid_date, paidRef: s.paid_ref,
   // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: nghiệm thu, đối soát của kỳ (đóng góp)
@@ -72,7 +74,10 @@ export async function contractScheduleRoutes(app: FastifyInstance): Promise<void
       const ids = rows.map((s) => s.id);
       const reqs = ids.length ? await db.selectFrom('payment_requests').select(['contract_schedule_id', 'request_no', 'status']).where('tenant_id', '=', auth.tenantId)
         .where('contract_schedule_id', 'in', ids).where('status', 'not in', ['rejected', 'cancelled']).execute() : [];
-      return ok(rows.map((s) => { const pr = reqs.find((r) => r.contract_schedule_id === s.id); return { ...toDto(s), paymentRequestNo: pr?.request_no ?? '', paymentRequestStatus: pr?.status ?? '' }; }));
+      // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — thẻ chi phí chờ phân bổ đã lập từ từng kỳ (assets.contract_seq, 0244) (đóng góp)
+      const the = await db.selectFrom('assets').select(['code', 'contract_seq', 'status']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', req.params.code).where('contract_seq', 'is not', null).execute();
+      return ok(rows.map((s) => { const pr = reqs.find((r) => r.contract_schedule_id === s.id); return { ...toDto(s), paymentRequestNo: pr?.request_no ?? '', paymentRequestStatus: pr?.status ?? '',
+        cards: the.filter((a) => a.contract_seq === s.seq).map((a) => ({ code: a.code, status: a.status })) }; }));
     },
   });
 
@@ -139,6 +144,8 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
           status: z.enum(STATUS).default('pending'),
           paidDate: day.nullish(),
           paidRef: z.string().trim().max(255).default(''),
+          serviceFrom: day.nullish(),
+          serviceTo: day.nullish(),
         })).max(600),
       })).merge(z.object({ code: z.string().min(1) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/contracts/:code/schedules' }, mcp: false, ai: 'deny' },
@@ -151,6 +158,12 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
       await contractOf(auth.tenantId, code);
       const seqs = reqBody.schedules.map((s) => s.seq);
       if (new Set(seqs).size !== seqs.length) throw Errors.validation('Số kỳ bị trùng');
+      const saiMoc = reqBody.schedules.find((s) => s.serviceFrom && s.serviceTo && s.serviceTo < s.serviceFrom);
+      if (saiMoc) throw Errors.validation(`Kỳ ${saiMoc.seq}: ngày sử dụng đến trước ngày sử dụng từ`);
+      // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — kỳ đã lập thẻ chi phí chờ phân bổ không được bỏ khỏi lịch (mất truy vết thẻ → kỳ) (đóng góp)
+      const coThe = await trx.selectFrom('assets').select(['code', 'contract_seq']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', code).where('contract_seq', 'is not', null).execute();
+      const mat = coThe.filter((a) => !seqs.includes(a.contract_seq!));
+      if (mat.length) throw Errors.validation(`Kỳ ${[...new Set(mat.map((a) => a.contract_seq))].join(', ')} đã lập thẻ chi phí chờ phân bổ (${mat.map((a) => a.code).join(', ')}) — không bỏ được kỳ này; ghi giảm / sửa thẻ trước`);
       await sameTx(trx, async (trx) => {
         // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: giữ nghiệm thu / đối soát theo số kỳ khi lưu lại lịch (đóng góp)
         const cu = new Map((await trx.selectFrom('contract_schedules').select(['seq', 'accepted_at', 'accepted_by', 'acceptance_note', 'recon']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', code).execute()).map((r) => [r.seq, r]));
@@ -161,6 +174,7 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
             description: s.description, status: s.status, paid_date: s.status === 'paid' ? s.paidDate ?? null : null, paid_ref: s.paidRef, updated_by: auth.actor,
             accepted_at: cu.get(s.seq)?.accepted_at ?? null, accepted_by: cu.get(s.seq)?.accepted_by ?? '', acceptance_note: cu.get(s.seq)?.acceptance_note ?? '',
             recon: cu.get(s.seq)?.recon ? JSON.stringify(cu.get(s.seq)!.recon) : null,
+            service_from: s.serviceFrom ?? null, service_to: s.serviceTo ?? null,
           }))).execute();
         }
         await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'contract_schedule.save', objectType: 'contract', objectId: code, after: { periods: reqBody.schedules.length } });

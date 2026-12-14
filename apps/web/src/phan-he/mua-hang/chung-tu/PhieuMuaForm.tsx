@@ -79,7 +79,7 @@ import { XemMauNcc, xuatMauNcc, type MauNccInfo, type MauNccNhan, type MauNccPar
 import { PrintButton } from '@/components/print';
 import { STATE_LABEL, invoiceApi, receiptPartsFromInvoice } from '../hoa-don/api';
 import { invoiceLabel, sameInvoice, allocate as chiaPhan } from '@bizcity/mua-hang-domain';
-import { autoExpDate, computeExpDate, isInboundLine, shelfLifeText, type ShelfLife } from '@bizcity/mua-hang-domain'; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
+import { ngayCT, autoExpDate, computeExpDate, isInboundLine, shelfLifeText, type ShelfLife } from '@bizcity/mua-hang-domain'; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
 import { ChonChungTu } from '../thanh-phan/ChonChungTu';
 // [2026-12-09 kiennt] NT-MH-052 — ô chọn chứng từ theo khung chung: bấm ô là chọn, bỏ nút "Chọn… (n)" trùng việc; nút bỏ chọn trong ô (đóng góp)
 import { OChonChungTu } from '@/components/khung/ChonChungTu';
@@ -459,7 +459,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const skusDong = [...new Set(v.lines.map((l) => l.sku).filter(Boolean))].sort();
   const hsdQ = useQuery({ queryKey: ['mua-hang', 'lookup-hsd', skusDong.join(',')], enabled: skusDong.length > 0 && v.kind !== 'order', staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(skusDong) });
   for (const p of hsdQ.data ?? []) if (!(p.sku in hsdMa.current)) hsdMa.current[p.sku] = p.shelfLife ?? null;
-  const hsdDong = (doc: PDoc, truoc: PLine, sau: PLine, ngayTruoc = doc.docDate, ngaySau = doc.docDate): PLine => {
+  const hsdDong = (doc: PDoc, truoc: PLine, sau: PLine, ngayTruoc = ngayCT(doc), ngaySau = ngayCT(doc)): PLine => {
     if (!sau.sku || !isInboundLine(doc.kind, sau)) return sau;
     const s = hsdMa.current[sau.sku];
     const r = autoExpDate(s, sau.expDate, { mfgDate: truoc.mfgDate, docDate: ngayTruoc, shelf: truoc.sku === sau.sku ? s : hsdMa.current[truoc.sku] }, { mfgDate: sau.mfgDate, docDate: ngaySau });
@@ -469,7 +469,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const hsdGoiY = (l: PLine): string | undefined => {
     const s = hsdMa.current[l.sku];
     if (!s || !isInboundLine(v.kind, l)) return undefined;
-    const d = computeExpDate(s, { mfgDate: l.mfgDate, docDate: v.docDate });
+    const d = computeExpDate(s, { mfgDate: l.mfgDate, docDate: ngayCT(v) });
     if (!d) return s.basis === 'mfg' ? `Mặt hàng khai thời hạn ${shelfLifeText(s)} — gõ NSX là tự tính hạn dùng` : undefined;
     const moc = s.basis === 'mfg' ? `NSX ${dmy(l.mfgDate ?? '')}` : `ngày nhập ${dmy(v.docDate)}`;
     return l.expDate === d ? `Tự tính: ${moc} + ${shelfLifeText(s, false)} — sửa tay được` : `Theo thời hạn khai ở mặt hàng sẽ là ${dmy(d)} (${moc} + ${shelfLifeText(s, false)}); đang ghi tay`;
@@ -478,7 +478,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const hsdNhan = (l: PLine): 'auto' | 'tay' | null => {
     const s = hsdMa.current[l.sku];
     if (!s || !l.expDate || !isInboundLine(v.kind, l)) return null;
-    const d = computeExpDate(s, { mfgDate: l.mfgDate, docDate: v.docDate });
+    const d = computeExpDate(s, { mfgDate: l.mfgDate, docDate: ngayCT(v) });
     return !d ? null : d === l.expDate ? 'auto' : 'tay';
   };
   const setLine = (key: string, p: Partial<PLine>) => {
@@ -641,7 +641,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       setFromInv({ busy: false, note: r.unmatched ? `${r.unmatched} dòng hoá đơn chưa nhận diện mã nên chưa đưa vào — chọn mã ở MH22 rồi lấy lại` : '' });
     } catch (e) { setFromInv({ busy: false, note: errorText(e) }); }
   };
-  const fixedOf = (l: { sku: string; unit: string }) => priceFor(prices, { date: v.docDate, partnerCode: v.partnerCode || undefined, sku: l.sku, unit: l.unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, unitsOf(l.sku));
+  const fixedOf = (l: { sku: string; unit: string }) => priceFor(prices, { date: ngayCT(v), partnerCode: v.partnerCode || undefined, sku: l.sku, unit: l.unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, unitsOf(l.sku));
   /** Đổi ĐVT của dòng: đơn giá quy đổi theo tỉ lệ (Thùng 48 hộp → Hộp chia 48). */
   /** Thao tác dòng (menu chuột phải, nút ⧉ ×, phím tắt). Dòng mới có lineKey mới, bỏ dấu quà tự sinh; giữ liên kết dòng đơn đặt
    *  (phiếu nhập theo đơn: dòng thùng + dòng hộp lẻ cùng cộng vào tiến độ của dòng đơn, quy về ĐVT nhỏ nhất). */
@@ -735,7 +735,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       const unit = (wantUnit && us.find((u) => u.unit.toLowerCase() === wantUnit.toLowerCase())?.unit) || defaultUnitFor(us, sp.rows, v.partnerCode, sku, p.unit);
       const line = v.lines.find((l) => l.lineKey === key);
       const isBuy = (lt ?? line?.lineType) === 'buy';
-      const fixed = priceFor(sp.rows, { date: v.docDate, partnerCode: v.partnerCode || undefined, sku, unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, us);
+      const fixed = priceFor(sp.rows, { date: ngayCT(v), partnerCode: v.partnerCode || undefined, sku, unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, us);
       // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng mua chưa khai thuế: để trống, chọn tay (không tự lấy 8% / 10%); quà / hàng tặng 0đ giữ mặc định (đóng góp)
       // [2026-12-01 09:44 AM kiennt] NT-MH-033 — hàng mua lấy giá theo dòng giá (hợp đồng / NCC) thì lấy luôn thuế của dòng giá đó (0195) → thuế mặt hàng → trống (đóng góp)
       // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế cũ (V08, V13K…) của dòng giá / mặt hàng đổi sang loại đang dùng (8, KCT…) (đóng góp)
@@ -756,7 +756,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       hsdMa.current[sku] = p.shelfLife ?? null; // NT-DM-020: thời hạn của mã vừa chọn — setLine(meta) bên dưới tự tính HSD
       const giftItem = p.variantCode === 'promo' || p.typeCode === 'QUA' || p.sendToTax === false;
       if (giftItem) setLine(key, { ...meta, price: 0, lineType: 'gift_consumer' });
-      else setLine(key, { ...meta, price, lineType: isBuy || price > 0 || v.kind === 'order' ? 'buy' : autoLineType(sku, 0, { policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, contractCode: v.contractCode || undefined, branchCode: v.branchCode }, undefined, item) });
+      else setLine(key, { ...meta, price, lineType: isBuy || price > 0 || v.kind === 'order' ? 'buy' : autoLineType(sku, 0, { policies: data.policies, date: ngayCT(v), partnerCode: v.partnerCode, contractCode: v.contractCode || undefined, branchCode: v.branchCode }, undefined, item) });
     } catch { /* mã chưa có trong danh mục hàng */ }
   };
   /** Nhập dòng hàng từ Excel: thêm dòng, tên / thuế / nhãn / ĐVT mặc định / giá NCC lấy như khi chọn mã, rồi ghi đè các cột tệp có ghi. */
@@ -877,7 +877,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   };
   /** Đổi đơn giá: giá 0 = hàng tặng (chia giá hay không theo mã / chính sách KM của NCC), giá > 0 = hàng mua. */
   // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt: dòng hàng mua giá 0 / chưa có giá giữ là Hàng mua (NCC chưa báo giá), không tự thành hàng tặng (đóng góp)
-  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 || (l.lineType === 'buy' && (giaKhai0(l) || v.kind === 'order')) ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
+  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 || (l.lineType === 'buy' && (giaKhai0(l) || v.kind === 'order')) ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: ngayCT(v), partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
   const isOrder = v.kind === 'order';
   // Đơn đặt: chụp số liệu tồn (phân tích đặt hàng của chi nhánh cha) lúc lưu cho dòng chưa có — như thuế, lưu theo lúc đặt.
   const need = useNeedOf(v.branchCode, isOrder && v.status === 'draft');
@@ -1027,7 +1027,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
     const byCode = new Map(data.policies.map((p) => [p.code, p]));
     const chot = new Map<string, number>();
     if (v.status === 'approved') ((stored?.policyTrace ?? []) as TraceItem[]).filter((t) => CHOT_KINDS.includes(t.kind)).forEach((t, i) => { if (t.version !== undefined) chot.set(`chot|${i}`, t.version); });
-    return (r: PromoRow) => hieuLucCua(byCode.get(r.policy), v.docDate, chot.get(r.key));
+    return (r: PromoRow) => hieuLucCua(byCode.get(r.policy), ngayCT(v), chot.get(r.key));
   }, [data.policies, v.status, v.docDate, stored]);
   /** Bỏ tích / tích lại một chương trình trên phiếu này: CK, bậc, quà, CKTT của nó tự gỡ / tự áp lại. */
   const togglePromo = (code: string, on: boolean) => { const cur = v.skipPolicies ?? []; set({ skipPolicies: on ? cur.filter((x) => x !== code) : [...new Set([...cur, code])] }); };
@@ -1274,7 +1274,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   //   quy ĐVT dòng và loại giá phiếu; không lấy giá mua chung NCC / hợp đồng khác. undefined = hợp đồng chưa khai giá mặt hàng (đóng góp)
   const giaTheoHd = (l: PLine): number | undefined => {
     if (!v.contractCode || !l.sku || l.lineType !== 'buy') return undefined;
-    const f = priceFor(prices.filter((r) => r.contractCode === v.contractCode), { date: v.docDate, partnerCode: v.partnerCode || undefined, sku: l.sku, unit: l.unit, contractCode: v.contractCode, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, unitsOf(l.sku));
+    const f = priceFor(prices.filter((r) => r.contractCode === v.contractCode), { date: ngayCT(v), partnerCode: v.partnerCode || undefined, sku: l.sku, unit: l.unit, contractCode: v.contractCode, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, unitsOf(l.sku));
     return f ? toDocBasis(f.price, f.row.priceIncludesVat, l.taxCode) : undefined;
   };
   const oGiaTheoHd = (l: PLine) => {
@@ -1816,7 +1816,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           note="Đơn đặt đã duyệt của NCC này. Tiến độ = SL đã nhận (phiếu nhập đã duyệt, quy ĐVT nhỏ nhất) / SL đặt."
           columns={[
             { key: 'docNo', header: 'Số đơn', type: 'code', width: 120 },
-            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(ngayCT(d)) },
             { key: 'branchCode', header: 'Chi nhánh', width: 170, value: (d) => `${d.branchCode} · ${names.branchName(d.branchCode)}` },
             { key: 'contractCode', header: 'Hợp đồng', width: 120, value: (d) => d.contractCode || 'Không theo HĐ', render: (d) => (d.contractCode ? <span className="mono">{d.contractCode}</span> : <span className="muted">không theo HĐ</span>) },
             { key: 'nhan', header: 'Chi nhánh nhận', width: 200, value: (d) => deliveryBranches(d).map((b) => `${b} · ${names.branchName(b)}`).join('; '), render: (d) => { const bs = deliveryBranches(d); return <span title={bs.map((b) => `${b} · ${names.branchName(b)}`).join('\n')}>{bs.length > 1 ? <b>{bs.length} nơi: </b> : null}{bs.join(', ')}</span>; } },
@@ -1851,7 +1851,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           multi={{ value: pbRefs, onPickMany: (rs) => datPb(rs.map((r) => r.id)), summary: (rs) => `${rs.length} phiếu · tiền hàng ${vnd(rs.reduce((t, r) => t + r.totals.beforeTax, 0))}` }}
           columns={[
             { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
-            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(ngayCT(d)) },
             { key: 'partner', header: 'Nhà cung cấp', width: 220, value: (d) => names.partnerName(d.partnerCode) || d.partnerCode },
             { key: 'branchCode', header: 'Chi nhánh', width: 150, value: (d) => `${d.branchCode} · ${names.branchName(d.branchCode)}` },
             { key: 'beforeTax', header: 'Tiền hàng (chưa thuế)', type: 'money', width: 140, value: (d) => d.totals.beforeTax },
@@ -1864,7 +1864,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             summary: (rs) => `${rs.length} phiếu · ${[...new Set(rs.map((r) => r.branchCode))].length} chi nhánh · còn nợ ${vnd(rs.reduce((t, r) => t + (r.status === 'approved' ? debtOf(r) : 0), 0))}` } : undefined}
           columns={[
             { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
-            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(ngayCT(d)) },
             { key: 'branchCode', header: 'Chi nhánh', width: 170, value: (d) => `${d.branchCode} · ${names.branchName(d.branchCode)}` },
             { key: 'contractCode', header: 'Hợp đồng', width: 120, value: (d) => d.contractCode || 'Không theo HĐ', render: (d) => (d.contractCode ? <span className="mono">{d.contractCode}</span> : <span className="muted">không theo HĐ</span>) },
             { key: 'invoice', header: 'Số HĐ', type: 'code', width: 110, value: (d) => (d.invoice ? `${d.invoice.serial ? `${d.invoice.serial}-` : ''}${d.invoice.no}` : '') },
@@ -1998,8 +1998,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   // Ngày nhận hoá đơn đang bằng ngày phiếu (hoá đơn giao kèm, chưa sửa riêng) thì chạy theo ngày phiếu — không để hạn thanh toán tính từ ngày cũ.
                   ...(x.receivedDate && x.receivedDate === x.docDate ? { receivedDate: d } : {}),
                   // NT-DM-020: mặt hàng tính HSD từ ngày nhập → HSD máy tính chạy theo ngày phiếu
-                  lines: x.lines.map((l) => hsdDong(x, l, l, x.docDate, d)) })); setDirty(true); }} /></div>
-                  <div className="field"><label>Ngày chứng từ</label><NgayInput className="input" value={v.ngayChungTu ?? v.docDate} onChange={(e) => set({ ngayChungTu: e.target.value && e.target.value !== v.docDate ? e.target.value : undefined })} /></div>
+                  // [2026-12-14 12:40 PM Nguyễn Văn Thủy] UXMH — HSD tính theo ngày chứng từ: có ngày chứng từ riêng thì đổi ngày hạch toán không đụng HSD (đóng góp)
+                  lines: x.ngayChungTu ? x.lines : x.lines.map((l) => hsdDong(x, l, l, x.docDate, d)) })); setDirty(true); }} /></div>
+                  <div className="field"><label>Ngày chứng từ</label><NgayInput className="input" value={v.ngayChungTu ?? v.docDate} title="Ngày giao dịch thật (đặt hàng, nhận hàng, hoá đơn). Chính sách, giá hợp đồng, khuyến mại, hạn dùng, hạn thanh toán áp theo ngày này; ngày hạch toán chỉ quyết định kỳ ghi sổ"
+                    onChange={(e) => { const n = e.target.value && e.target.value !== v.docDate ? e.target.value : undefined; setV((x) => ({ ...x, ngayChungTu: n, lines: x.lines.map((l) => hsdDong(x, l, l, ngayCT(x), n || x.docDate)) })); setDirty(true); }} /></div>
                 <div className="field"><label title="Số kế tiếp của dãy: đuôi Z = dải riêng (không hoá đơn / chờ hoá đơn). Số chính thức cấp lúc ghi — có người ghi trước thì nhảy số kế tiếp">{v.kind === 'receipt' ? 'Số phiếu nhập' : 'Số chứng từ'}{doiDai && soDuKien ? <small className="muted"> → {soDuKien} khi ghi</small> : null}</label><input className="input mono" value={v.docNo} placeholder={soDuKien} title={doiDai && soDuKien ? `Đổi ô Hoá đơn: số đổi thành ${soDuKien} khi ghi` : undefined} onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
                 </div>
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — Diễn giải chuyển lên cột trái, dưới Địa chỉ (như mẫu); tổng tiền chữ lớn ở góc phải khối ô (đóng góp) */}
@@ -2401,7 +2403,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             const gia0Dong = !readOnly && v.kind === 'receipt' && l.lineType === 'buy' && Boolean(l.sku) && !(l.price > 0) && !giaKhai0(l);
                             if (l.lineType === 'buy') return <div>{tag ?? <span className="muted" style={{ fontSize: 12 }}>Hàng mua</span>}
                               {gia0Dong && <div><button type="button" className="btn btn-xs" style={{ color: 'var(--ok, #15803d)' }} title="Dòng chưa có đơn giá (thành tiền 0) — bấm để chuyển thành hàng tặng. Hàng mua thật thì nhập đơn giá"
-                                onClick={() => setLine(l.lineKey, { price: 0, lineType: autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) })}>→ Hàng tặng</button></div>}
+                                onClick={() => setLine(l.lineKey, { price: 0, lineType: autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: ngayCT(v), partnerCode: v.partnerCode, branchCode: v.branchCode }) })}>→ Hàng tặng</button></div>}
                             </div>;
                             return <div>
                               <span className="badge badge-ok" title="Đơn giá 0 = hàng tặng">Hàng tặng</span> {tag}

@@ -16,7 +16,7 @@
  *   - "gợi ý": mua thêm bao nhiêu để được tặng / lên bậc chiết khấu.
  * syncGifts: tự thêm / sửa / bỏ dòng quà theo chương trình mỗi khi bảng hàng đổi (dòng quà người dùng tự sửa SL thì giữ nguyên).
  */
-import { exclusiveBySku, findPolicy, policyApplies, scopeRank, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
+import { ngayCT, exclusiveBySku, findPolicy, policyApplies, scopeRank, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
 
 /** Nhãn chính của phiếu: nhãn có tổng giá trị hàng mua lớn nhất (chưa có giá thì theo số dòng). */
 export function docBrand(lines: Pick<PLine, 'brandCode' | 'qty' | 'price' | 'lineType'>[]): string | undefined {
@@ -73,7 +73,7 @@ export function promoBoard(doc: PDoc, policies: Policy[], calc: DocCalc): PromoR
   policies = policiesFor(doc, policies);
   const ex = exclusiveBySku(doc, policies);
   const pol = policies;
-  const ctxBase = { date: doc.docDate, partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+  const ctxBase = { date: ngayCT(doc), partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
   // 1. Chiết khấu dòng: đã áp (theo bảng mã / bậc SL) + ghi tay khác chính sách + gợi ý lên bậc.
   for (const l of calc.lines.filter((x) => x.lineType === 'buy' && x.sku)) {
     const src = doc.lines.find((x) => x.lineKey === l.lineKey);

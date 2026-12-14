@@ -9,7 +9,7 @@
  *   node scripts/view-framework/do-view-framework.mjs --chi-tiet modal   liệt kê tệp của một chỉ số, nhiều trước
  *
  * Đây là phép đo PROXY bằng mẫu chữ, không phải phân tích cú pháp: một tệp "có hộp thoại tự dựng" nghĩa là có chuỗi khớp mẫu
- * (lớp `modal`, `modal-mask`, `overlay` đứng riêng, hoặc `role="dialog"`), không phải đã được người kiểm là bản trùng. Dùng để thấy hướng và so giữa hai lần đo;
+ * (lớp `modal`, `modal-mask`, `overlay` đứng riêng, hoặc `role="dialog"`; chỗ có `vf-ngoai-le:` không tính — cùng luật SC-UI-4), không phải đã được người kiểm là bản trùng. Dùng để thấy hướng và so giữa hai lần đo;
  * số trong bảng điểm phải ghi rõ là proxy. Tệp canon (bản dùng chung) không bị tính là bản trùng — danh sách ở `CANON` dưới đây,
  * lấy từ kiểm toán P0 (10-KIEM-TOAN-NGUON.md); đổi canon thì sửa cả hai chỗ.
  */
@@ -17,6 +17,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// [2026-12-14 12:00 PM Võ Hoàng] PHASE-047 — S047-5: modal / table đếm bằng đúng biểu thức và luật ngoại lệ `vf-ngoai-le:` của SC-UI-4 (một nguồn — số đo không lệch phép kiểm); đếm theo dòng (đóng góp)
+import { MODAL_RE, TABLE_RE, violations } from '../../tests/conformance/checks/ui/view-framework.check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -33,8 +35,8 @@ export const CANON = new Set([
 
 /** Chỉ số đo trên từng tệp. `dem` trả số lần khớp trong nội dung. */
 export const CHI_SO = {
-  modal: { nhan: 'hộp thoại tự dựng', dem: (s) => khop(s, /className=\{?["'`](?:[^"'`]*\s)?(?:modal|modal-mask|overlay)(?=["'`\s])/g) + khop(s, /role=["']dialog["']/g) },
-  table: { nhan: 'bảng <table> thô', dem: (s) => khop(s, /<table\b/g) },
+  modal: { nhan: 'hộp thoại tự dựng (dòng)', dem: (s) => violations(s, MODAL_RE).length },
+  table: { nhan: 'bảng <table> thô (dòng)', dem: (s) => violations(s, TABLE_RE).length },
   datagrid: { nhan: 'dùng DataGrid', dem: (s) => khop(s, /import\s[^;]*\bDataGrid\b[^;]*from/g) },
   uikit: { nhan: 'import ui-kit', dem: (s) => khop(s, /from\s+["']@(?:ketoan|bizcity)\/ui-kit["']/g) },
   noibo: { nhan: 'import nội bộ apps/web', dem: (s) => khop(s, /from\s+["'][^"']*apps\/web\/src[^"']*["']/g) },

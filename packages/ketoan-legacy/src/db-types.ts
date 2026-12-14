@@ -1278,6 +1278,8 @@ export interface AssetsTable {
   cost_item_code: string | null;
   department_code: string | null;
   contract_code: ColumnType<string | null, string | null | undefined, string | null>;
+  /** [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 số kỳ thanh toán của hợp đồng mà thẻ chi phí chờ phân bổ lập từ đó (đóng góp) */
+  contract_seq: ColumnType<number | null, number | null | undefined, number | null>;
   specs: ColumnType<unknown, string | undefined, string>;
   photo: ColumnType<string | null, string | null | undefined, string | null>;
   tool_group_code: ColumnType<string | null, string | null | undefined, string | null>;
@@ -1484,6 +1486,9 @@ export interface ContractSchedulesTable {
   accepted_by: Generated<string>;
   acceptance_note: Generated<string>;
   recon: ColumnType<unknown, string | null | undefined, string | null>;
+  /** [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ của kỳ (đóng góp) */
+  service_from: ColumnType<string | null, string | null | undefined, string | null>;
+  service_to: ColumnType<string | null, string | null | undefined, string | null>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }

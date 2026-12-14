@@ -571,6 +571,13 @@
             "apps/web/src/features/demo/ThieuForm.tsx"
           ]
         },
+        "SC-UI-4": {
+          "findings": 3,
+          "keys": [
+            "modal",
+            "table"
+          ]
+        },
         "SC-UI-3": {
           "findings": 5,
           "keys": [
