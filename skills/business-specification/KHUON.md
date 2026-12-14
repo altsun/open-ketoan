@@ -97,5 +97,5 @@ Câu kết của tài liệu: "Đưa tệp PDF này cho Claude, Codex hoặc Cur
 ## Công cụ
 
 - Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown.
-- Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, dựng một trang HTML từ chính tệp đó, rồi in bằng Chrome: `chrome --headless --no-pdf-header-footer --print-to-pdf=<tệp>.pdf <trang>.html`. Đặt `.svg` thẳng vào trang để chữ trong hình chọn được.
+- Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, rồi chạy `node skills/business-specification/xuat-pdf.mjs <tài-liệu>.md` trong repo đã `npm ci`. Lệnh ra PDF cạnh tệp Markdown và báo phần còn thiếu so với khuôn này; bổ sung tới khi báo đủ. `--kiem` chỉ kiểm, không cần Chrome. Không có repo trên máy thì dựng trang HTML và in bằng Chrome headless. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — lệnh xuất và kiểm khuôn -->
 - Môi trường không tạo được PDF hoặc không đọc được repo: **nói thẳng giới hạn đó**, đưa đủ nội dung hai mươi mục dạng Markdown. Không nói đã tạo tệp khi chưa có tệp.
