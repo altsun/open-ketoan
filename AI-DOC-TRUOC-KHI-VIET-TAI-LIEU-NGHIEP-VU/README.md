@@ -22,6 +22,9 @@ Công cụ web trả về bản tóm tắt mà chưa thấy đủ 20 tên mục 
 | Đủ 20 tiêu đề, đúng tên, đúng thứ tự | Gộp hai mục làm một (17 và 18), đổi tên mục |
 | Mục 17 và 18 là hai bảng điểm có số | Bỏ bảng điểm |
 | Mỗi `FR` có ít nhất một `UAT` | FR không có cách nghiệm thu |
+| Viết đủ từng mã: `FR03, FR04, FR05` | Viết tắt `FR03/04/05` |
+| Mockup có ba ca: bình thường, thiếu dữ liệu, không đủ quyền | Chỉ vẽ ca đẹp |
+| Mỗi câu hỏi ở mục 19 ghi repo đã có gì, tìm ở đâu | Hỏi điều repo đã trả lời, nhất là quyền (`bizcity.authz.json`) và công thức (`docs/huong-dan`) |
 | Mục 20 có khối chữ bắt đầu bằng `silk_handoff:` | Chỉ tả bằng lời |
 
 Thiếu thì bổ sung, không gửi bản rút gọn.
