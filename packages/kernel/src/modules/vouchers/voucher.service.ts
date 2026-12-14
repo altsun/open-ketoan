@@ -49,6 +49,7 @@ import { assertCanModify, type AuthContext } from '@bizcity/platform/core/auth';
 import { settleFromEvent } from '../debts/debt.service.js';
 import type { Account } from '@ketoan/legacy/db-types';
 import { accountRepository } from '../accounts/account.repository.js';
+import { tatChiTietDong, theoDoiChiTietBat } from '../accounts/account.repository.js';
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';
 import { documentNumbers } from '../documents/numbering.js';
@@ -168,7 +169,9 @@ async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<stri
 
 /** Nạp các danh mục cần để kiểm tra và dựng dòng. */
 async function loadContext(trx: Db, tenantId: string, doc: ManualDoc): Promise<BuildContext> {
-  const accounts = await accountRepository.mapByCode(trx, tenantId);
+  let accounts = await accountRepository.mapByCode(trx, tenantId);
+  // [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc theo dõi chi tiết tắt: không bắt chiều chi tiết khi ghi sổ (đối tượng công nợ giữ nguyên)
+  if (!(await theoDoiChiTietBat(trx, tenantId))) accounts = new Map([...accounts].map(([k, a]) => [k, tatChiTietDong(a)]));
   const partners = await resolvePartners(trx, tenantId, doc.partnerCodes);
   const dimRows = await trx.selectFrom('dimensions').select(['kind', 'code']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute();
   const taxRows = await trx.selectFrom('tax_codes').selectAll().where('tenant_id', '=', tenantId).where('is_active', '=', true).execute();

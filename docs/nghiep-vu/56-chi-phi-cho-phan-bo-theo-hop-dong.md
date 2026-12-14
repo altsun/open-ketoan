@@ -1,16 +1,19 @@
 # 56 — Chi phí chờ phân bổ theo hợp đồng (thuê nhà, mặt bằng…)
 
+<!-- [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — sửa theo luồng tự động: kế toán không lập phiếu tay; nguồn Nợ 242 sinh từ yêu cầu thanh toán của kỳ (đóng góp) -->
 <!-- [2026-12-14 06:40 PM Nguyễn Văn Thủy] UXMH — luồng kỳ thanh toán hợp đồng → thẻ ACC23 → ghi sổ từng tháng ACC31, theo bản "Flow và mockup chi phí chờ phân bổ" (M01–M04); kịch bản kiểm thử (đóng góp) -->
 
 > Viết cho kế toán và người kiểm thử. Luồng: **hợp đồng thuê → kỳ thanh toán → thẻ chi phí chờ phân bổ → ghi sổ từng tháng → đối chiếu**.
+>
+> **Kế toán không lập phiếu tay.** Chứng từ Nợ 242 sinh ra từ việc chi tiền cho kỳ (yêu cầu thanh toán). Kỳ nào đủ điều kiện thì hệ thống tự báo; kế toán chỉ bấm nút.
 
 ## 1. Luồng 6 bước
 
 | Bước | Ở đâu | Làm gì |
 |---|---|---|
 | 1. Chọn kỳ thanh toán | Mua hàng › Hợp đồng (MH29) › thẻ **Kỳ thanh toán** | Hợp đồng đã duyệt, đang hiệu lực. Mỗi kỳ có hạn, số tiền và **Sử dụng từ – đến** (thời gian hưởng chi phí). |
-| 2. Xác nhận nguồn | cùng chỗ | Kỳ phải có chứng từ **đã ghi sổ Nợ 242**: phiếu chi, phiếu kế toán hoặc chứng từ mua, đối ứng 331 / 111 / 112… |
-| 3. Lập thẻ | nút **Lập thẻ chi phí** trên dòng kỳ | Mở ACC23, chọn dòng nguồn Nợ 242. Thẻ điền sẵn hợp đồng, số kỳ, ngày bắt đầu (= sử dụng từ), số tháng (theo khoảng sử dụng). Kiểm lại rồi **Ghi**. Kỳ đã có thẻ thì nút đổi thành **Mở thẻ …**. |
+| 2. Xác nhận nguồn | cùng chỗ | Kỳ chưa chi tiền thì hiện **Chờ chứng từ Nợ 242** và nút **Lập yêu cầu thanh toán** (TK ghi Nợ tự điền 242 theo nhóm chi phí trả trước). Duyệt → **Chi tiền** (chọn bộ phận nếu TK theo dõi bộ phận) → phiếu chi tự ghi Nợ 242, kỳ tự nhận nguồn. |
+| 3. Lập thẻ | nút **Lập thẻ chi phí chờ phân bổ** trên dòng kỳ, hoặc khung cảnh báo ở ACC23 | Mở thẳng form thẻ, bảng **Dữ liệu điền sẵn**: hợp đồng · kỳ · thời gian hưởng chi phí · chứng từ nguồn / giá trị; mã thẻ, nhóm, TK chi phí, ngày bắt đầu, số tháng điền sẵn. Kiểm lại rồi **Ghi**. Kỳ đã có thẻ thì nút đổi thành **Mở thẻ chi phí đã liên kết**. |
 | 4. Xem dự kiến trong kỳ | Tài sản › **ACC23** Chi phí chờ phân bổ | Chọn **Tháng**: mỗi thẻ có Luỹ kế đã ghi · Còn theo sổ · **Dự kiến trong kỳ** · **Đã ghi trong kỳ** · nút **Mở lịch**. Dưới bảng: Còn lại cuối kỳ dự kiến, cảnh báo tháng thiếu. |
 | 5. Ghi sổ tháng | Tài sản › **ACC31** Tính khấu hao, phân bổ | Chọn tháng → **Xem trước** (tính như lúc ghi, chưa ghi gì) → **Ghi sổ** (hỏi xác nhận, nêu phạm vi). Mỗi lần **một tháng**. **Bỏ ghi sổ** khi cần làm lại. |
 | 6. Đối chiếu | ACC23 / **Mở lịch** / Sổ chứng từ HT18 | Đã ghi trong kỳ = thực tế, dự kiến về 0, còn theo sổ giảm. Chứng từ **KH mm/yyyy &lt;chi nhánh&gt;** ở sổ chứng từ (Hoàn tất; bỏ ghi → Huỷ). |
@@ -64,21 +67,26 @@ Mã hợp đồng của thẻ được ghi lên dòng Nợ chi phí, để truy 
 - **Lưu lịch thanh toán:**
   - không bỏ được kỳ đã có thẻ;
   - trên màn không xoá được kỳ đã có thẻ, cũng không xoá được các kỳ đứng trước nó (để số kỳ không dịch).
+- **Thẻ theo hợp đồng đã ghi sổ** không đổi được hợp đồng / kỳ / giá trị / ngày bắt đầu / số kỳ: Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi lại (có truy vết).
 - **Thẻ cũ không gắn hợp đồng** vẫn hiện đủ và chạy phân bổ như trước.
 
 ## 4. Kịch bản kiểm thử
 
 Chuẩn bị:
 - nhà cung cấp **Đỗ Văn Luyện**;
-- hợp đồng thuê **UHKH** (loại thuê nhà), **duyệt** cho hiệu lực;
-- một phiếu chi hoặc phiếu kế toán **Nợ 242 / Có 331** 66.000.000, đã ghi sổ.
+- hợp đồng thuê **UHKH** (loại thuê nhà), **duyệt** cho hiệu lực.
+
+Không cần lập phiếu chi / phiếu kế toán tay: bước 2b – 2d dưới đây sinh chứng từ Nợ 242.
 
 | # | Làm gì | Mong đợi |
 |---|---|---|
 | 1 | MH29 › UHKH › Kỳ thanh toán › **Sửa**: kỳ 1 hạn 04/08/2026, 66.000.000, sử dụng 26/07/2026 – 25/01/2027 · **Ghi** | Lưu được; cột Sử dụng từ – đến hiện đúng. Ghi ngày đến trước ngày từ thì báo lỗi. |
-| 2 | Hợp đồng còn **Nháp**: xem nút Lập thẻ chi phí | Nút khoá, rê chuột: "Chưa đủ điều kiện lập thẻ: hợp đồng chưa duyệt / chưa hiệu lực". |
-| 3 | Hợp đồng đã duyệt: bấm **Lập thẻ chi phí** ở kỳ 1 | Mở ACC23, hộp chọn chứng từ nguồn có dòng phiếu Nợ 242. Chọn → thẻ điền sẵn HĐ UHKH, kỳ 1, bắt đầu 26/07/2026, 6 tháng, giá trị 66.000.000. Ghi. |
-| 4 | Quay lại kỳ thanh toán | Kỳ 1 hiện nút **Mở thẻ TT-…**; bấm mở đúng thẻ. Sửa lịch: dòng kỳ 1 không có nút bỏ. |
+| 2 | Hợp đồng còn **Nháp**: xem cột Chi phí chờ phân bổ | "Chưa đủ điều kiện", rê chuột: hợp đồng chưa duyệt / chưa hiệu lực. |
+| 2b | Hợp đồng đã duyệt, kỳ 1 chưa chi | Cột Chi phí chờ phân bổ: chữ đỏ **Chờ chứng từ Nợ 242**. |
+| 2c | Kỳ 1 › **Lập yêu cầu thanh toán** | TK ghi Nợ tự điền **24218**, số tiền 66.000.000, nhà cung cấp Đỗ Văn Luyện. Ghi → Gửi duyệt → Duyệt. |
+| 2d | Quỹ › Yêu cầu thanh toán › **Chi tiền** | TK 242 theo dõi bộ phận thì hiện ô **Bộ phận** (bắt buộc), chọn xong mới chi được. Ra phiếu chi PC…; kỳ 1 chuyển "Đã trả". |
+| 3 | Kỳ 1 › **Lập thẻ chi phí chờ phân bổ** (hoặc ACC23 › khung cảnh báo › nút cùng tên) | Mở thẳng form thẻ, Dữ liệu điền sẵn: UHKH · Kỳ 1 · 26/07/2026 – 25/01/2027 · PC… · 66.000.000; 6 tháng. **Ghi**. |
+| 4 | Quay lại kỳ thanh toán | Kỳ 1 hiện nút **Mở thẻ chi phí đã liên kết**; bấm mở đúng thẻ. Sửa lịch: dòng kỳ 1 không có nút bỏ. Kỳ 2 vẫn "Chờ chứng từ Nợ 242". |
 | 5 | ACC23 · Tháng **07/2026** | Dự kiến trong kỳ 2.129.032 · Đã ghi 0 · Còn theo sổ 66.000.000. |
 | 6 | **Mở lịch** | 7 dòng 07/2026 → 01/2027 đúng bảng mục 2; chứng từ ghi sổ trống. |
 | 7 | ACC31 · 07/2026 · **Xem trước** | Dòng thẻ: Số phân bổ kỳ này 2.129.032, Đã ghi sổ 0, TK Nợ / Có đúng thẻ. Sổ cái chưa đổi. |
@@ -91,8 +99,10 @@ Chuẩn bị:
 | 14 | Ghi lần lượt 08 → 01/2027 | ACC23 01/2027: luỹ kế 66.000.000, còn theo sổ 0. |
 | 15 | Khoá sổ tháng 08 (HT) rồi Ghi sổ / Bỏ ghi sổ 08 | Bị từ chối; số sổ cái và số thẻ giữ nguyên. |
 | 16 | Thẻ cũ không gắn hợp đồng | Vẫn hiện ở ACC23 / ACC31 và phân bổ như trước. |
+| 17 | Thẻ đã ghi sổ tháng 07: mở thẻ, đổi giá trị hoặc số kỳ → Ghi | Bị chặn: "đã ghi sổ phân bổ đến tháng … — Bỏ ghi sổ các tháng đó ở ACC31 trước". Đổi tên thẻ vẫn được. |
+| 18 | Hợp đồng khác cùng chủ nhà, cùng số tiền, kỳ dùng từ 26/01/2027 | Không ghép nhầm phiếu chi của UHKH hay chứng từ cũ từ nửa năm trước: kỳ vẫn "Chờ chứng từ Nợ 242". |
 
-Bản test tự động: `apps/api/test/cptt-theo-hop-dong.test.ts`, chạy đúng các số 01 – 06 ở trên.
+Bản test tự động: `apps/api/test/cptt-theo-hop-dong.test.ts` (luồng 01 – 07, chặn sửa thẻ đã ghi sổ 04b).
 
 ## 5. Điểm cần kế toán chốt
 
