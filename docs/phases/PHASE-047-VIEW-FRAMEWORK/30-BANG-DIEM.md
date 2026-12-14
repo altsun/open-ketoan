@@ -30,7 +30,7 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Màn không bản trùng (proxy) | 200 (49,9 %) | 205 / 402 (51,0 %) — 14/12 sau #1697, #1710 | Bán hàng 100 % | 🔴 |
 | Tệp `<table>` thô / thẻ | 215 / 427 | 215 / 427 | giảm theo màn (bảng in / mẫu nhà nước là ngoại lệ có ghi) | 🔴 |
 | Tệp tự dựng hộp thoại | 11 | 11 | 0 chưa duyệt | 🔴 |
-| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 157 — 14/12 sau S047-15 lát P4 + P5 + P6 lượt 1 <!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | chỉ giảm | 🟡 |
+| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 145 — 14/12 sau S047-15 lát P4 + P5 + P6 lượt 1–2 <!-- [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | chỉ giảm | 🟡 |
 | Tệp import web-shell | 9 | 9 | tăng theo lượt 9b…9g | 🟡 |
 | Bản trùng app ↔ lõi (thành phần) | 9 nhóm ([10 §3](10-KIEM-TOAN-NGUON.md)) | 9 | 0 chưa giải quyết | 🔴 |
 | Bản trùng trong app (cùng việc, nhiều bản) | 5 nhóm (chọn chi nhánh / kho, ngăn trượt, `NutMenu`, `FormGrid`/`Field`, thanh công cụ) | 5 | 0 | 🔴 |
@@ -55,7 +55,7 @@ Từ 14/12 PHASE-047 dùng đúng 7 phase P0–P6 của bản chuẩn ([00 §16]
 | P3 View containers | List, Grid, Kanban, Dashboard, Tracking; xem / sửa nhanh | hợp đồng view + màn mẫu + test tương tác | — | ☐ Kanban / Tracking DEFER (Q047-3); `ListScreen` / `KpiStrip` chờ lõi |
 | P4 Mua hàng baseline | Mua hàng sang bộ chung, không đổi nghiệp vụ | bảng đối chiếu, bộ hồi quy, duyệt | S047-4, S047-15 | 🟡 MH01 xong; phiếu mua 22 → 19; bảng chỉ đọc còn lại của Mua hàng ở S047-15 |
 | P5 Sales conformance | Bán hàng bằng bộ chung; lệch qua VFER / ngoại lệ | báo cáo tuân thủ 100 %, UAT, không UI trùng | S047-5, S047-15 | 🟡 `phieu-ban` hết bảng thô (1 ngoại lệ chờ VFER-005); máy bán `modules/pos` đo riêng (Q047-4) |
-| P6 Rollout | Kho, Tài sản, Thu chi, module khác | báo cáo dùng lại theo module | S047-9, S047-15 | 🟡 S047-15: lượt 1 xong — 23 bảng ở `features/` (hệ thống, danh mục, chứng từ, sổ, chính sách), 1 ngoại lệ (ConfigCenterPage, chọn dòng bằng bàn phím); còn lượt 2: kế toán, kho, nhà phát triển, phân quyền, thư viện <!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
+| P6 Rollout | Kho, Tài sản, Thu chi, module khác | báo cáo dùng lại theo module | S047-9, S047-15 | 🟡 S047-15: lượt 1 xong — 23 bảng ở `features/` (hệ thống, danh mục, chứng từ, sổ, chính sách), 1 ngoại lệ (ConfigCenterPage, chọn dòng bằng bàn phím); lượt 2 xong — 10 tệp nhà phát triển / kế toán / kho, 2 ngoại lệ (báo cáo KQKD theo mẫu, mẫu in kiểm soát); còn lượt 3: module phân quyền, thư viện <!-- [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
 
 Ánh xạ bảng cũ → v0.9: P0 → P0 · P2 Nền / token → P1 · P1 Dọn gộp, P3 Action / Data / Filter, P4 Form / Hộp thoại → P2 · P5 View → P3 · P6 Mua hàng → P4 · P7 Bán hàng → P5 · P8–P9 → P6.
 
