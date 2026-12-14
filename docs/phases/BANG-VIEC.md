@@ -11,8 +11,8 @@
 | Chưa ai nhận | 230 |
 | Chờ đủ tín hiệu | 92 |
 | Hoãn | 3 |
-| Xong | 408 |
-| **Tổng** | **775** |
+| Xong | 409 |
+| **Tổng** | **776** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 27 | 2 | 1 | 13 | 43 |
+| *(chưa gắn phân hệ)* | 28 | 2 | 1 | 13 | 44 |
 
 ## Đang làm (4)
 
@@ -426,6 +426,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (408)
+## Xong (409)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

@@ -55,7 +55,7 @@ Luật slot: thành phần chỉ dùng `@bizcity/ui-kit` và client action; lỗ
 
 | Thành phần ui-kit | Bản thật (`apps/web`) | Props hợp đồng |
 |---|---|---|
-| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`datetime`·`check` — đúng ColType của DataGrid; `date` hiện dd/mm/yyyy, `datetime` dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày thật — NT-BH-098) <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: GridColType thêm datetime (đóng góp) -->, `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
+| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`, `rowKind?: (row) => 'data'·'group'·'subtotal'`, `groupLabel?: (row) => ReactNode` (dòng nhóm — xem "Dòng nhóm" dưới bảng) <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28 (Q047-8): thêm `rowKind`, `groupLabel` tuỳ chọn (đóng góp) -->. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`datetime`·`check` — đúng ColType của DataGrid; `date` hiện dd/mm/yyyy, `datetime` dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày thật — NT-BH-098) <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: GridColType thêm datetime (đóng góp) -->, `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
 | `KpiCards` | `components/KpiCards` | `items: { key, label, value, tone?: 'ok'·'warn'·'bad'·'info', onClick? }[]`, `at?` |
 | `FilterLayout` | `components/ReportPanel` | `filters`, `children`, `onSearch?`, `boThamSo?: { value, onApply, id? }` — bảng tham số bên trái + bộ tham số đã lưu (`docs/cap-nhat-ux/07-bo-tham-so-bao-cao.md`); `ghim?: boolean` — màn luôn ghim bảng tham số bên trái (không theo lựa chọn ghim / ngăn kéo chung của máy, không có nút Bỏ ghim); `side?: ReactNode` — khối dưới nút Tìm kiếm (vd số liệu tổng xếp dọc), chỉ hiện khi có `ghim`. Không truyền hai tham số → như cũ <!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: thêm `ghim`, `side` tuỳ chọn (đóng góp) -->; `cotTrai?: ReactNode` — cột trái cố định của màn (ô chọn, số tổng dạng chữ), bộ lọc chỉ ở thanh lọc ngang có Tìm kiếm · In · Tất cả bộ lọc (ngăn kéo: ô lọc riêng + bộ tham số), bỏ qua `ghim` / `side` <!-- [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7 (đóng góp) -->; cột trái là thẻ riêng như khung Nhóm hàng DM10 (nút « thu gọn ở đầu thẻ, nút dọc » mở lại, kéo mép giãn / co, nhớ theo máy), `tenCotTrai?: string` — tên đầu thẻ cột trái (mặc định "Chọn xem") <!-- [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (đóng góp) -->; `locTrai?: ReactNode` — ô lọc chính (kỳ, chi nhánh) ở đầu cột trái cùng `cotTrai`: có thì bỏ thanh lọc ngang, dưới ô lọc là Tìm kiếm · In, "Bộ lọc khác" (ngăn kéo ô lọc riêng + bộ lọc đã lưu), Nhóm hàng nếu màn có <!-- [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (8) (đóng góp) --> |
 | `PeriodField` | `ReportPanel.SideKy` | `from`, `to`, `onChange(from, to)` — kỳ chọn nhanh (tháng này, quý này…) |
@@ -66,6 +66,27 @@ Luật slot: thành phần chỉ dùng `@bizcity/ui-kit` và client action; lỗ
 | `PageHeader` (thêm `helpKey?`) <!-- [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17) (đóng góp) --> | `components/PageHeader` | như cũ + `helpKey?` — nút **Hướng dẫn** mở `docs/huong-dan/<helpKey>.md` như màn Core; tiêu đề tự ẩn Làm mới / In khi màn đã có nút đó trên thanh (lớp `btn-nap`, `nut-in-thanh`) |
 | `Steps` <!-- [2026-11-14 07:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-5 (00 §12): thanh chỉ báo bước --> | thành phần thuần trong ui-kit (`packages/ui-kit/src/steps.tsx`), lớp CSS `.nx-steps` của thanh bước nhập Excel | `steps: string[]`, `current: number` — bước trước `current` là xong; chỉ hiển thị |
 | `useApi().getPage(path, query)` | `lib/api.getPage` | trả `{ data, meta }` — `meta` = `ctx.meta` của action (trang, tổng dòng, tổng tiền của cả kết quả lọc); `get` giữ nguyên chỉ trả `data` |
+
+**Dòng nhóm của `DataGrid` (S047-28, chốt 2026-12-14).** <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28: chữ chốt R-FLOW-2 cho Q047-8 (Võ Hoàng chọn A, toàn quyền View Framework D047-1) (đóng góp) -->
+
+- *Vấn đề.* `DataGrid` của app (`apps/web/src/components/DataGrid.tsx`) và `BangNho` đã có dòng tiêu đề nhóm / dòng cộng nhóm (`rowKind`, `groupLabel`), nhưng mặt tiền ui-kit chưa khai hai props này. Màn module có nhóm phải tách thành nhiều bảng (vd `modules/phan-quyen/web/screens/RolesTab.tsx`, PHASE-047 S047-16) hoặc tự vẽ `<table>` (nợ SC-UI-4).
+- *Lựa chọn.* Thêm hai props **tuỳ chọn** vào `DataGridProps<T>`, cùng tên, cùng kiểu với `DataGrid` của app. Hàm chuyển của ui-kit vốn chuyển nguyên props, nên `uiKitHost.ts` và `DataGrid` của app không đổi. Đã loại: (a) để module tự tách bảng (lệch giao diện, mất lọc / xuất chung một bảng); (b) thêm thành phần `GroupedGrid` riêng (hai chữ ký cho một bảng); (c) chờ `DataGrid` của web-shell lõi (đã có `rowKind`, nhưng module chưa đi qua web-shell — S046-9).
+- *Hình dạng.*
+
+  ```ts
+  export type GridRowKind = 'data' | 'group' | 'subtotal';
+  export interface DataGridProps<T> {
+    // … như cũ
+    /** Loại dòng; bỏ trống = mọi dòng là 'data'. */
+    rowKind?: (row: T) => GridRowKind;
+    /** Dòng 'group' hiện một ô kéo dài cả bảng với nội dung này; bỏ trống = hiện theo từng cột. */
+    groupLabel?: (row: T) => ReactNode;
+  }
+  ```
+
+  Hành vi (giữ đúng `DataGrid` của app, không định nghĩa thêm): khi người dùng lọc, sắp xếp, chọn giá trị cột hoặc nhóm theo cột, dòng `group` / `subtotal` ẩn để bảng thành danh sách phẳng; số dòng và dòng tổng (`sum`) chỉ tính dòng `data`; dòng `subtotal` in đậm, cộng của nó do màn tự tính.
+- *Ảnh hưởng.* Thêm trường tuỳ chọn ở `packages/ui-kit/src/grid.tsx` (minor, VER-1; phiên bản hợp đồng giữ 1.6.0-draft như các lần thêm props trước), tái xuất kiểu `GridRowKind` ở `packages/ui-kit/src/index.tsx`. Module cũ không đổi. Màn đầu tiên dùng: `RolesTab` gộp lại một bảng.
+- *Kiểm bằng.* typecheck `apps/web` (`uiKitHost.ts` gán `DataGrid` của app vào mặt tiền: lệch kiểu `rowKind` là không biên dịch được) và `tsc` của `modules/phan-quyen/web`; `vite build`; selfcheck `--strict` (SC-MOD-1, SC-UI-4 không tăng). Thử trên giao diện: màn Phân quyền → Vai trò hiện dòng nhóm, lọc thì dòng nhóm ẩn.
 
 **Ảnh hưởng.** Chỉ thêm vào `packages/ui-kit` và `apps/web/src/lib/uiKitHost.ts`; màn Core không đổi; module cũ không đổi. Kiểu `UiKitImpl` thêm trường → bản thật phải cung cấp (một chỗ duy nhất: `uiKitHost.ts`).
 

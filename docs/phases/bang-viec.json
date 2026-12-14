@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 408
+      "count": 409
     }
   ],
   "items": [
@@ -11927,6 +11927,19 @@
       "facet": "F8",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 39
+    },
+    {
+      "id": "S047-28",
+      "phase": "PHASE-047",
+      "title": "Mặt tiền DataGrid của @ketoan/ui-kit thêm rowKind / groupLabel (Q047-8); RolesTab gộp lại một bảng. Chữ chốt: BIZCITY-EXTENSION §3b \"Dòng nhóm\"",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 40
     }
   ]
 }

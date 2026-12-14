@@ -188,6 +188,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 05:34 PM Johnny Chu - Chu Hoàng Anh] TEST-UAR-EVENTS — trả chỗ: #1284 đã merge vào dev (49f2b296) -->
 <!-- [2026-12-10 05:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — xoá dòng UIF-CANON (R-FLOW-6): #953 đã merge 06/12, không commit mới quá 3 ngày; chủ dự án 10/12 giao U4 sửa bizcity.item-lifecycle.json -->
 <!-- [2026-12-10 05:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — xoá dòng UIF-U4: xong, #1297 đã merge vào dev -->
+<!-- [2026-12-14 10:15 PM Võ Hoàng] PHASE-047 — trả chỗ S047-28 (feat/s047-28-uikit-dong-nhom): #1758 đã merge vào main; chữ chốt + giữ chỗ #1757 (đóng góp) -->
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|

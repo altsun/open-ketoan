@@ -12,6 +12,8 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
 <!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện kế toán, kho, tra mã lỗi, phân quyền, khuyến mãi (S047-16, lượt 3): 14 bảng nữa đổi sang bảng chung. Gồm: nhật ký tra mã (cột Trace chỉ hiện khi cần), chi tiết lỗi (`BangO`), bước kết chuyển và kết quả chuyển lãi lỗ, yêu cầu, tính thử giá vốn hàng trả, xem nhanh phiếu kho, nhật ký sửa hạn mức. Danh sách vai trò tách hai bảng: vai trò của đơn vị và vai trò mặc định. 17 bảng giữ khung riêng có ghi lý do (mẫu in biên bản đối chiếu công nợ, thẻ tài sản, báo cáo thuế, phiếu xuất 02-VT; mẫu bảng cân đối kế toán; dòng mở rộng; gộp ô dọc; bảng nhập; thẻ bảng điều khiển bán hàng). **Hết phạm vi S047-16.**
 - Giao diện hệ thống, danh mục, quy tắc hạch toán (S047-16, lượt 2): 38 bảng nữa đổi sang bảng chung `BangNho`. Gồm: đơn vị con và lịch sử MST / tên / địa chỉ, lịch sử cơ cấu, theo dõi chính sách, dòng bút toán, bảng động cơ, cổng kiểm và trụ cột (dòng nhóm của bảng chung), ma trận nền móng, xu hướng tự kiểm, bảng của trang kiến trúc, quy tắc hạch toán (dòng nhóm, danh sách nguồn, xem thử bút toán có dòng tổng Cân / Lệch). Chữ ô, nút Đổi, dòng đang chọn giữ nguyên. Tiến độ hợp đồng mua lấy lại khoảng cách trên bảng. 16 bảng giữ khung riêng có ghi lý do (bảng cây, dòng mở rộng, bảng tài liệu tĩnh, bảng nhập, mẫu in, chuỗi HTML của trình soạn).
