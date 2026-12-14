@@ -36,7 +36,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
 import { partnerRepository } from '../partners/partner.repository.js';
-import { assetService, buildRevaluations, calcOf, parsePeriod, xemTruocThang, type CalcRow } from './asset.service.js';
+import { assetService, buildRevaluations, calcOf, parsePeriod, ungVienGhiTang, xemTruocThang, type CalcRow } from './asset.service.js';
 import { chargeFor, effectiveAt, firstChargePeriod, fromIndex, monthIndex, periodLabel, periodOf } from './depreciation.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -161,6 +161,77 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
           conDuKien: Math.round((pl.depreciable - luy - duKien) * 100) / 100, postedDocNo: x?.postedDocNo ?? null, thieu };
       });
       return ok({ period: q.period, rows });
+    },
+  });
+
+  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] CPTT — KỲ THANH TOÁN CHỜ LẬP THẺ (cảnh báo tự động, tài liệu M01 + khung "Nếu hợp đồng còn nháp hoặc thiếu chứng từ nguồn"):
+  //   mọi kỳ có thời gian sử dụng, chưa huỷ, chưa có thẻ. Mỗi kỳ tự ghép chứng từ nguồn đã ghi sổ Nợ 242 của bên cho thuê (đối tượng ở đầu chứng từ / dòng Nợ / dòng Có),
+  //   ưu tiên đúng số tiền kỳ, chưa dùng cho thẻ khác. Không đủ điều kiện → lý do (đóng góp)
+  r.get('/api/v1/assets/ky-cho-lap-the', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Kỳ thanh toán hợp đồng chờ lập thẻ chi phí chờ phân bổ (kèm chứng từ nguồn gợi ý / lý do chưa đủ điều kiện)', querystring: z.object({ contractCode: z.string().trim().max(64).optional() }) },
+    handler: async (req) => {
+      const auth = authOf(req);
+      const ky = (await sql<{ id: string; contract_code: string; contract_name: string; seq: number; due_date: string; amount: string; description: string; service_from: string | null; service_to: string | null;
+        partner_code: string | null; partner_name: string | null; status: string | null }>`
+        SELECT s.id, s.contract_code, c.name AS contract_name, s.seq, s.due_date::text, s.amount::text, s.description, s.service_from::text, s.service_to::text,
+               c.extra->>'partnerCode' AS partner_code, p.name AS partner_name, COALESCE(c.extra->>'status', 'active') AS status
+          FROM contract_schedules s
+          JOIN dimensions c ON c.tenant_id = s.tenant_id AND c.kind = 'contract' AND c.code = s.contract_code
+          LEFT JOIN partners p ON p.tenant_id = s.tenant_id AND p.code = c.extra->>'partnerCode'
+         WHERE s.tenant_id = ${auth.tenantId} AND s.status <> 'cancelled'
+           ${req.query.contractCode ? sql`AND s.contract_code = ${req.query.contractCode}` : sql``}
+           AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = s.tenant_id AND a.contract_code = s.contract_code AND a.contract_seq = s.seq)
+           -- hợp đồng thuê nhà; loại chi phí khác (dịch vụ, marketing…) chỉ khi kỳ trả trước cho từ 2 tháng sử dụng trở lên
+           AND COALESCE(c.extra->>'type', '') NOT IN ('goods_supplier', 'sale', 'ecommerce', 'retail', 'credit', 'partnership')
+           AND (c.extra->>'type' = 'rent' OR (s.service_from IS NOT NULL AND s.service_to >= s.service_from + INTERVAL '1 month') OR s.description ~ '[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\s*(–|-|—|đến)\s*[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}')
+         ORDER BY s.due_date, s.contract_code, s.seq LIMIT 500`.execute(db)).rows;
+      const nguon = await ungVienGhiTang(db, auth.tenantId, 'prepaid');
+      // đối tượng của từng dòng nguồn (đầu chứng từ, dòng Nợ, dòng Có cùng cặp)
+      const doiTuong = nguon.length ? new Map((await sql<{ k: string; codes: string[]; hd: string | null }>`
+        SELECT e.event_id::text || ':' || l.line_no AS k, ARRAY_REMOVE(ARRAY[pe.code, pl.code, pc.code], NULL) AS codes, NULLIF(l.dims->>'contract', '') AS hd
+          FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
+          LEFT JOIN partners pe ON pe.id = e.partner_id LEFT JOIN partners pl ON pl.id = l.partner_id
+          LEFT JOIN LATERAL (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1) c ON true
+          LEFT JOIN partners pc ON pc.id = c.partner_id
+         WHERE e.tenant_id = ${auth.tenantId}::bigint AND (e.event_id::text || ':' || l.line_no) = ANY(${nguon.map((n) => `${n.eventId}:${n.lineNo}`)})`.execute(db)).rows.map((r) => [r.k, r])) : new Map<string, { codes: string[]; hd: string | null }>();
+      const daDung = new Set<string>();
+      // kỳ lập từ bản scan trước 0244: ngày sử dụng chỉ nằm trong diễn giải "Kỳ n: dd/mm/yyyy – dd/mm/yyyy"
+      const moc = (s: string) => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:–|-|—|đến)\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s ?? ''); return m ? [`${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`, `${m[6]}-${m[5]!.padStart(2, '0')}-${m[4]!.padStart(2, '0')}`] as const : null; };
+      for (const k of ky) if (!k.service_from) { const m = moc(k.description); if (m) [k.service_from, k.service_to] = [m[0], m[1]]; }
+      // Ghép nguồn THEO HỢP ĐỒNG trước (một chủ nhà có thể có nhiều hợp đồng): chứng từ ghi mã hợp đồng (dòng hạch toán hoặc diễn giải "Thanh toán hợp đồng X kỳ n"
+      //   — mặc định của yêu cầu thanh toán lập từ kỳ) chỉ thuộc hợp đồng đó; chứng từ không nhắc hợp đồng nào mới ghép theo bên cho thuê + đúng số tiền.
+      const maHd = [...new Set(ky.map((k) => k.contract_code))].sort((a, b) => b.length - a.length);
+      const khoa = (n: (typeof nguon)[number]) => `${n.eventId}:${n.lineNo}`;
+      /** Từ (mã hợp đồng) đứng riêng trong chuỗi — không bắt nhầm UHKH-1 trong UHKH-12. */
+      const coMa = (s: string, ma: string) => s.toUpperCase().split(/[^A-Z0-9_\-./]+/).some((w) => w.replace(/[.,;:]+$/, '') === ma.toUpperCase());
+      const hdCua = (n: (typeof nguon)[number]) => doiTuong.get(khoa(n))?.hd ?? maHd.find((c) => coMa(`${n.description} ${n.docNo}`, c)) ?? null;
+      const cuaNcc = (n: (typeof nguon)[number], ncc: string | null) => Boolean(ncc) && (doiTuong.get(khoa(n))?.codes ?? []).includes(ncc!);
+      const ghep = new Map<string, (typeof nguon)[number]>();
+      for (const k of ky) {
+        const c = nguon.filter((n) => !daDung.has(khoa(n)) && hdCua(n) === k.contract_code);
+        const tien = toNumber(k.amount);
+        const chon = c.find((n) => new RegExp(`kỳ\\s*${k.seq}(\\D|$)`, 'i').test(n.description)) ?? c.find((n) => Math.abs(n.amount - tien) < 1) ?? undefined;
+        if (chon) { daDung.add(khoa(chon)); ghep.set(`${k.contract_code}:${k.seq}`, chon); }
+      }
+      for (const k of ky) {
+        if (ghep.has(`${k.contract_code}:${k.seq}`)) continue;
+        const tien = toNumber(k.amount);
+        const c = nguon.filter((n) => !daDung.has(khoa(n)) && !hdCua(n) && cuaNcc(n, k.partner_code));
+        const chon = c.find((n) => Math.abs(n.amount - tien) < 1);
+        if (chon) { daDung.add(khoa(chon)); ghep.set(`${k.contract_code}:${k.seq}`, chon); }
+      }
+      const rows = ky.map((k) => {
+        const tien = toNumber(k.amount);
+        const chon = ghep.get(`${k.contract_code}:${k.seq}`);
+        const ungVien = nguon.filter((n) => cuaNcc(n, k.partner_code) && (!hdCua(n) || hdCua(n) === k.contract_code));
+        const lyDo = ['draft', 'pending', 'cancelled', 'liquidated'].includes(k.status ?? '') ? 'Hợp đồng chưa duyệt / chưa hiệu lực'
+          : !k.service_from || !k.service_to ? 'Kỳ chưa có thời gian sử dụng' : !chon ? 'Chờ chứng từ Nợ 242 của bên cho thuê' : '';
+        return { contractCode: k.contract_code, contractName: k.contract_name, partnerCode: k.partner_code, partnerName: k.partner_name, seq: k.seq, dueDate: k.due_date, amount: tien,
+          serviceFrom: k.service_from, serviceTo: k.service_to, lyDo, nguon: chon ? { eventId: chon.eventId, lineNo: chon.lineNo, docNo: chon.docNo, docDate: chon.docDate, amount: chon.amount, account: chon.account, branchCode: chon.branchCode } : null,
+          soUngVien: ungVien.length };
+      });
+      return ok({ rows, duDieuKien: rows.filter((r) => !r.lyDo).length });
     },
   });
 

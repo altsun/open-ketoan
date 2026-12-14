@@ -147,4 +147,26 @@ describe('Chi phí chờ phân bổ theo hợp đồng', () => {
     for (const p of ['2026-09', '2026-10', '2026-11', '2026-12', '2027-01']) expect((await ghi(p)).status).toBe(200);
     expect(await ky('2027-01')).toMatchObject({ luyKe: 66000000, conTheoSo: 0, thieu: null });
   });
+
+  it('07 · luồng thật, không phiếu tay: yêu cầu thanh toán từ kỳ (TK Nợ 24218) → duyệt → chi tiền → kỳ tự có nguồn; chủ nhà có 2 hợp đồng không ghép nhầm', async () => {
+    expect((await call(ctx, 'PUT', '/api/v1/dimensions/contract/UHKH-2', { name: 'Thuê kho', extra: { type: 'rent', partnerCode: 'DO-VAN-LUYEN', signedDate: '2026-07-01', endDate: '2030-07-31', value: 66000000 } })).status).toBe(200);
+    expect((await call(ctx, 'PUT', '/api/v1/contracts/UHKH-2/schedules', { schedules: [{ seq: 1, dueDate: '2027-02-04', amount: 66000000, description: 'Kỳ 1: 26/01/2027 – 25/07/2027' }] })).status).toBe(200);
+    const ky2 = (await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data.find((x: { seq: number }) => x.seq === 2);
+    const yc = await call(ctx, 'POST', '/api/v1/payment-requests', { requestDate: '2027-01-20', branchCode: 'CN01', partnerCode: 'DO-VAN-LUYEN', dueDate: '2027-02-04', method: 'cash',
+      description: `Thanh toán hợp đồng ${HD} kỳ 2 — Kỳ 2: 26/01/2027 – 25/07/2027`, sourceRef: HD, items: [], amount: 66000000, debitAccount: '24218', contractScheduleId: ky2.id });
+    expect(yc.status, JSON.stringify(yc.body)).toBe(201);
+    const id = yc.body.data.id;
+    for (const v of ['submit', 'approve']) { const r = await call(ctx, 'POST', `/api/v1/payment-requests/${id}/${v}`); expect(r.status, JSON.stringify(r.body)).toBe(200); }
+    const st = (await call(ctx, 'GET', `/api/v1/payment-requests/${id}`)).body.data.status;
+    if (st !== 'approved') expect((await call(ctx, 'POST', `/api/v1/payment-requests/${id}/approve`)).status).toBe(200);
+    const chi = await call(ctx, 'POST', `/api/v1/payment-requests/${id}/pay`, { docDate: '2027-01-25', moneyAccount: '1111' });
+    expect(chi.status, JSON.stringify(chi.body)).toBe(200);
+    const cho = (await call(ctx, 'GET', '/api/v1/assets/ky-cho-lap-the')).body.data.rows as { contractCode: string; seq: number; lyDo: string; nguon: { amount: number; docNo: string } | null }[];
+    // Chứng từ chi ghi "hợp đồng UHKH kỳ 2" → thuộc đúng kỳ 2 của UHKH (không sang UHKH-2 dù cùng chủ nhà, cùng số tiền)
+    const k2 = cho.find((x) => x.contractCode === HD && x.seq === 2)!;
+    expect(k2).toMatchObject({ lyDo: '', nguon: { amount: 66000000 } });
+    // UHKH-2 chỉ nhận chứng từ Nợ 242 của chủ nhà KHÔNG nhắc hợp đồng nào (PK27-000018 ở tình huống 00), không nhận chứng từ chi của UHKH
+    expect(cho.find((x) => x.contractCode === 'UHKH-2' && x.seq === 1)?.nguon?.docNo).toBe('PK27-000018');
+    expect(k2.nguon!.docNo).not.toBe('PK27-000018');
+  });
 });

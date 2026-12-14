@@ -109,7 +109,7 @@ export function ContractSchedulesPage() {
 
 /** Lập yêu cầu thanh toán từ một kỳ hợp đồng (DM-012): điền sẵn đối tượng, số tiền, nội dung; khoản chi chưa ghi công nợ ghi Nợ TK chọn. */
 // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: dùng lại ở bước Kỳ thanh toán của hợp đồng (đóng góp)
-export type ScheduleRequestRow = Pick<Row, 'id' | 'contractCode' | 'partnerCode' | 'partnerName' | 'seq' | 'dueDate' | 'amount' | 'taxAmount' | 'description'>;
+export type ScheduleRequestRow = Pick<Row, 'id' | 'contractCode' | 'partnerCode' | 'partnerName' | 'seq' | 'dueDate' | 'amount' | 'taxAmount' | 'description'> & { serviceFrom?: string | null; serviceTo?: string | null };
 export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: branches } = useBranches();
@@ -119,6 +119,12 @@ export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClo
   });
   const branchCode = v.branchCode || branches?.find((b) => b.isActive)?.code || '';
   const amount = row.amount + row.taxAmount;
+  // [2026-12-14 10:00 PM Nguyễn Văn Thủy] CPTT — kỳ trả trước cho từ 2 tháng sử dụng trở lên (thuê nhà…): TK ghi Nợ khi chi tự là TK chờ phân bổ (nhóm Chi phí chờ phân bổ, ACC23).
+  //   Chi tiền xong là có chứng từ Nợ 242 → kỳ tự đủ nguồn, kế toán bấm "Lập thẻ chi phí chờ phân bổ" — không lập phiếu thủ công (đóng góp)
+  const traTruoc = Boolean(row.serviceFrom && row.serviceTo && new Date(`${row.serviceTo}T00:00:00Z`).getTime() - new Date(`${row.serviceFrom}T00:00:00Z`).getTime() > 31 * 86_400_000);
+  const nhomQ = useQuery({ enabled: traTruoc, queryKey: ['asset-categories'], queryFn: () => api.get<{ code: string; kind: string; depreciationAccount: string | null }[]>('/api/v1/asset-categories') });
+  const tkChoPb = nhomQ.data?.find((c) => c.kind === 'prepaid' && c.depreciationAccount)?.depreciationAccount ?? '';
+  if (traTruoc && tkChoPb && !v.debitAccount) setV((x) => (x.debitAccount ? x : { ...x, debitAccount: tkChoPb }));
   const save = useMutation({
     mutationFn: (submit: boolean) => api.post('/api/v1/payment-requests', {
       requestDate: v.requestDate, branchCode, partnerCode: row.partnerCode, dueDate: row.dueDate, method: v.method, description: v.description,
