@@ -21,6 +21,7 @@ import { useThaoTac } from '@/lib/manHinh';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Kỳ) như MH11 / MH17 (đóng góp)
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
+import { BangNho } from '@/components/khung';
 
 type Row = TransferSuggestLine & { _group?: boolean; _key: string };
 const lk = (l: TransferSuggestLine) => `${l.shopCode}|${l.sku}`;
@@ -257,9 +258,17 @@ function DaChot({ parent, seg, from, to }: { parent: string; seg: ReactNode; fro
         {open.status === 'open' && tt.xong && <button className="btn" onClick={() => void act(open, 'done')}>Đã lên phiếu chuyển</button>}
         <button className="btn" onClick={() => setOpen(null)}>Đóng</button></>}>
         <div className="full muted" style={{ fontSize: 12.5 }}>Từ {open.fromBranch} {open.fromName} (kho {open.fromWarehouse}) · chốt bởi {open.createdBy} lúc {new Date(open.createdAt).toLocaleString('vi-VN')}{open.doneBy ? ` · ${STATUS[open.status].toLowerCase()} bởi ${open.doneBy}` : ''}</div>
-        <div className="full"><table className="mh-mini"><thead><tr><th>#</th><th>Mã</th><th>Tên hàng</th><th className="num">SL</th><th>ĐVT</th><th>Quy đổi</th></tr></thead><tbody>
-          {open.lines.map((l, i) => <tr key={l.sku}><td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{qtyFmt(l.qty)}</td><td>{l.unit}</td><td>{l.pack ? `${Math.floor(l.qty / l.pack)} ${l.packUnit}${l.qty % l.pack ? ` + ${l.qty % l.pack}` : ''}` : ''}</td></tr>)}
-        </tbody></table></div>
+        <div className="full">
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={open.lines} rowKey={(l) => l.sku} columns={[
+            { key: 'stt', header: '#', noFilter: true, value: (l) => open.lines.indexOf(l) + 1 },
+            { key: 'sku', header: 'Mã', className: 'mono' },
+            { key: 'name', header: 'Tên hàng' },
+            { key: 'qty', header: 'SL', className: 'num', render: (l) => qtyFmt(l.qty) },
+            { key: 'unit', header: 'ĐVT' },
+            { key: 'pack', header: 'Quy đổi', render: (l) => (l.pack ? `${Math.floor(l.qty / l.pack)} ${l.packUnit}${l.qty % l.pack ? ` + ${l.qty % l.pack}` : ''}` : '') },
+          ]} />
+        </div>
       </Modal>}
     </>
   );

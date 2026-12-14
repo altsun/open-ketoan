@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 06:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Mua hàng (P4): 14 màn / khối đổi bảng thô sang bảng chung `BangNho` — có lọc theo cột, sắp xếp, ẩn hiện cột, giãn cột; chữ từng ô giữ nguyên: hiểu giá vốn (MH28), loại chính sách, phiên bản chính sách, phiếu lưu lỗi, phiếu nhập chờ chứng từ, chỉ tiêu cung ứng, đối soát hoá đơn, kết quả nhập XML, hướng dẫn cột Excel, xem trước nhập Excel, đề nghị chuyển shop, phiếu theo dòng tổng hợp, ví dụ / tình huống tổng quan, phân bổ chi phí / thưởng / giá thực tế (dòng Cộng tính như cũ). Hai bảng không phải danh sách (giải thích phép tính SL cần nhập, trình xem JSON nhận diện lồng) ghi ngoại lệ có lý do. Nợ SC-UI-4 202 → 186 — S047-15.
+
 <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện (trợ năng): hàng thẻ đếm `TheDem` báo thẻ đang chọn cho trình đọc màn hình (`aria-selected`); ô tìm nhỏ của hộp thoại chung có tên đọc được (theo chữ gợi ý, mặc định "Tìm"); mục đang chọn của ô lọc trạng thái báo `aria-pressed`. Không đổi giao diện. Bộ khung chung có test đơn vị + trợ năng (`components/khung/khung.test.tsx`), cầu nối token lõi ↔ app có test chặn khi lõi nâng bản thêm biến chưa nối (`styles/bz-cau-noi.test.ts`) — S047-14.
 

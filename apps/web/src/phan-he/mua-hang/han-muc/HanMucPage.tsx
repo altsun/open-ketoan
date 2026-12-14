@@ -18,6 +18,7 @@ import { UsageBar, dmy } from '../chung';
 import { NgayInput } from '@/components/NgayInput';
 import { useThaoTac } from '@/lib/manHinh';
 import { PhanBoTuan, type NhanHanMuc } from './PhanBoTuan'; // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ hạn mức nhãn theo tuần (đóng góp)
+import { BangNho } from '@/components/khung';
 
 interface Credit {
   asOf: string;
@@ -78,9 +79,14 @@ function Limits({ asOf }: { asOf: string }) {
       {c.supply.map((s) => (
         <div key={s.policy} className="mh-panel">
           <h4>Chỉ tiêu cung ứng — {s.name} ({s.period})</h4>
-          <table className="mh-mini"><thead><tr><th>Chi nhánh</th><th className="num">Chỉ tiêu</th><th className="num">Đã nhập (trước thuế)</th><th className="num">Tỷ lệ</th><th style={{ width: '35%' }} /></tr></thead><tbody>
-            {s.branches.map((r) => <tr key={r.branchCode}><td>{names.branchName(r.branchCode)}</td><td className="num">{vnd(r.target)}</td><td className="num">{vnd(r.done)}</td><td className="num">{Number(r.pct).toLocaleString('vi-VN')}%</td><td><div className="mh-bar"><span className="used" style={{ width: `${Math.min(100, r.pct)}%` }} /></div></td></tr>)}
-          </tbody></table>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={s.branches} rowKey={(r) => r.branchCode} columns={[
+            { key: 'branchCode', header: 'Chi nhánh', value: (r) => names.branchName(r.branchCode) },
+            { key: 'target', header: 'Chỉ tiêu', className: 'num', render: (r) => vnd(r.target) },
+            { key: 'done', header: 'Đã nhập (trước thuế)', className: 'num', render: (r) => vnd(r.done) },
+            { key: 'pct', header: 'Tỷ lệ', className: 'num', render: (r) => `${Number(r.pct).toLocaleString('vi-VN')}%` },
+            { key: 'bar', header: '', width: 240, noFilter: true, noSort: true, noExport: true, render: (r) => <div className="mh-bar"><span className="used" style={{ width: `${Math.min(100, r.pct)}%` }} /></div> },
+          ]} />
         </div>
       ))}
     </>
