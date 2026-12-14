@@ -12,6 +12,7 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- LINT-07: thêm OpenSilk Lint (`bizcity.lint.json`, sổ nợ `tools/lint/no.json`), năm luật chỉ cảnh báo. Chạy trước PR: `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-14 10:31 PM Johnny Chu - Chu Hoàng Anh] LINT-07 -->
 - PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 
 <!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
