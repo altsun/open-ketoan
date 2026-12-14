@@ -86,6 +86,38 @@ async function xuatExcel(rows: Account[]) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc "Theo dõi chi tiết theo tài khoản" (khoá bizcity.ketoan.track_detail): tắt = cả hệ thống
+// thôi bắt chọn khoản mục / bộ phận / hợp đồng… khi hạch toán, form tài khoản ẩn mục Theo dõi chi tiết theo; cờ đã khai giữ nguyên, bật lại dùng tiếp.
+export const KHOA_THEO_DOI_CHI_TIET = 'bizcity.ketoan.track_detail';
+export function useTheoDoiChiTiet() {
+  const q = useQuery({ queryKey: ['settings', KHOA_THEO_DOI_CHI_TIET], staleTime: 60_000,
+    queryFn: () => api.get<{ value: unknown }>(`/api/v1/settings/values/${KHOA_THEO_DOI_CHI_TIET}`).then((r) => r.value).catch(() => 'on') }); // nuot-loi: chưa đọc được thì coi như bật (hành vi cũ)
+  return { bat: q.data !== 'off', daDoc: q.isSuccess };
+}
+
+function CongTacTheoDoi() {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const { bat, daDoc } = useTheoDoiChiTiet();
+  const doi = useMutation({
+    mutationFn: (moi: 'on' | 'off') => api.put(`/api/v1/settings/values/${KHOA_THEO_DOI_CHI_TIET}`, { value: moi, reason: moi === 'off' ? 'Tạm tắt theo dõi chi tiết theo tài khoản' : 'Bật lại theo dõi chi tiết theo tài khoản' }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['settings'] }); void qc.invalidateQueries({ queryKey: ['accounts'] }); },
+  });
+  if (!daDoc) return null;
+  const bam = () => {
+    const cau = bat ? 'Tắt theo dõi chi tiết theo tài khoản?\n\nCả hệ thống thôi bắt chọn khoản mục, bộ phận, hợp đồng, nhân viên… khi hạch toán. Các mục đã tích giữ nguyên, bật lại là dùng tiếp.'
+      : 'Bật lại theo dõi chi tiết theo tài khoản?\n\nHạch toán vào tài khoản đã tích sẽ lại phải chọn khoản mục, bộ phận, hợp đồng… như đã khai.';
+    if (window.confirm(cau)) doi.mutate(bat ? 'off' : 'on');
+  };
+  return (
+    <label className="checkbox" title="Tắt: cả hệ thống thôi bắt chọn khoản mục / bộ phận / hợp đồng… khi hạch toán, form tài khoản ẩn mục Theo dõi chi tiết theo. Đối tượng công nợ vẫn giữ.">
+      <input type="checkbox" checked={bat} disabled={!can('settings:write') || doi.isPending} onChange={bam}
+        title={!can('settings:write') ? 'Cần quyền sửa cấu hình (settings:write) — nhờ quản trị bật / tắt' : doi.isPending ? 'Đang lưu…' : bat ? 'Bấm để tắt' : 'Bấm để bật'} /> Theo dõi chi tiết theo tài khoản
+      {doi.error ? <span className="text-bad"> — {errorText(doi.error)}</span> : null}
+    </label>
+  );
+}
+
 export function AccountsPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
@@ -169,6 +201,7 @@ export function AccountsPage() {
               <input className="input" style={{ width: 260, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo số hoặc tên tài khoản" />
               {!filtering && <button className="btn btn-sm btn-ghost" onClick={() => setOpen(moHet ? new Set() : new Set(coCon))} title={moHet ? 'Thu gọn về tài khoản cấp 1' : 'Mở toàn bộ cây tài khoản'}>{moHet ? 'Thu gọn' : 'Mở rộng'}</button>}
               <span className="muted">{filtering ? `${matched.length} / ${all.length} tài khoản khớp` : `Tổng số: ${all.length}`}</span>
+              <CongTacTheoDoi />
             </span>
           }
           canWrite={canWrite}
@@ -225,13 +258,16 @@ export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { val
     : { mode: 'update', code: value.code ?? '', normalSide: v.normalSide, trackPartner: Boolean(v.trackPartner), isDebt: Boolean(v.trackPartner), isActive: v.isActive !== false }, Boolean(v.code && v.code.length >= 3));
   const ack = useWarnAck(why.findings);
   const themTiep = useRef(false);
+  const theoDoi = useTheoDoiChiTiet();
   const save = useMutation({
     mutationFn: (warnAck?: CatalogWarnAck) => {
       const body: Record<string, unknown> = { name: v.name?.trim(), description: v.description?.trim() ?? '', normalSide: v.normalSide, warnAck };
       if (doiTT) body.isActive = v.isActive !== false;
       for (const [k] of THEO_DOI) body[k] = Boolean(v[k]);
+      // công tắc tắt: không gửi cờ chiều chi tiết (máy chủ cũng bỏ qua) — giữ nguyên mục đã khai
+      if (!theoDoi.bat) for (const c of CHIEU_CHI_TIET) delete body[c.flag];
       // mức chỉ lưu cho chiều đang tích; mặc định (bắt buộc) không cần gửi
-      body.detailRule = Object.fromEntries(CHIEU_CHI_TIET.filter((c) => v[c.flag] && v.detailRule?.[c.key] && v.detailRule[c.key] !== 'bat_buoc').map((c) => [c.key, v.detailRule![c.key]]));
+      if (theoDoi.bat) body.detailRule = Object.fromEntries(CHIEU_CHI_TIET.filter((c) => v[c.flag] && v.detailRule?.[c.key] && v.detailRule[c.key] !== 'bat_buoc').map((c) => [c.key, v.detailRule![c.key]]));
       body.isDebt = Boolean(v.trackPartner);
       return isNew ? api.post('/api/v1/accounts', { ...body, code: v.code, parentCode: v.parentCode || undefined }) : api.patch(`/api/v1/accounts/${value.code}`, body);
     },
@@ -276,7 +312,7 @@ export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { val
         )}
         <Field label="Diễn giải" full truong="description"><textarea className="input" rows={2} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Ghi chú cách dùng tài khoản (không ảnh hưởng ghi sổ)" /></Field>
       </div>
-      <TheoDoiChiTiet v={v} set={set} />
+      {theoDoi.bat && <TheoDoiChiTiet v={v} set={set} />}
       {/* [2026-11-17 10:20 AM kiennt] NT-DM-001 — bỏ khung "Tên tài khoản theo ngôn ngữ" (D023-9) (đóng góp) */}
       <WhyPanel findings={why.findings} onFix={(p) => set(p as Partial<Account>)} />
       <WarnAckBox ack={ack} />

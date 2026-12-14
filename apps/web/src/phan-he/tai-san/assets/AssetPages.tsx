@@ -208,7 +208,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               : kind === 'fixed_asset'
               ? <>Tài sản mua về được khai thẻ ngay trên chứng từ mua. Bấm <b>Ghi tăng</b> để thêm thẻ không qua mua; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Chứng từ mua còn sót chưa lập thẻ: mũi tên cạnh Ghi tăng. Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
               : kind === 'prepaid'
-              ? <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua đã ghi Nợ 242; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 111, 112, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>
+              ? <>Kỳ thanh toán hợp đồng đã chi tiền tự báo ở khung dưới: bấm <b>Lập thẻ chi phí chờ phân bổ</b>, form điền sẵn. Chi phí không theo hợp đồng: <b>Ghi tăng</b>, chọn chứng từ đã ghi Nợ 242.<Hoi text="Nợ 242x / Có 111, 112, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x. Ghi sổ hằng tháng ở ACC31." /></>
               : <>CCDC mua về được khai thẻ ngay trên chứng từ mua. Bấm <b>Ghi tăng</b> để thêm thẻ không qua mua; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x. Chứng từ mua / xuất kho còn sót chưa lập thẻ: mũi tên cạnh Ghi tăng." /></>}
           </GoiY>
         </div>
@@ -299,7 +299,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => { setTuChungTu(false); lapTuDong(u); }} />}
       {tuHd && <ChonChungTuMua kind={kind} partnerCode={tuHd.ncc || undefined} onClose={() => setTuHd(null)} onPick={lapTuKy}
-        ghiChu={<>Lập thẻ cho <b>HĐ {tuHd.code} · kỳ {tuHd.seq}</b>{kyTt ? <> — hạn {kyTt.dueDate.split('-').reverse().join('/')}, {money(kyTt.amount)}{kyTt.serviceFrom ? <>, sử dụng {kyTt.serviceFrom.split('-').reverse().join('/')} – {(kyTt.serviceTo ?? '').split('-').reverse().join('/')}</> : null}</> : null}. Chọn dòng chứng từ đã ghi sổ <b>Nợ 242</b> làm nguồn; chưa có thì lập chứng từ (phiếu chi / phiếu kế toán / chứng từ mua) ghi Nợ 242 trước — chưa đủ điều kiện lập thẻ.</>} />}
+        ghiChu={<>Lập thẻ cho <b>HĐ {tuHd.code} · kỳ {tuHd.seq}</b>{kyTt ? <> — hạn {kyTt.dueDate.split('-').reverse().join('/')}, {money(kyTt.amount)}{kyTt.serviceFrom ? <>, sử dụng {kyTt.serviceFrom.split('-').reverse().join('/')} – {(kyTt.serviceTo ?? '').split('-').reverse().join('/')}</> : null}</> : null}. Chọn dòng chứng từ đã ghi sổ <b>Nợ 242</b> làm nguồn. Chưa có dòng nào: kỳ chưa chi tiền — vào Mua hàng › Hợp đồng › Kỳ thanh toán, bấm <b>Lập yêu cầu thanh toán</b>, duyệt và chi; phiếu chi tự ghi Nợ 242 và kỳ tự hiện ở đây.</>} />}
       {soDuCho && <SoDuChoGhiTang onClose={() => setSoDuCho(false)} onPick={(u) => { setSoDuCho(false); lapTuDong(u); }} />}
     </>
   );

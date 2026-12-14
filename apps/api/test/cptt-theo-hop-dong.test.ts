@@ -125,6 +125,17 @@ describe('Chi phí chờ phân bổ theo hợp đồng', () => {
     expect(JSON.stringify(bo.body)).toContain('08/2026');
   });
 
+  // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — thẻ đã ghi sổ: đổi giá trị / kỳ thì chặn, phải Bỏ ghi sổ trước; đổi tên vẫn được
+  it('04b · thẻ theo hợp đồng đã ghi sổ: không đổi giá trị / kỳ thanh toán, đổi tên được', async () => {
+    const goc = { code: 'TT-THUE-01', name: 'Chi phí thuê nhà, mặt bằng', kind: 'prepaid', branchCode: 'CN01', startDate: '2026-07-26',
+      originalCost: 66000000, usefulLifeMonths: 6, depreciationAccount: '24218', expenseAccount: '6424', contractCode: HD, contractSeq: 1 };
+    const doiTien = await call(ctx, 'PUT', '/api/v1/assets/TT-THUE-01', { ...goc, originalCost: 60000000 });
+    expect(doiTien.status).toBe(409);
+    expect(JSON.stringify(doiTien.body)).toContain('Bỏ ghi sổ');
+    expect((await call(ctx, 'PUT', '/api/v1/assets/TT-THUE-01', { ...goc, contractSeq: 2 })).status).toBe(409);
+    expect((await call(ctx, 'PUT', '/api/v1/assets/TT-THUE-01', { ...goc, name: 'Chi phí thuê nhà kỳ 1' })).status).toBe(200);
+  });
+
   it('05 · bỏ ghi sổ theo thứ tự kỳ: 08 rồi 07 — chứng từ huỷ, số về dự kiến; ghi lại 07, 08 ra đúng số', async () => {
     const b8 = await call(ctx, 'POST', '/api/v1/assets/depreciation/unpost', { period: '2026-08' });
     expect(b8.status, JSON.stringify(b8.body)).toBe(200);
@@ -165,8 +176,9 @@ describe('Chi phí chờ phân bổ theo hợp đồng', () => {
     // Chứng từ chi ghi "hợp đồng UHKH kỳ 2" → thuộc đúng kỳ 2 của UHKH (không sang UHKH-2 dù cùng chủ nhà, cùng số tiền)
     const k2 = cho.find((x) => x.contractCode === HD && x.seq === 2)!;
     expect(k2).toMatchObject({ lyDo: '', nguon: { amount: 66000000 } });
-    // UHKH-2 chỉ nhận chứng từ Nợ 242 của chủ nhà KHÔNG nhắc hợp đồng nào (PK27-000018 ở tình huống 00), không nhận chứng từ chi của UHKH
-    expect(cho.find((x) => x.contractCode === 'UHKH-2' && x.seq === 1)?.nguon?.docNo).toBe('PK27-000018');
+    // UHKH-2 không nhận chứng từ chi của UHKH, cũng không nhận PK27-000018 (cùng chủ nhà, cùng số tiền nhưng lập 26/07/2026 — nửa năm trước kỳ 26/01/2027):
+    // ghép theo chủ nhà chỉ lấy chứng từ quanh thời gian của kỳ → kỳ chờ chứng từ Nợ 242
+    expect(cho.find((x) => x.contractCode === 'UHKH-2' && x.seq === 1)).toMatchObject({ nguon: null, lyDo: 'Chờ chứng từ Nợ 242 của bên cho thuê' });
     expect(k2.nguon!.docNo).not.toBe('PK27-000018');
   });
 });

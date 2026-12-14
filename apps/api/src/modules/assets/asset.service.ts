@@ -421,6 +421,18 @@ export const assetService = {
         if (Math.abs(gt.total - Number(b.row.original_cost)) >= 0.005 || tk(cur) !== tk(b.row) || gt.ngay !== (b.row.acquired_date || b.row.start_date))
           throw Errors.conflict(`Thẻ ${code} đã có phiếu ghi tăng từ TK chờ ghi tăng — không sửa nguyên giá, TK ghi tăng, ngày ghi tăng được. Xoá thẻ (huỷ ghi tăng) rồi lập lại`);
       }
+      // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — thẻ chi phí chờ phân bổ theo hợp đồng đã ghi sổ phân bổ: không đổi hợp đồng / kỳ / giá trị /
+      // ngày bắt đầu / số kỳ (số đã ghi sẽ lệch lịch) — Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi sổ lại (có truy vết)
+      if (cur.contract_code) {
+        const daGhi = await trx.selectFrom('asset_depreciations').select(sql<number | null>`max(year * 100 + month)`.as('den')).where('asset_id', '=', cur.id).where('amount', 'is not', null).where('amount', '<>', '0').executeTakeFirst();
+        const doi = [
+          cur.contract_code !== b.row.contract_code || (cur.contract_seq ?? null) !== (b.row.contract_seq ?? null) ? 'hợp đồng / kỳ thanh toán' : '',
+          Math.abs(Number(cur.original_cost) - Number(b.row.original_cost)) >= 0.005 ? 'giá trị phân bổ' : '',
+          String(cur.start_date ?? '') !== String(b.row.start_date ?? '') ? 'ngày bắt đầu phân bổ' : '',
+          Number(cur.useful_life_months) !== Number(b.row.useful_life_months) ? 'số kỳ phân bổ' : '',
+        ].filter(Boolean);
+        if (daGhi?.den && doi.length) throw Errors.conflict(`Thẻ ${code} đã ghi sổ phân bổ đến tháng ${String(daGhi.den).slice(4, 6)}/${String(daGhi.den).slice(0, 4)} — không đổi ${doi.join(', ')} được. Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi sổ lại`);
+      }
       // [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — sửa thẻ: đổi / bỏ mặt hàng (DM10) của thẻ; nguồn chứng từ không đổi (đóng góp)
       const hang = input.sku === undefined ? {} : input.sku ? await nguonThe(trx, auth.tenantId, { ...input, source: null }) : { sku: null, item_id: null };
       await trx.updateTable('assets').set({ ...b.row, ...hang, updated_at: new Date() }).where('id', '=', cur.id).execute();
