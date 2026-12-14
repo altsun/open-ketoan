@@ -9,6 +9,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { ChiTietLoi, type DongLoi } from '@/components/ChiTietLoi';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 type Row = { id: string; at: string; data: { entity: string; key: string; action: string; ok: boolean; draft?: boolean; source?: 'form' | 'server'; failed: { code: string; level: string; title: string; field?: string }[]; user: string; requestId?: string } };
 const ENTITY: Record<string, string> = {
@@ -60,7 +61,14 @@ export function NhatKyKiemPage() {
         </div>
         {hay.length > 0 && <div style={{ padding: '0 12px 8px' }}>
           <b style={{ fontSize: 12.5 }}>Lỗi hay gặp</b>
-          <table className="mh-mini" style={{ marginTop: 4, maxWidth: 900 }}><tbody>{hay.map((h) => <tr key={`${h.code}|${h.title}`} style={{ cursor: 'pointer' }} title="Bấm để lọc theo mã này" onClick={() => setCode(h.code)}><td style={{ width: 70 }} className="num"><b>{h.n}</b> lần</td><td style={{ width: 140 }} className="mono">{h.code}</td><td>{h.title}</td></tr>)}</tbody></table>
+          <div style={{ marginTop: 4, maxWidth: 900 }}>
+          {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={hay} rowKey={(h) => `${h.code}|${h.title}`} onRowClick={(h) => setCode(h.code)} columns={[
+            { key: 'n', header: 'Số lần', width: 70, className: 'num', render: (h) => <span title="Bấm để lọc theo mã này"><b>{h.n}</b> lần</span> },
+            { key: 'code', header: 'Mã', width: 140, className: 'mono' },
+            { key: 'title', header: 'Lỗi' },
+          ]} />
+          </div>
         </div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <DataGrid storageKey="ht19-nhat-ky-kiem" exportName="nhat-ky-kiem-khai-bao" rows={rows} rowKey={(r) => r.id} columns={columns} onSelect={setSel} emptyText="Chưa có lượt lưu nào trong khoảng này" />}

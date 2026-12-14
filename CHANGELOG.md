@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện hệ thống, danh mục, chứng từ, sổ, chính sách (P6, lượt 1): 23 màn / khối đổi bảng thô sang bảng chung (`BangNho`, danh sách khoá API dùng `DataGrid` nhớ cột) — khoá API, lãi thực theo mặt hàng, chi nhánh, đối tượng (hợp đồng có thêm tiêu đề cột), kho, chi tiết chứng từ, điểm nạp, xem trước định khoản, phiếu bán, sổ chứng từ, dữ liệu mặc định, bút toán, chính sách (nguồn gốc, đăng ký, rà soát), hồ sơ kế toán, add-in, cấu hình AI, khoá thu hôm nay, nhật ký kiểm, bảng công cụ nhà phát triển, lỗi hệ thống, ứng dụng kết nối. Chữ từng ô và nút giữ nguyên. Danh sách khoá ở Trung tâm cấu hình giữ bảng riêng (chọn dòng bằng bàn phím — ngoại lệ có lý do).
+
 <!-- [2026-12-14 06:15 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện máy bán (P5): cài đặt cảnh báo cửa hàng (ngưỡng chung, ngưỡng riêng) và lịch sử xử lý cảnh báo khuyến mãi vẽ bằng `DataGrid` chung; ô nhập ngưỡng giữ nguyên. Bản đồ nhiệt kênh × cửa hàng, khối nhãn · giá trị của chi tiết CTKM, hai lưới nhập dòng của form chính sách ghi ngoại lệ có lý do (lưới nhập chờ VFER-005). Nợ SC-UI-4 186 → 181 — S047-15.
 
