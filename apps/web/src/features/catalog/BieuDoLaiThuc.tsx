@@ -54,17 +54,18 @@ export function BieuDoLaiThuc({ kind, code, onClose, onPick }: { kind: string; c
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : d && <>
           <div className="lt-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginBottom: 10 }}>
-            {[
+            {/* [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ô cần tô đỏ mang dấu riêng */}
+            {([
               ['Đang khai', d.applied ? pc(d.applied.pct) : '—', d.applied && d.pct === null ? `theo ${d.applied.from}` : d.applied ? '' : 'chưa khai'],
               ['Trung vị', tv === null ? '—' : pc(tv), `${co.length} mã tính được`],
-              ['Thấp nhất', ms.length ? pc(Math.min(...ms)) : '—', lo ? `${lo} mã bán dưới giá vốn` : ''],
+              ['Thấp nhất', ms.length ? pc(Math.min(...ms)) : '—', lo ? `${lo} mã bán dưới giá vốn` : '', lo > 0],
               ['Cao nhất', ms.length ? pc(Math.max(...ms)) : '—', ''],
               ['Chưa tính được', String(thieu), 'thiếu giá vốn hoặc giá bán'],
-            ].map(([t, v, g]) => (
+            ] as [string, string, string, boolean?][]).map(([t, v, g, xau]) => (
               <div key={t} style={{ border: '1px solid var(--line-soft, #e5e7eb)', borderRadius: 6, padding: '8px 10px' }}>
                 <div className="muted" style={{ fontSize: 12 }}>{t}</div>
                 <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.3 }}>{v}</div>
-                <div className={t === 'Thấp nhất' && lo ? 'mh-bad' : 'muted'} style={{ fontSize: 11.5, minHeight: 15 }}>{g}</div>
+                <div className={xau ? 'mh-bad' : 'muted'} style={{ fontSize: 11.5, minHeight: 15 }}>{g}</div>
               </div>))}
           </div>
           {!co.length ? <div className="muted" style={{ padding: 16 }}>Chưa mã nào có đủ giá vốn và giá bảng giá công ty để tính lãi thực.</div> : <>

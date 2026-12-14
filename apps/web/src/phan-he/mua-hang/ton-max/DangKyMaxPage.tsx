@@ -323,6 +323,7 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
         spec: [['name', ['ten hang', 'ten san pham']], ['ncc', ['ma ben ncc', 'ma ncc']], ['sku', ['ma hang', 'ma sp']], ['unit', ['dvt']], ['pack', ['quy cach']], ...shops.map((s) => [s.code, [fold(s.code)]] as [string, string[]])],
         map: (r) => {
           const name = String(r.name ?? '').trim();
+          // i18n: miễn — ô tiêu đề của tệp Excel người dùng nhập, là dữ liệu chứ không phải chữ màn
           if (!name || name === 'Tên shop →') return { error: 'thiếu tên hàng' };
           const maxByShop: Record<string, number> = {};
           for (const s of shops) {

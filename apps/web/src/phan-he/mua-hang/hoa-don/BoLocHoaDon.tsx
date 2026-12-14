@@ -45,7 +45,8 @@ export function ChonKy({ ky, onChange }: { ky: Ky; onChange: (k: Ky) => void }) 
   return (
     <div className="hd-ky-nhom" title="Kỳ theo ngày hoá đơn">
       <select className="select input hd-ky" value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) { const [from, to] = p.range(); doi({ from, to }); } }}>
-        <option value="">Tuỳ chọn</option>
+        {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
+        <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
         {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
       </select>
       <NgayInput className="input hd-ngay" value={ky.from} max={ky.to || undefined} onChange={(e) => e.target.value && doi({ ...ky, from: e.target.value })} title="Từ ngày hoá đơn" />

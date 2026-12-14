@@ -14,6 +14,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { POLICY_LABEL, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: điều kiện so bằng mã, chữ lấy ở bảng chữ
+import { TEN_TRANG_THAI, trangThaiGon } from '../chinh-sach/trang-thai';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { BranchSelect } from '@/components/filters';
@@ -197,7 +199,7 @@ export function ChinhSachTheoHopDongPage() {
     { key: 'rule', header: 'Nội dung (kèm điều kiện kích hoạt)', width: 380, value: (p) => ruleText(p) },
     { key: 'scope', header: 'Phạm vi', width: 200, value: (p) => [p.scope.sku && `Mã ${p.scope.sku}`, p.scope.brandCode && `Nhãn ${p.scope.brandCode}`, scopeBranches(p.scope).length ? `CN ${scopeBranches(p.scope).join(', ')}` : ''].filter(Boolean).join(' · ') || 'Mọi mã, mọi chi nhánh' },
     { key: 'valid', header: 'Hiệu lực', width: 170, value: (p) => `${dmy(p.validFrom) || '—'} → ${dmy(p.validTo) || '…'}` },
-    { key: 'state', header: 'Trạng thái', width: 110, value: (p) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp dụng'), render: (p) => { const s = !p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp dụng'; return <span className={`badge ${s === 'Đang áp dụng' ? 'badge-ok' : 'badge-gray'}`}>{s}</span>; } },
+    { key: 'state', header: 'Trạng thái', width: 110, value: (p) => TEN_TRANG_THAI[trangThaiGon(p, now)], render: (p) => { const s = trangThaiGon(p, now); return <span className={`badge ${s === 'active' ? 'badge-ok' : 'badge-gray'}`}>{TEN_TRANG_THAI[s]}</span>; } },
   ];
   return (
     <>

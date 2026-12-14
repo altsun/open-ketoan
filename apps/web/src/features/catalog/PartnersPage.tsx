@@ -41,6 +41,9 @@ import { ArrowLeft } from 'lucide-react';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
 
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: chức vụ điền sẵn khi lấy theo MST, lưu vào hồ sơ NCC nên giữ tiếng Việt ở mọi ngôn ngữ
+const CHUC_VU_DAI_DIEN = 'Người đại diện theo pháp luật';
+
 interface Partner {
   code: string; name: string; kind: string; taxCode: string | null; address: string | null; email: string | null; phone: string | null;
   groupCode: string | null; isActive: boolean; paymentTermDays: number | null; creditLimit: number | null; note: string;
@@ -580,13 +583,13 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
           ...(f.name && (overwrite || !v.name) ? { name: f.name } : {}),
           ...(f.address && (overwrite || !v.address) ? { address: f.address } : {}),
           ...(f.shortName && (overwrite || !v.shortName) ? { shortName: f.shortName } : {}),
-          ...(f.representative && !v.contactName ? { contactName: f.representative, position: v.position || 'Người đại diện theo pháp luật' } : {}),
+          ...(f.representative && !v.contactName ? { contactName: f.representative, position: v.position || CHUC_VU_DAI_DIEN } : {}),
         })}
         // [2026-11-19 10:43 AM khanhtd] DM13 — đổi MST: xoá thông tin đã điền theo MST cũ (ô đã sửa tay thì giữ)
         // [2026-11-19 11:05 AM khanhtd] DM13 — thêm mới: xoá hết tên / tên viết tắt / địa chỉ / người đại diện kể cả ô sửa tay; sửa NCC đã có: không xoá
         onClear={isNew ? () => set({
           name: '', address: '', shortName: '', contactName: '',
-          ...(v.position === 'Người đại diện theo pháp luật' ? { position: '' } : {}),
+          ...(v.position === CHUC_VU_DAI_DIEN ? { position: '' } : {}),
         }) : undefined} />
       <Field label="Tên nhà cung cấp (tên công ty trên hoá đơn) (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} autoFocus={!isNew} /></Field>
       {txt('shortName', 'Tên viết tắt')}

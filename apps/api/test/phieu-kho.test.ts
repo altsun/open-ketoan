@@ -285,7 +285,11 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
 
   it('thanh lý CCDC / tài sản: phiếu xuất kho lý do THANH-LY, không bắt đối tượng, hiện trong danh sách lý do', async () => {
     const ly = await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=xuat');
-    expect(ly.body.data.find((x: { code: string }) => x.code === 'THANH-LY')).toMatchObject({ name: 'Thanh lý CCDC / tài sản', doiTuong: null });
+    expect(ly.body.data.find((x: { code: string }) => x.code === 'THANH-LY')).toMatchObject({ name: 'Thanh lý CCDC / tài sản', doiTuong: null, loaiDoiTuong: null });
+    // [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: mã loại đối tượng luôn đi cùng chữ
+    const nhap = (await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=nhap')).body.data as { code: string; doiTuong: string | null; loaiDoiTuong: string | null }[];
+    expect(nhap.find((x) => x.code === 'NHAP-CHO-MUA')).toMatchObject({ doiTuong: 'nhà cung cấp', loaiDoiTuong: 'supplier' });
+    for (const x of [...nhap, ...ly.body.data]) expect(Boolean(x.loaiDoiTuong), x.code).toBe(Boolean(x.doiTuong));
     const r = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-thly-001-abcd', docDate: '2026-11-04', branchCode: 'CN-NA', purposeCode: 'THANH-LY', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     // Chủ sở hữu toàn quyền: tự lập, tự duyệt được.

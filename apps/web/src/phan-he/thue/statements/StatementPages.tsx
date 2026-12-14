@@ -184,7 +184,7 @@ export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { 
 }
 
 /* ------------------------------------------------------------------ B09 thuyết minh */
-interface NoteTable { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number> }[]; note?: string }
+interface NoteTable { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number>; total?: true }[]; note?: string }
 interface NotesData { from: string; to: string; company: { name: string; taxCode: string | null; address: string | null }; general: { title: string; items: string[] }[]; tables: NoteTable[] }
 
 /** Lời văn thuyết minh theo chữ người dùng đã sửa trực tiếp trên màn (các mục đầu của .notes-b09, mỗi ý một <li>). */
@@ -248,10 +248,10 @@ export function NotesPage() {
                 <section key={t.key} style={{ marginBottom: 18 }}>
                   <h4>{t.title}</h4>
                   {t.rows.length <= 1 && t.rows.every((r) => Object.values(r.values).every((v) => !v)) ? <p className="muted">Không có số liệu.</p> : (
-                    <BangNho rows={t.rows} rowKey={(_, i) => String(i)} rowClassName={(r) => (r.label === 'Cộng' ? 'bold' : '')} columns={[
+                    <BangNho rows={t.rows} rowKey={(_, i) => String(i)} rowClassName={(r) => (r.total ? 'bold' : '')} columns={[
                       { key: 'label', header: 'Khoản mục', value: (r) => r.label },
                       { key: 'code', header: 'Tài khoản', width: 90, className: 'mono', value: (r) => r.code },
-                      ...t.columns.map((c) => ({ key: c.key, header: c.label, width: 150, className: 'num', value: (r: (typeof t.rows)[number]) => r.values[c.key] ?? 0, render: (r: (typeof t.rows)[number]) => <Money value={r.values[c.key] ?? 0} bold={r.label === 'Cộng'} /> })),
+                      ...t.columns.map((c) => ({ key: c.key, header: c.label, width: 150, className: 'num', value: (r: (typeof t.rows)[number]) => r.values[c.key] ?? 0, render: (r: (typeof t.rows)[number]) => <Money value={r.values[c.key] ?? 0} bold={r.total} /> })),
                     ]} />
                   )}
                   {t.note && <p className="muted" style={{ marginTop: 4 }}>{t.note}</p>}
