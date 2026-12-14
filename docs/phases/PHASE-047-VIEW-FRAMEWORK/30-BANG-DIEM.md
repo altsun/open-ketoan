@@ -30,14 +30,14 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Màn không bản trùng (proxy) | 200 (49,9 %) | 205 / 402 (51,0 %) — 14/12 sau #1697, #1710 | Bán hàng 100 % | 🔴 |
 | Tệp `<table>` thô / thẻ | 215 / 427 | 215 / 427 | giảm theo màn (bảng in / mẫu nhà nước là ngoại lệ có ghi) | 🔴 |
 | Tệp tự dựng hộp thoại | 11 | 11 | 0 chưa duyệt | 🔴 |
-| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 202 | chỉ giảm | 🟡 |
+| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 186 — 14/12 sau S047-15 lát P4 <!-- [2026-12-14 06:05 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | chỉ giảm | 🟡 |
 | Tệp import web-shell | 9 | 9 | tăng theo lượt 9b…9g | 🟡 |
 | Bản trùng app ↔ lõi (thành phần) | 9 nhóm ([10 §3](10-KIEM-TOAN-NGUON.md)) | 9 | 0 chưa giải quyết | 🔴 |
 | Bản trùng trong app (cùng việc, nhiều bản) | 5 nhóm (chọn chi nhánh / kho, ngăn trượt, `NutMenu`, `FormGrid`/`Field`, thanh công cụ) | 5 | 0 | 🔴 |
 | Khung chung chưa có nơi dùng | 3 tệp (`khung/BangNho`, `BangO`, `TheDem` — kiennt, 08/12) | 3 | có nơi dùng hoặc gộp vào lõi | 🟡 hỏi người viết |
 <!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
 | `style={{…}}` / màu hex cứng | 4 798 / 567 | — | chỉ giảm | 🔴 |
-| Ngoại lệ đã duyệt | 0 | 1 (`OrderEditor` lưới dòng, `vf-ngoai-le:` chờ VFER-005) | có hạn, có chủ | — |
+| Ngoại lệ đã duyệt | 0 | 3 (`OrderEditor` lưới dòng chờ VFER-005; `DatHangPage` bảng giải thích phép tính; `ChiTietNhanDien` trình xem JSON đệ quy) <!-- [2026-12-14 06:05 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | có hạn, có chủ | — |
 | Lỗi a11y nghiêm trọng | UNKNOWN | bộ khung chung: 3 lỗi tìm ra, 3 đã sửa (S047-14 — `TheDem` thiếu `aria-selected`, `OTimNho` ô tìm không tên, `ChipTrangThai` mục chọn chỉ báo bằng màu); toàn app vẫn UNKNOWN | 0 | cần bộ đo toàn app (S047-6) |
 | Test bộ khung chung (`components/khung`) | 0 | 19 ca (một cửa, BangNho, BangO, TheDem, ChipTrangThai, OTimNho / NutBieuTuong, DauPhieu) + 3 ca cầu nối token | mỗi khung ≥ 1 ca a11y | 🟡 <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
 | Lỗi build / typecheck do phase này | 0 | 0 | 0 | ✅ (phase chưa sửa màn) |

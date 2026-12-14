@@ -23,6 +23,7 @@ import { purchaseApi, today, useMuaHang, useNames, type LogRow } from '../du-lie
 import { dmy } from '../chung';
 import '../mua-hang.css';
 import { useThaoTac } from '@/lib/manHinh';
+import { BangNho } from '@/components/khung';
 
 type Row = Policy & { stt: number; state: string };
 /** Cách áp / cộng dồn của một chính sách: ô tích (chỉ đọc) cho quen mắt; loại không có lựa chọn này thì gạch ngang. */
@@ -125,19 +126,14 @@ export function ChinhSachPage() {
 function YNghia({ counts, onPick }: { counts: Policy[]; onPick: (k: PolicyKind) => void }) {
   return (
     <div className="card" style={{ margin: '0 12px 8px', padding: 10 }}>
-      <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th style={{ width: 200 }}>Loại chính sách</th><th>Ý nghĩa</th><th style={{ width: 80 }} title="Có ô tích Áp riêng không">Áp riêng</th><th style={{ width: 150 }} title="Có ô tích Cộng dồn không">Cộng dồn</th><th className="num" style={{ width: 70 }}>Số CS</th></tr></thead>
-        <tbody>
-          {ALL_KINDS.map((k) => (
-            <tr key={k} style={{ cursor: 'pointer' }} onClick={() => onPick(k)} title="Bấm để lọc theo loại này">
-              <td><b>{POLICY_LABEL[k]}</b></td><td style={{ fontSize: 12.5 }}>{KIND_HINT[k]}</td>
-              <td>{STACK_KINDS.includes(k) ? 'có' : <span className="muted">—</span>}</td>
-              <td>{k === 'promo_gift' ? 'có (mặc định tích)' : k === 'trade_discount' ? 'CK số tiền có mức tổng đơn' : <span className="muted">—</span>}</td>
-              <td className="num">{counts.filter((p) => p.kind === k).length}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={[...ALL_KINDS]} rowKey={(k) => k} onRowClick={onPick} columns={[
+        { key: 'kind', header: 'Loại chính sách', width: 200, value: (k) => POLICY_LABEL[k], render: (k) => <b title="Bấm để lọc theo loại này">{POLICY_LABEL[k]}</b> },
+        { key: 'hint', header: 'Ý nghĩa', value: (k) => KIND_HINT[k], render: (k) => <span style={{ fontSize: 12.5 }}>{KIND_HINT[k]}</span> },
+        { key: 'stack', header: 'Áp riêng', title: 'Có ô tích Áp riêng không', width: 80, render: (k) => (STACK_KINDS.includes(k) ? 'có' : <span className="muted">—</span>) },
+        { key: 'cong', header: 'Cộng dồn', title: 'Có ô tích Cộng dồn không', width: 150, render: (k) => (k === 'promo_gift' ? 'có (mặc định tích)' : k === 'trade_discount' ? 'CK số tiền có mức tổng đơn' : <span className="muted">—</span>) },
+        { key: 'so', header: 'Số CS', width: 70, className: 'num', value: (k) => counts.filter((p) => p.kind === k).length, render: (k) => counts.filter((p) => p.kind === k).length },
+      ]} />
       <div className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
         <b>☑ Áp riêng</b>: mã hàng nhận chương trình này thì không nhận chương trình chiết khấu / khuyến mại nào khác (mã khác vẫn áp). <b>☐</b> = áp đồng thời, cộng với các chương trình khác.<br />
         <b>☑ Cộng dồn</b>: đủ điều kiện mấy lần hưởng mấy lần — mua 2 tặng 1 thì mua 4 tặng 2; giảm 2 triệu khi đơn từ 50 triệu thì đơn 100 triệu giảm 4 triệu. <b>☐</b> = chỉ hưởng một lần.<br />
