@@ -23,6 +23,8 @@ related: [catalog.item-identity, inventory.fifo-costing]
 
 # Silk — Giá bán cố định (CO-DINH)
 
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
+
 > Nháp. Mọi quy tắc dưới đây là **đề xuất trong đặc tả**, chưa bộ phận nào chốt và chưa có mã. Đọc mục Mâu thuẫn trước khi dùng.
 
 ## Ý định

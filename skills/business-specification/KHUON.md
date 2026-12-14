@@ -41,7 +41,11 @@ Mỗi câu định hỏi, tìm ở đây trước:
 | Công thức, giá vốn, làm tròn, hàng quà | `docs/huong-dan` của màn tính số đó, `docs/nghiep-vu` |
 | Có lưu lịch sử, có bảng hay cột chưa | `db/migrations`, tìm theo tên bảng |
 | Luật chung: khoá kỳ, sửa sổ, chặn hay chỉ nhắc | `docs/00-CANON.md`, `docs/rules` |
-| Đã ai hỏi, ai chốt chưa | `docs/nghiem-thu`, phiếu cùng màn |
+| Đã ai hỏi, ai chốt chưa | `docs/nghiem-thu`: mở **mọi phiếu cùng mã màn**, không chỉ phiếu đầu tiên. Phiếu sau thường sửa quyền hoặc luật của phiếu trước |
+| Phần mềm mặc định gì khi người dùng chưa nhập | mã của màn trong `apps/web/src/phan-he`. Ô điền sẵn làm việc chưa làm trông như đã làm |
+| Giới hạn quyền tới đâu: chi nhánh hay từng kho | mục "Chưa làm" của phiếu phân quyền. Đừng giả định có mức chi tiết hơn repo đang có |
+
+Điều phiếu đã chốt mà mã chưa có thì ghi ở mục 2 là "đã chốt, chưa có mã" và dẫn phiếu; không trình bày như đề xuất mới. <!-- [2026-12-14 08:14 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — ChatGPT thật, nghiệp vụ kiểm kê: bỏ sót phiếu sau cùng màn và hai điều phiếu cũ đã chốt -->
 
 Rồi ghi vào cột "repo đã có gì":
 
@@ -87,7 +91,8 @@ Silk không có mục `Màn và mockup` thì lấy màn từ `docs/huong-dan` v�
 
   Nghiệp vụ không có ca nào thì ghi "Không áp dụng" và lý do. Mỗi ca có ít nhất một UAT.
 - **Viết đủ từng mã:** `FR03, FR04, FR05`. Không viết `FR03/04/05`, `FR03–05`: người và máy tìm `FR04` sẽ không ra. Áp dụng cho BR, FR, UAT, EX, INV, Q.
-- Mã và số không bị ngắt giữa chừng (`FR0` / `4`, `69/10` / `0`): nới cột hoặc giảm chữ. Không để trang trống quá nửa, trừ trang cuối.
+- Mã và số không bị ngắt giữa chừng (`BR` / `01`, `FR0` / `4`, `69/10` / `0`): cột mã đặt không xuống dòng (`white-space: nowrap`), rộng ít nhất 14 mm. Không để trang trống quá nửa, trừ trang cuối: **mục mới viết tiếp trên cùng trang**, đừng cho mỗi mục một trang.
+- **Chữ chép ra phải đọc được.** Xuất xong thì trích chữ từ PDF, nhất là khối `silk_handoff`, và so với bản Markdown: mã, dấu tiếng Việt phải y nguyên. Phông chữ đều (monospace) hay làm hỏng phần chép ra dù nhìn trên trang vẫn đúng; khi đó đặt khối bằng phông của thân bài. <!-- [2026-12-14 08:14 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — PDF thật: nhìn đúng, chép ra thành ký tự lạ -->
 - Quy tắc quan trọng nằm trong hình thì phải lặp lại bằng chữ hoặc bảng, để AI và người làm đọc được.
 
 ## Bản đồ tri thức Silk (mục 4)
@@ -148,6 +153,6 @@ Câu kết của tài liệu: "Đưa tệp PDF này cho Claude, Codex hoặc Cur
 
 ## Công cụ
 
-- Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown.
+- Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown. Người làm nên nhận **cả hai tệp**: PDF để đọc, Markdown để AI lấy mã và khối bàn giao.
 - Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, rồi chạy `node skills/business-specification/xuat-pdf.mjs <tài-liệu>.md` trong repo đã `npm ci`. Lệnh ra PDF cạnh tệp Markdown và báo phần còn thiếu so với khuôn này; bổ sung tới khi báo đủ. `--kiem` chỉ kiểm, không cần Chrome. Không có repo trên máy thì dựng trang HTML và in bằng Chrome headless. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — lệnh xuất và kiểm khuôn -->
 - Môi trường không tạo được PDF hoặc không đọc được repo: **nói thẳng giới hạn đó**, đưa đủ nội dung hai mươi mục dạng Markdown. Không nói đã tạo tệp khi chưa có tệp.
