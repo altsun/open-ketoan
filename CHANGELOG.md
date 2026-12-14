@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện: MH01 (xem nhanh phiếu mua / phiếu trả tiền) và phiếu mua (phân bổ theo mã hàng, các lần bỏ ghi sổ, các lần điều chỉnh) vẽ bằng bảng nhỏ chung `BangNho` — có lọc / sắp / chọn cột; dòng tổng vẫn là tổng của chứng từ (S047-4).
+
+<!-- [2026-12-14 02:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện (người viết màn): một cửa import `@/components/khung` cho bộ khung chung của màn (bảng nhỏ `BangNho`, bảng dòng `BangDong`, khối nhãn / giá trị `BangO`, hàng thẻ đếm `TheDem`, hộp xác nhận `hoiXacNhan`…); danh mục chọn thành phần `docs/phases/PHASE-047-VIEW-FRAMEWORK/80-BO-KHUNG-CHUNG.md`; `Drawer` không dùng cho màn mới (dùng `NganTruot`). Không đổi màn nào (S047-7).
+
 <!-- [2026-12-14 12:02 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Bộ kiểm: SC-UI-4 chỉ nhận ngoại lệ `vf-ngoai-le:` có lý do bằng chữ (trước đây ghi chú trống vẫn qua) — S047-13.
 

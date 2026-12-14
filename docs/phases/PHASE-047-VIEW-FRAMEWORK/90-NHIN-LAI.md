@@ -39,3 +39,23 @@ Mười hai câu hỏi tự rà (đề bài §16), trả lời ngắn:
 10. Nợ còn: 4 798 `style={{}}`, 567 màu hex, 215 tệp `<table>` thô.
 11. Phase kế vẫn đúng? Có, nhưng P2–P5 chính là lượt 9b–9g của PHASE-046 — PHASE-047 chỉ theo dõi và lấp VFER.
 12. Nên đơn giản hoá gì? Gộp P2–P5 của đề bài thành một cột "lượt đổi nguồn cung" trong bảng điểm, bám S046-9.
+
+## Đợt 2 + 3 — 2026-12-14
+<!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — nhìn lại đợt 2 (S047-7) + đợt 3 lát 1 (S047-4) (đóng góp) -->
+
+```text
+PHASE REFLECTION — đợt 2 (bộ khung chung) + đợt 3 lát 1 (Mua hàng mẫu)
+Làm được:   một cửa `@/components/khung`; danh mục cần gì → dùng gì (80); Drawer @deprecated; khung kiennt vào bộ chung;
+            MH01 hết bảng thô, phiếu mua 22 → 19; 8 VFER đã gửi lõi.
+Không làm (có chủ ý): gộp mã Drawer↔NganTruot, Field (FormBlocks)↔Field (ui), hai NutMenu — khác hành vi / nghĩa / API,
+            gộp sẽ đổi hành vi mà không thử được trên trình duyệt; ghi ở danh mục để màn mới chọn đúng.
+Sai giả định: P0 gọi BangNho / BangO / TheDem là "mã chết" — thực ra là khung mới chưa có nơi dùng (đã sửa #1692);
+            đợt 3 dùng chính BangNho làm bảng thay thế — khung của người đóng góp thành chuẩn, không viết bản mới.
+Rủi ro còn: (1) chưa ai mở MH01 / phiếu mua / BH20 trên trình duyệt sau khi đổi bảng; (2) CI GitHub hỏng runner —
+            mọi PR merge dựa trên kiểm ở máy; (3) bảng hạch toán (rowSpan) và lưới có ô nhập còn chờ VFER-005;
+            (4) test web chưa có script chạy trong `npm test` (S047-6), một test có sẵn đang đỏ (`o-ngay-goc`).
+Học được:   worktree dùng junction node_modules của repo chính cho typecheck SAI (gói workspace build cũ) — phải `npm ci`
+            riêng; main chạy nhanh, gộp + đẩy trong một lệnh.
+Phase kế:   (không làm trong lượt này theo yêu cầu) — đợi lõi phản hồi VFER, làm S047-6 khi S046-17 nhả `apps/web/package.json`,
+            thử trình duyệt các màn đã đổi, chấm lại bảng điểm.
+```

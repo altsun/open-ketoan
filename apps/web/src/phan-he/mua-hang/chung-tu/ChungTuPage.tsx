@@ -18,6 +18,8 @@ import { ChucNangDong, type LuaChonThem } from '@/components/khung/NutMenu';
 import { useBoLoc } from '@/components/khung/LocGon';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { TheDanhSach, ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
+// [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng xem nhanh vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
+import { BangNho } from '@/components/khung';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { workBranch } from '@/lib/workBranch';
 import { restoreDock, useMoLaiHopThoai } from '@/layout/WindowDock';
@@ -739,25 +741,40 @@ function XemNhanhPhieu({ doc, docs }: { doc: StoredDoc | null; docs: StoredDoc[]
   if (doc.kind === 'payment' || doc.kind === 'prepayment') {
     const refs = docs.filter((d) => (doc.refIds ?? []).includes(d.id));
     return <KhungXemNhanh tieuDe="Xem nhanh" phu={phu}>
-      <div className="xn-cuon"><table className="mh-mini">
-        <thead><tr><th>Trả cho chứng từ</th><th>Ngày</th><th>Loại</th><th className="num">Tổng tiền chứng từ</th></tr></thead>
-        <tbody>{refs.map((d) => <tr key={d.id}><td className="mono">{d.docNo}</td><td>{dmy(d.docDate)}</td><td>{KIND_LABEL[d.kind]}</td><td className="num">{tien(d.totals?.total ?? 0)}</td></tr>)}
-          {!refs.length && <tr><td colSpan={4} className="muted">Không gắn chứng từ cụ thể — trừ theo hạn sớm trước</td></tr>}</tbody>
-        <tfoot><tr><td colSpan={3}><b>Số tiền trả</b></td><td className="num"><b>{tien((doc.amount ?? 0) + (doc.ckttAmount ?? 0))}</b></td></tr></tfoot>
-      </table></div>
+      {/* // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng thô → BangNho; dòng tổng giữ số tiền trả của phiếu (đóng góp) */}
+      <div className="xn-cuon"><BangNho
+        rows={refs}
+        rowKey={(d) => String(d.id)}
+        emptyText="Không gắn chứng từ cụ thể — trừ theo hạn sớm trước"
+        columns={[
+          { key: 'docNo', header: 'Trả cho chứng từ', className: 'mono', value: (d) => d.docNo, footer: <b>Số tiền trả</b> },
+          { key: 'docDate', header: 'Ngày', value: (d) => d.docDate, render: (d) => dmy(d.docDate), footer: '' },
+          { key: 'kind', header: 'Loại', value: (d) => KIND_LABEL[d.kind], footer: '' },
+          { key: 'total', header: 'Tổng tiền chứng từ', type: 'money', value: (d) => d.totals?.total ?? 0, render: (d) => tien(d.totals?.total ?? 0), footer: <b>{tien((doc.amount ?? 0) + (doc.ckttAmount ?? 0))}</b> },
+        ]}
+      /></div>
     </KhungXemNhanh>;
   }
   const ls = doc.lines ?? [];
   const thanhTien = (l: StoredDoc['lines'][number]) => { const g = (l.qty || 0) * (l.price || 0); return g - (l.discountAmt ?? g * ((l.discountPct ?? 0) / 100)); };
   return <KhungXemNhanh tieuDe="Xem nhanh" phu={`${phu} · ${ls.length} dòng`}>
-    <div className="xn-cuon"><table className="mh-mini">
-      <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num">Đơn giá {doc.priceIncludesVat ? '(gồm thuế)' : '(chưa thuế)'}</th><th className="num">Chiết khấu</th><th className="num">Thành tiền</th><th>Thuế suất</th><th>Loại</th></tr></thead>
-      <tbody>{ls.map((l, i) => <tr key={l.lineKey ?? i}>
-        <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td className="num">{so(l.qty || 0)}</td><td className="num">{tien(l.price || 0)}</td>
-        <td className="num">{l.discountAmt ? tien(l.discountAmt) : l.discountPct ? `${l.discountPct}%` : ''}</td><td className="num">{tien(thanhTien(l))}</td>
-        <td>{TAX_LABEL[l.taxCode] ?? l.taxCode ?? ''}</td><td>{l.lineType === 'buy' ? 'Hàng mua' : 'Hàng tặng'}</td></tr>)}
-        {!ls.length && <tr><td colSpan={10} className="muted">Chứng từ không có dòng hàng.</td></tr>}</tbody>
-      <tfoot><tr><td colSpan={7}><b>Tổng tiền thanh toán</b></td><td className="num"><b>{tien(doc.totals?.total ?? 0)}</b></td><td colSpan={2} /></tr></tfoot>
-    </table></div>
+    {/* // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng thô → BangNho; dòng tổng giữ tổng tiền thanh toán của chứng từ (không cộng lại từ dòng) (đóng góp) */}
+    <div className="xn-cuon"><BangNho
+      rows={ls}
+      rowKey={(l, i) => l.lineKey ?? String(i)}
+      emptyText="Chứng từ không có dòng hàng."
+      columns={[
+        { key: 'stt', header: '#', noFilter: true, noSort: true, render: (l) => ls.indexOf(l) + 1, footer: '' },
+        { key: 'sku', header: 'Mã hàng', className: 'mono', value: (l) => l.sku, footer: <b>Tổng tiền thanh toán</b> },
+        { key: 'name', header: 'Tên hàng', value: (l) => l.name, footer: '' },
+        { key: 'unit', header: 'ĐVT', value: (l) => l.unit, footer: '' },
+        { key: 'qty', header: 'Số lượng', type: 'qty', value: (l) => l.qty || 0, render: (l) => so(l.qty || 0), footer: '' },
+        { key: 'price', header: `Đơn giá ${doc.priceIncludesVat ? '(gồm thuế)' : '(chưa thuế)'}`, type: 'money', value: (l) => l.price || 0, render: (l) => tien(l.price || 0), footer: '' },
+        { key: 'ck', header: 'Chiết khấu', className: 'num', noFilter: true, value: (l) => l.discountAmt || l.discountPct || 0, render: (l) => (l.discountAmt ? tien(l.discountAmt) : l.discountPct ? `${l.discountPct}%` : ''), footer: '' },
+        { key: 'amount', header: 'Thành tiền', type: 'money', value: (l) => thanhTien(l), render: (l) => tien(thanhTien(l)), footer: <b>{tien(doc.totals?.total ?? 0)}</b> },
+        { key: 'tax', header: 'Thuế suất', value: (l) => TAX_LABEL[l.taxCode] ?? l.taxCode ?? '', footer: '' },
+        { key: 'lineType', header: 'Loại', value: (l) => (l.lineType === 'buy' ? 'Hàng mua' : 'Hàng tặng'), footer: '' },
+      ]}
+    /></div>
   </KhungXemNhanh>;
 }

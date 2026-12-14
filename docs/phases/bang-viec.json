@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 402
+      "count": 404
     }
   ],
   "items": [
@@ -11589,8 +11589,8 @@
       "phase": "PHASE-047",
       "title": "Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở open-silk/docs/phases/CLAIMS.md khi có mã",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F7",
@@ -11613,17 +11613,11 @@
     {
       "id": "S047-4",
       "phase": "PHASE-047",
-      "title": "Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần chung theo 60 §1, giữ hành vi, có hồi quy",
+      "title": "Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi",
       "priority": "P1",
-      "status": "blocked",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework-mua-hang)",
-        "branch": "feat/s047-4-mua-hang-mau",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · đợt 3 · S047-4 — Mua hàng mẫu: MH01 + phiếu mua — bảng thô chỉ đọc → BangNho / DataGrid…"
-      },
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11658,19 +11652,13 @@
     {
       "id": "S047-7",
       "phase": "PHASE-047",
-      "title": "CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/BangNho, BangO, TheDem (0 nơi import) không xoá — k…",
+      "title": "Đợt 2 — bộ khung chung: một cửa @/components/khung (13 tệp, gồm khung kiennt BangNho, BangO, TheDem, BangDong); danh mục 80; Drawer @deprecated (màn mới dùng N…",
       "priority": "P2",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework)",
-        "branch": "feat/s047-7-bo-khung-chung",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · đợt 2 · S047-7 — bộ khung chung: một cửa import components/khung (gồm khung của kiennt:…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
-      "facet": "F1",
+      "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 17
     },
