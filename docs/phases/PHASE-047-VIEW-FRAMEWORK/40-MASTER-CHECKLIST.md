@@ -58,7 +58,7 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 | Q047-8 | Mặt tiền `DataGrid` của `@ketoan/ui-kit` (module dùng) thêm `rowKind` / `groupLabel` (chuyển thẳng xuống `DataGrid` của app, vốn đã có), để module có dòng nhóm như `BangNho`? Đổi hợp đồng gói ⇒ PR chốt thiết kế + Nhóm Lõi duyệt (bậc 5) | có — một PR chốt thiết kế nhỏ, thêm trường tuỳ chọn, tương thích ngược <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 (đóng góp) --> | ✅ 14/12 chọn A — Võ Hoàng; làm ở S047-28 <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
 | Q047-9 | Module lấy `useT` qua mặt tiền `@ketoan/ui-kit` (thêm một export tuỳ chọn), hay cho module import thẳng `@bizcity/web-shell/i18n`? | qua mặt tiền, giữ R-BOUND | ✅ 14/12 qua mặt tiền — chủ dự án giao làm S047-18; chữ ở BIZCITY-EXTENSION §3e <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: chốt Q047-9 --> |
 | Q047-10 | Đưa i18n vào thang 100 điểm của [30 §1](30-BANG-DIEM.md)? | để riêng tới khi Bán hàng xong | ☐ |
-| Q047-11 | Chốt chữ SC-UI-5 ([110](110-SC-UI-5.md))? | chốt, bật sau S047-18 | ☐ |
+| Q047-11 | Chốt chữ SC-UI-5 ([110](110-SC-UI-5.md))? | chốt, bật sau S047-18 | ✅ chốt 15/12 (Võ Hoàng, D047-1); §5 thêm sáu điểm <!-- [2026-12-15 01:55 AM Võ Hoàng] PHASE-047 — Q047-11 / S047-22: chốt chữ SC-UI-5 theo D047-1 (đóng góp) --> |
 | Q047-12 | Màn cho lập trình viên và quản trị (`phan-he/dev`, `features/system`, 1 690 chỗ): để tiếng Việt? <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ --> | để tiếng Việt, lọc từng màn rồi ghi miễn | ☐ |
 
 ## Nhật ký
