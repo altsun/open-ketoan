@@ -16,7 +16,7 @@ import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { DuoiBang } from './DuoiBang';
-import { TraTienTheoHoaDon } from './TraTienTheoHoaDon';
+import { TraTienChung } from '@/features/vouchers/TraTienChung';
 import { BangChungTuTra } from './BangChungTuTra';
 import { HanhTrinhHoaDon, dungHanhTrinh, hdTruoc } from './HanhTrinhHoaDon';
 import { NganTruot } from '@/components/NganTruot';
@@ -1802,8 +1802,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
             <hr />
             <button type="button" className="danger" onClick={() => { lineOps.del(l.lineKey); setCtx(null); }}>Xoá dòng <kbd>Ctrl+Delete</kbd></button>
           </div>; })()}
-        {traTien && <TraTienTheoHoaDon docs={data.docs} ncc={v.partnerCode} chon={[v.id]} onClose={() => setTraTien(false)}
-          onLap={(ds) => void (async () => { try { const luu: PDoc[] = []; for (const d of ds) luu.push(await purchaseApi.save(d)); setTraTien(false); if (luu[0] && onOpen) onOpen(luu[0]); } catch (e) { setErr(errorText(e)); setTraTien(false); } })()} />}
+        {/* [2026-12-15 Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ (tài liệu 57 bước 5) (đóng góp) */}
+        {traTien && <TraTienChung ncc={v.partnerCode} chonSan={v.docNo ? [v.docNo] : []} onClose={() => setTraTien(false)} />}
         {xemHd && <HoaDonModal id={xemHd} partnerCode={v.partnerCode} lockPartner onClose={() => setXemHd(null)} onSaved={() => { setXemHd(null); void invQ.refetch(); }} />}
         {hdFix && <HoaDonModal id={hdFix.id} partnerCode={v.partnerCode} lockPartner onClose={() => setHdFix(null)}
           onSaved={() => { const id = hdFix.id; setHdFix(null); void takeInvoice(id, 'fixed'); }}

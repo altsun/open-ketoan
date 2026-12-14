@@ -19,12 +19,13 @@ import { z } from 'zod';
 export const VOUCHER_TYPES = ['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const;
 export type VoucherType = (typeof VOUCHER_TYPES)[number];
 
-/** Tiền tố số phiếu tự cấp: PT26-000001, PC…, BC…, BN…, PK…; số dư đầu kỳ: SD…. */
+/** Tiền tố số phiếu tự cấp: PT26-000001, PC…, NTTK… (thu tiền gửi), UNC… (uỷ nhiệm chi), PK…; số dư đầu kỳ: SD….
+ * [2026-12-15 Nguyễn Văn Thủy] TIEN — tiền gửi đổi BC / BN thành NTTK / UNC theo mẫu (tài liệu 57); chứng từ đã lập giữ số cũ (đóng góp) */
 export const VOUCHER_PREFIX: Record<VoucherType | 'opening', string> = {
   receipt: 'PT',
   payment: 'PC',
-  bank_receipt: 'BC',
-  bank_payment: 'BN',
+  bank_receipt: 'NTTK',
+  bank_payment: 'UNC',
   manual: 'PK',
   opening: 'SD',
 };

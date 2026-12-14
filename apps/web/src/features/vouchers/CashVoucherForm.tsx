@@ -28,7 +28,10 @@ import { ChonThue } from '@/lib/thueGtgt';
 import { date as showDate, money, today } from '@/lib/format';
 import { BranchPicker, useBranches } from '@/components/filters';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
-import { useBankAccounts } from '../catalog/BankAccountsPage';
+import { BankForm, useBankAccounts } from '../catalog/BankAccountsPage';
+import { DimensionForm } from '../catalog/DimensionsPage';
+import { useAuth } from '@/lib/auth';
+import { Link } from 'react-router-dom';
 import { CASHFLOW_CODES, VOUCHER_META, type ExistingVoucher } from './VoucherForm';
 import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, signRolesOf, type PrintSheet } from './VoucherPrint';
 import { PrintButton } from '@/components/print';
@@ -201,6 +204,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
   const [cols, setCols] = useState<ColKey[]>(() => readCols(type));
   const [colMenu, setColMenu] = useState(false);
   const [finding, setFinding] = useState(false);
+  const canCatalog = useAuth().can('catalog:write');
+  const [themNh, setThemNh] = useState<string | null>(null);
+  const [themNv, setThemNv] = useState<string | null>(null);
   const signatures = useSignatures(existing && !cancelled ? existing.id : undefined).data;
   const setRow = (key: number, patch: Partial<Row>) => setRows((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   // [2026-11-25 Nguyễn Văn Thủy] #3 tab Test: dòng có tài khoản bắt buộc khoản mục CP / hợp đồng / đơn vị / nhân viên thì cột đó tự hiện — trước đây cột ẩn nên không lưu được phiếu (đóng góp)
@@ -214,7 +220,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
 
   /** Tài khoản tiền mặc định: theo loại phiếu, không có thì tài khoản tiền đầu tiên (1111, 1121…). */
   const defaultMoney = () => pickAccount(moneyAccounts, isReceipt ? loaiList[Math.max(loai, 0)]?.no : loaiList[Math.max(loai, 0)]?.co) || moneyAccounts[0]?.code || '';
-  const moneyAccount = h.moneyAccount || (isBank ? '' : defaultMoney());
+  // [2026-12-15 Nguyễn Văn Thủy] TIEN — công ty chỉ có một tài khoản ngân hàng đang dùng thì chọn sẵn (nhiều tài khoản: người lập chọn) (đóng góp)
+  const nhDangDung = banks.filter((b) => b.isActive && b.accountCode);
+  const moneyAccount = h.moneyAccount || (isBank ? (nhDangDung.length === 1 ? nhDangDung[0]!.accountCode : '') : defaultMoney());
   // Phiếu mới chưa có dòng: thêm sẵn một dòng (diễn giải theo lý do), như mẫu.
   useEffect(() => { if (!p && !rows.length && accounts.length) setRows([blankRow({ description: h.description })]); }, [accounts.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -336,7 +344,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
   };
 
   // che: 'nhap' = Ghi (lưu nháp, ở lại xem), 'nhap-dong' = Ghi và đóng, 'ghi' = Ghi sổ (tạo/sửa rồi ghi sổ luôn).
-  const che = useRef<'nhap' | 'nhap-dong' | 'ghi'>('nhap');
+  const che = useRef<'nhap' | 'nhap-dong' | 'ghi'>('ghi');
   const idMoi = useRef<string | null>(null);
   type Ket = { id: string; docNo: string; status?: string };
   const { doSave, saving, error, setProblem, advisories } = useVoucherSave<Ket>({
@@ -424,7 +432,10 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
     });
   };
 
-  const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : 'Uỷ nhiệm chi') : meta.title) + (theoHoaDon && !existing ? ' theo hoá đơn' : '');
+  // [2026-12-15 Nguyễn Văn Thủy] TIEN — tiêu đề như mẫu: phiếu trả / thu theo chứng từ công nợ là "Uỷ nhiệm chi trả tiền nhà cung cấp", "Phiếu thu tiền khách hàng"… (đóng góp)
+  const theoCt = rows.some((r) => r.settleItemId);
+  const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : 'Uỷ nhiệm chi') : meta.title) + (theoCt || (theoHoaDon && !existing) ? (isReceipt ? ' khách hàng' : ' trả tiền nhà cung cấp') : '');
+  const thamChieu = /[A-Za-z]/.test(h.reference) ? h.reference.split(/[,;]\s*/).filter(Boolean) : [];
   const bankAcc = banks.find((b) => b.accountCode === moneyAccount && b.isActive);
   return (
     <>
@@ -432,17 +443,18 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       giu={giuKey ? { key: giuKey, kind: 'phieu-tien', dirty, draft: (): GiuPhieuTien => ({ h, rows, loai, dirty, meta: giuMeta }) } : undefined}
       title={title} existing={existing} readOnly={dis} saving={saving} total={total + taxTotal}
       titleExtra={theoHoaDon && !existing ? undefined :
-        <select className="select input pt-loai" value={loai} disabled={dis} title="Loại phiếu: chọn để điền sẵn tài khoản" onChange={(e) => chooseLoai(Number(e.target.value))}>
-          {loaiList.map((l, i) => <option key={l.name} value={i}>{i + 1}. {l.name}</option>)}
-        </select>
+        <span className="pt-loai" title="Lý do: chọn để điền sẵn tài khoản đối ứng (vẫn sửa được trên từng dòng)">
+          <ListPicker className="input" style={{ width: 340 }} nameFirst items={loaiList.map((l, i) => ({ code: String(i + 1), name: `${i + 1}. ${l.name}` }))} value={String(loai + 1)} disabled={dis} onChange={(v) => v && chooseLoai(Number(v) - 1)} />
+        </span>
       }
-      onSave={() => { if (!readOnly) ghi('nhap'); }} onSaveNew={() => doSave(true)}
+      // [2026-12-15 Nguyễn Văn Thủy] TIEN — phiếu tiền không có bước lưu nháp: tạo là ghi sổ luôn, sai thì Bỏ ghi sổ (tài liệu 57) (đóng góp)
+      onSave={() => { if (!readOnly) ghi('ghi'); }} onSaveNew={() => { che.current = 'ghi'; doSave(true); }}
       chip={existing && <ChipTrangThaiCt lop="kinh-te" tt={tt} />}
       chan={<ChanChungTu lop="kinh-te" tt={tt} dangXem={dangXem} ban={saving || ban}
         chiXem={cancelled ? 'Phiếu đã xoá' : existing?.canModify === false ? readOnlyReason(existing, { external: false }) : null}
         loi={loiVd ? <span className="mh-bad">{loiVd}</span> : null}
         inSlot={<PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} disabled={!existing} title={existing ? 'In phiếu' : 'Ghi phiếu trước rồi mới in'} getDocs={(): PrintSheet[] => (existing ? [{ type: type, docNo: existing.docNo, voucher: existing.payload, signatures, banks, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }] : [])} />}
-        onGhi={() => ghi('nhap')} onGhiDong={() => ghi('nhap-dong')} onSua={() => setDangXem(false)} onGhiSo={() => ghi('ghi')}
+        onSua={() => setDangXem(false)} onGhiSo={() => ghi('ghi')}
         onBoGhiSo={() => void boGhiSo()} onXoa={() => void xoaNhap()} onThoat={onClose} />}
       onDelete={() => void xoaNhap()} onClose={onClose}
       error={error} readOnlyText={readOnlyReason(existing, { external: false })} advisories={advisories}
@@ -452,10 +464,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
           {isBank && (
             <div className="pt-f wide">
               <label className="req">{isReceipt ? 'Nộp vào tài khoản' : 'Tài khoản chi'}</label>
-              <select className="select input" value={bankAcc?.code ?? ''} disabled={dis} onChange={(e) => { const b = banks.find((x) => x.code === e.target.value); if (b) set({ moneyAccount: b.accountCode }); }}>
-                <option value="" />
-                {banks.filter((b) => b.isActive).map((b) => <option key={b.code} value={b.code}>{b.accountNo} — {b.bankName} (TK {b.accountCode})</option>)}
-              </select>
+              <ListPicker className="input" style={{ width: '100%' }} items={banks.filter((b) => b.isActive).map((b) => ({ code: b.code, name: `${b.accountNo} — ${b.bankName} (TK ${b.accountCode})` }))} value={bankAcc?.code ?? ''} disabled={dis}
+                onChange={(c) => { const b = banks.find((x) => x.code === c); set({ moneyAccount: b?.accountCode ?? '' }); }}
+                onAdd={canCatalog ? (t) => setThemNh(t) : undefined} addLabel="Thêm tài khoản ngân hàng" />
             </div>
           )}
           <div className="pt-f"><label>Mã đối tượng</label><PartnerPicker activeOnly={!existing} addKind={partnerKind} value={h.partnerCode} disabled={dis} hideName onChange={(v) => void pickPartner(v)} /></div>
@@ -466,11 +477,17 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
             <input className="input" value={h.description} disabled={dis} placeholder={descFor('…')} onChange={(e) => { setAutoDesc(false); setDesc(e.target.value); }} />
           </div>
           <div className="pt-f"><label className={employees.length > 0 ? 'req' : undefined}>Nhân viên</label>
-            <ListPicker className="input" style={{ width: "100%" }} items={employees.filter((e) => e.isActive || e.code === h.employeeCode)} value={h.employeeCode} disabled={dis} onChange={(v) => set({ employeeCode: v })} />
+            <ListPicker className="input" style={{ width: "100%" }} items={employees.filter((e) => e.isActive || e.code === h.employeeCode)} value={h.employeeCode} disabled={dis} onChange={(v) => set({ employeeCode: v })} onAdd={canCatalog ? (t) => setThemNv(t) : undefined} addLabel="Thêm nhân viên" />
           </div>
-          <div className="pt-f"><label>Kèm theo</label>
-            <div className="pt-kem"><input className="input" value={h.reference} disabled={dis} placeholder="Số lượng" onChange={(e) => set({ reference: e.target.value })} /> <span>chứng từ gốc</span></div>
-          </div>
+          {thamChieu.length ? (
+            <div className="pt-f wide"><label>Tham chiếu</label>
+              <div className="pt-tham-chieu">{thamChieu.map((s) => <Link key={s} className="mono" to={`/mua-hang/chung-tu?mo=${encodeURIComponent(s)}`} title="Mở chứng từ gốc">{s}</Link>)}</div>
+            </div>
+          ) : (
+            <div className="pt-f"><label>Kèm theo</label>
+              <div className="pt-kem"><input className="input" value={h.reference} disabled={dis} placeholder="Số lượng" onChange={(e) => set({ reference: e.target.value })} /> <span>chứng từ gốc</span></div>
+            </div>
+          )}
         </div>
         <div className="pt-head-right">
           <div className="pt-f"><label className="req">Ngày hạch toán</label><NgayInput className="input" value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></div>
@@ -585,6 +602,8 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
 
       {existing && !cancelled && <div style={{ marginTop: 8 }}><SignaturePanel id={existing.id} roles={signRolesOf(type)} /></div>}
     </VoucherModal>
+      {themNh !== null && <BankForm value={{ isNew: true, isActive: true, code: themNh.trim().toUpperCase(), accountNo: '', bankName: '' }} onClose={() => setThemNh(null)} onSaved={(c) => { const b = banks.find((x) => x.code === c); void qc.invalidateQueries({ queryKey: ['bank-accounts'] }).then(() => { const n = qc.getQueryData<typeof banks>(['bank-accounts'])?.find((x) => x.code === c) ?? b; if (n) set({ moneyAccount: n.accountCode }); }); }} />}
+      {themNv !== null && <DimensionForm kind="employee" value={{ isNew: true, isActive: true, code: '', name: themNv }} parents={[]} onClose={() => setThemNv(null)} onSaved={(c) => { set({ employeeCode: c }); setThemNv(null); }} />}
       {finding && (
         <FindDocuments
           partnerCode={h.partnerCode}
@@ -612,7 +631,7 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
   // [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #75 tab Test: phiếu thu không lấy chứng từ CHI tiền (PC, BN) và phiếu chi không lấy chứng từ THU tiền (PT, BC)
   // để đối trừ — trừ khoản tạm ứng 141 (thu hoàn ứng của phiếu chi tạm ứng là hợp lệ). Cần thì tích "Hiện cả chứng từ thu / chi tiền" (đóng góp)
   const [caTien, setCaTien] = useState(false);
-  const nguocChieu = (i: OpenItem) => (side === 'debit' ? /^(PC|BN)/ : /^(PT|BC)/).test(i.docNo) && !i.accountCode.startsWith('141');
+  const nguocChieu = (i: OpenItem) => (side === 'debit' ? /^(PC|BN|UNC)/ : /^(PT|BC|NTTK)/).test(i.docNo) && !i.accountCode.startsWith('141');
   const conLai = (q.data ?? []).filter((i) => !taken.has(i.id));
   const items = caTien ? conLai : conLai.filter((i) => !nguocChieu(i));
   const anDi = conLai.length - items.length;

@@ -32,6 +32,10 @@ import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, signRolesOf, type PrintSheet, type S
 import { PrintButton } from '@/components/print';
 import { SIGN_ROLES, useSignableRoles } from './Signatures';
 import { useThaoTac } from '@/lib/manHinh';
+import { useNavigate } from 'react-router-dom';
+import { DocumentDetail } from '@/features/documents/DocumentDetail';
+import { LOAI as LOAI_KHAC, type CashMovement } from './TienTuChungTu';
+import { TheoHoaDon, type ChieuTien } from './TheoHoaDon';
 /** Loại phiếu tiền → màn đã đăng ký ở phân hệ Quỹ (apps/api/src/phan-he/quy/man-hinh-quy.ts). */
 const MAN_PHIEU_TIEN: Record<string, string> = { receipt: 'quy.phieu-thu', payment: 'quy.phieu-chi', bank_receipt: 'quy.bao-co', bank_payment: 'quy.bao-no',
   // [2026-11-13 08:00 PM kiennt] PHAN-QUYEN — bản thử: phiếu kế toán → màn ACC16 của phân hệ Kế toán (apps/api/src/phan-he/ke-toan/man-hinh-ke-toan.ts) (đóng góp)
@@ -45,6 +49,9 @@ interface Row {
   status: string;
   /** Loại phiếu của dòng (màn gộp thu, chi). */
   docType: CashType;
+  /** [2026-12-15 Nguyễn Văn Thủy] TIEN — dòng từ chứng từ khác (bán, mua, trả hàng…) có tiền: mang số gốc, mở chứng từ gốc (đóng góp) */
+  nguon?: 'khac';
+  loaiCt?: string;
 }
 type CashType = VoucherType;
 const SUBTITLE: Record<CashType, string> = {
@@ -84,6 +91,9 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     if (g && m && typeof m.seq === 'number') setForm({ ...m, khoiPhuc: g });
   });
   const [notice, setNotice] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [theoHd, setTheoHd] = useState<ChieuTien | null>(null);
+  const [xemKhac, setXemKhac] = useState<string | null>(null);
   const [signRole, setSignRole] = useState<SignatureInfo['role'] | ''>('');
   const templates = useTemplates(type).data ?? [];
   const { data: branches } = useBranches();
@@ -96,6 +106,18 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     queryFn: async () => {
       const get = (t: CashType, status: string) => api.getPage<Row[]>('/api/v1/documents', { from: f.from, to: f.to, branchCodes: f.branchCodes || undefined, docType: t, status, voucherInfo: true, pageSize: ALL_ROWS }).then((r) => r.data.map((x) => ({ ...x, docType: t })));
       const all = await Promise.all(types.flatMap((t) => [get(t, 'pending'), get(t, 'posted')]));
+      // [2026-12-15 Nguyễn Văn Thủy] TIEN — một bảng chứa hết như mẫu (tài liệu 57 mục 2): chứng từ bán, mua, trả hàng… có dòng tiền 111 / 112
+      // nằm chung với phiếu tự lập, mang số của chính chứng từ đó (không lập phiếu thứ hai) — thay khối "Thu, chi từ chứng từ khác" (đóng góp)
+      if (pair && !tatCa) {
+        const kind = type === 'receipt' ? 'cash' : 'bank';
+        const mv = await api.get<CashMovement[]>('/api/v1/cash-movements', { kind, from: f.from, to: f.to, ...(f.branchCodes ? { branchCodes: f.branchCodes } : {}) });
+        all.push(mv.filter((m) => m.thu || m.chi).map((m): Row => ({
+          id: m.id, docKey: '', docNo: m.docNo, docDate: m.postingDate || m.docDate, total: m.thu || m.chi, branchCode: m.branchCode, partnerCode: m.partnerCode, partnerName: m.partnerName,
+          description: m.description ?? '', counterparty: '', reasonCode: '', employeeCode: '', employeeName: '', phone: '', address: '', invoiceRef: '', moneyAccount: m.accounts,
+          createdAt: null, updatedAt: null, createdByName: '', updatedByName: '', status: m.status === 'error' ? 'error' : 'posted',
+          docType: m.thu ? type : pair, nguon: 'khac', loaiCt: `${LOAI_KHAC[m.docType] ?? m.docType} – ${kind === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}`,
+        })));
+      }
       return all.flat().sort((a, b) => b.docDate.localeCompare(a.docDate) || b.docNo.localeCompare(a.docNo));
     },
     placeholderData: keepPreviousData,
@@ -141,7 +163,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
                 { key: 'updatedByName', header: 'User sửa', hidden: true },
               ] : [
                 // [2026-11-11 Nguyễn Văn Thủy] cột chính theo mẫu chuẩn đứng trước; cột thêm ẩn sẵn, bật ở nút Cột (đóng góp)
-                ...(pair || tatCa ? [{ key: 'docType', header: 'Loại chứng từ', width: 130, value: (r: Row) => LOAI_QUY[r.docType] ?? VOUCHER_META[r.docType]?.title ?? '' } as Column<Row>] : []),
+                ...(pair || tatCa ? [{ key: 'docType', header: 'Loại chứng từ', width: 130, value: (r: Row) => r.loaiCt ?? LOAI_QUY[r.docType] ?? VOUCHER_META[r.docType]?.title ?? '' } as Column<Row>] : []),
                 { key: 'docDate', header: 'Ngày hạch toán', type: 'date', width: 104 },
                 { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 130 },
                 { key: 'description', header: 'Diễn giải', width: 300 },
@@ -178,10 +200,14 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi('payment'),
       menu: [{ key: 'chi-tm', label: 'Chi tiền mặt', onClick: moi('payment') }, { key: 'chi-unc', label: 'Uỷ nhiệm chi', onClick: moi('bank_payment') }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: moi('payment', true) }] },
   ] : pair ? [
+    // [2026-12-15 Nguyễn Văn Thủy] TIEN — nút như mẫu: theo hoá đơn đi qua màn xem trước (chọn khách hàng / nhà cung cấp, phương thức) (đóng góp)
     { key: 'thu', label: 'Thu tiền', icon: <Plus size={15} />, onClick: moi(type),
-      menu: [{ key: 'thu-phieu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: moi(type, true) }] },
+      menu: [{ key: 'thu-phieu', label: isBank ? 'Thu tiền' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: () => setTheoHd('thu') },
+        ...(isBank ? [{ key: 'thu-ctnb', label: 'Chuyển tiền nội bộ', onClick: () => navigate('/quy/phieu-chuyen-tien') }] : [])] },
     { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi(pair),
-      menu: [{ key: 'chi-phieu', label: isBank ? 'Uỷ nhiệm chi' : 'Phiếu chi', onClick: moi(pair) }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: moi(pair, true) }] },
+      menu: [{ key: 'chi-phieu', label: isBank ? 'Chi tiền (uỷ nhiệm chi)' : 'Phiếu chi', onClick: moi(pair) }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: () => setTheoHd('chi') },
+        { key: 'chi-dn', label: 'Đề nghị chi', onClick: () => navigate('/cong-no/yeu-cau-thanh-toan') },
+        ...(isBank ? [{ key: 'chi-ctnb', label: 'Chuyển tiền nội bộ', onClick: () => navigate('/quy/phieu-chuyen-tien') }] : [])] },
   ] : tt.them ? [{ key: 'add', label: 'Thêm', icon: <Plus size={15} className="text-ok" />, onClick: () => setForm({ seq: Date.now() }) }] : [];
 
   return (
@@ -193,8 +219,9 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
       filter={filter} query={{ ...q, data: q.data ? shown : undefined, queryKey: ['documents', 'voucher', types.join('+')] }} columns={columns} storageKey={`voucher-list-${types.join('-')}-v2`} canWrite={canWrite}
       notice={notice} setNotice={setNotice}
       addButtons={addButtons}
-      onOpen={async (r) => setForm({ existing: await load(r.id), seq: 0, type: r.docType })}
+      onOpen={async (r) => { if (r.nguon === 'khac') { setXemKhac(r.id); return; } setForm({ existing: await load(r.id), seq: 0, type: r.docType }); }}
       onCopy={async (r) => {
+        if (r.nguon === 'khac') { setNotice(`${r.docNo} là chứng từ của phân hệ khác — nhân bản ở phân hệ đó.`); return; }
         // Copy: lập phiếu mới điền sẵn nội dung phiếu đã chọn (ngày hôm nay, số mới; bỏ phần thanh toán chứng từ).
         const d = await load(r.id);
         const { docNo: _n, docDate: _d, settle: _s, ...rest } = d.payload as VoucherInput;
@@ -238,6 +265,9 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
         </>
       )}
     >
+      {theoHd && <TheoHoaDon chieu={theoHd} phuongThuc={isBank ? 'tien-gui' : 'tien-mat'} onClose={() => setTheoHd(null)}
+        onTiep={(kq) => { setTheoHd(null); setForm({ initial: kq.initial, seq: Date.now(), type: kq.type }); }} />}
+      {xemKhac && <DocumentDetail id={xemKhac} onClose={() => setXemKhac(null)} />}
       {form && (() => {
         const onSaved = (docNo: string, docDate: string, addNew: boolean, status?: string) => {
           setNotice(`${status === 'pending' ? 'Đã lưu nháp' : 'Đã ghi sổ'} ${VOUCHER_META[form.type ?? type].title.toLowerCase()} ${docNo}.`);

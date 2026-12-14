@@ -11,7 +11,8 @@ import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
 import { nhanBanPhieu } from '../du-lieu/nhan-ban';
-import { TraTienTheoHoaDon, laCongNo } from './TraTienTheoHoaDon';
+import { laCongNo } from './TraTienTheoHoaDon';
+import { TraTienChung } from '@/features/vouchers/TraTienChung';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 kiểu gọn (đóng góp)
 import { ChucNangDong, type LuaChonThem } from '@/components/khung/NutMenu';
@@ -239,15 +240,6 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const [chon, setChon] = useState<Set<string>>(() => new Set());
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trả tiền nhà cung cấp theo hoá đơn (ngăn toàn màn như mẫu); phiếu đã ghi sổ còn nợ: nút chính Trả tiền (đóng góp)
   const [traTien, setTraTien] = useState<{ ncc: string; chon: string[] } | null>(null);
-  const lapTraTien = async (ds: PDoc[]) => {
-    try {
-      const luu: PDoc[] = [];
-      for (const d of ds) luu.push(await purchaseApi.save(d));
-      setTraTien(null);
-      if (luu.length > 1) await thongBao({ tieuDe: 'Đã lập chứng từ trả tiền', noiDung: <>Lập {luu.length} chứng từ trả tiền (nháp): {luu.map((d) => d.docNo || '(nháp)').join(', ')} — mở chứng từ đầu để kiểm và Ghi sổ; các chứng từ khác ở thẻ Trả tiền NCC.</> });
-      if (luu[0]) setEditing(luu[0]);
-    } catch (e) { await thongBao({ tieuDe: 'Chưa lập được chứng từ trả tiền', noiDung: errorText(e) }); }
-  };
   const [hienXoa, setHienXoa] = useState(false);
   const [dangLam, setDangLam] = useState(false);
   const xemRef = useRef<StoredDoc[]>([]);
@@ -559,7 +551,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
 
   return (
     <>
-      {traTien && data && <TraTienTheoHoaDon docs={data.docs} ncc={traTien.ncc} chon={traTien.chon} onClose={() => setTraTien(null)} onLap={(ds) => void lapTraTien(ds)} />}
+      {/* [2026-12-15 Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ: một chứng từ UNC / PC, không lập UC (tài liệu 57 bước 5) (đóng góp) */}
+      {traTien && data && <TraTienChung ncc={traTien.ncc} chonSan={traTien.chon.map((id) => data.docs.find((d) => d.id === id)?.docNo ?? '').filter(Boolean)} onClose={() => setTraTien(null)} onDone={() => void refresh()} />}
       {!formsOnly && <>
       {/* [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: không dòng tiêu đề (tên màn đã sáng ở thanh chức năng); Hướng dẫn là nút ? trên thanh nút (đóng góp) */}
       {gon ? null : report === 'tong-hop' ? <PageHeader title="Chứng từ mua hàng" code="MH11" helpKey="mua-hang-chung-tu"
