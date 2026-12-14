@@ -39,7 +39,10 @@ export const lineSchema = z.object({
   } : undefined)),
   taxCode: z.string().trim().min(1).max(16).default('V08'),
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
-  z: z.boolean().optional(), // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng tách sang chứng từ Z (đóng góp)
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT của dòng thay cột Z (TACHZ); false = không hoá đơn, tách sang chứng từ số + "Z".
+  //   Không gửi = máy chủ điền mặc định (kế thừa đơn đặt / chính sách mua / ô Khai thuế của mặt hàng) — xuat-vat-mua.ts (đóng góp)
+  xuatVat: z.boolean().nullish().transform((x) => x ?? undefined),
+  chinhSachXuatVat: z.string().trim().max(64).optional(),
   lotNo: z.string().trim().max(64).optional(),
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
   /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mã thẻ CCDC / TSCĐ / chờ phân bổ khai trên dòng (đóng góp) */
@@ -481,8 +484,10 @@ export const RULE_SCHEMAS: Record<PolicyKind, z.ZodTypeAny> = {
   // Ô trống gửi lên là null / 0 → coi như không ghi (chỉ một trong hai: % hoặc giảm tiền).
   item_discount: z.object({ items: z.array(z.object({ sku: z.string().trim().min(1).max(64), pct: pct.nullish().transform((x) => x || undefined), amount: num.nullish().transform((x) => x || undefined), unit: z.string().trim().max(32).nullish().transform((x) => x || undefined), minQty: num.nullish().transform((x) => x || undefined), note: z.string().max(200).nullish().transform((x) => x || undefined),
     // [2026-11-20 khanhtd] TRA-CUU — áp riêng + ưu tiên theo từng dòng (trống = theo chính sách) (đóng góp)
-    apply: z.enum(['exclusive']).nullish(), priority: z.number().int().min(-999).max(999).nullish() })
-    .superRefine((i, ctx) => { if (Boolean(i.pct) === Boolean(i.amount)) ctx.addIssue({ code: 'custom', message: i.pct ? `mã ${i.sku} đang ghi cả ${i.pct}% và giảm ${i.amount!.toLocaleString('vi-VN')}đ — chỉ giữ một trong hai` : `mã ${i.sku} chưa ghi % chiết khấu hoặc số tiền giảm` }); })).min(1).max(10000)
+    apply: z.enum(['exclusive']).nullish(), priority: z.number().int().min(-999).max(999).nullish(),
+    // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT của mã (trống = có tích); dòng bỏ tích được để trống % / số tiền giảm (chỉ khai Xuất VAT) (đóng góp)
+    xuatVat: z.boolean().nullish() })
+    .superRefine((i, ctx) => { if (i.xuatVat === false && !i.pct && !i.amount) return; if (Boolean(i.pct) === Boolean(i.amount)) ctx.addIssue({ code: 'custom', message: i.pct ? `mã ${i.sku} đang ghi cả ${i.pct}% và giảm ${i.amount!.toLocaleString('vi-VN')}đ — chỉ giữ một trong hai` : `mã ${i.sku} chưa ghi % chiết khấu hoặc số tiền giảm` }); })).min(1).max(10000)
     .superRefine((items, ctx) => { const seen = new Map<string, number>(); items.forEach((i, n) => { const k = `${i.sku}|${(i.unit ?? '').toLowerCase()}|${i.minQty ?? 0}`; if (seen.has(k)) ctx.addIssue({ code: 'custom', path: [n], message: `dòng ${n + 1} trùng dòng ${seen.get(k)! + 1} (${i.sku})` }); else seen.set(k, n); }); }) }),
   qty_tier: z.object({ tiers: z.array(z.object({ from: num, pct })).min(1) }),
   payment_discount: z.object({ pct }),
@@ -492,6 +497,7 @@ export const RULE_SCHEMAS: Record<PolicyKind, z.ZodTypeAny> = {
       sku: z.string().trim().min(1, 'thiếu mã hàng mua'), buyQty: z.number().positive('SL mua phải lớn hơn 0'), buyUnit: z.string().trim().default(''),
       giftSku: z.string().trim().default(''), getQty: z.number().positive('SL tặng phải lớn hơn 0'), getUnit: z.string().trim().default(''),
       repeat: z.boolean().optional(), apply: z.enum(['exclusive']).optional(), note: z.string().max(300).optional(),
+      xuatVat: z.boolean().optional(), // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (trống = có tích) (đóng góp)
     })).min(1, 'thêm ít nhất một dòng mua – tặng').max(5000) }),
     z.object({ buy: z.number().int().positive(), get: z.number().int().positive(), giftSku: z.string().default(''), splitIntoCost: z.boolean() }),
   ]),

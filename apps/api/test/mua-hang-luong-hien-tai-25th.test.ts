@@ -69,7 +69,7 @@ describe('25 tình huống — luồng mua hiện tại', () => {
   it('TH2 một phiếu: 80 + 20 lon HĐ 3182 + 5 thùng quà tích Z (thuế giữ 8%) → tách: phiếu chính có công nợ, phiếu Z không công nợ, sổ kho đúng cờ', async () => {
     const p = await luu({ kind: 'receipt', ...goc, partnerCode: NCC_Z, docDate: '2026-10-03', priceIncludesVat: false, orderDiscount: {}, invoice: { no: '3182', date: '2026-10-03' },
       lines: [dong({ sku: '110154035', qty: 80, price: 488888.89 }), dong({ sku: '110154036', qty: 20, price: 399074.07 }),
-        dong({ sku: 'QT-THUNG-SUAZ', unit: 'Thùng', qty: 5, price: 0, lineType: 'gift_consumer', z: true, lotNo: undefined, expDate: undefined })] });
+        dong({ sku: 'QT-THUNG-SUAZ', unit: 'Thùng', qty: 5, price: 0, lineType: 'gift_consumer', xuatVat: false, lotNo: undefined, expDate: undefined })] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const main = await duyet(r.body.data.main.id); const z = await duyet(r.body.data.z.id);
@@ -85,7 +85,7 @@ describe('25 tình huống — luồng mua hiện tại', () => {
     await call(t, 'PUT', '/api/v1/catalog/products/QT-BO-QUA?new=1', { name: 'Bộ quà tặng khách', unit: 'Bộ', taxInCode: 'V08', units: [{ unit: 'Bộ', ratio: 1, isDefault: true }] });
     const p = await luu({ kind: 'receipt', ...goc, partnerCode: NCC_Z, docDate: '2026-10-21', priceIncludesVat: false, orderDiscount: {}, invoice: { no: '5520', date: '2026-10-21' },
       lines: [dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 50, price: 100000, lotNo: undefined, expDate: undefined }),
-        dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 30, price: 90000, z: true, lotNo: undefined, expDate: undefined })] });
+        dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 30, price: 90000, xuatVat: false, lotNo: undefined, expDate: undefined })] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const main = await duyet(r.body.data.main.id); const z = await duyet(r.body.data.z.id);

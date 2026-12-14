@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { ItemPicker } from '@/components/pickers';
 import { P, purchaseApi } from '../du-lieu';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
+import { XuatVatO } from '@/components/XuatVatO';
 import { NhapExcelChung, xuatExcel, type ExcelImportSpec } from '../thanh-phan/NhapExcelChung';
 import type { GuideColumn } from '../thanh-phan/ExcelGuide';
 
@@ -95,6 +96,8 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
             <th style={{ width: 200 }}>Tặng mã (trống = chính mã mua)</th><th style={{ width: 70 }} className="num">SL tặng</th><th style={{ width: 130 }}>ĐVT tặng</th>
             <th style={{ width: 62 }} title="Đủ điều kiện mấy lần tặng mấy lần (mua 2 tặng 1 → mua 4 tặng 2). Bỏ tích = chỉ tặng một lần">Cộng dồn</th>
             <th style={{ width: 62 }} title="Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác">Áp riêng</th>
+            {/* [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (mặc định tích) — đơn đặt / phiếu mua áp chính sách kế thừa (đóng góp) */}
+            <th style={{ width: 60 }} className="center" title="Xuất VAT của mã hàng mua — tích (mặc định): có hoá đơn, kê khai GTGT. Bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã mua mặc định không xuất VAT">Xuất VAT</th>
             <th>Nghĩa là</th><th style={{ width: 120 }}>Ghi chú</th><th style={{ width: 32 }} />
           </tr></thead>
           <tbody>
@@ -111,13 +114,14 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
                   <td>{unitSel(it.giftSku || it.sku, it.getUnit, (u) => set(idx, { getUnit: u }), 'như ĐVT mua')}</td>
                   <td style={{ textAlign: 'center' }}><input type="checkbox" checked={it.repeat !== false} onChange={(e) => set(idx, { repeat: e.target.checked })} /></td>
                   <td style={{ textAlign: 'center' }}><input type="checkbox" checked={it.apply === 'exclusive'} onChange={(e) => set(idx, { apply: e.target.checked ? 'exclusive' : undefined })} /></td>
+                  <td><XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /></td>
                   <td style={{ fontSize: 12 }}>{bad ? <span className="mh-bad">{bad}</span> : <>{giftSentence(it, U)}{nameOf(it.sku) ? <div className="muted">{nameOf(it.sku)}{it.giftSku && it.giftSku !== it.sku && nameOf(it.giftSku) ? ` → ${nameOf(it.giftSku)}` : ''}</div> : null}</>}</td>
                   <td><input className="input" value={it.note ?? ''} onChange={(e) => set(idx, { note: e.target.value || undefined })} /></td>
                   <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button></td>
                 </tr>
               );
             })}
-            {!rows.length && <tr><td colSpan={12} className="muted">{find ? `Không có dòng khớp "${find}".` : 'Chưa có dòng nào — bấm "Thêm dòng", "Thêm nhiều mã từ danh mục…" hoặc "Nhập Excel…".'}</td></tr>}
+            {!rows.length && <tr><td colSpan={13} className="muted">{find ? `Không có dòng khớp "${find}".` : 'Chưa có dòng nào — bấm "Thêm dòng", "Thêm nhiều mã từ danh mục…" hoặc "Nhập Excel…".'}</td></tr>}
           </tbody>
         </table>
         {rows.length > limit && <button type="button" className="btn btn-sm ckma-more" onClick={() => setLimit((x) => x + PAGE)}>Hiện thêm {Math.min(PAGE, rows.length - limit)} dòng</button>}

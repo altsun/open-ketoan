@@ -73,3 +73,10 @@ Hàng đã nhập kho trước nhưng **chưa có hoá đơn mua** (phiếu nh�
 2. Cửa hàng nhận hàng như thường; phiếu nhập kho của cửa hàng ghi *Nhận kho không hoá đơn*. Hạch toán như chuyển kho thường (giá vốn theo giá tạm tính, cập nhật khi có giá thực).
 3. Theo dõi ở *Chờ nhập / chờ xuất* (KHO10), thẻ **Chuyển kho không hoá đơn**. Có hoá đơn → lập chứng từ mua từ phiếu nhập → phiếu chuyển tự rời danh sách.
 Kho không bán thẳng cho khách: chỉ cửa hàng nhận hàng rồi mới bán.
+
+<!-- [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (đóng góp) -->
+## Cột Xuất VAT trên dòng hàng
+Mỗi dòng phiếu chuyển kho có ô **Xuất VAT** (thay cột *Z* cũ), cùng tên với phân hệ Mua / Bán:
+- **Tích** (mặc định) = chuyển hàng có hoá đơn — trừ tồn có hoá đơn ở kho xuất.
+- **Bỏ tích** = chuyển hàng **không hoá đơn** (tồn Z). Ghi phiếu xong phần mềm hỏi **Tách hàng không xuất VAT** — các dòng bỏ tích sang phiếu chuyển kho số + "Z" (lý do *Chuyển kho không hoá đơn*, cùng ngày, kho). Chưa tách thì chưa duyệt xuất được.
+- Phiếu **Chuyển kho không hoá đơn** (số đuôi Z): mọi dòng bỏ tích, khoá ô. Đổi phiếu sang lý do khác thì các dòng về có tích.
