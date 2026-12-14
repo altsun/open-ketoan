@@ -57,6 +57,13 @@ export interface DataGridProps<T> {
   /** Nhãn dòng tổng; false = không có dòng tổng. */
   footerLabel?: string | false;
   note?: ReactNode;
+  // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: §3f — bảng gọn trong thẻ danh sách, nối nút Xuất Excel / Thiết lập cột của ThanhDanhSach (đóng góp)
+  /** Bảng gọn (không khung thừa) đặt dưới `ThanhDanhSach` trong cùng thẻ. */
+  gon?: boolean;
+  /** = `useNutBang().xuat`: thanh gọi để Xuất Excel. */
+  exportRef?: { current: (() => void) | null };
+  /** = `useNutBang().cot`: thanh gọi để mở Thiết lập cột. */
+  columnsRef?: { current: (() => void) | null };
 }
 
 export interface KpiItem {
