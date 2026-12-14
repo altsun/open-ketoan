@@ -41,6 +41,8 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-29 | 7 bảng chỉ đọc còn lại ở Kho / Báo cáo (`WarehouseTypesPage` 2, `StatementPages` 5) sang `BangNho` ([140 §5](140-TUAN-THU-KHO-TS-QUY-BC.md)) <!-- [2026-12-14 11:30 PM Võ Hoàng] PHASE-047 (đóng góp) --> | P6 | P2 | có | ✅ 2026-12-14: 7 bảng sang `BangNho` / `BangO`; giữ chỗ #1768 <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
 | S047-30 | Nối `LineGrid`, `ScopeSelector`, `DialogHost` (lõi 0.8.2) vào `@/components/khung`, gắn một lần ở gốc app; làm thử mỗi thành phần một màn <!-- [2026-12-14 11:26 PM Võ Hoàng] PHASE-047 (đóng góp) --> | P2 | P2 | có | ✅ 2026-12-14: `KhungLoiGoc` ở `App.tsx`; `hoiXacNhan` / `thongBao` → `DialogHost`; LineGrid ở `WarehouseTypesPage`, `ChonPhamVi` ở `TienTuChungTu`; SC-UI-4 77 → 76; ứng viên VFER-025, 017; giữ chỗ #1777 <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) --> |
 | S047-31 | Mọi màn Mua hàng cùng giao diện chuẩn `.uxc` của MH11 (bọc ở route) <!-- [2026-12-15 12:30 AM Võ Hoàng] PHASE-047 (đóng góp) --> | P4 | P1 | có | ✅ 2026-12-15: `VungChuan` (khung) bọc `muaHangRoutes`; dùng `chuan.css` nguyên trạng; giữ chỗ #1782 <!-- [2026-12-15 12:45 AM Võ Hoàng] PHASE-047 — S047-31 (đóng góp) --> |
+| S047-32 | Bố cục chung Mua hàng: màn danh sách / làm việc theo `ThanhDanhSach` như MH11; báo cáo giữ `FilterLayout` <!-- [2026-12-15 12:55 AM Võ Hoàng] PHASE-047 (đóng góp) --> | P4 | P1 | có | ☐ |
+| S047-33 | Bố cục chung Kho: cùng khuôn S047-32 <!-- [2026-12-15 12:55 AM Võ Hoàng] PHASE-047 (đóng góp) --> | P6 | P1 | có | ☐ |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
