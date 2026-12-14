@@ -4,21 +4,23 @@ id: inventory.fifo-costing
 title: Giá vốn FIFO
 intent: Tính giá xuất kho theo lớp nhập trước; hiện phần mềm chạy bình quân gia quyền tháng, chưa có FIFO.
 keywords: [FIFO, giá vốn, tính giá, bình quân gia quyền, costing]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 7157f5ccff761243c959603024c56bf2a55a5860
-updated: 2026-12-13
+commit: b7dc4a392ae2634b507cd06c23b002ef04f4609f
+updated: 2026-12-14
 origin: retrospective
 spec: mixed
 implementation: spec-only
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 related: [inventory.fifo-picking]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-14 09:29 PM Johnny Chu - Chu Hoàng Anh] MAT-13 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Giá vốn FIFO
 
@@ -44,6 +46,8 @@ Sợi này ghi để người sau không tưởng FIFO giá vốn đã có. Cái
 Cho bình quân (không phải FIFO): `apps/api/test/costing.test.ts`.
 
 ## Lịch sử
+
+14/12/2026 đọc lại mã: vẫn bình quân gia quyền tháng. `costing.service.ts` chỉ thêm chỗ gọi ghi lại bảng giá tự động sau khi tính (NT-DM-024), không đổi cách tính.
 
 03/11/2026 ADR-0021 chọn FIFO mặc định rồi đổi cùng ngày sang bình quân tháng; FIFO / FEFO chuyển sang việc chọn lô.
 

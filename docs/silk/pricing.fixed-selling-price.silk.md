@@ -14,12 +14,14 @@ spec: proposed
 implementation: spec-only
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 contributors: [gh:hoanganh8389]
 related: [catalog.item-identity, inventory.fifo-costing]
 ---
 
 <!-- [2026-12-14 07:25 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — sợi native đầu tiên, tạo lúc tiếp nhận yêu cầu, trước khi có mã -->
+<!-- [2026-12-14 09:29 PM Johnny Chu - Chu Hoàng Anh] MAT-13 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Giá bán cố định (CO-DINH)
 
