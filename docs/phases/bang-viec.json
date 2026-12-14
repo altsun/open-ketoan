@@ -11849,7 +11849,7 @@
       "phase": "PHASE-047",
       "title": "i18n: cổng SC-UI-5 chặn nợ mới (đề xuất 110)",
       "priority": "P2",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",

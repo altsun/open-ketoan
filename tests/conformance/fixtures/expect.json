@@ -571,6 +571,14 @@
             "apps/web/src/features/demo/ThieuForm.tsx"
           ]
         },
+        "SC-UI-5": {
+          "findings": 3,
+          "keys": [
+            "I18N-TEXT-JSX",
+            "I18N-LOGIC",
+            "I18N-FORMAT"
+          ]
+        },
         "SC-UI-4": {
           "findings": 3,
           "keys": [
