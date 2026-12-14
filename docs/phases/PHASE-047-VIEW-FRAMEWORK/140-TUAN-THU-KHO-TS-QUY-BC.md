@@ -146,6 +146,8 @@ Mười hai màn tài sản dùng chung một tệp `AssetPages.tsx` (1 378 dòn
 | `features/catalog/WarehouseTypesPage.tsx` | 3 | 1 | 2 | — |
 | `phan-he/thue/statements/StatementPages.tsx` | 6 | 1 | 5 | — |
 
+**Cập nhật 14/12 (S047-29):** 7 bảng chỉ đọc của `WarehouseTypesPage` và `StatementPages` đã sang bảng chung; hai tệp còn mỗi tệp một bảng nhập. <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
 Bảng nhập chờ lưới dòng `LineGrid` của lõi (VFER-005, đã có ở 0.8.2). Bảng chỉ đọc chưa nằm trong chỗ người khác giữ (`WarehouseTypesPage` 2, `StatementPages` 5) làm được ngay. Hai tệp này không thuộc S047-16, vì trong cùng tệp còn bảng nhập.
 
 ## 6. Đường tới 100 % (cả bốn phân hệ)

@@ -11940,7 +11940,7 @@
       "phase": "PHASE-047",
       "title": "7 bảng chỉ đọc còn lại ở Kho / Báo cáo (WarehouseTypesPage 2, StatementPages 5) sang BangNho (140 §5)",
       "priority": "P2",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",

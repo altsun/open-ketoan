@@ -12,6 +12,8 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- Danh mục Loại kho (DM18) và màn thuế / thuyết minh (B09, B01D, bảng kê thuế GTGT): 7 bảng chỉ đọc đổi sang bảng chung (S047-29): Thùng rác và Nghiệp vụ của loại kho; bảng kê hoá đơn theo nhóm (dòng nhóm, dòng Tổng nhóm, tiêu đề hai tầng "Hoá đơn, chứng từ"), giải trình khai bổ sung, bảng số liệu thuyết minh, bảng tài khoản khai được của phần dài hạn. Bảng có ô nhập trong hai màn giữ nguyên, chờ lưới dòng của lõi. <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
 - LINT-07: thêm OpenSilk Lint (`bizcity.lint.json`, sổ nợ `tools/lint/no.json`), năm luật chỉ cảnh báo. Chạy trước PR: `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-14 10:31 PM Johnny Chu - Chu Hoàng Anh] LINT-07 -->
 - PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 
