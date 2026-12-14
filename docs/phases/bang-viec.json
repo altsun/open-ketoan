@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 224
+      "count": 225
     },
     {
       "key": "partial",
@@ -11628,7 +11628,7 @@
       "phase": "PHASE-047",
       "title": "Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework-ban-hang)",
@@ -11732,6 +11732,19 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 22
+    },
+    {
+      "id": "S047-13",
+      "phase": "PHASE-047",
+      "title": "SC-UI-4 (R-VF-3): ghi chú vf-ngoai-le: không lý do (vd vf-ngoai-le: /}) vẫn được nhận vì biểu thức vf-ngoai-le:\\s\\S khớp cả ký tự đóng chú thích — đòi lý do bằ…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 23
     }
   ]
 }

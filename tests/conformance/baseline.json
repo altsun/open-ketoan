@@ -4494,21 +4494,6 @@
           "message": "1 thẻ <table> thô (dòng 113) — dùng DataGrid; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|modules/phieu-ban/web/screens/DonDatHangPage.tsx|table",
-          "file": "modules/phieu-ban/web/screens/DonDatHangPage.tsx",
-          "message": "1 thẻ <table> thô (dòng 171) — dùng DataGrid; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|modules/phieu-ban/web/screens/LapChuyenKhoDialog.tsx|table",
-          "file": "modules/phieu-ban/web/screens/LapChuyenKhoDialog.tsx",
-          "message": "2 thẻ <table> thô (dòng 112, 128) — dùng DataGrid; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|modules/phieu-ban/web/screens/OrderEditor.tsx|table",
-          "file": "modules/phieu-ban/web/screens/OrderEditor.tsx",
-          "message": "3 thẻ <table> thô (dòng 354, 404, 427) — dùng DataGrid; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|modules/pos/web/screens/CaiDatPage.tsx|table",
           "file": "modules/pos/web/screens/CaiDatPage.tsx",
           "message": "5 thẻ <table> thô (dòng 188, 215, 249, 269, 320) — dùng DataGrid; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"

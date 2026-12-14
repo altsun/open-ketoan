@@ -8,11 +8,11 @@
 | Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 224 |
+| Chưa ai nhận | 225 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
 | Xong | 400 |
-| **Tổng** | **760** |
+| **Tổng** | **761** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 19 | 0 | 1 | 8 | 28 |
+| *(chưa gắn phân hệ)* | 19 | 0 | 1 | 9 | 29 |
 
 ## Đang làm (4)
 
@@ -87,7 +87,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (224)
+## Chưa ai nhận (225)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -315,6 +315,7 @@
 | [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L13) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
 | [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/B… | P2 | — |
 | [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
+| [S047-13](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L23) | PHASE-047 | — | SC-UI-4 (R-VF-3): ghi chú vf-ngoai-le: không lý do (vd vf-ngoai-le: /}) vẫn được nhận vì biểu thức vf-ngoai-l… | P1 | — |
 
 ## Chờ đủ tín hiệu (90)
 
