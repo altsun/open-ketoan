@@ -11,6 +11,7 @@
  *   Đính kèm   GET/POST /api/v1/purchase/attachments · GET /…/attachments/:id/file · DELETE /…/attachments/:id
  *   Hợp đồng   GET /api/v1/purchase/contracts · GET /…/contracts/detail?code= · PUT /…/contracts?code= · GET /…/contract-debts (0163)
  */
+import { kiemQuyenXuatVatChinhSach } from './xuat-vat-mua.js';
 import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
@@ -784,6 +785,7 @@ export const routesWriteActions: AnyActionDef[] = [
       // [2026-11-07 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W1 (S031-5): nội dung đổi → bản mới, áp cho chứng từ từ ngày effectiveFrom (mặc định hôm nay)
       const ver = policyVersionInput.parse(body);
       const before = id ? (await listPolicies(trx, auth.tenantId)).find((x) => x.id === id) : undefined;
+      kiemQuyenXuatVatChinhSach(auth, before, p); // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: đổi ô Xuất VAT của mã cần quyền (đóng góp)
       const saved = await savePolicy(trx, auth.tenantId, auth.actorName, p, id, false, ver);
       await logEvents(auth.tenantId, [{ event: id ? 'policy_changed' : 'policy_created', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, name: p.name, partnerCode: p.scope.partnerCode, rule: p.rule, scope: p.scope, isActive: p.isActive, validFrom: p.validFrom, validTo: p.validTo, ...(before ? { before: { name: before.name, rule: before.rule, scope: before.scope, isActive: before.isActive, validFrom: before.validFrom, validTo: before.validTo } } : {}) } }]);
       return { id: String(saved) };
@@ -815,9 +817,10 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.danhDauHoaDonIn(ctx.data.tx, ctx.legacyAuth, input.id, input.mode, input.receivedDate),
   }),
-  // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z") (đóng góp)
+  // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng không hoá đơn sang chứng từ Z (số + "Z") (đóng góp)
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng cần tách = dòng bỏ tích Xuất VAT (thay cột Z) (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-split-z', title: 'Tách các dòng không hoá đơn (tích Z) của phiếu chưa duyệt sang chứng từ Z: số = số phiếu + "Z", cùng NCC / ngày, phiếu chính là chứng từ cha', tags,
+    id: 'mua-hang.purchase.documents-split-z', title: 'Tách hàng không xuất VAT (dòng bỏ tích Xuất VAT) của phiếu chưa duyệt sang phiếu số + "Z" (không hoá đơn): cùng NCC / ngày, phiếu chính là chứng từ cha', tags,
     get permission() { return quyenThaoTac('mua-hang.chung-tu', 'them'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/split-z' }, mcp: false, ai: 'deny' },

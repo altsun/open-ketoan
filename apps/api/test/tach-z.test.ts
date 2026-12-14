@@ -1,3 +1,4 @@
+// [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành ô Xuất VAT — dòng bỏ tích (xuatVat: false) thay dòng tích Z; phiếu Z mọi dòng false (đóng góp)
 // [2026-12-12 02:30 PM Nguyễn Văn Thủy] TACHZ — kịch bản thông luồng: dòng tích Z trên chứng từ → tách sang chứng từ Z (số + "Z", cùng đối tượng),
 //   tồn theo loại (có hoá đơn / Z) trên từng dòng, kiểm tồn đúng loại khi xuất; mua → chuyển kho → bán (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ let t: TestCtx;
 let tid = '';
 const NCC = 'NCC-TZ';
 const SKU = '910700001';
-type Doc = { id: string; docNo: string; status: string; refIds?: string[]; invoicePlan?: { mode: string }; lines: { sku: string; qty: number; z?: boolean }[]; totals: { total: number } };
+type Doc = { id: string; docNo: string; status: string; refIds?: string[]; invoicePlan?: { mode: string }; lines: { sku: string; qty: number; xuatVat?: boolean }[]; totals: { total: number } };
 const dong = (o: Record<string, unknown>) => ({ lineKey: Math.random().toString(36).slice(2, 8), sku: SKU, name: 'Sữa thử Z', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy', lotNo: 'TZ1', expDate: '2028-06-30', ...o });
 const luu = async (b: Record<string, unknown>, id?: string) => {
   const r = await call(t, id ? 'PUT' : 'POST', id ? `/api/v1/purchase/documents/${id}` : '/api/v1/purchase/documents', b);
@@ -36,8 +37,9 @@ const goc = { kind: 'receipt', docDate: '2026-11-10', branchCode: 'CN-NA', partn
 describe('Mua hàng — dòng Z tách sang phiếu Z', () => {
   let main: Doc; let z: Doc;
   it('M1 lưu phiếu có 2 dòng tích Z: cờ Z giữ trên dòng, chưa tách thì chặn duyệt', async () => {
-    main = await luu({ ...goc, lines: [dong({ qty: 10 }), dong({ qty: 3, z: true }), dong({ qty: 2, z: true, lineType: 'gift_consumer', price: 0, taxCode: 'KKKN' })] });
-    expect(main.lines.filter((l) => l.z).length).toBe(2);
+    main = await luu({ ...goc, lines: [dong({ qty: 10 }), dong({ qty: 3, xuatVat: false }), dong({ qty: 2, xuatVat: false, lineType: 'gift_consumer', price: 0, taxCode: 'KKKN' })] });
+    expect(main.lines.filter((l) => l.xuatVat === false).length).toBe(2);
+    expect(main.lines.filter((l) => l.xuatVat === true).length).toBe(1);
     const a = await call(t, 'POST', `/api/v1/purchase/documents/${main.id}/approve`);
     expect(a.status).toBe(409); expect(a.body.error.message).toMatch(/chưa tách/);
   });
@@ -49,8 +51,9 @@ describe('Mua hàng — dòng Z tách sang phiếu Z', () => {
     expect(z.invoicePlan?.mode).toBe('none');
     expect(z.refIds).toContain(main.id);
     expect(z.lines.map((l) => l.qty).sort()).toEqual([2, 3]);
-    expect(z.lines.some((l) => l.z)).toBe(false);
+    expect(z.lines.every((l) => l.xuatVat === false)).toBe(true);
     expect(main.lines.map((l) => l.qty)).toEqual([10]);
+    expect(main.lines.every((l) => l.xuatVat === true)).toBe(true);
   });
   it('M3 duyệt cả hai: sổ kho phiếu chính có hoá đơn 10, phiếu Z không hoá đơn 5; KHO11 tồn có HĐ 10 / Z 5', async () => {
     await duyet(main.id); await duyet(z.id);
@@ -64,7 +67,7 @@ describe('Mua hàng — dòng Z tách sang phiếu Z', () => {
     expect(Number(n)).toBeGreaterThan(0);
   });
   it('M5 mọi dòng đều Z: tách thì chính phiếu thành phiếu Z (số + "Z"), không sinh phiếu thứ hai', async () => {
-    const p = await luu({ ...goc, docDate: '2026-11-11', invoice: { no: '77002', date: '2026-11-11' }, lines: [dong({ qty: 4, z: true })] });
+    const p = await luu({ ...goc, docDate: '2026-11-11', invoice: { no: '77002', date: '2026-11-11' }, lines: [dong({ qty: 4, xuatVat: false })] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.data.main).toBeNull();
@@ -76,17 +79,17 @@ describe('Mua hàng — dòng Z tách sang phiếu Z', () => {
 });
 
 describe('Chuyển kho — dòng Z tách sang phiếu chuyển kho Z, kiểm tồn đúng loại', () => {
-  type Ck = { id: string; docNo: string; status: string; reasonCode?: string; lines: { sku: string; qty: number; z?: boolean }[] };
+  type Ck = { id: string; docNo: string; status: string; reasonCode?: string; lines: { sku: string; qty: number; xuatVat?: boolean }[] };
   const ck = (lines: Record<string, unknown>[]) => ({ docDate: '2026-11-20', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', mode: 'draft', lines: lines.map((l, i) => ({ lineKey: `k${i}`, sku: SKU, name: 'Sữa thử Z', unit: 'Hộp', ...l })) });
   let main: Ck; let z: Ck;
   beforeAll(async () => {
     expect((await call(t, 'PUT', '/api/v1/settings/values/bizcity.kho.negative_stock', { key: 'bizcity.kho.negative_stock', value: 'block', validFrom: '2026-01-01', reason: 'Phép thử tách Z' })).status).toBeLessThan(300);
   });
   it('K1 phiếu nháp 6 hộp thường + 4 hộp Z: lưu giữ cờ Z trên dòng', async () => {
-    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 6 }, { qty: 4, z: true }]));
+    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 6 }, { qty: 4, xuatVat: false }]));
     expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
     main = r.body.data;
-    expect(main.lines.map((l) => Boolean(l.z))).toEqual([false, true]);
+    expect(main.lines.map((l) => l.xuatVat === false)).toEqual([false, true]);
   });
   it('K2 tách: phiếu CK…Z số = số chính + "Z", lý do không hoá đơn, 4 hộp; phiếu chính còn 6 hộp', async () => {
     const r = await call(t, 'POST', `/api/v1/kho/transfers/${main.id}/split-z`);
@@ -95,6 +98,7 @@ describe('Chuyển kho — dòng Z tách sang phiếu chuyển kho Z, kiểm t�
     expect(z.docNo).toBe(`${main.docNo}Z`);
     expect(z.reasonCode).toBe('KHONG-HD');
     expect(z.lines.map((l) => l.qty)).toEqual([4]);
+    expect(z.lines.every((l) => l.xuatVat === false)).toBe(true);
     expect(main.lines.map((l) => l.qty)).toEqual([6]);
   });
   it('K3 duyệt xuất + nhận: sổ kho CN-NA còn có HĐ 4 / Z 1, CN-ND có HĐ 6 / Z 4', async () => {
@@ -124,7 +128,7 @@ describe('Chuyển kho — dòng Z tách sang phiếu chuyển kho Z, kiểm t�
 
 describe('Chuyển kho — chưa tách dòng Z thì không duyệt xuất', () => {
   it('K7 phiếu thường còn dòng Z: "Ghi và duyệt xuất" bị từ chối, nhắc Tách bill Z', async () => {
-    const r = await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-21', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', lines: [{ lineKey: 'a', sku: SKU, name: 'x', unit: 'Hộp', qty: 1, z: true }] });
+    const r = await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-21', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', lines: [{ lineKey: 'a', sku: SKU, name: 'x', unit: 'Hộp', qty: 1, xuatVat: false }] });
     expect(r.status).toBe(400); expect(r.body.error.message).toMatch(/chưa tách/);
   });
 });

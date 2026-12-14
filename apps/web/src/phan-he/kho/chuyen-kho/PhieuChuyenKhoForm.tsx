@@ -92,13 +92,14 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     queryFn: () => api.get<{ docNo: string }>('/api/v1/kho/transfers/so-du-kien', { docDate: v.docDate, z: laZCk ? '1' : '0' }) });
   const soDuKienCk = soDuKienQ.data?.docNo ?? '';
   // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — tồn ĐÚNG LOẠI từng dòng: phiếu Z / dòng tích Z dùng tồn Z, dòng thường dùng tồn có hoá đơn; vượt tồn tính theo loại (đóng góp)
-  const loaiDong = (l: CkLine) => (zNay || khongHdSkus.includes(l.sku) || l.z ? 'z' : 'hd');
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng không hoá đơn = dòng bỏ tích Xuất VAT (thay cột Z) (đóng góp)
+  const loaiDong = (l: CkLine) => (zNay || khongHdSkus.includes(l.sku) || l.xuatVat === false ? 'z' : 'hd');
   const tonLoai = (l: CkLine) => (stock[l.sku] === undefined ? undefined : loaiDong(l) === 'z' ? stockZ[l.sku] ?? 0 : (stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0));
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) { const k = `${l.sku}|${loaiDong(l)}`; m.set(k, round4((m.get(k) ?? 0) + (l.qty || 0))); } return m; }, [v.lines, zNay, khongHdSkus]); // eslint-disable-line react-hooks/exhaustive-deps
   const overLines = v.lines.filter((l) => { const t = tonLoai(l); return t !== undefined && (usedBySku.get(`${l.sku}|${loaiDong(l)}`) ?? 0) > t; });
   const over = [...new Set(overLines.map((l) => `${l.sku}|${loaiDong(l)}`))];
   const overText = (k: string) => { const [sku, loai] = k.split('|'); const l = v.lines.find((x) => x.sku === sku && loaiDong(x) === loai)!; return `${sku} ${loai === 'z' ? '(Z)' : ''} cần ${qtyText(usedBySku.get(k))}, tồn ${loai === 'z' ? 'không hoá đơn' : 'có hoá đơn'} ${qtyText(tonLoai(l))}`; };
-  const soDongZ = zNay ? 0 : v.lines.filter((l) => l.z && l.sku).length;
+  const soDongKhongXuat = zNay ? 0 : v.lines.filter((l) => l.xuatVat === false && l.sku).length;
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
   // chặn — KHO_STOCK_SHORT); allow_warn (mặc định) = hỏi lại như cũ. Lưu nháp không trừ tồn nên vẫn ghi được (đóng góp)
   const xuatAmQ = useQuery({ queryKey: ['setting', 'bizcity.kho.negative_stock', v.docDate], staleTime: 60_000,
@@ -186,12 +187,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     const duyetXuat = draftLike && (mode ?? 'ship') === 'ship';
     if (chanMsg && duyetXuat) { await thongBao({ tieuDe: 'Chưa duyệt xuất được', noiDung: `${chanMsg}. Sửa số lượng, hoặc Lưu nháp rồi nhập / chuyển hàng vào kho xuất trước.` }); return; }
     if (over.length && !chanXuatAm && !(await hoiXacNhan({ tieuDe: 'Vượt tồn ở kho xuất', noiDung: `${over.map(overText).join('; ')}. Vẫn ghi phiếu?`, dongY: 'Vẫn ghi' }))) return;
-    let tachZ = false;
-    if (draftLike && soDongZ > 0) {
-      tachZ = await hoiXacNhan({ tieuDe: 'Tách bill Z', noiDung: `${soDongZ} dòng tích Z (không hoá đơn) sẽ tách sang phiếu chuyển kho Z — số = số phiếu này + "Z", cùng ngày, kho, theo dõi cùng phiếu này. Tách ngay?`, dongY: 'Tách bill Z', huy: 'Chưa tách' });
-      if (!tachZ && duyetXuat) { await thongBao({ tieuDe: 'Chưa duyệt xuất được', noiDung: 'Còn dòng tích Z chưa tách — chọn Tách bill Z, hoặc Lưu nháp để tách sau.' }); return; }
+    let tachHangKhongXuatVat = false;
+    if (draftLike && soDongKhongXuat > 0) {
+      tachHangKhongXuatVat = await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', noiDung: `${soDongKhongXuat} dòng bỏ tích Xuất VAT (không hoá đơn) sẽ tách sang phiếu chuyển kho Z — số = số phiếu này + "Z", cùng ngày, kho, theo dõi cùng phiếu này. Tách ngay?`, dongY: 'Tách hàng không xuất VAT', huy: 'Chưa tách' });
+      if (!tachHangKhongXuatVat && duyetXuat) { await thongBao({ tieuDe: 'Chưa duyệt xuất được', noiDung: 'Còn dòng bỏ tích Xuất VAT chưa tách — chọn Tách hàng không xuất VAT, hoặc Lưu nháp để tách sau.' }); return; }
     }
-    onSave({ tachZ,
+    onSave({ tachHangKhongXuatVat,
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
       reasonCode: khongHdSkus.length || v.reasonCode === 'KHONG-HD' ? 'KHONG-HD' : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
@@ -297,11 +298,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng hàng quà hay hàng chính (sổ kho ghi is_gift) (đóng góp)
             { key: 'qua', ten: 'Quà', title: 'Dòng là hàng quà (tặng) hay hàng chính — sổ kho đánh dấu hàng quà để thống kê', o: (l, i) => <input type="checkbox" checked={Boolean(l.isGift)} disabled={readOnly || !l.sku}
               title={readOnly ? 'Phiếu đã duyệt: không đổi' : !l.sku ? 'Chọn mã hàng trước' : l.isGift ? 'Hàng quà' : 'Hàng chính'} onChange={(e) => setLine(i, { isGift: e.target.checked || undefined })} /> },
-            // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — cột Z: dòng không hoá đơn, ghi xong tách sang phiếu chuyển kho Z; phiếu đã là hàng Z thì không cần (đóng góp)
-            // Cột Z có ở mọi phiếu; phiếu chuyển kho Z thì mọi dòng tích sẵn, khoá.
-            { key: 'z', ten: 'Z', title: zNay ? 'Phiếu chuyển kho Z — mọi dòng không hoá đơn' : 'Tích Z = dòng KHÔNG hoá đơn: ghi phiếu xong phần mềm hỏi tách sang phiếu chuyển kho Z (số phiếu + "Z", cùng ngày, kho). Không tích = hàng có hoá đơn',
-              o: (l: Dg, i: number) => <input type="checkbox" checked={zNay || Boolean(l.z) || khongHdSkus.includes(l.sku)} disabled={zNay || readOnly || !draftLike || !l.sku || khongHdSkus.includes(l.sku)}
-                title={zNay ? 'Phiếu chuyển kho Z — dòng không hoá đơn (cố định)' : khongHdSkus.includes(l.sku) ? 'Hàng chưa có hoá đơn mua — phiếu tự là chuyển kho Z' : !draftLike ? 'Chỉ tách Z ở phiếu nháp' : l.z ? 'Dòng không hoá đơn — ghi xong tách sang phiếu Z' : 'Dòng có hoá đơn'} onChange={(e) => setLine(i, { z: e.target.checked || undefined })} /> },
+            // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — cột dòng không hoá đơn, ghi xong tách sang phiếu chuyển kho Z (đóng góp)
+            // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành cột "Xuất VAT" như phân hệ Mua / Bán — tích (mặc định) = hàng có hoá đơn; bỏ tích = chuyển hàng không hoá đơn
+            //   (tồn Z), ghi xong tách sang phiếu số + "Z". Phiếu chuyển kho Z thì mọi dòng bỏ tích, khoá (đóng góp)
+            { key: 'xuatvat', ten: 'Xuất VAT', title: zNay ? 'Phiếu chuyển kho Z — mọi dòng không hoá đơn' : 'Xuất VAT — tích (mặc định): hàng có hoá đơn. Bỏ tích: chuyển hàng KHÔNG hoá đơn (tồn Z) — ghi phiếu xong phần mềm hỏi tách sang phiếu chuyển kho số + "Z" (cùng ngày, kho)',
+              o: (l: Dg, i: number) => <input type="checkbox" checked={!(zNay || l.xuatVat === false || khongHdSkus.includes(l.sku))} disabled={zNay || readOnly || !draftLike || !l.sku || khongHdSkus.includes(l.sku)}
+                title={zNay ? 'Phiếu chuyển kho Z — dòng không hoá đơn (cố định)' : khongHdSkus.includes(l.sku) ? 'Hàng chưa có hoá đơn mua — phiếu tự là chuyển kho Z' : !draftLike ? 'Chỉ tách hàng không xuất VAT ở phiếu nháp' : l.xuatVat === false ? 'Hàng không xuất VAT — ghi xong tách sang phiếu số + "Z"' : 'Hàng có hoá đơn'} onChange={(e) => setLine(i, { xuatVat: e.target.checked ? undefined : false })} /> },
             { key: 'ton', ten: 'Tồn', so: true, title: `Tồn ĐÚNG LOẠI của dòng ở ${v.fromBranchCode || 'chi nhánh xuất'}${fromWh ? ` · ${fromWh}` : ''} ngày ${viDate(v.docDate)} (không tính phiếu này): dòng thường = tồn có hoá đơn, dòng Z = tồn không hoá đơn. Đỏ = vượt tồn`,
               oClass: (l) => (over.includes(`${l.sku}|${loaiDong(l)}`) ? 'ck-over' : undefined),
               oTitle: (l) => (stock[l.sku] === undefined ? undefined : `${loaiDong(l) === 'z' ? 'Tồn không hoá đơn (Z)' : 'Tồn có hoá đơn'}: ${qtyText(tonLoai(l))} — tổng tồn ${qtyText(stock[l.sku])} = có HĐ ${qtyText((stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0))} + Z ${qtyText(stockZ[l.sku] ?? 0)}${over.includes(`${l.sku}|${loaiDong(l)}`) ? ` · cả phiếu chuyển ${qtyText(usedBySku.get(`${l.sku}|${loaiDong(l)}`))}` : ''}`),

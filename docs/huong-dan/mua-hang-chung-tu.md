@@ -271,6 +271,22 @@ Kiểu này chỉ lọc theo kỳ (bộ lọc NCC, chi nhánh, trạng thái kh�
 
 Báo cáo mua hàng (MH23) — kiểu "Chi tiết dòng hàng" — cũng có Ký hiệu HĐ / Ngày HĐ và cột "Công nợ của phiếu" (tình trạng của cả phiếu chứa dòng, không chia theo dòng).
 
+<!-- [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (đóng góp) -->
+## Cột Xuất VAT trên dòng hàng (đơn đặt, phiếu mua)
+
+Mỗi dòng hàng của **đơn đặt** và **phiếu mua** có ô **Xuất VAT** (thay cột *Z* cũ).
+
+| Ô | Nghĩa |
+|---|---|
+| **Tích** (mặc định) | Hàng có hoá đơn, kê khai thuế GTGT đầu vào. |
+| **Bỏ tích** | Hàng **không hoá đơn**: không lên hoá đơn đầu vào, không vào bảng kê / tờ khai GTGT. Vẫn nhập kho, tính giá vốn, ghi công nợ như thường. |
+
+- **Giá trị mặc định** của dòng mới, theo thứ tự: dòng phiếu nhập lập từ đơn đặt lấy theo dòng của đơn → chính sách mua đang áp cho phiếu có khai mã đó (bảng *Chiết khấu theo mã hàng* hoặc *Mua X tặng Y*, cột **Xuất VAT**) → ô **Khai thuế** của mặt hàng (DM10) → có tích. Sửa chính sách sau đó không đổi phiếu đã lưu.
+- **Phiếu mua có dòng bỏ tích**: bấm **Ghi** phần mềm hỏi **Tách hàng không xuất VAT (phiếu số + Z)** — các dòng bỏ tích sang phiếu mới số = số phiếu + "Z", ô Hoá đơn = Z, cùng NCC và ngày, gắn phiếu chính làm chứng từ cha. Chưa tách thì chưa duyệt được (bấm Duyệt / Ghi sổ là phần mềm tách rồi xử lý cả hai phiếu). Mọi dòng đều bỏ tích → chính phiếu thành phiếu Z.
+- **Phiếu ô Hoá đơn = Z**: mọi dòng bỏ tích, khoá ô.
+- **Đổi ô Xuất VAT cần quyền "Bỏ tích Xuất VAT"** (HT12, quyền chung phân hệ Mua và Bán) — cả bỏ tích lẫn tích lại dòng đang bỏ tích. Không có quyền: ô giữ nguyên, báo *"Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống."*; vẫn nhận giá trị kế thừa từ chính sách / đơn đặt.
+- **Khoá ô**: phiếu đã có hoá đơn và đã ghi sổ (đang điều chỉnh), hoặc ngày phiếu / ngày hoá đơn thuộc kỳ đã lưu **tờ khai GTGT chính thức** → báo *"Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế."*
+
 ## Đơn giao nhiều chi nhánh · phiếu nhập nhiều hoá đơn
 - **Giao tại kho** (đơn đặt): tích **nhiều kho** (của chi nhánh và chi nhánh con). Đây là danh sách tham chiếu: chọn **Chi nhánh nhận** ở dòng thì dòng tự lấy kho đã tích của chi nhánh đó (không tích thì kho mặc định của chi nhánh); đổi được trong kho của chi nhánh đó và chi nhánh con. Phân kho thật lưu ở từng dòng; kho dùng ở dòng tự hiện trong danh sách ở đầu đơn.
 - **Khoản mục**: chọn ở đầu phiếu, dòng ăn theo. Cột Khoản mục ở bảng hàng mặc định ẩn (nút **Cột** để hiện); đầu phiếu chưa chọn thì dòng không chọn được.
