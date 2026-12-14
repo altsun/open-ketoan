@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 415
+      "count": 416
     }
   ],
   "items": [
@@ -11850,14 +11850,8 @@
       "title": "i18n: cổng SC-UI-5 chặn nợ mới (đề xuất 110)",
       "priority": "P2",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-22-sc-ui-5",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-22 — phép kiểm SC-UI-5 (không thêm nợ đa ngôn ngữ, ratchet) theo chữ chốt 110 (#17…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
