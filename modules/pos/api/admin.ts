@@ -38,7 +38,7 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
       FROM mod_pos.orders o WHERE ${where}`.execute(tx)).rows[0]!;
   const rows = (await sql<{
     order_id: string; code: string; branch_code: string; business_date: string; created_at: Date; status: string; total: string; tax_total: string;
-    doc_key: string; doc_status: string; cashier_name: string | null; snapshot: OrderSnap & Record<string, unknown>; draft: { shiftId?: string };
+    doc_key: string; doc_status: string; cashier_name: string | null; snapshot: OrderSnap & Record<string, unknown>; draft: { shiftId?: string; note?: string };
   }>`
     SELECT o.order_id, o.code, o.branch_code, o.business_date::text AS business_date, o.created_at, o.status, o.total, o.tax_total, o.doc_key,
            o.doc_status, o.cashier_name, o.snapshot, o.draft
@@ -64,7 +64,10 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
         returned: Number(backOf.get(r.order_id)?.refund ?? 0), returnedAt: backOf.get(r.order_id)?.shops ?? [],
         // Kênh lưu trên đơn: tên lúc bán (đơn cũ vẫn hiện tên khi kênh đã ngừng); đơn không có tên → tên trong danh mục.
         saleSource, saleSourceName: snap.saleSourceName ?? f.channelNames?.[saleSource] ?? saleSource,
-        shiftId: r.draft?.shiftId ?? '', customerName: snap.customer?.name ?? '', customerPhone: snap.customer?.phone ?? '',
+        shiftId: r.draft?.shiftId ?? '',
+        // [2026-12-14 10:20 AM Võ Hoàng] SUA-LOI — ghi chú hoá đơn thu ngân gõ (bản chụp; đơn cũ lấy ở draft) (đóng góp)
+        note: String((snap as { note?: string }).note ?? r.draft?.note ?? '').trim(),
+        customerName: snap.customer?.name ?? '', customerPhone: snap.customer?.phone ?? '',
         payments: orderPayments(snap, cashCode).map((p) => ({ ...p, name: methodNames[p.method] ?? p.method })), lines: [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])],
         stockShortOffline: snap.stockShortOffline ?? [],
         priceChangedOffline: snap.priceChangedOffline ?? [],
