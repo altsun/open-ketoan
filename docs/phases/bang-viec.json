@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 413
+      "count": 414
     }
   ],
   "items": [
@@ -11954,14 +11954,8 @@
       "title": "Nối LineGrid, ScopeSelector, DialogHost (lõi 0.8.2) vào @/components/khung, gắn một lần ở gốc app; làm thử mỗi thành phần một màn",
       "priority": "P2",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-30-noi-loi-082",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-30 — nối LineGrid, ScopeSelector, DialogHost của lõi 0.8.2 vào cửa @/components/kh…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
