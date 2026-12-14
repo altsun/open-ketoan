@@ -11732,7 +11732,7 @@
       "phase": "PHASE-047",
       "title": "SC-UI-4 (R-VF-3): ghi chú vf-ngoai-le: không lý do (vd vf-ngoai-le: /}) vẫn được nhận vì biểu thức vf-ngoai-le:\\s\\S khớp cả ký tự đóng chú thích — đòi lý do bằ…",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework)",
