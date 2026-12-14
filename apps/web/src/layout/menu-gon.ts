@@ -99,7 +99,8 @@ export const GON_DEFS: GonDef[] = [
     sections: [
       // [2026-11-26 12:50 PM Nguyễn Văn Thủy] HT — dọn mục "Khác" của Thiết lập: xếp màn về đúng nhóm, màn lập phiếu đã mở từ danh sách thì không liệt kê lại (đóng góp)
       { paths: ['/app/phieu-ban/don-dat-hang', '/ban-hang/phieu-ban', '/ban-hang/tra-lai', '/ban-hang/thu-tien'], soon: ['Giảm giá hàng bán'] },
-      { label: 'Bán lẻ máy POS', paths: ['/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/tong-quan', '/app/pos/kenh-ban'] },
+      // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 Tổng quan bán lẻ thành thẻ "Bán lẻ tại quầy" của BH29 — bỏ mục menu riêng (đóng góp)
+      { label: 'Bán lẻ máy POS', paths: ['/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/kenh-ban'] },
       // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: Khuyến mại hết mờ, mở BH18 (đóng góp)
       { label: 'Chính sách bán', paths: ['/app/pos/khuyen-mai', '/app/pos/chi-phi-km', '/danh-muc/bang-gia', '/app/voucher', '/app/loyalty/diem'], soon: ['Hạn mức nợ khách'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: BH24 Chi phí khuyến mại cạnh BH18 (đóng góp)
       { label: 'Công nợ phải thu', paths: ['/cong-no/khoan-cong-no', '/cong-no/phai-thu', '/cong-no/dat-coc', '/nghiep-vu/can-tru-cong-no'] }, // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: lối vào CN01 cạnh BT03 — công nợ bán lẻ xử lý ở kế toán, máy bán không có nợ (đóng góp)
@@ -207,7 +208,7 @@ export const GON_DEFS: GonDef[] = [
     sections: [
       { label: 'Nạp chứng từ', paths: ['/chung-tu/bang-diem', '/he-thong/chi-nhanh-lam-viec', '/mua-hang/khoi-dau'] },
       // [2026-11-12 10:10 PM Võ Hoàng] POS-UIKIT — mục Bán lẻ máy POS: màn quản trị của module pos (NT-BH-008) + Chương trình bán (BH12) cùng một chỗ (đóng góp)
-      { label: 'Bán lẻ máy POS', paths: ['/app/pos/khuyen-mai', '/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/tong-quan'] },
+      { label: 'Bán lẻ máy POS', paths: ['/app/pos/khuyen-mai', '/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/ban-hang/bieu-do'] }, // NT-BH-123: BH16 → BH29
       { label: 'Bán lẻ, giá vốn', paths: ['/ban-hang/thu-tien', '/cau-hinh/hinh-thuc-thanh-toan', '/nghiep-vu/cong-thuc-gia-von', '/tai-san/ke-hoach-khau-hao'] },
       { label: 'Công nợ', paths: ['/cong-no/khoan-cong-no', '/cong-no/phai-thu', '/cong-no/phai-tra', '/nghiep-vu/can-tru-cong-no', '/cong-no/dat-coc', '/cong-no/yeu-cau-thanh-toan', '/cong-no/chung-tu-nguon', '/cong-no/doi-chieu'] },
       // [2026-11-21 kiennt] NT-MH-005 — cài đặt của Mua hàng (MH12) và Bán hàng (BH17) gom một chỗ (đóng góp)

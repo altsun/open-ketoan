@@ -53,6 +53,8 @@ const list = defineAction({
       const today = todayVn();
       const r = await listHolds(tx, { from: i.from ?? today, to: i.to ?? i.from ?? today, branches, status: i.status, q: i.q || undefined });
       ctx.meta('late', r.late);
+      // NT-BH-123: từng ngày còn đơn chờ / lỗi (cũ nhất trước) + số đơn theo cửa hàng — màn hiện ngày, bấm để lọc.
+      ctx.meta('lateDays', r.lateDays);
       return r.items;
     });
   },

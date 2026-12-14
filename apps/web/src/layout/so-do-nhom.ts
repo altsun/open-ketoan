@@ -85,7 +85,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Cài đặt máy bán', path: '/app/pos/cai-dat' }] },
         { nhom: 'Bán hàng', icon: 'ShoppingCart', ghiChu: 'Phiếu bán, máy bán POS, ca bán', items: [
           { label: 'Phiếu bán hàng', path: '/ban-hang/phieu-ban' }, { label: 'Đơn bán máy POS', path: '/app/pos/don-ban' },
-          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Tổng quan máy bán', path: '/app/pos/tong-quan' }] },
+          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Bán lẻ tại quầy (BH29)', path: '/ban-hang/bieu-do?the=ban-le' } /* NT-BH-123 */] },
         { nhom: 'Thu tiền & công nợ', icon: 'Wallet', ghiChu: 'Thu theo hình thức, đối chiếu', items: [
           { label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien' }, { label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' },
           { label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu công nợ', path: '/cong-no/doi-chieu' }] },

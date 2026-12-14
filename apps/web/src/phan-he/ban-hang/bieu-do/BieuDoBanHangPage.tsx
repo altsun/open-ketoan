@@ -49,10 +49,11 @@ export function BieuDoBanHangPage() {
   const loi = chinh.error ?? bl.error;
 
   return (
-    <div className="bd">
+    <div>{/* khung .bd ở BieuDoBanHangTabs */}
       <div className="dau">
         <div>
-          <h1>Tốc độ bán hàng toàn hệ thống<span className="ma">BH29</span><button type="button" className="hd" onClick={() => setHuongDan(true)}>? Hướng dẫn</button></h1>
+          {/* [2026-12-14 11:30 AM Võ Hoàng] NT-BH-123: tên + mã BH29 lên tiêu đề chung của màn (BieuDoBanHangTabs); ở đây còn tên thẻ + Hướng dẫn (đóng góp) */}
+          <h2>Tốc độ bán hàng toàn hệ thống<button type="button" className="hd" onClick={() => setHuongDan(true)}>? Hướng dẫn</button></h2>
         </div>
         <div className="dau-phai">
           <PhanDoan ds={KY} chon={ky} onChon={doiKy} />
