@@ -37,10 +37,10 @@ Silk là dữ liệu tham chiếu. Chép đúng trạng thái của nó; có Sil
 ## 3. Bảy điều bắt buộc
 
 1. **Đỏ chỉ có một nghĩa: cần bổ sung hoặc sửa.** Cái đã có thì không khoanh đỏ, không đặc tả lại như mới.
-2. Flow và mockup **vẽ thành hình**, có dữ liệu mẫu. Vùng đỏ đánh số ①②③, nối tới FR. Ghi "Mockup đề xuất, không phải ảnh chụp màn hình hiện tại".
-3. Chuỗi không đứt: Silk → quy tắc `BR01` → yêu cầu `FR01` → mockup → nghiệm thu `UAT01`. Mỗi FR có ít nhất một UAT; có cả ca sai, kỳ khoá, không đủ quyền.
+2. Flow và mockup **vẽ thành hình**, có dữ liệu mẫu. Vùng đỏ đánh số ①②③, nối tới FR. Đủ ba ca: bình thường, **thiếu dữ liệu**, **không đủ quyền**. Ghi "Mockup đề xuất, không phải ảnh chụp màn hình hiện tại".
+3. Chuỗi không đứt: Silk → quy tắc `BR01` → yêu cầu `FR01` → mockup → nghiệm thu `UAT01`. Viết đủ từng mã (`FR03, FR04`), không viết tắt `FR03/04`. Mỗi FR có ít nhất một UAT; có cả ca sai, kỳ khoá, không đủ quyền.
 4. Ví dụ số tính lại được, tổng khớp; bút toán cân Nợ Có.
-5. Không tự chốt thay người nghiệp vụ. Câu hỏi về kế toán, pháp luật, dữ liệu mà chưa quyết là **điều kiện chặn**: kết luận "Chưa sẵn sàng triển khai", dù điểm cao.
+5. **Tra repo trước khi hỏi** (bảng "Tra repo trước khi đặt câu hỏi chặn" trong khuôn): nêu repo đã có gì, chỉ hỏi phần còn lại. Không tự chốt thay người nghiệp vụ. Câu hỏi về kế toán, pháp luật, dữ liệu mà chưa quyết là **điều kiện chặn**: kết luận "Chưa sẵn sàng triển khai", dù điểm cao.
 6. Mục 18 "chi phí tìm lại đã tiết kiệm": ghi "Chưa đo".
 7. Mục 20 có khối chữ `silk_handoff` gồm: `intent, decision (REUSE | EVOLVE | CREATE | NO-OP), existing [{id, version, repo, commit}], candidate (tên gợi ý, chưa tạo), base_commit, rules, invariants, exceptions, requirements, uat, confirmed, open_decisions, blocking, sources, contributors, sharing: private`.
 

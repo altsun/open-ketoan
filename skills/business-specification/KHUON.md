@@ -15,19 +15,42 @@
 | 5 | Phần còn thiếu | Muốn · đã có · thiếu |
 | 6 | Quy trình nghiệp vụ | Hình vẽ, và bảng bước: ai, ở đâu, làm gì, ra gì |
 | 7 | Kết quả mong đợi | Người dùng mở màn thấy số nào |
-| 8 | Mockup | Hình vẽ, dữ liệu mẫu cụ thể, khoanh đỏ có số |
+| 8 | Mockup | Hình vẽ, dữ liệu mẫu cụ thể, khoanh đỏ có số; đủ ba ca: bình thường, **thiếu dữ liệu**, **không đủ quyền** |
 | 9 | Quy tắc nghiệp vụ | Mã `BR01…`, nguồn, trạng thái: kế thừa hay đề xuất |
 | 10 | Ví dụ số | Tính từng bước, kiểm tổng |
-| 11 | Yêu cầu chức năng | `FR01…`, nối tới BR và mockup |
+| 11 | Yêu cầu chức năng | `FR01…`, nối tới BR và mockup; viết đủ từng mã |
 | 12 | Dữ liệu | Trường, kiểu, nguồn, bắt buộc, đã có hay thêm mới |
 | 13 | Ảnh hưởng kế toán | Bút toán, kỳ, sổ và báo cáo bị ảnh hưởng; không ảnh hưởng thì nói rõ |
-| 14 | Phân quyền | Vai trò × thao tác |
+| 14 | Phân quyền | Vai trò × thao tác, kèm mã quyền đã có trong repo |
 | 15 | Ngoại lệ và điều không được sai | Mã `EX…`, `INV…` |
-| 16 | Nghiệm thu | `UAT01…`, nối tới FR |
+| 16 | Nghiệm thu | `UAT01…`, nối tới FR; viết đủ từng mã |
 | 17 | Bảng điểm sẵn sàng của tài liệu | Theo mẫu dưới |
 | 18 | Bảng điểm Silk | Theo mẫu dưới |
-| 19 | Điều cần quyết | Câu hỏi · đề xuất · hệ quả · ai quyết · có chặn không |
+| 19 | Điều cần quyết | Câu hỏi · **repo đã có gì** · phần còn phải chốt · đề xuất · hệ quả · ai quyết · có chặn không |
 | 20 | Bàn giao Silk và nguồn | Khối bàn giao ở dưới, danh sách nguồn |
+
+## Tra repo trước khi đặt câu hỏi chặn (mục 19)
+
+<!-- [2026-12-15 02:30 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — PDF đầu tiên từ phiên chat thật: ba trong bốn câu chặn đã có một phần đáp án trong repo -->
+
+Mỗi câu định hỏi, tìm ở đây trước:
+
+| Câu hỏi về | Tìm ở |
+|---|---|
+| Ai được xem, sửa, duyệt | `bizcity.authz.json` ở gốc repo, hoặc `bizcity.module.json` của phân hệ trong `apps/api/src/phan-he/`: mã quyền và vai trò được cấp |
+| Công thức, giá vốn, làm tròn, hàng quà | `docs/huong-dan` của màn tính số đó, `docs/nghiep-vu` |
+| Có lưu lịch sử, có bảng hay cột chưa | `db/migrations`, tìm theo tên bảng |
+| Luật chung: khoá kỳ, sửa sổ, chặn hay chỉ nhắc | `docs/00-CANON.md`, `docs/rules` |
+| Đã ai hỏi, ai chốt chưa | `docs/nghiem-thu`, phiếu cùng màn |
+
+Rồi ghi vào cột "repo đã có gì":
+
+| Tìm thấy | Viết |
+|---|---|
+| Đủ đáp án | Không hỏi nữa. Chuyển thành quy tắc BR, dẫn nguồn |
+| Một phần | Nêu phần đã có, dẫn nguồn; chỉ hỏi phần còn lại. Ví dụ: "Đã có quyền `ke-toan:gia-von-xem`. Dùng lại quyền này cho cột giá trị không?" |
+| Không thấy | Ghi `NOT_FOUND` và đã tìm ở đâu, rồi mới hỏi |
+| Không mở được nguồn | Nói rõ chưa tra được. Không viết như thể repo chưa có |
 
 ## Trình bày
 
@@ -36,6 +59,17 @@
 - Chữ trong ô bảng không tràn, không bị cắt; tiêu đề không nằm lẻ ở cuối trang. Xuất xong thì **mở lại từng trang để xem**.
 - Mockup **vẽ thành hình** (HTML, SVG hoặc công cụ vẽ), không tả bằng lời. Dưới hình ghi: *"Mockup đề xuất, không phải ảnh chụp màn hình hiện tại"*. Chỉ ghi là ảnh hiện tại khi thật sự là ảnh chụp.
 - **Màu đỏ chỉ có một nghĩa: phần cần bổ sung hoặc sửa.** Mỗi vùng đỏ có khung và số ①②③; ngay dưới hình là bảng: số, thay đổi gì, FR nào.
+- **Mockup đủ ba ca**, vẽ riêng hoặc chung một hình: <!-- [2026-12-15 02:30 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->
+
+| Ca | Phải thấy trên hình |
+|---|---|
+| Bình thường | Số liệu mẫu khớp mục 10 |
+| Thiếu dữ liệu | Ô chưa có số ghi rõ chữ (ví dụ "Chưa có giá"), không hiện 0; dòng tổng ghi còn thiếu mấy dòng |
+| Không đủ quyền | Người không có quyền thấy gì: cột nào ẩn, nút nào mất, câu báo ra sao. Xuất Excel cũng theo quyền đó |
+
+  Nghiệp vụ không có ca nào thì ghi "Không áp dụng" và lý do. Mỗi ca có ít nhất một UAT.
+- **Viết đủ từng mã:** `FR03, FR04, FR05`. Không viết `FR03/04/05`, `FR03–05`: người và máy tìm `FR04` sẽ không ra. Áp dụng cho BR, FR, UAT, EX, INV, Q.
+- Mã và số không bị ngắt giữa chừng (`FR0` / `4`, `69/10` / `0`): nới cột hoặc giảm chữ. Không để trang trống quá nửa, trừ trang cuối.
 - Quy tắc quan trọng nằm trong hình thì phải lặp lại bằng chữ hoặc bảng, để AI và người làm đọc được.
 
 ## Bản đồ tri thức Silk (mục 4)
