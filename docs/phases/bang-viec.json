@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 93
+      "count": 92
     },
     {
       "key": "paused",
@@ -11863,8 +11863,14 @@
       "title": "i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3)",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên i18n-xuyen-suot)",
+        "branch": "feat/s047-23-tu-dien-chung",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-23 — từ điển chữ chung ketoan (vi / en), khoá theo nghĩa; chưa màn nào đổi, ngôn n…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
