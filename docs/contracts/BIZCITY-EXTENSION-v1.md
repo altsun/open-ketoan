@@ -126,7 +126,7 @@ export function useT(): { t: UiKitT; locale: 'vi' | 'en' };   // UiKitImpl.useT 
 | Điều | Quy ước |
 |---|---|
 | Khoá | `<vùng>:<khoá>`; không ghi vùng là `shell` (chữ khung của lõi) |
-| Danh mục của app | `apps/web/src/i18n/chu.ts` (sẽ tạo ở S047-18): hằng `vi` và `en`, vùng `ketoan`. Phân hệ thêm vùng của mình ở đây cho tới khi SDK có chỗ khai (VFER-019) |
+| Danh mục của app | `apps/web/src/i18n/chu.ts`: hằng `CHU_KETOAN` có `vi` và `en`, vùng `ketoan`. Phân hệ thêm vùng của mình ở đây cho tới khi SDK có chỗ khai (VFER-019) |
 | Provider | gắn một lần ở `apps/web/src/App.tsx`, ngôn ngữ **khoá `vi`** |
 | Khung chưa cấp `useT` | trả chính khoá, không làm vỡ màn |
 

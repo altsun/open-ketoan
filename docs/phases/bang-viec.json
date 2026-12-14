@@ -11797,7 +11797,7 @@
       "phase": "PHASE-047",
       "title": "i18n: gắn I18nProvider ở gốc web (khoá vi), mặt tiền useT ở @ketoan/ui-kit; màn không đổi",
       "priority": "P1",
-      "status": "partial",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên i18n-xuyen-suot)",
