@@ -14,6 +14,7 @@ import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
 import { ENTITY_LABEL, REGIME_LABEL, useProfile, type AccountingProfile } from './conformance';
+import { BangNho } from '@/components/khung';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -86,15 +87,17 @@ export function AccountingProfilePage() {
           <div className="card">
             <div className="card-body" style={{ paddingBottom: 0 }}><b>Lịch sử phiên bản</b> <span className="muted">(chỉ thêm, không sửa / xoá)</span></div>
             {q.data!.history.length === 0 ? <div className="card-body muted">Chưa có phiên bản nào.</div> : (
-              <div className="table-wrap"><table className="grid">
-                <thead><tr><th>Bản</th><th>Hiệu lực từ</th><th>Chế độ</th><th>Loại pháp nhân</th><th>Năm TC từ tháng</th><th>Căn cứ</th><th>Người, lúc</th></tr></thead>
-                <tbody>{q.data!.history.map((p) => (
-                  <tr key={p.version} className={cur?.version === p.version ? 'dev-row-on' : undefined}>
-                    <td>{p.version}</td><td>{p.effectiveFrom}</td><td>{REGIME_LABEL[p.regime] ?? p.regime}</td><td>{ENTITY_LABEL[p.entityType] ?? p.entityType}</td>
-                    <td>{p.fiscalYearStartMonth}</td><td>{p.note}</td><td className="muted">{p.createdBy} · {dateTime(p.createdAt)}</td>
-                  </tr>
-                ))}</tbody>
-              </table></div>
+              <div>
+              {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={q.data!.history} rowKey={(p) => String(p.version)} rowClassName={(p) => (cur?.version === p.version ? 'dev-row-on' : '')} columns={[
+                { key: 'version', header: 'Bản' },
+                { key: 'effectiveFrom', header: 'Hiệu lực từ' },
+                { key: 'regime', header: 'Chế độ', value: (p) => REGIME_LABEL[p.regime] ?? p.regime },
+                { key: 'entityType', header: 'Loại pháp nhân', value: (p) => ENTITY_LABEL[p.entityType] ?? p.entityType },
+                { key: 'fiscalYearStartMonth', header: 'Năm TC từ tháng' },
+                { key: 'note', header: 'Căn cứ' },
+                { key: 'createdBy', header: 'Người, lúc', className: 'muted', value: (p) => `${p.createdBy} · ${dateTime(p.createdAt)}` },
+              ]} /></div>
             )}
           </div>
         </>
