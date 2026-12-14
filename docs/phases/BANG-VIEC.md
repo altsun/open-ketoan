@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 3 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 222 |
 | Chờ đủ tín hiệu | 91 |
 | Hoãn | 3 |
 | Xong | 405 |
-| **Tổng** | **762** |
+| **Tổng** | **763** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,15 +28,16 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 24 | 1 | 0 | 5 | 30 |
+| *(chưa gắn phân hệ)* | 24 | 1 | 1 | 5 | 31 |
 
-## Đang làm (3)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
+| [S047-15](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L27) | PHASE-047 | — | Đổi bảng chỉ đọc sang bộ chung (BangNho / DataGrid, module: DataGrid của @ketoan/ui-kit) ở 66 tệp chỉ có bảng… | P1 | Võ Hoàng (phiên Claude, view-framework) · `feat/s047-15-bang-chi-doc` |
 
 ## Chờ merge (0)
 
@@ -82,8 +83,8 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
-| [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
+| [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
+| [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
 ## Chưa ai nhận (222)
 
@@ -309,8 +310,8 @@
 | [S045-24](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L33) | PHASE-045 | he-thong · tong-hop | Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của lo… | P1 | — |
 | [S045-25](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L34) | PHASE-045 | he-thong · tong-hop | UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên … | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
-| [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L13) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
-| [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
+| [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
+| [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
 
 ## Chờ đủ tín hiệu (91)
 
@@ -406,7 +407,7 @@
 | [S046-12](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L23) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, x… | P1 | — |
 | [S046-14](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L25) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printp… | P2 | — |
 | [S046-15](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L26) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn | P2 | — |
-| [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L14) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
+| [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
 
 ## Hoãn (3)
 

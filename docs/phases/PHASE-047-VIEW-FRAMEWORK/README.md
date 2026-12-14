@@ -5,7 +5,9 @@
 > **Việc lộ trình:** — (dòng ở [phases/README](../README.md) thêm sau khi dòng PHASE-044 nhả tệp đó)
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong (giao diện) · mua-hang (mẫu) · ban-hang (tuân thủ đầu tiên)
-> **Trạng thái:** 🟡 W0 + P0 (chỉ đo, chưa đổi màn). Bảng điểm gốc **27 / 100 — Critical** ([30](30-BANG-DIEM.md)).
+> **Phase:** 7 phase P0–P6 theo v0.9 §16 ([30 §3](30-BANG-DIEM.md)). <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
+>
+> **Trạng thái:** 🟡 P0 xong; P1, P2, P4, P5, P6 đang làm (bảng ở [30 §3](30-BANG-DIEM.md)). Bảng điểm gốc **27 / 100 — Critical** ([30](30-BANG-DIEM.md)).
 > **Nền:** open-ketoan `origin/main` `9b20a897` · `@bizcity/web-shell` ghim **0.8.0** (gói gốc `package.json`) · open-silk `origin/main` (web-shell 0.8.1)
 > **Phụ thuộc:** [PHASE-046 S046-9](../PHASE-046-APP-MONG/DOT-3E.md) lượt 9b…9g (web đổi nguồn cung sang `@bizcity/web-shell`) · kế hoạch lõi [CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN.md) (Q-UI-1…5 đã chốt 2026-12-08)
 > **Người làm:** Võ Hoàng (đóng góp) · duyệt kiến trúc: chủ dự án

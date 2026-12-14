@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -11582,7 +11582,7 @@
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 11
+      "line": 13
     },
     {
       "id": "S047-2",
@@ -11595,7 +11595,7 @@
       "modules": [],
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 12
+      "line": 14
     },
     {
       "id": "S047-3",
@@ -11608,7 +11608,7 @@
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 13
+      "line": 15
     },
     {
       "id": "S047-4",
@@ -11621,7 +11621,7 @@
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 14
+      "line": 16
     },
     {
       "id": "S047-5",
@@ -11634,7 +11634,7 @@
       "modules": [],
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 15
+      "line": 17
     },
     {
       "id": "S047-6",
@@ -11647,7 +11647,7 @@
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 16
+      "line": 18
     },
     {
       "id": "S047-7",
@@ -11660,7 +11660,7 @@
       "modules": [],
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 17
+      "line": 19
     },
     {
       "id": "S047-8",
@@ -11673,7 +11673,7 @@
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 18
+      "line": 20
     },
     {
       "id": "S047-9",
@@ -11686,7 +11686,7 @@
       "modules": [],
       "facet": "F8",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 19
+      "line": 21
     },
     {
       "id": "S047-10",
@@ -11699,7 +11699,7 @@
       "modules": [],
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 20
+      "line": 22
     },
     {
       "id": "S047-11",
@@ -11712,7 +11712,7 @@
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 21
+      "line": 23
     },
     {
       "id": "S047-12",
@@ -11725,7 +11725,7 @@
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 22
+      "line": 24
     },
     {
       "id": "S047-13",
@@ -11738,7 +11738,7 @@
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 23
+      "line": 25
     },
     {
       "id": "S047-14",
@@ -11751,7 +11751,26 @@
       "modules": [],
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
-      "line": 24
+      "line": 26
+    },
+    {
+      "id": "S047-15",
+      "phase": "PHASE-047",
+      "title": "Đổi bảng chỉ đọc sang bộ chung (BangNho / DataGrid, module: DataGrid của @ketoan/ui-kit) ở 66 tệp chỉ có bảng đơn (không ô nhập, không gộp ô, không mẫu in), th…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework)",
+        "branch": "feat/s047-15-bang-chi-doc",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-15 — đổi bảng chỉ đọc sang bộ chung (P4 Mua hàng · P5 máy bán · P6 danh mục, chứng…"
+      },
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 27
     }
   ]
 }

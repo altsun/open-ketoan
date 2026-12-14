@@ -42,19 +42,22 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Test bộ khung chung (`components/khung`) | 0 | 19 ca (một cửa, BangNho, BangO, TheDem, ChipTrangThai, OTimNho / NutBieuTuong, DauPhieu) + 3 ca cầu nối token | mỗi khung ≥ 1 ca a11y | 🟡 <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
 | Lỗi build / typecheck do phase này | 0 | 0 | 0 | ✅ (phase chưa sửa màn) |
 
-## 3. Bảng theo phase
+## 3. Bảng theo phase — 7 phase của v0.9 §16
+<!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
 
-| Phase | Cổng ra | Trạng thái |
-|---|---|---|
-| P0 Kiểm toán nguồn | danh mục đã kiểm + báo cáo khoảng trống | 🟡 tài liệu xong, chờ PR vào `main` |
-| P1 Dọn và gộp | chiến lược bản trùng được duyệt (Q047-1…3) | ☐ |
-| P2 Nền / token | token `bz-*` nối đủ, không đè màu app | ✅ 14/12: lát 0 (S046-9a) + S047-14 — 47 / 47 biến lõi 0.8.0 đọc đều có ở CSS app; bốn tên trùng không đặt ở `:root`; giữ bằng test `styles/bz-cau-noi.test.ts` (thử đột biến đỏ đúng) <!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-14 đo lại (đóng góp) --> |
-| P3 Action / Data / Filter | 9c, 9e + VFER-001/003/006 | ☐ chờ open-silk #594, claim nhả |
-| P4 Form / Chứng từ / Hộp thoại | 9d + VFER-005/007/008 | ☐ |
-| P5 View | `KpiStrip`, `ListScreen` khi API đổi | ☐ |
-| P6 Mua hàng mẫu | ma trận [60](60-TUAN-THU-MUA-BAN.md) đạt, hồi quy đạt | ☐ chờ UXMH / TACHZ nhả |
-| P7 Bán hàng 100 % | không còn bản trùng chưa duyệt | ☐ |
-| P8–P9 Nhân ra, module cắm vào | báo cáo theo phân hệ, module mẫu | ☐ |
+Từ 14/12 PHASE-047 dùng đúng 7 phase P0–P6 của bản chuẩn ([00 §16](00-CHUAN-VIEW-FRAMEWORK-v0.9.md)). Bảng 10 phase cũ (P0–P9) bỏ; ánh xạ ở cuối mục. Việc quản trị (VFER, phép kiểm SC-UI-4 / SC-MOD-1, công cụ đo) không thuộc riêng phase nào — ghi "chung".
+
+| Phase (v0.9) | Đầu việc | Cổng ra (deliverable / gate) | Việc | Trạng thái |
+|---|---|---|---|---|
+| P0 Source audit | đọc nguồn mua hàng, web-shell, hợp đồng; danh mục thành phần, phụ thuộc | danh mục thành phần, bản đồ nguồn, báo cáo trùng lặp, mốc test | S047-1 | ✅ #1685 |
+| P1 Design system | token, chữ, khoảng cách, control, trạng thái, responsive | đặc tả token; mốc so ảnh (visual regression) | S046-9a, S047-14 (token), S047-6 | 🟡 token xong (47 / 47 biến lõi có ở app, giữ bằng test); mốc so ảnh chưa có — cần bộ chạy trình duyệt (UNKNOWN, S047-6) |
+| P2 Core components | Action, Data, Filter, Form, Dialog / Sheet, phản hồi | danh mục thành phần + ví dụ + test đơn vị / trợ năng | S047-3, S047-7, S047-14; lõi: VFER-001…008, lượt 9b…9g | 🟡 danh mục [80](80-BO-KHUNG-CHUNG.md) + một cửa `@/components/khung` + 19 ca test khung; còn: thành phần lõi (9c–9g, chờ open-silk) |
+| P3 View containers | List, Grid, Kanban, Dashboard, Tracking; xem / sửa nhanh | hợp đồng view + màn mẫu + test tương tác | — | ☐ Kanban / Tracking DEFER (Q047-3); `ListScreen` / `KpiStrip` chờ lõi |
+| P4 Mua hàng baseline | Mua hàng sang bộ chung, không đổi nghiệp vụ | bảng đối chiếu, bộ hồi quy, duyệt | S047-4, S047-15 | 🟡 MH01 xong; phiếu mua 22 → 19; bảng chỉ đọc còn lại của Mua hàng ở S047-15 |
+| P5 Sales conformance | Bán hàng bằng bộ chung; lệch qua VFER / ngoại lệ | báo cáo tuân thủ 100 %, UAT, không UI trùng | S047-5, S047-15 | 🟡 `phieu-ban` hết bảng thô (1 ngoại lệ chờ VFER-005); máy bán `modules/pos` đo riêng (Q047-4) |
+| P6 Rollout | Kho, Tài sản, Thu chi, module khác | báo cáo dùng lại theo module | S047-9, S047-15 | 🟡 S047-15: bảng chỉ đọc ở danh mục, chứng từ, hệ thống, kế toán, kho, nhà phát triển, phân quyền, thư viện |
+
+Ánh xạ bảng cũ → v0.9: P0 → P0 · P2 Nền / token → P1 · P1 Dọn gộp, P3 Action / Data / Filter, P4 Form / Hộp thoại → P2 · P5 View → P3 · P6 Mua hàng → P4 · P7 Bán hàng → P5 · P8–P9 → P6.
 
 <!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — đo lại sau đợt 2 + 3 (đóng góp) -->
 **Đo lại 14/12 (sau #1695…#1710):** chưa chấm lại điểm tổng (cần đối chiếu đủ tiêu chí §1). Thay đổi có bằng chứng: có cổng chặn SC-UI-4 + ca tự kiểm (mục Quản trị / Test), 8 VFER đã gửi (Quản trị), danh mục chọn thành phần [80](80-BO-KHUNG-CHUNG.md) (Tài liệu), BH20 + MH01 dùng bảng chung (Tuân thủ). Chấm lại ở lần nhìn lại kế tiếp.
