@@ -23,3 +23,4 @@ export * from './LoiDung'; // [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30
 export * from './NutMenu';
 export * from './ThanhDanhSach';
 export * from './TheDem';
+export * from './VungChuan'; // [2026-12-15 12:35 AM Võ Hoàng] PHASE-047 S047-31 — vùng giao diện chuẩn .uxc bọc ở route (đóng góp)

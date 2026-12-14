@@ -12,6 +12,7 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- Mọi màn Mua hàng dùng chung giao diện chuẩn của màn Chứng từ mua hàng (MH11): chữ 13px, ô nhập và nút cao 28px, đầu bảng nền màu chính pha nhạt, dòng rê chuột / đang chọn cùng màu. Trước đây mỗi màn một kiểu (S047-31). <!-- [2026-12-15 12:45 AM Võ Hoàng] PHASE-047 — S047-31 (đóng góp) -->
 - Hộp xác nhận và thông báo chung (`hoiXacNhan`, `thongBao`) vẽ bằng hộp thoại của lõi: con trỏ ở lại trong hộp và quay về nút đã bấm khi đóng; hộp nổi trên mọi phiếu đang mở. Thao tác nguy hiểm (Xoá, Huỷ…) không còn chạy khi lỡ bấm Enter, phải bấm nút. Bảng chọn loại kho của nghiệp vụ (DM18) dùng lưới dòng của lõi; khung "Tiền từ chứng từ khác" dưới ACC51 / ACC54 lọc chi nhánh bằng cây chi nhánh, chỉ lọc khi bấm Áp dụng (S047-30). <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
 - Danh mục Loại kho (DM18) và màn thuế / thuyết minh (B09, B01D, bảng kê thuế GTGT): 7 bảng chỉ đọc đổi sang bảng chung (S047-29): Thùng rác và Nghiệp vụ của loại kho; bảng kê hoá đơn theo nhóm (dòng nhóm, dòng Tổng nhóm, tiêu đề hai tầng "Hoá đơn, chứng từ"), giải trình khai bổ sung, bảng số liệu thuyết minh, bảng tài khoản khai được của phần dài hạn. Bảng có ô nhập trong hai màn giữ nguyên, chờ lưới dòng của lõi. <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 

@@ -11966,7 +11966,7 @@
       "phase": "PHASE-047",
       "title": "Mọi màn Mua hàng cùng giao diện chuẩn .uxc của MH11 (bọc ở route)",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",
