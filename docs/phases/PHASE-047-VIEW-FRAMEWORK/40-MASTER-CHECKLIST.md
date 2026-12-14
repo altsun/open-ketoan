@@ -32,7 +32,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-20 | i18n: Bán hàng VI/EN, đủ tiêu chí [100 §6](100-I18N.md), gồm phép thử bút toán hai ngôn ngữ | P5 | P1 | có | ☐ sau S047-18 |
 | S047-21 | i18n: Mua hàng VI/EN theo từng màn, đi cùng lát S047-4 / S047-15 | P4 | P2 | có | ☐ sau S047-19, S047-20 |
 | S047-22 | i18n: cổng SC-UI-5 chặn nợ mới ([đề xuất 110](110-SC-UI-5.md)) | chung | P2 | có | ☐ chờ chữ chốt và S047-18 |
-| S047-23 | i18n: từ điển chung `ketoan`, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa ([120 §3](120-CHUAN-HOA-CHU.md)) | P2 | P1 | có | 🟡 có kế hoạch và số đo; từ điển chưa viết |
+| S047-23 | i18n: từ điển chung `ketoan`, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa ([120 §3](120-CHUAN-HOA-CHU.md)) | P2 | P1 | có | 🟡 từ điển đã viết: 309 khoá `vi` / `en`, xếp đủ 459 cụm lặp ≥ 5 lần; **còn thiếu người làm kế toán soát bản `en`**; chưa màn nào dùng <!-- [2026-12-14 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: viết từ điển --> |
 | S047-24 | i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng ([120 §6](120-CHUAN-HOA-CHU.md)) | chung | P2 | có | ☐ sau S047-18, S047-23 |
 | S047-25 | i18n: thành phần chung (`components`, `layout`, `ui-kit`) hết chữ thẳng: 1 453 chỗ ở app | P2 | P1 | có | ☐ sau S047-18, S047-23 |
 | S047-26 | i18n: khuôn `templates/starter-module` có danh mục chữ vi / en | chung | P1 | có | ☐ sau S047-18; module tự khai cần VFER-019 |
