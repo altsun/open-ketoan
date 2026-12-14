@@ -13,6 +13,8 @@
 > **Người làm:** Võ Hoàng (đóng góp) · duyệt kiến trúc: chủ dự án
 > **Quyền quyết (D047-1, 14/12):** Võ Hoàng được giao toàn quyền phạm vi View Framework — tự quyết thiết kế và thực thi trong phạm vi giao diện (chuẩn, component, màn, công cụ đo, phép kiểm giao diện, VFER). Quyền này không vượt: dòng giữ chỗ của người khác (R-FLOW-3), Core Admission của open-silk, bốn câu không thương lượng, quyết định ngoài giao diện. <!-- [2026-12-14 11:47 AM Võ Hoàng] PHASE-047 — D047-1 quyền quyết (đóng góp) -->
 
+> **Phạm vi giao bổ sung (bàn giao v2, 14–15/12):** theo tài liệu bàn giao, chủ dự án giao Võ Hoàng thêm trách nhiệm đầu cuối về nợ kỹ thuật, Lean Code và tối ưu hiệu năng của View Framework / Web Shell, ở cả lõi (`open-silk/packages/web-shell`) lẫn app (`apps/web`, `@ketoan/ui-kit`, adapter, màn thuộc PHASE-047); cùng i18n, phát hành lõi và nâng lõi. Không gồm Accounting Kernel, CSDL, hạ tầng bảo mật, phần người khác đang giữ. Ghi ở đây để làm căn cứ giữ chỗ; **chờ chủ dự án xác nhận trên `main`** (dấu của chủ dự án), trước đó các quyết định ngoài D047-1 vẫn hỏi chủ dự án. <!-- [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 — W0: ghi phạm vi giao bổ sung theo bàn giao v2, chờ chủ dự án xác nhận (đóng góp) -->
+
 | Tệp | Một câu |
 |---|---|
 | [00-CHUAN-VIEW-FRAMEWORK-v0.9](00-CHUAN-VIEW-FRAMEWORK-v0.9.md) | bản định hướng v0.9 (Draft for Architecture Review, 14/12/2026) — đầu vào, **chưa phải luật** |
