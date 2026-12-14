@@ -33,7 +33,7 @@
 
 | Mã | Kiểm | Luật |
 |---|---|---|
-| CONF-STATIC-1 | Chỉ import `@bizcity/module-sdk`, `@bizcity/ui-kit`, thư viện ngoài trong danh sách cho phép; không đường dẫn ra ngoài thư mục module | STD-MOD-3, LAYOUT-2 |
+| CONF-STATIC-1 | Chỉ import `@bizcity/module-sdk`, `@ketoan/ui-kit` (tên cũ `@bizcity/ui-kit` vẫn nhận), `@ketoan/ledger-port` (cổng sổ), `@ketoan/contracts` (hợp đồng công khai) <!-- [2026-12-14 11:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-12: thêm @ketoan/contracts (Q047-7) -->, thư viện ngoài trong danh sách cho phép; không đường dẫn ra ngoài thư mục module <!-- [2026-12-14 11:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-11: danh sách khớp SC-MOD-1 sau S046-17 và LEDGER-INTAKE 1.6.0 --> | STD-MOD-3, LAYOUT-2 |
 | CONF-STATIC-2 | Bảng bị ghi ⊆ `data.tables`; sự kiện phát ⊆ `events.emits`; `docType` nộp ⊆ `ledger.submits` | STD-MOD-2, STD-DATA-3 |
 | CONF-STATIC-3 | Không tạo kết nối CSDL, không `SET`/`set_config`, không SQL thô ngoài `ctx.data.tx` | STD-DATA-2 |
 | CONF-STATIC-4 | Không import / gọi Cell ngoài `ctx.ai.*` | P1 |

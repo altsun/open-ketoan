@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 36
+      "count": 39
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 220
+      "count": 225
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 396
+      "count": 400
     }
   ],
   "items": [
@@ -11570,6 +11570,181 @@
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
       "line": 28
+    },
+    {
+      "id": "S047-1",
+      "phase": "PHASE-047",
+      "title": "W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đo chỉ báo scripts/view-framework/do-view-framework…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 11
+    },
+    {
+      "id": "S047-2",
+      "phase": "PHASE-047",
+      "title": "Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở open-silk/docs/phases/CLAIMS.md khi có mã",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S047-3",
+      "phase": "PHASE-047",
+      "title": "Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí \"xong\" của v0.9 §16.2: test có ca nào, a11y, ví dụ; chốt mục UNKNOWN (chọn nhiều dòng của data-grid)",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S047-4",
+      "phase": "PHASE-047",
+      "title": "Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần chung theo 60 §1, giữ hành vi, có hồi quy",
+      "priority": "P1",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S047-5",
+      "phase": "PHASE-047",
+      "title": "Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tuân thủ 100 % sau 9b…9g",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework-ban-hang)",
+        "branch": "feat/s047-5-ban-hang-bang",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-5 — Bán hàng: thay <table> thô ở màn modules/phieu-ban/web (đơn đặt hàng, soạn đơn…"
+      },
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S047-6",
+      "phase": "PHASE-047",
+      "title": "Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề xuất cách đo ảnh / a11y",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S047-7",
+      "phase": "PHASE-047",
+      "title": "CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/BangNho, BangO, TheDem (0 nơi import) không xoá — k…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 17
+    },
+    {
+      "id": "S047-8",
+      "phase": "PHASE-047",
+      "title": "Phép kiểm chặn SC-UI-4 (chữ chốt 70) (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ) — từ công cụ đo này",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 18
+    },
+    {
+      "id": "S047-9",
+      "phase": "PHASE-047",
+      "title": "Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 19
+    },
+    {
+      "id": "S047-10",
+      "phase": "PHASE-047",
+      "title": "Thêm dòng PHASE-047 vào docs/phases/README.md",
+      "priority": "P3",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 20
+    },
+    {
+      "id": "S047-11",
+      "phase": "PHASE-047",
+      "title": "Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/react-query mà mặt tiền tái xuất) thay tên cũ @bizcit…",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 21
+    },
+    {
+      "id": "S047-12",
+      "phase": "PHASE-047",
+      "title": "SC-MOD-1 / CONF-STATIC-1 nhận @ketoan/contracts (Q047-7) + ca tự kiểm",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 22
+    },
+    {
+      "id": "S047-13",
+      "phase": "PHASE-047",
+      "title": "SC-UI-4 (R-VF-3): ghi chú vf-ngoai-le: không lý do (vd vf-ngoai-le: /}) vẫn được nhận vì biểu thức vf-ngoai-le:\\s\\S khớp cả ký tự đóng chú thích — đòi lý do bằ…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 23
     }
   ]
 }
