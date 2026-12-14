@@ -30,7 +30,7 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Màn không bản trùng (proxy) | 200 (49,9 %) | 205 / 402 (51,0 %) — 14/12 sau #1697, #1710 | Bán hàng 100 % | 🔴 |
 | Tệp `<table>` thô / thẻ | 215 / 427 | 215 / 427 | giảm theo màn (bảng in / mẫu nhà nước là ngoại lệ có ghi) | 🔴 |
 | Tệp tự dựng hộp thoại | 11 | 11 | 0 chưa duyệt | 🔴 |
-| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 135 — 14/12 sau S047-15 (P4 + P5 + P6 lượt 1–3; hết 66 tệp trong phạm vi) <!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | chỉ giảm | 🟡 |
+| Nợ SC-UI-4 (tệp × loại, chặn màn mới từ #1695) | 206 | 109 — 14/12 sau S047-15 và S047-16 lượt 1 (Mua hàng) <!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 — đo lại (đóng góp) --> | chỉ giảm | 🟡 |
 | Tệp import web-shell | 9 | 9 | tăng theo lượt 9b…9g | 🟡 |
 | Bản trùng app ↔ lõi (thành phần) | 9 nhóm ([10 §3](10-KIEM-TOAN-NGUON.md)) | 9 | 0 chưa giải quyết | 🔴 |
 | Bản trùng trong app (cùng việc, nhiều bản) | 5 nhóm (chọn chi nhánh / kho, ngăn trượt, `NutMenu`, `FormGrid`/`Field`, thanh công cụ) | 5 | 0 | 🔴 |

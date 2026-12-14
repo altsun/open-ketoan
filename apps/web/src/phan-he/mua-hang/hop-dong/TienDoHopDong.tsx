@@ -8,6 +8,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { P, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
+import { BangNho } from '@/components/khung';
 
 type Muc = 'chua-den' | 'cham' | 'dung' | 'vuot';
 interface Ky { ky: string; nhan: string; keHoach: number; thucHien: number; suaTay: boolean; daQua: boolean }
@@ -83,23 +84,19 @@ function ChiTiet({ r }: { r: Dong }) {
         })}
       </div>
       <div className="td-chu-giai"><i className="kh" /> Kế hoạch <i className="th" /> Thực hiện <i className="th cham" /> Kỳ đã qua đạt dưới 90%</div>
-      <table className="mh-mini" style={{ width: '100%', marginTop: 8 }}>
-        <thead><tr><th>Đơn vị</th><th className="num" title="Giá trị phân bổ ở đăng ký áp dụng">Phân bổ</th><th className="num" title="Phân bổ / giá trị hợp đồng">Tỷ lệ</th><th className="num">KH năm</th><th className="num">KH đến nay</th><th className="num">Thực hiện</th><th>% KH</th><th>Đánh giá</th></tr></thead>
-        <tbody>
-          {r.donVi.map((d) => (
-            <tr key={d.branchCode}>
-              <td>{d.branchCode}{!d.dangKy && <span className="muted" title="Có phiếu theo hợp đồng nhưng chưa đăng ký áp dụng"> · chưa đăng ký</span>}</td>
-              <td className="num">{d.phanBo === null ? <span className="muted" title="Đăng ký chưa ghi giá trị phân bổ — không chia được kế hoạch">—</span> : vnd(d.phanBo)}</td>
-              <td className="num">{d.tyLe === null ? '' : `${d.tyLe.toLocaleString('vi-VN')}%`}</td>
-              <td className="num">{d.keHoachNam === null ? '' : vnd(d.keHoachNam)}</td>
-              <td className="num">{d.keHoachDen === null ? '' : vnd(d.keHoachDen)}</td>
-              <td className="num">{vnd(d.thucHien)}</td>
-              <td><Thanh pct={d.pct} /></td>
-              <td>{d.keHoachDen === null ? <span className="muted">—</span> : <Muc m={d.muc} />}</td>
-            </tr>))}
-          {!r.donVi.length && <tr><td colSpan={8} className="muted">Chưa có đơn vị đăng ký hoặc phát sinh phiếu theo hợp đồng.</td></tr>}
-        </tbody>
-      </table>
+      <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={r.donVi} rowKey={(d) => String(d.branchCode)} emptyText={'Chưa có đơn vị đăng ký hoặc phát sinh phiếu theo hợp đồng.'} columns={[
+        { key: 'branchCode', header: 'Đơn vị', render: (d) => <>{d.branchCode}{!d.dangKy && <span className="muted" title="Có phiếu theo hợp đồng nhưng chưa đăng ký áp dụng"> · chưa đăng ký</span>}</> },
+        { key: 'phanBo', header: <span title="Giá trị phân bổ ở đăng ký áp dụng">Phân bổ</span>, title: 'Phân bổ', className: 'num', render: (d) => d.phanBo === null ? <span className="muted" title="Đăng ký chưa ghi giá trị phân bổ — không chia được kế hoạch">—</span> : vnd(d.phanBo) },
+        { key: 'tyLe', header: <span title="Phân bổ / giá trị hợp đồng">Tỷ lệ</span>, title: 'Tỷ lệ', className: 'num', render: (d) => d.tyLe === null ? '' : `${d.tyLe.toLocaleString('vi-VN')}%` },
+        { key: 'keHoachNam', header: 'KH năm', className: 'num', render: (d) => d.keHoachNam === null ? '' : vnd(d.keHoachNam) },
+        { key: 'keHoachDen', header: 'KH đến nay', className: 'num', render: (d) => d.keHoachDen === null ? '' : vnd(d.keHoachDen) },
+        { key: 'thucHien', header: 'Thực hiện', className: 'num', render: (d) => vnd(d.thucHien) },
+        { key: 'pct', header: '% KH', render: (d) => <><Thanh pct={d.pct} /></> },
+        { key: 'keHoachDen2', header: 'Đánh giá', render: (d) => d.keHoachDen === null ? <span className="muted">—</span> : <Muc m={d.muc} /> },
+      ]} />
+      </>
     </div>
   );
 }
