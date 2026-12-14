@@ -32,6 +32,46 @@ Phần lõi có mà app chưa dùng đã được phân tích riêng ở [PHASE-
 | Sổ cái, định khoản, khoá kỳ (accounting-kernel) | §2–§6 |  |  | — | `packages/kernel`, `phan-he/ke-toan` | C | nghiệp vụ lõi của sản phẩm, bất biến tài chính không nằm ở lõi kỹ thuật | | |
 | Bộ máy mua hàng (purchase-domain) | §2 |  |  | — | `@bizcity/mua-hang-domain` (`modules/mua-hang/domain`) | C | gói riêng của repo này | | |
 
+## Nhân sự – bảo hiểm – lương (PHASE-044)
+
+<!-- [2026-12-14 04:20 PM khanhtd] PHASE-044 — thêm mục nhân sự – bảo hiểm – lương: tra theo ý định tại lõi ghim, quyết định từng năng lực (đóng góp) -->
+
+- **Đặc tả nghiệp vụ:** [PHASE-044 · 00-MASTER-PLAN](phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md) — quyết định §2 (D044-1…8), khuôn `payroll` §4, định khoản §5, bản mô tả nghiệp vụ §8. Không tạo BUSINESS-SPEC thứ hai.
+- **Bản lõi ghim:** open-silk `v0.8.0` (tag `b195b1b0`; `package.json` gốc → `@bizcity/module-sdk` / `@bizcity/platform` / `@bizcity/contracts` 0.8.0).
+- **Tra Open Library** (`node ../bizcity-platform/tools/library-agent.mjs search "<câu>" --release v0.8.0 --receipt`, 2026-12-14): mọi câu trả `INDEX_STALE` (chưa có chỉ mục v0.8.0, gần nhất 0.8.0-beta.22) ⇒ đã kiểm source open-silk tại tag `v0.8.0` bằng `git show v0.8.0:<tệp>`; cột "Tìm thấy" ghi đường đã kiểm.
+
+| Năng lực | Yêu cầu (00 §) | Câu tra VI / EN | Bản ghim | Chỉ mục | Tìm thấy (symbol / hợp đồng / locator đã kiểm) | Quyết định | Lý do | PR | Bằng chứng (run_id) |
+|---|---|---|---|---|---|---|---|---|---|
+| Đăng ký module, action, quyền, chi nhánh bản ghi | D044-1 | "đăng ký module" / "module registration" | v0.8.0 | INDEX_STALE | `defineModule`, `defineAction` (`permission`, `branchOf`, `evidence`) — `@bizcity/module-sdk`; `packages/platform/src/core/actions.ts` | REUSE | Đúng trách nhiệm, đủ; 97 action của module đều khai qua `defineAction` | | xem cuối bảng |
+| Gửi lặp không ghi trùng | D044-7 | "gửi lặp" / "idempotency" | v0.8.0 | INDEX_STALE | `ActionIdempotency` (`idempotency: 'required' \| 'natural' \| 'none'`) của `defineAction` | REUSE | 97 / 97 action khai; không tự dựng bảng khoá gửi lặp | | xem cuối bảng |
+| Trạng thái + duyệt bảng lương, đợt thưởng, quyết toán nghỉ việc (gửi duyệt, duyệt 1–2 cấp, trả lại, ghi sổ, bỏ ghi sổ, huỷ) | §8.1 B4, B8, B10; D044-7 | "duyệt chứng từ hai cấp" / "document approval workflow" | v0.8.0 | INDEX_STALE | `loadWorkflow`, `Workflow.plan` (`levels`, `sod`, `requires: [reason]`, `ledger`) — `packages/platform/src/core/workflow.ts@v0.8.0`; khai ở `modules/nhan-su/api/documents/{bang-luong,dot-thuong,quyet-toan-nghi-viec}.workflow.yaml` | ADAPT | Trước đây viết tay trong `duyet-luong.ts`, trái CANON R-WF-15 ("module không tự viết logic duyệt"). Adapter `api/quy-trinh.ts`: suy trạng thái `approved1` từ `status = submitted + approved1_by` (không đổi CSDL), giữ câu báo và mã lỗi đã công bố. [obs-0004](learning/obs-0004.json) | | xem cuối bảng |
+| Chốt / mở lại / huỷ bảng công | §8.1 B6 | "chốt công" / "close timesheet workflow" | v0.8.0 | INDEX_STALE | như trên; `Workflow.editable` cho sửa khi còn đang chấm — `documents/bang-cong.workflow.yaml` | ADAPT | Như trên; kiểm nghiệp vụ khi chốt (đơn chờ duyệt, trần công, phép năm) giữ ở `cham-cong.ts` | | xem cuối bảng |
+| Duyệt / từ chối / huỷ đơn từ, người lập không tự duyệt | §8.1 B6 | "người lập không tự duyệt" / "segregation of duties" | v0.8.0 | INDEX_STALE | `sod: true` của Workflow — `documents/don-tu.workflow.yaml` | REUSE | Tách nhiệm do lõi chặn; adapter chỉ gắn lại mã `NS_DT_SOD` đã có ở hướng dẫn / bản đồ lỗi | | xem cuối bảng |
+| Tách nhiệm ba người khi duyệt bảng lương (người tính, người gửi, người duyệt cấp 1 đều không được duyệt tiếp) | D044-7, §8.1 | "tách nhiệm nhiều vai" / "segregation of duties multi approver" | v0.8.0 | INDEX_STALE | `sod` của lõi chỉ so `createdBy` (`workflow.ts` dòng 230 @v0.8.0) — không có điều kiện nhiều vai | A | Lõi chặn người tính (createdBy); người gửi và người duyệt cấp 1 tạm chặn ở `duyet-luong.ts` (`NS_BL_SOD`). Đề xuất lõi: [obs-0002](learning/obs-0002.json). Không tự sửa lõi | | xem cuối bảng |
+| Các luồng duyệt khác còn viết tay: hợp đồng lao động, phiếu phép, quỹ năng suất, hồ sơ nghỉ việc, trích trước, quyết toán thuế năm, huỷ phiếu chi lương | §8.1 B1, B7, B8, B9, B10, B11 | như trên | v0.8.0 | INDEX_STALE | như trên | ADAPT | Cùng cách như ba dòng trên, **chưa chuyển** — đợt sau, từng luồng một (không tự chuyển cả module trong một PR). Chưa tính là đạt | | — |
+| Ghi sổ bảng lương (chứng từ `payroll` vào Kernel) | D044-3, §4, §5 | "bảng lương vào sổ" / "payroll ledger intake" | v0.8.0 | INDEX_STALE | `ctx.port(LEDGER).submit` (`@ketoan/ledger-port`) → Kernel `payroll.rule.ts`; **khuôn `docType: 'payroll'` không có** trong `@bizcity/contracts` `packages/contracts/src/documents.ts@v0.8.0` | A — **BLOCKED** | Khuôn `payroll` chỉ có ở nhánh cục bộ chưa đẩy của open-silk (`feat/payroll-doctype`, `3489379c`, `5365c929`, gốc beta.11). Cần chủ dự án duyệt đưa vào lõi + bản phát hành. Đến lúc đó mọi bước ghi sổ / chi / nộp / quyết toán đỏ trên lõi 0.8.0. [obs-0003](learning/obs-0003.json) | | xem cuối bảng |
+| Tài khoản định khoản lương | D044-4 | "tài khoản bảng lương" / "posting account resolver" | — | NOT_APPLICABLE | Kernel `AccountResolver`, khoá `payroll_*` (migration `0246`) | REUSE | Module không gửi số tài khoản (Bốn câu không thương lượng, câu 4) | | |
+| Tham số pháp lý BHXH / BHYT / BHTN / KPCĐ, lương cơ sở, lương tối thiểu vùng, biểu thuế TNCN | §8.3 | "tham số pháp lý" / "statutory parameter library" | v0.8.0 | INDEX_STALE | `ctx.libraries.validate('vn.tham-so-phap-ly', …)` — `api/bang-luong.ts` | REUSE | Không viết cứng tỷ lệ; giá trị theo ngày cuối kỳ, chụp vào bảng lương | | xem cuối bảng |
+| Tính lương, bảo hiểm phần người lao động / doanh nghiệp, đoàn phí, thuế TNCN (cư trú, không cư trú, vãng lai), phép năm, trợ cấp thôi việc | §8.2, D044-5 | — | — | NOT_APPLICABLE | `modules/nhan-su/api/domain/*.ts` (hàm thuần) | C | Luật lương / BH / thuế của Việt Nam, đổi theo năm; Kernel không tính lương (D044-5) | | xem cuối bảng |
+| Chia quỹ lương năng suất cửa hàng | §8.1 B11 | "chia theo trọng số" / "allocate amount by weight" | v0.8.0 | INDEX_STALE | `allocate()` — `packages/contracts/src/money.ts@v0.8.0` (phương pháp dư lớn nhất) | C | Luật làm tròn khác lõi: phần lẻ dồn hết vào người có trọng số lớn nhất. Người chỉ đạo chốt giữ luật này 2026-12-14 | | xem cuối bảng |
+| Làm tròn tiền | §8.2 | "làm tròn đồng" / "round money" | v0.8.0 | INDEX_STALE | `roundMoney` — `@bizcity/module-sdk` | REUSE | | | |
+| Cài đặt module (số cấp duyệt, lý do ghi sổ, đối tượng nộp) | D044-7 | "cài đặt module" / "module settings" | v0.8.0 | INDEX_STALE | `ctx.settings.get`, `modules/nhan-su/settings.registry.json` | REUSE | | | |
+| Danh mục nhân viên | D044-2 | "danh mục nhân viên" / "employee dimension" | — | NOT_APPLICABLE | DM04 Core (`dimensions` kind `employee`) | REUSE | Không tạo bảng nhân viên riêng làm mã | | |
+| Màn danh sách / form | — | "bảng dữ liệu" / "data grid" | — | NOT_APPLICABLE | `@ketoan/ui-kit` (main, S046-17) | REUSE | | | |
+| Sự kiện, outbox, đồng bộ sang app khác | — | "outbox" | — | NOT_APPLICABLE | — | — | Chưa có app nào nghe sự kiện nhân sự; thêm khi có yêu cầu | | |
+
+### Bằng chứng (PHASE-044)
+
+Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL `ketoan_test`. Mục "run_id" ghi lượt của Evidence Ledger (`npx bizcity-evidence run --kind acceptance -- <lệnh>`, `evidence/runs/`).
+
+| Lệnh | Kết quả | run_id |
+|---|---|---|
+| `npx vitest run modules/nhan-su/test` | PASS 104 / 104 | _điền sau commit_ |
+| `tsc -p modules/nhan-su/tsconfig.json --noEmit` + `web/tsconfig.json` | PASS | _điền sau commit_ |
+| `cd apps/api && npx vitest run test/nhan-su- test/payroll-kernel` | **KHÔNG ĐẠT** 29 / 91 — mọi ca đỏ dừng ở cửa nạp: `IN-SHAPE-004 docType payroll` (lõi 0.8.0 chưa có khuôn `payroll`, dòng BLOCKED ở trên) | _điền sau commit_ |
+| Đối chứng trước / sau đổi workflow, cùng môi trường (lõi 0.8.0 + khuôn `payroll` dựng tạm từ nhánh cục bộ, không cài lại) | Danh sách ca đỏ **giống hệt** (27 / 91, đều ở bước ghi sổ) — đổi workflow không làm đỏ thêm ca nào | ghi trong mô tả PR |
+| Đột biến: đặt `sod: false` ở `bang-luong.workflow.yaml` và `don-tu.workflow.yaml` | Ca `NS_BL_SOD` (B4–B5) và `NS_DT_SOD` (B6) chuyển đỏ ⇒ tách nhiệm đang do lõi chặn thật | ghi trong mô tả PR |
+
 ## Thêm bằng chứng
 
 Chạy `npx bizcity-evidence run --kind acceptance -- <lệnh test>` trên cây sạch, commit tệp ở `evidence/runs/`, dán `run_id` vào dòng tương ứng. Đo: `node ../bizcity-platform/tools/capability-check.mjs --utilization --repo .`
