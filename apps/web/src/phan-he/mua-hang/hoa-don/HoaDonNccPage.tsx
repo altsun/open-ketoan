@@ -28,14 +28,15 @@ import { LichSuNhanHoaDon, TheKetNoiThue } from './TinhTrangCauNoi';
 import { MstNhanHoaDon } from './MstNhanHoaDon';
 import { HoaDonLienQuan } from './HoaDonLienQuan';
 import { ChiTietHoaDon } from './ChiTietHoaDon';
-import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
+import { BO_LOC_TRONG, NutBoLoc, nhoKy, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapTheoMucDich } from './LapTheoMucDich';
 import { NhanHoaDon } from './NhanHoaDon';
 import { HangChuaGhep } from './HangChuaGhep';
 import { CanhBaoThayThe } from './HoaDonThayThe';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
-import { BangNho } from '@/components/khung';
+// [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ · Bộ lọc | Lấy hoá đơn · Thiết lập · Làm mới · Xuất Excel · Cột), bảng gọn (đóng góp)
+import { BangNho, ThanhDanhSach, useNutBang } from '@/components/khung';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
 const gdtStatusOf = (r: InvoiceRow) => GDT_STATUS[Number(gdtOf(r).tthai)];
@@ -66,6 +67,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const tinhTrang = params.get('tinh-trang');
   // Mở theo tình trạng (việc cần làm) thì xem mọi ngày — hoá đơn tồn đọng từ tháng trước vẫn hiện.
   // Kỳ: đã chọn lần trước (nhớ ở trình duyệt); chưa từng chọn → đợi ngày hoá đơn mới nhất rồi lấy tháng đó (không mở ra bảng trống).
+  const nb = useNutBang();
   const [ky, setKy] = useState<Ky | null>(() => (embedded || tinhTrang ? { from: '', to: '' } : kyDaNho()));
   const moiNhat = useQuery({ queryKey: ['mua-hang', 'invoice-latest-date'], staleTime: 60_000, enabled: !embedded, queryFn: () => invoiceApi.latestDate() });
   useEffect(() => {
@@ -202,28 +204,24 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         subtitle="Hoá đơn nhận từ cơ quan thuế và nhà cung cấp: kiểm tra hợp lệ, lập chứng từ mua hàng / mua dịch vụ bằng một nút" />}
       <div className={embedded ? 'hd-xl' : 'card hd-xl'}>
         {/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — một hàng: lọc bên trái · Thiết lập + Lấy hoá đơn bên phải; Tuỳ chọn lập chứng từ vào Thiết lập; Xuất Excel ở thanh bảng (cạnh Cột) (đóng góp) */}
-        <div className="hd-thanh">
-          <ChonKy ky={ky ?? { from: '', to: '' }} onChange={setKy} />
-          {/* [2026-12-07 Nguyễn Văn Thủy] MH22 — tab Test: bỏ ô tìm / chọn NCC và hàng thẻ trạng thái — trùng dòng lọc đầu bảng (Số HĐ, Nhà cung cấp, MST, Kiểm tra, Lập chứng từ, Trạng thái HĐ) (đóng góp) */}
-          <NutBoLoc value={boLoc} onChange={setBoLoc} />
-          <div className="hd-thanh-phai">
-            <NutMenu label="Thiết lập" items={[
+        <ThanhDanhSach huongDan="mua-hang-hoa-don-ncc" thayDauTrang={!embedded} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          ky={{ from: ky?.from ?? '', to: ky?.to ?? '', onChange: (from, to) => { nhoKy({ from, to }); setKy({ from, to }); } }}
+          trai={<NutBoLoc value={boLoc} onChange={setBoLoc} />}
+          nutChinh={<NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
+              // [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh NCC gửi email (cổng thuế chưa có): AI đọc, điền sẵn, xem lại rồi ghi; dùng chung khoá AI ở HT21 (đóng góp)
+              { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST. PDF / ảnh không có XML thì AI đọc' },
+              { key: 'ai', label: 'Đọc PDF / ảnh hoá đơn (AI)', onClick: () => setDocAi([]), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Hoá đơn NCC gửi qua email, cổng thuế chưa có: AI đọc và điền sẵn, bạn xem lại rồi ghi' : scan.data?.lyDo || 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' },
+              { key: 'excel', label: 'Nhập từ Excel', onClick: () => setImportMode('excel') },
+              { key: 'tay', label: 'Nhập thủ công', onClick: () => setOpen({}), tach: true },
+            ]} />}
+          nutRieng={<NutMenu label="Thiết lập" items={[
               { key: 'tuy-chon', label: 'Tuỳ chọn lập chứng từ', onClick: () => setTuyChon(true), title: 'Cách lập chứng từ từ hoá đơn: tài khoản, gộp dòng, thuế, thanh toán, diễn giải' },
               { key: 'nhan-dien', label: 'Bảng nhận diện mã hàng NCC', onClick: () => setAliases(true), title: 'Các cách NCC ghi tên / mã hàng mà phần mềm đã học' },
               // [2026-12-04 11:55 PM Nguyễn Văn Thủy] HD — hàng nhập theo mã tạm: đề nghị ghép mã mình → người khác duyệt (đóng góp)
               { key: 'chua-ghep', label: 'Hàng NCC chưa ghép mã', onClick: () => setChuaGhep(true), title: 'Hàng đã nhập kho theo mã tạm: đề nghị ghép vào mã mình, người khác duyệt' },
               ...(embedded ? [] : [{ key: 'mst', label: 'MST nhận hoá đơn', onClick: () => setMstNhan(true), title: 'Trang này nhận hoá đơn có MST người mua nào: nhiều công ty, chi nhánh' }]),
               { key: 'lich-su', label: 'Lịch sử nhận hoá đơn theo ngày', onClick: () => setLichSu(true) },
-            ]} />
-            <NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
-              // [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh NCC gửi email (cổng thuế chưa có): AI đọc, điền sẵn, xem lại rồi ghi; dùng chung khoá AI ở HT21 (đóng góp)
-              { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST. PDF / ảnh không có XML thì AI đọc' },
-              { key: 'ai', label: 'Đọc PDF / ảnh hoá đơn (AI)', onClick: () => setDocAi([]), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Hoá đơn NCC gửi qua email, cổng thuế chưa có: AI đọc và điền sẵn, bạn xem lại rồi ghi' : scan.data?.lyDo || 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' },
-              { key: 'excel', label: 'Nhập từ Excel', onClick: () => setImportMode('excel') },
-              { key: 'tay', label: 'Nhập thủ công', onClick: () => setOpen({}), tach: true },
-            ]} />
-          </div>
-        </div>
+            ]} />} />
         {!embedded && <TheKetNoiThue rows={all} onLichSu={() => setLichSu(true)} />}
         {loc !== 'tat_ca' && <div className="row" style={{ gap: 6, margin: '4px 0', alignItems: 'center' }}><span className="badge badge-info" title={locCua.goi}>Đang lọc: {locCua.ten} ({rows.length})</span>
           <button type="button" className="btn btn-xs" onClick={() => setLoc('tat_ca')} title="Bỏ lọc, xem mọi hoá đơn trong kỳ">Bỏ lọc</button></div>}
@@ -234,7 +232,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {goiYKy && <div className="hd-goi-y-ky">Kỳ này chưa có hoá đơn. Hoá đơn mới nhất ngày <b>{dmy(ngayMoi!)}</b>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setKy(goiYKy)}>Xem tháng {ngayMoi!.slice(5, 7)}/{ngayMoi!.slice(0, 4)}</button></div>}
         {q.isLoading || ky === null ? <Loading /> : (
-          <DataGrid storageKey="mh-xu-ly-hoa-don-3" exportName="xu-ly-hoa-don-dau-vao" maxHeight={`${caoBang}px`} rows={rows} rowKey={(r) => r.id!} columns={columns}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-xu-ly-hoa-don-3" exportName="xu-ly-hoa-don-dau-vao" maxHeight={`${caoBang}px`} rows={rows} rowKey={(r) => r.id!} columns={columns}
             onRowClick={(r) => setChon(r.id!)} onRowDoubleClick={(r) => setChiTiet(r.id!)}
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
         )}

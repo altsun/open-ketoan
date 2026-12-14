@@ -22,7 +22,10 @@ import { P, purchaseApi, today, useBrands, useMuaHang, useNames } from '../du-li
 import { api } from '@/lib/api';
 import { dmy } from '../chung';
 import '../mua-hang.css';
-import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 02:10 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: hàng thẻ Tổng hợp · Chi tiết (thay nút đoạn), thanh ThanhDanhSach (Kỳ | Làm mới · Xuất Excel · Bộ lọc NCC / loại / trạng thái · Cột), bảng gọn (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+
+const KIEU_XEM = [['tong', 'Tổng hợp'], ['chi', 'Chi tiết từng dòng']] as const;
 
 type R = Record<string, any>;
 /** Một dòng ưu đãi của chính sách. */
@@ -80,6 +83,8 @@ export function ChiTietChinhSachPage() {
   // [2026-11-26 08:00 PM Nguyễn Văn Thủy] MH14 — tổng hợp thực hiện từng chính sách trong kỳ: số / giá trị đơn đặt, doanh số luỹ kế, quyền lợi được hưởng, đã nhận, còn phải nhận (cùng nguồn MH32) (đóng góp)
   const [tu, setTu] = useState(`${now.slice(0, 4)}-01-01`);
   const [den, setDen] = useState(now);
+  const bl = useBoLoc({ partner, kind, state }, (v) => { setPartner(v.partner); setKind(v.kind); setState(v.state); }, { partner: '', kind: '' as PolicyKind | '', state: 'active' as TrangThaiCs | '' });
+  const nb = useNutBang();
   const exec = useQuery({ queryKey: ['mua-hang', 'policy-execution', 'mh14', tu, den], staleTime: 30_000,
     queryFn: () => api.get<{ policy: string; base: number; entitled: number; expected: number; received: number; remaining: number }[]>(`${P}/policy-execution`, { from: tu, to: den }) });
   const thucHien = useMemo(() => new Map((exec.data ?? []).map((x) => [x.policy, x])), [exec.data]);
@@ -168,19 +173,17 @@ export function ChiTietChinhSachPage() {
       <PageHeader title="Báo cáo chi tiết chính sách mua hàng" code="MH14" helpKey="mua-hang-chi-tiet-chinh-sach"
         subtitle="Mỗi chính sách: điều kiện, quyền lợi và số thực hiện trong kỳ (đơn đặt, doanh số, được hưởng, đã nhận, còn phải nhận)" />
       <div className="card">
-        <div className="row" style={{ gap: 8, padding: '8px 12px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Kỳ tính số đơn đặt, doanh số, quyền lợi">Từ <NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value || tu)} /> đến <NgayInput className="input" value={den} onChange={(e) => setDen(e.target.value || den)} /></label>
-          <div style={{ width: 260 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Lọc theo nhà cung cấp" /></div>
-          <select className="select input" style={{ width: 230 }} value={kind} onChange={(e) => setKind(e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
-          <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value as TrangThaiCs | '')}><option value="">Mọi trạng thái</option>{CAC_TRANG_THAI.map((s) => <option key={s} value={s}>{TEN_TRANG_THAI[s]}</option>)}</select>
-          <div className="row" style={{ gap: 0 }} role="group" title="Tổng hợp: mỗi chính sách một dòng kèm số thực hiện · Chi tiết: trải từng mã / bậc / chi nhánh">
-            <button type="button" className={`btn btn-sm${chiTiet ? '' : ' btn-primary'}`} onClick={() => setChiTiet(false)}>Tổng hợp</button>
-            <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} onClick={() => setChiTiet(true)}>Chi tiết từng dòng</button>
-          </div>
-          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>
-        </div>
+        <TheDanhSach ds={KIEU_XEM} chon={chiTiet ? 'chi' : 'tong'} onChon={(k) => setChiTiet(k === 'chi')} />
+        <ThanhDanhSach huongDan="mua-hang-chi-tiet-chinh-sach" lamMoi={() => void refresh()} bang={nb} inDs={false}
+          ky={{ from: tu, to: den, onChange: (a, b) => { if (a) setTu(a); if (b) setDen(b); } }}
+          trai={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>}
+          boLoc={bl.boLoc(<>
+            <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Lọc theo nhà cung cấp" />
+            <select className="select input" style={{ width: 230 }} value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
+            <select className="select input" style={{ width: 170 }} value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value as TrangThaiCs | '')}><option value="">Mọi trạng thái</option>{CAC_TRANG_THAI.map((s) => <option key={s} value={s}>{TEN_TRANG_THAI[s]}</option>)}</select>
+          </>)} />
         {isLoading || !data ? <Loading /> : (
-          <DataGrid storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
             rows={rows} rowKey={(r) => r.key} columns={columns} onRowDoubleClick={(r) => (r.p.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`) : setEditing(r.p))} groupable
             rowClassName={(r) => (r.state === 'active' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
