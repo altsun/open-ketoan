@@ -508,7 +508,8 @@ function fromVoucher(input: VoucherInput): ManualDoc {
     description: input.description,
     partnerCode: input.partnerCode,
     reasonCode: input.reasonCode || undefined,
-    total: fromCents(input.lines.reduce((s, l) => s + toCents(l.amount) + toCents(l.taxAmount ?? 0), 0)),
+    // Dòng chiết khấu thanh toán không phải tiền chi / thu: không cộng vào tổng phiếu.
+    total: fromCents(input.lines.reduce((s, l) => s + (l.paymentDiscount ? 0 : toCents(l.amount) + toCents(l.taxAmount ?? 0)), 0)),
     payload: input,
     settle: input.settle,
     partnerCodes: [input.partnerCode ?? '', ...input.lines.flatMap((l) => [l.partnerCode ?? '', l.creditPartnerCode ?? ''])],
@@ -520,7 +521,9 @@ function fromVoucher(input: VoucherInput): ManualDoc {
       input.lines.forEach((l, i) => {
         const row = `Dòng ${i + 1}`;
         if (l.debitAccount === l.creditAccount) problems.push(`${row}: tài khoản Nợ và Có trùng nhau`);
-        if (rule && !isMoneyAccountFor(input.docType, rule.side === 'debit' ? l.debitAccount : l.creditAccount)) problems.push(`${row}: ${rule.label}`);
+        // [2026-12-15 Nguyễn Văn Thủy] TIEN — dòng chiết khấu thanh toán (gắn khoản công nợ) không qua TK tiền (đóng góp)
+        if (l.paymentDiscount && !l.settleItemId) problems.push(`${row}: dòng chiết khấu thanh toán phải gắn chứng từ công nợ được chiết khấu`);
+        if (rule && !l.paymentDiscount && !isMoneyAccountFor(input.docType, rule.side === 'debit' ? l.debitAccount : l.creditAccount)) problems.push(`${row}: ${rule.label}`);
 
         // Chiều phân tích: mã phải có trong danh mục; tài khoản bật theo dõi chiều nào thì chiều đó bắt buộc
         // (với điều kiện đơn vị đã khai danh mục của chiều đó).

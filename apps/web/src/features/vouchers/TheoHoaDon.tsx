@@ -14,7 +14,7 @@ import { X } from 'lucide-react';
 import type { VoucherTemplateInput, VoucherType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date as showDate, money, today } from '@/lib/format';
-import { ListPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { NgayInput } from '@/components/NgayInput';
 import { useDimension } from '@/components/voucher/lookups';
 import { useAuth } from '@/lib/auth';
@@ -25,10 +25,13 @@ interface Item { id: string; docNo: string; docDate: string; dueDate: string; ac
 interface PartnerInfo { code: string; name: string; address?: string | null; contactName?: string | null }
 
 export type ChieuTien = 'thu' | 'chi';
-/** Phương thức: tiền mặt hay tiền gửi (chi tiền gửi = uỷ nhiệm chi, không làm séc). */
-export type PhuongThuc = 'tien-mat' | 'tien-gui';
+/** Phương thức: tiền mặt / tiền gửi; trả bằng tiền gửi có ba hình thức: uỷ nhiệm chi, séc chuyển khoản, séc tiền mặt. */
+export type PhuongThuc = 'tien-mat' | 'tien-gui' | 'sec-ck' | 'sec-tm';
 export const loaiPhieuTien = (chieu: ChieuTien, pt: PhuongThuc): Exclude<VoucherType, 'manual'> =>
-  chieu === 'chi' ? (pt === 'tien-gui' ? 'bank_payment' : 'payment') : (pt === 'tien-gui' ? 'bank_receipt' : 'receipt');
+  chieu === 'chi' ? (pt === 'tien-mat' ? 'payment' : 'bank_payment') : (pt === 'tien-mat' ? 'receipt' : 'bank_receipt');
+const HINH_THUC: Partial<Record<PhuongThuc, 'unc' | 'sec_ck' | 'sec_tm'>> = { 'tien-gui': 'unc', 'sec-ck': 'sec_ck', 'sec-tm': 'sec_tm' };
+/** Điều khoản thanh toán suy từ hạn: số ngày từ ngày chứng từ tới hạn thanh toán. */
+const dieuKhoan = (i: { docDate: string; dueDate: string }) => { const n = i.dueDate ? Math.round((Date.parse(i.dueDate) - Date.parse(i.docDate)) / 86_400_000) : 0; return n > 0 ? `${n} ngày` : ''; };
 
 export interface KetQuaTheoHoaDon { type: Exclude<VoucherType, 'manual'>; initial: VoucherTemplateInput }
 
@@ -51,6 +54,14 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
   const [tim, setTim] = useState('');
   const [chon, setChon] = useState<Record<string, string>>({});
   const [nhapSo, setNhapSo] = useState('');
+  // [2026-12-15 Nguyễn Văn Thủy] TIEN — chiết khấu thanh toán từng chứng từ (tỷ lệ hoặc tiền) + TK chiết khấu, như màn trả tiền cũ của Mua (đóng góp)
+  const [ck, setCk] = useState<Record<string, string>>({});
+  const [tkCk, setTkCk] = useState<Record<string, string>>({});
+  // TK chiết khấu mặc định: TK chi tiết của 515 (trả) / 635 (thu) có tên chiết khấu thanh toán (5152 / 6352), không có thì TK chi tiết đầu tiên.
+  const { data: tkCt = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
+  const goc = chi ? '515' : '635';
+  const tkCkMacDinh = (tkCt.find((a) => a.code.startsWith(goc) && /chiết khấu thanh toán/i.test(a.name)) ?? tkCt.find((a) => a.code.startsWith(goc)))?.code ?? goc;
+  const tongCk = Object.entries(ck).reduce((s, [id, v]) => s + (chon[id] ? parseAmount(v) : 0), 0);
   const [loi, setLoi] = useState<string | null>(null);
   const [themNv, setThemNv] = useState<string | null>(null);
   const canAddDim = useAuth().can('catalog:write');
@@ -71,7 +82,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
   }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = items.filter((i) => !tim || `${i.reference} ${i.docNo} ${i.invoiceNo}`.toLowerCase().includes(tim.toLowerCase()));
   const tong = Object.values(chon).reduce((s, v) => s + parseAmount(v), 0);
-  const tick = (i: Item, on: boolean) => setChon((m) => { const n = { ...m }; if (on) n[i.id] = money(i.remaining); else delete n[i.id]; return n; });
+  const tick = (i: Item, on: boolean) => { setChon((m) => { const n = { ...m }; if (on) n[i.id] = money(i.remaining); else delete n[i.id]; return n; }); if (!on) setCk((m) => { const n = { ...m }; delete n[i.id]; return n; }); };
   /** Nhập số trả: chia dần từ chứng từ cũ nhất tới khi hết. */
   const chia = (v: string) => {
     setNhapSo(v);
@@ -85,8 +96,8 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
     setLoi(null);
     const ds = items.filter((i) => parseAmount(chon[i.id] ?? '') > 0);
     if (!ds.length) return setLoi('Bạn chưa chọn chứng từ. Tích ít nhất một chứng từ công nợ rồi nhập số ' + (chi ? 'trả.' : 'thu.'));
-    const vuot = ds.find((i) => parseAmount(chon[i.id] ?? '') > i.remaining);
-    if (vuot) return setLoi(`Chứng từ ${vuot.reference || vuot.docNo}: số ${chi ? 'trả' : 'thu'} lớn hơn số còn nợ ${money(vuot.remaining)}.`);
+    const vuot = ds.find((i) => parseAmount(chon[i.id] ?? '') + parseAmount(ck[i.id] ?? '') > i.remaining);
+    if (vuot) return setLoi(`Chứng từ ${vuot.reference || vuot.docNo}: số ${chi ? 'trả' : 'thu'}${parseAmount(ck[vuot.id] ?? '') ? ' cộng tiền chiết khấu' : ''} lớn hơn số còn nợ ${money(vuot.remaining)}.`);
     const list = await qc.fetchQuery({ queryKey: ['partners', 'pick', partner], queryFn: () => api.get<PartnerInfo[]>('/api/v1/partners', { search: partner, pageSize: 20 }), staleTime: 30_000 });
     const p = list.find((x) => x.code === partner);
     const ten = p?.name ?? partner;
@@ -99,11 +110,17 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
         name: '', isActive: true, docType: type, branchCode: '', docDate: ngay, description, counterparty: p?.contactName || ten,
         partnerCode: partner, partnerName: ten, address: p?.address ?? undefined, employeeCode: nv || undefined,
         reference: [...new Set(ds.map((i) => i.reference || i.docNo))].join(', '),
-        lines: ds.map((i) => ({
-          debitAccount: chi ? i.accountCode : '', creditAccount: chi ? '' : i.accountCode, amount: parseAmount(chon[i.id] ?? ''),
-          description, partnerCode: partner, employee: nv || undefined,
-          settleItemId: i.id, settleDocNo: i.reference || i.docNo, settleDocDate: i.docDate, settleTotal: i.amount, settleRemaining: i.remaining,
-        })),
+        paymentMethod: chi ? HINH_THUC[pt] : undefined,
+        lines: ds.flatMap((i) => {
+          const settle = { partnerCode: partner, employee: nv || undefined, settleItemId: i.id, settleDocNo: i.reference || i.docNo, settleDocDate: i.docDate, settleTotal: i.amount, settleRemaining: i.remaining };
+          const tra = { debitAccount: chi ? i.accountCode : '', creditAccount: chi ? '' : i.accountCode, amount: parseAmount(chon[i.id] ?? ''), description, ...settle };
+          const tienCk = parseAmount(ck[i.id] ?? '');
+          if (!tienCk) return [tra];
+          // Chiết khấu thanh toán: trả Nợ 331 / Có 515; thu Nợ 635 / Có 131 — cùng trừ khoản nợ của chứng từ.
+          const tk = tkCk[i.id] || tkCkMacDinh;
+          return [tra, { debitAccount: chi ? i.accountCode : tk, creditAccount: chi ? tk : i.accountCode, amount: tienCk, paymentDiscount: true,
+            description: `Chiết khấu thanh toán ${chi ? 'được hưởng' : 'cho khách hàng'} theo ${i.invoiceNo ? `hoá đơn ${i.invoiceNo}` : `chứng từ ${i.reference || i.docNo}`}`, ...settle }];
+        }),
       } as unknown as VoucherTemplateInput,
     });
   };
@@ -123,7 +140,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
             <div className="pt-head">
               <div className="pt-head-left">
                 <div className="pt-f"><label className="req">Phương thức thanh toán</label>
-                  <ListPicker className="input" style={{ width: '100%' }} items={[{ code: 'tien-mat', name: 'Tiền mặt' }, { code: 'tien-gui', name: chi ? 'Uỷ nhiệm chi' : 'Tiền gửi' }]} nameFirst value={pt} onChange={(v) => v && setPt(v as PhuongThuc)} />
+                  <ListPicker className="input" style={{ width: '100%' }} items={chi ? [{ code: 'tien-mat', name: 'Tiền mặt' }, { code: 'tien-gui', name: 'Ngân hàng (uỷ nhiệm chi)' }] : [{ code: 'tien-mat', name: 'Tiền mặt' }, { code: 'tien-gui', name: 'Tiền gửi' }]} nameFirst value={pt} onChange={(v) => v && setPt(v as PhuongThuc)} />
                 </div>
                 <div className="pt-f wide"><label className="req">{chi ? 'Nhà cung cấp' : 'Khách hàng'}</label>
                   <PartnerPicker activeOnly kind={chi ? 'supplier' : 'customer'} addKind={chi ? 'supplier' : 'customer'} value={partner} onChange={(v) => { setPartner(v); setChon({}); setNhapSo(''); setLay(Boolean(v)); }} />
@@ -154,13 +171,17 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
                     <th title="Số còn lại chưa thanh toán">{chi ? 'Số còn nợ' : 'Số chưa thu'}</th>
                     <th style={{ minWidth: 130 }}>{chi ? 'Số trả' : 'Số thu'}</th>
                     <th>{chi ? 'TK phải trả' : 'TK phải thu'}</th>
+                    <th title="Số ngày được nợ, suy từ hạn thanh toán">Điều khoản TT</th>
+                    <th title="Tỷ lệ chiết khấu thanh toán trên số trả">Tỷ lệ CK (%)</th>
+                    <th title={chi ? 'Tiền chiết khấu thanh toán được hưởng — ghi giảm nợ phải trả, Có TK chiết khấu' : 'Tiền chiết khấu thanh toán cho khách — ghi giảm nợ phải thu, Nợ TK chiết khấu'} style={{ minWidth: 120 }}>Tiền chiết khấu</th>
+                    <th title={chi ? 'TK ghi Có phần chiết khấu (mặc định 515 doanh thu hoạt động tài chính)' : 'TK ghi Nợ phần chiết khấu (mặc định 635 chi phí tài chính)'}>TK chiết khấu</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {!partner ? <tr><td colSpan={11} className="muted">Chọn {chi ? 'nhà cung cấp' : 'khách hàng'} rồi bấm Lấy dữ liệu.</td></tr>
-                    : q.isLoading ? <tr><td colSpan={11} className="muted">Đang tải…</td></tr>
-                    : q.error ? <tr><td colSpan={11}><span className="mh-bad">{errorText(q.error)}</span></td></tr>
-                    : !shown.length ? <tr><td colSpan={11} className="muted">Không có chứng từ nào còn {chi ? 'nợ' : 'phải thu'}.</td></tr>
+                  {!partner ? <tr><td colSpan={15} className="muted">Chọn {chi ? 'nhà cung cấp' : 'khách hàng'} rồi bấm Lấy dữ liệu.</td></tr>
+                    : q.isLoading ? <tr><td colSpan={15} className="muted">Đang tải…</td></tr>
+                    : q.error ? <tr><td colSpan={15}><span className="mh-bad">{errorText(q.error)}</span></td></tr>
+                    : !shown.length ? <tr><td colSpan={15} className="muted">Không có chứng từ nào còn {chi ? 'nợ' : 'phải thu'}.</td></tr>
                     : shown.map((i) => (
                       <tr key={i.id}>
                         <td className="vf-act"><input type="checkbox" checked={Boolean(chon[i.id])} onChange={(e) => tick(i, e.target.checked)} /></td>
@@ -170,13 +191,18 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
                         <td className="num ro">{money(i.amount)}</td><td className="num ro">{money(i.remaining)}</td>
                         <td><input className="input num" inputMode="numeric" value={chon[i.id] ?? ''} onChange={(e) => setChon((m) => ({ ...m, [i.id]: e.target.value }))} onBlur={() => setChon((m) => { const n = { ...m }; if (parseAmount(n[i.id] ?? '')) n[i.id] = showAmount(n[i.id]!); else delete n[i.id]; return n; })} /></td>
                         <td className="mono ro">{i.accountCode}</td>
+                        <td className="ro">{dieuKhoan(i)}</td>
+                        <td><input className="input num" style={{ width: 70 }} inputMode="decimal" disabled={!chon[i.id]} value={chon[i.id] && parseAmount(ck[i.id] ?? '') ? String(Math.round((parseAmount(ck[i.id]!) / Math.max(1, parseAmount(chon[i.id]!))) * 10000) / 100) : ''}
+                          onChange={(e) => { const tl = Math.min(100, Number(e.target.value.replace(',', '.')) || 0); setCk((m) => ({ ...m, [i.id]: tl ? money(Math.round((parseAmount(chon[i.id] ?? '') * tl) / 100)) : '' })); }} /></td>
+                        <td><input className="input num" inputMode="numeric" disabled={!chon[i.id]} value={ck[i.id] ?? ''} onChange={(e) => setCk((m) => ({ ...m, [i.id]: e.target.value }))} onBlur={() => setCk((m) => ({ ...m, [i.id]: showAmount(m[i.id] ?? '') }))} /></td>
+                        <td><AccountPicker postingOnly hideName className="input mono" value={tkCk[i.id] || tkCkMacDinh} disabled={!parseAmount(ck[i.id] ?? '')} onChange={(v) => setTkCk((m) => ({ ...m, [i.id]: v }))} /></td>
                       </tr>
                     ))}
                 </tbody>
                 <tfoot>
                   <tr><td className="vf-act" /><td colSpan={6}><b>Tổng</b> · đã chọn {Object.keys(chon).length}/{items.length}</td>
                     <td className="num"><b>{money(shown.reduce((s, i) => s + i.amount, 0))}</b></td><td className="num"><b>{money(shown.reduce((s, i) => s + i.remaining, 0))}</b></td>
-                    <td className="num"><b>{money(tong, { blankZero: false })}</b></td><td /></tr>
+                    <td className="num"><b>{money(tong, { blankZero: false })}</b></td><td /><td /><td /><td className="num"><b>{money(tongCk)}</b></td><td /></tr>
                 </tfoot>
               </table>
             </div>
