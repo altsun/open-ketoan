@@ -5,7 +5,7 @@
  */
 // [2026-12-14 06:40 PM khanhtd] PHASE-044 — B11 (S044-13): form quỹ năng suất (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   FUND_STATUS, M, P, PROD_ROLE, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type Employee, type FundDetail, type ProdRole,
 } from '../lib';

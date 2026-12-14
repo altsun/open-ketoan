@@ -6,7 +6,8 @@
 // [2026-12-12 02:45 PM khanhtd] PHASE-044 — B6: gợi ý công chuẩn lấy từ bảng công đã chốt (đóng góp)
 // [2026-12-11 11:40 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: trần làm thêm năm 200/300 giờ; BH người vào giữa tháng (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@bizcity/ui-kit';
+// [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
+import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type DanhMuc, type Policy, type Run } from '../lib';
 
 /** Chính sách đơn vị gợi ý khi lập (00 §8.3: chưa có ở thư viện — người lập xác nhận theo quy chế của đơn vị). */

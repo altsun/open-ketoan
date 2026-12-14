@@ -36,7 +36,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
 import { partnerRepository } from '../partners/partner.repository.js';
-import { assetService, buildRevaluations, calcOf, type CalcRow } from './asset.service.js';
+import { assetService, buildRevaluations, calcOf, parsePeriod, xemTruocThang, type CalcRow } from './asset.service.js';
 import { chargeFor, effectiveAt, firstChargePeriod, fromIndex, monthIndex, periodLabel, periodOf } from './depreciation.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -45,14 +45,19 @@ const month = z.string().regex(/^\d{4}-\d{2}$/, 'Tháng dạng YYYY-MM');
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const cents = (v: string | number | null | undefined) => toCents(toNumber(v ?? 0));
 
-export interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number }
-interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[] }
+// [2026-12-14 03:45 PM Nguyễn Văn Thủy] CPTT — M04: thêm số theo lịch (công thức, kể cả tháng đã ghi) để đối chiếu với số đã ghi sổ; luỹ kế / còn theo lịch (đóng góp)
+export interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number;
+  /** Số theo lịch (công thức) của tháng — tháng đã ghi sổ vẫn giữ để so. */ scheduled: number; posted: number; scheduledAccumulated: number; scheduledRemaining: number }
+interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number;
+  /** [2026-12-14 08:30 PM Nguyễn Văn Thủy] CPTT — số kỳ thanh toán, bên cho thuê / NCC của hợp đồng (đóng góp) */ contractSeq: number | null; partnerName: string | null }
 
 /** Lịch khấu hao của các tài sản (xu → đồng ở kết quả). Tháng trước tháng hiện tại chưa ghi sổ = "missing". */
-export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string }, today = new Date()): Promise<PlanAsset[]> {
-  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null }>`
+export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string; /** Giả định thẻ ghi giảm ngày này (lập gợi ý ghi giảm). */ disposeAt?: string }, today = new Date()): Promise<PlanAsset[]> {
+  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null; contract_code: string | null; source_doc_no: string | null; contract_seq: number | null; partner_name: string | null }>`
     SELECT a.id, a.code, a.name, a.kind, b.code AS branch_code, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
-           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text
+           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.contract_code, a.source_doc_no, a.contract_seq,
+           (SELECT p.name FROM dimensions dc JOIN partners p ON p.tenant_id = dc.tenant_id AND p.code = dc.extra->>'partnerCode'
+             WHERE dc.tenant_id = a.tenant_id AND dc.kind = 'contract' AND dc.code = a.contract_code LIMIT 1) AS partner_name
       FROM assets a JOIN branches b ON b.id = a.branch_id
      WHERE a.tenant_id = ${tenantId}
        ${filter.code ? sql`AND a.code = ${filter.code}` : sql``}
@@ -74,7 +79,7 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
     const covered = new Set<number>();
     for (const r of posted.filter((x) => x.asset_id === a.id && x.covers_from !== null)) for (let i = r.covers_from!; i < r.year * 12 + r.month - 1; i++) covered.add(i);
     const sumBefore = (i: number) => [...done.entries()].filter(([k]) => k < i).reduce((s, [, v]) => s + v, 0);
-    const calc = calcOf(a, buildRevaluations(a, events.filter((e) => e.asset_id === a.id), sumBefore));
+    const calc = calcOf(filter.disposeAt ? { ...a, disposed_date: filter.disposeAt } : a, buildRevaluations(a, events.filter((e) => e.asset_id === a.id), sumBefore));
     const taxMonthly: number | null = null;
     const first = monthIndex(firstChargePeriod(calc));
     const lastPosted = Math.max(-1, ...done.keys());
@@ -82,18 +87,22 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
     const end = Math.max(effectiveAt(calc, fromIndex(monthIndex({ year: 2200, month: 1 }))).lastIdx + 2, lastPosted);
     const months: PlanMonth[] = [];
     let acc = 0;
+    let accLich = 0;
     for (let i = first; i <= end; i++) {
       let amount: number;
       let status: PlanMonth['status'];
+      const lich = chargeFor(calc, fromIndex(i), accLich, taxMonthly);
       if (done.has(i)) { amount = done.get(i)!; status = 'posted'; }
-      else if (covered.has(i)) continue;
+      else if (covered.has(i)) { accLich += lich; continue; }
       else { amount = ov.get(i) ?? chargeFor(calc, fromIndex(i), acc, taxMonthly); status = i < nowIdx ? 'missing' : 'planned'; }
       acc += amount;
+      accLich += lich;
       const eff = effectiveAt(calc, fromIndex(i));
-      if (amount !== 0 || status === 'posted') months.push({ period: periodLabel(fromIndex(i)), amount: fromCents(amount), status, accumulated: fromCents(eff.opening + acc), remaining: fromCents(eff.depreciable - eff.opening - acc) });
+      if (amount !== 0 || lich !== 0 || status === 'posted') months.push({ period: periodLabel(fromIndex(i)), amount: fromCents(amount), status, accumulated: fromCents(eff.opening + acc), remaining: fromCents(eff.depreciable - eff.opening - acc),
+        scheduled: fromCents(lich), posted: status === 'posted' ? fromCents(amount) : 0, scheduledAccumulated: fromCents(eff.opening + accLich), scheduledRemaining: fromCents(eff.depreciable - eff.opening - accLich) });
     }
     const eff = effectiveAt(calc, fromIndex(end));
-    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months };
+    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months, contractCode: a.contract_code, sourceDocNo: a.source_doc_no, startDate: a.start_date, usefulLifeMonths: a.useful_life_months, contractSeq: a.contract_seq, partnerName: a.partner_name };
   });
 }
 
@@ -112,6 +121,48 @@ const postingBody = z.object({
 
 export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng (ACC31) và số trong kỳ của từng thẻ (ACC23): cùng hàm tính với lúc ghi sổ, không ghi gì (đóng góp)
+  r.get('/api/v1/assets/depreciation/preview', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Xem trước khấu hao / phân bổ một tháng (không ghi sổ)', querystring: z.object({ period: month, catchUp: z.enum(['true', 'false']).default('false').transform((x) => x === 'true') }) },
+    handler: async (req) => {
+      const p = parsePeriod(req.query.period);
+      const kq = await db.transaction().execute((trx) => xemTruocThang(trx, authOf(req), p, req.query.catchUp));
+      return ok({ period: req.query.period, ...kq });
+    },
+  });
+
+  r.get('/api/v1/assets/ky', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Số trong một tháng của từng thẻ: dự kiến, đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ', querystring: z.object({ period: month, kind: z.enum(['fixed_asset', 'tool', 'prepaid']).optional() }) },
+    handler: async (req) => {
+      const auth = authOf(req);
+      const q = req.query;
+      const p = parsePeriod(q.period);
+      const [xem, plans, luyKe] = await Promise.all([
+        db.transaction().execute((trx) => xemTruocThang(trx, auth, p, false)),
+        buildPlans(db, auth.tenantId, { kind: q.kind }),
+        sql<{ code: string; luy_ke: string }>`
+          SELECT a.code, a.opening_accumulated + COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND d.amount IS NOT NULL
+                   AND (d.year * 100 + d.month) <= ${p.year * 100 + p.month}), 0) AS luy_ke
+            FROM assets a WHERE a.tenant_id = ${auth.tenantId} ${q.kind ? sql`AND a.kind = ${q.kind}` : sql``}`.execute(db),
+      ]);
+      const xemBy = new Map(xem.items.map((x) => [x.code, x]));
+      const lk = new Map(luyKe.rows.map((r) => [r.code, toNumber(r.luy_ke)]));
+      const rows = plans.map((pl) => {
+        const x = xemBy.get(pl.code);
+        const daGhi = x?.posted ?? 0;
+        // Dự kiến trong kỳ: số sẽ ghi khi chạy tháng; tháng đã ghi sổ thì về 0 (số thực tế ở "Đã ghi trong kỳ").
+        const duKien = daGhi > 0 ? 0 : x?.amount ?? 0;
+        const luy = lk.get(pl.code) ?? 0;
+        const thieu = xem.missing.find((m) => m.assetCode === pl.code) ?? null;
+        return { code: pl.code, contractCode: pl.contractCode, contractSeq: pl.contractSeq, partnerName: pl.partnerName, sourceDocNo: pl.sourceDocNo, depreciable: pl.depreciable, luyKe: luy, conTheoSo: Math.round((pl.depreciable - luy) * 100) / 100, duKien, daGhi,
+          conDuKien: Math.round((pl.depreciable - luy - duKien) * 100) / 100, postedDocNo: x?.postedDocNo ?? null, thieu };
+      });
+      return ok({ period: q.period, rows });
+    },
+  });
 
   r.get('/api/v1/assets/plan', {
     preHandler: requirePermission('reports:read'),
@@ -166,7 +217,14 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
         if (a.openingAccumulated > 0) warnings.push('Thẻ có luỹ kế chuyển sổ: tài sản đã có trên sổ trước khi dùng phần mềm, thường không cần hạch toán ghi tăng lại');
       } else {
         const depreciable = (a.depreciableAmount ?? a.originalCost) + (a.currentCost - a.originalCost);
-        const acc = a.accumulated;
+        // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — luỹ kế dùng cho định khoản ghi giảm = đã trích + phần trích CÒN LẠI tới hết tháng ghi giảm (tháng ghi giảm chỉ
+        //   tính tới ngày trước ngày giảm). Trước đây chỉ lấy số đã trích tới tháng trước → sau khi chạy tháng ghi giảm thì phần trích tháng đó bị ghi trùng
+        //   (Có 242 / 214 vượt số dư). Nay phiếu ghi giảm + lần tính tháng ghi giảm cộng lại đúng bằng giá trị tính khấu hao (đóng góp)
+        const thangGiam = periodLabel(periodOf(q.date));
+        const [kh] = await buildPlans(db, auth.tenantId, { code: a.code, disposeAt: q.date });
+        const traThem = (kh?.months ?? []).filter((m) => m.status !== 'posted' && m.period <= thangGiam).reduce((s, m) => s + m.amount, 0);
+        const acc = a.accumulated + traThem;
+        if (traThem > 0) warnings.push(`Đã cộng ${traThem.toLocaleString('vi-VN')} đ ${fa ? 'khấu hao' : 'phân bổ'} các tháng chưa tính tới ngày ${q.date.split('-').reverse().join('/')} vào luỹ kế — sau khi ghi sổ phiếu này, tính ${fa ? "khấu hao" : "phân bổ"} các tháng còn thiếu tới tháng ${thangGiam.split("-").reverse().join("/")} để ghi phần đó`);
         if (fa) {
           if (acc > 0) lines.push({ debitAccount: a.depreciationAccount, creditAccount: a.assetAccount ?? '', amount: acc, description: 'Giá trị hao mòn luỹ kế' });
           const left = a.currentCost - acc;
@@ -175,8 +233,6 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
           const left = depreciable - acc;
           if (left > 0) lines.push({ debitAccount: a.expenseAccount, creditAccount: a.depreciationAccount, amount: left, description: `Phần chưa phân bổ của ${a.name}`, ...dims });
         }
-        const want = periodLabel(fromIndex(monthIndex(periodOf(q.date)) - 1));
-        if (!a.lastPeriod || a.lastPeriod < want) warnings.push(`Thẻ mới ${fa ? 'khấu hao' : 'phân bổ'} đến ${a.lastPeriod ? a.lastPeriod.split('-').reverse().join('/') : '(chưa tháng nào)'}: nên tính ${fa ? 'khấu hao' : 'phân bổ'} đến tháng trước tháng ghi giảm rồi mới hạch toán, để luỹ kế đúng`);
         if (a.status === 'disposed') warnings.push(`Thẻ đã ghi giảm từ ${a.disposedDate ? a.disposedDate.split('-').reverse().join('/') : ''}`);
       }
       const prior = await sql<{ event_date: string; doc_no: string; status: string | null }>`
@@ -214,7 +270,9 @@ async function transferSuggestion(trx: Db, tenantId: string, eventId: string) {
   const [plan] = await buildPlans(trx, tenantId, { code: a.code });
   const [card] = await assetService.list({ tenantId } as Parameters<typeof assetService.list>[0], { code: a.code });
   const warnings: string[] = [];
-  const prev = periodLabel(fromIndex(monthIndex(periodOf(date)) - 1));
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — CCDC / chi phí trả trước: tháng điều chuyển vẫn phân bổ ở nơi cũ (BR-08c.1) → số dư chuyển sang đơn vị nhận
+  //   tính đến hết tháng điều chuyển; TSCĐ giữ cách chia theo ngày (luỹ kế đến hết tháng trước) (đóng góp)
+  const prev = a.kind === 'fixed_asset' ? periodLabel(fromIndex(monthIndex(periodOf(date)) - 1)) : periodLabel(periodOf(date));
   const before = plan?.months.filter((m) => m.period <= prev).at(-1);
   const accumulated = before ? before.accumulated : card?.openingAccumulated ?? 0;
   if (card && (!card.lastPeriod || card.lastPeriod < prev)) warnings.push(`Thẻ mới trích đến ${card.lastPeriod ? card.lastPeriod.split('-').reverse().join('/') : '(chưa tháng nào)'}: số luỹ kế dưới đây tính theo kế hoạch đến hết ${prev.split('-').reverse().join('/')}; nên tính khấu hao các tháng còn thiếu trước khi hạch toán`);

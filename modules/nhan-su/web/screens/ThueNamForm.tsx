@@ -4,7 +4,7 @@
  */
 // [2026-12-13 06:45 PM khanhtd] PHASE-044 — B9 (S044-11): form cam kết / uỷ quyền thuế năm (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type TaxYear } from '../lib';
 
 export function ThueNamForm({ row, year, onClose, onDone }: { row: TaxYear; year: number; onClose: () => void; onDone: (msg: string) => void }) {

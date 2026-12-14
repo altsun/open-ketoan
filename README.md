@@ -30,6 +30,9 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
+<!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
+**Cho chuỗi bán lẻ:** open-ketoan là đầu sổ cái của luồng **từ đơn hàng đến sổ cái** (order-to-ledger), xây cho **tự động hóa kế toán bán lẻ** (retail accounting automation): đơn bán, trả hàng, xuất nhập kho và thanh toán từ POS, sàn TMĐT và ứng dụng khác ghi vào một bộ sổ đúng. Đây là **kế toán bán lẻ mã nguồn mở** (open source retail accounting) của Việt Nam, anh em tự cài, tự làm chủ; hệ sinh thái hướng tới 100.000 đơn/ngày, là mục tiêu, chưa đo.
+
 **Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md ) · [Trụ cột đã có](#trụ-cột-đã-có-để-anh-em-yên-tâm) · [Skill đi kèm](#skill-đi-kèm-và-cách-dùng) · [Repo liên quan](#các-repo-liên-quan)
 [Cài đặt](#cài-đặt)
 
@@ -44,6 +47,25 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 |---|---|
 | <https://quantri.bizcity.vn/> | Quản trị: admin / Otc-464cb5973c | 
 
+<!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] README — video giới thiệu ngay dưới link demo -->
+**Video:** [![Xem video open-ketoan trên YouTube](https://img.youtube.com/vi/E2vk-bEWvJg/hqdefault.jpg)](https://youtu.be/E2vk-bEWvJg)
+
+<https://youtu.be/E2vk-bEWvJg>
+
+
+<!-- opensilk:value:start -->
+> **Agent Less. Build More.** Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?
+>
+> - **Less Rebuilding:** dùng lại nền tảng OpenSilk.
+> - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
+> - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
+>
+> **Repo này — Less Rediscovery:** quy tắc kế toán, kho, giá vốn dưới dạng Silk Thread, kèm sổ cái chạy thật.
+>
+> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+>
+> Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.
+<!-- opensilk:value:end -->
 
 ## Dual Trust — giá trị khác biệt lớn nhất
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
@@ -130,52 +152,11 @@ flowchart TB
 
 Kiến trúc gốc được công bố tại [CONG-BO-KIEN-TRUC.md](docs/CONG-BO-KIEN-TRUC.md). Tài liệu này là nguồn chi tiết cho ranh giới và quyền thay đổi của từng lớp. Sơ đồ bối cảnh, lớp, luồng chứng từ và triển khai: [docs/architecture/README.md](docs/architecture/README.md). Quyết định kiến trúc: [docs/adr/](docs/adr/README.md).
 
-## Mô hình triển khai: một bản mã, mỗi site một database
-<!-- [2026-11-21 08:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — mô hình triển khai nhiều site và luật nâng cấp (ADR-0036) -->
+## Nhiều site trên một bản mã
+<!-- [2026-12-07 09:52 PM Johnny Chu - Chu Hoàng Anh] README — chuyển mô hình triển khai nhiều site sang bizcity-open-setup (việc của open-setup: API cho bizcity-web multisite, dùng thử miễn phí) -->
+<!-- [2026-12-10 03:49 PM Johnny Chu - Chu Hoàng Anh] README — áp lại trên main mới (thay #1063 bị xung đột) -->
 
-- **Frappe** = giao diện điều hành và quản lý site (repo `bizcity-open-setup`, một Frappe site quản trị).
-- **Open Kế Toán** = ứng dụng kế toán dùng chung, độc lập với Frappe. Một bản mã từ GitHub.
-- **PostgreSQL** = mỗi site một database và một vai trò riêng. Một chuỗi hàng trăm cửa hàng vẫn là một site.
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│  FRAPPE — SITE MANAGER (repo bizcity-open-setup)             │
-│  Một Frappe site quản trị · database quản trị riêng          │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ Provisioning API
-                               ▼
-┌──────────────────────────────────────────────────────────────┐
-│  OPEN KẾ TOÁN — ỨNG DỤNG DÙNG CHUNG                          │
-│  Một bản mã từ GitHub · React + Fastify + Accounting Kernel  │
-│  Site Registry + Database Router                             │
-└────────────┬──────────────────────┬──────────────────────┬───┘
-             ▼                      ▼                      ▼
-      SITE A  a.<miền>       SITE B  b.<miền>       SITE C  c.<miền>
-      DB A · vai trò A       DB B · vai trò B       DB C · vai trò C
-      chuỗi 500 cửa hàng     chuỗi 20 cửa hàng      1 cửa hàng
-```
-
-Tạo một kế toán mới = cấp một database + một cặp vai trò PostgreSQL; không dựng thêm ứng dụng. Mã nghiệp vụ, Accounting Kernel, Module SDK, Rulepack dùng chung. Đơn vị và chi nhánh nằm trong site như hôm nay.
-
-**Nâng cấp — một bản mã cho mọi site:**
-
-```text
-GitHub: open-ketoan
-        ↓
-Kéo mã · build · test                 (bản đang chạy vẫn phục vụ)
-        ↓
-Một phiên bản Open Kế Toán mới
-        ↓
-Migration từng site DB                (kt_template trước; sao lưu trước mỗi site)
-        ↓
-Chuyển ứng dụng sang phiên bản mới
-        ↓
-Tất cả site dùng chung mã mới
-```
-
-Ứng dụng chỉ phục vụ site có lược đồ đúng bản nó cần; site nâng lỗi dừng riêng, các site khác chạy tiếp. Bản cài một công ty (`SITE_MODE=single`, mặc định) không đổi gì.
-
-> **Trạng thái:** chấp nhận 2026-11-21 ([ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md)); **dự kiến** ở [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
+Bản cài một công ty (`SITE_MODE=single`, mặc định) là cách dùng của README này. Mô hình nhiều site (một bản mã, mỗi site một database) — tạo site, dùng thử miễn phí cho các blog bizcity-web, luật nâng cấp — được mô tả ở [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup#m%C3%B4-h%C3%ACnh-tri%E1%BB%83n-khai). Phía open-ketoan: [ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md), [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
 
 ## Mở rộng theo hợp đồng, không mở rộng bằng cách sửa lõi
 
@@ -667,6 +648,40 @@ Toàn văn: **[LICENSE](LICENSE)**. Phạm vi, ghi nhận tác giả và nhãn h
 **Chúng tôi mở đường cho cộng đồng sáng tạo ở phía trên, bằng cách giữ cho sổ cái ở phía dưới luôn nhất quán, minh bạch và có thể kiểm toán.**
 
 *Không phải ai cũng cần tự viết phần mềm kế toán. Nhưng ai cũng nên có quyền xây dựng hệ thống của mình trên một lõi kế toán đáng tin cậy.*
+
+<!-- bizcity:silk-value:start -->
+## Nghiệp vụ và Silk Thread
+
+Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy tắc, mã, test, bằng chứng.
+
+| Chỉ số | Số |
+|---|---:|
+| Silk ID đã lập chỉ mục | 10 |
+| Đã hiện thực (khai theo nguồn) | 3 |
+| Hiện thực một phần | 5 |
+| Mới có đặc tả | 2 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 4 |
+| Kiểm chứng bằng run_id | 0 |
+| Đã nghiệm thu | 0 |
+| Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
+
+| Silk ID | Nghiệp vụ | Mã | Kiểm | Nghiệm thu |
+|---|---|---|---|---|
+| [accounting.debt-reconciliation](docs/silk/accounting.debt-reconciliation.silk.md) | Đối trừ, đối chiếu và khớp công nợ | implemented | none | not-recorded |
+| [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
+| [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
+| [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
+| [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
+| [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
+| [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
+| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
+| [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
+| [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
+
+[Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
+
+**Hiệu quả:** chưa đo. Không suy ra tiết kiệm token hay chi phí từ số sợi.
+<!-- bizcity:silk-value:end -->
 
 <!-- opensilk:footer:start -->
 ---

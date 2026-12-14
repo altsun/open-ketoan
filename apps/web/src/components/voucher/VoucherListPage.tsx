@@ -21,6 +21,7 @@ import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { NutTao } from '@/components/NutTao';
 import type { ToolButton } from './VoucherModal';
+import { useCaoBangKeo } from '@/components/BangXemNhanh';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
 
@@ -73,6 +74,8 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   const rows = query.data ?? [];
   const picked = rows.filter((r) => selected.has(r.id));
   const [dang, setDang] = useState<R | null>(null);
+  // [2026-12-09 11:00 AM Nguyễn Văn Thủy] Phiếu thu / chi (Quỹ): bảng có xem nhanh thì kéo thanh giữa đổi chiều cao bảng, nhớ theo trình duyệt (như MH22, MH11) (đóng góp)
+  const xemNhanh = useCaoBangKeo(`vl-${storageKey}`);
   // ?them=1 (nút Thêm nhanh): mở phiếu mới như bấm nút Thêm đầu tiên.
   useThemTuDiaChi(() => addButtons[0]?.onClick(), canWrite && addButtons.length > 0);
 
@@ -145,7 +148,7 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
             <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
             {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
             <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
-            <button disabled={!rows.length} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
+            <button disabled={!rows.length} title={rows.length ? undefined : 'Không có dòng nào để xuất'} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
             {extraToolbar?.(picked, run)}
           </div>
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
@@ -158,13 +161,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
               rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
               onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
               onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
-              maxHeight={chiTiet ? 'calc(100vh - 470px)' : undefined}
+              maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
               exportRef={exportRef}
               exportName={`${code}-${f.from}-${f.to}`}
               columns={[pickCol, ...columns]}
             />
           )}
         </div>
+        {chiTiet && rows.length > 0 && xemNhanh.vach}
         {chiTiet && rows.length > 0 && <ChiTietChungTu id={dang && rows.some((r) => r.id === dang.id) ? dang.id : null} />}
       </ReportSideLayout>
       {children}
@@ -175,3 +179,4 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
 /** Ngày giờ ngắn cho cột Ngày tạo / Ngày sửa. */
 // [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T2: dùng lại dateTime chung (dd/mm/yyyy HH:mm giờ Việt Nam), bỏ kiểu thứ ba (đóng góp)
 export const dateTimeShort = (s: string | null) => dateTime(s);
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

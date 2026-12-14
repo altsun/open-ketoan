@@ -4,7 +4,7 @@
  */
 // [2026-12-12 02:20 PM khanhtd] PHASE-044 — B6 (S044-8): màn danh sách bảng công, ca làm việc (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, TS_STATUS, WEEKDAY, type DanhMuc, type Shift, type Timesheet } from '../lib';
 import { CaForm } from './CaForm';
 import { ChamCongForm, type CongMode } from './ChamCongForm';

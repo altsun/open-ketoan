@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 let t: TestCtx;
 let tid: string;
@@ -28,6 +28,7 @@ const phieu = (invoices: { no: string }[], qty = 10, extra: Record<string, unkno
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC nhiều hoá đơn', kind: 'supplier' });
   await call(t, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' });
@@ -55,14 +56,14 @@ describe('Phiếu nhập — một hoá đơn', () => {
     expect(tax.map((x) => [x.invoice_no, Number(x.amount)])).toEqual([['N1', 600_000], ['N2', 400_000]]);
   });
 
-  it('lệch SL thực nhận ↔ hoá đơn: chặn duyệt, Duyệt ngoại lệ được', async () => {
+  // [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — lệch SL vẫn báo, kế toán Ghi sổ được (đóng góp)
+  it('lệch SL thực nhận ↔ hoá đơn: báo lệch, kế toán vẫn Ghi sổ được', async () => {
     const r = await call(t, 'POST', '/api/v1/purchase/documents', phieu([{ no: 'N3' }], 6));
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     const c = (r.body.data.checks as Check[]).find((x) => x.code === 'inv_qty_diff');
     expect(c?.blocking).toBe(true);
     expect(c?.text).toContain('thực nhận 144, hoá đơn 120');
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`, {})).status).toBe(409);
-    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/override`, { reason: 'NCC giao bù hoá đơn 1 Thùng sau' });
+    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`, {});
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
     expect(ov.body.data.status).toBe('approved');
   });

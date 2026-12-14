@@ -6,7 +6,7 @@
 // [2026-12-12 02:30 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, duyệt, từ chối, huỷ đơn từ (đóng góp)
 // [2026-12-12 06:55 PM khanhtd] PHASE-044 — B7: hiện số ngày phép năm còn xin được (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
 
 export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | null; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {

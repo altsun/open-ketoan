@@ -5,7 +5,7 @@
 // [2026-12-11 05:05 PM khanhtd] PHASE-044 — B5: màn chi lương, nộp cơ quan, tạm ứng, đối chiếu 334 (đóng góp)
 // [2026-12-14 04:00 PM khanhtd] PHASE-044 — B10: nhãn bảng quyết toán nghỉ việc trong danh sách bảng đã ghi sổ (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Payment, type RemitKind, type Run } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
 

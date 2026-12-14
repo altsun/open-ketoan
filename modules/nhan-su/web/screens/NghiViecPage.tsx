@@ -4,7 +4,7 @@
  */
 // [2026-12-14 03:20 PM khanhtd] PHASE-044 — B10 (S044-12): màn hồ sơ nghỉ việc (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TERM_STATUS, type DanhMuc, type TermStatus, type Termination } from '../lib';
 import { NghiViecForm, NghiViecLapForm } from './NghiViecForm';
 

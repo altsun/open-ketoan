@@ -107,6 +107,7 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
         status: z.enum(['all', 'active', 'inactive', 'draft']).default('all').describe('active = đang dùng, KHÔNG gồm nháp (ô chọn của phiếu); draft = chỉ nháp'),
         parent: z.string().trim().max(64).optional().describe('Mã hàng cha: liệt kê các mã con của mã này'),
         variant: z.string().trim().max(32).optional().describe('Mã biến thể (0078)'),
+        anTaiSan: z.enum(['1']).optional().describe('1 = bỏ mặt hàng tham chiếu của CCDC / TSCĐ / chi phí trả trước (khai ở phân hệ Tài sản, không hiện ở danh mục)'),
       }),
     },
     handler: async (req) => {
@@ -139,6 +140,10 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
       if (f.createdFrom) q = q.where(sql<boolean>`created_at >= (${f.createdFrom}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')`);
       if (f.parent) q = q.where('parent_sku', '=', f.parent);
       if (f.variant) q = q.where(sql<boolean>`variant_code = ${f.variant}`);
+      // [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — CCDC / TSCĐ / chi phí trả trước khai ở phân hệ của nó; mặt hàng tham chiếu (item_id) phần mềm tự giữ,
+      //   danh mục hàng hoá không hiện (tài liệu 48) (đóng góp)
+      if (f.anTaiSan) q = q.where((eb) => eb.or([eb('group_code', 'is', null), eb('group_code', 'not in', sql<string>`(WITH RECURSIVE t AS (SELECT code FROM item_classes WHERE tenant_id = ${auth.tenantId} AND kind = 'group' AND group_role IN ('tool', 'prepaid', 'fixed_asset', 'intangible_asset')
+              UNION SELECT c.code FROM item_classes c JOIN t ON c.parent_code = t.code WHERE c.tenant_id = ${auth.tenantId} AND c.kind = 'group') SELECT code FROM t)`)]));
       const [rows, total] = await Promise.all([
         q.selectAll().$if(Boolean(f.createdFrom), (x) => x.orderBy('created_at', 'desc')).orderBy('sku').limit(f.pageSize).offset((f.page - 1) * f.pageSize).execute(),
         db.selectFrom(q.select(sql`1`.as('x')).limit(COUNT_CAP + 1).as('c')).select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirst(),
@@ -250,7 +255,7 @@ export const productWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.product.validate', title: 'Khung Vì sao: kiểm thử một bản khai báo mặt hàng (chỉ đọc)', tags,
     permission: 'catalog:read', effect: 'read', idempotency: 'none',
-    input: z.object({ sku: z.string().trim().min(1).max(64), unit: z.string().trim().max(32).nullish(), postingGroupCode: code.nullish(), taxOutCode: z.string().max(32).nullish(), barcode: z.string().max(500).nullish() }), output: anyOut,
+    input: z.object({ sku: z.string().trim().min(1).max(64), unit: z.string().trim().max(32).nullish(), groupCode: code.nullish() /* [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — mã dịch vụ không bắt ĐVT (đóng góp) */, postingGroupCode: code.nullish(), taxOutCode: z.string().max(32).nullish(), barcode: z.string().max(500).nullish() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/products/validate' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;

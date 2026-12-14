@@ -5,7 +5,7 @@
  */
 // [2026-12-12 06:40 PM khanhtd] PHASE-044 — B7: form lập, duyệt, huỷ phiếu điều chỉnh phép (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ENTRY_STATUS, M, P, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveEntry } from '../lib';
 
 export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {

@@ -1,0 +1,70 @@
+# PHASE-047 · 50 — VFER: đề xuất năng lực View Framework
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: quy trình VFER gắn vào Core Admission / Lõi trước của lõi; sổ VFER-001…008 (nháp); sổ component (đóng góp) -->
+
+VFER (View Framework Enhancement Request) **không** phải quy trình thứ hai bên cạnh "Lõi trước" (AGENTS.md, `bizcity_core_first@1`). Nó là mẫu điền sẵn cho đường **A — đề xuất vào lõi** khi năng lực là giao diện. Chỗ làm mã luôn là open-silk `packages/web-shell`; open-ketoan chỉ đổi nguồn cung sau khi lõi phát hành.
+
+## 1. Khi nào mở VFER
+
+1. Đã tra lõi đúng bản ghim (`node ../bizcity-platform/tools/library-agent.mjs search "<ý định>" --release <bản ghim> --receipt`, đọc `node_modules/@bizcity/web-shell/src`), không có hoặc chỉ có một phần.
+2. Không làm được bằng ghép / props / chỗ cắm (slot) / `render` hiện có.
+3. ≥ 2 app cần (open-ketoan + open-cake / open-kiot / máy bán…) **hoặc** là hạ tầng chung. Một app cần mà rõ phổ thông ⇒ đường **B** (`src/core-candidate/`, dấu `@bizcity-core-candidate`), không viết bản riêng trong `components/`.
+4. Chỉ một nghiệp vụ kế toán cần ⇒ đường **C**, ở lại app (vd `AccountPicker`, `VoucherFrame`).
+
+## 2. Mẫu VFER
+
+```text
+VFER-<số> — <tên>
+Trạng thái: nháp | đã gửi (link open-silk) | lõi nhận | lõi từ chối | đã phát hành (<bản>) | app đã đổi nguồn
+Năng lực: <một câu>
+Ca dùng: <màn / app, có ví dụ số liệu nếu liên quan>
+Đã xem ở lõi: <đường con web-shell + export> — vì sao chưa đủ
+API đề xuất: <props / hợp đồng, tương thích ngược thế nào>
+A11y: <phím, tiêu điểm, nhãn>
+Test: <ca bắt buộc>
+Ảnh hưởng chuyển: <tệp app sẽ xoá / đổi nguồn>
+Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
+```
+
+## 3. Sổ VFER
+<!-- [2026-12-14 12:04 PM Võ Hoàng] PHASE-047 — S047-2: gửi VFER-001, 002, 007 (đóng góp) -->
+
+| Mã | Năng lực | Lõi đang có | Ca dùng ở open-ketoan | Trạng thái |
+|---|---|---|---|---|
+| VFER-001 | Dòng tổng có **phạm vi** (`page` / `filtered` / `selected`) + nhãn rõ "Trang này" / "Toàn bộ kết quả" | `columnSum` trên dòng đang có | danh sách chứng từ mua / bán: tổng tiền khi máy chủ phân trang (rủi ro §6 của kế hoạch lõi) | đã gửi — [open-silk #700](https://github.com/hoanganh8389/open-silk/issues/700) (14/12) |
+| VFER-002 | Bộ chọn phạm vi tổ chức: chi nhánh + kho, Cây / Danh sách / Kho, ba trạng thái tích, nháp ⇄ áp dụng, tìm giữ cây, chỉ đang dùng không xoá lựa chọn, nạp lười; dữ liệu qua adapter do app cấp (quyền ở máy chủ) | — | ≥ 4 bản trong app ([10 §3](10-KIEM-TOAN-NGUON.md)); mọi app nhiều cửa hàng | đã gửi — [open-silk #699](https://github.com/hoanganh8389/open-silk/issues/699) (14/12) |
+| VFER-003 | Thanh công cụ danh sách + menu thao tác dòng + thao tác hàng loạt, khai từ `defineAction` (nhãn, biến thể, quyền, xác nhận) | — | `CatalogToolbar`, `ThanhDanhSach`, hai `NutMenu` | đã gửi — [open-silk #702](https://github.com/hoanganh8389/open-silk/issues/702) (14/12) |
+| VFER-004 | Xem nhanh (chỉ đọc) gắn dòng đang chọn + chia khung kéo được | — | `BangXemNhanh` (`KhungXemNhanh`, `useCaoBangKeo`) ở MH01 | đã gửi — [open-silk #703](https://github.com/hoanganh8389/open-silk/issues/703) (14/12) |
+| VFER-005 | Lưới dòng sửa tại chỗ (dòng chứng từ, sửa nhanh một ô): Enter / Esc, kiểm từng ô, thêm / bớt dòng, tổng | — | `khung/BangDong`, `phieu-hang/**`, 22 `<table>` ở `PhieuMuaForm` | đã gửi — [open-silk #704](https://github.com/hoanganh8389/open-silk/issues/704) (14/12) |
+| VFER-006 | Registry bộ vẽ ô theo `ColType` / `rendererKey` (tiền, trạng thái, mã tham chiếu) | `ColType` cố định | `render` viết lại từng màn | đã gửi — [open-silk #705](https://github.com/hoanganh8389/open-silk/issues/705) (14/12) |
+| VFER-007 | Host hộp thoại: `confirm()` / `alert()` / `prompt()` mệnh lệnh trên host, máy trạng thái (bẩn → hỏi bỏ, gửi chống bấm đúp, lỗi giữ dữ liệu, **xung đột** phiên bản), trả tiêu điểm | `Sheet`, `Confirm`, `useSheetBehavior`, `dirtyOf` | `khung/HopXacNhan` (9 tệp), 11 tệp tự dựng hộp thoại | đã gửi — [open-silk #701](https://github.com/hoanganh8389/open-silk/issues/701) (14/12) |
+| VFER-008 | Khung chứng từ: đầu phiếu, nhóm trường, tóm tắt, đính kèm, thanh lệnh nghiệp vụ (lệnh do Document / Workflow cấp) | `VoucherFrame`, `DocumentDetail` | `khung/DauPhieu`, `FormBlocks`, `dinh-kem/**` | đã gửi — [open-silk #706](https://github.com/hoanganh8389/open-silk/issues/706) (14/12) |
+
+Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
+
+## 4. Sổ component (danh mục chuẩn)
+
+Nguồn sự thật là export của `@bizcity/web-shell` đúng bản ghim; bảng dưới chỉ là chỉ mục, cập nhật khi đổi bản ghim.
+
+| Mã | Tên | Nhóm | Gói · export | Trạng thái | open-ketoan dùng ở |
+|---|---|---|---|---|---|
+| VF-FB-01 | `Loading` / `ErrorBox` / `Empty` / `State` | Feedback | `@bizcity/web-shell/ui-kit` | ổn định | `apps/web/src/components/ui.tsx` (9a) |
+| VF-DT-01 | `DataGrid` | Data | `@bizcity/web-shell/data-grid` | ổn định ở lõi | chưa (bản app 145 tệp) — 9c |
+| VF-FM-01 | `Modal`, `Field`, `NumInput`, `VoucherFrame` | Form / Dialog | `@bizcity/web-shell/form-kit` | ổn định ở lõi | chưa — 9d |
+| VF-FL-01 | `FilterLayout`, `DateRange`, `DateInput` | Filter | `@bizcity/web-shell/filter-kit` | ổn định ở lõi | chưa — 9e |
+| VF-PK-01 | `CodePicker`, `ListPicker` | Filter / Form | `@bizcity/web-shell/picker-kit` | ổn định ở lõi | chưa — 9e |
+| VF-NV-01 | `AppFrame`, `SideNav`, `MenuSearch` | Shell | `@bizcity/web-shell/nav-kit` | ổn định ở lõi | chưa — 9f |
+| VF-DK-01 | `TabWorkspace`, `WindowDock` | Shell | `@bizcity/web-shell/dock-kit` | ổn định ở lõi | chưa — 9f |
+| VF-AC-01 | `Btn`, `Sheet`, `Confirm`, `Toast`, `Tabs`, `Pager` | Action / Dialog | `@bizcity/web-shell/ui-kit` | ổn định ở lõi | chưa |
+| VF-VW-01 | `ListScreen`, `FormSheet`, `DetailScreen`, `SavedViews` | View | `@bizcity/web-shell` (components) | ổn định ở lõi | chưa — sau PHASE-046 đợt 2 |
+| VF-VW-02 | `KpiStrip`, `DashboardScreen` | View | `@bizcity/web-shell/kpi-strip`, `dashboard` | ổn định ở lõi | chưa |
+
+"Ổn định ở lõi" = có trong bản phát hành đã ghim; mức test từng thành phần chưa đối chiếu (S047-3).
+
+## 5. Ngoại lệ
+
+Ngoại lệ (giữ bản riêng ở app khi lõi chưa đáp ứng) ghi ở bảng này, có chủ, lý do, phạm vi, rủi ro, test, ngày hết hạn và kế hoạch đưa lên lõi. Ngoại lệ không phải tiền lệ chép component.
+
+| Mã | Tệp | Lý do | Chủ | Hết hạn | Kế hoạch |
+|---|---|---|---|---|---|
+| — | — | chưa có | — | — | — |

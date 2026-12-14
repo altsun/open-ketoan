@@ -7,7 +7,7 @@
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô đoàn viên, cá nhân cư trú cho bảng lương (đóng góp)
 // [2026-12-11 05:15 PM khanhtd] PHASE-044 — B4: nhóm chi phí, bộ phận, nhóm lương bảo mật, mã đối tượng của nhân viên (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { COST_GROUP, EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
 
 type Row = Dependent & { key: number };

@@ -6,7 +6,7 @@
  */
 // [2026-12-14 03:40 PM khanhtd] PHASE-044 — B10 (S044-12): form hồ sơ nghỉ việc, bàn giao, bảng quyết toán (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   KIND, M, P, RUN_STATUS, TERM_REASON, TERM_STATUS, fieldErrors, focusFirst, money, moneyUnit, type CheckItem, type DanhMuc, type Employee, type TermDetail, type TermReason,
 } from '../lib';

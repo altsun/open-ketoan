@@ -2160,6 +2160,14 @@
         "selftest": true
       },
       {
+        "id": "SC-UI-4",
+        "title": "Màn dùng bộ giao diện chung: không tự dựng hộp thoại, không <table> thô (ngoại lệ ghi vf-ngoai-le:) — R-VF-1, R-VF-2",
+        "enforce": "ratchet",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/ui/view-framework.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-VNC-2",
         "title": "Cổng phê duyệt rulepack fail-closed: approved chỉ khi căn cứ đã rà, đủ người duyệt, golden hash khớp; id duy nhất; căn cứ và bằng chứng trỏ nơi có thật; fixture tiền không dùng số thực",
         "enforce": "block",

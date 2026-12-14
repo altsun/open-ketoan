@@ -43,12 +43,16 @@ export interface PLine {
   lotNo?: string;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (Nợ), trống = TK chi phí mặc định (đóng góp) */
   account?: string;
+  /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC / TSCĐ / chờ phân bổ: mã thẻ khai ngay trên dòng (mỗi thẻ một seri_item_id); đủ thẻ mới duyệt (tài liệu 48) (đóng góp) */
+  assetCodes?: string[];
   /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng (thẻ Thuế của lưới, như mẫu — một chứng từ nhiều hoá đơn: điện, internet…); trống = dòng không có hoá đơn (đóng góp) */
   invoice?: { no: string; serial?: string; date?: string };
   expDate?: string;
   mfgDate?: string;
   /** Chương trình KM của dòng quà (đối chiếu quà theo chương trình). */
   program?: string;
+  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng không hoá đơn: lưu xong tách sang chứng từ Z (số = số phiếu + "Z", cùng đối tượng); chưa tách thì chặn duyệt (đóng góp) */
+  z?: boolean;
   /** [2026-11-25 11:55 PM Nguyễn Văn Thủy] MH-KM — mã các chương trình khuyến mại / chiết khấu đang áp vào dòng, máy chủ ghi lúc lưu (ctkmCuaDong) — mở lại phiếu, báo cáo đọc lại (đóng góp) */
   ctkm?: string[];
   /** Dòng quà phần mềm tự thêm theo chương trình: SL tự chạy theo hàng mua; người dùng sửa SL thì thôi tự chạy (false). */
@@ -64,10 +68,18 @@ export interface PLine {
   /** Mã / tên hàng bên NCC. */
   nccSku?: string;
   nccName?: string;
+  /** ĐVT ghi trên hoá đơn NCC (dòng lập từ hoá đơn) — so với ĐVT bên mình, khác thì cảnh báo. */
+  nccUnit?: string;
   /** Mã vạch (in đơn gửi NCC). */
   barcode?: string;
-  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Tài khoản riêng của dòng (trong lọc của Tài khoản ngầm định); trống = theo ngầm định (đóng góp) */
-  accounts?: { inventory?: string; payable?: string; tax?: string };
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK công nợ (Có) / TK thuế GTGT của dòng kế toán chọn trên lưới; trống = theo ACC41. TK Nợ (kho / chi phí) ở `account` (đóng góp) */
+  accounts?: { payable?: string; tax?: string };
+  /**
+   * [2026-12-10 kiennt] NT-MH-055 — sửa tay Thành tiền chưa thuế / Tiền thuế của dòng mua cho khớp hoá đơn GTGT (lệch làm tròn).
+   * `base` / `taxCode`: thành tiền chưa thuế phần mềm tính và thuế suất lúc sửa — số sửa tay chỉ áp khi hai giá trị này còn đúng,
+   * đổi SL / giá / CK / thuế suất thì tự bỏ (đóng góp)
+   */
+  invoiceFix?: InvoiceFix;
   /** Dòng hàng mới chưa có mã trong danh mục (đơn đặt): có mã thì gắn sku sau. */
   newItem?: boolean;
   /** Phiếu nhập lập từ đơn: khoá dòng của đơn (gắn mã hàng mới thì ghi ngược vào đơn). */
@@ -92,6 +104,8 @@ export interface PLine {
  *  - payDays: chỉ trả vào các ngày cố định trong tháng (vd 5, 15, 25) — lấy ngày trả gần nhất không trễ hơn hạn.
  *  - monthDay: trả trước ngày N hàng tháng — nhận trước / đúng ngày N thì hạn ngày N tháng đó, sau ngày N thì ngày N tháng sau.
  */
+/** [2026-12-10 kiennt] NT-MH-055 — số sửa tay của dòng theo hoá đơn GTGT (đóng góp) */
+export interface InvoiceFix { beforeTax?: number; tax?: number; base: number; taxCode: string }
 export type TermBasis = 'receipt_date' | 'invoice_date' | 'order_date' | 'fixed' | 'immediate' | 'prepay';
 export type DayType = 'working' | 'working6' | 'calendar';
 export interface PaymentTerm { basis: TermBasis; days: number; workingDays: boolean; dayType?: DayType; payDays?: number[]; monthDay?: number }
@@ -137,7 +151,7 @@ export interface PDoc {
   /** Trả tiền / ứng trước: người nhận tiền (in trên phiếu chi). */
   receiver?: string;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — chiết khấu trên cả hoá đơn: theo % (mọi dòng mua cùng %) hoặc một số tiền rải theo giá trị dòng; không có = theo mặt hàng (đóng góp) */
-  discountMode?: { mode: 'pct' | 'amount'; value: number };
+  discountMode?: { mode: 'pct' | 'amount'; value: number; /** [2026-12-13 Nguyễn Văn Thủy] UXMH — cách chia số tiền vào dòng: giá trị (mặc định) · số lượng · tự nhập (đóng góp) */ basis?: 'gia_tri' | 'so_luong' | 'tu_nhap' };
   /** Mua dịch vụ: "Là chi phí mua hàng" — phân bổ vào giá các phiếu nhập (refIds) thay vì ghi chi phí. */
   purchaseCost?: boolean;
   /** Hình thức mua của chứng từ không qua kho (kind cost): 'goods' = mua hàng không qua kho (CCDC dùng ngay, TSCĐ…), 'service' / trống = mua dịch vụ, chi phí. */
@@ -162,6 +176,21 @@ export interface PDoc {
   rebateAs?: 'goods' | 'other_income';
   /** [2026-12-07 Nguyễn Văn Thủy] VD — hiển thị cột Mã / Tên hàng trên phiếu: mã, tên bên mình (mặc định) hay của NCC; chỉ là cách xem, dòng luôn mang mã mình (đóng góp) */
   tenHienThi?: 'minh' | 'ncc';
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — ô đầu phiếu theo bố cục chuẩn: người giao hàng, nhân viên mua hàng, số chứng từ gốc kèm theo, ngày chứng từ (trống = ngày hạch toán) (đóng góp) */
+  nguoiGiao?: string;
+  nvMua?: string;
+  kemTheo?: number;
+  ngayChungTu?: string;
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — dòng ghi chú trên bảng hàng (sau dòng sau = lineKey; trống = cuối bảng), mã + đường dẫn tra cứu hoá đơn điện tử (đóng góp) */
+  ghiChuDong?: { key: string; sau?: string; text: string }[];
+  maTraCuu?: string;
+  linkTraCuu?: string;
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — trả tiền NCC theo hoá đơn: TK chiết khấu thanh toán ghi Có (trống = TK doanh thu tài chính mặc định). TK phải trả luôn theo khoản nợ của phiếu nhập (đóng góp) */
+  tkChietKhau?: string;
+  /** Chứng từ mua dịch vụ, chi phí: các phiếu nhập hàng được phân bổ thành tiền (chưa thuế) vào giá nhập; trống = ghi sổ như chi phí. */
+  phanBoVao?: string[];
+  /** Số phân bổ (chưa thuế) kế toán nhập tay cho từng phiếu nhập (id → tiền); trống = tự chia theo giá trị / số lượng. Tổng phải bằng thành tiền chưa thuế. */
+  phanBoTay?: Record<string, number>;
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
@@ -185,6 +214,8 @@ export interface PDoc {
   outsideOrder?: { reason: string; by?: string; at?: string; reviewedBy?: string; reviewedAt?: string; reviewNote?: string };
   /** [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua của phiếu (ACC41, một phiếu một mục đích, mọi dòng theo phiếu); trống = Hàng hóa (docs/nghiep-vu/40 B1) (đóng góp) */
   purposeCode?: string;
+  /** [2026-12-09 kiennt] NT-MH-053 — mục đích TSCĐ / CCDC / chờ phân bổ: 'cho' = Chờ ghi tăng (Nợ TK chờ ghi tăng 2411, khai thẻ sau ở phân hệ Tài sản); trống = Ghi tăng ngay (đóng góp) */
+  cachGhiTang?: 'cho';
   /** Mã chính sách BỎ trên phiếu này (bỏ tích ở bảng khuyến mại: NCC hết quà, không cho CK lần này…) — mọi phép tính bỏ qua. */
   skipPolicies?: string[];
   /** Phiếu nhập: NGÀY NHẬN HOÁ ĐƠN (hàng nhận = ngày phiếu → có ngày này là đủ hàng + hồ sơ) — mốc tính hạn thanh toán "từ ngày nhận đủ hàng và hồ sơ" (trống = ngày phiếu). 21/11/2026 đổi tên trên giao diện. */
@@ -289,9 +320,14 @@ export const RULE_HINT: Record<PolicyKind, string> = {
   gift_budget: '{ "program": "TRI-AN-2026", "amount": 10000000 }',
 };
 
+// [2026-12-14 12:40 PM Nguyễn Văn Thủy] UXMH — NGÀY ÁP ĐIỀU KHOẢN THƯƠNG MẠI = NGÀY CHỨNG TỪ (ngày giao dịch thật: đặt, nhận hàng, hoá đơn), trống thì lấy ngày hạch toán.
+//   Dùng cho: chính sách mua, khuyến mại, giá hợp đồng, hợp đồng còn hiệu lực, hạn thanh toán, lô / hạn dùng, đổi trả.
+//   Ngày hạch toán chỉ quyết định kỳ kế toán, sổ cái, tồn kho, hạn mức công nợ (đóng góp)
+export const ngayCT = (doc: { docDate: string; ngayChungTu?: string }): string => doc.ngayChungTu || doc.docDate;
+
 /** Chính sách còn áp cho phiếu: bỏ các chính sách người dùng đã bỏ tích trên phiếu (doc.skipPolicies). */
-export const policiesFor = (doc: Pick<PDoc, 'skipPolicies'> & Partial<Pick<PDoc, 'docDate'>>, policies: Policy[]) =>
-  (doc.skipPolicies?.length ? policies.filter((p) => !doc.skipPolicies!.includes(p.code)) : policies).map((p) => policyAt(p, doc.docDate));
+export const policiesFor = (doc: Pick<PDoc, 'skipPolicies'> & Partial<Pick<PDoc, 'docDate' | 'ngayChungTu'>>, policies: Policy[]) =>
+  (doc.skipPolicies?.length ? policies.filter((p) => !doc.skipPolicies!.includes(p.code)) : policies).map((p) => policyAt(p, doc.ngayChungTu || doc.docDate));
 
 /** Mức tổng đơn tối thiểu để chính sách CK trên đơn được tự áp (CK số tiền không khai mức: phải lớn hơn số CK). */
 export const tradeDiscountMin = (p: Policy) => num(p.rule.minOrder) || (num(p.rule.pct) ? 0 : num(p.rule.amount) + 1);
@@ -412,13 +448,14 @@ export function nextWorkday(iso: string, holidays: string[] = [], week = WEEK.wo
 }
 export const termDayType = (t: Pick<PaymentTerm, 'dayType' | 'workingDays'>): DayType => t.dayType ?? (t.workingDays ? 'working' : 'calendar');
 /** Mốc tính hạn của phiếu theo điều khoản. */
-export function termBaseDate(term: PaymentTerm, doc: Pick<PDoc, 'docDate' | 'invoice' | 'receivedDate'>): string {
-  if (term.basis === 'invoice_date') return doc.invoice?.date || doc.docDate;
-  if (term.basis === 'receipt_date' || term.basis === 'immediate') return doc.receivedDate || doc.docDate;
-  return doc.docDate;
+export function termBaseDate(term: PaymentTerm, doc: Pick<PDoc, 'docDate' | 'invoice' | 'receivedDate'> & Partial<Pick<PDoc, 'ngayChungTu'>>): string {
+  const ct = ngayCT(doc);
+  if (term.basis === 'invoice_date') return doc.invoice?.date || ct;
+  if (term.basis === 'receipt_date' || term.basis === 'immediate') return doc.receivedDate || ct;
+  return ct;
 }
 /** Hạn thanh toán của một phiếu theo điều khoản (undefined = công nợ cố định, không tính hạn từng phiếu). */
-export function dueDateFor(term: PaymentTerm, doc: Pick<PDoc, 'docDate' | 'invoice' | 'receivedDate' | 'invoiceFix'>, holidays: string[] = []): string | undefined {
+export function dueDateFor(term: PaymentTerm, doc: Pick<PDoc, 'docDate' | 'invoice' | 'receivedDate' | 'invoiceFix'> & Partial<Pick<PDoc, 'ngayChungTu'>>, holidays: string[] = []): string | undefined {
   if (term.basis === 'fixed') return undefined;
   const base = termBaseDate(term, doc);
   const type = termDayType(term);
@@ -572,7 +609,7 @@ export function exclusiveBySku(doc: PDoc, policies: Policy[]): Map<string, Exclu
   for (const [sku, ls] of bySku) {
     const first = ls[0]!;
     const qty = ls.reduce((t, l) => t + l.qty, 0), gross = ls.reduce((t, l) => t + l.qty * l.price, 0), unitPrice = qty ? gross / qty : 0;
-    const ctx = { date: doc.docDate, partnerCode: doc.partnerCode, brandCode: first.brandCode ?? doc.brandCode, branchCode: doc.branchCode, sku, contractCode: doc.contractCode || undefined };
+    const ctx = { date: ngayCT(doc), partnerCode: doc.partnerCode, brandCode: first.brandCode ?? doc.brandCode, branchCode: doc.branchCode, sku, contractCode: doc.contractCode || undefined };
     // priority: ưu tiên riêng của dòng (bảng CK theo mã) — trống thì dùng ưu tiên của chính sách.
     const cands: { p: Policy; value: number; row?: number; exclusive?: boolean; priority?: number }[] = [];
     for (const p of policies) {
@@ -621,6 +658,10 @@ export interface LineCalc extends PLine {
   after: number;         // sau CK (cùng loại giá với đơn giá)
   beforeTax: number;
   tax: number;
+  /** [2026-12-10 kiennt] NT-MH-055 — thành tiền chưa thuế / thuế phần mềm tính (trước số sửa tay theo hoá đơn); `fixed` = đang áp số sửa tay (đóng góp) */
+  beforeTaxAuto?: number;
+  taxAuto?: number;
+  fixed?: boolean;
   /** Giá vốn thực tế / ĐVT (trước thuế, sau CK, đã chia quà người bán). */
   realUnitCost: number;
 }
@@ -664,9 +705,11 @@ export function allocate(total: number, weights: number[]): number[] {
  * dòng mua theo Thùng + quà theo Lon cùng mã vẫn đúng. Không truyền thì coi mọi ĐVT tỉ lệ 1 (đúng khi các dòng cùng ĐVT).
  */
 export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: string[]; units?: Record<string, ProductUnit[]> } = {}): DocCalc {
+  // Dòng dịch vụ / chi phí / CCDC / TSCĐ có thể không có ĐVT (dữ liệu cũ lưu null) — chuẩn hoá về chuỗi rỗng để mọi phép so ĐVT không vỡ.
+  doc = { ...doc, lines: (doc.lines ?? []).map((l) => (typeof l.unit === 'string' ? l : { ...l, unit: '' })) };
   policies = policiesFor(doc, policies);
   const trace: TraceItem[] = [];
-  const ctxBase = { date: doc.docDate, partnerCode: doc.partnerCode, brandCode: doc.brandCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+  const ctxBase = { date: ngayCT(doc), partnerCode: doc.partnerCode, brandCode: doc.brandCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
   // Chương trình áp riêng: mã hàng nhận nó thì các chương trình khác bị chặn cho mã đó.
   const ex = exclusiveBySku(doc, policies);
   const all = policies;
@@ -674,7 +717,7 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
   // [2026-11-26 12:05 AM Nguyễn Văn Thủy] MH-KM — ngưỡng SL (bậc số lượng, CK theo mã "mua từ N") xét TỔNG SL các dòng mua cùng mã + cùng ĐVT của phiếu:
   // đơn giao nhiều chi nhánh (HDG 60 + AGG 40) vẫn là một đơn → được trọn bậc; tiền CK vẫn tính trên từng dòng theo đơn giá trước CK (đóng góp)
   const slCaPhieu = (l: PLine) => doc.lines.filter((x) => x.lineType === 'buy' && x.sku === l.sku && x.unit.toLowerCase() === l.unit.toLowerCase()).reduce((t, x) => t + x.qty, 0);
-  const lines = doc.lines.map((l) => {
+  const lines = doc.lines.map((l): LineCalc => {
     const policies = policiesForSku(ex, all, l.sku);
     const gross = l.lineType === 'buy' ? Math.round(l.qty * l.price) : 0;
     let pct = l.discountPct;
@@ -747,6 +790,15 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
     const rate = TAX_RATE[l.taxCode] ?? 0;
     if (doc.priceIncludesVat) { l.beforeTax = Math.round(l.after / (1 + rate / 100)); l.tax = l.after - l.beforeTax; }
     else { l.beforeTax = l.after; l.tax = Math.round((l.after * rate) / 100); }
+    // [2026-12-10 kiennt] NT-MH-055 — số sửa tay theo hoá đơn GTGT: chỉ áp khi thành tiền tính ra và thuế suất còn như lúc sửa (đóng góp)
+    const fix = l.lineType === 'buy' ? l.invoiceFix : undefined;
+    if (fix && invoiceFixLive(fix, l.beforeTax, l.taxCode)) {
+      l.beforeTaxAuto = l.beforeTax; l.taxAuto = l.tax;
+      const bt = fix.beforeTax ?? l.beforeTax;
+      l.beforeTax = bt;
+      l.tax = fix.tax ?? (fix.beforeTax === undefined ? l.tax : doc.priceIncludesVat ? l.after - bt : roundMoney((bt * rate) / 100));
+      l.fixed = true;
+    }
   }
   // 4. Giá vốn thực tế: quà người bán chia vào giá (SL tăng, giá trị không đổi); quà người tiêu dùng không chia.
   const rt = (sku: string, unit: string) => (opts.units?.[sku]?.length ? ratioOf(opts.units[sku]!, unit) || 1 : 1);
@@ -787,6 +839,13 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
   };
 }
 
+/** [2026-12-10 kiennt] NT-MH-055 — số sửa tay còn hiệu lực: có số sửa, thành tiền tính ra và thuế suất còn như lúc sửa (đóng góp) */
+export const invoiceFixLive = (fix: InvoiceFix, beforeTaxAuto: number, taxCode: string) =>
+  (fix.beforeTax !== undefined || fix.tax !== undefined) && fix.base === beforeTaxAuto && fix.taxCode === taxCode;
+
+/** [2026-12-10 kiennt] NT-MH-055 — mức lệch số sửa tay được coi là làm tròn: tối đa bằng SL của dòng (ít nhất 1 đồng); quá thì cảnh báo, không chặn (đóng góp) */
+export const invoiceFixTolerance = (qty: number) => Math.max(1, Math.abs(qty));
+
 /** CKTT khi trả tiền: trả đủ & không quá hạn mới được hưởng. */
 export function ckttFor(payable: number, pct: number, dueDate: string | undefined, payDate: string, paid: number) {
   if (!pct || !dueDate) return { eligible: false, amount: 0, reason: 'Không có CKTT' };
@@ -816,7 +875,8 @@ export function creditStatus(limitPolicy: Policy | undefined, current: number, o
 
 export type Level = 'info' | 'warn' | 'error';
 /** Kế hoạch hoá đơn đầu vào của đơn / phiếu nhập. */
-export interface InvoicePlan { mode: 'with_goods' | 'later' | 'none'; days?: number; /** Gửi sau N ngày tính từ: ngày đặt đơn / ngày nhận hàng (mặc định). */ from?: 'order' | 'receipt' }
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — thêm 'list' = Kèm bảng kê (tương đương có hoá đơn, bắt đính kèm tệp, không theo dõi hoá đơn); 'none' = Z (không hoá đơn) (đóng góp)
+export interface InvoicePlan { mode: 'with_goods' | 'later' | 'list' | 'none'; days?: number; /** Gửi sau N ngày tính từ: ngày đặt đơn / ngày nhận hàng (mặc định). */ from?: 'order' | 'receipt' }
 /** Một hoá đơn của phiếu nhập. adjusts = số hoá đơn (ký hiệu-số) mà hoá đơn này điều chỉnh. */
 export interface DocInvoice { no: string; serial?: string; date: string; total?: number; supplierInvoiceId?: string; adjusts?: string; note?: string; by?: string; at?: string }
 /** Các hoá đơn của phiếu (dữ liệu cũ chỉ có `invoice`). */
@@ -827,14 +887,26 @@ export const invoiceKey = (i: { no: string; serial?: string }) => (i.serial ? `$
  *  Gửi sau N ngày: tính từ ngày nhận hàng, hoặc từ ngày đặt đơn khi kế hoạch chọn `from = 'order'` (truyền orderDate). */
 // receivedDate ở đây = ngày NHẬN HÀNG (ngày phiếu nhập), không phải PDoc.receivedDate (ngày nhận hoá đơn).
 export function invoiceDueDate(plan: InvoicePlan | undefined, receivedDate: string, orderDate?: string): string {
-  if (plan?.mode === 'none') return '';
+  if (plan?.mode === 'none' || plan?.mode === 'list') return '';
   if (plan?.mode !== 'later') return receivedDate;
   const goc = plan.from === 'order' && orderDate ? orderDate : receivedDate;
   const d = new Date(`${goc}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + (plan.days ?? 0));
   return d.toISOString().slice(0, 10);
 }
 /** Chữ ngắn của kế hoạch hoá đơn. */
-export const invoicePlanText = (plan?: InvoicePlan) => (plan?.mode === 'none' ? 'Hàng không có hoá đơn' : plan?.mode === 'later' ? `HĐ gửi sau ${plan.days ?? 0} ngày (từ ngày ${plan.from === 'order' ? 'đặt đơn' : 'nhận hàng'})` : 'HĐ giao kèm hàng');
+export const invoicePlanText = (plan?: InvoicePlan) => (plan?.mode === 'none' ? 'Z — không hoá đơn' : plan?.mode === 'list' ? 'Kèm bảng kê' : plan?.mode === 'later' ? `HĐ gửi sau ${plan.days ?? 0} ngày (từ ngày ${plan.from === 'order' ? 'đặt đơn' : 'nhận hàng'})` : 'HĐ giao kèm hàng');
+
+/**
+ * [2026-12-11 Nguyễn Văn Thủy] HOADONZ — phiếu nhập mang số dải Z (đuôi "Z", dải riêng — đồng bộ thuế loại ra): ô Hoá đơn = Z (không hoá đơn),
+ * hoặc Nhận hoá đơn sau mà chưa có hoá đơn. Có hoá đơn / kèm bảng kê → dải chính. Đánh dấu đã nhận hoá đơn / bảng kê → cấp lại số dải chính (đóng góp)
+ */
+export const phieuNhapZ = (d: Pick<PDoc, 'kind' | 'invoicePlan' | 'invoice' | 'invoices'>): boolean =>
+  d.kind === 'receipt' && (d.invoicePlan?.mode === 'none' || (d.invoicePlan?.mode === 'later' && !invoicesOf(d).length));
+/** Cờ hoá đơn của dòng hàng (sổ kho inventory_movements.hoa_don) theo ô Hoá đơn của phiếu nhập. */
+export type CoHoaDon = 'co_hoa_don' | 'bang_ke' | 'cho_hoa_don' | 'khong_hoa_don';
+export const coHoaDonPhieu = (d: Pick<PDoc, 'kind' | 'invoicePlan' | 'invoice' | 'invoices'>): CoHoaDon =>
+  d.invoicePlan?.mode === 'list' ? 'bang_ke' : d.invoicePlan?.mode === 'none' ? 'khong_hoa_don' : phieuNhapZ(d) ? 'cho_hoa_don' : 'co_hoa_don';
+export const CO_HOA_DON_TEXT: Record<CoHoaDon, string> = { co_hoa_don: 'Có hoá đơn', bang_ke: 'Bảng kê', cho_hoa_don: 'Chờ hoá đơn (Z)', khong_hoa_don: 'Không hoá đơn (Z)' };
 
 export interface Check { level: Level; code: string; text: string; lineKey?: string; blocking?: boolean }
 export interface PriceRow { date: string; partnerCode: string; docNo: string; unitPrice: number; includesVat: boolean; unit?: string; qty?: number }
@@ -887,7 +959,7 @@ export function giftPlan(doc: PDoc, policies: Policy[]): GiftPlanRow[] {
   for (const l of doc.lines) if (l.lineType === 'buy' && l.sku) bySku.set(l.sku, [...(bySku.get(l.sku) ?? []), l]);
   for (const [sku, ls] of bySku) {
     const first = ls[0]!;
-    const ctx = { date: doc.docDate, partnerCode: doc.partnerCode, brandCode: first.brandCode ?? doc.brandCode, branchCode: doc.branchCode, sku, contractCode: doc.contractCode || undefined };
+    const ctx = { date: ngayCT(doc), partnerCode: doc.partnerCode, brandCode: first.brandCode ?? doc.brandCode, branchCode: doc.branchCode, sku, contractCode: doc.contractCode || undefined };
     const hit = ex.get(sku);
     for (const p of policiesForSku(ex, all, sku).filter((x) => x.kind === 'promo_gift')) {
       if (!policyApplies(p, { ...ctx, sku })) continue;
@@ -916,7 +988,10 @@ export function taxPathChecks(_doc: PDoc, _c: Pick<CheckCtx, 'products' | 'noTax
 
 export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   const out: Check[] = [];
-  const ctx = { date: doc.docDate, partnerCode: doc.partnerCode, brandCode: doc.brandCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+  const ctx = { date: ngayCT(doc), partnerCode: doc.partnerCode, brandCode: doc.brandCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+  // [2026-12-14 12:40 PM Nguyễn Văn Thủy] UXMH — ngày chứng từ (ngày áp chính sách, giá, hợp đồng) không được sau ngày hạch toán; lùi quá 30 ngày thì nhắc kiểm lại để không áp nhầm chương trình đã hết (đóng góp)
+  if (doc.ngayChungTu && doc.ngayChungTu > doc.docDate) out.push({ level: 'error', code: 'ngay_ct_sau_ht', blocking: true, text: `Ngày chứng từ ${doc.ngayChungTu.split('-').reverse().join('/')} sau ngày hạch toán ${doc.docDate.split('-').reverse().join('/')} — ngày hạch toán phải bằng hoặc sau ngày chứng từ` });
+  else if (doc.ngayChungTu && daysBetween(doc.ngayChungTu, doc.docDate) > 30) out.push({ level: 'warn', code: 'ngay_ct_lui_xa', text: `Ngày chứng từ cách ngày hạch toán ${daysBetween(doc.ngayChungTu, doc.docDate)} ngày — chính sách, giá hợp đồng, khuyến mại áp theo ngày chứng từ; kiểm lại ngày cho đúng giao dịch` });
   // Dòng hàng mới chưa có mã: đơn đặt được (gắn mã khi hàng về); phiếu nhập / trả phải gắn mã trước khi duyệt.
   const noSku = doc.lines.filter((l) => !l.sku && l.qty > 0);
   if (noSku.length) out.push(doc.kind === 'order'
@@ -925,7 +1000,7 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   // Dòng hàng mua phải có đơn giá (hàng tặng thì chọn loại hàng tặng) — đơn / phiếu tổng 0 không được gửi duyệt / duyệt.
   // [2026-11-30 kiennt] NT-MH-030 — giá mua KHAI BẰNG 0 có chủ đích (hợp đồng / giá mua NCC ghi 0, khác "chưa khai giá" = trống):
   // dòng hàng mua giá 0 hợp lệ, đơn / phiếu toàn giá 0 cũng lập được. Giá trống (chưa khai) vẫn chặn như cũ (đóng góp)
-  const giaKhai0 = (l: PLine) => Boolean(l.sku) && priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? [])?.price === 0;
+  const giaKhai0 = (l: PLine) => Boolean(l.sku) && priceFor(c.prices ?? [], { date: ngayCT(doc), partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? [])?.price === 0;
   const coGia = (l: PLine) => l.price > 0 || (l.price === 0 && giaKhai0(l));
   if (['order', 'receipt', 'return', 'exchange'].includes(doc.kind)) {
     const noPrice = doc.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l));
@@ -939,13 +1014,18 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
       ? { level: 'warn', code: 'price_missing', lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — phiếu vẫn ghi được với giá 0: duyệt thì hàng vào kho giá trị 0, giá vốn thiếu tới khi điều chỉnh giá phiếu` }
       : { level: 'error', code: 'price_missing', blocking: true, lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — nhập đơn giá, hàng tặng thì chọn loại hàng tặng` });
     // Đơn đặt / phiếu nhập toàn hàng tặng (nhập giá 0 thì dòng thành hàng tặng) → tổng 0: không phải đơn mua.
-    if ((doc.kind === 'order' || doc.kind === 'receipt') && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
-      out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng, không có dòng hàng mua — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được), hoặc lập phiếu Nhận quà` });
+    // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng tích Z chưa tách sang chứng từ Z: chặn duyệt (đóng góp)
+    const zChua = doc.invoicePlan?.mode !== 'none' ? doc.lines.filter((l) => l.z && l.sku) : [];
+    if (zChua.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: zChua[0]!.lineKey, text: `${zChua.length} dòng tích Z (không hoá đơn) chưa tách — bấm Ghi hoặc Duyệt, phần mềm hỏi tách sang phiếu số + "Z"` });
+    // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu Mua hàng chỉ có quà, ô Hoá đơn = Z thì hợp lệ (đã bỏ phiếu Nhận quà riêng) (đóng góp)
+    const quaZ = doc.kind === 'receipt' && doc.invoicePlan?.mode === 'none';
+    if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
+      out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng, không có dòng hàng mua — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được)${doc.kind === 'receipt' ? '; quà NCC tặng không hoá đơn thì chọn ô Hoá đơn = Z — không hoá đơn' : ''}` });
     }
   }
   for (const l of doc.lines.filter((x) => x.lineType === 'buy' && x.sku && !c.products.find((p) => p.sku === x.sku)?.isGiftItem)) {
     // Giá mua: so giá cố định (chính sách) và lần mua gần nhất.
-    const fixed = priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? []);
+    const fixed = priceFor(c.prices ?? [], { date: ngayCT(doc), partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? []);
     const warnPct = c.priceWarnPct ?? 2;
     const rate = TAX_RATE[l.taxCode] ?? 0;
     /** Quy giá về cùng loại với phiếu (gồm / chưa VAT) rồi mới so. */
@@ -981,13 +1061,13 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     const p = c.products.find((x) => x.sku === l.sku);
     // Theo nhãn của mặt hàng trong danh mục; hàng mua (không phải quà) xét thêm nhãn chính của phiếu — mã nhãn trong danh mục
     // có thể khác cách gọi nhãn ở chính sách (ví dụ danh mục ghi mã hãng, chính sách ghi ANLENE).
-    const lotCtx = { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+    const lotCtx = { date: ngayCT(doc), partnerCode: doc.partnerCode, sku: l.sku, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
     const lotPolicy = findPolicy(c.policies, 'lot_tracking', { ...lotCtx, brandCode: p?.brandCode })
       ?? (l.lineType !== 'gift_consumer' && !p?.isGiftItem ? findPolicy(c.policies, 'lot_tracking', { ...lotCtx, brandCode: doc.brandCode }) : undefined);
     const tracked = p?.trackLot || Boolean(lotPolicy && lotPolicy.rule.required !== false);
     if (tracked && (!l.lotNo || !l.expDate)) out.push({ level: 'error', code: 'lot_missing', lineKey: l.lineKey, blocking: true, text: `${l.sku}: mặt hàng theo dõi lô — nhập số lô và hạn dùng` });
     if (l.expDate) {
-      const left = daysBetween(doc.docDate, l.expDate);
+      const left = daysBetween(ngayCT(doc), l.expDate);
       if (left < 0) out.push({ level: 'error', code: 'expired', lineKey: l.lineKey, blocking: true, text: `${l.sku} lô ${l.lotNo ?? ''}: đã hết hạn (${l.expDate})` });
       else if (left <= 30) out.push({ level: left <= 7 ? 'error' : 'warn', code: 'near_expiry', lineKey: l.lineKey, text: `${l.sku} lô ${l.lotNo ?? ''}: còn ${left} ngày hết hạn (${l.expDate})` });
     }
@@ -1009,12 +1089,13 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   } else if (doc.kind === 'receipt') {
     // [2026-12-07 Nguyễn Văn Thủy] VD — lời kiểm tra theo ô Hoá đơn đầu phiếu: nhận kèm / nhận sau / không có hoá đơn (đóng góp)
     const mode = doc.invoicePlan?.mode ?? 'with_goods';
-    if (mode === 'none') {
+    if (mode === 'list') out.push({ level: 'info', code: 'no_invoice', text: 'Kèm bảng kê: đính kèm tệp bảng kê (Đính kèm) mới duyệt được; không theo dõi hoá đơn, không kê khai thuế đầu vào' });
+    else if (mode === 'none') {
       const coThue = doc.lines.filter((l) => l.lineType === 'buy' && l.sku && (TAX_RATE[l.taxCode] ?? 0) > 0).map((l) => l.sku);
       out.push(coThue.length
         ? { level: 'warn', code: 'no_invoice_tax', text: `Không có hoá đơn nhưng ${coThue.length} dòng còn thuế suất (${coThue.slice(0, 3).join(', ')}${coThue.length > 3 ? '…' : ''}) — thuế này không được khấu trừ: đổi thuế suất về "Không kê khai" hoặc chọn Nhận kèm hoá đơn` }
-        : { level: 'info', code: 'no_invoice', text: 'Không có hoá đơn: dùng bảng kê / chứng từ thay thế, không kê khai thuế đầu vào' });
-    } else if (mode === 'later') out.push({ level: 'info', code: 'no_invoice', text: 'Nhận hoá đơn sau: thuế đầu vào chưa khấu trừ — khi hoá đơn về, ghi ở thẻ Hoá đơn của phiếu hoặc nhận ở MH22' });
+        : { level: 'info', code: 'no_invoice', text: 'Z — không hoá đơn: số phiếu đuôi Z (dải riêng), không kê khai thuế đầu vào; có hoá đơn / bảng kê sau thì đánh dấu lại, phiếu được cấp số dải chính' });
+    } else if (mode === 'later') out.push({ level: 'info', code: 'no_invoice', text: 'Nhận hoá đơn sau: phiếu mang số đuôi Z, thuế đầu vào chưa khấu trừ — khi hoá đơn về, đánh dấu Đã nhận hoá đơn (hoặc nhận ở MH22), phiếu được cấp số dải chính' });
     else out.push({ level: 'warn', code: 'no_invoice', text: 'Nhận kèm hoá đơn nhưng chưa ghi số hoá đơn — ghi ở thẻ Hoá đơn (hoặc đổi ô Hoá đơn thành Nhận hoá đơn sau)' });
   }
   out.push(...taxPathChecks(doc, c));
@@ -1097,12 +1178,19 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
   const e: Entry[] = [];
   if (doc.kind === 'receipt') {
     // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích đầu phiếu không qua kho / dịch vụ: Nợ TK của dòng (gợi ý theo mục đích, sửa được), không vào kho (đóng góp)
-    const ngoai = new Map<string, number>();
-    for (const l of calc.lines) { const tk = opts.lineAccount?.(l); if (tk && l.beforeTax) ngoai.set(tk, (ngoai.get(tk) ?? 0) + l.beforeTax); }
-    const vaoKho = roundMoney(calc.beforeTax - [...ngoai.values()].reduce((t, x) => t + x, 0));
-    if (vaoKho) e.push({ debit: A.stock, credit: A.payable, amount: vaoKho, text: 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)' });
-    for (const [tk, tien] of ngoai) e.push({ debit: tk, credit: A.payable, amount: roundMoney(tien), text: 'Không qua kho (theo mục đích mua)' });
-    if (calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào' });
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK từng dòng như cột trên lưới: Nợ TK kho (sửa được) / TK không qua kho, Có TK công nợ của dòng, thuế Nợ TK thuế của dòng (đóng góp)
+    const gom = new Map<string, { debit: string; credit: string; amount: number; text: string }>();
+    const cong = (debit: string, credit: string, amount: number, text: string) => { if (!amount) return; const k = `${debit}|${credit}|${text}`; const x = gom.get(k); if (x) x.amount += amount; else gom.set(k, { debit, credit, amount, text }); };
+    let du = calc.beforeTax;
+    for (const l of calc.lines) {
+      const ngoai = opts.lineAccount?.(l);
+      const co = l.accounts?.payable || A.payable;
+      if (l.beforeTax) { cong(ngoai || l.account || A.stock, co, l.beforeTax, ngoai ? 'Không qua kho (theo mục đích mua)' : 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)'); du -= l.beforeTax; }
+      if (l.tax) cong(l.accounts?.tax || A.vatIn, co, l.tax, 'Thuế GTGT đầu vào');
+    }
+    // Phần lẻ do làm tròn (chiết khấu đơn chia dòng) vào kho như cũ.
+    if (Math.abs(roundMoney(du)) >= 1) cong(A.stock, A.payable, roundMoney(du), 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)');
+    for (const x of gom.values()) e.push({ ...x, amount: roundMoney(x.amount) });
   } else if (doc.kind === 'gift_in') {
     const v = calc.lines.reduce((s, l) => s + giftLineValue(l, opts.giftValue), 0);
     if (v) e.push({ debit: A.stock, credit: A.giftIncome, amount: v, text: 'Nhận quà / hàng tặng không hoá đơn (giá trị hợp lý)' });
@@ -1110,8 +1198,15 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
     const v = calc.lines.reduce((s, l) => s + giftLineValue(l, opts.giftValue), 0);
     if (v) e.push({ debit: A.giftExpense, credit: A.stock, amount: v, text: 'Xuất quà tặng khách (giá trị tạm tính; giá vốn chốt khi tính giá vốn tháng)' });
   } else if (doc.kind === 'return') {
-    if (calc.beforeTax) e.push({ debit: A.payable, credit: A.stock, amount: calc.beforeTax, text: 'Trả hàng nhà cung cấp' });
-    if (calc.tax) e.push({ debit: A.payable, credit: A.vatIn, amount: calc.tax, text: 'Giảm thuế GTGT đầu vào' });
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — trả hàng theo TK từng dòng (cột TK trên lưới) (đóng góp)
+    const gom = new Map<string, Entry>();
+    const cong = (debit: string, credit: string, amount: number, text: string) => { if (!amount) return; const k = `${debit}|${credit}|${text}`; const x = gom.get(k); if (x) x.amount += amount; else gom.set(k, { debit, credit, amount, text }); };
+    for (const l of calc.lines) {
+      const no = l.accounts?.payable || A.payable;
+      cong(no, l.account || A.stock, l.beforeTax, 'Trả hàng nhà cung cấp');
+      cong(no, l.accounts?.tax || A.vatIn, l.tax, 'Giảm thuế GTGT đầu vào');
+    }
+    for (const x of gom.values()) e.push({ ...x, amount: roundMoney(x.amount) });
     if (doc.settle === 'refund' && calc.beforeTax + calc.tax) e.push({ debit: money, credit: A.payable, amount: calc.beforeTax + calc.tax, text: 'Nhà cung cấp trả lại tiền (phiếu thu)' });
   } else if (doc.kind === 'exchange' && calc.exchange) {
     const x = calc.exchange;
@@ -1124,14 +1219,25 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
   } else if (doc.kind === 'prepayment') {
     e.push({ debit: A.payable, credit: money, amount: num(doc.amount), text: 'Ứng trước cho nhà cung cấp (tự đối trừ khi nhận hàng, hoá đơn)' });
   } else if (doc.kind === 'payment') {
-    if (num(doc.amount)) e.push({ debit: A.payable, credit: money, amount: num(doc.amount), text: 'Trả tiền nhà cung cấp' });
-    if (num(doc.ckttAmount)) e.push({ debit: A.payable, credit: A.finIncome, amount: num(doc.ckttAmount), text: 'Chiết khấu thanh toán được hưởng (trả đúng hạn)' });
+    const no = A.payable;
+    if (num(doc.amount)) e.push({ debit: no, credit: money, amount: num(doc.amount), text: 'Trả tiền nhà cung cấp' });
+    if (num(doc.ckttAmount)) e.push({ debit: no, credit: doc.tkChietKhau || A.finIncome, amount: num(doc.ckttAmount), text: 'Chiết khấu thanh toán được hưởng (trả đúng hạn)' });
   } else if (doc.kind === 'cost') {
     // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng: Nợ TK chi phí từng dòng (hoặc 1561 khi là chi phí mua hàng) + 1331 / Có phải trả (đóng góp)
     if (coDongDichVu(doc)) {
       if (doc.purchaseCost) { if (calc.beforeTax) e.push({ debit: A.stock, credit: A.payable, amount: calc.beforeTax, text: 'Chi phí mua hàng phân bổ vào giá vốn từng mã của phiếu nhập' }); }
-      else for (const [acc, amt] of tienTheoTkChiPhi(calc.lines, A.expense)) e.push({ debit: acc, credit: A.payable, amount: amt, text: 'Chi phí dịch vụ mua ngoài' });
-      if (calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào của dịch vụ' });
+      else {
+        // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK chi phí / công nợ / thuế theo từng dòng (cột TK trên lưới) (đóng góp)
+        const gom = new Map<string, Entry>();
+        const cong = (debit: string, credit: string, amount: number, text: string) => { if (!amount) return; const k = `${debit}|${credit}|${text}`; const x = gom.get(k); if (x) x.amount += amount; else gom.set(k, { debit, credit, amount, text }); };
+        for (const l of calc.lines) {
+          const co = l.accounts?.payable || A.payable;
+          cong(l.account || A.expense, co, l.beforeTax, 'Chi phí dịch vụ mua ngoài');
+          cong(l.accounts?.tax || A.vatIn, co, l.tax, 'Thuế GTGT đầu vào của dịch vụ');
+        }
+        for (const x of gom.values()) e.push({ ...x, amount: roundMoney(x.amount) });
+      }
+      if (doc.purchaseCost && calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào của dịch vụ' });
     } else {
       e.push({ debit: A.stock, credit: A.payable, amount: num(doc.amount), text: 'Chi phí mua hàng phân bổ vào giá vốn từng mã' });
       const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;

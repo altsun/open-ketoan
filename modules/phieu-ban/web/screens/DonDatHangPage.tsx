@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
-} from '@bizcity/ui-kit';
+} from '@ketoan/ui-kit';
 import { HOLD_KEY, M, STATUS, WHOLESALE_KEY, groupPaste, parsePaste, today, vnd, type Order, type Status } from '../lib';
 import { OrderEditor } from './OrderEditor';
 
@@ -168,20 +168,24 @@ function SettingsTab() {
         Chưa có kho KCB thì khai ở Danh mục kho (DM18), và tick KCB vào nghiệp vụ "Xuất bán" của Loại kho.
         Giao hàng (NT-BH-032): kho KHG "Kho hàng gửi bán", mã dịch vụ phí ship, hình thức thanh toán COD theo hãng chọn ở Cài đặt bán hàng (BH17).
       </div></div>
-      <table className="grid">
-        <thead><tr><th>Cửa hàng</th><th>Kho KCB giữ hàng</th></tr></thead>
-        <tbody>{branches.map(([code, name]) => {
-          const opts = (whs.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KCB' || w.code === map[code]));
-          return (
-            <tr key={code}><td>{code} — {name}</td><td>
+      {/* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng thô → DataGrid của bộ chung (R-VF-2, SC-UI-4); giữ nguyên ô chọn kho từng cửa hàng (đóng góp) */}
+      <DataGrid
+        rows={branches}
+        rowKey={([code]) => code}
+        footerLabel={false}
+        columns={[
+          { key: 'branch', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}`, noFilter: true },
+          { key: 'kcb', header: 'Kho KCB giữ hàng', noFilter: true, noSort: true, value: ([code]) => map[code] ?? '', render: ([code]) => {
+            const opts = (whs.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KCB' || w.code === map[code]));
+            return (
               <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} onChange={(e) => setMap({ ...map, [code]: e.target.value })}>
                 <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KCB —'}</option>
                 {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KCB' ? ` (loại ${w.typeCode})` : ''}</option>)}
               </select>
-            </td></tr>
-          );
-        })}</tbody>
-      </table>
+            );
+          } },
+        ] satisfies GridColumn<[string, string]>[]}
+      />
       {save.error && <ErrorBox error={errorText(save.error)} />}
       {save.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
       <button className="btn btn-primary" style={{ width: 120 }} disabled={!writable || save.isPending} title={writable ? 'Ghi cấu hình (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => save.mutate()}>Ghi</button>

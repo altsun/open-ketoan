@@ -8,7 +8,7 @@
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
-import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
+import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery } from '@ketoan/ui-kit';
 import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 // [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
@@ -70,6 +70,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z chỉ hiện khi BH17 bật "Tách quà Z theo chương trình" (Ớt Chuông tắt) (đóng góp)
+  const giftZQ = useQuery({ queryKey: ['pos-setting', 'feature_gift_z'], queryFn: () => api.get<{ value: unknown }>('/api/v1/settings/values/bizcity.pos.feature_gift_z') });
+  const giftZ = giftZQ.data?.value === true;
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
@@ -203,10 +206,20 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     );
   };
   const buyHsdTitle = 'Chỉ đếm phần hàng mua xuất từ lô khớp (máy chủ tự chọn lô hạn gần trước); quà không lọc lô';
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z trên dòng quà — tích = quà tách sang bill Z, không lên hoá đơn; thu ngân không thao tác (đóng góp)
+  const zCol = (onZ: (i: number, v: boolean) => void): Col<QtyRow> => ({
+    k: 'z', h: 'Mã Z', w: 70,
+    cell: (r, i) => (
+      <label title="Tích = quà này tự tách sang bill Z (mã đơn + Z), không lên hoá đơn. Chỉ quà; hàng bán luôn lên thuế." style={{ display: 'flex', justifyContent: 'center' }}>
+        <input type="checkbox" aria-label={`Quà ${r.sku || i + 1} tách bill Z`} checked={!!r.z} onChange={(e) => onZ(i, e.target.checked)} />
+      </label>
+    ),
+  });
   const qtyRows = (k: 'buyRows' | 'giftRows', qtyLabel: string, addLabel: string) => (
     <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
       cols={[skuCol(k), nameCol(), { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => upd(k, i, { qty: v }), { right: true }) }, unitCol(k),
-        ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : [])]} />
+        ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : []),
+        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => upd(k, i, { z: v }))] : [])]} />
   );
 
   const applyPaste = () => {
@@ -444,6 +457,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                         { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, qty: v } : x)) }), { right: true }) },
                         { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) })) },
                         ...(k === 'buyRows' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) }), buyHsdTitle) } as Col<QtyRow>] : []),
+                        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, z: v } : x)) }))] : []),
                       ]} />
                   );
                   return (

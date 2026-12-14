@@ -4,7 +4,7 @@
  */
 // [2026-12-11 04:20 PM khanhtd] PHASE-044 — B8 (S044-10): form lập phiếu trích trước (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { BONUS_KIND, M, fieldErrors, focusFirst, money, type Accrual, type DanhMuc } from '../lib';
 
 export function TrichTruocForm({ dm, onClose, onDone }: { dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {

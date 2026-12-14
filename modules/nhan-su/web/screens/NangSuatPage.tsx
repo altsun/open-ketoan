@@ -4,7 +4,7 @@
  */
 // [2026-12-14 06:30 PM khanhtd] PHASE-044 — B11 (S044-13): màn danh sách quỹ năng suất (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { FUND_STATUS, M, P, money, type DanhMuc, type Fund, type FundStatus } from '../lib';
 import { NangSuatForm, NangSuatLapForm } from './NangSuatForm';
 

@@ -52,7 +52,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc' }, { label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang' }] },
         { nhom: 'Đơn đặt hàng', icon: 'ClipboardList', viec: ['order_pending', 'credit_over', 'blocked', 'order_no_contract', 'price_diff'], lap: [{ label: 'Đơn đặt', path: '/mua-hang/tong-hop?moi=order' }], items: [
           { label: 'Đơn mua hàng', path: mua('order') }, { label: 'Đơn chờ duyệt', path: '/mua-hang/tong-hop?loai=order&trang-thai=pending_approval' }] },
-        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'outside', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
+        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
           { label: 'Mua hàng', path: mua('receipt') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Mua hàng', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
@@ -85,7 +85,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Cài đặt máy bán', path: '/app/pos/cai-dat' }] },
         { nhom: 'Bán hàng', icon: 'ShoppingCart', ghiChu: 'Phiếu bán, máy bán POS, ca bán', items: [
           { label: 'Phiếu bán hàng', path: '/ban-hang/phieu-ban' }, { label: 'Đơn bán máy POS', path: '/app/pos/don-ban' },
-          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Tổng quan máy bán', path: '/app/pos/tong-quan' }] },
+          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Bán lẻ tại quầy (BH29)', path: '/ban-hang/bieu-do?the=ban-le' } /* NT-BH-123 */] },
         { nhom: 'Thu tiền & công nợ', icon: 'Wallet', ghiChu: 'Thu theo hình thức, đối chiếu', items: [
           { label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien' }, { label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' },
           { label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu công nợ', path: '/cong-no/doi-chieu' }] },
@@ -175,7 +175,7 @@ export const SO_DO: Record<string, SoDo> = {
       { label: 'Tổng hợp mua hàng theo mặt hàng', path: '/mua-hang/tong-hop-mat-hang' }, { label: 'Tồn kho theo lô, hạn dùng', path: '/kho/ton-theo-lo?the=han-dung' }, { label: 'Tổng hợp công nợ phải trả nhà cung cấp', path: '/bao-cao/cong-no-phai-tra' },
       { label: 'Biên bản đối chiếu và xác nhận công nợ phải trả', path: '/cong-no/doi-chieu' },
     ],
-    links: [{ label: 'Nhà cung cấp', icon: 'Truck', path: '/danh-muc/nha-cung-cap' }, L.vthh, { label: 'Hợp đồng mua', icon: 'FileSignature', path: '/mua-hang/hop-dong' }, { label: 'Chính sách theo hợp đồng', icon: 'Tags', path: '/mua-hang/chinh-sach-theo-hop-dong' }, { label: 'Công thức đặt hàng', icon: 'Sigma', path: '/mua-hang/cong-thuc' }, { label: 'Cài đặt mua hàng', icon: 'Settings', path: '/mua-hang/cai-dat' }],
+    links: [{ label: 'Nhà cung cấp', icon: 'Truck', path: '/danh-muc/nha-cung-cap' }, L.vthh, { label: 'Hợp đồng mua', icon: 'FileSignature', path: '/mua-hang/hop-dong' }, { label: 'Chính sách theo hợp đồng', icon: 'Tags', path: '/mua-hang/chinh-sach-theo-hop-dong' }, { label: 'Công thức đặt hàng', icon: 'Sigma', path: '/mua-hang/cong-thuc' }],
   },
   'ban-hang': {
     title: 'Nghiệp vụ bán hàng',

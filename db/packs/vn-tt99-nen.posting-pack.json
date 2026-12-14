@@ -358,6 +358,13 @@
       "flags": {
         "default": "manual_journal:pos_cash_over"
       }
+    },
+    {
+      "code": "POS-SHIP-THU-HO",
+      "name": "Tiền ship thu hộ (máy bán POS)",
+      "kind": "journal",
+      "debitAccount": "1311",
+      "creditAccount": "33888"
     }
   ],
   "postingGroups": [

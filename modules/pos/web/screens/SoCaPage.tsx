@@ -5,12 +5,12 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: cột phiếu kế toán chênh lệch két ở Sổ ca (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@ketoan/ui-kit';
 import { M, RangeLayout, time, usePage, useRange, vnd } from '../lib';
 
 type Row = {
   id: string; branchCode: string; status: string; openedAt: string; closedAt: string | null; cashier: string; openingCash: number; orderCount: number;
-  total: number; cashSales: number; cashRefunds: number; expectedCash: number; countedCash: number | null; difference: number | null; forced: boolean;
+  total: number; cashSales: number; cashRefunds: number; cashTransferNet: number; cashTransfers: { docNo: string; amount: number }[]; expectedCash: number; countedCash: number | null; difference: number | null; forced: boolean;
   note: string; alert: boolean; byPayment: { method: string; name: string; amount: number }[];
   journal: { docKey: string; docNo: string; status: string; amount: number; error?: string } | null;
 };
@@ -31,7 +31,11 @@ const cols: GridColumn<Row>[] = [
   { key: 'openingCash', header: 'Đầu ca', type: 'money', width: 100 },
   { key: 'cashSales', header: 'Tiền mặt bán', type: 'money', sum: true, width: 110 },
   { key: 'cashRefunds', header: 'Tiền mặt hoàn', type: 'money', sum: true, width: 110 },
-  { key: 'expectedCash', header: 'Phải có', type: 'money', width: 110 },
+  // [2026-12-14 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: tiền mặt mang ra khỏi két bằng phiếu chuyển tiền trong ca (âm = ra) — đã tính vào Phải có (đóng góp)
+  { key: 'cashTransferNet', header: 'Chuyển tiền', type: 'money', sum: true, width: 110,
+    title: 'Phiếu chuyển tiền lập trong ca: tiền mặt mang ra khỏi két (âm, vd nộp ngân hàng) / rút về két (dương) — đã tính vào Phải có',
+    render: (r) => (r.cashTransferNet ? <span title={r.cashTransfers.map((t) => `${t.docNo}: ${vnd(t.amount)}`).join('\n')}>{vnd(r.cashTransferNet)}</span> : '') },
+  { key: 'expectedCash', header: 'Phải có', type: 'money', width: 110, title: 'Đầu ca + tiền mặt bán + thu nợ tiền mặt − tiền mặt hoàn + chuyển tiền' },
   // Bảng lưới ẩn số 0 — đếm được 0 vẫn phải hiện (khác ca đang mở chưa đếm).
   { key: 'countedCash', header: 'Đếm được', type: 'money', width: 110, render: (r) => (r.countedCash === null ? '' : vnd(r.countedCash)) },
   { key: 'difference', header: 'Chênh lệch', type: 'money', sum: true, width: 110, bold: (r) => r.alert,

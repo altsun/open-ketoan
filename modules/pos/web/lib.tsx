@@ -1,11 +1,11 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
+import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
 
-const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export type Range = { from: string; to: string; branches: string };
 
@@ -14,7 +14,9 @@ export function useRange(extra: Record<string, string> = {}) {
   const today = vnToday();
   const [draft, setDraft] = useState<Range & Record<string, string>>({ from: today, to: today, branches: '', ...extra });
   const [applied, setApplied] = useState(draft);
-  return { draft, setDraft, applied, apply: () => setApplied(draft) };
+  // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: `go` = đổi bộ lọc và tìm ngay (nút "xem ngày này" của cảnh báo BH27) (đóng góp)
+  const go = (p: Partial<Range> & Record<string, string>) => { const n = { ...draft, ...p }; setDraft(n); setApplied(n); };
+  return { draft, setDraft, applied, apply: () => setApplied(draft), go };
 }
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */

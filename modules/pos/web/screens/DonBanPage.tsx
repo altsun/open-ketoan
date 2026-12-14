@@ -3,7 +3,7 @@
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
 import { useMemo, useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
@@ -27,6 +27,8 @@ type Row = {
   priceChangedOffline: { sku: string; unit: string; price: number | null; clientPrice: number }[];
   /** NT-BH-070: tiền đã hoàn của đơn (mọi cửa hàng nhận trả) và các cửa hàng đã nhận trả. */
   returned?: number; returnedAt?: string[];
+  /** Ghi chú hoá đơn thu ngân gõ ở máy bán (rỗng = không có). */
+  note?: string;
   /** Nguồn thật (tính ở màn): "POS · <tên shop>" hoặc tên kênh online. */
   nguon?: string;
 };
@@ -58,6 +60,8 @@ Lý do không thành: ${r.delivery.failReason}` : ''}
   { key: 'returned', header: 'Đã hoàn', type: 'money', sum: true, width: 110, value: (r) => r.returned ?? 0 },
   { key: 'returnedAt', header: 'Trả ở shop', type: 'code', width: 100, value: (r) => (r.returnedAt ?? []).join(', ') },
   { key: 'taxTotal', header: 'Tiền thuế', type: 'money', sum: true, width: 100, hidden: true },
+  // [2026-12-14 10:20 AM Võ Hoàng] SUA-LOI — ghi chú hoá đơn của máy bán (đóng góp)
+  { key: 'note', header: 'Ghi chú', width: 180, value: (r) => r.note ?? '' },
   { key: 'status', header: 'Trạng thái', width: 110, value: (r) => ORDER_STATUS[r.status]?.label ?? r.status, render: (r) => <Badge map={ORDER_STATUS} value={r.status} /> },
   { key: 'docStatus', header: 'Chứng từ sổ', width: 110, value: (r) => DOC_STATUS[r.docStatus]?.label ?? r.docStatus, render: (r) => <Badge map={DOC_STATUS} value={r.docStatus} /> },
   { key: 'docKey', header: 'Mã chứng từ', type: 'code', width: 200, hidden: true },
@@ -162,6 +166,7 @@ export function DonBanPage() {
               exportName="don-ban-may-pos" exportTitle="Đơn bán máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
               <b>Chi tiết · {pick ? `${pick.code} · ${pick.branchCode} · ca ${pick.shiftId || '—'}` : 'bấm một đơn ở trên'}</b>
+              {pick?.note && <div style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}><span className="muted">Ghi chú hoá đơn:</span> {pick.note}</div>}
               {pick && <DataGrid rows={pick.lines} columns={lineCols} rowKey={(l) => l.lineId} storageKey="pos.don-ban.dong" maxHeight="28vh" exportName={`don-${pick.code}`} />}
             </div>
           </>

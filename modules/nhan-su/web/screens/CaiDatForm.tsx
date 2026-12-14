@@ -6,7 +6,7 @@
 // [2026-12-11 04:50 PM khanhtd] PHASE-044 — B4–B5: màn cài đặt nhân sự – lương (đóng góp)
 // [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: ô hạn dùng phép tồn (MM-DD) (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));

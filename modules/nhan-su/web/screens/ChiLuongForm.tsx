@@ -5,7 +5,7 @@
  */
 // [2026-12-11 05:00 PM khanhtd] PHASE-044 — B5: form phiếu tạm ứng, chi lương, nộp cơ quan (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, PAY_KIND, fieldErrors, focusFirst, money, type Due, type Employee, type RemitKind } from '../lib';
 
 export type ChiMode = { kind: 'advance'; branchCode: string; period: string } | { kind: 'salary'; due: Due } | { kind: 'remit'; due: Due; remit: RemitKind };

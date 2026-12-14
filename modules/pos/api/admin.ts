@@ -38,7 +38,7 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
       FROM mod_pos.orders o WHERE ${where}`.execute(tx)).rows[0]!;
   const rows = (await sql<{
     order_id: string; code: string; branch_code: string; business_date: string; created_at: Date; status: string; total: string; tax_total: string;
-    doc_key: string; doc_status: string; cashier_name: string | null; snapshot: OrderSnap & Record<string, unknown>; draft: { shiftId?: string };
+    doc_key: string; doc_status: string; cashier_name: string | null; snapshot: OrderSnap & Record<string, unknown>; draft: { shiftId?: string; note?: string };
   }>`
     SELECT o.order_id, o.code, o.branch_code, o.business_date::text AS business_date, o.created_at, o.status, o.total, o.tax_total, o.doc_key,
            o.doc_status, o.cashier_name, o.snapshot, o.draft
@@ -64,7 +64,10 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
         returned: Number(backOf.get(r.order_id)?.refund ?? 0), returnedAt: backOf.get(r.order_id)?.shops ?? [],
         // Kênh lưu trên đơn: tên lúc bán (đơn cũ vẫn hiện tên khi kênh đã ngừng); đơn không có tên → tên trong danh mục.
         saleSource, saleSourceName: snap.saleSourceName ?? f.channelNames?.[saleSource] ?? saleSource,
-        shiftId: r.draft?.shiftId ?? '', customerName: snap.customer?.name ?? '', customerPhone: snap.customer?.phone ?? '',
+        shiftId: r.draft?.shiftId ?? '',
+        // [2026-12-14 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-123 (kèm lỗi tester ghi chú hoá đơn): BH13 cột Ghi chú — bản chụp; đơn cũ lấy ở draft (đóng góp)
+        note: String((snap as { note?: string }).note ?? r.draft?.note ?? '').trim(),
+        customerName: snap.customer?.name ?? '', customerPhone: snap.customer?.phone ?? '',
         payments: orderPayments(snap, cashCode).map((p) => ({ ...p, name: methodNames[p.method] ?? p.method })), lines: [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])],
         stockShortOffline: snap.stockShortOffline ?? [],
         priceChangedOffline: snap.priceChangedOffline ?? [],
@@ -141,7 +144,11 @@ export async function adminShifts(tx: Tx, f: Range & { diffOnly?: boolean; alert
     const item = {
       id: s.shift_id, branchCode: s.branch_code, status: s.status, openedAt: s.opened_at.toISOString(), closedAt: s.closed_at?.toISOString() ?? null,
       cashier: s.opened_by_name, openingCash: Number(s.opening_cash), orderCount: Number(rep.orderCount ?? 0), total: Number(rep.total ?? 0),
-      cashSales: Number(rep.cashSales ?? 0), cashRefunds: Number(rep.cashRefunds ?? 0), expectedCash: Number(s.expected_cash ?? rep.expectedCash ?? 0),
+      cashSales: Number(rep.cashSales ?? 0), cashRefunds: Number(rep.cashRefunds ?? 0),
+      // [2026-12-14 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: tiền mặt chuyển ra / vào két bằng phiếu chuyển tiền trong ca (ca chốt trước 14/12 không có = 0) (đóng góp)
+      cashTransferNet: Number(rep.cashTransferIn ?? 0) - Number(rep.cashTransferOut ?? 0),
+      cashTransfers: (rep.cashTransfers as unknown[] | undefined) ?? [],
+      expectedCash: Number(s.expected_cash ?? rep.expectedCash ?? 0),
       countedCash: s.counted_cash === null ? null : Number(s.counted_cash), difference, forced: s.forced, note: s.note ?? '',
       // Vượt ngưỡng Cài đặt bán hàng (bizcity.pos.cash_diff_alert; 0 = mọi chênh lệch).
       alert: difference !== null && difference !== 0 && Math.abs(difference) >= f.alert,

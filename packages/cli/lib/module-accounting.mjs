@@ -167,7 +167,7 @@ export async function checkModuleAccounting(key, { server, key: apiKey, staticOn
       rows.push(row('AC-4', 'docType gửi vào sổ thuộc hợp đồng', 'FAIL', `docType ngoài hợp đồng: ${[...new Set(unknown.map((h) => h.match[1]))].join(', ')}`, {
         hits: show(unknown),
         fix: `Dùng một trong: ${allowed.join(', ')}. Cần loại mới thì đề xuất qua ADR, không tự đặt tên.`,
-        rule: 'bizcity_ledger_intake@1 (packages/contracts, APPROVABLE_DOC_TYPES)',
+        rule: 'bizcity_ledger_intake@1 (packages/accounting-contracts, APPROVABLE_DOC_TYPES)',
       }));
     } else {
       const undeclared = dtHits.filter((h) => allowed.includes(h.match[1]) && !submitsDeclared.has(h.match[1]));
@@ -250,3 +250,4 @@ export function formatModuleAccounting(r) {
   L.push(`KẾT LUẬN: ${r.verdict}${r.verdict === 'SKIP' ? ' — còn mục chưa đủ bằng chứng (AC-6 cần chứng từ mẫu và máy chủ BIZCITY_SERVER + BIZCITY_API_KEY)' : ''}`);
   return L.join('\n');
 }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

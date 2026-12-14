@@ -26,6 +26,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { PhieuHangForm, type GiuPhieuHang } from './PhieuHangForm';
 import { TRADE_TEMPLATES } from './printTemplates';
 import { PrintButton } from '@/components/print';
+import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { advisoryText, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: nút theo quyền thao tác của màn (như KHO01), Duyệt trong phiếu; NT-BH-047: cột người lập / duyệt, phiếu gốc, đã thu (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
@@ -77,15 +78,32 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     const g = list[list.length - 1]?.draft as GiuPhieuHang | null;
     if (g?.v) { setKhoiPhuc(g); setStartEdit(Boolean(g.startEdit)); setEditing(g.v); }
   });
-  const save = useMutation({ mutationFn: (d: TradeDoc) => svc.save(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — phiếu bán có dòng tích Z: Ghi xong hỏi tách bill Z (số + "Z", cùng khách); Duyệt thì tách rồi duyệt cả hai (đóng góp)
+  const coZ = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && d.lines.some((l) => l.z);
+  const tachZ = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
+  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách bill Z', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và bill <b>{r.z.docNo}</b> (không hoá đơn), cùng khách, cùng trạng thái.</> : <>Mọi dòng không hoá đơn — phiếu đổi số thành <b>{r.z.docNo}</b>.</> });
+  const luuRoiTach = async (d: TradeDoc) => {
+    const saved = await svc.save(d);
+    if (!coZ(saved) || !(await hoiXacNhan({ tieuDe: 'Tách bill Z', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <><b>{saved.lines.filter((l) => l.z).length}</b> dòng tích Z (không xuất hoá đơn) sẽ sang bill <b>{saved.docNo}Z</b>, cùng khách, cùng ngày.<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return saved;
+    const r = await tachZ(saved.id);
+    await baoTach(r);
+    return r.main ?? r.z;
+  };
+  const save = useMutation({ mutationFn: (d: TradeDoc) => luuRoiTach(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
   // [2026-11-02 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21b: duyệt phiếu (nguồn API: vào sổ) khi còn cảnh báo kiểm chuẩn của ngày phiếu ⇒ một dòng bằng chứng; dữ liệu giả lập thì không ghi.
   // NT-BH-045: Duyệt / Bỏ duyệt gọi từ chân phiếu đang mở; cảnh báo kiểm chuẩn theo ngày của phiếu đang mở.
   const gate = useDocumentGate(editing?.docDate);
   const status = useMutation({
     /** Duyệt: phiếu mới / đang sửa chưa ghi → Ghi trước (bản đang thấy trên màn) rồi Duyệt. */
     mutationFn: async (p: { doc: TradeDoc; s: 'draft' | 'approved'; dirty?: boolean }) => {
-      const id = p.dirty || !p.doc.id ? (await svc.save(p.doc)).id : p.doc.id;
-      return svc.setStatus(id, p.s);
+      const doc = p.dirty || !p.doc.id ? await svc.save(p.doc) : p.doc;
+      if (p.s === 'approved' && coZ(doc)) {
+        if (!(await hoiXacNhan({ tieuDe: 'Tách bill Z rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: <>Dòng tích Z (không xuất hoá đơn) sẽ sang bill <b>{doc.docNo}Z</b>, rồi duyệt cả hai phiếu cùng lúc.</> }))) throw new Error('Chưa tách bill Z: bỏ tích Z hoặc tách bill Z rồi mới duyệt');
+        const r = await tachZ(doc.id);
+        if (r.main) await svc.setStatus(r.z.id, 'approved');
+        return svc.setStatus((r.main ?? r.z).id, 'approved');
+      }
+      return svc.setStatus(doc.id, p.s);
     },
     onSuccess: (d, p) => {
       if (p.s === 'approved' && svc.source === 'api') gate.acknowledge({ docType: kind, docDate: d.docDate, docNo: d.docNo });

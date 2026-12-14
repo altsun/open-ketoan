@@ -5,7 +5,7 @@
  */
 // [2026-12-12 06:35 PM khanhtd] PHASE-044 — B7: màn sổ phép năm, phiếu điều chỉnh, chốt năm (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { ENTRY_KIND, ENTRY_STATUS, M, P, type DanhMuc, type EntryStatus, type LeaveBookRow, type LeaveDetail, type LeaveEntry } from '../lib';
 import { ChotNamPhepForm } from './ChotNamPhepForm';
 import { PhieuPhepForm } from './PhieuPhepForm';

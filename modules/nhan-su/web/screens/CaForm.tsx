@@ -4,7 +4,7 @@
  */
 // [2026-12-12 02:10 PM khanhtd] PHASE-044 — B6 (S044-8): form thêm / sửa ca làm việc (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type Shift } from '../lib';
 
 const mins = (t: string) => { const [h, m] = t.split(':').map(Number) as [number, number]; return h * 60 + m; };
