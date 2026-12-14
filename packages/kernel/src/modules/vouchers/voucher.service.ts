@@ -300,10 +300,29 @@ async function insertManual(trx: Db, auth: AuthContext, doc: ManualDoc): Promise
   return { id: created.id, docKey, docNo, branchId, version: 1 };
 }
 
+// [2026-12-15 12:20 AM Nguyễn Văn Thủy] QUY — chứng từ đích ghi sổ lại (bỏ ghi sổ → ghi sổ ở Mua / Bán) thì khoản công nợ đổi mã: phiếu tiền
+//   tìm lại khoản theo số chứng từ đã chọn trên dòng (settleDocNo) + tài khoản của dòng, khoản còn hiệu lực mới nhất (đóng góp)
+async function settleHienHanh(trx: Db, tenantId: string, eventId: string, doc: ManualDoc): Promise<{ debtItemId: string; amount: number }[]> {
+  const lines = ((doc.payload as { lines?: { settleItemId?: string; settleDocNo?: string; debitAccount?: string; creditAccount?: string }[] }).lines) ?? [];
+  const out: { debtItemId: string; amount: number }[] = [];
+  for (const st of doc.settle ?? []) {
+    const con = await trx.selectFrom('debt_items').select('id').where('tenant_id', '=', tenantId).where('id', '=', st.debtItemId).executeTakeFirst();
+    if (con) { out.push(st); continue; }
+    const dong = lines.find((l) => l.settleItemId === st.debtItemId);
+    if (!dong?.settleDocNo) throw Errors.validation('Chứng từ công nợ mà phiếu này trả / thu đã bị bỏ ghi sổ hoặc đã xoá, nên không còn khoản để trừ. Ghi sổ lại chứng từ đó, hoặc bấm Sửa → Tìm chứng từ để chọn lại khoản còn nợ.');
+    const tk = [dong.debitAccount, dong.creditAccount].filter((x): x is string => Boolean(x));
+    const moi = await trx.selectFrom('debt_items').select('id').where('tenant_id', '=', tenantId).where('doc_no', '=', dong.settleDocNo)
+      .where('event_id', '!=', eventId).$if(tk.length > 0, (q) => q.where('account_code', 'in', tk)).orderBy('updated_at', 'desc').executeTakeFirst();
+    if (!moi) throw Errors.validation(`Chứng từ ${dong.settleDocNo} mà phiếu này trả / thu đang chưa ghi sổ (hoặc đã xoá), nên không còn khoản công nợ để trừ. Ghi sổ lại ${dong.settleDocNo} trước, hoặc bấm Sửa → Tìm chứng từ để chọn khoản khác.`);
+    out.push({ debtItemId: moi.id, amount: st.amount });
+  }
+  return out;
+}
+
 /** Ghi sổ phiên bản đang lưu của chứng từ (lập mới hoặc duyệt nháp): bút toán, đối trừ công nợ, chứng từ nguồn, posted_version. */
 async function postManual(trx: Db, auth: AuthContext, ev: ManualEvent, doc: ManualDoc): Promise<string[]> {
   const entryIds = await postEntries(trx, auth, { docId: ev.id, version: ev.version, branchId: ev.branchId, docNo: ev.docNo, doc });
-  if (doc.settle?.length) await settleFromEvent(trx, auth.tenantId, ev.id, doc.settle, auth.actorName);
+  if (doc.settle?.length) await settleFromEvent(trx, auth.tenantId, ev.id, await settleHienHanh(trx, auth.tenantId, ev.id, doc), auth.actorName);
   const sourceDocKey = (doc.payload as { sourceDocKey?: string }).sourceDocKey;
   if (sourceDocKey) {
     const res = await trx.updateTable('reference_documents').set({ status: 'used', used_event_id: ev.id, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('doc_key', '=', sourceDocKey).executeTakeFirst();
@@ -403,7 +422,7 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
       received_at: new Date(),
     });
     const entryIds = await postEntries(trx, auth, { docId: row.id, version, branchId, docNo: row.doc_no, doc });
-    if (doc.settle) await settleFromEvent(trx, auth.tenantId, row.id, doc.settle, auth.actorName);
+    if (doc.settle) await settleFromEvent(trx, auth.tenantId, row.id, await settleHienHanh(trx, auth.tenantId, row.id, doc), auth.actorName);
     await eventStore.markPosted(trx, auth, { id: row.id, version, docKey: row.doc_key, docType: doc.docType, docNo: row.doc_no, entryIds, reversed, total: doc.total, action: 'repost' });
     await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${doc.docType}.update`, objectType: 'source_document', objectId: row.doc_key, after: { version, total: doc.total } });
     return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version, entryIds };

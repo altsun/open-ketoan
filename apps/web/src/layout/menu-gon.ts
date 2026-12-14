@@ -60,8 +60,9 @@ export const GON_DEFS: GonDef[] = [
   // [2026-12-07 Nguyễn Văn Thủy] một menu QUỸ thay Tiền mặt + Tiền gửi: thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ ở một chỗ (đóng góp)
   {
     key: 'quy', label: 'Quỹ', icon: 'Banknote', description: 'Thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ, sổ quỹ, sổ tiền gửi', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
-    the: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
-    sections: [{ paths: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ', 'Đối chiếu ngân hàng'] }],
+    // [2026-12-14 11:45 PM Nguyễn Văn Thủy] CHUNG-TU — Chứng từ quỹ (thẻ tiền mặt / tiền gửi / chuyển tiền / đề nghị chi) đứng đầu (đóng góp)
+    the: ['/quy/chung-tu', '/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
+    sections: [{ paths: ['/quy/chung-tu', '/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ', 'Đối chiếu ngân hàng'] }],
     reports: [
       { label: 'Tiền mặt', paths: ['/quy/so-du-tien', '/quy/nhat-ky-thu-tien', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-chi-tien', '/quy/so-quy-tien-mat', '/quy/dong-tien'] },
       { label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] },

@@ -1,0 +1,8 @@
+/* [2026-12-14 11:00 PM Nguyễn Văn Thủy] CHUNG-TU — chân chứng từ + chip trạng thái dùng chung, cùng dáng chân phiếu mua hàng (đóng góp) */
+.ct-chan { display: flex; gap: 8px; align-items: center; padding: 10px 84px 10px 16px; border-top: 1px solid var(--line); background: #fff; flex: none; } /* chừa chỗ nút trợ lý nổi */
+.ct-chan .grow { flex: 1; font-size: 12px; min-width: 0; }
+.ct-chan .btn:disabled { pointer-events: none; }
+.ct-chip { display: inline-block; font-size: 11px; font-weight: 600; line-height: 18px; padding: 0 8px; border-radius: 9px; margin-left: 8px; vertical-align: middle; }
+.ct-chip-nhap { background: #fff4e0; color: #a35a00; }
+.ct-chip-da-ghi { background: #e3f4e8; color: #1d7a3a; }
+.ct-chip-da-huy { background: #eee; color: #777; text-decoration: line-through; }

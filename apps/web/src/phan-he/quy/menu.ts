@@ -12,6 +12,8 @@ export const quyMenu: MenuItem[] = [
     key: 'quy-nghiep-vu',
     label: 'Nghiệp vụ quỹ',
     children: [
+      // [2026-12-14 11:40 PM Nguyễn Văn Thủy] CHUNG-TU — màn gộp có thẻ: tiền mặt / tiền gửi / chuyển tiền / đề nghị chi (đóng góp)
+      { key: 'q-chung-tu', label: 'Chứng từ quỹ', path: '/quy/chung-tu', code: 'Q3' },
       { key: 'q-chuyen-tien', label: 'Chuyển tiền nội bộ', path: '/quy/phieu-chuyen-tien', code: 'Q2' },
       { key: 'q-thu-chi', label: 'Thu, chi tiền', path: '/quy/thu-chi', code: 'ACC51' },
       { key: 'q-thu-chi-tg', label: 'Thu, chi tiền gửi', path: '/quy/thu-chi-tien-gui', code: 'ACC54' },

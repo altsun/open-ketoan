@@ -60,9 +60,11 @@ const dateTime = dateTimeShort;
  * pair: màn gộp như mẫu chuẩn — "Thu, chi tiền" (receipt + payment) / "Thu, chi tiền gửi" (bank_receipt + bank_payment):
  *   ô lọc Loại phiếu, nút Thu tiền ▾ / Chi tiền ▾ (phiếu thường · theo hoá đơn), cột Loại chứng từ, ô Tổng thu / Tổng chi.
  */
-export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashType }) {
+// [2026-12-14 11:30 PM Nguyễn Văn Thủy] CHUNG-TU — tatCa: thẻ Tất cả của màn Chứng từ quỹ — gộp thu / chi tiền mặt và tiền gửi, cột Loại chứng từ ghi rõ tiền mặt hay ngân hàng (đóng góp)
+const LOAI_QUY: Partial<Record<CashType, string>> = { receipt: 'Thu tiền mặt', payment: 'Chi tiền mặt', bank_receipt: 'Thu tiền gửi', bank_payment: 'Uỷ nhiệm chi' };
+export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?: CashType; tatCa?: boolean }) {
   const meta = VOUCHER_META[type];
-  const types: CashType[] = pair ? [type, pair] : [type];
+  const types: CashType[] = tatCa ? ['receipt', 'payment', 'bank_receipt', 'bank_payment'] : pair ? [type, pair] : [type];
   const [loai, setLoai] = useState<CashType | ''>('');
   const qc = useQueryClient();
   // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác của màn phiếu tiền đã đăng ký (Quỹ); máy chủ gác đúng từng lệnh (đóng góp)
@@ -139,7 +141,7 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
                 { key: 'updatedByName', header: 'User sửa', hidden: true },
               ] : [
                 // [2026-11-11 Nguyễn Văn Thủy] cột chính theo mẫu chuẩn đứng trước; cột thêm ẩn sẵn, bật ở nút Cột (đóng góp)
-                ...(pair ? [{ key: 'docType', header: 'Loại chứng từ', width: 130, value: (r: Row) => VOUCHER_META[r.docType]?.title ?? '' } as Column<Row>] : []),
+                ...(pair || tatCa ? [{ key: 'docType', header: 'Loại chứng từ', width: 130, value: (r: Row) => LOAI_QUY[r.docType] ?? VOUCHER_META[r.docType]?.title ?? '' } as Column<Row>] : []),
                 { key: 'docDate', header: 'Ngày hạch toán', type: 'date', width: 104 },
                 { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 130 },
                 { key: 'description', header: 'Diễn giải', width: 300 },
@@ -149,7 +151,7 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
                 { key: 'counterparty', header: pair ? 'Người nộp / nhận' : type === 'receipt' || type === 'bank_receipt' ? 'Người nộp' : 'Người nhận', width: 160 },
                 { key: 'employeeName', header: 'Nhân viên', width: 160, value: (r) => r.employeeName || r.employeeCode },
                 { key: 'bank', header: 'Tài khoản ngân hàng', type: 'code', hidden: type === 'receipt' || type === 'payment', value: (r) => bankOf(r.moneyAccount) },
-                { key: 'status', header: 'Trạng thái', width: 100, value: (r) => (r.status === 'pending' ? 'Chờ duyệt' : 'Đã ghi sổ'), title: 'Chờ duyệt = phiếu nháp (nhập Excel…) chưa có bút toán: tích rồi bấm Ghi sổ' },
+                { key: 'status', header: 'Trạng thái', width: 100, value: (r) => (r.status === 'pending' ? 'Nháp' : 'Đã ghi sổ'), title: 'Nháp = phiếu chưa ghi sổ (chưa có bút toán): mở phiếu bấm Ghi sổ, hoặc tích nhiều phiếu rồi bấm Ghi sổ' },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code', hidden: (branches?.length ?? 0) < 2 },
                 { key: 'moneyAccount', header: 'Tài khoản tiền', type: 'code', hidden: true },
                 { key: 'reasonCode', header: 'Lý do hạch toán', type: 'code', hidden: true },
@@ -168,9 +170,14 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
   const shown = (q.data ?? []).filter((r) => !loai || r.docType === loai);
   const sum = (t: CashType) => shown.filter((r) => r.docType === t).reduce((s, r) => s + (Number(r.total) || 0), 0);
   const isBank = type === 'bank_receipt' || type === 'bank_payment';
-  const title = pair ? (isBank ? 'Thu, chi tiền gửi' : 'Thu, chi tiền') : meta.title;
+  const title = tatCa ? 'Chứng từ quỹ' : pair ? (isBank ? 'Thu, chi tiền gửi' : 'Thu, chi tiền') : meta.title;
   const moi = (t: CashType, theoHoaDon = false) => () => setForm({ seq: Date.now(), type: t, theoHoaDon });
-  const addButtons: ToolButton[] = pair ? [
+  const addButtons: ToolButton[] = tatCa ? [
+    { key: 'thu', label: 'Thu tiền', icon: <Plus size={15} />, onClick: moi('receipt'),
+      menu: [{ key: 'thu-tm', label: 'Thu tiền mặt', onClick: moi('receipt') }, { key: 'thu-tg', label: 'Thu tiền gửi', onClick: moi('bank_receipt') }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: moi('receipt', true) }] },
+    { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi('payment'),
+      menu: [{ key: 'chi-tm', label: 'Chi tiền mặt', onClick: moi('payment') }, { key: 'chi-unc', label: 'Uỷ nhiệm chi', onClick: moi('bank_payment') }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: moi('payment', true) }] },
+  ] : pair ? [
     { key: 'thu', label: 'Thu tiền', icon: <Plus size={15} />, onClick: moi(type),
       menu: [{ key: 'thu-phieu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: moi(type, true) }] },
     { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi(pair),
@@ -180,9 +187,9 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
   return (
     <VoucherListPage
       chiTiet
-      kpi={<KpiTien title={meta.title} total={shown.reduce((s, r) => s + (Number(r.total) || 0), 0)} count={shown.length} from={f.from} to={f.to} thuChi={pair ? { thu: sum(type), chi: sum(pair) } : undefined}
-        tk={type === 'receipt' || type === 'payment' ? '111' : type === 'bank_receipt' || type === 'bank_payment' ? '112' : null} />}
-      title={title} code={meta.code} subtitle={pair ? 'Phiếu thu và phiếu chi trong kỳ: lọc theo loại phiếu, bấm một dòng xem dòng hạch toán, bấm đúp mở phiếu' : SUBTITLE[type]} helpKey={meta.helpKey}
+      kpi={<KpiTien title={meta.title} total={shown.reduce((s, r) => s + (Number(r.total) || 0), 0)} count={shown.length} from={f.from} to={f.to} thuChi={tatCa ? { thu: sum('receipt') + sum('bank_receipt'), chi: sum('payment') + sum('bank_payment') } : pair ? { thu: sum(type), chi: sum(pair) } : undefined}
+        tk={tatCa ? null : type === 'receipt' || type === 'payment' ? '111' : type === 'bank_receipt' || type === 'bank_payment' ? '112' : null} />}
+      title={title} code={meta.code} subtitle={tatCa ? 'Mọi phiếu thu, chi tiền mặt và tiền gửi trong kỳ: lọc theo loại, bấm đúp mở phiếu' : pair ? 'Phiếu thu và phiếu chi trong kỳ: lọc theo loại phiếu, bấm một dòng xem dòng hạch toán, bấm đúp mở phiếu' : SUBTITLE[type]} helpKey={meta.helpKey}
       filter={filter} query={{ ...q, data: q.data ? shown : undefined, queryKey: ['documents', 'voucher', types.join('+')] }} columns={columns} storageKey={`voucher-list-${types.join('-')}-v2`} canWrite={canWrite}
       notice={notice} setNotice={setNotice}
       addButtons={addButtons}
@@ -197,6 +204,12 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
       extraPanel={(picked) => <PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} label="In các phiếu đã chọn" getDocs={() => printPicked(picked)} />}
       extraToolbar={(picked, run) => (
         <>
+          {tatCa && (
+            <select className="select input" style={{ height: 26, marginLeft: 8, width: 'auto' }} value={loai} title="Loại phiếu" onChange={(e) => setLoai(e.target.value as CashType | '')}>
+              <option value="">Loại phiếu: Tất cả</option>
+              {types.map((t) => <option key={t} value={t}>{LOAI_QUY[t]}</option>)}
+            </select>
+          )}
           {pair && (
             <select className="select input" style={{ height: 26, marginLeft: 8, width: 'auto' }} value={loai} title="Loại phiếu" onChange={(e) => setLoai(e.target.value as CashType | '')}>
               <option value="">Loại phiếu: Tất cả</option>
@@ -226,16 +239,18 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
       )}
     >
       {form && (() => {
-        const onSaved = (docNo: string, docDate: string, addNew: boolean) => {
-          setNotice(`Đã ghi sổ ${VOUCHER_META[form.type ?? type].title.toLowerCase()} ${docNo}.`);
+        const onSaved = (docNo: string, docDate: string, addNew: boolean, status?: string) => {
+          setNotice(`${status === 'pending' ? 'Đã lưu nháp' : 'Đã ghi sổ'} ${VOUCHER_META[form.type ?? type].title.toLowerCase()} ${docNo}.`);
           setForm(addNew ? { seq: Date.now(), type: form.type } : null);
           filter.widen(docDate);
         };
-        const key = form.existing?.id ?? `new-${form.seq}`;
+        // [2026-12-15 Nguyễn Văn Thủy] CHUNG-TU — khoá theo bản + trạng thái: Ghi / Ghi sổ / Bỏ ghi sổ xong form dựng lại ở chế độ xem (đóng góp)
+        const key = form.existing ? `${form.existing.id}:${form.existing.version}:${form.existing.status}` : `new-${form.seq}`;
         return type === 'manual'
           ? <ManualVoucherForm key={key} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved} />
           : <CashVoucherForm key={key} type={(form.type ?? type) as Exclude<CashType, 'manual'>} theoHoaDon={form.theoHoaDon} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved}
-            khoiPhuc={form.khoiPhuc} giuKey={`tien:${key}`} giuMeta={{ existing: form.existing, initial: form.initial, seq: form.seq, type: form.type, theoHoaDon: form.theoHoaDon } satisfies FormMo} />;
+            onReload={async (id) => { const d = await load(id); setForm({ existing: d, seq: 0, type: form.type }); filter.widen(d.payload.docDate); }}
+            khoiPhuc={form.khoiPhuc} giuKey={`tien:${form.existing?.id ?? `new-${form.seq}`}`} giuMeta={{ existing: form.existing, initial: form.initial, seq: form.seq, type: form.type, theoHoaDon: form.theoHoaDon } satisfies FormMo} />;
       })()}
     </VoucherListPage>
   );

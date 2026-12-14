@@ -38,7 +38,10 @@ export function readOnlyReason(existing: SavedVoucher | undefined, opts: { exter
 
 export interface ToolButton { key: string; label: ReactNode; icon?: ReactNode; onClick: () => void; disabled?: boolean; title?: string; /** Menu con (nút ▾): các lựa chọn của nút. */ menu?: { key: string; label: string; onClick: () => void }[] }
 
-export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu }: {
+export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu, chan, chip }: {
+  // [2026-12-14 11:05 PM Nguyễn Văn Thủy] CHUNG-TU — chan: chân chứng từ chung (ChanChungTu: Ghi · Ghi sổ · Bỏ ghi sổ · Xoá…) thay chân Hủy · Ghi; chip: trạng thái cạnh tiêu đề (đóng góp)
+  chan?: ReactNode;
+  chip?: ReactNode;
   /** Giữ phiếu đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
   giu?: { key: string; kind: string; dirty?: boolean; draft: () => unknown };
   title: string;
@@ -88,7 +91,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
     <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal wide vf chung-tu" role="dialog" aria-modal="true">
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
-          <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}</span>
+          <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>
           {titleExtra}
           {total !== undefined && <span className="ct-total"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
@@ -106,12 +109,12 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
         </div>
         <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Hủy</div>
-        <div className="modal-foot" {...kl.footProps}>
+        {chan ? <div {...kl.footProps}>{kl.banner}{chan}</div> : <div className="modal-foot" {...kl.footProps}>
           {kl.banner}
           <button className="btn" onClick={onClose}>Hủy</button>
           <button className={onSaveNew ? 'btn' : 'btn btn-primary'} disabled={readOnly || saving} onClick={onSave} title="Ctrl + S"><Save size={15} /> Ghi</button>
           {onSaveNew && <button className="btn btn-primary" disabled={readOnly || saving} title={readOnly ? (readOnlyText ?? 'Chứng từ chỉ xem, không sửa được') : undefined} onClick={onSaveNew}><Save size={15} /> Ghi và thêm</button>}
-        </div>
+        </div>}
       </div>
     </div>
     </DockScope>
