@@ -649,7 +649,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                   <NumInput value={l.qty} disabled={ro} title={khoaTitle} onChange={(n) => (isRet ? setRetQty(i, l, n ?? 0) : setLine(i, { qty: n ?? 0 }))} />
                   {!ro && isRet && l.originalLineKey && retInfo[l.originalLineKey] && <div className="muted" style={{ fontSize: 11 }} title="SL bán − đã trả ở các phiếu trả đã duyệt">còn trả {retInfo[l.originalLineKey]!.returnable.toLocaleString('vi-VN')}</div>}
                   {/* Bán vượt tồn theo sổ của kho đã chọn: chỉ cảnh báo (máy bán cũng không chặn). */}
-                  {/* TACHZ: dòng Z so tồn không hoá đơn, dòng thường so tồn có hoá đơn. */}
+                  {/* NT-BH-124: dòng bỏ tích Xuất VAT so tồn không hoá đơn, dòng có Xuất VAT so tồn có hoá đơn. */}
                   {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > tonLoai(l) && (
                     <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title={xuatVatCua(l) ? 'Tồn có hoá đơn của kho đã chọn (ĐVT nhỏ nhất)' : 'Tồn không hoá đơn (Z) của kho đã chọn (ĐVT nhỏ nhất)'}>tồn còn {tonLoai(l).toLocaleString('vi-VN')}</div>
                   )}

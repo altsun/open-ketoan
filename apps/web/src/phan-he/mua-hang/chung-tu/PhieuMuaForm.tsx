@@ -1114,8 +1114,16 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const coZChuaTach = soDongKhongXuat > 0;
   const hoiTachTruoc = async (viec: string) => !coZChuaTach || hoiXacNhan({ tieuDe: `Tách hàng không xuất VAT (phiếu số + Z) rồi ${viec}`, dongY: `Tách và ${viec}`, huy: 'Thôi',
     noiDung: <><b>{soDongKhongXuat}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{v.docNo || '(số phiếu)'}Z</b>, rồi {viec} cả hai phiếu cùng lúc.</> });
+  // [2026-12-15 01:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): đã tách từ lần Ghi trước (phiếu chính hết dòng bỏ tích) → ghi sổ phiếu chính xong,
+  // phiếu anh em số + "Z" còn nháp thì hỏi ghi sổ luôn — trước đây phiếu Z bị bỏ quên ở nháp (kho, công nợ thiếu phần hàng không xuất VAT) (đóng góp)
+  const ghiLuonPhieuZ = async (out: StoredDoc, fn: (id: string) => Promise<StoredDoc>) => {
+    if (out.kind !== 'receipt' || /Z$/.test(out.docNo)) return;
+    const z = (await api.get<StoredDoc[]>(`${P}/documents`)).find((d) => d.docNo === `${out.docNo}Z` && d.status === 'draft');
+    if (z && await hoiXacNhan({ tieuDe: 'Ghi sổ luôn phiếu hàng không xuất VAT', dongY: 'Ghi sổ cả phiếu Z', huy: 'Để sau',
+      noiDung: <>Phiếu <b>{z.docNo}</b> (hàng không xuất VAT, tách từ phiếu này) đang <b>nháp</b> — ghi sổ luôn để kho và công nợ đủ cả hai phiếu?</> })) await fn(z.id);
+  };
   const quaZ = (fn: (id: string) => Promise<StoredDoc>) => async (id: string): Promise<StoredDoc> => {
-    if (!coZChuaTach) return fn(id);
+    if (!coZChuaTach) { const out = await fn(id); await ghiLuonPhieuZ(out, fn); return out; }
     const r = await purchaseApi.splitZ(id);
     if (r.main) await fn(r.z.id);
     const out = await fn((r.main ?? r.z).id);

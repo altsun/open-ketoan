@@ -89,9 +89,12 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     if (!coDongKhongVat(saved) || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <><b>{soDongKhongVat(saved)}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{saved.docNo}Z</b>, cùng khách, cùng ngày; hoá đơn của phiếu {saved.docNo} chỉ còn dòng có Xuất VAT.<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return saved;
     const r = await tachKhongVat(saved.id);
     await baoTach(r);
+    vuaTach.current = true;
     return r.main ?? r.z;
   };
-  const save = useMutation({ mutationFn: (d: TradeDoc) => luuRoiTach(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
+  // [2026-12-15 12:51 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): phiếu mới Ghi rồi tách xong thì giữ form mở ở phiếu chính (trước: đóng form, phải mở lại phiếu mới Duyệt được) (đóng góp)
+  const vuaTach = useRef(false);
+  const save = useMutation({ mutationFn: (d: TradeDoc) => { vuaTach.current = false; return luuRoiTach(d); }, onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id || vuaTach.current) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
   // [2026-11-02 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21b: duyệt phiếu (nguồn API: vào sổ) khi còn cảnh báo kiểm chuẩn của ngày phiếu ⇒ một dòng bằng chứng; dữ liệu giả lập thì không ghi.
   // NT-BH-045: Duyệt / Bỏ duyệt gọi từ chân phiếu đang mở; cảnh báo kiểm chuẩn theo ngày của phiếu đang mở.
   const gate = useDocumentGate(editing?.docDate);
@@ -105,7 +108,14 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         if (r.main) await svc.setStatus(r.z.id, 'approved');
         return svc.setStatus((r.main ?? r.z).id, 'approved');
       }
-      return svc.setStatus(doc.id, p.s);
+      const out = await svc.setStatus(doc.id, p.s);
+      // [2026-12-15 01:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): đã tách từ lần Ghi trước → duyệt phiếu chính xong, phiếu số + "Z" còn nháp thì hỏi duyệt luôn (đóng góp)
+      if (p.s === 'approved' && kind === 'sale' && svc.source === 'api' && !/Z$/.test(out.docNo ?? '')) {
+        const z = (await svc.list({ search: `${out.docNo}Z`, pageSize: 5 })).data.find((d) => d.docNo === `${out.docNo}Z` && d.status === 'draft');
+        if (z && await hoiXacNhan({ tieuDe: 'Duyệt luôn phiếu hàng không xuất VAT', dongY: 'Duyệt cả phiếu Z', huy: 'Để sau',
+          noiDung: <>Phiếu <b>{z.docNo}</b> (hàng không xuất VAT, tách từ phiếu này) đang <b>nháp</b> — duyệt luôn để kho, doanh thu, công nợ đủ cả hai phiếu?</> })) await svc.setStatus(z.id, 'approved');
+      }
+      return out;
     },
     onSuccess: (d, p) => {
       if (p.s === 'approved' && svc.source === 'api') gate.acknowledge({ docType: kind, docDate: d.docDate, docNo: d.docNo });
