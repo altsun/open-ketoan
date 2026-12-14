@@ -9,6 +9,7 @@ import { NumInput } from '@/components/ui';
 import { vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { hdTruoc, loaiHd } from './HanhTrinhHoaDon';
+import { BangNho } from '@/components/khung';
 
 export interface HdNcc { id?: string; no: string; series?: string | null; date: string; total?: number; receipts: { id: string; docNo?: string }[] }
 type Loai = 'goc' | 'thay-the' | 'dieu-chinh';
@@ -45,13 +46,14 @@ export function SuaHoaDon({ invs, ncc, docId, onChon, onBo, onClose }: {
       footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
       {invs.length > 0 && <div className="mh-panel">
         <h4>Hành trình hoá đơn của phiếu</h4>
-        <table className="mh-mini"><tbody>
-          {invs.map((h, i) => <tr key={invoiceKey(h)}>
-            <td>{TEN[loaiHd(h)]}{hdTruoc(h) ? <span className="muted"> cho {hdTruoc(h)}</span> : null}</td>
-            <td className="mono">{invoiceKey(h)}</td><td>{dmy(h.date)}</td><td className="num">{h.total ? vnd(h.total) : ''}</td>
-            <td><button type="button" className="btn btn-xs" title="Bỏ hoá đơn này khỏi phiếu (ghi vào lịch sử hoá đơn)" onClick={() => onBo(i)}>×</button></td>
-          </tr>)}
-        </tbody></table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={invs} rowKey={(h) => invoiceKey(h)} columns={[
+          { key: 'loai', header: 'Loại', value: (h) => TEN[loaiHd(h)], render: (h) => <>{TEN[loaiHd(h)]}{hdTruoc(h) ? <span className="muted"> cho {hdTruoc(h)}</span> : null}</> },
+          { key: 'key', header: 'Ký hiệu · Số', className: 'mono', value: (h) => invoiceKey(h) },
+          { key: 'date', header: 'Ngày', value: (h) => dmy(h.date) },
+          { key: 'total', header: 'Tổng tiền', className: 'num', value: (h) => h.total ?? 0, render: (h) => (h.total ? vnd(h.total) : '') },
+          { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (h) => <button type="button" className="btn btn-xs" title="Bỏ hoá đơn này khỏi phiếu (ghi vào lịch sử hoá đơn)" onClick={() => onBo(invs.indexOf(h))}>×</button> },
+        ]} />
       </div>}
       <div className="mh-panel">
         <h4>Thêm hoá đơn</h4>
@@ -64,14 +66,16 @@ export function SuaHoaDon({ invs, ncc, docId, onChon, onBo, onClose }: {
             {invs.map((h) => <option key={invoiceKey(h)} value={invoiceKey(h)}>{invoiceKey(h)} · {dmy(h.date)}</option>)}
           </select></div>}
         <input className="input" style={{ width: '100%' }} autoFocus placeholder="Tìm hoá đơn: ký hiệu, số, ngày, số tiền…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Ký hiệu · Số</th><th>Ngày</th><th className="num">Tổng tiền</th><th /></tr></thead><tbody>
-          {ds.slice(0, 100).map((x) => <tr key={x.id ?? `${x.series}-${x.no}`}>
-            <td className="mono">{invoiceLabel({ no: x.no, series: x.series ?? '' } as never)}</td><td>{dmy(x.date)}</td><td className="num">{x.total ? vnd(x.total) : ''}</td>
-            <td><button type="button" className="btn btn-xs btn-primary" disabled={canCho} title={canCho ? 'Chọn hoá đơn được thay / điều chỉnh ở ô Cho hoá đơn' : `Chọn làm ${TEN[loai].toLowerCase()}`}
-              onClick={() => gan({ no: x.no, ...(x.series ? { serial: x.series } : {}), date: x.date, ...(x.total ? { total: x.total } : {}), ...(x.id ? { supplierInvoiceId: x.id } : {}) })}>Chọn</button></td>
-          </tr>)}
-          {!ds.length && <tr><td colSpan={4} className="muted">Không có hoá đơn khớp ở Xử lý hoá đơn đầu vào (đã trừ hoá đơn gán phiếu khác) — nhập tay bên dưới.</td></tr>}
-        </tbody></table>
+        <div style={{ marginTop: 6 }}>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={ds.slice(0, 100)} rowKey={(x) => String(x.id ?? `${x.series}-${x.no}`)} emptyText="Không có hoá đơn khớp ở Xử lý hoá đơn đầu vào (đã trừ hoá đơn gán phiếu khác) — nhập tay bên dưới." columns={[
+          { key: 'no', header: 'Ký hiệu · Số', className: 'mono', value: (x) => invoiceLabel({ no: x.no, series: x.series ?? '' } as never) },
+          { key: 'date', header: 'Ngày', value: (x) => dmy(x.date) },
+          { key: 'total', header: 'Tổng tiền', className: 'num', value: (x) => x.total ?? 0, render: (x) => (x.total ? vnd(x.total) : '') },
+          { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (x) => <button type="button" className="btn btn-xs btn-primary" disabled={canCho} title={canCho ? 'Chọn hoá đơn được thay / điều chỉnh ở ô Cho hoá đơn' : `Chọn làm ${TEN[loai].toLowerCase()}`}
+              onClick={() => gan({ no: x.no, ...(x.series ? { serial: x.series } : {}), date: x.date, ...(x.total ? { total: x.total } : {}), ...(x.id ? { supplierInvoiceId: x.id } : {}) })}>Chọn</button> },
+        ]} />
+        </div>
         <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <span className="muted" style={{ fontSize: 12 }}>Nhập tay:</span>
           <input className="input mono" style={{ width: 90 }} placeholder="Ký hiệu" value={tay.serial} onChange={(e) => setTay({ ...tay, serial: e.target.value.trim() })} />

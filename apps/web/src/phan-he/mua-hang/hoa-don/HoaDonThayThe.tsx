@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { vnd, STATUS_LABEL } from '../du-lieu';
 import { dmy } from '../chung';
+import { BangNho } from '@/components/khung';
 
 const P = '/api/v1/purchase';
 type Phieu = { id: string; docNo: string; docDate: string; status: string };
@@ -104,6 +105,7 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
       </>}>
       <div className="full" style={{ minWidth: 0 }}>
       <ErrorBox error={loi} />
+      {/* vf-ngoai-le: so sánh cố định hai dòng hoá đơn gốc / hoá đơn mới (không phải danh sách) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table className="table" style={{ marginBottom: 10, width: '100%' }}>
         <thead><tr><th style={{ width: 130 }}></th><th style={{ whiteSpace: 'nowrap' }}>Số hoá đơn</th><th>Ngày hoá đơn</th><th className="num">Tổng tiền</th><th>Phiếu nhập</th></tr></thead>
         <tbody>
@@ -125,21 +127,21 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
         <b>Gợi ý thay đổi trên phiếu</b>
         {goiY.isLoading ? <Loading /> : goiY.error ? <ErrorBox error={errorText(goiY.error)} /> : (
           !lech.length && !(goiY.data?.unmatchedLines.length) ? <div className="muted">Dòng hàng khớp hoá đơn mới — chỉ cần thay hoá đơn.</div> : (
-            <table className="table" style={{ width: '100%' }}>
-              <thead><tr><th>Mặt hàng</th><th className="num" title="Số lượng trên hoá đơn mới (ĐVT nhỏ nhất)">SL hoá đơn</th><th className="num" title="Số lượng đang có trên phiếu">SL phiếu</th>
-                <th className="num" title="Đơn giá chưa thuế sau chiết khấu trên hoá đơn mới">Giá hoá đơn</th><th className="num">Giá phiếu</th><th className="num" title="Thành tiền hoá đơn − phiếu">Chênh</th><th>Gợi ý</th></tr></thead>
-              <tbody>
-                {lech.map((r) => (
-                  <tr key={r.sku}><td>{r.sku} {r.name}</td><td className="num">{r.invQty}</td><td className="num">{r.rcptQty}</td>
-                    <td className="num">{r.invPrice == null ? '' : vnd(r.invPrice)}</td><td className="num">{r.rcptPrice == null ? '' : vnd(r.rcptPrice)}</td>
-                    <td className="num" style={{ color: r.invAmount - r.rcptAmount < 0 ? '#c0392b' : undefined }}>{vnd(r.invAmount - r.rcptAmount)}</td>
-                    <td>{r.states.filter((s) => s !== 'khop').map((s) => RECONCILE_LABEL[s]).join(', ')}</td></tr>
-                ))}
-                {goiY.data?.unmatchedLines.map((l) => (
-                  <tr key={`u${l.lineNo}`}><td>{l.nccSku} {l.nccName}</td><td className="num">{l.qty}</td><td></td><td></td><td></td><td className="num">{vnd(l.amount)}</td><td>{RECONCILE_LABEL.chua_nhan_dien}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <div>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={[
+              ...lech.map((r) => ({ key: r.sku, hang: `${r.sku} ${r.name}`, slHd: r.invQty as number | null, slPhieu: r.rcptQty as number | null, giaHd: r.invPrice == null ? '' : vnd(r.invPrice), giaPhieu: r.rcptPrice == null ? '' : vnd(r.rcptPrice), chenh: r.invAmount - r.rcptAmount, goiY: r.states.filter((s) => s !== 'khop').map((s) => RECONCILE_LABEL[s]).join(', ') })),
+              ...(goiY.data?.unmatchedLines ?? []).map((l) => ({ key: `u${l.lineNo}`, hang: `${l.nccSku} ${l.nccName}`, slHd: l.qty as number | null, slPhieu: null, giaHd: '', giaPhieu: '', chenh: l.amount, goiY: RECONCILE_LABEL.chua_nhan_dien })),
+            ]} rowKey={(x) => x.key} columns={[
+              { key: 'hang', header: 'Mặt hàng' },
+              { key: 'slHd', header: <span title="Số lượng trên hoá đơn mới (ĐVT nhỏ nhất)">SL hoá đơn</span>, title: 'SL hoá đơn', className: 'num', render: (x) => x.slHd ?? '' },
+              { key: 'slPhieu', header: <span title="Số lượng đang có trên phiếu">SL phiếu</span>, title: 'SL phiếu', className: 'num', render: (x) => x.slPhieu ?? '' },
+              { key: 'giaHd', header: <span title="Đơn giá chưa thuế sau chiết khấu trên hoá đơn mới">Giá hoá đơn</span>, title: 'Giá hoá đơn', className: 'num' },
+              { key: 'giaPhieu', header: 'Giá phiếu', className: 'num' },
+              { key: 'chenh', header: <span title="Thành tiền hoá đơn − phiếu">Chênh</span>, title: 'Chênh', className: 'num', render: (x) => <span style={{ color: x.chenh < 0 ? '#c0392b' : undefined }}>{vnd(x.chenh)}</span> },
+              { key: 'goiY', header: 'Gợi ý' },
+            ]} />
+            </div>
           ))}
         {goiY.data && <div className="muted" style={{ marginTop: 6 }}>Tổng hoá đơn {vnd(goiY.data.invTotal.total)} · tổng phiếu {vnd(goiY.data.rcptTotal.total)}</div>}
       </>}
@@ -176,20 +178,17 @@ export function HoaDonThayThePage() {
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Loại</th><th>Hoá đơn mới</th><th>Ngày HĐ</th><th className="num">Tổng tiền</th><th>Nhà cung cấp</th><th>Hoá đơn gốc</th><th>Phiếu nhập</th><th>Trạng thái</th></tr></thead>
-              <tbody>
-                {!rows.length && <tr><td colSpan={8} className="muted">Không có hoá đơn thay thế / điều chỉnh trong kỳ.</td></tr>}
-                {rows.map((r) => (
-                  <tr key={r.id} onClick={() => setMo(r)} style={{ cursor: 'pointer' }}>
-                    <td><NhanQuanHe q={r.quanHe} /></td><td>{r.label}</td><td>{dmy(r.date)}</td><td className="num">{vnd(r.total)}</td><td>{r.partnerCode}</td>
-                    <td>{r.goc.label}{r.goc.date ? ` · ${dmy(r.goc.date)}` : ''}</td>
-                    <td>{[...r.phieuMoi, ...r.phieuGoc.filter((p) => !r.phieuMoi.some((m) => m.id === p.id))].map((p) => p.docNo).join(', ')}</td>
-                    <td><span className={`badge ${TRANG_THAI_TT[r.trangThai].cls}`} title={TRANG_THAI_TT[r.trangThai].goi}>{TRANG_THAI_TT[r.trangThai].ten}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={rows} rowKey={(r) => String(r.id)} onRowClick={setMo} emptyText="Không có hoá đơn thay thế / điều chỉnh trong kỳ." columns={[
+              { key: 'quanHe', header: 'Loại', render: (r) => <NhanQuanHe q={r.quanHe} /> },
+              { key: 'label', header: 'Hoá đơn mới' },
+              { key: 'date', header: 'Ngày HĐ', value: (r) => r.date, render: (r) => dmy(r.date) },
+              { key: 'total', header: 'Tổng tiền', className: 'num', render: (r) => vnd(r.total) },
+              { key: 'partnerCode', header: 'Nhà cung cấp' },
+              { key: 'goc', header: 'Hoá đơn gốc', value: (r) => `${r.goc.label}${r.goc.date ? ` · ${dmy(r.goc.date)}` : ''}` },
+              { key: 'phieu', header: 'Phiếu nhập', value: (r) => [...r.phieuMoi, ...r.phieuGoc.filter((p) => !r.phieuMoi.some((m) => m.id === p.id))].map((p) => p.docNo).join(', ') },
+              { key: 'trangThai', header: 'Trạng thái', value: (r) => TRANG_THAI_TT[r.trangThai].ten, render: (r) => <span className={`badge ${TRANG_THAI_TT[r.trangThai].cls}`} title={TRANG_THAI_TT[r.trangThai].goi}>{TRANG_THAI_TT[r.trangThai].ten}</span> },
+            ]} />
           </div>
         )}
       </div>
