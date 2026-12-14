@@ -11658,9 +11658,9 @@
     {
       "id": "S047-7",
       "phase": "PHASE-047",
-      "title": "CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/BangNho, BangO, TheDem (0 nơi import) không xoá — k…",
+      "title": "Đợt 2 — bộ khung chung: một cửa @/components/khung (13 tệp, gồm khung kiennt BangNho, BangO, TheDem, BangDong); danh mục 80; Drawer @deprecated (màn mới dùng N…",
       "priority": "P2",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework)",
@@ -11670,7 +11670,7 @@
         "dot": "PHASE-047 · đợt 2 · S047-7 — bộ khung chung: một cửa import components/khung (gồm khung của kiennt:…"
       },
       "modules": [],
-      "facet": "F1",
+      "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 17
     },

@@ -99,6 +99,11 @@ export function Empty({ text = 'Không tìm thấy bản ghi nào thỏa mãn đ
 }
 
 /** Ngăn trượt bên phải (xem chi tiết, hướng dẫn). Esc để đóng. */
+// [2026-12-14 02:05 PM Võ Hoàng] PHASE-047 — S047-7: Drawer giữ cho màn cũ; màn mới dùng NganTruot (đóng góp)
+/**
+ * @deprecated Màn mới dùng `NganTruot` (`@/components/NganTruot`): ngăn trượt phải, bấm nền KHÔNG đóng (không mất số đang nhập — v0.9 §9.10),
+ * phóng toàn màn, chồng nhiều ngăn. `Drawer` đóng khi bấm nền / Esc — giữ nguyên cho 6 màn đang dùng, không thêm nơi dùng mới (PHASE-047 · 80).
+ */
 export function Drawer({ title, onClose, children, narrow, actions }: { title: ReactNode; onClose: () => void; children: ReactNode; narrow?: boolean; actions?: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
