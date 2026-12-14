@@ -3292,11 +3292,6 @@
           "message": "<button disabled={!canPost || save.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|save.isPending || amount === '' || !reason.trim()#1",
-          "file": "apps/web/src/phan-he/tai-san/assets/AssetPages.tsx",
-          "message": "<button disabled={save.isPending || amount === '' || !reason.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|!d?.rows.length#1",
           "file": "apps/web/src/phan-he/tai-san/assets/AssetPages.tsx",
           "message": "<PrintButton disabled={!d?.rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
