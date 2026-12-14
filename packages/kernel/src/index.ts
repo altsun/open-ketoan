@@ -108,6 +108,8 @@ export { debtRoutes } from './modules/debts/debt.routes.js';
 export { defaultDataRoutes } from './modules/default-data/default-data.routes.js';
 export { documentRoutes } from './modules/documents/document.routes.js';
 export { inventoryRoutes } from './modules/inventory/inventory.routes.js';
+// [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: chỗ đăng ký ghi lại bảng giá tự động sau khi tính giá vốn (đóng góp)
+export { registerAfterCostingHook, type AfterCostingHook } from './modules/inventory/costing.service.js';
 export { ledgerRoutes } from './modules/ledger/ledger.routes.js';
 export { periodRoutes } from './modules/periods/period.routes.js';
 export { postingConfigRoutes } from './modules/posting-config/posting-config.routes.js';

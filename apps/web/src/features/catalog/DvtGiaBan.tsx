@@ -149,9 +149,9 @@ export function GiaBan({ units, prices, lists: listsAll, shown: shownAll, setSho
             <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Giá tự động = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế GTGT), làm tròn lên 1.000 đ. Để trống: lấy % của nhóm / nhãn / ngành.">
               Tỷ lệ lãi yêu cầu <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
             </label>
-            {onlyCompany ? <span className="muted">Hàng chính luôn bán theo giá công ty — giá tự động chỉ áp cho hàng thường.</span>
-              : lai?.ok && sorted.length > 0 ? <span title={`Ghi vào ${tuDong?.name ?? 'bảng giá tự động'} khi lưu; giá vốn kỳ mới thì bấm Cập nhật giá tự động ở Bảng giá bán`}>Giá tự động: {sorted.map((u) => <span key={u.unit} style={{ marginRight: 8 }}>{u.unit} <b>{fmt(giaTheoLai(lai, Number(u.ratio) || 1))}</b></span>)}</span>
-              : <span className="muted">Chưa đủ giá vốn / tỷ lệ lãi — bán theo giá chi nhánh / công ty.</span>}
+            {/* [2026-12-14 12:05 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: hàng chính cũng có giá tự động (dùng khi chưa có giá công ty, 0244); lưu là ghi, tính giá vốn kỳ mới tự ghi lại (đóng góp) */}
+            {lai?.ok && sorted.length > 0 ? <span title={`Ghi vào ${tuDong?.name ?? 'bảng giá tự động'} khi lưu (theo ${lai.costFrom}); tính giá vốn kỳ mới thì phần mềm tự ghi lại`}>Giá tự động: {sorted.map((u) => <span key={u.unit} style={{ marginRight: 8 }}>{u.unit} <b>{fmt(giaTheoLai(lai, Number(u.ratio) || 1))}</b></span>)}{onlyCompany && <span className="muted"> — hàng chính: chỉ dùng khi chưa có giá công ty</span>}</span>
+              : <span className="muted">Chưa đủ giá vốn (hoặc giá mua NCC) / tỷ lệ lãi — {onlyCompany ? 'bán theo giá công ty' : 'bán theo giá chi nhánh / công ty'}.</span>}
           </div>
         )}
         {lai && company && sorted.length > 0 && (lai.ok ? (() => {

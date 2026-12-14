@@ -268,10 +268,11 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.price-list.auto-refresh', title: 'Cập nhật bảng giá tự động theo tỷ lệ lãi × giá vốn', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({}), output: anyOut,
+    // [2026-12-14 11:55 AM Võ Hoàng] NGHIEM-THU — NT-DM-024: skus có thì chỉ ghi lại các mã đó (form mặt hàng mới gọi sau khi lưu giá mua NCC) (đóng góp)
+    input: z.object({ skus: z.array(code.min(1)).min(1).max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/price-lists/auto-refresh' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list' },
-    handler: async (ctx) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor)),
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.skus)),
   }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; prices = ghi các ô giá gửi lên, price null = xoá ô)', tags,

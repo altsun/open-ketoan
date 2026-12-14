@@ -46,13 +46,14 @@ describe('Bảng giá tự động theo tỷ lệ lãi (API)', () => {
   }, 120_000);
   afterAll(async () => { await t.app.close(); });
 
-  it('TN1: Cập nhật toàn bộ → P1, P2 lấy % ngành 20: 10.000 × 1,2 × 1,1 = 13.200 → 14.000; P3 chưa có giá vốn, hàng chính → không vào', async () => {
+  // [2026-12-14 12:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: hàng chính cũng vào bảng tự động; máy bán vẫn lấy giá công ty trước (0244) (đóng góp)
+  it('TN1: Cập nhật toàn bộ → P1, P2, hàng chính lấy % ngành 20: 10.000 × 1,2 × 1,1 = 13.200 → 14.000; P3 chưa có giá vốn / giá mua → không vào', async () => {
     const r = await call<{ data: { saved: number } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', {});
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
     expect(await giaTuDong('TD-P1')).toBe(14000);
     expect(await giaTuDong('TD-P2')).toBe(14000);
     expect(await giaTuDong('TD-P3')).toBeNull();
-    expect(await giaTuDong('TD-CHINH')).toBeNull();
+    expect(await giaTuDong('TD-CHINH')).toBe(14000);
     const ds = (await call<{ data: { code: string; isAuto: boolean }[] }>(t, 'GET', '/api/v1/catalog/price-lists')).body.data;
     expect(ds.filter((x) => x.isAuto)).toHaveLength(1);
   });

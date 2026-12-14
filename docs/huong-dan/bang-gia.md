@@ -17,7 +17,7 @@ Bảng giá  →  gán cho chi nhánh (DM02)  →  website cửa hàng có cùng
 
 | Loại hàng | Thứ tự lấy giá |
 |---|---|
-| Hàng chính | Chỉ **bảng giá công ty**, không lấy giá chi nhánh. |
+| Hàng chính | **Bảng giá công ty** → mã chưa có giá công ty thì **bảng giá tự động**. Không lấy giá chi nhánh. <!-- [2026-12-14 12:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-024, migration 0244 (đóng góp) --> |
 | Hàng thường | **Bảng giá chi nhánh** của cửa hàng → không có thì **bảng giá tự động** → không có thì bảng giá công ty. |
 
 Đánh dấu hàng chính ở form mặt hàng (DM10, thẻ Trạng thái).
@@ -29,9 +29,9 @@ Phần mềm tự tạo một bảng giá **Tự động** (mã `TU-DONG`) và t
 **Giá tự động = giá vốn bình quân × (1 + tỷ lệ lãi) × (1 + thuế GTGT bán ra)**, làm tròn lên 1.000 đ (ĐVT lớn nhân thêm tỷ lệ quy đổi).
 
 - **Tỷ lệ lãi**: khai ở ô **Tỷ lệ lãi yêu cầu (%)** trên form mặt hàng (thẻ Giá bán). Để trống thì lấy % của **nhóm → nhãn → ngành** (nút Tỷ lệ lãi theo nhóm hàng).
-- **Giá vốn**: kỳ đã tính giá vốn gần nhất (ACC49).
-- Phần mềm ghi lại giá khi: lưu mặt hàng, đổi tỷ lệ lãi theo nhóm hàng. Sau khi **tính giá vốn kỳ mới**, bấm **Cập nhật giá tự động** trên thanh công cụ màn này.
-- Mã chưa có giá vốn hoặc chưa khai tỷ lệ lãi không có giá tự động → bán theo giá công ty. Hàng chính không vào bảng này.
+- **Giá vốn**: kỳ đã tính giá vốn gần nhất (ACC49). Mặt hàng mới chưa tính giá vốn kỳ nào thì lấy **giá mua NCC** đang hiệu lực (quy về chưa thuế, về ĐVT gốc) cho tới khi có giá vốn kỳ đầu.
+- Phần mềm ghi lại giá khi: lưu mặt hàng (kể cả mặt hàng mới, kể cả hàng chính), đổi tỷ lệ lãi theo nhóm hàng, **tính giá vốn kỳ mới** (tự ghi; nếu bước ghi bảng giá lỗi thì lượt tính giá vốn vẫn giữ). Nút **Cập nhật giá tự động** trên thanh công cụ màn này vẫn dùng được để ghi lại toàn bộ.
+- Mã chưa có giá vốn, chưa có giá mua NCC hoặc chưa khai tỷ lệ lãi thì không có giá tự động → bán theo giá công ty. Hàng chính có giá tự động nhưng chỉ dùng khi chưa có giá công ty. <!-- [2026-12-14 12:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-024 (đóng góp) -->
 - Giá gõ tay ở bảng giá chi nhánh luôn thắng giá tự động. Bảng giá tự động không xoá được; muốn thôi dùng thì bỏ tích **Đang dùng**.
 
 ## Thao tác
