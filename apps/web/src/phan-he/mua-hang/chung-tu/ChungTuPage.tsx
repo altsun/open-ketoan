@@ -183,8 +183,12 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const fromLink = () => { backOnClose.current = !embedded && location.key !== 'default'; };
   // Khoá lệnh theo từng lần (màn riêng: mỗi lần chuyển trang; nhúng: mỗi lần hồ sơ NCC gửi lệnh).
   const navKey = embedded ? `cmd-${command?.n ?? 0}` : location.key;
+  // [2026-12-14 11:40 AM Nguyễn Văn Thủy] UXMH — phiếu mở từ trong phiếu khác (vd + Lập chứng từ chi phí từ phiếu nhập): đóng / ghi xong thì mở lại phiếu đã gọi nó, không để người dùng tưởng đóng hết (đóng góp)
+  const chaCua = useRef(new Map<string, string>());
   const closeForm = (id: string) => {
     setForms((fs) => fs.filter((f) => f.id !== id));
+    const cha = chaCua.current.get(id);
+    if (cha) { chaCua.current.delete(id); setTimeout(() => restoreDock(`mh:${cha}`), 0); }
     if (backOnClose.current) { backOnClose.current = false; navigate(-1); }
   };
   // Mở từ sơ đồ Quy trình: ?loai=<nhóm | loại phiếu> · ?trang-thai=draft|pending_approval · ?loi=1 · ?moi=<loại phiếu>
@@ -720,7 +724,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         );
       })()}
       </>}
-      {data && forms.map((f) => <PhieuMuaForm key={f.id} value={f} khoiPhuc={khoiPhuc.current.get(f.id)} data={data} onClose={() => closeForm(f.id)} onSaved={() => void refresh()} onOpen={(d) => setEditing(d)} />)}
+      {data && forms.map((f) => <PhieuMuaForm key={f.id} value={f} khoiPhuc={khoiPhuc.current.get(f.id)} data={data} onClose={() => closeForm(f.id)} onSaved={() => void refresh()} onOpen={(d) => { if (!forms.some((x) => x.id === d.id)) chaCua.current.set(d.id, f.id); setEditing(d); }} />)}
       {excel && data && <NhapExcel data={data} partnerCode={partner} onClose={() => setExcel(false)} onDone={(n) => { setExcel(false); if (formsOnly) { navigate(`/mua-hang/tong-hop?ncc=${encodeURIComponent(partner)}&trang-thai=draft`); return; } setStatus('draft'); setNotice(`Đã tạo ${n} phiếu nháp từ Excel — kiểm lại từng phiếu rồi gửi duyệt / duyệt.`); void refresh(); }} />}
     </>
   );
