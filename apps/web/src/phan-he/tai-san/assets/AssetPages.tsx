@@ -56,7 +56,7 @@ interface Asset {
   code: string; name: string; kind: AssetKind; kindLabel: string; categoryCode: string | null; categoryName: string | null; branchCode: string; branchName: string;
   unit: string; quantity: number; acquiredDate: string | null; startDate: string; originalCost: number; currentCost: number; depreciableAmount: number | null; usefulLifeMonths: number; allocationMethod?: 'daily' | 'monthly';
   monthlyAmount: number | null; openingAccumulated: number; openingAsOf: string | null; openingRemainingMonths: number | null;
-  assetAccount: string | null; depreciationAccount: string; expenseAccount: string; costItemCode: string | null; departmentCode: string | null; contractCode: string | null;
+  assetAccount: string | null; depreciationAccount: string; expenseAccount: string; costItemCode: string | null; departmentCode: string | null; contractCode: string | null; contractSeq?: number | null;
   toolGroupCode?: string | null; usagePurposeCode?: string | null;
   /** [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (0205): dòng sổ nguồn, số chứng từ, mã hàng (đóng góp) */
   source?: { eventId: string; lineNo: number } | null; sourceDocNo?: string | null; nguyenGiaSo?: number | null; sku?: string | null;
@@ -106,6 +106,19 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       ? { acquiredDate: today() < u.docDate ? u.docDate : today(), startDate: today() < u.docDate ? u.docDate : today() }
       : { acquiredDate: u.docDate, startDate: u.docDate, ...(kind === 'fixed_asset' ? { assetAccount: u.account } : { depreciationAccount: u.account }) }),
     originalCost: u.amount, source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
+  // [2026-12-14 06:10 PM Nguyễn Văn Thủy] UXMH — M01: ?lap-tu-hd=<mã HĐ>&ky=<số kỳ> (nút "Lập thẻ chi phí" ở Kỳ thanh toán của hợp đồng): mở hộp chọn chứng từ nguồn
+  //   đã ghi sổ Nợ 242; chọn dòng → thẻ điền sẵn hợp đồng, kỳ, ngày bắt đầu phân bổ = sử dụng từ, số tháng theo khoảng sử dụng (đóng góp)
+  const [tuHd, setTuHd] = useState(() => { const s = new URLSearchParams(window.location.search); const c = s.get('lap-tu-hd'); return c ? { code: c, seq: Number(s.get('ky')) || 0 } : null; });
+  const kyHd = useQuery({ enabled: Boolean(tuHd), queryKey: ['contract-schedules', tuHd?.code], queryFn: () => api.get<{ seq: number; dueDate: string; amount: number; description: string; serviceFrom: string | null; serviceTo: string | null }[]>(`/api/v1/contracts/${encodeURIComponent(tuHd!.code)}/schedules`) });
+  const kyTt = kyHd.data?.find((k) => k.seq === tuHd?.seq);
+  const soThang = (a: string, b: string) => { const [y1, m1, d1] = a.split('-').map(Number); const [y2, m2, d2] = b.split('-').map(Number); return Math.max(1, (y2! - y1!) * 12 + (m2! - m1!) + (d2! >= d1! ? 1 : 0)); };
+  const lapTuKy = (u: UngVien) => {
+    lapTuDong(u);
+    setEditing((e) => e && tuHd ? { ...e, contractCode: tuHd.code, contractSeq: tuHd.seq,
+      ...(kyTt?.serviceFrom ? { startDate: kyTt.serviceFrom } : {}), ...(kyTt?.serviceFrom && kyTt.serviceTo ? { usefulLifeMonths: soThang(kyTt.serviceFrom, kyTt.serviceTo) } : {}),
+      name: e.name || `Chi phí ${kyTt?.description || 'theo hợp đồng'} — HĐ ${tuHd.code} kỳ ${tuHd.seq}` } : e);
+    setTuHd(null);
+  };
   // [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — ?the=<mã thẻ> (từ ACC95 Hành trình mặt hàng, khối "Đang dùng"): mở thẳng thẻ đó (đóng góp)
   const [moThe, setMoThe] = useState(() => new URLSearchParams(window.location.search).get('the'));
   useEffect(() => { if (!moThe || !q.data) return; const r = q.data.find((x) => x.code === moThe); if (r) setEditing(r); setMoThe(null); }, [moThe, q.data]);
@@ -233,6 +246,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       {editing && <AssetForm value={editing} kind={kind} printScreen={meta.code} onClose={() => setEditing(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => { setTuChungTu(false); lapTuDong(u); }} />}
+      {tuHd && <ChonChungTuMua kind={kind} onClose={() => setTuHd(null)} onPick={lapTuKy}
+        ghiChu={<>Lập thẻ cho <b>HĐ {tuHd.code} · kỳ {tuHd.seq}</b>{kyTt ? <> — hạn {kyTt.dueDate.split('-').reverse().join('/')}, {money(kyTt.amount)}{kyTt.serviceFrom ? <>, sử dụng {kyTt.serviceFrom.split('-').reverse().join('/')} – {(kyTt.serviceTo ?? '').split('-').reverse().join('/')}</> : null}</> : null}. Chọn dòng chứng từ đã ghi sổ <b>Nợ 242</b> làm nguồn; chưa có thì lập chứng từ (phiếu chi / phiếu kế toán / chứng từ mua) ghi Nợ 242 trước — chưa đủ điều kiện lập thẻ.</>} />}
       {soDuCho && <SoDuChoGhiTang onClose={() => setSoDuCho(false)} onPick={(u) => { setSoDuCho(false); lapTuDong(u); }} />}
     </>
   );
@@ -244,11 +259,12 @@ interface SoKy { code: string; depreciable: number; luyKe: number; conTheoSo: nu
 // [2026-12-09 kiennt] NT-MH-053 — dòng chờ ghi tăng (Nợ 2411): amount = số còn lại, lineAmount = tiền dòng; lập thẻ dần, mỗi thẻ ghi Nợ TK nguyên giá / Có 2411 (đóng góp)
 interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; lineAmount?: number; choGhiTang?: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null }
 interface SoDuCho { to: string; total: number; ledgerBalance: number; rows: { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; description: string; partnerName: string | null; lineAmount: number; increased: number; remaining: number }[] }
-function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void }) {
+function ChonChungTuMua({ kind, onClose, onPick, ghiChu }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void; ghiChu?: React.ReactNode }) {
   const q = useQuery({ queryKey: ['assets', 'from-purchases', kind], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind }) });
   return (
     <Modal title="Lập thẻ từ chứng từ (mua, xuất kho)" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
+        {ghiChu && <div style={{ marginBottom: 8 }}>{ghiChu}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid storageKey={`ghi-tang-tu-ct-${kind}`} rows={q.data ?? []} rowKey={(r) => `${r.eventId}-${r.lineNo}`} onRowDoubleClick={onPick}
@@ -400,7 +416,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
         acquiredDate: v.acquiredDate || null, startDate: v.startDate, originalCost: v.originalCost, depreciableAmount: v.depreciableAmount || null, usefulLifeMonths: v.usefulLifeMonths, allocationMethod: kind === 'fixed_asset' ? 'daily' : v.allocationMethod ?? 'daily',
         monthlyAmount: v.monthlyAmount || (luyKe > 0 && khTu ? khTu : null), openingAccumulated: v.openingAccumulated ?? 0, openingAsOf: v.openingAsOf || null,
         openingRemainingMonths: v.openingRemainingMonths ?? (luyKe > 0 && v.openingAsOf ? thangConLaiTu : null), assetAccount: v.assetAccount || null, depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount,
-        costItemCode: v.costItemCode || null, departmentCode: v.departmentCode || null, contractCode: v.contractCode || null,
+        costItemCode: v.costItemCode || null, departmentCode: v.departmentCode || null, contractCode: v.contractCode || null, contractSeq: v.contractCode ? v.contractSeq ?? null : null,
         toolGroupCode: v.toolGroupCode || null, usagePurposeCode: v.usagePurposeCode || null,
         specs: (v.specs ?? []).filter((s) => s.name.trim() && s.value.trim()),
         allocations: allocations.filter((a) => a.expenseAccount && a.percent).map((a) => ({ ...a, percent: Number(a.percent) })),
@@ -521,7 +537,9 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
       <Field label="Khoản mục"><ListPicker items={costItems.filter((d) => d.isActive || d.code === v.costItemCode)} value={v.costItemCode ?? ''} onChange={(costItemCode) => set({ costItemCode })} placeholder={costItems.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       <Field label="Bộ phận"><ListPicker items={departments.filter((d) => d.isActive || d.code === v.departmentCode)} value={v.departmentCode ?? ''} onChange={(departmentCode) => set({ departmentCode })} placeholder={departments.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       {/* [2026-11-26 11:30 AM Nguyễn Văn Thủy] TSCD — DM-008: thẻ khai mã danh mục quản lý liên quan (Hợp đồng mua / thuê tài sản) (đóng góp) */}
-      <Field label="Hợp đồng"><ListPicker items={contracts.filter((d) => d.isActive || d.code === v.contractCode)} value={v.contractCode ?? ''} onChange={(contractCode) => set({ contractCode })} placeholder={contracts.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      <Field label="Hợp đồng"><ListPicker items={contracts.filter((d) => d.isActive || d.code === v.contractCode)} value={v.contractCode ?? ''} onChange={(contractCode) => set({ contractCode, contractSeq: null })} placeholder={contracts.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      {/* [2026-12-14 06:10 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán của hợp đồng mà thẻ lập từ đó (đóng góp) */}
+      {kind === 'prepaid' && v.contractCode && <Field label="Kỳ thanh toán"><input className="input" type="number" min={1} style={{ width: 90 }} value={v.contractSeq ?? ''} onChange={(e) => set({ contractSeq: e.target.value ? Number(e.target.value) : null })} placeholder="Số kỳ" title="Số kỳ trong lịch thanh toán của hợp đồng (Mua hàng › Hợp đồng › Kỳ thanh toán)" /></Field>}
       {kind !== 'fixed_asset' && <Field label="Nhóm công cụ dụng cụ"><ListPicker items={toolGroups.filter((d) => d.isActive || d.code === v.toolGroupCode)} value={v.toolGroupCode ?? ''} onChange={(toolGroupCode) => set({ toolGroupCode })} placeholder={toolGroups.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>}
       <Field label="Mục đích sử dụng"><ListPicker items={usagePurposes.filter((d) => d.isActive || d.code === v.usagePurposeCode)} value={v.usagePurposeCode ?? ''} onChange={(usagePurposeCode) => set({ usagePurposeCode })} placeholder={usagePurposes.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       <Field label="Trạng thái">

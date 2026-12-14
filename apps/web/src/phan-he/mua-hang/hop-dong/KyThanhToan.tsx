@@ -9,17 +9,20 @@ import { vnd } from '../du-lieu';
 import { RequestDialog } from '@/features/catalog/ContractSchedulesPage';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { NgayInput } from '@/components/NgayInput';
+import { useNavigate } from 'react-router-dom';
 
 interface Recon { revenue: number; fee: number; other: number; net: number; note: string; by: string; at: string }
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
-  acceptedAt?: string | null; acceptedBy?: string; acceptanceNote?: string; recon?: Recon | null; paymentRequestNo?: string; paymentRequestStatus?: string }
+  acceptedAt?: string | null; acceptedBy?: string; acceptanceNote?: string; recon?: Recon | null; paymentRequestNo?: string; paymentRequestStatus?: string;
+  /** [2026-12-14 06:00 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ + thẻ chi phí chờ phân bổ đã lập từ kỳ (đóng góp) */
+  serviceFrom?: string | null; serviceTo?: string | null; cards?: { code: string; status: string }[] }
 /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: cờ loại hợp đồng + thông tin hợp đồng dùng cho nghiệm thu, đối soát, cọc, yêu cầu thanh toán (đóng góp) */
 export interface KyCo { hasAcceptance?: boolean; hasReconcile?: boolean; hasDeposit?: boolean; group?: string }
 export interface KyHd { partnerCode: string; partnerName: string; deposit: number | null; startDate: string | null; custom?: Record<string, string> }
 const TRANG_THAI: Record<Ky['status'], string> = { pending: 'Chưa trả', paid: 'Đã trả', cancelled: 'Huỷ' };
 const congThang = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
 
-export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: { code: string; value: number | null; readOnly?: boolean; co?: KyCo; hd?: KyHd; /** Mở sẵn chế độ sửa (bấm Lập thủ công khi chưa có kỳ). */ batDauSua?: boolean }) {
+export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hieuLuc }: { code: string; value: number | null; readOnly?: boolean; co?: KyCo; hd?: KyHd; /** Hợp đồng đã duyệt, đang hiệu lực (đủ điều kiện lập thẻ chi phí từ kỳ). */ hieuLuc?: boolean; /** Mở sẵn chế độ sửa (bấm Lập thủ công khi chưa có kỳ). */ batDauSua?: boolean }) {
   const qc = useQueryClient();
   const [ycFor, setYcFor] = useState<Ky | null>(null);
   const [dsFor, setDsFor] = useState<Ky | null>(null);
@@ -36,6 +39,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
     else if (window.confirm(`Bỏ nghiệm thu kỳ ${k.seq}?`)) lam.mutate({ id: k.id, path: 'acceptance', body: { accepted: false } });
   };
   const laBan = co.group === 'sale';
+  const navigate = useNavigate();
   const q = useQuery({ queryKey: ['contract-schedules', code], queryFn: () => api.get<Ky[]>(`/api/v1/contracts/${encodeURIComponent(code)}/schedules`) });
   const [rows, setRows] = useState<Ky[] | null>(null);
   const [sua, setSua] = useState(Boolean(batDauSua) && !readOnly);
@@ -77,7 +81,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
       </div>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th>Kỳ</th><th>Đến hạn</th><th>Diễn giải</th><th className="num">Số tiền (chưa thuế)</th><th className="num">Thuế</th><th>Tình trạng</th><th>Đã trả ngày / chứng từ</th>{!sua && co.hasAcceptance && <th title="Kỳ phải nghiệm thu mới lập yêu cầu thanh toán">Nghiệm thu</th>}{!sua && co.hasReconcile && <th className="num" title="Doanh thu − phí − khấu trừ = còn thu">Đối soát (còn thu)</th>}{!sua && !laBan && <th>Yêu cầu thanh toán</th>}{sua && <th />}</tr></thead>
+        <thead><tr><th>Kỳ</th><th>Đến hạn</th><th>Diễn giải</th><th title="Thời gian sử dụng dịch vụ của kỳ (thuê nhà, bảo hiểm…) — mốc phân bổ chi phí">Sử dụng từ – đến</th><th className="num">Số tiền (chưa thuế)</th><th className="num">Thuế</th><th>Tình trạng</th><th>Đã trả ngày / chứng từ</th>{!sua && co.hasAcceptance && <th title="Kỳ phải nghiệm thu mới lập yêu cầu thanh toán">Nghiệm thu</th>}{!sua && co.hasReconcile && <th className="num" title="Doanh thu − phí − khấu trừ = còn thu">Đối soát (còn thu)</th>}{!sua && !laBan && <th>Yêu cầu thanh toán</th>}{!sua && !laBan && <th title="Thẻ chi phí chờ phân bổ (ACC23) lập từ kỳ">Chi phí chờ phân bổ</th>}{sua && <th />}</tr></thead>
         <tbody>
           {rows.map((k, i) => {
             const khoa = !sua || k.status === 'paid';
@@ -86,6 +90,8 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
                 <td>{i + 1}</td>
                 <td>{khoa ? k.dueDate.split('-').reverse().join('/') : <NgayInput className="input" value={k.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />}</td>
                 <td>{khoa ? k.description : <input className="input" value={k.description} onChange={(e) => set(i, { description: e.target.value })} />}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{!sua ? (k.serviceFrom ? `${k.serviceFrom.split('-').reverse().join('/')} – ${k.serviceTo ? k.serviceTo.split('-').reverse().join('/') : ''}` : '')
+                  : <span className="row" style={{ gap: 4 }}><NgayInput className="input" value={k.serviceFrom ?? ''} onChange={(e) => set(i, { serviceFrom: e.target.value || null })} /><NgayInput className="input" value={k.serviceTo ?? ''} onChange={(e) => set(i, { serviceTo: e.target.value || null })} /></span>}</td>
                 <td className="num">{khoa ? vnd(k.amount) : <NumInput value={k.amount} decimals={0} onChange={(n) => set(i, { amount: n ?? 0 })} />}</td>
                 <td className="num">{khoa ? vnd(k.taxAmount) : <NumInput value={k.taxAmount} decimals={0} onChange={(n) => set(i, { taxAmount: n ?? 0 })} />}</td>
                 <td><span className={`badge ${k.status === 'paid' ? 'badge-ok' : k.status === 'cancelled' ? 'badge-gray' : k.dueDate < new Date().toISOString().slice(0, 10) ? 'badge-bad' : 'badge-warn'}`}>{k.status === 'pending' && k.dueDate < new Date().toISOString().slice(0, 10) ? 'Quá hạn' : TRANG_THAI[k.status]}</span></td>
@@ -97,7 +103,14 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
                   {!readOnly && k.status === 'pending' && k.id && <> <button className="btn btn-xs" onClick={() => setDsFor(k)}>{k.recon ? 'Sửa' : 'Đối soát'}</button></>}</td>}
                 {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.paymentRequestNo ? <span className="mono" title={`Tình trạng: ${k.paymentRequestStatus}`}>{k.paymentRequestNo}</span>
                   : k.status === 'pending' && !readOnly && k.id && hd ? <button className="btn btn-xs" disabled={Boolean(co.hasAcceptance && !k.acceptedAt)} title={co.hasAcceptance && !k.acceptedAt ? 'Nghiệm thu kỳ trước rồi mới lập yêu cầu thanh toán' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này'} onClick={() => setYcFor(k)}>Lập yêu cầu TT</button> : null}</td>}
-                {sua && <td>{k.status !== 'paid' && <button type="button" className="btn btn-xs btn-ghost" title="Bỏ kỳ này" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={11} /></button>}</td>}
+                {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.cards?.length
+                  ? k.cards.map((c) => <button key={c.code} type="button" className="btn btn-xs" title="Mở thẻ chi phí chờ phân bổ đã liên kết (ACC23)" onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?the=${encodeURIComponent(c.code)}`)}>Mở thẻ {c.code}</button>)
+                  : (() => {
+                    const ly = !hieuLuc ? 'hợp đồng chưa duyệt / chưa hiệu lực' : !k.serviceFrom || !k.serviceTo ? 'kỳ chưa có thời gian sử dụng (bấm Sửa lịch, ghi Sử dụng từ – đến)' : k.status === 'cancelled' ? 'kỳ đã huỷ' : !k.id ? 'lưu lịch trước' : '';
+                    return <button type="button" className="btn btn-xs" disabled={Boolean(ly) || readOnly} title={ly ? `Chưa đủ điều kiện lập thẻ: ${ly}` : 'Lập thẻ chi phí chờ phân bổ từ kỳ này: chọn chứng từ đã ghi sổ Nợ 242 làm nguồn, hợp đồng / kỳ / thời gian sử dụng điền sẵn'}
+                      onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?lap-tu-hd=${encodeURIComponent(code)}&ky=${k.seq}`)}>Lập thẻ chi phí</button>;
+                  })()}</td>}
+                {sua && <td>{k.status !== 'paid' && !(rows.some((x, j) => j >= i && x.cards?.length)) && <button type="button" className="btn btn-xs btn-ghost" title="Bỏ kỳ này" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={11} /></button>}</td>}
               </tr>
             );
           })}

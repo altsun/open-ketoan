@@ -77,6 +77,8 @@ const assetSchema = z.object({
   /** Phương pháp phân bổ (BR-08a.1): daily theo ngày thực tế, monthly đều theo tháng. */
   allocationMethod: z.enum(['daily', 'monthly']).optional(),
   contractCode: optText,
+  /** [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 số kỳ thanh toán của hợp đồng (thẻ chi phí chờ phân bổ lập từ kỳ) (đóng góp) */
+  contractSeq: z.coerce.number().int().positive().nullish(),
   toolGroupCode: optText,
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */
   specs: z.array(z.object({ name: z.string().trim().min(1).max(100), value: z.string().trim().max(500) })).max(40).optional(),

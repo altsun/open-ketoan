@@ -55,7 +55,7 @@ export interface AssetInput {
   acquiredDate?: string | null; startDate: string; originalCost: number; depreciableAmount?: number | null; usefulLifeMonths: number; monthlyAmount?: number | null;
   taxMonthlyAmount?: number | null; openingAccumulated?: number; openingAsOf?: string | null; openingRemainingMonths?: number | null; allocationMethod?: 'daily' | 'monthly';
   assetAccount?: string | null; depreciationAccount: string; expenseAccount: string;
-  costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
+  costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; contractSeq?: number | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
   status?: 'in_use' | 'stopped' | 'disposed'; disposedDate?: string | null; note?: string;
   /** [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua: dòng sổ cái nguồn (sự kiện + số dòng) và mặt hàng (0205, tài liệu 40 B4) (đóng góp) */
   source?: { eventId: string; lineNo: number } | null; sku?: string | null;
@@ -185,6 +185,8 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
   if ((input.openingAccumulated ?? 0) > 0 && !input.openingAsOf) problems.push('Có luỹ kế đầu thì phải ghi luỹ kế tính tới ngày nào');
   if (input.status === 'disposed' && !input.disposedDate) problems.push('Thẻ đã ghi giảm phải có ngày ghi giảm');
   if (input.kind === 'fixed_asset' && !input.assetAccount) problems.push('Tài sản cố định phải có tài khoản nguyên giá (211x, 213x)');
+  // [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán phải có trong lịch của hợp đồng (đóng góp)
+  if (input.contractSeq && input.contractCode && !(await trx.selectFrom('contract_schedules').select('id').where('tenant_id', '=', tenantId).where('contract_code', '=', input.contractCode).where('seq', '=', input.contractSeq).executeTakeFirst())) problems.push(`Hợp đồng ${input.contractCode} không có kỳ thanh toán số ${input.contractSeq}`);
   const allocations = input.allocations ?? [];
   if (allocations.length) {
     const total = allocations.reduce((s, a) => s + Number(a.percent), 0);
@@ -200,6 +202,8 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
     opening_accumulated: input.openingAccumulated ?? 0, opening_as_of: input.openingAsOf || null, opening_remaining_months: input.openingRemainingMonths ?? null,
     asset_account: input.assetAccount || null, depreciation_account: input.depreciationAccount, expense_account: input.expenseAccount,
     cost_item_code: input.costItemCode || null, department_code: input.departmentCode || null, contract_code: input.contractCode || null,
+    // [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán của hợp đồng; bỏ hợp đồng thì bỏ luôn kỳ (đóng góp)
+    contract_seq: input.contractCode ? input.contractSeq ?? null : null,
     tool_group_code: input.toolGroupCode || null, usage_purpose_code: input.usagePurposeCode || null,
     ...(input.specs !== undefined ? { specs: JSON.stringify(input.specs.filter((s) => s.value)) } : {}),
     status: input.status ?? 'in_use', disposed_date: input.disposedDate || null, note: input.note ?? '',
@@ -223,7 +227,7 @@ interface AssetListRow extends CalcRow {
   id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; seri_item_id: string; track_mode: string; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
-  cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
+  cost_item_code: string | null; department_code: string | null; contract_code: string | null; contract_seq: number | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
 }
 
 export const assetService = {
@@ -292,7 +296,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.allocation_method, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
+             a.cost_item_code, a.department_code, a.contract_code, a.contract_seq, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.allocation_method, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id AND d.amount IS NOT NULL ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -334,7 +338,7 @@ export const assetService = {
         usefulLifeMonths: r.useful_life_months, monthlyAmount: r.monthly_amount === null ? null : toNumber(r.monthly_amount), taxMonthlyAmount: r.tax_monthly_amount === null ? null : toNumber(r.tax_monthly_amount),
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
-        costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
+        costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, contractSeq: r.contract_seq, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
         disposedDate: r.disposed_date, allocationMethod: r.allocation_method ?? 'daily', note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, seriItemId: r.seri_item_id, trackMode: r.track_mode, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
