@@ -31,7 +31,7 @@ No code needed. Open ChatGPT or Claude, paste this repo's link and say what you 
 
 You get one PDF: what already exists, what is missing, the flow, mockups with the additions marked in red, rules, worked numbers, journal entries, acceptance tests and the decisions to make. Hand it to a developer, or to an AI agent with the repo open, and say *"Implement this."*
 
-Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). How an AI assistant writes it, step by step: [skills/business-specification/SKILL.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/SKILL.md).
+Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). How an AI assistant writes it, on one page: [SKILL.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/SKILL.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
 <!-- opensilk:value:start -->
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
