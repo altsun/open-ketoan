@@ -9,6 +9,7 @@
 > **Nền:** open-ketoan `origin/main` `9b20a897` · `@bizcity/web-shell` ghim **0.8.0** (gói gốc `package.json`) · open-silk `origin/main` (web-shell 0.8.1)
 > **Phụ thuộc:** [PHASE-046 S046-9](../PHASE-046-APP-MONG/DOT-3E.md) lượt 9b…9g (web đổi nguồn cung sang `@bizcity/web-shell`) · kế hoạch lõi [CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN.md) (Q-UI-1…5 đã chốt 2026-12-08)
 > **Người làm:** Võ Hoàng (đóng góp) · duyệt kiến trúc: chủ dự án
+> **Quyền quyết (D047-1, 14/12):** Võ Hoàng được giao toàn quyền phạm vi View Framework — tự quyết thiết kế và thực thi trong phạm vi giao diện (chuẩn, component, màn, công cụ đo, phép kiểm giao diện, VFER). Quyền này không vượt: dòng giữ chỗ của người khác (R-FLOW-3), Core Admission của open-silk, bốn câu không thương lượng, quyết định ngoài giao diện. <!-- [2026-12-14 11:47 AM Võ Hoàng] PHASE-047 — D047-1 quyền quyết (đóng góp) -->
 
 | Tệp | Một câu |
 |---|---|
@@ -19,6 +20,7 @@
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S047-*`, câu hỏi `Q047-*`, nhật ký |
 | [50-VFER](50-VFER.md) | quy trình đề xuất năng lực View Framework (gắn Core Admission của lõi), sổ VFER, sổ component |
 | [60-TUAN-THU-MUA-BAN](60-TUAN-THU-MUA-BAN.md) | ma trận Mua hàng (mẫu) và Bán hàng (tuân thủ 100%) — số gốc |
+| [70-SC-UI-4](70-SC-UI-4.md) | chữ chốt phép kiểm chặn SC-UI-4 (R-VF-1…3): màn mới không tự dựng hộp thoại, không `<table>` thô |
 | [90-NHIN-LAI](90-NHIN-LAI.md) | nhìn lại sau P0: điều sai so với giả định, việc nên đổi |
 
 ## Đề bài
