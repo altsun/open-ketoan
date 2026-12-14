@@ -44,6 +44,10 @@ const lapNguon = async (docNo: string, ncc: string, amount: number) => {
 };
 
 describe('Chi phí chờ phân bổ theo hợp đồng', () => {
+  it('000 · kỳ lập từ bản scan chỉ có diễn giải "Kỳ 1: dd/mm/yyyy – dd/mm/yyyy" → tự có thời gian sử dụng', async () => {
+    expect((await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [{ seq: 1, dueDate: '2027-08-04', amount: 66000000, description: 'Kỳ 1: 26/07/2027 – 25/01/2028' }] })).status).toBe(200);
+    expect((await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data[0]).toMatchObject({ serviceFrom: '2027-07-26', serviceTo: '2028-01-25' });
+  });
   it('00 · bước 2 nguồn ghi nhận: chưa có chứng từ Nợ 242 của NCC → kỳ không có nguồn; có rồi → kỳ thấy nguồn; nguồn lọc theo NCC hợp đồng', async () => {
     expect((await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [{ seq: 1, dueDate: '2026-08-04', amount: 66000000, serviceFrom: '2026-07-26', serviceTo: '2027-01-25' }] })).status).toBe(200);
     expect((await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data[0].sources).toEqual([]);

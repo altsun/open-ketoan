@@ -48,13 +48,16 @@ const cents = (v: string | number | null | undefined) => toCents(toNumber(v ?? 0
 // [2026-12-14 03:45 PM Nguyễn Văn Thủy] CPTT — M04: thêm số theo lịch (công thức, kể cả tháng đã ghi) để đối chiếu với số đã ghi sổ; luỹ kế / còn theo lịch (đóng góp)
 export interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number;
   /** Số theo lịch (công thức) của tháng — tháng đã ghi sổ vẫn giữ để so. */ scheduled: number; posted: number; scheduledAccumulated: number; scheduledRemaining: number }
-interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number }
+interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number;
+  /** [2026-12-14 08:30 PM Nguyễn Văn Thủy] CPTT — số kỳ thanh toán, bên cho thuê / NCC của hợp đồng (đóng góp) */ contractSeq: number | null; partnerName: string | null }
 
 /** Lịch khấu hao của các tài sản (xu → đồng ở kết quả). Tháng trước tháng hiện tại chưa ghi sổ = "missing". */
 export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string; /** Giả định thẻ ghi giảm ngày này (lập gợi ý ghi giảm). */ disposeAt?: string }, today = new Date()): Promise<PlanAsset[]> {
-  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null; contract_code: string | null; source_doc_no: string | null }>`
+  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null; contract_code: string | null; source_doc_no: string | null; contract_seq: number | null; partner_name: string | null }>`
     SELECT a.id, a.code, a.name, a.kind, b.code AS branch_code, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
-           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.contract_code, a.source_doc_no
+           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.contract_code, a.source_doc_no, a.contract_seq,
+           (SELECT p.name FROM dimensions dc JOIN partners p ON p.tenant_id = dc.tenant_id AND p.code = dc.extra->>'partnerCode'
+             WHERE dc.tenant_id = a.tenant_id AND dc.kind = 'contract' AND dc.code = a.contract_code LIMIT 1) AS partner_name
       FROM assets a JOIN branches b ON b.id = a.branch_id
      WHERE a.tenant_id = ${tenantId}
        ${filter.code ? sql`AND a.code = ${filter.code}` : sql``}
@@ -99,7 +102,7 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
         scheduled: fromCents(lich), posted: status === 'posted' ? fromCents(amount) : 0, scheduledAccumulated: fromCents(eff.opening + accLich), scheduledRemaining: fromCents(eff.depreciable - eff.opening - accLich) });
     }
     const eff = effectiveAt(calc, fromIndex(end));
-    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months, contractCode: a.contract_code, sourceDocNo: a.source_doc_no, startDate: a.start_date, usefulLifeMonths: a.useful_life_months };
+    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months, contractCode: a.contract_code, sourceDocNo: a.source_doc_no, startDate: a.start_date, usefulLifeMonths: a.useful_life_months, contractSeq: a.contract_seq, partnerName: a.partner_name };
   });
 }
 
@@ -154,7 +157,7 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
         const duKien = daGhi > 0 ? 0 : x?.amount ?? 0;
         const luy = lk.get(pl.code) ?? 0;
         const thieu = xem.missing.find((m) => m.assetCode === pl.code) ?? null;
-        return { code: pl.code, depreciable: pl.depreciable, luyKe: luy, conTheoSo: Math.round((pl.depreciable - luy) * 100) / 100, duKien, daGhi,
+        return { code: pl.code, contractCode: pl.contractCode, contractSeq: pl.contractSeq, partnerName: pl.partnerName, sourceDocNo: pl.sourceDocNo, depreciable: pl.depreciable, luyKe: luy, conTheoSo: Math.round((pl.depreciable - luy) * 100) / 100, duKien, daGhi,
           conDuKien: Math.round((pl.depreciable - luy - duKien) * 100) / 100, postedDocNo: x?.postedDocNo ?? null, thieu };
       });
       return ok({ period: q.period, rows });

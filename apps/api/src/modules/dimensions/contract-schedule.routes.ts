@@ -29,9 +29,17 @@ async function contractOf(tenantId: string, code: string) {
   return c;
 }
 
+/** [2026-12-14 08:30 PM Nguyễn Văn Thủy] CPTT — mốc sử dụng dịch vụ trong diễn giải kỳ (bản scan / OCR ghi "Kỳ 1: dd/mm/yyyy – dd/mm/yyyy") (đóng góp) */
+export function mocTuDienGiai(s: string): { from: string; to: string } | null {
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:–|-|—|đến)\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s ?? '');
+  if (!m) return null;
+  const iso = (d: string, mo: string, y: string) => `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const from = iso(m[1]!, m[2]!, m[3]!), to = iso(m[4]!, m[5]!, m[6]!);
+  return to >= from ? { from, to } : null;
+}
 const toDto = (s: { id: string; contract_code: string; seq: number; due_date: string; amount: string; tax_amount: string; description: string; status: string; paid_date: string | null; paid_ref: string; accepted_at?: Date | null; accepted_by?: string; acceptance_note?: string; recon?: unknown; service_from?: string | null; service_to?: string | null }) => ({
   // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ của kỳ (đóng góp)
-  serviceFrom: s.service_from ?? null, serviceTo: s.service_to ?? null,
+  serviceFrom: s.service_from ?? mocTuDienGiai(s.description)?.from ?? null, serviceTo: s.service_to ?? mocTuDienGiai(s.description)?.to ?? null,
   id: s.id, contractCode: s.contract_code, seq: s.seq, dueDate: s.due_date, amount: toNumber(s.amount), taxAmount: toNumber(s.tax_amount),
   description: s.description, status: s.status, paidDate: s.paid_date, paidRef: s.paid_ref,
   // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: nghiệm thu, đối soát của kỳ (đóng góp)
@@ -178,7 +186,7 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
             description: s.description, status: s.status, paid_date: s.status === 'paid' ? s.paidDate ?? null : null, paid_ref: s.paidRef, updated_by: auth.actor,
             accepted_at: cu.get(s.seq)?.accepted_at ?? null, accepted_by: cu.get(s.seq)?.accepted_by ?? '', acceptance_note: cu.get(s.seq)?.acceptance_note ?? '',
             recon: cu.get(s.seq)?.recon ? JSON.stringify(cu.get(s.seq)!.recon) : null,
-            service_from: s.serviceFrom ?? null, service_to: s.serviceTo ?? null,
+            service_from: s.serviceFrom ?? mocTuDienGiai(s.description)?.from ?? null, service_to: s.serviceTo ?? mocTuDienGiai(s.description)?.to ?? null,
           }))).execute();
         }
         await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'contract_schedule.save', objectType: 'contract', objectId: code, after: { periods: reqBody.schedules.length } });
