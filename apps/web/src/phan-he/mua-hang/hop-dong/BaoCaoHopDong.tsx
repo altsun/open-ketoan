@@ -27,6 +27,7 @@ import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import '../mua-hang.css';
 import { TienDoHopDong } from './TienDoHopDong'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ theo kế hoạch (đóng góp)
+import { BangNho } from '@/components/khung';
 
 /** Giá trị ô hợp đồng: '' = mọi hợp đồng, '-' = ngoài hợp đồng, còn lại = số hợp đồng. */
 const KHONG_HD = '-';
@@ -156,10 +157,17 @@ export function ThucHienChinhSachPage() {
             </div>
             {pol(chon.policy) && <div className="mh-check info" style={{ margin: '6px 0' }}>{ruleText(pol(chon.policy)!)}</div>}
             <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Cách nhận: {chon.method}. Dự kiến {vnd(chon.expected)} · đã xác nhận {vnd(chon.confirmed)} · đã nhận / đối trừ {vnd(chon.received)} · còn phải nhận {vnd(chon.remaining)}.</div>
-            <table className="mh-mini"><thead><tr><th>Chứng từ</th><th>Ngày</th><th>Chi nhánh</th><th className="num">Doanh số</th><th className="num">Ưu đãi</th><th>Ghi chú</th></tr></thead><tbody>
-              {chon.docs.map((d, i) => <tr key={i}><td>{d.docId ? <a href="#" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(d.docId)}`); }} className="mono">{d.docNo}</a> : <span className="muted">—</span>}</td><td>{dmy(d.docDate)}</td><td>{d.branchCode}</td><td className="num">{vnd(d.base)}</td><td className="num"><b>{vnd(d.amount)}</b></td><td style={{ fontSize: 12 }}>{d.note}</td></tr>)}
-              {!chon.docs.length && <tr><td colSpan={6} className="muted">Kỳ này chưa có chứng từ nào được áp chính sách.</td></tr>}
-            </tbody></table>
+            <>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={chon.docs} rowKey={(d, i) => String(i)} emptyText={'Kỳ này chưa có chứng từ nào được áp chính sách.'} columns={[
+              { key: 'docId', header: 'Chứng từ', render: (d) => d.docId ? <a href="#" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(d.docId)}`); }} className="mono">{d.docNo}</a> : <span className="muted">—</span> },
+              { key: 'docDate', header: 'Ngày', render: (d) => dmy(d.docDate) },
+              { key: 'branchCode', header: 'Chi nhánh' },
+              { key: 'base', header: 'Doanh số', className: 'num', render: (d) => vnd(d.base) },
+              { key: 'amount', header: 'Ưu đãi', className: 'num', render: (d) => <><b>{vnd(d.amount)}</b></> },
+              { key: 'note', header: 'Ghi chú', render: (d) => <span style={{ fontSize: 12 }}>{d.note}</span> },
+            ]} />
+            </>
           </div>}
         </>}
       </div>)}

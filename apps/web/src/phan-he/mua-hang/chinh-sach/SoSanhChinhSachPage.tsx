@@ -84,6 +84,7 @@ export function SoSanhChinhSachPage() {
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : d && (
         <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 230px)', margin: '0 12px' }}>
+          {/* vf-ngoai-le: ma trận so sánh chính sách theo chi nhánh: cột sinh theo chi nhánh, tô nền dòng lệch — bảng chung chưa có tô nền dòng theo điều kiện — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
           <table className="mh-mini sscs" style={{ width: '100%' }}>
             <thead><tr>
               <th style={{ minWidth: 220 }}>Chính sách</th><th style={{ minWidth: 140 }}>Loại</th><th style={{ minWidth: 260 }}>Nội dung</th><th>Hiệu lực</th>

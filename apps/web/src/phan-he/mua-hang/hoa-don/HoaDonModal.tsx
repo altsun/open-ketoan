@@ -20,6 +20,7 @@ import { HangChuaGhep } from './HangChuaGhep';
 import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -168,18 +169,18 @@ function DoiSoat({ data }: { data?: Awaited<ReturnType<typeof invoiceApi.get>> }
       <div style={{ margin: '6px 0', fontSize: 13 }}>Phiếu nhập cùng số hoá đơn: {data.receipts.map((r) => <a key={r.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(r.id)}`} style={{ marginRight: 8 }}>{r.docNo || '(nháp)'} · {dmy(r.docDate)} · {STATUS_LABEL[r.status as keyof typeof STATUS_LABEL] ?? r.status}</a>)}</div>
       {rc && <>
         <div className={`alert ${rc.ok ? 'alert-ok' : 'alert-warn'}`}>{rc.ok ? 'Khớp từng dòng: số lượng, giá chưa thuế, thuế suất, tổng tiền.' : <>Lệch:<ul style={{ margin: '4px 0 0 18px' }}>{rc.issues.map((x, i) => <li key={i}>{x}</li>)}</ul></>}</div>
-        <table className="mh-mini">
-          <thead><tr><th>Mã</th><th>Tên hàng</th><th>ĐVT nhỏ nhất</th><th className="num">SL trên HĐ</th><th className="num">SL trên phiếu</th><th className="num">Giá HĐ (chưa thuế)</th><th className="num">Giá phiếu (chưa thuế)</th><th>Thuế HĐ / phiếu</th><th>Tình trạng</th></tr></thead>
-          <tbody>{rc.rows.map((r) => (
-            <tr key={r.sku}>
-              <td className="mono">{r.sku}</td><td title={r.nccNames.join(' / ')}>{r.name}</td><td>{r.baseUnit}</td>
-              <td className="num">{q(r.invQty)}</td><td className="num">{q(r.rcptQty)}</td><td className="num">{q(r.invPrice)}</td><td className="num">{q(r.rcptPrice)}</td>
-              <td>{r.invTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')} / {r.rcptTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')}</td>
-              <td>{r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>)}</td>
-            </tr>
-          ))}</tbody>
-          <tfoot><tr><td colSpan={3}><b>Tổng thanh toán</b></td><td colSpan={2} className="num">HĐ {vnd(rc.invTotal.total)}</td><td colSpan={2} className="num">Phiếu {vnd(rc.rcptTotal.total)}</td><td colSpan={2} className={Math.abs(rc.invTotal.total - rc.rcptTotal.total) > 10 ? 'mh-bad' : 'mh-ok'}>Lệch {vnd(rc.invTotal.total - rc.rcptTotal.total)}</td></tr></tfoot>
-        </table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={rc.rows} rowKey={(r) => r.sku} footerLabel={false} columns={[
+          { key: 'sku', header: 'Mã', className: 'mono', footer: () => <b>Tổng thanh toán</b> },
+          { key: 'name', header: 'Tên hàng', render: (r) => <span title={r.nccNames.join(' / ')}>{r.name}</span> },
+          { key: 'baseUnit', header: 'ĐVT nhỏ nhất' },
+          { key: 'invQty', header: 'SL trên HĐ', className: 'num', render: (r) => q(r.invQty), footer: () => `HĐ ${vnd(rc.invTotal.total)}` },
+          { key: 'rcptQty', header: 'SL trên phiếu', className: 'num', render: (r) => q(r.rcptQty) },
+          { key: 'invPrice', header: 'Giá HĐ (chưa thuế)', className: 'num', render: (r) => q(r.invPrice), footer: () => `Phiếu ${vnd(rc.rcptTotal.total)}` },
+          { key: 'rcptPrice', header: 'Giá phiếu (chưa thuế)', className: 'num', render: (r) => q(r.rcptPrice) },
+          { key: 'tax', header: 'Thuế HĐ / phiếu', value: (r) => `${r.invTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')} / ${r.rcptTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')}`, footer: () => <span className={Math.abs(rc.invTotal.total - rc.rcptTotal.total) > 10 ? 'mh-bad' : 'mh-ok'}>Lệch {vnd(rc.invTotal.total - rc.rcptTotal.total)}</span> },
+          { key: 'states', header: 'Tình trạng', value: (r) => r.states.map((s) => RECONCILE_LABEL[s]).join(', '), render: (r) => r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>) },
+        ]} />
       </>}
     </div>
   );

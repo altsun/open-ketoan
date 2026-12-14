@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Mua hàng (S047-16, lượt 1): 33 bảng nữa đổi sang bảng chung `BangNho`. Chữ ô, nút, dòng đang chọn, dòng tổng và tô đỏ khi lệch giữ nguyên; dòng "chưa có dữ liệu" chuyển thành chữ trống của bảng. Gồm: chính sách, lịch sử bảng giá, giá mua, hoá đơn NCC, hoá đơn liên quan, thay thế / điều chỉnh, đối chiếu hoá đơn – phiếu, tình trạng cầu nối, hợp đồng, lô hạn, quà tặng, thưởng, tệp đính kèm, trang CSDL. Chi tiết nhật ký dùng `BangO`. 15 bảng giữ khung riêng có ghi lý do (mẫu in, so sánh hai dòng cố định, lưới nhập, danh sách chọn bằng bàn phím, dòng mở rộng, xem tệp Excel).
+
 <!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Giao diện module Phân quyền, Thư viện (P6, lượt 3): 11 bảng đổi sang `DataGrid` chung của `@ketoan/ui-kit` — giới hạn chi nhánh, lịch sử gán vai trò (dòng hết hiệu lực vẫn mờ), xác nhận căn cứ, đề xuất, mục / lịch sử bản / luật của thư viện, tổng quan thư viện (4 bảng), thư viện theo module. Ma trận quyền và hai bộ sửa quyền giữ lưới riêng (ô bấm bật / tắt — chờ lưới sửa được VFER-005); trình xem hoá đơn đầu vào giữ khung riêng (chia đôi kéo giãn, phím ← / →). Hết phạm vi S047-15.
 
