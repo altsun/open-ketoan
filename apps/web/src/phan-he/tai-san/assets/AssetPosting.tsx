@@ -126,33 +126,47 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
 
 /* ----------------------------------------------------------------------------------------------- */
 
-interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number }
+interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number;
+  scheduled?: number; posted?: number; scheduledAccumulated?: number; scheduledRemaining?: number }
+interface PlanThe { name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number }
 const STATUS: Record<PlanMonth['status'], string> = { posted: 'Đã ghi sổ', planned: 'Kế hoạch', missing: 'Chưa trích' };
 const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
 
+// [2026-12-14 04:10 PM Nguyễn Văn Thủy] CPTT — M04 lịch phân bổ của một thẻ: mỗi hàng một tháng — Theo lịch / Đã ghi sổ / Luỹ kế, còn theo lịch / chứng từ ghi sổ;
+//   tháng đã ghi vẫn hiện số theo lịch để đối chiếu; tháng trước chưa ghi = Thiếu, tháng này chưa ghi = Chưa ghi sổ, tháng sau = Kế hoạch (đóng góp)
 export function PlanDialog({ code, onClose }: { code: string; onClose: () => void }) {
-  const q = useQuery({ queryKey: ['asset-plan', code], queryFn: () => api.get<{ name: string; depreciable: number; months: PlanMonth[] }>(`/api/v1/assets/${encodeURIComponent(code)}/plan`) });
+  const q = useQuery({ queryKey: ['asset-plan', code], queryFn: () => api.get<PlanThe>(`/api/v1/assets/${encodeURIComponent(code)}/plan`) });
+  const nay = today().slice(0, 7);
+  const tt = (m: PlanMonth) => (m.status === 'posted' ? { t: 'Đã ghi sổ', c: '' } : m.period < nay ? { t: 'Thiếu — chưa ghi sổ', c: 'text-bad' } : m.period === nay ? { t: 'Chưa ghi sổ', c: '' } : { t: 'Kế hoạch', c: 'muted' });
+  const d = q.data;
+  const cuoi = d?.months.at(-1);
   return (
     <Modal wide title={`Lịch khấu hao / phân bổ — ${code}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : q.data && (
+        {q.isLoading ? <Loading /> : d && (
           <>
-            <div className="muted" style={{ marginBottom: 6 }}>{q.data.name} · giá trị tính khấu hao <b>{money(q.data.depreciable)}</b> · {q.data.months.length} tháng</div>
-            <div className="table-wrap" style={{ maxHeight: 420 }}>
+            <div style={{ marginBottom: 6 }}><b>{code}</b> · {d.name}</div>
+            <div className="muted" style={{ marginBottom: 8 }}>
+              {d.contractCode ? <>HĐ <b>{d.contractCode}</b> · </> : null}{d.sourceDocNo ? <>chứng từ nguồn <b>{d.sourceDocNo}</b> · </> : null}
+              từ {d.startDate.split('-').reverse().join('/')} · {d.usefulLifeMonths} tháng · giá trị phân bổ <b>{money(d.depreciable)}</b>
+            </div>
+            <div className="table-wrap" style={{ maxHeight: 440 }}>
               <table className="grid">
-                <thead><tr><th>Tháng</th><th>Trạng thái</th><th className="num">Số trích</th><th className="num">Luỹ kế</th><th className="num">Còn lại</th></tr></thead>
+                <thead><tr><th>Tháng</th><th>Trạng thái</th><th className="num" title="Số theo công thức của tháng (tháng đã ghi vẫn hiện để đối chiếu)">Theo lịch</th><th className="num">Đã ghi sổ</th>
+                  <th className="num" title="Cộng dồn số theo lịch">Luỹ kế theo lịch</th><th className="num">Còn theo lịch</th><th>Chứng từ ghi sổ</th></tr></thead>
                 <tbody>
-                  {q.data.months.map((m) => (
+                  {d.months.map((m) => { const s = tt(m); return (
                     <tr key={m.period}>
-                      <td>{mm(m.period)}</td>
-                      <td><span className={`badge ${m.status === 'posted' ? 'badge-ok' : m.status === 'missing' ? 'badge-bad' : ''}`}>{STATUS[m.status]}</span></td>
-                      <td className="num">{money(m.amount)}</td><td className="num">{money(m.accumulated)}</td><td className="num">{money(m.remaining)}</td>
-                    </tr>
-                  ))}
+                      <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
+                      <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
+                      <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
+                      <td className="mono">{m.status === 'posted' ? `KH ${mm(m.period)} ${d.branchCode}` : ''}</td>
+                    </tr>); })}
                 </tbody>
               </table>
             </div>
+            {cuoi && <div className="muted" style={{ marginTop: 6 }}>Lịch thể hiện dự phóng luỹ kế theo trình tự tháng. Số còn lại theo sổ (đã ghi thực tế) xem ở danh sách thẻ, cột "Còn theo sổ".</div>}
           </>
         )}
       </div>
