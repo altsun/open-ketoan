@@ -4,7 +4,7 @@
  * Luồng chốt ở docs/nghiep-vu/54-ban-hang-bill-z.md.
  */
 // [2026-12-12 Nguyễn Văn Thủy] TACHZ — kịch bản luồng thông phiếu bán tách bill Z (đóng góp)
-// [2026-12-15 01:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z thành ô Xuất VAT (`xuatVat: false` = không hoá đơn); BH17 "Bill Z nhận" không còn chặn phiếu bán (đóng góp)
+// [2026-12-15 01:11 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z thành ô Xuất VAT (`xuatVat: false` = không hoá đơn); BH17 "Bill Z nhận" không còn chặn phiếu bán (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

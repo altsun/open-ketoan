@@ -22,7 +22,7 @@ const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', man
 
 // [2026-11-25 khanhtd] NGHIEM-THU — BH20: giữ căn cứ khuyến mại (policyRef dòng, policyRefs đơn) khi Ghi — trước đây form bỏ mất, đơn có
 //   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
-// [2026-12-15 01:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
+// [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
 type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef; xuatVat?: boolean };
 const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
 const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';

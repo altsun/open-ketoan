@@ -1,4 +1,4 @@
-// [2026-12-15 02:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: hàm thuần ô Xuất VAT của phân hệ Bán — mặc định, kế thừa chính sách, dòng đổi cần quyền,
+// [2026-12-15 01:13 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: hàm thuần ô Xuất VAT của phân hệ Bán — mặc định, kế thừa chính sách, dòng đổi cần quyền,
 // phiếu giao từ đơn giữ ô (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { deliveryLines, type OrderLine } from '../api/domain/order.js';

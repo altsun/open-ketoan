@@ -1,4 +1,4 @@
-// [2026-12-15 01:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: test tích hợp phân hệ Bán của ô "Xuất VAT" trên dòng mặt hàng — đơn đặt hàng BH20, phiếu bán
+// [2026-12-15 01:12 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: test tích hợp phân hệ Bán của ô "Xuất VAT" trên dòng mặt hàng — đơn đặt hàng BH20, phiếu bán
 // BH10, chính sách bán BH18 (đặc tả kế toán 11/12: US-HANG0-01, 03, 04) (đóng góp)
 /**
  * Dữ liệu: CN01 kho bán mặc định; mặt hàng A124 / B124 / C124 (R08, khai thuế), D124 bỏ tích Khai thuế; quà Q124; khách KH124.

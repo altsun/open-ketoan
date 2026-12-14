@@ -40,7 +40,7 @@ Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đ�
 - Thẻ **Cài đặt** → **Lý do xuất bán buôn**: chọn lý do (DM18, ví dụ "Xuất bán buôn"). Phiếu bán Bán buôn ghi sổ mang lý do này — sổ chi tiết lọc theo lý do để xem riêng bán buôn. Tài khoản doanh thu hiện vẫn theo Quy tắc hạch toán (ACC41).
 
 ### Xuất VAT trên dòng (từ 15/12/2026, phiếu NT-BH-124)
-<!-- [2026-12-15 02:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn đặt hàng (đóng góp) -->
+<!-- [2026-12-15 01:14 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn đặt hàng (đóng góp) -->
 - Mỗi dòng có ô **Xuất VAT**, mặc định có tích (có hoá đơn, kê khai GTGT). Bỏ tích = không hoá đơn.
 - Dòng áp chương trình khuyến mại (BH18) tự lấy ô Xuất VAT của chương trình khi Ghi; không có chương trình thì theo ô **Khai thuế** của mặt hàng. Sửa chương trình không đổi đơn đã lưu; đơn lập sau mới theo chương trình mới.
 - Đổi ô cần quyền **Bỏ tích Xuất VAT** (HT12). Không có quyền vẫn nhận giá trị kế thừa của chương trình, nhưng không bỏ tích / tích lại được.

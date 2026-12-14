@@ -67,7 +67,7 @@ Phiếu trả hàng BH11 nối phiếu bán gốc (ô *Số phiếu bán gốc*)
 
 ## Cột Xuất VAT — dòng không hoá đơn (từ 15/12/2026, phiếu NT-BH-124)
 <!-- [2026-12-12 Nguyễn Văn Thủy] TACHZ (đóng góp) -->
-<!-- [2026-12-15 02:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z thành cột Xuất VAT (đóng góp) -->
+<!-- [2026-12-15 01:14 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z thành cột Xuất VAT (đóng góp) -->
 - Mỗi dòng có ô **Xuất VAT**, mặc định **có tích**: mặt hàng có hoá đơn, kê khai thuế GTGT đầu ra.
 - **Bỏ tích** = dòng **không hoá đơn**, không lên bảng kê thuế GTGT đầu ra. Doanh thu, giá vốn, tồn kho vẫn ghi như dòng thường.
 - Mặc định của dòng mới: dòng áp chương trình khuyến mại (BH18) theo ô Xuất VAT của chương trình; không có chương trình thì theo ô **Khai thuế** của mặt hàng (bỏ tích Khai thuế → dòng mặc định bỏ tích). Sửa chương trình sau đó không đổi phiếu đã lưu.

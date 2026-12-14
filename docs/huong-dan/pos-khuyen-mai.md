@@ -58,7 +58,7 @@ Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng (màn *C
 6. Ô sai hiện ở chân form; sửa xong bấm **Ghi** (nháp), **Gửi duyệt** hoặc **Duyệt (phát hành)** (người có quyền duyệt). Máy bán **chưa** áp cho tới khi được duyệt.
 
 ### Ô Xuất VAT trên dòng (từ 15/12/2026, phiếu NT-BH-124)
-<!-- [2026-12-15 02:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Mã Z thành ô Xuất VAT trên dòng quà / dòng mặt hàng (đóng góp) -->
+<!-- [2026-12-15 01:14 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Mã Z thành ô Xuất VAT trên dòng quà / dòng mặt hàng (đóng góp) -->
 - Dòng mặt hàng (chiết khấu, giá mới, hàng mua) và dòng quà có ô **Xuất VAT**, mặc định có tích. Bỏ tích = mặt hàng / quà không hoá đơn.
 - Đơn đặt hàng (BH20) và phiếu bán (BH10) áp chương trình thì dòng tự lấy ô này; người lập sửa được trên đơn nếu có quyền **Bỏ tích Xuất VAT**. Sửa chương trình không đổi đơn đã lưu.
 - Cột **Mã Z** cũ (NT-BH-121) nay là ô Xuất VAT của dòng quà: chương trình cũ tích Z mở ra thấy quà đó bỏ tích. Máy bán tách quà bỏ tích sang bill Z khi bật công tắc *Tách quà Z theo chương trình* ở BH17 (như cũ).
