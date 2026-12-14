@@ -68,6 +68,7 @@ Mã hợp đồng của thẻ được ghi lên dòng Nợ chi phí, để truy 
   - không bỏ được kỳ đã có thẻ;
   - trên màn không xoá được kỳ đã có thẻ, cũng không xoá được các kỳ đứng trước nó (để số kỳ không dịch).
 - **Thẻ theo hợp đồng đã ghi sổ** không đổi được hợp đồng / kỳ / giá trị / ngày bắt đầu / số kỳ: Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi lại (có truy vết).
+- **Chứng từ nguồn (Nợ 242) bị huỷ sau khi thẻ đã trích:** tháng chưa ghi của thẻ đó không ghi sổ; ACC31 báo đỏ "chứng từ nguồn đã huỷ" kèm số phiếu. Xử lý: lập lại chứng từ chi cho kỳ, hoặc ghi giảm thẻ, rồi Xem trước lại. Tháng đã ghi giữ nguyên số. Nguồn của thẻ không sửa được trên form thẻ.
 - **Thẻ cũ không gắn hợp đồng** vẫn hiện đủ và chạy phân bổ như trước.
 
 ## 4. Kịch bản kiểm thử
@@ -101,8 +102,30 @@ Không cần lập phiếu chi / phiếu kế toán tay: bước 2b – 2d dư�
 | 16 | Thẻ cũ không gắn hợp đồng | Vẫn hiện ở ACC23 / ACC31 và phân bổ như trước. |
 | 17 | Thẻ đã ghi sổ tháng 07: mở thẻ, đổi giá trị hoặc số kỳ → Ghi | Bị chặn: "đã ghi sổ phân bổ đến tháng … — Bỏ ghi sổ các tháng đó ở ACC31 trước". Đổi tên thẻ vẫn được. |
 | 18 | Hợp đồng khác cùng chủ nhà, cùng số tiền, kỳ dùng từ 26/01/2027 | Không ghép nhầm phiếu chi của UHKH hay chứng từ cũ từ nửa năm trước: kỳ vẫn "Chờ chứng từ Nợ 242". |
+| 19 | Thẻ đã trích tháng 08, huỷ chứng từ nguồn của nó ở Sổ chứng từ, rồi ACC31 · 09 · Xem trước | Báo đỏ "1 thẻ theo hợp đồng không ghi sổ tháng này vì chứng từ nguồn đã huỷ: &lt;mã thẻ&gt; (&lt;số phiếu&gt;)"; thẻ không có dòng tháng 09; tháng 08 vẫn giữ số đã ghi. |
 
-Bản test tự động: `apps/api/test/cptt-theo-hop-dong.test.ts` (luồng 01 – 07, chặn sửa thẻ đã ghi sổ 04b).
+Bản test tự động: `apps/api/test/cptt-theo-hop-dong.test.ts` (luồng 01 – 07, chặn sửa thẻ đã ghi sổ 04b, huỷ nguồn 08, kỳ khoá 09).
+
+## 4b. Đối chiếu với bản "Flow và mockup chi phí chờ phân bổ" (8 trang)
+
+| Mục trong bản PDF | Đáp ứng | Kiểm bằng |
+|---|---|---|
+| Trang 1 · bước 1 – 6 | Đủ 6 bước, đúng màn (MH29 kỳ thanh toán → ACC23 → ACC31 → lịch thẻ) | Kịch bản 1 – 14 |
+| Trang 1 · hợp đồng nháp / thiếu nguồn | "Chưa đủ điều kiện lập thẻ" + lý do; "Chờ chứng từ Nợ 242" | Kịch bản 2, 2b · test 00 |
+| Trang 1 · tháng thiếu / kỳ khoá / đã có kết quả | Cảnh báo tháng thiếu + nút về tháng gốc; kỳ khoá từ chối; ghi lại kỳ mở đảo bản cũ, chặn khi kỳ sau bị ảnh hưởng | Kịch bản 11, 13, 15 · test 04, 06, 09 |
+| Trang 1 · một kỳ nhiều thẻ, một thẻ một kỳ | Thẻ lưu hợp đồng + số kỳ; kỳ hiện danh sách thẻ đã liên kết | test 01 |
+| Trang 2 · số liệu | 2.129.032 · 11.000.000 × 5 · 8.870.968; mốc tháng 08: 0 / 11.000.000 / 63.870.968 / 52.870.968; sau ghi 52.870.968 | Kịch bản 9, 10 · test 02, 03 |
+| Trang 3 · 01 lịch thanh toán | Có thời gian sử dụng (từ – đến), tự đọc từ diễn giải "Kỳ 1: dd/mm/yyyy – dd/mm/yyyy"; kỳ đã có thẻ không bỏ / huỷ được | test 000, 01 |
+| Trang 3 · 02 ACC23 | Cột Hợp đồng, Kỳ TT / nguồn, Dự kiến, Đã ghi, Mở lịch; lọc tháng / hợp đồng / chi nhánh; Tổng cộng; Xuất Excel; lập thẻ từ kỳ có điền sẵn | Kịch bản 3, 5, 9 |
+| Trang 3 · 03 dự kiến | ACC23 và ACC31 dùng cùng một hàm tính | test 02, 03 |
+| Trang 3 · 04 ACC31 | Xem trước / Ghi sổ tách nút; mặc định một tháng, không dồn; truy chứng từ tháng | Kịch bản 7, 8 |
+| Trang 4 · tình huống 01 – 06 | 01: test 01 · 02: test 02 · 03: test 03 · 04: test 06 (chờ chứng từ), 09 (kỳ khoá) · 05: test 06 (tháng thiếu), 08 (huỷ nguồn), 04b (đổi thẻ đã trích) · 06: test 06 (luỹ kế 66.000.000), 18 bộ test tài sản cũ vẫn đạt | — |
+| Trang 5 · M01 | Một nút trên dòng kỳ theo trạng thái; form điền sẵn hợp đồng, kỳ, thời gian, chứng từ nguồn / giá trị | Kịch bản 3, 4 |
+| Trang 6 · M02 | Như mockup | Kịch bản 5, 9, 10 |
+| Trang 7 · M03 | Như mockup; cột Đã ghi sổ hiện 0 khi chưa ghi | Kịch bản 7, 8 |
+| Trang 8 · M04 | Tháng · Trạng thái · Theo lịch · Đã ghi sổ · Luỹ kế · Còn · Chứng từ (bấm mở) | Kịch bản 6 |
+
+Khác mockup có chủ ý: bản PDF lập nguồn bằng phiếu kế toán PK27-000018; phần mềm lấy nguồn tự động từ phiếu chi của yêu cầu thanh toán (kế toán không lập phiếu tay). Phiếu kế toán Nợ 242 có sẵn vẫn được nhận làm nguồn.
 
 ## 5. Điểm cần kế toán chốt
 
