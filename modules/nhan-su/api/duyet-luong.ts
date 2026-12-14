@@ -23,7 +23,8 @@ import { accrualBalance } from './store-th.js';
 import { buildTermDocs, checkTermPosting, termDocNo, termLineDocKey } from './domain/nghi-viec.js';
 import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
-import { dependentRuns, getRun, postingLines, priorTaxOf, runLines, setRunState, type RunKind, type RunRow, type RunStatus, type Tx } from './store.js';
+import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
+import { dependentRuns, getRun, postingLines, priorTaxOf, runLines, setRunState, type RunKind, type RunRow, type Tx } from './store.js';
 import { activePaymentCount } from './store-chi.js';
 import { approvedProdPay, openFund } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
@@ -35,20 +36,18 @@ type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBon
 /** Tên loại bảng trong câu báo. */
 export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' };
 
-const STATUS_LABEL: Record<RunStatus, string> = {
-  draft: 'nháp', submitted: 'chờ duyệt', approved: 'đã duyệt', posted: 'đã ghi sổ', paid: 'đã chi lương', cancelled: 'đã huỷ',
-};
-
-/** Đọc + khoá bảng, kiểm chi nhánh, phiên bản, trạng thái. */
-async function lockRun(ctx: ActionContext, tx: Tx, i: VersionIn, allowed: RunStatus[], what: string): Promise<RunRow> {
+/**
+ * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, api/documents/*.workflow.yaml) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
+ * Trả bước của lõi (đích, cấp vừa duyệt).
+ */
+// [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: trạng thái / quyền / cấp duyệt / lý do do Workflow lõi quyết, bỏ danh sách trạng thái viết tay (đóng góp)
+async function lockRun(ctx: ActionContext, tx: Tx, i: VersionIn, verb: string, o: { reason?: string; sodCode?: string } = {}) {
   const run = await getRun(tx, i.id, true);
   if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${KIND_WORD[i.kind ?? 'salary']} ${i.id}`);
   assertBranch(ctx, run.branch_code);
-  if (!allowed.includes(run.status)) {
-    throw Errors.conflict(`Bảng lương kỳ ${run.period} đang ở trạng thái "${STATUS_LABEL[run.status]}" — không ${what} được`, { cause: 'state', status: run.status });
-  }
+  const step = planStep(ctx, RUN_FLOW[run.kind], verb, runDoc(run), { subject: runSubject(run), ...o });
   if (i.version !== run.row_version) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác sửa — tải lại`, { cause: 'version' });
-  return run;
+  return { run, step };
 }
 
 const stale = (run: RunRow) => Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác sửa — tải lại`, { cause: 'version' });
@@ -120,7 +119,7 @@ async function assertNoDependents(tx: Tx, run: RunRow, what: string) {
 export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
   const levels = await approvalLevels(ctx);
   await ctx.data.module(async (tx) => {
-    const run = await lockRun(ctx, tx, i, ['draft'], 'gửi duyệt');
+    const { run } = await lockRun(ctx, tx, i, 'gui-duyet');
     if (!Number((run.totals as { count?: number }).count ?? 0)) throw Errors.validation('Bảng lương không có dòng nào — không gửi duyệt');
     if (run.kind === 'salary') { await assertTimesheetCurrent(tx, run); await assertProdCurrent(tx, run); }
     await assertMonthTaxCurrent(tx, run);
@@ -134,7 +133,7 @@ export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
 
 export async function traLai(ctx: ActionContext, i: VersionIn & { reason: string }) {
   await ctx.data.module(async (tx) => {
-    const run = await lockRun(ctx, tx, i, ['submitted', 'approved'], 'trả lại');
+    const { run } = await lockRun(ctx, tx, i, 'tra-lai', { reason: i.reason });
     await assertNoDependents(tx, run, 'trả lại');
     const n = await setRunState(tx, run.id, i.version, ['submitted', 'approved'], {
       status: 'draft', returned_reason: i.reason, approved1_by: null, approved1_at: null, approved_by: null, approved_at: null,
@@ -146,11 +145,12 @@ export async function traLai(ctx: ActionContext, i: VersionIn & { reason: string
 
 export async function duyetBangLuong(ctx: ActionContext, i: VersionIn) {
   await ctx.data.module(async (tx) => {
-    const run = await lockRun(ctx, tx, i, ['submitted'], 'duyệt');
+    // Lõi: trạng thái, quyền, số cấp (approval_levels), người tính lại lần cuối không được duyệt (sod → NS_BL_SOD).
+    const { run, step } = await lockRun(ctx, tx, i, 'duyet', { sodCode: 'NS_BL_SOD' });
     const me = ctx.actor.id;
-    if (me === run.computed_by) throw sod('Bạn là người tính bảng lương này — người khác phải duyệt (phân tách nhiệm vụ)');
+    // D044-7 rộng hơn sod của lõi (chỉ so người lập): người gửi duyệt và người duyệt cấp 1 cũng không được duyệt tiếp — obs-0002.
     if (me === run.submitted_by) throw sod('Bạn là người gửi duyệt bảng lương này — người khác phải duyệt (phân tách nhiệm vụ)');
-    if (run.approval_levels === 2 && !run.approved1_by) {
+    if (step.to === 'approved1') {
       if (!(await setRunState(tx, run.id, i.version, ['submitted'], { approved1_by: me, approved1_at: 'now' }, me))) throw stale(run);
       return;
     }
@@ -176,7 +176,7 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
       reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), reasonRecovery: settings.reasonRecovery, remitTax: settings.remitTax }
     : null;
   const { run, docs, release } = await ctx.data.module(async (tx) => {
-    const run = await lockRun(ctx, tx, i, ['approved'], 'ghi sổ');
+    const { run } = await lockRun(ctx, tx, i, 'ghi-so');
     const rows = await postingLines(tx, run.id);
     const version = run.ledger_version + 1;
     let docs: LedgerDoc[];
@@ -259,7 +259,7 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
 /** Bỏ ghi sổ (bảng chưa chi lương): huỷ chứng từ trong sổ (đảo bút toán; chế độ chờ duyệt → chờ huỷ ở ACC14), bảng về nháp. */
 export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: string }) {
   const { run, keys } = await ctx.data.module(async (tx) => {
-    const run = await lockRun(ctx, tx, i, ['posted'], 'bỏ ghi sổ');
+    const { run } = await lockRun(ctx, tx, i, 'bo-ghi-so', { reason: i.reason });
     await assertNoDependents(tx, run, 'bỏ ghi sổ');
     const paid = await activePaymentCount(tx, run.id);
     if (paid) {

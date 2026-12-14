@@ -20,6 +20,7 @@ import {
 import { periodEnd, periodStart } from './domain/luong.js';
 import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
+import { REQUEST_FLOW, TIMESHEET_FLOW, planStep } from './quy-trinh.js';
 import {
   approvedRequests, getRequest, getShift, getTimesheet, insertRequest, insertShift, insertTimesheet, listRequests, listShifts, listTimesheets, liveTimesheet,
   overlappingLeave, pendingRequestCount, pruneDays, setRequestState, setTimesheetState, shiftByCode, timesheetDays, timesheetStaff, toRequest, toShift, toTimesheet,
@@ -30,8 +31,6 @@ import { branches, getEmployee, openRun, getRun, type Tx } from './store.js';
 
 const n = (s: string) => Number(s);
 const calOf = (t: Pick<TimesheetRow, 'period' | 'weekly_off' | 'holidays'>): Calendar => ({ period: t.period, weeklyOff: t.weekly_off, holidays: t.holidays });
-const TS_LABEL: Record<TimesheetStatus, string> = { open: 'đang chấm', closed: 'đã chốt', cancelled: 'đã huỷ' };
-const REQ_LABEL: Record<RequestStatus, string> = { submitted: 'chờ duyệt', approved: 'đã duyệt', rejected: 'đã từ chối', cancelled: 'đã huỷ' };
 const split = (s?: string) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : null);
 
 // ── Ca làm việc ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -220,11 +219,16 @@ export async function lapBangCong(ctx: ActionContext, i: LapCongInput) {
 
 type VersionIn = { id: string; version: number };
 
-async function lockTs(ctx: ActionContext, tx: Tx, i: VersionIn, allowed: TimesheetStatus[], what: string): Promise<TimesheetRow> {
+/** Đọc + khoá bảng công; lõi (documents/bang-cong.workflow.yaml) quyết định chuyển `verb`; rồi kiểm phiên bản. */
+// [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: chốt / mở lại / huỷ bảng công đi Workflow lõi (đóng góp)
+async function lockTs(ctx: ActionContext, tx: Tx, i: VersionIn, verb: 'chot' | 'mo-lai' | 'huy' | 'sua', reason?: string): Promise<TimesheetRow> {
   const t = await getTimesheet(tx, i.id, true);
   if (!t) throw Errors.notFound(`bảng công ${i.id}`);
   assertBranch(ctx, t.branch_code);
-  if (!allowed.includes(t.status)) throw Errors.conflict(`Bảng công kỳ ${t.period} đang ${TS_LABEL[t.status]} — không ${what} được`, { cause: 'state', status: t.status });
+  if (verb === 'sua') {
+    // Sửa nội dung: chỉ khi trạng thái thuộc nhóm draft của workflow (Workflow.editable)
+    if (!TIMESHEET_FLOW.editable(t.status)) throw Errors.conflict(`Bảng công kỳ ${t.period} đang ở trạng thái "${TIMESHEET_FLOW.label(t.status).toLowerCase()}" — không sửa được`, { cause: 'state', status: t.status });
+  } else planStep(ctx, TIMESHEET_FLOW, verb, { id: t.id, status: t.status, createdBy: t.created_by }, { subject: `Bảng công kỳ ${t.period}`, reason });
   if (t.row_version !== i.version) throw Errors.conflict(`Bảng công kỳ ${t.period} vừa được người khác sửa — tải lại`, { cause: 'version' });
   return t;
 }
@@ -235,7 +239,7 @@ export type SuaCongInput = VersionIn & { standardDays: number; weeklyOff: number
 /** Sửa lịch (công chuẩn, nghỉ tuần, lễ) và cập nhật danh sách nhân viên của bảng công đang mở. */
 export async function suaBangCong(ctx: ActionContext, i: SuaCongInput) {
   return ctx.data.module(async (tx) => {
-    const t = await lockTs(ctx, tx, i, ['open'], 'sửa');
+    const t = await lockTs(ctx, tx, i, 'sua');
     const holidays = [...new Set(i.holidays)].sort();
     throwIfBlocked('Bảng công chưa đúng — xem các ô được đánh dấu', checkCalendar({ period: t.period, standardDays: i.standardDays, weeklyOff: i.weeklyOff, holidays }));
     if (!(await updateTimesheetHeader(tx, t.id, i.version, { standardDays: i.standardDays, weeklyOff: i.weeklyOff, holidays, note: (i.note ?? t.note).trim() }, ctx.actor.id))) throw staleTs(t);
@@ -249,7 +253,7 @@ export type DayEdit = Omit<DayIn, 'nightHours'> & { employeeId: string; nightHou
 /** Sửa tay ngày công của bảng đang mở. Lỗi trỏ `days[k].<ô>`. */
 export async function ngayCong(ctx: ActionContext, i: VersionIn & { days: DayEdit[] }) {
   return ctx.data.module(async (tx) => {
-    const t = await lockTs(ctx, tx, i, ['open'], 'sửa ngày công');
+    const t = await lockTs(ctx, tx, i, 'sua');
     const cal = calOf(t);
     const have = new Map((await timesheetDays(tx, t.id)).map((d) => [`${d.employee_id}|${d.work_date}`, d]));
     const shifts = new Map((await listShifts(tx)).map((s) => [s.code, s]));
@@ -280,7 +284,7 @@ export async function ngayCong(ctx: ActionContext, i: VersionIn & { days: DayEdi
 
 export async function chotCong(ctx: ActionContext, i: VersionIn) {
   return ctx.data.module(async (tx) => {
-    const t = await lockTs(ctx, tx, i, ['open'], 'chốt');
+    const t = await lockTs(ctx, tx, i, 'chot');
     const cal = calOf(t);
     const d = await detail(tx, t.id);
     const f: Finding[] = [];
@@ -307,7 +311,7 @@ export async function chotCong(ctx: ActionContext, i: VersionIn) {
 
 export async function moLaiCong(ctx: ActionContext, i: VersionIn & { reason: string }) {
   return ctx.data.module(async (tx) => {
-    const t = await lockTs(ctx, tx, i, ['closed'], 'mở lại');
+    const t = await lockTs(ctx, tx, i, 'mo-lai', i.reason);
     const run = await openRun(tx, t.period, t.branch_code);
     const r = run ? await getRun(tx, run.id) : null;
     if (r && r.status !== 'draft') {
@@ -322,7 +326,7 @@ export async function moLaiCong(ctx: ActionContext, i: VersionIn & { reason: str
 
 export async function huyBangCong(ctx: ActionContext, i: VersionIn & { reason: string }) {
   return ctx.data.module(async (tx) => {
-    const t = await lockTs(ctx, tx, i, ['open'], 'huỷ');
+    const t = await lockTs(ctx, tx, i, 'huy', i.reason);
     if (!(await setTimesheetState(tx, t.id, i.version, 'open', 'cancelled', { cancelledReason: i.reason }, ctx.actor.id))) throw staleTs(t);
     return toTimesheet((await getTimesheet(tx, t.id))!);
   });
@@ -365,7 +369,7 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
       const clash = await overlappingLeave(tx, i.employeeId, i.fromDate, i.toDate);
       if (clash.length) {
         const c = clash[0]!;
-        throw oneBlock('fromDate', 'NS_DT_OVERLAP', `${e.code} đã có đơn ${c.from_date} → ${c.to_date} (${REQ_LABEL[c.status]}) trùng ngày — huỷ đơn đó hoặc đổi ngày`);
+        throw oneBlock('fromDate', 'NS_DT_OVERLAP', `${e.code} đã có đơn ${c.from_date} → ${c.to_date} (${REQUEST_FLOW.label(c.status).toLowerCase()}) trùng ngày — huỷ đơn đó hoặc đổi ngày`);
       }
     }
     if (i.kind === 'annual') await assertLeaveBalance(tx, { employeeId: i.employeeId, fromDate: i.fromDate, toDate: i.toDate, halfDay: i.halfDay, branchCode: e.branch_code });
@@ -374,11 +378,13 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
   });
 }
 
-async function lockReq(ctx: ActionContext, tx: Tx, i: VersionIn, allowed: RequestStatus[], what: string): Promise<RequestRow> {
+/** Đọc + khoá đơn; lõi (documents/don-tu.workflow.yaml) quyết định chuyển `verb` — kể cả người lập không tự duyệt (NS_DT_SOD); rồi kiểm phiên bản. */
+// [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: duyệt / từ chối / huỷ đơn đi Workflow lõi, tách nhiệm do lõi chặn (đóng góp)
+async function lockReq(ctx: ActionContext, tx: Tx, i: VersionIn, verb: 'duyet' | 'tu-choi' | 'huy', reason?: string): Promise<RequestRow> {
   const r = await getRequest(tx, i.id, true);
   if (!r) throw Errors.notFound(`đơn ${i.id}`);
   assertBranch(ctx, r.branch_code);
-  if (!allowed.includes(r.status)) throw Errors.conflict(`Đơn của ${r.employee_code} đang ${REQ_LABEL[r.status]} — không ${what} được`, { cause: 'state', status: r.status });
+  planStep(ctx, REQUEST_FLOW, verb, { id: r.id, status: r.status, createdBy: r.created_by }, { subject: `Đơn của ${r.employee_code}`, reason, sodCode: 'NS_DT_SOD' });
   if (r.row_version !== i.version) throw Errors.conflict(`Đơn của ${r.employee_code} vừa được người khác sửa — tải lại`, { cause: 'version' });
   return r;
 }
@@ -401,8 +407,7 @@ const nextPeriod = (p: string) => { const [y, m] = p.split('-').map(Number) as [
 
 export async function duyetDonTu(ctx: ActionContext, i: VersionIn & { note?: string }) {
   return ctx.data.module(async (tx) => {
-    const r = await lockReq(ctx, tx, i, ['submitted'], 'duyệt');
-    if (r.created_by === ctx.actor.id) throw Errors.forbidden('Người lập đơn không tự duyệt đơn của mình [NS_DT_SOD]');
+    const r = await lockReq(ctx, tx, i, 'duyet');
     const ts = await touchedTimesheets(tx, r, 'duyệt');
     if (r.kind === 'annual') await assertLeaveBalance(tx, { id: r.id, employeeId: r.employee_id, fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, branchCode: r.branch_code });
     if (!(await setRequestState(tx, r.id, i.version, ['submitted'], 'approved', i.note?.trim() || null, ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
@@ -414,7 +419,7 @@ export async function duyetDonTu(ctx: ActionContext, i: VersionIn & { note?: str
 
 export async function tuChoiDonTu(ctx: ActionContext, i: VersionIn & { note: string }) {
   return ctx.data.module(async (tx) => {
-    const r = await lockReq(ctx, tx, i, ['submitted'], 'từ chối');
+    const r = await lockReq(ctx, tx, i, 'tu-choi', i.note);
     if (!(await setRequestState(tx, r.id, i.version, ['submitted'], 'rejected', i.note.trim(), ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
     return toRequest((await getRequest(tx, r.id))!);
   });
@@ -422,7 +427,7 @@ export async function tuChoiDonTu(ctx: ActionContext, i: VersionIn & { note: str
 
 export async function huyDonTu(ctx: ActionContext, i: VersionIn & { note: string }) {
   return ctx.data.module(async (tx) => {
-    const r = await lockReq(ctx, tx, i, ['submitted', 'approved'], 'huỷ');
+    const r = await lockReq(ctx, tx, i, 'huy', i.note);
     const ts = r.status === 'approved' ? await touchedTimesheets(tx, r, 'huỷ') : [];
     if (!(await setRequestState(tx, r.id, i.version, ['submitted', 'approved'], 'cancelled', i.note.trim(), ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
     for (const t of ts) await revertRequest(ctx, tx, t, r);

@@ -30,6 +30,7 @@ import { taxMethodOf } from './domain/thue-tncn.js';
 import { commitmentsOf } from './store-qt.js';
 import { approvedProdPay } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
+import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
   updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
@@ -286,7 +287,8 @@ export async function huyBangLuong(ctx: ActionContext, i: { id: string; version:
     const run = await getRun(tx, i.id, true);
     if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${{ salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' }[i.kind ?? 'salary']} ${i.id}`);
     assertBranch(ctx, run.branch_code);
-    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — chỉ huỷ được bảng nháp`, { cause: 'state', status: run.status });
+    // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: huỷ đi Workflow lõi (chỉ bảng nháp, bắt lý do) (đóng góp)
+    planStep(ctx, RUN_FLOW[run.kind], 'huy', runDoc(run), { subject: runSubject(run), reason: i.reason });
     if (!(await cancelRun(tx, i.id, i.version, i.reason, ctx.actor.id))) {
       throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác sửa — tải lại`, { cause: 'version' });
     }
