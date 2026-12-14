@@ -8,7 +8,7 @@ Dành cho ChatGPT, Claude và trợ lý AI khác khi người dùng đưa link r
 |---|---|---|
 | 1 | https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md | **Bắt buộc.** Bảng 20 mục và khối `silk_handoff`. Chép đủ 20 tiêu đề vào bản nháp trước, rồi mới điền |
 | 2 | https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/SKILL.md | Bảy điều bắt buộc, cách xuất PDF |
-| 3 | https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json | Silk khớp ý định; mở cả tệp Silk và phiếu nguồn của nó |
+| 3 | https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json | Silk khớp ý định; mở cả tệp Silk, phiếu nguồn và mockup nó dẫn. Có rồi thì viết **bản tiếp theo**: giữ mã cũ, đánh số tiếp, chỉ tô đỏ phần mới |
 | 4 | https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiep-vu | Danh sách tài liệu nghiệp vụ; mở 1–3 tệp gần nhất |
 | 5 | https://github.com/hoanganh8389/open-ketoan/tree/main/docs/huong-dan | Hướng dẫn của màn liên quan |
 | 6 | https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiem-thu | Phiếu yêu cầu đã có về việc này |
@@ -25,6 +25,7 @@ Công cụ web trả về bản tóm tắt mà chưa thấy đủ 20 tên mục 
 | Viết đủ từng mã: `FR03, FR04, FR05` | Viết tắt `FR03/04/05` |
 | Mockup có ba ca: bình thường, thiếu dữ liệu, không đủ quyền | Chỉ vẽ ca đẹp |
 | Mỗi câu hỏi ở mục 19 ghi repo đã có gì, tìm ở đâu | Hỏi điều repo đã trả lời, nhất là quyền (`bizcity.authz.json`) và công thức (`docs/huong-dan`) |
+| Đã có Silk: quy tắc cũ giữ mã và ghi kế thừa, sửa hay thay; câu `Q` cũ giữ mã | Đánh số lại từ 01, tô đỏ cả phần lần trước, hỏi lại câu đã chốt |
 | Mục 20 có khối chữ bắt đầu bằng `silk_handoff:` | Chỉ tả bằng lời |
 
 Thiếu thì bổ sung, không gửi bản rút gọn.
