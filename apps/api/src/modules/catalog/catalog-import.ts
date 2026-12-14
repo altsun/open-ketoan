@@ -7,6 +7,7 @@
  *   - Mỗi dòng ghi riêng (lỗi một dòng không làm hỏng dòng khác), dùng chung saveProduct với form DM10.
  *   - Xem trước: mỗi dòng trả `values` (thông tin sẽ ghi, phân loại hiện "mã — tên") và với mã đã có trả `before` (đang có).
  */
+import { sql } from 'kysely';
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
 import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
@@ -22,6 +23,8 @@ export interface ImportRow {
   industrySku?: string; brandSku?: string; groupSku?: string; barcode?: string;
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng ("2 tháng", "3 ngày", "1 năm"; "Không" = bỏ khai) + mốc tính (NSX / Ngày nhập) (đóng góp)
   shelfLife?: string; shelfLifeBasis?: string;
+  // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: Khai thuế (Có / Không; trống = giữ nguyên, mới = Có) (đóng góp)
+  declareTax?: string;
 }
 /** Thông tin hiển thị một mặt hàng (bước xem trước): cùng khoá với cột Excel, giá trị là chữ để hiện. */
 export type ShowValues = Partial<Record<Exclude<keyof ImportRow, 'row'>, string>>;
@@ -54,7 +57,7 @@ const hienMoc = (x: ShelfLifeInput | null) => (x ? (x.basis === 'mfg' ? 'NSX' : 
 // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
 export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string) {
   const [products, classes, taxes] = await Promise.all([
-    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
+    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis', sql<boolean>`declare_tax`.as('declare_tax')])
       .where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code', 'flexible_code']).where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
@@ -72,6 +75,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     brandCode: showClass('brand', p.brand_code), typeCode: showClass('type', p.type_code),
     taxOutCode: p.tax_out_code ?? '', taxInCode: p.tax_in_code ?? '', isActive: p.is_active ? 'Có' : 'Không', barcode: p.barcode ?? '',
     shelfLife: hienThoiHan(shelfLifeOf(p)), shelfLifeBasis: hienMoc(shelfLifeOf(p)),
+    declareTax: p.declare_tax ? 'Có' : 'Không', // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp)
   } satisfies ShowValues]));
   const hsdCu = new Map(products.map((p) => [p.sku, shelfLifeOf(p)]));
   /** Mã (loại cố định hoặc mã cũ) → loại thuế cố định; mã cũ chưa xác định loại → lỗi. */
@@ -261,6 +265,15 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
         else errors.push('Có HSD tính từ nhưng chưa có Thời hạn sử dụng — ghi thêm cột Thời hạn sử dụng');
       }
     }
+    // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: cột Khai thuế — Có / Không; trống = giữ nguyên (mới: Có); mã đuôi Z (Nội bộ) không ghi Có được (đóng góp)
+    const kt = r.declareTax?.trim();
+    if (kt) {
+      if (YES.has(low(kt)) || low(kt) === 'khai thuế' || low(kt) === 'khai thue') {
+        if (/Z$/i.test(sku)) errors.push(`Khai thuế "${kt}": mã đuôi Z là hàng Nội bộ, luôn Không khai thuế`);
+        else input.declareTax = true;
+      } else if (NO.has(low(kt)) || low(kt) === 'không khai thuế' || low(kt) === 'khong khai thue') input.declareTax = false;
+      else errors.push(`Khai thuế "${kt}" không hiểu — ghi Có / Không`);
+    }
     const act = r.isActive?.trim();
     if (act) { if (YES.has(low(act))) input.isActive = true; else if (NO.has(low(act))) input.isActive = false; else errors.push(`Theo dõi "${act}" không hiểu — ghi Có / Không`); }
     if (!isNew && !errors.length && Object.keys(input).length === 0) errors.push('Không có thông tin nào để cập nhật');
@@ -268,9 +281,11 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const values: ShowValues = { sku, name, unit, note: r.note?.trim() ?? '', taxOutCode: (input.taxOutCode as string | undefined) ?? r.taxOutCode?.trim() ?? '', taxInCode: (input.taxInCode as string | undefined) ?? r.taxInCode?.trim() ?? '',
       isActive: input.isActive === undefined ? act ?? '' : input.isActive ? 'Có' : 'Không', barcode: r.barcode?.trim() ?? '',
       shelfLife: input.shelfLife === undefined ? r.shelfLife?.trim() ?? '' : input.shelfLife === null ? 'Không' : hienThoiHan(input.shelfLife),
-      shelfLifeBasis: input.shelfLife ? hienMoc(input.shelfLife) : r.shelfLifeBasis?.trim() ?? '' };
+      shelfLifeBasis: input.shelfLife ? hienMoc(input.shelfLife) : r.shelfLifeBasis?.trim() ?? '',
+      declareTax: input.declareTax === undefined ? kt ?? '' : input.declareTax ? 'Có' : 'Không' }; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp)
     for (const [key, kind] of CLASS) values[key] = input[key] ? showClass(kind, input[key] as string) : r[key]?.trim() ?? '';
     if (isNew && !errors.length && !values.isActive) values.isActive = 'Có';
+    if (isNew && !values.declareTax) values.declareTax = /Z$/i.test(sku) ? 'Không' : 'Có'; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp)
     if (chuaKhaiThue) values.vatRate = 'Chưa khai — POS không bán được; phiếu bán / mua phải chọn thuế tay';
     return { row: r.row, sku, isNew, isVariant: Boolean(ps), input, errors, values, before: isNew ? undefined : beforeOf.get(sku) };
   });

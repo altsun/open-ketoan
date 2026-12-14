@@ -57,6 +57,8 @@ interface FullProduct {
   sendToTax?: boolean;
   /** Đã có nhập xuất: khoá ô Gửi lên thuế. [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp) */
   hasMovements?: boolean;
+  /** Khai thuế (0246): true = khai thuế, false = không khai thuế; mã đuôi Z luôn không. [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp) */
+  declareTax?: boolean;
   /** Thời hạn sử dụng (0194); null = không khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLife | null;
   /** Tỷ lệ lãi yêu cầu (%) — bảng giá tự động; null = lấy nhóm / nhãn / ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp) */
@@ -73,6 +75,7 @@ const EMPTY: FullProduct = {
   barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
   // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — mặt hàng mới mặc định Hàng chính (bán theo giá công ty); người khai bỏ tích nếu cần giá chi nhánh (đóng góp)
   isMain: true, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
+  declareTax: true, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng mới mặc định Khai thuế (đóng góp)
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
 };
 
@@ -519,6 +522,14 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
             <ChonThue value={v.taxOutCode} trong onChange={(c) => pickTax(c)} title="Loại thuế GTGT theo quy định — dùng chung cho bán và mua" />
             {!v.taxOutCode && <span className="muted" style={{ fontSize: 12 }}>Chưa khai: máy bán POS không bán được mã này; phiếu bán / phiếu mua phải chọn thuế tay trên dòng.</span>}
           </Field>
+          {/* [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế — tích = khai thuế (mặc định), bỏ tích = không khai thuế; mã đuôi Z (Nội bộ) luôn không khai, khoá ô (đóng góp) */}
+          <Field truong="declareTax" label="Khai thuế" tip="Tích = mặt hàng thuộc diện khai thuế (có hoá đơn, kê khai thuế GTGT) — mặc định. Bỏ tích = Không khai thuế. Mã đuôi Z (hàng Nội bộ) luôn Không khai thuế">
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: /Z$/i.test(v.sku.trim()) ? 'not-allowed' : 'pointer' }}>
+              <input type="checkbox" checked={!/Z$/i.test(v.sku.trim()) && v.declareTax !== false} disabled={/Z$/i.test(v.sku.trim())} title={/Z$/i.test(v.sku.trim()) ? 'Khoá vì mã đuôi Z là hàng Nội bộ, luôn Không khai thuế. Muốn khai thuế: đổi sang mã không có đuôi Z' : 'Tích = Khai thuế (mặc định); bỏ tích = Không khai thuế'} onChange={(e) => set({ declareTax: e.target.checked })} />
+              {/Z$/i.test(v.sku.trim()) || v.declareTax === false ? 'Không khai thuế' : 'Khai thuế'}
+            </label>
+            {/Z$/i.test(v.sku.trim()) && <span className="muted" style={{ fontSize: 12 }}>Mã đuôi Z là hàng Nội bộ: luôn Không khai thuế.</span>}
+          </Field>
           <Field label="Trạng thái" tip="Mặt hàng tạo mới mặc định Đang hoạt động. Ngừng hoạt động: không dùng trên chứng từ mới, dữ liệu cũ giữ nguyên">
             {v.isDraft ? <input className="input" readOnly value="Chờ duyệt (còn thiếu thông tin — sửa rồi Ghi là hoạt động)" />
               : <select className="select input" value={v.isActive ? '1' : '0'} onChange={(e) => set({ isActive: e.target.value === '1' })}><option value="1">Đang hoạt động</option><option value="0">Ngừng hoạt động</option></select>}
@@ -688,7 +699,7 @@ function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, 
   const row = (k: string, val: React.ReactNode) => <div className="xl-row"><span>{k}</span><b>{val || <span className="muted" style={{ fontWeight: 400 }}>—</span>}</b></div>;
   return (
     <div className="full xem-lai">
-      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
+      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Khai thuế', /Z$/i.test(v.sku.trim()) || v.declareTax === false ? 'Không khai thuế' : 'Khai thuế')}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
       <section><h4>Đơn vị tính</h4>{row('Nhỏ nhất', baseUnit)}{units.filter((u) => Number(u.ratio) !== 1).map((u) => <div key={u.unit} className="xl-row"><span>{u.unit}</span><b>= {u.ratio} {baseUnit}</b></div>)}{row('Bán chính', units.find((u) => u.isDefault)?.unit ?? baseUnit)}</section>
       <section><h4>Giá mua</h4>{ncc.filter((r) => r.partnerCode).length ? ncc.filter((r) => r.partnerCode).map((r, i) => <div key={i} className="xl-row"><span className="mono">{r.partnerCode}</span><b>{r.price !== null ? `${r.price.toLocaleString('vi-VN')} / ${r.unit} (${r.incVat ? 'gồm' : 'chưa'} thuế)` : `chưa khai giá · ${r.unit}`}</b></div>) : row('Nhà cung cấp', '')}</section>
       <section><h4>Bán hàng & giá</h4>{row('Trạng thái bán', flags.join(' · '))}{row(`Giá ${companyName ?? 'công ty'}`, companyPrice ? companyPrice.toLocaleString('vi-VN') : '')}</section>

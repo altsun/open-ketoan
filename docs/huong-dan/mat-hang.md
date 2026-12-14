@@ -57,6 +57,7 @@ Thẻ này **chỉ** khai đơn vị tính và quy đổi. Giá bán ở thẻ *
 | Ô | Ghi chú |
 |---|---|
 | Thuế suất GTGT | Chọn **8% / 10% / 5% / 0% (xuất khẩu) / Không chịu thuế (KCT)**. Máy tự đặt mã VAT ra / vào chuẩn (vd 8% → R08 / V08, KCT → KCT / V13K), hiện ngay dưới ô. |
+| Khai thuế <!-- [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp) --> | Ô tích ngay dưới Thuế suất GTGT. **Tích (mặc định)** = mặt hàng thuộc diện khai thuế (có hoá đơn, kê khai thuế GTGT). **Bỏ tích** = Không khai thuế. Mã đuôi Z (hàng Nội bộ) luôn Không khai thuế, ô bị khoá. Lưới DM10 có cột **Khai thuế** (ẩn sẵn, bật ở nút Cột); Xuất / Nhập Excel có cột này (Có / Không, trống = giữ nguyên). Hiện ô chỉ được lưu trên danh mục, chưa đổi hoá đơn, bảng kê, máy bán (chờ chốt phiếu NT-DM-026). |
 | Mã thuế chi tiết | Bấm để mở khi cần mã đặc biệt (vd R08A giá có thuế, V051…) hoặc **thuế tiêu thụ đặc biệt** (chỉ rượu, bia, nước ngọt có đường…; sữa, bỉm để trống). Mã riêng thì ô Thuế suất hiện "Mã riêng: …". |
 
 > Mặt hàng không khai tài khoản (đã bỏ nhóm hạch toán, 04/12/2026): tài khoản kho theo **loại kho**, giá vốn / doanh thu theo **Tài khoản ngầm định**, hàng mua dùng vào việc khác theo **mục đích**.

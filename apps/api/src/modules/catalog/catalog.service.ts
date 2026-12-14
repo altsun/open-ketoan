@@ -43,6 +43,8 @@ export interface ProductInput {
   variantCode?: string;
   /** Gửi lên thuế (0093). Biến thể Nội bộ luôn false (CSDL ép). [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) */
   sendToTax?: boolean;
+  /** Khai thuế (0246): true = khai thuế, false = không khai thuế; mã đuôi Z luôn false (CSDL ép). [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp) */
+  declareTax?: boolean;
   /** Thời hạn sử dụng (0194): null = bỏ khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLifeInput | null;
   /** Tỷ lệ lãi yêu cầu (%) trên giá vốn — giá ở bảng giá tự động; null = lấy nhóm → nhãn → ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp) */
@@ -60,6 +62,7 @@ type ProductRow = {
   variant_code?: string; // [2026-11-07 05:40 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: ô Biến thể (0078) (đóng góp)
   has_movements?: boolean; // [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp)
   send_to_tax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
+  declare_tax?: boolean; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246) (đóng góp)
   shelf_life_value?: number | null; shelf_life_unit?: string | null; shelf_life_basis?: string | null; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
   sale_markup_pct?: string | null; // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (0242) (đóng góp)
 };
@@ -77,7 +80,7 @@ export function productDto(p: ProductRow) {
     taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, exciseRate: num(p.excise_rate), isActive: p.is_active,
     barcode: p.barcode, imageUrl: p.image_url, description: p.description, weightKg: num(p.weight_kg), origin: p.origin,
     isMain: p.is_main, isUnder24m: p.is_under_24m, noSale: p.no_sale, exportAdjust: p.export_adjust, isKct: p.is_kct, trackIdentifier: p.track_identifier,
-    parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, hasMovements: p.has_movements ?? false,
+    parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, declareTax: p.declare_tax ?? true, hasMovements: p.has_movements ?? false,
     shelfLife: shelfLifeOf(p), saleMarkupPct: num(p.sale_markup_pct),
   };
 }
@@ -106,6 +109,7 @@ function productPatch(b: ProductInput): Record<string, unknown> {
     ['isMain', 'is_main', (v) => v], ['isUnder24m', 'is_under_24m', (v) => v], ['noSale', 'no_sale', (v) => v], ['exportAdjust', 'export_adjust', (v) => v],
     ['isKct', 'is_kct', (v) => v], ['trackIdentifier', 'track_identifier', (v) => v], ['parentSku', 'parent_sku', (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)],
     ['saleMarkupPct', 'sale_markup_pct', (v) => (v === null || v === undefined ? null : String(v))], // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
+    ['declareTax', 'declare_tax', (v) => Boolean(v)], // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246); mã đuôi Z CSDL ép false (đóng góp)
   ];
   const out: Record<string, unknown> = {};
   for (const [k, col, f] of map) if (b[k] !== undefined) out[col] = f(b[k]);
@@ -203,7 +207,7 @@ export function inheritUnits(own: UnitInput[] | undefined, parent: UnitInput[]):
 // ----------------------------------------------------------------------------------------------- một mặt hàng
 
 export async function getProduct(trx: Db, tenantId: string, sku: string) {
-  const p = await trx.selectFrom('products').select([...PRODUCT_COLS, sql<string>`variant_code`.as('variant_code'), sql<boolean>`send_to_tax`.as('send_to_tax'), sql<boolean>`EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = products.tenant_id AND m.sku = products.sku)`.as('has_movements')]).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
+  const p = await trx.selectFrom('products').select([...PRODUCT_COLS, sql<string>`variant_code`.as('variant_code'), sql<boolean>`send_to_tax`.as('send_to_tax'), sql<boolean>`declare_tax`.as('declare_tax'), sql<boolean>`EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = products.tenant_id AND m.sku = products.sku)`.as('has_movements')]).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
   if (!p) throw Errors.notFound(`mặt hàng ${sku}`);
   const [units, prices, md] = await Promise.all([
     trx.selectFrom('product_units').selectAll().where('tenant_id', '=', tenantId).where('sku', '=', sku).orderBy('ratio').orderBy('unit').execute(),
@@ -542,7 +546,7 @@ export async function feedProducts(trx: Db, tenantId: string, after?: string, li
   const c = parseCursor(after);
   const rows = await trx.selectFrom('products as p')
     .leftJoin('tax_codes as t', (j) => j.onRef('t.tenant_id', '=', 'p.tenant_id').onRef('t.code', '=', 'p.tax_out_code'))
-    .select(['p.id', ...PRODUCT_COLS.map((k) => `p.${k}` as const), 't.rate as tax_rate', sql<string>`p.variant_code`.as('variant_code'), sql<boolean>`p.send_to_tax`.as('send_to_tax')])
+    .select(['p.id', ...PRODUCT_COLS.map((k) => `p.${k}` as const), 't.rate as tax_rate', sql<string>`p.variant_code`.as('variant_code'), sql<boolean>`p.send_to_tax`.as('send_to_tax'), sql<boolean>`p.declare_tax`.as('declare_tax')])
     .where('p.tenant_id', '=', tenantId)
     .where((eb) => eb.or([eb('p.updated_at', '>', new Date(c.at)), eb.and([eb('p.updated_at', '=', new Date(c.at)), eb('p.id', '>', c.id)])]))
     .orderBy('p.updated_at').orderBy('p.id').limit(limit).execute();
