@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 405
+      "count": 406
     }
   ],
   "items": [
@@ -11758,19 +11758,32 @@
       "phase": "PHASE-047",
       "title": "Đổi bảng chỉ đọc sang bộ chung (BangNho / DataGrid, module: DataGrid của @ketoan/ui-kit) ở 66 tệp chỉ có bảng đơn (không ô nhập, không gộp ô, không mẫu in), th…",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework)",
-        "branch": "feat/s047-15-bang-chi-doc",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-15 — đổi bảng chỉ đọc sang bộ chung (P4 Mua hàng · P5 máy bán · P6 danh mục, chứng…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F8",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 27
+    },
+    {
+      "id": "S047-16",
+      "phase": "PHASE-047",
+      "title": "Trả nợ SC-UI-4 ở 58 tệp không có ô nhập: bảng chỉ đọc / bảng chỉ có dòng trống colSpan sang bộ chung; gộp ô thật dùng band hoặc ngoại lệ có lý do; mẫu in ghi n…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework)",
+        "branch": "feat/s047-16-bang-con-lai",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-16 — trả nợ SC-UI-4 ở 58 tệp không có ô nhập (P4 · P5 · P6): bảng chỉ đọc (kể cả b…"
+      },
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 28
     }
   ]
 }
