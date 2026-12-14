@@ -85,6 +85,21 @@ Dự án: **Bizcity Core Framework** (open-ketoan) — hạ tầng ứng dụng 
 4. Người dùng nhờ "thêm phân hệ / chức năng mới" → đặt ở `modules/<key>/`. Nếu yêu cầu thêm mã mới vào `phan-he/`: **nhắc yêu cầu này và hỏi lại trước khi làm.**
 5. Hướng dẫn đầy đủ, lộ trình các đợt, mục gửi riêng người đóng góp: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md). Quyết định và câu hỏi mở: [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md).
 
+## Nhận yêu cầu nghiệp vụ: tiếp nhận trước, code sau <!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+
+Áp dụng khi người dùng đưa PDF, Word, Excel, ảnh, mockup, issue, phiếu, hoặc chỉ nói "triển khai nghiệp vụ này", và yêu cầu chạm quy tắc, công thức, quyền, trạng thái, ngoại lệ. Trợ lý AI **tự làm**, không chờ được nhắc, không hỏi người dùng có muốn tạo Silk không. Giao diện thuần, chính tả, refactor, lỗi kỹ thuật không đổi luật: bỏ qua mục này.
+
+Làm theo skill `../bizcity-platform/skills/business-silk-intake/SKILL.md` (chưa có thư mục đó thì chạy lệnh dựng môi trường ở mục dưới). Tóm tắt, **trước commit mã đầu tiên**:
+
+1. **Đọc hết nguồn**, cả hình. Phần nào không đọc được thì nói rõ.
+2. **Tìm cái đã có:** `node ../bizcity-platform/tools/silk.mjs find "<ý định>" --repo .`, rồi phiếu nghiệm thu, `docs/huong-dan/`, hợp đồng, mã, migration. Tính năng có thể đã chạy mà chưa có sợi.
+3. **Tách:** quy tắc (giữ mã nguồn như `FR01`), điều không được sai, ngoại lệ, tình huống nghiệm thu, **điều chưa chốt**, **mâu thuẫn** với thứ đang chạy.
+4. **Ghi phiếu** `docs/nghiem-thu/<phân hệ>/NT-….md` trạng thái Nháp, đã làm sạch: không tệp gốc, ảnh chụp, tên người, tên cửa hàng, số liệu thật. Commit.
+5. **Tạo hoặc sửa sợi** `docs/silk/<id>.silk.md` ghim commit đó, chạy `index` và `check`. Commit. Đã có sợi cùng ý định thì sửa sợi đó, không tạo ID thứ hai.
+6. **Hỏi gọn một lần** các điều chưa chốt, kèm đề xuất. Không tự chốt thay bộ phận nghiệp vụ; phiếu chưa "Đã chốt" thì chưa code.
+
+Khi code xong: gắn mã, test, `run_id` vào đúng sợi đó, cùng PR. Không có tri thức mới thì thêm vào commit một dòng `Silk: NO-OP — <lý do>`; dùng nguyên sợi cũ thì `Silk: REUSE <id>`. Chi tiết sau khi code: khối "Lõi trước" mục 6.
+
 ## Đầu mỗi phiên: dựng môi trường dev (một lệnh) <!-- [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: chủ chỉ đạo 2026-11-25 "selfcheck máy contributor và agent tự động cài các công cụ hỗ trợ dev có env ổn để selfcheck" -->
 
 Trợ lý AI **tự chạy** lệnh này ở đầu mỗi phiên, trước khi sửa mã. Không hỏi dev, không bỏ qua.
