@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -11934,6 +11934,25 @@
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 40
+    },
+    {
+      "id": "S047-29",
+      "phase": "PHASE-047",
+      "title": "7 bảng chỉ đọc còn lại ở Kho / Báo cáo (WarehouseTypesPage 2, StatementPages 5) sang BangNho (140 §5)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (view-framework)",
+        "branch": "feat/s047-29-bang-chi-doc",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · S047-29 — 7 bảng chỉ đọc còn lại ở Kho / Báo cáo sang bảng chung (BangNho): WarehouseTy…"
+      },
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 41
     }
   ]
 }
