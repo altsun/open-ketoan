@@ -199,7 +199,8 @@
       "bizcity_read.document_lots",
       "bizcity_read.monthly_unit_costs",
       "bizcity_read.lot_on_hand",
-      "bizcity_read.stock_moves"
+      "bizcity_read.stock_moves",
+      "bizcity_read.cash_transfers"
     ]
   },
   "actions": [

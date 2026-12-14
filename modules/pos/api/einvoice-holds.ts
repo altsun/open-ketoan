@@ -101,10 +101,20 @@ export async function listHolds(tx: Tx, f: { from: string; to: string; branches:
        ${f.q ? sql`AND (h.order_code ILIKE ${`%${f.q}%`} OR o.snapshot -> 'customer' ->> 'name' ILIKE ${`%${f.q}%`} OR o.snapshot -> 'customer' ->> 'phone' LIKE ${`%${f.q}%`})` : sql``}
      ORDER BY h.business_date DESC, h.created_at DESC LIMIT 1000`.execute(tx)).rows;
   // Cảnh báo cuối ngày (chỉ cảnh báo, không chặn — chốt 11/12): đơn còn chờ / lỗi của các ngày TRƯỚC hôm nay.
-  const late = (await sql<{ n: string }>`
-    SELECT count(*) AS n FROM mod_pos.einvoice_holds WHERE status IN ('waiting', 'error') AND business_date < ${todayVn()}
-      ${f.branches ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}`.execute(tx)).rows[0]?.n ?? 0;
-  return { items: rows.map((r) => view(r, { status: r.o_status, customer: r.customer })), late: Number(late) };
+  // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: cảnh báo ghi rõ ngày + cửa hàng (màn bấm ngày để lọc đúng ngày đó) (đóng góp)
+  const lateRows = (await sql<{ d: string; branch_code: string; n: string }>`
+    SELECT business_date::text AS d, branch_code, count(*) AS n FROM mod_pos.einvoice_holds WHERE status IN ('waiting', 'error') AND business_date < ${todayVn()}
+      ${f.branches ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}
+     GROUP BY business_date, branch_code ORDER BY business_date, branch_code`.execute(tx)).rows;
+  const lateDays: { date: string; count: number; branches: { code: string; count: number }[] }[] = [];
+  for (const r of lateRows) {
+    let d = lateDays[lateDays.length - 1];
+    if (d?.date !== r.d) { d = { date: r.d, count: 0, branches: [] }; lateDays.push(d); }
+    d.count += Number(r.n);
+    d.branches.push({ code: r.branch_code, count: Number(r.n) });
+  }
+  const late = lateDays.reduce((s, d) => s + d.count, 0);
+  return { items: rows.map((r) => view(r, { status: r.o_status, customer: r.customer })), late, lateDays };
 }
 
 export async function getHold(tx: Tx, orderId: string) {
