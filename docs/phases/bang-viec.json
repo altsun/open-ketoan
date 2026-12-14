@@ -11953,7 +11953,7 @@
       "phase": "PHASE-047",
       "title": "Nối LineGrid, ScopeSelector, DialogHost (lõi 0.8.2) vào @/components/khung, gắn một lần ở gốc app; làm thử mỗi thành phần một màn",
       "priority": "P2",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",
