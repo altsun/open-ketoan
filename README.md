@@ -15,6 +15,15 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
+<!-- [2026-12-15 10:30 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bảng chỉ đường đầu trang: trợ lý AI chỉ nhận link gốc vẫn thấy trang dẫn -->
+**Cấu trúc repo, mở gì trước theo việc cần làm:**
+
+| Việc cần làm | Mở trước |
+|---|---|
+| Viết **tài liệu nghiệp vụ**, đặc tả, flow, mockup cho mọi phân hệ: kho, mua hàng, bán hàng, công nợ, nhà cung cấp, hoá đơn, giá vốn, quỹ, tài sản | [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/README.md) (bắt buộc, có khuôn 20 mục) |
+| Biết phân hệ nào đã có gì | [docs/nghiep-vu](docs/nghiep-vu) · [docs/huong-dan](docs/huong-dan) · [docs/silk](docs/silk) |
+| Sửa mã, viết module | [AGENTS.md](AGENTS.md) |
+
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: học khái niệm Dual Trust từ open-silk; open-ketoan tuyên bố là framework Dual Trust (nghiệp vụ + kỹ thuật) cho phần mềm doanh nghiệp, không giới hạn ở ERP. Chữ hai trục trích nguyên văn opensilk-growth brand/messaging.json › dualTrust.vi; định vị theo opensilk-growth docs/POSITIONING.vi.md -->
 <!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu viết lại thành văn xuôi đơn giản, bớt kỹ thuật -->
 **Framework Dual Trust cho phần mềm doanh nghiệp, không chỉ ERP.**
@@ -39,15 +48,15 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 ## Cần một tài liệu nghiệp vụ? Chỉ cần dán link
 <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — người làm nghiệp vụ đưa link + một câu, AI trả tài liệu PDF -->
 
-Anh chị làm kế toán, quản lý, chủ doanh nghiệp không cần biết code. Mở ChatGPT hoặc Claude, chép hai dòng dưới, đổi câu thứ hai thành điều mình muốn: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — link trang dẫn: đo 4/4 phiên ra đủ khuôn; link gốc repo 0/4 với công cụ web chỉ trả bản tóm tắt -->
+Anh chị làm kế toán, quản lý, chủ doanh nghiệp không cần biết code. Mở ChatGPT hoặc Claude, chép hai dòng dưới, đổi câu thứ hai thành điều mình muốn: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — link gốc là đủ: bảng chỉ đường đầu trang và thư mục dẫn cho trợ lý AI -->
 
-> https://github.com/hoanganh8389/open-ketoan/blob/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md
+> https://github.com/hoanganh8389/open-ketoan
 >
 > Research repo này để tạo tài liệu nghiệp vụ chi phí chờ phân bổ. Tôi muốn nhìn thấy các hợp đồng thuê nhà cùng với chi phí dự kiến sẽ phân bổ trong kỳ. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung.
 
 Anh chị nhận một tệp PDF: phần nào đã có, phần nào còn thiếu, quy trình, mockup khoanh đỏ chỗ cần thêm, quy tắc, ví dụ số, bút toán, cách nghiệm thu và những điều cần quyết. Đưa tệp đó cho người làm, hoặc cho AI đang mở repo, và nói *"Triển khai nghiệp vụ này."*
 
-Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [chi phí thuê nhà chờ phân bổ](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **Trợ lý AI** đọc trang này trước khi viết: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md), rồi lấy [khuôn 20 mục](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Nguồn để viết: [danh mục Silk](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [tài liệu nghiệp vụ](docs/nghiep-vu) · [hướng dẫn từng màn](docs/huong-dan) · [phiếu yêu cầu](docs/nghiem-thu).
+Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [chi phí thuê nhà chờ phân bổ](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **Trợ lý AI** đọc trang này trước khi viết: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), rồi lấy [khuôn 20 mục](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Nguồn để viết: [danh mục Silk](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [tài liệu nghiệp vụ](docs/nghiep-vu) · [hướng dẫn từng màn](docs/huong-dan) · [phiếu yêu cầu](docs/nghiem-thu).
 
 **Xem thử** (hệ thống chung, đừng nhập dữ liệu thật; dữ liệu có thể được đặt lại; bản demo có thể chạy phiên bản cũ hơn repo):
 
