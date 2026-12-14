@@ -90,6 +90,7 @@ export function PrintProfilePage() {
           <>
             <section>
               <h3>Thông tin đơn vị trên báo cáo, chứng từ</h3>
+              {/* vf-ngoai-le: bảng nhập — ô nhập sửa tại chỗ, chờ lưới nhập chung (VFER-005) (đóng góp) */}
               <table className="hs-bang">
                 <thead><tr><th style={{ width: 180 }}>Thông tin</th><th>Nội dung in</th><th className="c" style={{ width: 80 }} title="Tích = in lên báo cáo, chứng từ">Hiện</th></tr></thead>
                 <tbody>
@@ -122,6 +123,7 @@ export function PrintProfilePage() {
             </section>
             <section>
               <h3>Thông tin chữ ký</h3>
+              {/* vf-ngoai-le: bảng nhập — ô nhập sửa tại chỗ, chờ lưới nhập chung (VFER-005) (đóng góp) */}
               <table className="hs-bang">
                 <thead><tr><th style={{ width: 180 }}>Chức danh</th><th>Tiêu đề người ký</th><th>Tên người ký</th></tr></thead>
                 <tbody>

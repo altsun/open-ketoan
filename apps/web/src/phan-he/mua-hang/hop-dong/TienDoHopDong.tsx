@@ -84,7 +84,7 @@ function ChiTiet({ r }: { r: Dong }) {
         })}
       </div>
       <div className="td-chu-giai"><i className="kh" /> Kế hoạch <i className="th" /> Thực hiện <i className="th cham" /> Kỳ đã qua đạt dưới 90%</div>
-      <>
+      <div style={{ marginTop: 8 }}>
       {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
       <BangNho rows={r.donVi} rowKey={(d) => String(d.branchCode)} emptyText={'Chưa có đơn vị đăng ký hoặc phát sinh phiếu theo hợp đồng.'} columns={[
         { key: 'branchCode', header: 'Đơn vị', render: (d) => <>{d.branchCode}{!d.dangKy && <span className="muted" title="Có phiếu theo hợp đồng nhưng chưa đăng ký áp dụng"> · chưa đăng ký</span>}</> },
@@ -96,7 +96,7 @@ function ChiTiet({ r }: { r: Dong }) {
         { key: 'pct', header: '% KH', render: (d) => <><Thanh pct={d.pct} /></> },
         { key: 'keHoachDen2', header: 'Đánh giá', render: (d) => d.keHoachDen === null ? <span className="muted">—</span> : <Muc m={d.muc} /> },
       ]} />
-      </>
+      </div>
     </div>
   );
 }

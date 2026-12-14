@@ -110,6 +110,7 @@ export function PrintTemplatesPage() {
                     <span className="muted"> · {s.templates.length} mẫu{def ? ` · mặc định: ${def.name}` : inhDef ? ` · mặc định theo đơn vị: ${inhDef.name}` : ''}</span>
                     {def && <button className="btn btn-xs" style={{ marginLeft: 8 }} disabled={save.isPending} onClick={() => put(templateCode(s.code, def.id), { isDefault: false })} title="Bỏ mẫu mặc định ở phạm vi này (theo phạm vi chung hơn / lựa chọn trên máy)">Bỏ mặc định</button>}
                   </div>
+                  {/* vf-ngoai-le: bảng nhập — ô tích Dùng / Mặc định sửa tại chỗ, chờ lưới nhập chung (VFER-005) (đóng góp) */}
                   <table className="grid-table pt-table">
                     <thead><tr><th style={{ width: '38%' }}>Mẫu</th><th style={{ width: 64 }}>Dùng</th><th style={{ width: 76 }}>Mặc định</th><th>Chỉnh nội dung</th><th style={{ width: 230 }} /></tr></thead>
                     <tbody>
