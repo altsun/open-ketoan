@@ -643,6 +643,30 @@ export const assetService = {
     return { period: periodLabel(p), ...result };
   },
 
+  // [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — Bỏ ghi sổ một tháng (như chứng từ mua): đảo bút toán, chứng từ KH tháng sang Huỷ (sổ chứng từ asset.depreciation
+  //   theo trạng thái sự kiện), xoá số trích của tháng (giữ số sửa tay). Tháng sau đã ghi sổ thì chặn — bỏ ghi từ tháng sau về trước (đóng góp)
+  async unpostIn(trx: ActionTx, auth: AuthContext, q: { period: string }) {
+    const p = parsePeriod(q.period);
+    return sameTx(trx, async (trx) => {
+      await chanKySau(trx, auth.tenantId, p, 'bỏ ghi sổ');
+      const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
+      const evs = await trx.selectFrom('accounting_events').select(['doc_key', 'doc_no']).where('tenant_id', '=', auth.tenantId).where('doc_type', '=', 'depreciation')
+        .where('doc_key', 'like', `depreciation:%:${periodLabel(p)}`).where('status', '<>', 'cancelled').execute();
+      if (!evs.length) throw Errors.validation(`Tháng ${String(p.month).padStart(2, '0')}/${p.year} chưa ghi sổ khấu hao, phân bổ`);
+      for (const e of evs) {
+        const ex = await eventStore.lock(trx, auth.tenantId, e.doc_key);
+        if (!ex) continue;
+        const reversed = await eventStore.reverseActive(trx, auth, ex.id, accounts, 'Bỏ ghi sổ khấu hao, phân bổ');
+        await eventStore.cancel(trx, auth, ex, { message: 'Bỏ ghi sổ khấu hao, phân bổ', reversed });
+      }
+      await trx.updateTable('asset_depreciations').set({ amount: null, covers_from: null, event_id: null })
+        .where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is not', null).execute();
+      await trx.deleteFrom('asset_depreciations').where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is', null).execute();
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset_depreciation.unpost', objectType: 'asset_depreciation', objectId: periodLabel(p), after: { docNos: evs.map((e) => e.doc_no) } });
+      return { period: periodLabel(p), docNos: evs.map((e) => e.doc_no) };
+    });
+  },
+
   /** Sổ tài sản / bảng tính khấu hao, phân bổ trong khoảng ngày (theo tháng). */
   async register(auth: AuthContext, q: { from: string; to: string; kind?: AssetKind; branchCodes?: string[] }) {
     const fromIdx = q.from.slice(0, 7);
@@ -840,6 +864,12 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
       })),
       missing, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), total: fromCents(items.reduce((s, c) => s + c.cents, 0)),
     };
+  }
+  // Kiểm soát kỳ sau: thẻ ĐÃ GHI tháng này, số tính lại khác số đã ghi, mà thẻ đó đã ghi sổ tháng sau → chặn (luỹ kế kỳ sau sẽ lệch). Ghi lại với số y cũ, hoặc ghi bù tháng thiếu, vẫn được.
+  const anhHuong = items.filter((c) => postedBy.get(c.a.id)?.has(idx) && postedBy.get(c.a.id)!.get(idx) !== c.cents && [...postedBy.get(c.a.id)!.keys()].some((k) => k > idx));
+  if (anhHuong.length) {
+    const sau = Math.max(...anhHuong.flatMap((c) => [...postedBy.get(c.a.id)!.keys()]));
+    throw Errors.validation(`Thẻ ${anhHuong.slice(0, 5).map((c) => c.a.code).join(', ')}${anhHuong.length > 5 ? '…' : ''} đã ghi sổ tới tháng ${periodLabel(fromIndex(sau)).slice(5)}/${periodLabel(fromIndex(sau)).slice(0, 4)} — số tháng ${String(p.month).padStart(2, '0')}/${p.year} thay đổi sẽ làm lệch luỹ kế kỳ sau; bỏ ghi sổ lần lượt từ tháng sau về trước rồi ghi lại`);
   }
   // Tính lại tháng: xoá số trích cũ của tháng, ghi lại; giữ số sửa tay (cột override_*, 0212) của mọi tài sản trong tháng.
   const keptOv = new Map((await trx.selectFrom('asset_depreciations').select(['asset_id', 'override_amount', 'override_reason', 'override_by', 'override_at'])
@@ -1103,4 +1133,13 @@ export const theTuPhieuMuaSubscriber = defineSubscriber({
 export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
 export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number }> {
   return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number };
+}
+
+/** [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — kiểm soát kỳ sau: tháng sau đã ghi sổ khấu hao / phân bổ thì không ghi lại / bỏ ghi tháng trước (số luỹ kế kỳ sau sẽ lệch) (đóng góp) */
+async function chanKySau(trx: Db, tenantId: string, p: Period, viec: string) {
+  const sau = await trx.selectFrom('asset_depreciations as d').select(['d.year', 'd.month']).where('d.tenant_id', '=', tenantId).where('d.amount', 'is not', null)
+    .where(sql<boolean>`d.year * 12 + d.month > ${p.year * 12 + p.month}`)
+    .where(sql<boolean>`EXISTS (SELECT 1 FROM asset_depreciations n WHERE n.asset_id = d.asset_id AND n.year = ${p.year} AND n.month = ${p.month} AND n.amount > 0)`)
+    .orderBy('d.year', 'desc').orderBy('d.month', 'desc').executeTakeFirst();
+  if (sau) throw Errors.validation(`Tháng ${String(sau.month).padStart(2, '0')}/${sau.year} đã ghi sổ khấu hao, phân bổ — muốn ${viec} tháng ${String(p.month).padStart(2, '0')}/${p.year} thì bỏ ghi sổ lần lượt từ tháng ${String(sau.month).padStart(2, '0')}/${sau.year} về trước`);
 }

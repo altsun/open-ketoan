@@ -137,7 +137,7 @@ const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
 export function PlanDialog({ code, onClose }: { code: string; onClose: () => void }) {
   const q = useQuery({ queryKey: ['asset-plan', code], queryFn: () => api.get<PlanThe>(`/api/v1/assets/${encodeURIComponent(code)}/plan`) });
   const nay = today().slice(0, 7);
-  const tt = (m: PlanMonth) => (m.status === 'posted' ? { t: 'Đã ghi sổ', c: 'badge-ok' } : m.period < nay ? { t: 'Thiếu — chưa ghi sổ', c: 'badge-bad' } : m.period === nay ? { t: 'Chưa ghi sổ', c: 'badge-warn' } : { t: 'Kế hoạch', c: 'badge-gray' });
+  const tt = (m: PlanMonth) => (m.status === 'posted' ? { t: 'Đã ghi sổ', c: '' } : m.period < nay ? { t: 'Thiếu — chưa ghi sổ', c: 'text-bad' } : m.period === nay ? { t: 'Chưa ghi sổ', c: '' } : { t: 'Kế hoạch', c: 'muted' });
   const d = q.data;
   const cuoi = d?.months.at(-1);
   return (
@@ -158,7 +158,7 @@ export function PlanDialog({ code, onClose }: { code: string; onClose: () => voi
                 <tbody>
                   {d.months.map((m) => { const s = tt(m); return (
                     <tr key={m.period}>
-                      <td>{mm(m.period)}</td><td><span className={`badge ${s.c}`}>{s.t}</span></td>
+                      <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
                       <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
                       <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
                       <td className="mono">{m.status === 'posted' ? `KH ${mm(m.period)} ${d.branchCode}` : ''}</td>

@@ -122,7 +122,7 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng (ACC31) và số trong kỳ của từng thẻ (ACC23): cùng hàm tính với lúc ghi sổ, không ghi gì (đóng góp)
   r.get('/api/v1/assets/depreciation/preview', {
     preHandler: requirePermission('reports:read'),
-    schema: { tags, summary: 'Xem trước khấu hao / phân bổ một tháng (không ghi sổ)', querystring: z.object({ period: month, catchUp: z.coerce.boolean().default(false) }) },
+    schema: { tags, summary: 'Xem trước khấu hao / phân bổ một tháng (không ghi sổ)', querystring: z.object({ period: month, catchUp: z.enum(['true', 'false']).default('false').transform((x) => x === 'true') }) },
     handler: async (req) => {
       const p = parsePeriod(req.query.period);
       const kq = await db.transaction().execute((trx) => xemTruocThang(trx, authOf(req), p, req.query.catchUp));
