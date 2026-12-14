@@ -25,7 +25,7 @@ Nguồn: [v0.9 Phụ lục B](00-CHUAN-VIEW-FRAMEWORK-v0.9.md) (danh mục tối
 | | ColumnRenderer (registry) | P (`ColType`) | `Column.render` từng màn | VFER-006 |
 | | Pagination | E `Pager` | `Pager` ở `ui.tsx` | MIGRATE 9d |
 | | AggregateFooter | P (`columnSum`, không ghi phạm vi) | dòng tổng `DataGrid` | VFER-001 (phạm vi tổng) |
-| | SelectionModel | UNKNOWN (chưa đọc đủ `data-grid`) | chọn dòng từng màn | kiểm ở S047-3 |
+| | SelectionModel | P (`DataGrid`: dòng đang chọn + `selection` tích nhiều dòng; thiếu chọn tất cả, chọn dải, chọn bằng phím — [130 §4](130-DOI-CHIEU-LOI-DOD.md)) <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — S047-3: chốt UNKNOWN (đóng góp) --> | chọn dòng từng màn | REUSE (`selection` + `BulkActionBar` 0.8.2); thiếu → ứng viên VFER-014 |
 | Filter | GlobalSearch | E `Search` | ô tìm từng màn | MIGRATE |
 | | DateRangeFilter | E `DateRange` | `filters.tsx` | MIGRATE 9e |
 | | FilterBar | E `FilterLayout` | `ReportPanel.tsx` `FilterLayout` | MIGRATE 9e |
@@ -64,7 +64,7 @@ Nguồn: [v0.9 Phụ lục B](00-CHUAN-VIEW-FRAMEWORK-v0.9.md) (danh mục tối
 | | ProgressIndicator | — | `TienDoTai.tsx` | DEFER |
 | | ConflictState | — | — | VFER-007 (cùng máy trạng thái) |
 
-**Đếm:** 61 mục (60 tên của Phụ lục B, `GridView` trùng tên nên tính một lần, cộng `CardView`; ô có nhiều tên đếm từng tên). Lõi có (E) **21** · một phần (P) **14** · chưa có **25** · UNKNOWN **1**. Quyết định theo nhãn đầu của ô: MIGRATE 21 · VFER 17 · DEFER 9 · REUSE 7 · CLEAN 4 · KEEP-APP 2 · kiểm thêm 1.
+**Đếm:** 61 mục (60 tên của Phụ lục B, `GridView` trùng tên nên tính một lần, cộng `CardView`; ô có nhiều tên đếm từng tên). Lõi có (E) **21** · một phần (P) **15** · chưa có **25** · UNKNOWN **0**. Quyết định theo nhãn đầu của ô: MIGRATE 21 · VFER 17 · DEFER 9 · REUSE 8 · CLEAN 4 · KEEP-APP 2. <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — S047-3: SelectionModel UNKNOWN → P, kiểm thêm → REUSE (đóng góp) -->
 
 ## 2. Hợp đồng (v0.9 §11)
 

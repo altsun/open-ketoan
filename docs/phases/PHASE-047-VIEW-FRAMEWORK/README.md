@@ -28,6 +28,7 @@
 | [100-I18N](100-I18N.md) | đa ngôn ngữ: baseline, phần việc của app, thứ tự Bán hàng → Mua hàng <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: thêm hai tệp i18n --> |
 | [110-SC-UI-5](110-SC-UI-5.md) | **đề xuất** phép kiểm chặn nợ i18n mới — chưa chốt, chưa bật |
 | [120-CHUAN-HOA-CHU](120-CHUAN-HOA-CHU.md) | **đọc trước khi viết chữ lên màn**: 21 949 chỗ gồm gì, chữ để ở đâu, luật cho nghiệp vụ mới, thứ tự trả nợ <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ --> |
+| [130-DOI-CHIEU-LOI-DOD](130-DOI-CHIEU-LOI-DOD.md) | thành phần lõi (web-shell 0.8.0, mảnh 0.8.2) so với tiêu chí "xong" v0.9 §16.2; SelectionModel <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — S047-3 (đóng góp) --> |
 
 ## Đề bài
 

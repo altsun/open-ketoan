@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 230
+      "count": 229
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 410
+      "count": 411
     }
   ],
   "items": [
@@ -11602,8 +11602,8 @@
       "phase": "PHASE-047",
       "title": "Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí \"xong\" của v0.9 §16.2: test có ca nào, a11y, ví dụ; chốt mục UNKNOWN (chọn nhiều dòng của data-grid)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F1",

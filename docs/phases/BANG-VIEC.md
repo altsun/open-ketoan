@@ -8,10 +8,10 @@
 | Đang làm | 3 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
-| Chưa ai nhận | 230 |
+| Chưa ai nhận | 229 |
 | Chờ đủ tín hiệu | 92 |
 | Hoãn | 3 |
-| Xong | 410 |
+| Xong | 411 |
 | **Tổng** | **776** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 29 | 2 | 0 | 13 | 44 |
+| *(chưa gắn phân hệ)* | 30 | 2 | 0 | 12 | 44 |
 
 ## Đang làm (3)
 
@@ -85,7 +85,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (230)
+## Chưa ai nhận (229)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -309,7 +309,6 @@
 | [S045-24](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L33) | PHASE-045 | he-thong · tong-hop | Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của lo… | P1 | — |
 | [S045-25](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L34) | PHASE-045 | he-thong · tong-hop | UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên … | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
-| [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
 | [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-20](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L32) | PHASE-047 | — | i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ | P1 | — |
@@ -425,6 +424,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (410)
+## Xong (411)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
