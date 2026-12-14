@@ -217,7 +217,8 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
       for (const k of ky) {
         if (ghep.has(`${k.contract_code}:${k.seq}`)) continue;
         const tien = toNumber(k.amount);
-        const c = nguon.filter((n) => !daDung.has(khoa(n)) && !hdCua(n) && cuaNcc(n, k.partner_code));
+        const tu = k.service_from ? new Date(new Date(`${k.service_from}T00:00:00Z`).getTime() - 90 * 86_400_000).toISOString().slice(0, 10) : '0000';
+        const c = nguon.filter((n) => !daDung.has(khoa(n)) && !hdCua(n) && cuaNcc(n, k.partner_code) && n.docDate >= tu && (!k.service_to || n.docDate <= k.service_to));
         const chon = c.find((n) => Math.abs(n.amount - tien) < 1);
         if (chon) { daDung.add(khoa(chon)); ghep.set(`${k.contract_code}:${k.seq}`, chon); }
       }

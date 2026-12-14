@@ -111,7 +111,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hie
                   ? k.cards.map((c) => <button key={c.code} type="button" className="btn btn-xs" title={`Mở thẻ ${c.code} (ACC23)`} onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?the=${encodeURIComponent(c.code)}`)}>Mở thẻ chi phí đã liên kết</button>)
                   : (() => {
                     const cho = choCua(k.seq);
-                    const nguon = cho?.nguon ? [{ docNo: cho.nguon.docNo, docDate: '', amount: 0 }] : k.sources ?? [];
+                    const nguon = cho ? (cho.nguon ? [{ docNo: cho.nguon.docNo, docDate: '', amount: 0 }] : []) : k.sources ?? [];
                     const ly = !hieuLuc ? 'hợp đồng chưa duyệt / chưa hiệu lực' : !k.serviceFrom || !k.serviceTo ? 'kỳ chưa có thời gian sử dụng (bấm Sửa lịch, ghi Sử dụng từ – đến)' : k.status === 'cancelled' ? 'kỳ đã huỷ' : !k.id ? 'lưu lịch trước' : '';
                     // [2026-12-14 08:10 PM Nguyễn Văn Thủy] CPTT — bước 2: chưa có chứng từ đã ghi sổ Nợ 242 của NCC → "Chờ chứng từ" kèm lý do; có thì bấm số chứng từ để mở (đóng góp)
                     if (!ly && !nguon.length) return <span className="text-bad" title={`Chưa có chứng từ đã ghi sổ Nợ 242 của ${hd?.partnerName ?? 'nhà cung cấp'} (phiếu chi, phiếu kế toán hoặc chứng từ mua Nợ 242 / Có 331, 111, 112) — lập và ghi sổ chứng từ đó trước`}>Chờ chứng từ Nợ 242</span>;

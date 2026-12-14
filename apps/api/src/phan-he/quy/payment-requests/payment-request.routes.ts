@@ -276,7 +276,8 @@ export const paymentRequestActions: AnyActionDef[] = [
   transition({
     verb: 'pay', idempotency: 'required', dryRun: true, sideEffects: ['documents', 'ledger'],
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'IDEMPOTENCY_CONFLICT', 'PERIOD_LOCKED', 'POSTING_FAILED'],
-    body: z.object({ docDate: day, moneyAccount: z.string().trim().min(3).max(20), counterparty: z.string().trim().max(255).optional() }),
+    // [2026-12-14 10:40 PM Nguyễn Văn Thủy] CPTT — bộ phận khi chi: TK ghi Nợ theo dõi bộ phận (vd 242 chờ phân bổ) thì chọn lúc chi, ghi vào dòng hạch toán (đóng góp)
+    body: z.object({ docDate: day, moneyAccount: z.string().trim().min(3).max(20), counterparty: z.string().trim().max(255).optional(), department: z.string().trim().max(64).optional() }),
     run: async (ctx, cur, body) => {
       const trx = ctx.data.tx;
       const partner = await trx.selectFrom('partners').select(['code', 'name']).where('id', '=', cur.partner_id).executeTakeFirstOrThrow();
@@ -287,7 +288,7 @@ export const paymentRequestActions: AnyActionDef[] = [
       for (const i of items) byAccount.set(i.accountCode, (byAccount.get(i.accountCode) ?? 0) + toCents(i.amount));
       const lines = items.length
         ? [...byAccount].map(([debitAccount, cents]) => ({ debitAccount, creditAccount: body.moneyAccount, amount: fromCents(cents), description }))
-        : [{ debitAccount: cur.debit_account!, creditAccount: body.moneyAccount, amount: toNumber(cur.amount), description }];
+        : [{ debitAccount: cur.debit_account!, creditAccount: body.moneyAccount, amount: toNumber(cur.amount), description, ...(body.department ? { department: body.department } : {}) }];
       const input = voucherInputSchema.parse({
         docType: body.moneyAccount.startsWith('112') ? 'bank_payment' : 'payment',
         branchCode: cur.branch_code, docDate: body.docDate, description, counterparty: body.counterparty || partner.name, partnerCode: partner.code,
