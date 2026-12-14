@@ -60,3 +60,17 @@ Phạm vi đề xuất (Q047-4): `apps/web/src/phan-he/ban-hang` + `modules/phie
 
 <!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 — cập nhật ma trận sau S047-4 lát 1 và S047-5 (đóng góp) -->
 **Cập nhật 14/12:** Bán hàng — `modules/phieu-ban/web` hết nợ `table` của SC-UI-4 (#1697; lưới dòng soạn đơn ghi `vf-ngoai-le:` chờ VFER-005). Mua hàng — MH01 hết bảng thô; phiếu mua còn 19 (#1710).
+
+## 3. Đa ngôn ngữ
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: ma trận i18n Mua / Bán -->
+
+| Tiêu chí | Mua hàng | Bán hàng |
+|---|---|---|
+| Chữ qua `t()` | ☐ 0 / 6 584 | ☐ 0 / 501 |
+| So bằng mã, không bằng chữ | ☐ còn 27 | ☐ còn 1 |
+| Formatter chung | ☐ còn 297 | ☐ còn 14 |
+| Bốn trạng thái hai ngôn ngữ | ☐ | ☐ |
+| Cùng bút toán, quyền, nhật ký ở `vi` / `en` | ☐ chưa có phép thử | ☐ chưa có phép thử |
+| Người có nghề soát bản `en` | ☐ | ☐ |
+
+Bán hàng **không** được ghi "tuân thủ 100 %" khi bảng này còn ô ☐.

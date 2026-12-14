@@ -44,6 +44,18 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-010 | Dòng cây cha / con nhiều cấp (`treegrid`, mở / đóng từng nút, lọc giữ đường tới dòng khớp) | `groupRows` một cấp theo giá trị cột | `DoiTuongChaCon`, `HanhTrinhChungTu` | đã gửi — [open-silk #709](https://github.com/hoanganh8389/open-silk/issues/709) (14/12) |
 | VFER-011 | Gộp ô dọc theo giá trị liền nhau (`mergeSame`) + nhiều dòng tổng | `band` chỉ gộp tiêu đề theo chiều ngang | `HanMucTab` (rowSpan), bảng hạch toán phiếu mua (S047-4), đối chiếu `ChiPhiKmPage` | đã gửi — [open-silk #710](https://github.com/hoanganh8389/open-silk/issues/710) (14/12) |
 | VFER-012 | Chọn dòng bằng bàn phím (`activeKey`, ↑ / ↓ / Enter, ô tìm giữ tiêu điểm) | `aria-selected` khi bấm chuột, chưa có phím | `ChonMatHang`, `ConfigCenterPage` | đã gửi — [open-silk #711](https://github.com/hoanganh8389/open-silk/issues/711) (14/12) |
+| VFER-013 | Đọc số theo ngôn ngữ, cùng quy ước với số đang hiện | `parseNum` chỉ hiểu kiểu Việt: `1,234` ra 1.234 | mọi ô tiền, ô lọc số; chặn việc hiện số kiểu Anh | nháp — **chưa gửi** |
+| VFER-014 | Nhãn khai báo dịch được (`labelKey` cạnh `label`) | `label` một chuỗi | cột, menu, quy trình: 7 435 nhãn | nháp — **chưa gửi** |
+| VFER-015 | Đổi ngôn ngữ ngay trên màn, lưu theo người | đọc cài đặt lúc nạp | thanh trên cùng của app | nháp — **chưa gửi** |
+| VFER-016 | Danh mục công khai cho màn trước đăng nhập | `core.i18n.catalog` đòi `documents:read` | đăng nhập; người ít quyền | nháp — **chưa gửi** |
+| VFER-017 | Formatter lấy ngôn ngữ từ ngữ cảnh | formatter nhận ngôn ngữ bằng tham số | 654 chỗ tự định dạng | nháp — **chưa gửi** |
+| VFER-018 | Thông báo lỗi hai ngôn ngữ theo mã | `message_vi` | lỗi ghi sổ, lỗi quyền | nháp — **chưa gửi** |
+| VFER-019 | Module SDK khai danh mục chữ | `defineMessages` gọi rời | `modules/*` | nháp — **chưa gửi** |
+| VFER-020 | Ngôn ngữ của mẫu in | `lang="vi"` ghi cứng | báo cáo in cho đối tác nước ngoài | nháp — **chưa gửi** |
+| VFER-021 | Khoá trợ giúp không sinh từ tiêu đề | `modalHelpKey` lấy chữ tiêu đề | trợ giúp trong `Modal` | nháp — **chưa gửi** |
+
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: VFER-013…021 là bản nháp i18n -->
+VFER-013…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó. Gửi VFER-013 trước vì nó liên quan tới tiền.
 
 Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
 

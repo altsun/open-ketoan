@@ -91,3 +91,16 @@ Nguồn: [v0.9 Phụ lục B](00-CHUAN-VIEW-FRAMEWORK-v0.9.md) (danh mục tối
 3. v0.9 §5.1 token `--vf-*` — **không** thêm họ token mới; token chuẩn là `bz-*` của lõi (`ui-kit-tokens`), app nối qua `apps/web/src/styles/bz-cau-noi.css`.
 4. v0.9 §13.3 bước 6 "Implement trong View Framework" — ở hệ này nghĩa là PR vào open-silk theo Core Admission (≥ 2 app cần hoặc hạ tầng chung), không phải thư mục trong open-ketoan ([50](50-VFER.md)).
 5. v0.9 §9.6 (xoá / huỷ) khớp CANON: chứng từ đã ghi sổ chỉ huỷ bằng bút toán đảo qua Kernel; giao diện chỉ gọi đúng lệnh nghiệp vụ, không có nút "Xoá" chung.
+
+## 4. Đa ngôn ngữ
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: đối chiếu hợp đồng i18n -->
+
+| Hợp đồng | Đang có | Quyết định |
+|---|---|---|
+| Danh mục chữ | lõi `defineMessages` | REUSE |
+| Ngữ cảnh ngôn ngữ ở web | lõi `I18nProvider`, `useT` | REUSE; module qua mặt tiền `@ketoan/ui-kit` (Q047-9) |
+| Formatter | lõi; lấy ngôn ngữ từ ngữ cảnh thì chưa | REUSE, VFER-017 |
+| Đọc số theo ngôn ngữ | chỉ kiểu Việt | VFER-013 |
+| Nhãn khai báo (cột, menu, quy trình) | một chuỗi | VFER-014 |
+| Nút đổi ngôn ngữ | — | VFER-015 |
+| Khoá trợ giúp | sinh từ tiêu đề | VFER-021 |
