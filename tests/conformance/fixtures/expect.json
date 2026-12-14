@@ -572,7 +572,7 @@
           ]
         },
         "SC-UI-4": {
-          "findings": 2,
+          "findings": 3,
           "keys": [
             "modal",
             "table"

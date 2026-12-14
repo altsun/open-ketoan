@@ -13,7 +13,8 @@ const SCREEN = /^(apps\/web\/src\/(phan-he|features)\/|modules\/[^/]+\/web\/)/;
 const NOT = /(^|\/)(test|tests|dist|node_modules|fixtures)\/|\.test\.tsx$/;
 export const MODAL_RE = /className=\{?["'`](?:[^"'`]*\s)?(?:modal|modal-mask|overlay)(?=["'`\s])|role=["']dialog["']/;
 export const TABLE_RE = /<table\b/;
-const EXCEPT = /vf-ngoai-le:\s*\S/;
+// [2026-12-14 12:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-13: ngoại lệ phải kèm lý do bằng chữ / số — trước đây `\S` khớp cả ký tự đóng chú thích nên `vf-ngoai-le: */}` vẫn qua; Võ Hoàng soạn (R-SIG-7)
+const EXCEPT = /vf-ngoai-le:\s*[\p{L}\p{N}]/u;
 
 /** Dòng (đếm từ 1) vi phạm của một mẫu trong văn bản, bỏ chỗ có `vf-ngoai-le:` trên cùng dòng hoặc dòng ngay trên. */
 export function violations(text, re) {

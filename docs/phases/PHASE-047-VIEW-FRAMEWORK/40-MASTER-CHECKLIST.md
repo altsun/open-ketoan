@@ -20,7 +20,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-10 | Thêm dòng PHASE-047 vào `docs/phases/README.md` | — | P3 | không | ⛔ tệp đang trong phạm vi dòng PHASE-044 |
 | S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ✅ 2026-12-14: #1690 vào `main` (ec92359f), giữ chỗ #1689 — nhận `@ketoan/ui-kit`, `@ketoan/ledger-port`; ca tự kiểm đỏ trước / xanh sau; còn `@ketoan/contracts` ở `modules/mua-hang` (3 dòng) chờ căn cứ |
 | S047-12 | SC-MOD-1 / CONF-STATIC-1 nhận `@ketoan/contracts` (Q047-7) + ca tự kiểm | P1 | P2 | có | ✅ 2026-12-14: #1695 vào `main` — `modules/mua-hang` SC-MOD-1 về 100 |
-| S047-13 | SC-UI-4 (R-VF-3): ghi chú `vf-ngoai-le:` không lý do (vd `vf-ngoai-le: */}`) vẫn được nhận vì biểu thức `vf-ngoai-le:\s*\S` khớp cả ký tự đóng chú thích — đòi lý do bằng chữ; thêm ca tự kiểm và test công cụ đo | P1 | P1 | có | ☐ phát hiện khi viết test S047-5 |
+| S047-13 | SC-UI-4 (R-VF-3): ghi chú `vf-ngoai-le:` không lý do (vd `vf-ngoai-le: */}`) vẫn được nhận vì biểu thức `vf-ngoai-le:\s*\S` khớp cả ký tự đóng chú thích — đòi lý do bằng chữ; thêm ca tự kiểm và test công cụ đo | P1 | P1 | có | 🟡 2026-12-14: nhánh `fix/s047-13-ngoai-le-co-ly-do` — biểu thức đòi chữ / số sau `vf-ngoai-le:`; ca tự kiểm đỏ trước / xanh sau |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
