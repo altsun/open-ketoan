@@ -14,6 +14,7 @@ import { LOG_TEMPLATES } from '../mauIn/baoCaoMua';
 import { P, toJsonl, type LogRow } from '../du-lieu';
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
+import { BangO, DongO } from '@/components/khung';
 
 const EVENT: Record<string, [string, string]> = {
   price_check: ['Lệch giá mua', 'badge-warn'], limit_check: ['Kiểm hạn mức', 'badge-warn'], invoice_mismatch: ['Đối soát hoá đơn', 'badge-warn'], lot_check: ['Lô / hạn dùng', 'badge-warn'], gift_check: ['Đối chiếu quà', 'badge-warn'],
@@ -90,6 +91,7 @@ export function NhatKyMuaPage() {
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
+          /* vf-ngoai-le: nhật ký có dòng mở rộng xem chi tiết tại chỗ — bảng chung chưa có dòng mở rộng — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */
           <div className="table-wrap"><table className="grid"><thead><tr><th style={{ width: 150 }}>Thời điểm</th><th style={{ width: 150 }}>Sự kiện</th><th style={{ width: 110 }}>Chứng từ</th><th style={{ width: 120 }}>Người</th><th>Nội dung</th></tr></thead><tbody>
             {rows.map((r) => (<Fragment key={r.id}>
               <tr onClick={() => setOpen(open === r.id ? null : r.id)} style={{ cursor: 'pointer' }}>
@@ -116,13 +118,16 @@ function Detail({ r }: { r: LogRow }) {
   const rows = Object.entries(d).filter(([k, v]) => !SKIP.has(k) && v !== undefined && v !== null && typeof v !== 'object');
   const ov = d.override as { by?: string; reason?: string } | undefined;
   return (
-    <table className="mh-mini" style={{ maxWidth: 640 }}><tbody>
-      <tr><td style={{ width: 160 }}>Thời điểm</td><td>{new Date(r.ts).toLocaleString('vi-VN')}</td></tr>
-      <tr><td>Người thực hiện</td><td>{r.user}</td></tr>
-      {r.docNo && <tr><td>Chứng từ</td><td>{r.docNo}</td></tr>}
-      {ov && <tr><td>Duyệt ngoại lệ</td><td>{ov.by} — {ov.reason}</td></tr>}
-      {rows.map(([k, v]) => <tr key={k}><td>{LABEL[k] ?? k}</td><td>{typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('vi-VN') : String(v)}</td></tr>)}
-      {Array.isArray(d.detail) && <tr><td>Cách tính</td><td>{(d.detail as string[]).join(' · ')}</td></tr>}
-    </tbody></table>
+    // [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 — S047-16: bảng nhãn / giá trị thô → BangO / DongO của bộ khung chung (R-VF-2) (đóng góp)
+    <div style={{ maxWidth: 640 }}>
+      <BangO>
+        <DongO label="Thời điểm">{new Date(r.ts).toLocaleString('vi-VN')}</DongO>
+        <DongO label="Người thực hiện">{r.user}</DongO>
+        {r.docNo && <DongO label="Chứng từ">{r.docNo}</DongO>}
+        {ov && <DongO label="Duyệt ngoại lệ">{ov.by} — {ov.reason}</DongO>}
+        {rows.map(([k, v]) => <DongO key={k} label={LABEL[k] ?? k}>{typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('vi-VN') : String(v)}</DongO>)}
+        {Array.isArray(d.detail) && <DongO label="Cách tính">{(d.detail as string[]).join(' · ')}</DongO>}
+      </BangO>
+    </div>
   );
 }

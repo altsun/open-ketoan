@@ -22,6 +22,7 @@ import { canOpenSource, openSource } from '@/lib/sourceDoc';
 import { FORM_DOC_TYPES, SaleDocumentForm, type FormDocType, type LinkedPayment, type Offset, type OffsetBy } from './SaleDocumentForm';
 import { FormTabs } from '@/components/FormBlocks';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
+import { BangNho } from '@/components/khung';
 
 interface DocDetail {
   id: string;
@@ -167,22 +168,16 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
             <>
               <h3 style={{ fontSize: 14, margin: '6px 0 8px' }}>Thanh toán cho {d.docType === 'supplier_payment' ? 'chứng từ' : 'hoá đơn'}</h3>
               <div className="card" style={{ marginBottom: 14 }}>
-                <table className="grid">
-                  <thead><tr><th>Loại</th><th>Số chứng từ</th><th>Ngày</th><th>Số hoá đơn</th><th className="num">Tổng phiếu</th><th className="num">Phiếu này thanh toán</th><th>Trạng thái phiếu</th></tr></thead>
-                  <tbody>
-                    {d.linkedInvoices!.map((x, i) => (
-                      <tr key={i} className={x.id ? 'clickable' : ''} onClick={() => x.id && setSubId(x.id)} title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>
-                        <td>{x.docType === 'sale' ? 'Hoá đơn bán hàng' : x.docType === 'sale_return' ? 'Hàng bán trả lại' : x.docType ? DOC_TYPE_LABELS[x.docType as DocType] ?? x.docType : '—'}</td>
-                        <td className="mono">{x.id ? <u>{x.docNo}</u> : <span className="muted">{x.docKey}</span>}</td>
-                        <td>{x.docDate ? date(x.docDate) : ''}</td>
-                        <td className="mono">{x.invoiceNo ?? ''}</td>
-                        <td className="num">{x.total !== null ? <Money value={x.total} /> : ''}</td>
-                        <td className="num"><Money value={x.amount} /></td>
-                        <td>{x.status ? <StatusBadge status={x.status} /> : <span className="text-warn">Chưa nhận</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={d.linkedInvoices!} rowKey={(_x, i) => String(i)} onRowClick={(x) => { if (x.id) setSubId(x.id); }} columns={[
+                  { key: 'docType', header: 'Loại', value: (x) => (x.docType === 'sale' ? 'Hoá đơn bán hàng' : x.docType === 'sale_return' ? 'Hàng bán trả lại' : x.docType ? DOC_TYPE_LABELS[x.docType as DocType] ?? x.docType : '—') },
+                  { key: 'docNo', header: 'Số chứng từ', className: 'mono', value: (x) => (x.id ? x.docNo : x.docKey), render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>{x.id ? <u>{x.docNo}</u> : <span className="muted">{x.docKey}</span>}</span> },
+                  { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+                  { key: 'invoiceNo', header: 'Số hoá đơn', className: 'mono', value: (x) => x.invoiceNo ?? '' },
+                  { key: 'total', header: 'Tổng phiếu', className: 'num', render: (x) => (x.total !== null ? <Money value={x.total} /> : '') },
+                  { key: 'amount', header: 'Phiếu này thanh toán', className: 'num', render: (x) => <Money value={x.amount} /> },
+                  { key: 'status', header: 'Trạng thái phiếu', render: (x) => (x.status ? <StatusBadge status={x.status} /> : <span className="text-warn">Chưa nhận</span>) },
+                ]} />
               </div>
             </>
           )}
@@ -191,10 +186,12 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
             <>
               <h3 style={{ fontSize: 14, margin: '6px 0 8px' }}>Thanh toán</h3>
               <div className="card" style={{ marginBottom: 14 }}>
-                <table className="grid">
-                  <thead><tr><th>Hình thức</th><th>Tham chiếu</th><th className="num">Số tiền</th></tr></thead>
-                  <tbody>{p.payments.map((x: any, i: number) => <tr key={i}><td>{x.methodCode}</td><td>{x.reference}</td><td className="num"><Money value={x.amount} /></td></tr>)}</tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho<{ methodCode?: string; reference?: string; amount: number }> rows={p.payments} rowKey={(_x, i) => String(i)} columns={[
+                  { key: 'methodCode', header: 'Hình thức' },
+                  { key: 'reference', header: 'Tham chiếu' },
+                  { key: 'amount', header: 'Số tiền', className: 'num', render: (x) => <Money value={x.amount} /> },
+                ]} />
               </div>
             </>
           )}
@@ -229,17 +226,19 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
           </>}
 
           {tab === 'log' && ((log.data ?? []).length === 0 ? <div className="muted">Chưa có.</div> : (
-            <table className="grid">
-              <thead><tr><th>Thời gian</th><th>Hành động</th><th>Phiên bản</th><th>Bút toán ghi</th><th className="num">Đảo</th><th className="num">Tổng tiền</th><th>Người làm</th><th>Ghi chú</th></tr></thead>
-              <tbody>
-                {log.data!.map((x) => (
-                  <tr key={x.id}>
-                    <td>{dateTime(x.createdAt)}</td><td className={x.action === 'error' ? 'text-bad' : undefined}>{ACTION_TEXT[x.action]}</td><td className="num">{x.version}</td>
-                    <td className="mono">{x.entryNos.join(', ')}</td><td className="num">{x.reversed || ''}</td><td className="num">{x.total !== null ? money(x.total) : ''}</td><td>{x.actorName}</td><td>{x.message ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={log.data!} rowKey={(x) => x.id} columns={[
+              { key: 'createdAt', header: 'Thời gian', render: (x) => dateTime(x.createdAt) },
+              { key: 'action', header: 'Hành động', value: (x) => ACTION_TEXT[x.action], render: (x) => <span className={x.action === 'error' ? 'text-bad' : undefined}>{ACTION_TEXT[x.action]}</span> },
+              { key: 'version', header: 'Phiên bản', className: 'num', render: (x) => x.version },
+              { key: 'entryNos', header: 'Bút toán ghi', className: 'mono', value: (x) => x.entryNos.join(', ') },
+              { key: 'reversed', header: 'Đảo', className: 'num', render: (x) => x.reversed || '' },
+              { key: 'total', header: 'Tổng tiền', className: 'num', render: (x) => (x.total !== null ? money(x.total) : '') },
+              { key: 'actorName', header: 'Người làm' },
+              { key: 'message', header: 'Ghi chú', value: (x) => x.message ?? '' },
+            ]} />
+            </>
           ))}
           </div>
         </>

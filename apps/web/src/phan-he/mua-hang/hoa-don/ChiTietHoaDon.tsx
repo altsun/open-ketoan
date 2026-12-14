@@ -23,6 +23,7 @@ import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { quanHeVoi, useHoaDonLienQuan } from './HoaDonLienQuan';
 import { BanTheHienTheoId } from './KhungHoaDonGoc';
 import { MauMacDinh } from './MauMacDinh';
+import { BangNho } from '@/components/khung';
 
 const ICON: Record<KetQuaKiem, ReactNode> = {
   dat: <Check size={14} className="kq-dat" />, loi: <X size={14} className="kq-loi" />, canh_bao: <AlertTriangle size={14} className="kq-canh-bao" />, chua_kiem: <Minus size={14} className="kq-chua" />,
@@ -147,6 +148,7 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
     document.addEventListener('keydown', phim);
     return () => document.removeEventListener('keydown', phim);
   }, [i, rows, onMove, onClose]);
+  // vf-ngoai-le: trình xem hoá đơn toàn màn — chia đôi kéo giãn, phím ← / → chuyển hoá đơn, mở hoá đơn liên quan tại chỗ; Modal chung chưa có khung xem chia đôi (đề xuất kèm VFER-007) — [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
   if (!row) return createPortal(<div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className="modal" style={{ padding: 24 }}>{q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : <Loading />}</div></div>, document.body);
   const d = q.data;
   // Nút mở một hoá đơn liên quan (thay thế / bị thay thế / điều chỉnh); hoá đơn chưa có trên phần mềm thì chỉ hiện số.
@@ -159,7 +161,7 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
   const kt = d?.kiemTra;
   const nhanKt = KIEM_LABEL[kt?.trangThai ?? row.kiemTra];
   return createPortal(
-    <div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()} /* vf-ngoai-le: trình xem hoá đơn toàn màn — chia đôi kéo giãn, phím ← / → chuyển hoá đơn, mở hoá đơn liên quan tại chỗ; Modal chung chưa có khung xem chia đôi (đề xuất kèm VFER-007) — [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */>
       <div className="modal hd-ct" role="dialog" aria-modal="true" aria-label="Chi tiết hoá đơn đầu vào">
         <div className="modal-head">
           <b>Chi tiết hoá đơn đầu vào</b>
@@ -231,9 +233,16 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
                 {the === 'hang' && inv && <DataGrid storageKey="mh22-ct-dong-1" exportName={`hoa-don-${invoiceLabel(row)}`} rows={inv.lines} rowKey={(l) => String(l.lineNo)} columns={COT_DONG} maxHeight="none" compact={false} />}
                 {the === 'doi-soat' && d && (!d.receipts.length ? <div className="muted" style={{ padding: 8 }}>Chưa có phiếu nhập nào ghi số hoá đơn này. Hàng hoá thì bấm Lập chứng từ mua hàng; dịch vụ thì không cần phiếu nhập.</div> : d.reconcile && <>
                   <div className={`alert ${d.reconcile.ok ? 'alert-ok' : 'alert-warn'}`}>{d.reconcile.ok ? 'Khớp từng dòng: số lượng, giá chưa thuế, thuế suất, tổng tiền.' : <>Lệch:<ul style={{ margin: '4px 0 0 18px' }}>{d.reconcile.issues.map((x, k) => <li key={k}>{x}</li>)}</ul></>}</div>
-                  <table className="mh-mini"><thead><tr><th>Mã</th><th>Tên hàng</th><th className="num">SL HĐ</th><th className="num">SL phiếu</th><th className="num">Giá HĐ</th><th className="num">Giá phiếu</th><th>Tình trạng</th></tr></thead>
-                    <tbody>{d.reconcile.rows.map((r) => <tr key={r.sku}><td className="mono">{r.sku}</td><td>{r.name}</td><td className="num">{r.invQty ?? ''}</td><td className="num">{r.rcptQty ?? ''}</td><td className="num">{r.invPrice ?? ''}</td><td className="num">{r.rcptPrice ?? ''}</td>
-                      <td>{r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>)}</td></tr>)}</tbody></table>
+                  {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                  <BangNho rows={d.reconcile.rows} rowKey={(r) => r.sku} columns={[
+                    { key: 'sku', header: 'Mã', className: 'mono' },
+                    { key: 'name', header: 'Tên hàng' },
+                    { key: 'invQty', header: 'SL HĐ', className: 'num', render: (r) => r.invQty ?? '' },
+                    { key: 'rcptQty', header: 'SL phiếu', className: 'num', render: (r) => r.rcptQty ?? '' },
+                    { key: 'invPrice', header: 'Giá HĐ', className: 'num', render: (r) => r.invPrice ?? '' },
+                    { key: 'rcptPrice', header: 'Giá phiếu', className: 'num', render: (r) => r.rcptPrice ?? '' },
+                    { key: 'states', header: 'Tình trạng', value: (r) => r.states.map((s) => RECONCILE_LABEL[s]).join(', '), render: (r) => r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>) },
+                  ]} />
                 </>)}
                 {the === 'tep' && <TepDinhKem ownerType="invoice" ownerId={row.id!} defaultKind="hoa_don" />}
               </>}

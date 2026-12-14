@@ -104,3 +104,17 @@ Mười tệp nhiều `<table>` thô nhất: `phan-he/mua-hang/chung-tu/PhieuMua
 `docs/cap-nhat-ux/16-thuat-ngu-va-giao-dien-chuan.md`, `docs/cap-nhat-ux/17-mua-hang-chuan.md` (lớp `.uxc`, `apps/web/src/styles/chuan.css`), `docs/standard/REUSE-MAP.md`, `docs/rules/RULE-MODULE-BOUNDARY.md`, `docs/rules/RULE-BLOCKED.md`, [PHASE-046 · DOT-3E](../PHASE-046-APP-MONG/DOT-3E.md), [PHASE-046 · PHAN-LOAI-WEB](../PHASE-046-APP-MONG/PHAN-LOAI-WEB.md); ở lõi: [CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/CHUAN-HOA-GIAO-DIEN-OPEN-KETOAN.md). Chưa có mã luật R-UI-*.
 
 CSS: `apps/web/src/styles/theme.css` (2 417 dòng), `giao-dien-xanh.css` (602), `chuan.css` (336), `font-chu.css` (86), `bz-cau-noi.css` (57 — nối biến của app sang token `bz-*`; **không** nạp `TOKENS_CSS` của lõi để khỏi đè màu). 102 biến CSS khác nhau trên 35 tệp `.css`.
+
+## 9. Đa ngôn ngữ
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: kiểm toán i18n -->
+
+Đo trên `f92a8966a`, số đầy đủ ở [100 §2](100-I18N.md).
+
+| Mục | Ở đâu | Trạng thái |
+|---|---|---|
+| Bộ dịch, formatter, danh mục `core` | `@bizcity/platform` `core/i18n` (KHUNG-I18N-1, 2) | EXISTING ở lõi · app chưa gọi |
+| `I18nProvider`, `useT`, danh mục `shell` 1 352 khoá vi/en | `@bizcity/web-shell/i18n` (KHUNG-I18N-3) | EXISTING ở lõi · app chưa gắn |
+| Danh mục chữ của phân hệ | — | MISSING (0 lời gọi `t()`) |
+| Mặt tiền `useT` cho module | `@ketoan/ui-kit` | MISSING |
+| So sánh bằng chữ hiển thị | 52 chỗ, Mua hàng 27 | NEEDS_REFACTOR trước khi dịch |
+| Định dạng số / ngày riêng | 654 chỗ | DUPLICATE với formatter lõi |

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 
 interface Dong { sku: string; name: string; unit: string; cost: number | null; price: number | null; taxRate: number; markup: number | null }
 interface Ket { kind: string; code: string; name: string; pct: number | null; applied: { pct: number; from: string } | null; rows: Dong[] }
@@ -94,12 +95,16 @@ export function BieuDoLaiThuc({ kind, code, onClose, onPick }: { kind: string; c
               <span className="muted" style={{ fontSize: 12 }}>{dsHien.length} mã</span>
             </div>
             <div style={{ maxHeight: '32vh', overflow: 'auto' }}>
-              <table className="mh-mini" style={{ width: '100%' }}>
-                <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá vốn</th><th className="num" title="Giá bảng giá công ty, gồm thuế">Giá bán</th><th className="num">Thuế</th><th className="num">Lãi thực</th></tr></thead>
-                <tbody>{dsHien.slice(0, 500).map((r) => (
-                  <tr key={r.sku}><td className="mono">{r.sku}</td><td>{r.name}</td><td>{r.unit}</td><td className="num">{vnd(r.cost)}</td><td className="num">{vnd(r.price)}</td><td className="num">{r.taxRate}%</td>
-                    <td className={`num ${r.markup < 0 ? 'mh-bad' : ''}`}><b>{pc(r.markup)}</b></td></tr>))}</tbody>
-              </table>
+              {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={dsHien.slice(0, 500)} rowKey={(r) => r.sku} columns={[
+                { key: 'sku', header: 'Mã hàng', className: 'mono' },
+                { key: 'name', header: 'Tên hàng' },
+                { key: 'unit', header: 'ĐVT' },
+                { key: 'cost', header: 'Giá vốn', className: 'num', render: (r) => vnd(r.cost) },
+                { key: 'price', header: 'Giá bán', title: 'Giá bảng giá công ty, gồm thuế', className: 'num', render: (r) => vnd(r.price) },
+                { key: 'taxRate', header: 'Thuế', className: 'num', render: (r) => `${r.taxRate}%` },
+                { key: 'markup', header: 'Lãi thực', className: 'num', render: (r) => <b className={r.markup < 0 ? 'mh-bad' : undefined}>{pc(r.markup)}</b> },
+              ]} />
             </div>
           </>}
         </>}

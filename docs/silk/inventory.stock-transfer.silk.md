@@ -27,6 +27,8 @@ related: [inventory.transfer-request, inventory.short-receipt-return]
 
 # Silk — Chuyển kho (KHO01)
 
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
+
 > Bản nháp. Trạng thái lấy theo tài liệu tại commit ghim; đợt trích này không chạy lại test.
 
 ## Ý định

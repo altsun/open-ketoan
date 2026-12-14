@@ -35,12 +35,13 @@ export function HopThoaiChung({ title, onClose, thanh, chanTrai, chanPhai, child
   );
 }
 
+// [2026-12-14 05:29 PM Võ Hoàng] PHASE-047 S047-14 — a11y: tên ô tìm đặt trên <input> (aria-label ở <label> bọc ngoài không đặt tên cho ô), lấy theo gợi ý, mặc định "Tìm" (đóng góp)
 /** Ô tìm nhỏ có biểu tượng kính lúp; `goiY` = chữ giữ chỗ ngắn (tìm theo gì). */
 export function OTimNho({ value, onChange, onKeyDown, autoFocus, rong = 240, goiY }: { value: string; onChange: (v: string) => void; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void; autoFocus?: boolean; rong?: number; goiY?: string }) {
   return (
-    <label className="ct-tim" style={{ width: rong }} aria-label="Tìm">
+    <label className="ct-tim" style={{ width: rong }}>
       <Search size={14} />
-      <input className="input" type="search" autoComplete="off" data-lpignore="true" autoFocus={autoFocus} placeholder={goiY} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} />
+      <input className="input" type="search" aria-label={goiY || 'Tìm'} autoComplete="off" data-lpignore="true" autoFocus={autoFocus} placeholder={goiY} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} />
     </label>
   );
 }

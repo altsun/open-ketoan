@@ -50,6 +50,7 @@ function VatReturnDoc({ s, ctx }: { s: VatReturnSheet; ctx: PrintCtx }) {
         ...(s.branchCodes ? [['Phạm vi chi nhánh', s.branchCodes.split(',').join(', ')] as Row] : []),
       ]} />
       <div className="pd-right pd-note">Đơn vị tiền: Đồng Việt Nam</div>
+      {/* vf-ngoai-le: mẫu in báo cáo thuế (khổ giấy, đúng mẫu) (đóng góp) */}
       <table className="pd-table compact">
         <thead><tr><th style={{ width: 34 }}>STT</th><th>Chỉ tiêu</th><th style={{ width: 40 }}>Mã chỉ tiêu</th><th style={{ width: 112 }}>Giá trị HHDV (chưa có thuế GTGT)</th><th style={{ width: 40 }}>Mã chỉ tiêu</th><th style={{ width: 104 }}>Thuế GTGT</th></tr></thead>
         <tbody>
@@ -113,6 +114,7 @@ function bangKeTemplate(id: string, name: string, title: string, kind: 'ban' | '
           <div className="pd-title"><h1>{title}</h1><div className="pd-date">Kỳ tính thuế: {s.label}</div></div>
           <Fields rows={[['Tên người nộp thuế', <b>{ctx.org.name}</b>], ['Mã số thuế', ctx.org.taxCode]]} />
           <div className="pd-right pd-note">Đơn vị tiền: Đồng Việt Nam</div>
+          {/* vf-ngoai-le: mẫu in báo cáo thuế (khổ giấy, đúng mẫu) (đóng góp) */}
           <table className="pd-table compact">
             <thead><tr><th style={{ width: 34 }}>STT</th><th style={{ width: 80 }}>Số hoá đơn</th><th style={{ width: 76 }}>Ngày, tháng, năm lập hoá đơn</th><th>{kind === 'ban' ? 'Tên người mua' : 'Tên người bán'}</th><th style={{ width: 96 }}>{kind === 'ban' ? 'Mã số thuế người mua' : 'Mã số thuế người bán'}</th><th style={{ width: 110 }}>{kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế'}</th><th style={{ width: 96 }}>Thuế GTGT</th></tr></thead>
             <tbody>
@@ -159,6 +161,7 @@ function NotesDoc({ s, ctx }: { s: NotesSheet; ctx: PrintCtx }) {
           <div key={t.key} style={{ marginTop: 6 }}>
             <b>{t.title}</b>
             {empty ? <div className="pd-note">Không có số liệu.</div> : (
+              /* vf-ngoai-le: mẫu in báo cáo thuế (khổ giấy, đúng mẫu) (đóng góp) */
               <table className="pd-table compact">
                 <thead><tr><th>Khoản mục</th><th style={{ width: 60 }}>Tài khoản</th>{t.columns.map((c) => <th key={c.key} style={{ width: 100 }}>{c.label}</th>)}</tr></thead>
                 <tbody>
