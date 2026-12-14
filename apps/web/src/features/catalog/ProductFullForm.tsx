@@ -325,6 +325,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
         const saved = await api.put<FullProduct>(`/api/v1/catalog/products/${encodeURIComponent(newSku)}${isNew ? '?new=1' : ''}`, { ...rest, units, prices, warnAck });
         const ncc = isNew ? nccRows.filter((r) => r.partnerCode && r.unit) : [];
         if (ncc.length) await api.post('/api/v1/purchase/supplier-products', { rows: ncc.map((r) => ({ partnerCode: r.partnerCode, sku: newSku, unit: r.unit, price: r.price, priceIncludesVat: r.incVat, validFrom: r.validFrom || undefined, nccSku: r.nccSku, nccName: '', note: '', isActive: true, warnPct: 2, isDefaultUnit: false, ...(r.contractCode ? { contractCode: r.contractCode } : {}) })) });
+        // [2026-12-14 12:05 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: giá mua NCC ghi sau mặt hàng → ghi lại giá của mã ở bảng giá tự động (mã chưa có giá vốn lấy giá mua) (đóng góp)
+        if (ncc.some((r) => r.price)) await api.post('/api/v1/catalog/price-lists/auto-refresh', { skus: [newSku] });
         return saved;
       })();
     },

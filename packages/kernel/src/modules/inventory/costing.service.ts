@@ -569,6 +569,27 @@ export interface CostingResult {
   total: number;
   /** Tháng có dùng giá nhập từ Excel: số mã đã nhập; mã có xuất trong tháng mà không có trong tệp (đang tính bình quân). */
   imported: { count: number; missing: string[]; missingCount: number } | null;
+  /** [2026-12-14] NT-DM-024: kết quả ghi lại bảng giá tự động sau khi tính (lỗi thì error, lượt tính giá vốn vẫn giữ); không có = chưa đăng ký. */
+  autoPrice?: { saved: number; removed: number } | { error: string };
+}
+
+// [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: tính giá vốn kỳ mới xong thì ghi lại bảng giá tự động (giá = giá vốn × (1 + % lãi) × thuế).
+// Bảng giá ở danh mục (apps/api) nên Kernel chỉ giữ một chỗ đăng ký (cùng khuôn registerItemsActivatedHook). Chạy trong giao dịch tính giá vốn,
+// sau điểm lưu (SAVEPOINT): lỗi chỉ huỷ phần bảng giá, lượt tính giá vốn vẫn ghi (đóng góp)
+export type AfterCostingHook = (trx: ActionTx, auth: AuthContext) => Promise<{ saved: number; removed: number }>;
+let afterCosting: AfterCostingHook | undefined;
+export function registerAfterCostingHook(fn: AfterCostingHook | undefined): void { afterCosting = fn; }
+async function chayAfterCosting(trx: ActionTx, auth: AuthContext): Promise<CostingResult['autoPrice']> {
+  if (!afterCosting) return undefined;
+  await sql`SAVEPOINT gia_tu_dong_sau_gia_von`.execute(trx);
+  try {
+    const r = await afterCosting(trx, auth);
+    await sql`RELEASE SAVEPOINT gia_tu_dong_sau_gia_von`.execute(trx);
+    return { saved: r.saved, removed: r.removed };
+  } catch (e) {
+    await sql`ROLLBACK TO SAVEPOINT gia_tu_dong_sau_gia_von`.execute(trx);
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** Một dòng bảng giá vốn nhập từ Excel. */
@@ -740,7 +761,8 @@ export const costingService = {
     }
     branches.sort((a, b) => a.branchCode.localeCompare(b.branchCode));
     const runIds = await recordRuns(trx, auth, { p, from, to, costCenter: input.costCenter, branches, imported: imported?.count ?? 0, formula: formulaInfo, separateTypes: sepChon }); // lịch sử ghi đúng lựa chọn của người dùng; loại kho giữ hộ luôn tính riêng ngầm (NT-KHO-004)
-    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported };
+    const autoPrice = await chayAfterCosting(trx, auth);
+    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}) };
   },
 
   /** Bảng đơn giá vốn của một tháng. */
