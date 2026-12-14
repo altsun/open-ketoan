@@ -16,6 +16,7 @@ verification: reported
 acceptance: mixed
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:H-Joyy]
 related: [inventory.stock-transfer, catalog.item-identity]
 ---
 

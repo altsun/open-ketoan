@@ -16,6 +16,7 @@ verification: none
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy]
 requires: [accounting.posting-traceability]
 ---
 
