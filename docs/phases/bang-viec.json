@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 405
+      "count": 406
     }
   ],
   "items": [
@@ -11758,15 +11758,9 @@
       "phase": "PHASE-047",
       "title": "Đổi bảng chỉ đọc sang bộ chung (BangNho / DataGrid, module: DataGrid của @ketoan/ui-kit) ở 66 tệp chỉ có bảng đơn (không ô nhập, không gộp ô, không mẫu in), th…",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework)",
-        "branch": "feat/s047-15-bang-chi-doc",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-15 — đổi bảng chỉ đọc sang bộ chung (P4 Mua hàng · P5 máy bán · P6 danh mục, chứng…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F8",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
