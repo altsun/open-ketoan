@@ -16,6 +16,7 @@ verification: reported
 acceptance: pending
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:Thuy2k]
 requires: [catalog.item-identity, accounting.posting-traceability]
 related: [inventory.transfer-request, inventory.short-receipt-return]
 ---

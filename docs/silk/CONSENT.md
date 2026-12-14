@@ -22,6 +22,9 @@ silk-scope: content
 | `inventory.stock-transfer` |
 | `inventory.transfer-request` |
 
+<!-- [2026-12-14 04:57 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — tài khoản GitHub của người được ghi công -->
+Tài khoản GitHub (chủ dự án xác nhận 14/12/2026), để sợi có `contributors: [gh:…]` hiện ở portfolio: Johnny Chu `hoanganh8389`, Nguyễn Văn Thủy `Thuy2k`, Võ Hoàng `H-Joyy`. Người chưa được xác nhận tài khoản chỉ hiện tên trong mục "Ghi công".
+
 **Rút lại:** người được ghi công mở PR hoặc issue nêu Silk ID; sợi đó trở về `sharing: repo` và bị gỡ ở lần dựng index kế tiếp; muốn chỉ rút nội dung mà giữ thẻ thì bỏ Silk ID khỏi phạm vi nội dung. Bản đã nằm trong lịch sử Git vẫn còn.
 
 Đồng ý công bố không phải là duyệt nghiệp vụ: trạng thái kiểm chứng và nghiệm thu của sợi giữ nguyên.
