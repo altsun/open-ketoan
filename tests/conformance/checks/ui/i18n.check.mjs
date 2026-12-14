@@ -10,13 +10,18 @@
  * (khoá luật + chữ, tách khỏi baseline.json — 110 §5.4). Mỗi dòng nợ MỚI là một phát hiện. Trả nợ: `debt --shrink`.
  * Thiếu công cụ / TypeScript / sổ nợ, hoặc chính sách lệch sổ: một phát hiện nói rõ, không trả rỗng (110 §5.2, §5.3).
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Gốc repo chứa bộ kiểm: TypeScript cho repo mẫu (fixtures) lấy ở đây. */
 const SUITE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+// [2026-12-15 01:05 AM Võ Hoàng] PHASE-047 — S047-22: hook pre-push chạy origin/main trong worktree tạm (không có ../bizcity-platform, node_modules) ⇒ tìm thêm cạnh kho git chính (git-common-dir) và BIZCITY_PLATFORM (đóng góp)
+/** Thư mục chứa kho git chính (cha của `.git` chung) — worktree / bản tạm của hook vẫn chỉ về đúng bản cài dev. */
+function khoChinh(root) {
+  try { return path.dirname(path.resolve(root, execFileSync('git', ['-C', root, 'rev-parse', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim())); } catch { return null; } // nuot-loi: không phải kho git — chỉ dùng các chỗ tìm khác
+}
 
 export const checks = [
   {
@@ -26,11 +31,13 @@ export const checks = [
     run(ctx) {
       const root = ctx.repo.root;
       if (!ctx.repo.exists('bizcity.i18n.json')) return { examined: 0, findings: [], notes: ['repo không khai bizcity.i18n.json — không thuộc phạm vi SC-UI-5'] };
-      const tool = [path.resolve(root, '../bizcity-platform/tools/i18n-check.mjs'), path.resolve(SUITE_ROOT, '../bizcity-platform/tools/i18n-check.mjs')].find((p) => existsSync(p));
+      const chinh = khoChinh(root) ?? khoChinh(SUITE_ROOT);
+      const tool = [process.env.BIZCITY_PLATFORM && path.join(process.env.BIZCITY_PLATFORM, 'tools/i18n-check.mjs'), path.resolve(root, '../bizcity-platform/tools/i18n-check.mjs'), path.resolve(SUITE_ROOT, '../bizcity-platform/tools/i18n-check.mjs'), chinh && path.resolve(chinh, '../bizcity-platform/tools/i18n-check.mjs')].filter(Boolean).find((p) => existsSync(p));
+      const ts = [SUITE_ROOT, root, chinh].filter(Boolean).find((d) => existsSync(path.join(d, 'node_modules/typescript'))) ?? SUITE_ROOT;
       if (!tool) {
         return { examined: 0, findings: [ctx.finding('bizcity.i18n.json', 1, 'thiếu công cụ ../bizcity-platform/tools/i18n-check.mjs — chạy node scripts/moi-truong-dev.mjs --sua (không coi là đạt, 110 §5.2)', 'thieu-cong-cu')] };
       }
-      const r = spawnSync(process.execPath, [tool, 'check', '--repo', root, '--ts', SUITE_ROOT], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      const r = spawnSync(process.execPath, [tool, 'check', '--repo', root, '--ts', ts], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
       const tong = out.split('\n').find((l) => l.startsWith('i18n-check:')) ?? '';
       if (r.status === 0) return { examined: 1, findings: [], notes: [tong || 'i18n-check: ĐẠT'] };
