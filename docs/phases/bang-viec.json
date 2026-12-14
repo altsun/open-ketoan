@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 416
+      "count": 418
     }
   ],
   "items": [
@@ -11980,14 +11980,8 @@
       "title": "Bố cục chung Mua hàng: màn danh sách / làm việc theo ThanhDanhSach như MH11; báo cáo giữ FilterLayout",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-32-bo-cuc-mua-hang",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-32 — bố cục chung cho màn Mua hàng: màn danh sách / màn làm việc dùng ThanhDanhSac…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11998,15 +11992,9 @@
       "phase": "PHASE-047",
       "title": "Bố cục chung Kho: cùng khuôn S047-32",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-33-bo-cuc-kho",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-33 — bố cục chung cho màn danh sách Kho theo khuôn S047-32 (ThanhDanhSach + bảng g…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
