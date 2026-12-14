@@ -16,6 +16,7 @@ verification: reported
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->

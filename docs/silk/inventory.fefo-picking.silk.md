@@ -16,6 +16,7 @@ verification: none
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:Thuy2k, gh:H-Joyy]
 related: [inventory.fifo-picking]
 ---
 
