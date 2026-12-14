@@ -11673,7 +11673,7 @@
       "phase": "PHASE-047",
       "title": "Phép kiểm chặn SC-UI-4 (chữ chốt 70) (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ) — từ công cụ đo này",
       "priority": "P2",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework)",
@@ -11731,7 +11731,7 @@
       "phase": "PHASE-047",
       "title": "SC-MOD-1 / CONF-STATIC-1 nhận @ketoan/contracts (Q047-7) + ca tự kiểm",
       "priority": "P2",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework)",

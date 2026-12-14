@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Bộ kiểm: thêm **SC-UI-4** (ratchet, R-VF-1/2) — màn mới không tự dựng hộp thoại, không `<table>` thô; ngoại lệ ghi `vf-ngoai-le: <lý do>`; 206 mục nợ cũ ở baseline (S047-8). SC-MOD-1 chế độ module nhận thêm `@ketoan/contracts` (S047-12).
+
 <!-- [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Sửa: SC-MOD-1 (chế độ `--module`) nhận `@ketoan/ui-kit` và `@ketoan/ledger-port` — trước đó báo nhầm 52 dòng ở 12 module (S047-11); CONF-STATIC-1 ở `docs/standard/CONFORMANCE.md` ghi cùng danh sách.
 
