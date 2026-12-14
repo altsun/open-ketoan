@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 3 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 227 |
 | Chờ đủ tín hiệu | 93 |
 | Hoãn | 3 |
 | Xong | 414 |
-| **Tổng** | **778** |
+| **Tổng** | **779** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,15 +28,16 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 33 | 3 | 0 | 10 | 46 |
+| *(chưa gắn phân hệ)* | 33 | 3 | 1 | 10 | 47 |
 
-## Đang làm (3)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
+| [S047-31](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L43) | PHASE-047 | — | Mọi màn Mua hàng cùng giao diện chuẩn .uxc của MH11 (bọc ở route) | P1 | Võ Hoàng (view-framework) · `feat/s047-31-mua-hang-chuan` |
 
 ## Chờ merge (0)
 
