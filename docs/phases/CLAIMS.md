@@ -193,9 +193,9 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 05:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — xoá dòng UIF-U4: xong, #1297 đã merge vào dev -->
 <!-- [2026-12-14 10:15 PM Võ Hoàng] PHASE-047 — trả chỗ S047-28 (feat/s047-28-uikit-dong-nhom): #1758 đã merge vào main; chữ chốt + giữ chỗ #1757 (đóng góp) -->
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
+<!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| PHASE-047 · S047-29 — 7 bảng chỉ đọc còn lại ở Kho / Báo cáo sang bảng chung (`BangNho`): `WarehouseTypesPage` 2, `StatementPages` 5 (theo [140 §5](PHASE-047-VIEW-FRAMEWORK/140-TUAN-THU-KHO-TS-QUY-BC.md)); bảng nhập trong hai tệp giữ nguyên, chờ `LineGrid`. Không đổi nghiệp vụ <!-- [2026-12-14 11:30 PM Võ Hoàng] PHASE-047 — giữ chỗ theo R-FLOW-1 (đóng góp) --> | S047-29 | `apps/web/src/features/catalog/WarehouseTypesPage.tsx`; `apps/web/src/phan-he/thue/statements/StatementPages.tsx`; `docs/phases/PHASE-047-VIEW-FRAMEWORK/**` | Võ Hoàng (view-framework) | `feat/s047-29-bang-chi-doc` | đang làm | 2026-12-14 |
 <!-- [2026-12-14 11:20 AM Nguyễn Văn Thủy] UXMH — mở rộng phạm vi: không bị đăng xuất (api.ts, auth.tsx, DangOnline.tsx, vé kiểu cũ 7 ngày ở docker-compose.yml / .env.example), In phiếu ở menu dòng MH11 (NutMenu.tsx, PrintButton.tsx) (đóng góp) -->
 <!-- [2026-12-14 12:10 PM Nguyễn Văn Thủy] UXMH — mở rộng phạm vi: MH38 Bảng giá mua (so giá tại ngày cuối khoảng áp dụng, bỏ dấu — ở ô trống) (đóng góp) -->
 <!-- [2026-12-14 01:20 PM Nguyễn Văn Thủy] UXMH — nhận lại theo R-FLOW-6 (dòng NGHIEM-THU · NT-DM-021 giữ từ 2026-11-30, quá 3 ngày, nhánh `feat/nt-dm-021-thue-gtgt-khong-bat-buoc` không còn trên origin): chuyển `apps/web/src/phan-he/mua-hang/chung-tu/DienMatHang.tsx` sang dòng UXMH; lịch sử còn trong git (đóng góp) -->

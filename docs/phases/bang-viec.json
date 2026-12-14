@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 412
+      "count": 413
     }
   ],
   "items": [
@@ -11941,14 +11941,8 @@
       "title": "7 bảng chỉ đọc còn lại ở Kho / Báo cáo (WarehouseTypesPage 2, StatementPages 5) sang BangNho (140 §5)",
       "priority": "P2",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (view-framework)",
-        "branch": "feat/s047-29-bang-chi-doc",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · S047-29 — 7 bảng chỉ đọc còn lại ở Kho / Báo cáo sang bảng chung (BangNho): WarehouseTy…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
