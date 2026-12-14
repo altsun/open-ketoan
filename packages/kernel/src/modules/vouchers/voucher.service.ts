@@ -54,6 +54,7 @@ import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';
 import { documentNumbers } from '../documents/numbering.js';
 import { logPosting } from '../documents/document.service.js';
+import { taxInvoiceRepository } from '../tax-invoices/tax-invoice.repository.js';
 import type { DraftLine } from '../ledger/ledger.types.js';
 import { applyTaxFlags } from '../tax-info/tax-patch.js';
 import { isProfitLossAccount } from '../closing/closing.service.js';
@@ -409,6 +410,56 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
   }
 }
 
+// [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — vòng đời phiếu tiền như chứng từ mua: Nháp ⇄ Ghi sổ ⇄ Bỏ ghi sổ ⇄ Xoá nháp (đóng góp)
+//   saveDraft: lập / sửa phiếu NHÁP (chưa bút toán; sửa nháp không ghi sổ — khác update là sửa phiếu đã ghi: đảo + ghi lại);
+//   unpost: Bỏ ghi sổ — đảo bút toán đang hiệu lực (công nợ đã đối trừ đi theo bút toán), gỡ sổ hoá đơn, trả chứng từ nguồn về "open",
+//   phiếu về nháp (pending, posted_version = null) để sửa rồi Ghi sổ lại (approve), hoặc Xoá (documents/cancel khi còn nháp).
+async function saveDraftIn(trx: Db, auth: AuthContext, id: string | undefined, input: VoucherInput) {
+  const doc = fromVoucher(input);
+  if (!id) return draftManualIn(trx, auth, doc);
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
+  if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ lưu nháp được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
+  if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
+  if (row.posted_version !== null || row.status === 'posted') throw Errors.conflict(`${row.doc_no}: phiếu đã ghi sổ — Bỏ ghi sổ trước rồi mới sửa nháp`);
+  assertCanModify(auth, row, 'sửa');
+  if (row.doc_type !== doc.docType) throw Errors.validation('Không đổi được loại phiếu');
+  await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
+  await assertDateRules(trx, auth, 'sửa', [row.doc_date, doc.docDate]);
+  doc.buildLines(await loadContext(trx, auth.tenantId, doc));
+  const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode);
+  const partners = await resolvePartners(trx, auth.tenantId, [doc.partnerCode ?? '']);
+  const version = row.version + 1;
+  await documentRepository.archiveVersion(trx, row.id, row.version, row.payload, row.received_at);
+  await documentRepository.update(trx, row.id, {
+    version, branch_id: branchId, doc_date: doc.docDate, partner_id: partners.get(doc.partnerCode ?? '') ?? null, total: doc.total,
+    payload: JSON.stringify({ ...doc.payload, docNo: row.doc_no }), received_at: new Date(), status: 'pending', error_message: null,
+  });
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${doc.docType}.draft`, objectType: 'source_document', objectId: row.doc_key, after: { version, total: doc.total } });
+  return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version, status: 'pending' as const, entryIds: [] as string[] };
+}
+
+async function unpostVoucherIn(trx: Db, auth: AuthContext, id: string, reason: string) {
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
+  if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ bỏ ghi sổ được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
+  if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
+  if (row.posted_version === null) return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed: 0 };
+  assertCanModify(auth, row, 'sửa');
+  await assertDateRules(trx, auth, 'sửa', [row.doc_date]);
+  const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
+  const reversed = await eventStore.reverseActive(trx, auth, row.id, accounts, `Bỏ ghi sổ: ${reason}`);
+  await taxInvoiceRepository.removeForDocument(trx, row.id);
+  await trx.updateTable('reference_documents').set({ status: 'open', used_event_id: null, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('used_event_id', '=', row.id).execute();
+  await documentRepository.update(trx, row.id, { status: 'pending', posted_at: null, posted_version: null, error_message: `Bỏ ghi sổ: ${reason}` });
+  await trx.updateTable('accounting_events').set({ approved_by: '' }).where('tenant_id', '=', auth.tenantId).where('id', '=', row.id).execute();
+  await logPosting(trx, { tenantId: auth.tenantId, eventId: row.id, docType: row.doc_type, docNo: row.doc_no, version: row.version, action: 'unpost', reversed, message: reason, actor: auth.actor });
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${row.doc_type}.unpost`, objectType: 'source_document', objectId: row.doc_key, after: { reason, reversed } });
+  return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed };
+}
+
 /** Tên gọi từng chiều phân tích trong thông báo lỗi và cờ tương ứng trên tài khoản. */
 const DIM_RULES = [
   { field: 'costItem', kind: 'cost_item', flag: 'track_cost_item', label: 'khoản mục' },
@@ -616,6 +667,9 @@ export const voucherService = {
   /** Phiếu nháp chờ duyệt (PHASE-009 S009-2). */
   draftIn: (trx: Db, auth: AuthContext, input: VoucherInput, opts: { preview?: boolean } = {}) => draftManualIn(trx, auth, fromVoucher(input), opts),
   approveIn: approveDraftIn,
+  /** [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — lưu / sửa nháp; bỏ ghi sổ về nháp (đóng góp) */
+  saveDraftIn,
+  unpostIn: unpostVoucherIn,
   approve: (auth: AuthContext, id: string) => db.transaction().execute((trx) => approveDraftIn(trx, auth, id)),
   createOpening: (auth: AuthContext, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return createManualIn(trx, auth, fromOpening(input)); }),
   updateOpening: (auth: AuthContext, id: string, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return updateManualIn(trx, auth, id, fromOpening(input)); }),
