@@ -2,6 +2,7 @@
 <!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — W0: mở phase View Framework; P0 kiểm toán nguồn, đối chiếu chuẩn v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán (đóng góp) -->
 
 > **Việc lộ trình:** — (dòng ở [phases/README](../README.md) thêm sau khi dòng PHASE-044 nhả tệp đó)
+> **Checklist công bố:** —
 > **Phân hệ:** he-thong (giao diện) · mua-hang (mẫu) · ban-hang (tuân thủ đầu tiên)
 > **Trạng thái:** 🟡 W0 + P0 (chỉ đo, chưa đổi màn). Bảng điểm gốc **27 / 100 — Critical** ([30](30-BANG-DIEM.md)).
 > **Nền:** open-ketoan `origin/main` `9b20a897` · `@bizcity/web-shell` ghim **0.8.0** (gói gốc `package.json`) · open-silk `origin/main` (web-shell 0.8.1)
