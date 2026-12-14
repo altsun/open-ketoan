@@ -10,4 +10,4 @@ Hai tài liệu nghiệp vụ hoàn chỉnh, viết từ một câu yêu cầu. 
 
 Cả hai là **bản nháp**, chưa bộ phận nào chốt và chưa có mã. Tên và số liệu là dữ liệu mẫu. Nghiệp vụ được giữ chỗ làm thì phiếu ở [docs/nghiem-thu](../nghiem-thu/README.md) là bản chốt, không phải tài liệu ở đây.
 
-Sửa tệp Markdown rồi xuất lại PDF, đừng sửa riêng từng bản.
+Sửa tệp Markdown rồi xuất lại bằng `node skills/business-specification/xuat-pdf.mjs <tệp>.md`, đừng sửa riêng từng bản. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->
