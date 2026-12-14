@@ -8,10 +8,10 @@
 | Đang làm | 3 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 227 |
+| Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
-| Xong | 397 |
+| Xong | 398 |
 | **Tổng** | **759** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 16 | 0 | 0 | 11 | 27 |
+| *(chưa gắn phân hệ)* | 17 | 0 | 0 | 10 | 27 |
 
 ## Đang làm (3)
 
@@ -86,7 +86,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L20) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (227)
+## Chưa ai nhận (226)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -316,7 +316,6 @@
 | [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); xoá khu… | P2 | — |
 | [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ)… | P2 | — |
 | [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
-| [S047-11](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L21) | PHASE-047 | — | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/rea… | P1 | — |
 
 ## Chờ đủ tín hiệu (90)
 
@@ -421,6 +420,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (397)
+## Xong (398)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

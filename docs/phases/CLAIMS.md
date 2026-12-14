@@ -32,6 +32,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-14 11:45 AM Võ Hoàng] PHASE-047 — trả chỗ S047-11 (fix/s047-11-sc-mod-1-ui-kit): #1690 đã merge vào main (ec92359f); giữ chỗ #1689 (đóng góp) -->
 <!-- [2026-12-14 11:23 AM Võ Hoàng] PHASE-047 — trả chỗ W0 + P0 (docs/phase-047-view-framework-p0): #1685 đã merge vào main (9809a64c); giữ chỗ #1683 (đóng góp) -->
 <!-- [2026-12-12 09:26 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — trả chỗ (fix/ui-kit-nhan-su): đã merge vào main — 3 màn bảng lương import @ketoan/ui-kit, build web lại được; phạm vi `modules/nhan-su/**` về nguyên dòng khanhtd; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-12 09:30 PM Nguyễn Văn Thủy] BIEU-DO — trả chỗ BH29 biểu đồ bán hàng (feat/bieu-do-bh29): đã merge vào main; `apps/web/src/layout/menu-gon.ts` về lại dòng TACHZ cùng người; lịch sử còn trong git (đóng góp) -->

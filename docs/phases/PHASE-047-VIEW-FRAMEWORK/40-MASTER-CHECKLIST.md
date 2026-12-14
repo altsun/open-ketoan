@@ -18,7 +18,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-8 | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không `<table>` thô ngoài ngoại lệ) — từ công cụ đo này | P7 | P2 | có | ☐ cần PR chốt thiết kế (R-FLOW §3) sau Q047-5 |
 | S047-9 | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn [60](60-TUAN-THU-MUA-BAN.md) | P8 | P3 | không | ☐ |
 | S047-10 | Thêm dòng PHASE-047 vào `docs/phases/README.md` | — | P3 | không | ⛔ tệp đang trong phạm vi dòng PHASE-044 |
-| S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ☐ cần giữ chỗ (bộ kiểm — bậc 5, Nhóm Lõi duyệt) |
+| S047-11 | Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận `@ketoan/ui-kit` (và xét `@ketoan/ledger-port`, `@tanstack/react-query` mà mặt tiền tái xuất) thay tên cũ `@bizcity/ui-kit`; thêm test ca `@ketoan/ui-kit` — dương tính giả tái hiện ở [10 §6](10-KIEM-TOAN-NGUON.md) | P1 | P1 | có | ✅ 2026-12-14: #1690 vào `main` (ec92359f), giữ chỗ #1689 — nhận `@ketoan/ui-kit`, `@ketoan/ledger-port`; ca tự kiểm đỏ trước / xanh sau; còn `@ketoan/contracts` ở `modules/mua-hang` (3 dòng) chờ căn cứ |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
@@ -37,3 +37,4 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 
 - 2026-12-14 — Giữ chỗ W0 + P0 (`claims/phase-047-view-framework`). P0 đo trên `origin/main` `9b20a897` + web-shell 0.8.0: 401 màn, 200 không bản trùng (proxy 49,9 %), 215 tệp / 427 thẻ `<table>` thô, 11 tệp tự dựng hộp thoại, 9 tệp import web-shell; lõi có 21 / 61 mục v0.9. Bảng điểm gốc 27 / 100 (Critical). Phát hiện lớn: View Framework đã có ở lõi (Q-UI-1…5) — phase đổi hướng từ "dựng" sang "chuẩn + đo + gỡ bản trùng".
 - 2026-12-14 — S047-1 xong: #1685 vào `main`; trả chỗ. Kế tiếp P1: chốt Q047-1…3, gửi VFER-001/002/007, S047-5, giữ chỗ S047-7 / S047-11.
+- 2026-12-14 — S047-11: SC-MOD-1 chế độ module hết báo nhầm ở 12 module (52 dòng); còn `modules/mua-hang` import `@ketoan/contracts` 3 dòng — chưa nới, cần chủ chốt gói này có phải API công khai cho module không. <!-- [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 — S047-11 (đóng góp) -->
