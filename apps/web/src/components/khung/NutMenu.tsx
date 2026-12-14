@@ -62,10 +62,13 @@ export function ChucNangDong({ chinh, onChinh, phu, chinhMoMenu }: { chinh: stri
     };
     const phim = (e: KeyboardEvent) => { if (e.key === 'Escape') setMo(false); };
     const cuon = () => setMo(false);
+    // [2026-12-14 11:00 AM Nguyễn Văn Thủy] UXMH — nút In trong menu dòng: menu giữ mở đến khi in xong (đóng sớm thì nút In bị gỡ, không in được) (đóng góp)
+    const inXong = () => setMo(false);
+    window.addEventListener("pbtn:xong", inXong);
     document.addEventListener('mousedown', dong);
     document.addEventListener('keydown', phim);
     window.addEventListener('scroll', cuon, true);
-    return () => { document.removeEventListener('mousedown', dong); document.removeEventListener('keydown', phim); window.removeEventListener('scroll', cuon, true); };
+    return () => { document.removeEventListener('mousedown', dong); document.removeEventListener('keydown', phim); window.removeEventListener('scroll', cuon, true); window.removeEventListener("pbtn:xong", inXong); };
   }, [mo]);
   const bat = () => { const r = ref.current?.getBoundingClientRect(); if (r) setAt({ top: r.bottom + 4, right: window.innerWidth - r.right }); setMo((v) => !v); };
   return (
@@ -74,7 +77,7 @@ export function ChucNangDong({ chinh, onChinh, phu, chinhMoMenu }: { chinh: stri
       {/* [2026-12-02 06:41 PM kiennt] NT-MH-039 — không có thao tác phụ: chỉ thao tác chính, không mũi tên (đóng góp) */}
       {phu ? <button type="button" className="ct-xem-mui" onClick={bat} aria-expanded={mo} aria-label="Thao tác khác" title="Thao tác khác"><ChevronDown size={15} /></button> : null}
       {mo && createPortal(
-        <div ref={menuRef} className="ct-dong-menu" role="menu" style={{ top: at.top, right: at.right }} onClick={(e) => { if ((e.target as HTMLElement).closest('button') && !(e.target as HTMLElement).closest('.pbtn-caret')) setTimeout(() => setMo(false), 0); }}>{phu}</div>,
+        <div ref={menuRef} className="ct-dong-menu" role="menu" style={{ top: at.top, right: at.right }} onClick={(e) => { if ((e.target as HTMLElement).closest('button') && !(e.target as HTMLElement).closest('.pbtn, .pbtn-menu')) setTimeout(() => setMo(false), 0); }}>{phu}</div>,
         document.body,
       )}
     </span>

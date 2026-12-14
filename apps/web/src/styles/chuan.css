@@ -198,6 +198,8 @@
 .uxc .db-tong tr.dam th, .uxc .db-tong tr.dam td { font-weight: 700; }
 .uxc .db-phu { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-top: 6px; font-size: 12px; color: var(--c-ink-2); }
 .uxc .cp-bang { width: 100%; }
+/* [2026-12-14 11:40 AM Nguyễn Văn Thủy] UXMH — dòng cảnh báo trong thẻ Chi phí khi phiếu nhập chưa ghi sổ (đóng góp) */
+.cp-canh { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #fedf89; border-radius: 6px; background: #fffaeb; color: #93370d; }
 .uxc .mh-panel { background: #fff; padding: 12px 16px; border-radius: 0 0 8px 8px; }
 /* tiêu đề cột một dòng như mẫu; bảng cuộn ngang khi nhiều cột */
 .uxc .mh-lines thead th { white-space: nowrap; height: 32px; padding: 0 10px; }

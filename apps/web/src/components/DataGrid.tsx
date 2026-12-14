@@ -252,6 +252,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 
   // Chiều cao vùng bảng = phần còn lại của khung thẻ (trừ các thứ nằm sau bảng như phân trang), để thanh cuộn ngang
   // và dòng tổng luôn thấy trên màn hình. Truyền maxHeight thì dùng giá trị đó.
+  // [2026-12-14 Nguyễn Văn Thủy] UXMH — bảng rung: tính ra cao → trang tràn → thu lại → hết tràn → tính cao lại… lặp mãi. Nhớ phần đã phải thu
+  //   (thuBot) để lần sau trừ luôn; đổi cỡ cửa sổ mới tính lại từ đầu (đóng góp)
+  const thuBot = useRef(0);
   useLayoutEffect(() => {
     if (p.maxHeight) return;
     const fit = () => {
@@ -268,19 +271,21 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
       if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
-      let h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
+      const goc = Math.floor(bottom - top - after);
+      let h = Math.max(p.minFitHeight ?? 240, goc - thuBot.current);
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — kiểm lại: khung cuộn của trang (ws-panel / trang) vẫn tràn (lề, đệm của các lớp bọc ngoài) thì thu bảng đúng bằng phần tràn —
       //   chỉ bảng cuộn dọc, trang không cuộn (đóng góp)
       const cuon = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : document.scrollingElement as HTMLElement | null;
       const tran = cuon ? cuon.scrollHeight - cuon.clientHeight : 0;
-      if (tran > 0 && wrap.offsetHeight > 240) h = Math.max(p.minFitHeight ?? 240, Math.min(h, wrap.offsetHeight - tran));
+      if (tran > 0 && wrap.offsetHeight > 240) { const vua = wrap.offsetHeight - tran; thuBot.current = Math.max(thuBot.current, goc - vua); h = Math.max(p.minFitHeight ?? 240, Math.min(h, vua)); }
       setFitHeight((old) => (old === h ? old : h));
     };
     fit();
     const ro = new ResizeObserver(fit);
     if (rootRef.current?.parentElement) ro.observe(rootRef.current.parentElement);
-    window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+    const doiCo = () => { thuBot.current = 0; fit(); };
+    window.addEventListener('resize', doiCo);
+    return () => { ro.disconnect(); window.removeEventListener('resize', doiCo); };
   }, [p.maxHeight, p.minFitHeight]);
 
   useEffect(() => {
