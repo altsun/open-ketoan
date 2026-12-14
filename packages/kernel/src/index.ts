@@ -108,8 +108,6 @@ export { debtRoutes } from './modules/debts/debt.routes.js';
 export { defaultDataRoutes } from './modules/default-data/default-data.routes.js';
 export { documentRoutes } from './modules/documents/document.routes.js';
 export { inventoryRoutes } from './modules/inventory/inventory.routes.js';
-// [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: chỗ đăng ký ghi lại bảng giá tự động sau khi tính giá vốn (đóng góp)
-export { registerAfterCostingHook, type AfterCostingHook } from './modules/inventory/costing.service.js';
 export { ledgerRoutes } from './modules/ledger/ledger.routes.js';
 export { periodRoutes } from './modules/periods/period.routes.js';
 export { postingConfigRoutes } from './modules/posting-config/posting-config.routes.js';
@@ -128,3 +126,5 @@ export { stripPairTags, type RulePart, type RuleTags } from './modules/posting/p
 export { RULE_KEYS, SCHEME, PURPOSE_RANGE, inRange, type RuleKey, type SchemeBusiness, type SchemeGroup, type SchemeLine } from './modules/posting-config/scheme.js';
 // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — lô hàng: phân lô lại theo thứ tự ngày (đóng góp)
 export { rebuildLots, allocateLots } from './modules/inventory/lot.service.js';
+// [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: chỗ đăng ký ghi lại bảng giá tự động sau khi tính giá vốn (đóng góp)
+export { registerAfterCostingHook, type AfterCostingHook } from './modules/inventory/costing.service.js';
