@@ -10,6 +10,7 @@
  *   node scripts/moi-truong-dev.mjs --nhanh         # kiểm nhanh (không mạng, không docker, không selfcheck) — hook SessionStart của agent
  *   node scripts/moi-truong-dev.mjs --truoc-khi-day # hook pre-push: nhan-viec kiem + selfcheck, CHỈ chặn kiểm đỏ MỚI so với origin/main
  *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
+ *                                                   #   + Silk CHỈ NHẮC: PR chạm nghiệp vụ đã có quyết định Silk chưa (bizcity_silk_thread@1 §5c)
  *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
@@ -156,6 +157,15 @@ function kiemLeanCode(base) {
   if (!existsSync(path.join(ROOT, toolsDir, 'node_modules', 'eslint'))) return { status: 'skip', message: `chưa cài công cụ — npm ci --prefix ${toolsDir} (hoặc --sua)`, lines: [] };
   const r = run(process.execPath, [tool, 'check', '--repo', ROOT, '--changed', base, '--json'], { timeout: 180_000 });
   return tomTatLeanCode(r.out);
+}
+
+// [2026-12-14 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — cổng Silk CHỈ NHẮC: thay đổi chạm nghiệp vụ đã có quyết định CREATE / EVOLVE / REUSE / NO-OP chưa.
+/** Không bao giờ chặn đẩy. Thiếu bizcity-platform hoặc bản chưa có lệnh gate thì BỎ QUA (không phải đạt). */
+function nhacSilk(base) {
+  const tool = path.join(platformDir(), 'tools', 'silk.mjs');
+  if (!existsSync(tool)) return ['· BỎ QUA — chưa có ../bizcity-platform (node scripts/moi-truong-dev.mjs --sua)'];
+  const r = run(process.execPath, [tool, 'gate', '--repo', ROOT, '--base', base], { timeout: 60_000 });
+  return r.ok ? r.out.trimEnd().split('\n') : ['· BỎ QUA — bizcity-platform là bản cũ, chưa có lệnh gate (kéo main)'];
 }
 
 /* ── các mục kiểm ── */
@@ -398,6 +408,9 @@ function main() {
     const lcq = kiemLeanCode(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lcq.status]} Lean Code (chỉ báo, không chặn): ${lcq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lcq.message}`);
     for (const l of lcq.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+    const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
+    console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
+    for (const l of silk.slice(1)) console.log(`    ${l}`);
     const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);

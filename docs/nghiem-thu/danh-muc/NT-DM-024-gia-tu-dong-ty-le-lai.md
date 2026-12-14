@@ -29,6 +29,8 @@ Lỗi kèm theo: khai % lãi cho mặt hàng mới rồi lưu, bảng giá tự 
 | 8 | Một giá tự động hay theo chi nhánh | Một bảng tự động chung mọi chi nhánh |
 | 9 | % lãi | Giữ: % trên mặt hàng thắng, trống thì nhóm → nhãn → ngành |
 
+> **Đã thay bởi [NT-DM-025](NT-DM-025-gia-ban-co-dinh.md) (đặc tả giá bán cố định, chốt 14/12/2026):** chốt #4 bỏ — không lấy giá mua NCC, thiếu giá vốn thì cảnh báo và giữ giá cũ; chốt #6 đổi — làm tròn gần nhất 500 đ. Chốt #5 (nhân thuế) giữ. Bước 1, 5 ở mục 4 ra số khác, xem NT-DM-025. <!-- [2026-12-14 10:44 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (đóng góp) -->
+
 ## 3. Thay đổi
 
 | # | Chỗ | Trước | Sau |

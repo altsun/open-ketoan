@@ -219,6 +219,7 @@ function GroupBlock({ g, ctx }: { g: Group; ctx: Ctx }) {
 function BasicTable({ g, ctx }: { g: Group; ctx: Ctx }) {
   const text = ctx.cam ? LEVEL_TEXT_CAM : LEVEL_TEXT;
   return (
+    // vf-ngoai-le: bộ sửa quyền theo màn — mỗi dòng có chip bật / tắt và nút mức nhanh; bảng chung chưa có lưới sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS.body }}>
       <thead><tr style={{ borderBottom: BORDER }}>
         <th style={{ ...TH, textAlign: 'left', paddingLeft: 16, width: 80 }}>Mã</th><th style={{ ...TH, textAlign: 'left', width: 200 }}>Màn</th>
@@ -281,6 +282,7 @@ function DetailTable({ g, ctx }: { g: Group; ctx: Ctx }) {
   const hasMa = g.rows.some((r) => r.ma);
   return (
     <div style={{ overflowX: 'auto' }}>
+      {/* vf-ngoai-le: bộ sửa quyền theo chức năng × thao tác — mỗi ô là ô tích bật / tắt; bảng chung chưa có lưới sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS.body }}>
         <thead>
           <tr style={{ borderBottom: BORDER }}>

@@ -91,6 +91,7 @@ export function TheCuaHang({ d, chiSo, onChiSo, dangTai }: { d?: KhoiBanHang['cu
         <PhanDoan ds={CHI_SO} chon={chiSo} onChon={onChiSo} />
       </div>
       <div className={`bang-cuon${dangTai ? ' dang-tai' : ''}`}>
+        {/* vf-ngoai-le: thẻ xếp hạng cửa hàng của bảng điều khiển — nhóm "chậm" tô nền theo điều kiện, kiểu thẻ biểu đồ riêng (đóng góp) */}
         <table>
           <thead><tr><th style={{ width: 28 }}>#</th><th>Cửa hàng</th><th className="r">{cot.cot}</th><th className="r" title="So với kế hoạch kỳ (tạm = kỳ trước × 1,08)">So KH<NhanMau ly="Kế hoạch tạm = kỳ trước × 1,08" /></th><th className="r an-hep" title="So với cùng kỳ năm trước">YoY</th></tr></thead>
           <tbody>
@@ -124,6 +125,7 @@ export function TheNhanHang({ d }: { d?: KhoiBanHang['nhanHang'] }) {
     <div className="card" style={{ overflow: 'hidden' }}>
       <div style={{ padding: '18px 20px' }}><div className="tieu-de-the">Tốc độ bán theo nhãn hàng</div></div>
       <div className="bang-cuon">
+        {/* vf-ngoai-le: thẻ tỷ trọng nhãn hàng của bảng điều khiển — dòng "nhãn khác" gộp cuối, kiểu thẻ biểu đồ riêng (đóng góp) */}
         <table>
           <thead><tr><th>Nhãn hàng</th><th className="r">SP/ngày</th><th>Tỷ trọng DT</th><th className="r an-hep">YoY</th></tr></thead>
           <tbody>

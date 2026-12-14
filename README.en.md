@@ -20,6 +20,19 @@ Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh
 
 > **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
 
+## Need a business specification? Paste the link
+<!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — a business person gives the link and one sentence, the AI returns a PDF -->
+
+No code needed. Open ChatGPT or Claude, copy the two lines below and change the second one to what you want: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — the repo link is enough: guide folder and routing table -->
+
+> https://github.com/hoanganh8389/open-ketoan
+>
+> Research this repo and write a business specification for prepaid expenses. I want to see every lease contract with the expense expected this period. Show the flow and mockups, and mark in red what has to be added.
+
+You get one PDF: what already exists, what is missing, the flow, mockups with the additions marked in red, rules, worked numbers, journal entries, acceptance tests and the decisions to make. Hand it to a developer, or to an AI agent with the repo open, and say *"Implement this."*
+
+Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
+
 <!-- opensilk:value:start -->
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
 >
@@ -140,9 +153,10 @@ npx bizcity skills install --to ../my-app     # before npm install: node package
 | [validate-accounting-event](skills/validate-accounting-event/SKILL.md) | you check a document before posting, or it was rejected | `npx bizcity event check build/don-1.json` |
 | [check-accounting-flow](skills/check-accounting-flow/SKILL.md) | you check one item end to end: purchase → stock → sale → cost of goods → profit | *"Check the flow of item SP001 for November up to gross profit."* |
 | [explain-accounting-error](skills/explain-accounting-error/SKILL.md) | the API returns an error code and you do not know the fix | `npx bizcity explain PERIOD_LOCKED` |
+| [business-specification](skills/business-specification/SKILL.md) | you need a business specification: current state, flow, mockups, requirements, acceptance, as a PDF | *"Write the specification for prepaid expenses, mark what to add in red."* |
 | [tu-duy-nguoc](skills/tu-duy-nguoc/SKILL.md) | you build or fix a screen with Add, Edit, Delete, Save, Post or Approve | *"Does this goods receipt screen cover every failure case?"* |
 
-All nine skills and the six-standard table: [skills/README.md](skills/README.md) (Vietnamese).
+All ten skills and the six-standard table: [skills/README.md](skills/README.md) (Vietnamese).
 
 OpenSilk ecosystem skills, to use with open-ketoan when you start a new app:
 

@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { Field, FormGrid, FormTabs, GroupBox } from '@/components/FormBlocks';
+import { BangNho } from '@/components/khung';
 
 interface Line {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitQty?: number; unitRatio?: number; unitPrice: number; amountBeforeTax: number; discount: number;
@@ -211,20 +212,17 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
   const historyPanel = (
     <div>
       {history.length === 0 ? <div className="muted" style={{ padding: 12 }}>Chưa có phiếu {isReturn ? 'chi trả khách / đối trừ' : 'thu / đối trừ'} nào cho phiếu này.</div> : (
-        <table className="grid">
-          <thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Loại</th><th>Hình thức</th><th className="num">Số tiền</th><th>Trạng thái</th></tr></thead>
-          <tbody>
-            {history.map((x, i) => (
-              <tr key={i} className={x.id && onOpenDoc ? 'clickable' : ''} onClick={() => x.id && onOpenDoc?.(x.id)} title={x.id ? 'Bấm để mở phiếu' : ''}>
-                <td>{x.docDate ? date(x.docDate) : ''}</td>
-                <td className="mono">{x.id ? <u>{x.docNo}</u> : x.docNo}</td>
-                <td>{x.kind}</td><td>{x.method}</td>
-                <td className="num">{money(x.amount)}</td>
-                <td>{x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={history} rowKey={(_x, i) => String(i)} onRowClick={onOpenDoc ? (x) => { if (x.id) onOpenDoc(x.id); } : undefined} columns={[
+          { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+          { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : ''}>{x.id ? <u>{x.docNo}</u> : x.docNo}</span> },
+          { key: 'kind', header: 'Loại' },
+          { key: 'method', header: 'Hình thức' },
+          { key: 'amount', header: 'Số tiền', className: 'num', render: (x) => money(x.amount) },
+          { key: 'status', header: 'Trạng thái', value: (x) => (x.status ? STATUS_TEXT[x.status] ?? x.status : 'Kèm phiếu'), render: (x) => (x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>) },
+        ]} />
+        </>
       )}
       <div style={{ display: 'flex', gap: 24, justifyContent: 'flex-end', padding: '8px 4px 2px', fontSize: 12 }}>
         <span>Tổng phiếu: <b>{money(total)}</b></span>
@@ -362,19 +360,12 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
         {!isSale ? lineGrid : midTab === 'history' ? historyPanel : midTab === 'offset' && offsetRows.length ? (
           // Phiếu bán: tiền của phiếu hoàn (đổi trả tại quầy) đối trừ vào phiếu này khi thanh toán.
           // Phiếu hoàn: phiếu bán mà tiền hàng trả lại đã đối trừ cho. Bấm số phiếu để mở.
-          <table className="grid">
-            <thead><tr><th>Ngày</th><th>{isReturn ? 'Số phiếu bán' : 'Số phiếu hoàn'}</th><th className="num">Số tiền đối trừ</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              {offsetRows.map((x, i) => (
-                <tr key={i} className={x.id && onOpenDoc ? 'clickable' : ''} onClick={() => x.id && onOpenDoc?.(x.id)} title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>
-                  <td>{x.docDate ? date(x.docDate) : ''}</td>
-                  <td className="mono">{x.id ? <u>{x.docNo}</u> : x.docNo}</td>
-                  <td className="num">{money(x.amount)}</td>
-                  <td>{x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <BangNho rows={offsetRows} rowKey={(_x, i) => String(i)} onRowClick={onOpenDoc ? (x) => { if (x.id) onOpenDoc(x.id); } : undefined} columns={[
+            { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+            { key: 'docNo', header: isReturn ? 'Số phiếu bán' : 'Số phiếu hoàn', className: 'mono', render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>{x.id ? <u>{x.docNo}</u> : x.docNo}</span> },
+            { key: 'amount', header: 'Số tiền đối trừ', className: 'num', render: (x) => money(x.amount) },
+            { key: 'status', header: 'Trạng thái', value: (x) => (x.status ? STATUS_TEXT[x.status] ?? x.status : 'Kèm phiếu'), render: (x) => (x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>) },
+          ]} />
         ) : lineGrid}
       </GroupBox>
 

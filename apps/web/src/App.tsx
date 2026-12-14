@@ -10,6 +10,9 @@ import { ApiError } from './lib/api';
 import { AppLayout } from './layout/AppLayout';
 import { Loading } from './components/ui';
 import { LoginPage } from './features/auth/LoginPage';
+// [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: I18nProvider của lõi ở gốc web, ngôn ngữ khoá vi
+import { I18nProvider } from '@bizcity/web-shell/i18n';
+import { BO_CHU_APP } from './i18n/chu';
 
 // [2026-11-22 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4 (S038-9): mất kết nối máy chủ thì không thử lại từng màn (lib/ketNoi.ts thử một chỗ, nối lại thì tải lại cả)
 const queryClient = new QueryClient({
@@ -26,14 +29,16 @@ function Protected() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/dang-nhap" element={<LoginPage />} />
-            <Route path="/*" element={<Protected />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+      <I18nProvider initial={BO_CHU_APP}>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/dang-nhap" element={<LoginPage />} />
+              <Route path="/*" element={<Protected />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

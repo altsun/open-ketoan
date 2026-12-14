@@ -1,8 +1,8 @@
 // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — kiểm thử bảng giá tự động theo tỷ lệ lãi (0240, yêu cầu tester 12/12) (đóng góp)
 /**
  * Tình huống người kiểm thử:
- *   Khai tỷ lệ lãi trên mặt hàng → bảng giá tự động có giá = vốn × (1 + %) × (1 + thuế), làm tròn lên 1.000 đ; % mặt hàng thắng % nhóm;
- *   mặt hàng không khai % → lấy nhóm / nhãn / ngành; bỏ % → giá rời bảng tự động; hàng chính không vào bảng tự động;
+ *   Khai tỷ lệ lãi trên mặt hàng → bảng giá tự động có giá = vốn × (1 + %), × (1 + thuế bán ra), làm tròn gần nhất 500 đ (NT-DM-025, 14/12); % mặt hàng thắng % nhóm;
+ *   mặt hàng không khai % → lấy nhóm / nhãn / ngành; bỏ % → giữ giá cũ + cảnh báo (NT-DM-025); hàng chính không vào bảng tự động;
  *   luật lấy giá bán (branch_prices): hàng thường chi nhánh → tự động → công ty; hàng chính chỉ công ty;
  *   gõ tay vào bảng tự động → chặn; không xoá được bảng tự động; nút Cập nhật ghi lại toàn bộ sau khi giá vốn đổi.
  */
@@ -47,26 +47,26 @@ describe('Bảng giá tự động theo tỷ lệ lãi (API)', () => {
   afterAll(async () => { await t.app.close(); });
 
   // [2026-12-14 12:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: hàng chính cũng vào bảng tự động; máy bán vẫn lấy giá công ty trước (0245) (đóng góp)
-  it('TN1: Cập nhật toàn bộ → P1, P2, hàng chính lấy % ngành 20: 10.000 × 1,2 × 1,1 = 13.200 → 14.000; P3 chưa có giá vốn / giá mua → không vào', async () => {
+  it('TN1: Cập nhật toàn bộ → P1, P2, hàng chính lấy % ngành 20: 10.000 × 1,2 × 1,1 (thuế 10%) = 13.200 → 13.000 (NT-DM-025); P3 chưa có giá vốn → không vào', async () => {
     const r = await call<{ data: { saved: number } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', {});
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect(await giaTuDong('TD-P1')).toBe(14000);
-    expect(await giaTuDong('TD-P2')).toBe(14000);
+    expect(await giaTuDong('TD-P1')).toBe(13000);
+    expect(await giaTuDong('TD-P2')).toBe(13000);
     expect(await giaTuDong('TD-P3')).toBeNull();
-    expect(await giaTuDong('TD-CHINH')).toBe(14000);
+    expect(await giaTuDong('TD-CHINH')).toBe(13000);
     const ds = (await call<{ data: { code: string; isAuto: boolean }[] }>(t, 'GET', '/api/v1/catalog/price-lists')).body.data;
     expect(ds.filter((x) => x.isAuto)).toHaveLength(1);
   });
 
-  it('TN2: khai 50% trên mặt hàng P1 → thắng % ngành: 10.000 × 1,5 × 1,1 = 16.500 → 17.000; form đọc lại thấy 50', async () => {
+  it('TN2: khai 50% trên mặt hàng P1 → thắng % ngành: 10.000 × 1,5 × 1,1 = 16.500; form đọc lại thấy 50', async () => {
     const r = await luu('TD-P1', { saleMarkupPct: 50 });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect(await giaTuDong('TD-P1')).toBe(17000);
+    expect(await giaTuDong('TD-P1')).toBe(16500);
     expect((await call<{ data: { saleMarkupPct: number | null } }>(t, 'GET', '/api/v1/catalog/products/TD-P1')).body.data.saleMarkupPct).toBe(50);
   });
 
   it('TN3: luật lấy giá bán — hàng thường chưa có giá chi nhánh → giá tự động; hàng chính → giá công ty; mã không có giá tự động → giá công ty', async () => {
-    expect(await giaBan('TD-P1')).toEqual({ price: '17000.00', price_source: 'auto' });
+    expect(await giaBan('TD-P1')).toEqual({ price: '16500.00', price_source: 'auto' });
     expect(await giaBan('TD-CHINH')).toEqual({ price: '30000.00', price_source: 'company' });
     expect(await giaBan('TD-P3')).toEqual({ price: '30000.00', price_source: 'company' });
   });
@@ -82,13 +82,16 @@ describe('Bảng giá tự động theo tỷ lệ lãi (API)', () => {
     expect(g.status).toBe(409);
     expect(JSON.stringify(g.body)).toContain('tự động');
     expect((await call(t, 'DELETE', `/api/v1/catalog/price-lists/${code}`)).status).toBe(409);
-    expect(await giaTuDong('TD-P1')).toBe(17000);
+    expect(await giaTuDong('TD-P1')).toBe(16500);
   });
 
-  it('TN6: bỏ % ngành, P1 vẫn 50% → P2 rời bảng tự động (về giá công ty / chi nhánh), P1 giữ', async () => {
+  // [2026-12-14 06:40 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: thiếu tỷ lệ lãi → cảnh báo, GIỮ giá hợp lệ cũ (đặc tả 14/12; trước đây xoá dòng) (đóng góp)
+  it('TN6: bỏ % ngành, P1 vẫn 50% → P2 thiếu % lãi: giữ giá cũ 13.000 + cảnh báo; P1 giữ', async () => {
     expect((await call(t, 'PUT', '/api/v1/catalog/sale-markups', { rows: [{ kind: 'industry', code: 'TD-SUA', pct: null }] })).status).toBe(200);
-    expect(await giaTuDong('TD-P2')).toBeNull();
-    expect(await giaTuDong('TD-P1')).toBe(17000);
+    expect(await giaTuDong('TD-P2')).toBe(13000);
+    const r = await call<{ data: { warnings: { sku: string; reason: string; keptPrice: number | null }[] } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', { skus: ['TD-P2'] });
+    expect(r.body.data.warnings).toEqual([{ sku: 'TD-P2', unit: 'Cái', reason: expect.stringContaining('tỷ lệ lãi'), keptPrice: 13000 }]);
+    expect(await giaTuDong('TD-P1')).toBe(16500);
   });
 
   it('TN7: giá vốn kỳ mới tăng → Cập nhật ghi giá mới: 20.000 × 1,5 × 1,1 = 33.000', async () => {

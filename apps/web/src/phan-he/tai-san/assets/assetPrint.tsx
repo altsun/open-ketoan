@@ -87,6 +87,7 @@ function CardSheet({ s, ctx }: { s: AssetCardSheet; ctx: PrintCtx }) {
         ['Số lượng', `${a.quantity} ${a.unit}`.trim()],
         [`Đình chỉ sử dụng ${fa ? 'TSCĐ' : ''} ngày`, a.status === 'stopped' ? <>Tạm ngừng trích{a.note ? ` — Lý do: ${a.note}` : ''}</> : <>...... tháng ...... năm .......... &nbsp; Lý do đình chỉ: {dots(220)}</>],
       ]} />
+      {/* vf-ngoai-le: mẫu in thẻ tài sản (khổ giấy, đúng mẫu chế độ kế toán) (đóng góp) */}
       <table className="pd-table">
         <thead>
           <tr><th rowSpan={2} style={{ width: 90 }}>Số hiệu chứng từ</th><th colSpan={3}>{fa ? 'Nguyên giá tài sản cố định' : 'Giá trị ghi tăng'}</th><th colSpan={3}>{wear}{fa ? ' tài sản cố định' : ''}</th></tr>
@@ -107,6 +108,7 @@ function CardSheet({ s, ctx }: { s: AssetCardSheet; ctx: PrintCtx }) {
         <tfoot><tr><td colSpan={3} className="c">Cộng</td><td className="num">{m(a.currentCost)}</td><td /><td className="num">{m(right.length ? right[right.length - 1]!.cum : 0)}</td><td /></tr></tfoot>
       </table>
       <div><b>Dụng cụ phụ tùng kèm theo</b></div>
+      {/* vf-ngoai-le: mẫu in thẻ tài sản (khổ giấy, đúng mẫu chế độ kế toán) (đóng góp) */}
       <table className="pd-table compact">
         <thead><tr><th style={{ width: 36 }}>STT</th><th>Tên, quy cách dụng cụ, phụ tùng</th><th style={{ width: 70 }}>Đơn vị tính</th><th style={{ width: 70 }}>Số lượng</th><th style={{ width: 100 }}>Giá trị</th></tr></thead>
         <tbody>{[1, 2, 3].map((i) => <tr key={i}><td>&nbsp;</td><td /><td /><td /><td /></tr>)}</tbody>

@@ -52,6 +52,7 @@ function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, add
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <div style={{ maxHeight: 420, overflow: 'auto', border: '1px solid var(--line, #dde3ea)', borderRadius: 6 }}>
+        {/* vf-ngoai-le: lưới dòng nhập (thêm / xoá dòng, dán từ Excel) — chờ lưới sửa tại chỗ VFER-005 (open-silk #704) — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
         <table className="grid full" style={{ margin: 0 }}>
           <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th style={{ width: 48 }} title="Số thứ tự">STT</th>{vis.map((c) => <th key={c.k} style={{ width: c.w }} title={c.h}>{c.h}</th>)}<th style={{ width: 36 }} /></tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}><td className="muted" style={{ textAlign: 'center' }}>{i + 1}</td>{vis.map((c) => <td key={c.k}>{c.cell(r, i)}</td>)}<td>{rows.length > 1 && <button type="button" className="btn btn-xs" title="Xoá dòng" aria-label="Xoá dòng" onClick={() => onDel(i)}>×</button>}</td></tr>)}</tbody>
@@ -509,6 +510,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                 <b style={{ fontSize: 13 }}>Pool sản phẩm</b>
                 <BangDong<UnitRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.poolRows} pasteTarget="poolRows" addLabel="Thêm SKU vào pool" onAdd={() => add('poolRows', emptyUnit)} onDel={(i) => del('poolRows', i)} cols={[skuCol('poolRows'), nameCol()]} />
                 <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU)</b>
+                {/* vf-ngoai-le: lưới nhập mức giảm (thêm / xoá dòng) — chờ lưới sửa tại chỗ VFER-005 (open-silk #704) — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
                 <table className="grid" style={{ maxWidth: 420 }}>
                   <thead><tr><th>Từ SL</th><th>% giảm</th><th style={{ width: 36 }} /></tr></thead>
                   <tbody>{f.poolTiers.map((t, i) => <tr key={i}><td>{inp(t.minQty, (v) => upd('poolTiers', i, { minQty: v }), { right: true })}</td><td>{inp(t.pct, (v) => upd('poolTiers', i, { pct: v }), { right: true })}</td><td>{f.poolTiers.length > 1 && delBtn(() => del('poolTiers', i))}</td></tr>)}</tbody>

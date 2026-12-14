@@ -35,6 +35,7 @@ import { BangDong } from '@/components/khung/BangDong';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, thongBao } from '@/components/khung/HopXacNhan';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
+import { BangNho } from '@/components/khung';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
@@ -421,13 +422,17 @@ function XemNhanhPhieuKho({ phieu }: { phieu: Phieu | null }) {
   const ls = ct.data?.lines ?? [];
   const phu = `${phieu.docNo || '(chưa số)'} · ${phieu.docDate.split('-').reverse().join('/')} · ${ls.length} dòng — bấm hai lần để mở`;
   return <KhungXemNhanh tieuDe="Xem nhanh" phu={phu}>
-    {ct.isLoading ? <Loading /> : ct.error ? <ErrorBox error={errorText(ct.error)} /> : <div className="xn-cuon"><table className="mh-mini">
-      <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Kho</th><th className="num">Số lượng</th><th className="num">Giá trị</th><th>Lô · hạn dùng</th></tr></thead>
-      <tbody>{ls.map((l, i) => <tr key={l.movementId || i}>
-        <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td className="mono">{l.warehouse}</td><td className="num">{so(l.qty)}</td>
-        <td className="num">{l.amount === null ? <span className="text-warn">chưa định giá</span> : Math.round(l.amount).toLocaleString('vi-VN')}</td>
-        <td>{l.lots.map((x) => `${x.lotNo}${x.expDate ? ` · ${x.expDate.split('-').reverse().join('/')}` : ''}`).join('; ')}</td></tr>)}
-        {!ls.length && <tr><td colSpan={8} className="muted">Phiếu không có dòng hàng.</td></tr>}</tbody>
-    </table></div>}
+    {ct.isLoading ? <Loading /> : ct.error ? <ErrorBox error={errorText(ct.error)} /> : <div className="xn-cuon">
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={ls.map((l, i) => ({ l, i }))} rowKey={({ l, i }) => l.movementId || String(i)} emptyText="Phiếu không có dòng hàng." columns={[
+        { key: 'i', header: '#', value: ({ i }) => i + 1 },
+        { key: 'sku', header: 'Mã hàng', className: 'mono', value: ({ l }) => l.sku },
+        { key: 'name', header: 'Tên hàng', value: ({ l }) => l.name },
+        { key: 'unit', header: 'ĐVT', value: ({ l }) => l.unit },
+        { key: 'warehouse', header: 'Kho', className: 'mono', value: ({ l }) => l.warehouse },
+        { key: 'qty', header: 'Số lượng', className: 'num', value: ({ l }) => l.qty, render: ({ l }) => so(l.qty) },
+        { key: 'amount', header: 'Giá trị', className: 'num', value: ({ l }) => l.amount ?? '', render: ({ l }) => (l.amount === null ? <span className="text-warn">chưa định giá</span> : Math.round(l.amount).toLocaleString('vi-VN')) },
+        { key: 'lots', header: 'Lô · hạn dùng', value: ({ l }) => l.lots.map((x) => `${x.lotNo}${x.expDate ? ` · ${x.expDate.split('-').reverse().join('/')}` : ''}`).join('; ') },
+      ]} /></div>}
   </KhungXemNhanh>;
 }
