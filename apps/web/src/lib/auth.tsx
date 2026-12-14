@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch (e) {
-      // [2026-12-14 Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
+      // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
       //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)
       const status = (e as { status?: number })?.status;
       if (status === 401 || status === 403) { tokenStore.clear(); setUser(null); }

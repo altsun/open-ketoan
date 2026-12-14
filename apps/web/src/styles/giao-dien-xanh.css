@@ -462,6 +462,8 @@ html.gd-xanh table.dgrid-table tr.group-row td { background: var(--n-100); font-
 .pt-f .input, .pt-f .select { height: 30px; }
 .pt-kem { display: flex; align-items: center; gap: 8px; }
 .pt-kem .input { width: 120px; }
+.pt-tham-chieu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 30px; }
+.pt-tham-chieu a { color: var(--link, #1a73e8); text-decoration: underline; }
 .pt-tabs { display: flex; align-items: center; gap: 8px; margin-top: 8px; border-bottom: 1px solid var(--line, #e3e8ef); }
 .pt-tabs .tab-on { padding: 6px 12px; border-bottom: 2px solid var(--nav, #2457b3); font-weight: 600; }
 .pt-tabs .pt-tools { margin-left: auto; display: flex; gap: 6px; padding-bottom: 4px; }

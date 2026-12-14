@@ -57,15 +57,19 @@ export const GON_DEFS: GonDef[] = [
     the: ['/app/tra-cuu/chinh-sach'],
     sections: [{ paths: ['/app/tra-cuu/chinh-sach'] }],
   },
-  // [2026-12-07 Nguyễn Văn Thủy] một menu QUỸ thay Tiền mặt + Tiền gửi: thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ ở một chỗ (đóng góp)
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách lại hai phân hệ Tiền mặt / Tiền gửi theo mẫu (tài liệu 57): mỗi phân hệ một thẻ "Thu, chi tiền"
+  // là nơi mọi thu, chi đi qua; Tiền gửi sau có đối chiếu ngân hàng, báo cáo khác hẳn (đóng góp)
   {
-    key: 'quy', label: 'Quỹ', icon: 'Banknote', description: 'Thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ, sổ quỹ, sổ tiền gửi', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
-    the: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
-    sections: [{ paths: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ', 'Đối chiếu ngân hàng'] }],
-    reports: [
-      { label: 'Tiền mặt', paths: ['/quy/so-du-tien', '/quy/nhat-ky-thu-tien', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-chi-tien', '/quy/so-quy-tien-mat', '/quy/dong-tien'] },
-      { label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] },
-    ],
+    key: 'tien-mat', label: 'Tiền mặt', icon: 'Banknote', description: 'Thu, chi tiền mặt, đề nghị chi, kiểm kê quỹ, sổ quỹ', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
+    the: ['/quy/thu-chi', '/cong-no/yeu-cau-thanh-toan'],
+    sections: [{ paths: ['/quy/thu-chi', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ'] }],
+    reports: [{ label: 'Tiền mặt', paths: ['/quy/so-quy-tien-mat', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-thu-tien', '/quy/nhat-ky-chi-tien', '/quy/so-du-tien', '/quy/dong-tien'] }],
+  },
+  {
+    key: 'tien-gui', label: 'Tiền gửi', icon: 'Landmark', description: 'Thu tiền gửi, uỷ nhiệm chi, chuyển tiền nội bộ, đối chiếu ngân hàng, sổ tiền gửi', color: '#1a73e8', module: 'quy', homeLabel: 'Quy trình',
+    the: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
+    sections: [{ paths: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Đối chiếu ngân hàng'] }],
+    reports: [{ label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] }],
   },
   {
     key: 'mua-hang', label: 'Mua hàng', icon: 'ShoppingBag', description: 'Đơn đặt, nhập hàng, hoá đơn NCC, trả hàng, công nợ và thanh toán NCC', color: '#e8710a', module: 'mua-hang', homeLabel: 'Bàn làm việc',
@@ -316,8 +320,8 @@ export const groupCount = (g: GonGroup) => new Set([...g.sections, ...g.reports]
 /** Trang chủ phân hệ cũ / nhóm cũ chuyển sang trang chủ nhóm mới (liên kết cũ, thẻ còn nhớ trong phiên). */
 export const OLD_HOME_ALIASES: Record<string, string> = {
   ...Object.fromEntries(
-    Object.entries({ 'ke-toan': 'tong-hop', quy: 'quy', 'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', 'danh-muc': 'danh-muc', 'tai-san': 'tscd', thue: 'thue', 'he-thong': THIET_LAP, api: THIET_LAP, dev: THIET_LAP })
+    Object.entries({ 'ke-toan': 'tong-hop', quy: 'tien-mat', 'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', 'danh-muc': 'danh-muc', 'tai-san': 'tscd', thue: 'thue', 'he-thong': THIET_LAP, api: THIET_LAP, dev: THIET_LAP })
       .map(([mod, nhom]) => [`/app/${mod}`, groupHome(nhom)]),
   ),
-  ...Object.fromEntries(Object.entries({ tien: 'quy', 'tien-mat': 'quy', 'tien-gui': 'quy', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
+  ...Object.fromEntries(Object.entries({ tien: 'tien-mat', quy: 'tien-mat', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
 };

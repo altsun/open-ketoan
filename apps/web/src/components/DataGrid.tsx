@@ -252,7 +252,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 
   // Chiều cao vùng bảng = phần còn lại của khung thẻ (trừ các thứ nằm sau bảng như phân trang), để thanh cuộn ngang
   // và dòng tổng luôn thấy trên màn hình. Truyền maxHeight thì dùng giá trị đó.
-  // [2026-12-14 Nguyễn Văn Thủy] UXMH — bảng rung: tính ra cao → trang tràn → thu lại → hết tràn → tính cao lại… lặp mãi. Nhớ phần đã phải thu
+  // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — bảng rung: tính ra cao → trang tràn → thu lại → hết tràn → tính cao lại… lặp mãi. Nhớ phần đã phải thu
   //   (thuBot) để lần sau trừ luôn; đổi cỡ cửa sổ mới tính lại từ đầu (đóng góp)
   const thuBot = useRef(0);
   useLayoutEffect(() => {

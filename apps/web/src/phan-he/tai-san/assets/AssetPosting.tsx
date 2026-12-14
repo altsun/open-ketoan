@@ -134,12 +134,15 @@ const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
 
 // [2026-12-14 04:10 PM Nguyễn Văn Thủy] CPTT — M04 lịch phân bổ của một thẻ: mỗi hàng một tháng — Theo lịch / Đã ghi sổ / Luỹ kế, còn theo lịch / chứng từ ghi sổ;
 //   tháng đã ghi vẫn hiện số theo lịch để đối chiếu; tháng trước chưa ghi = Thiếu, tháng này chưa ghi = Chưa ghi sổ, tháng sau = Kế hoạch (đóng góp)
-export function PlanDialog({ code, onClose }: { code: string; onClose: () => void }) {
+// [2026-12-15 10:00 AM Nguyễn Văn Thủy] CPTT — M04 sát mẫu: trạng thái theo tháng đang xem (ky, truyền từ ACC23 / ACC31; không truyền = tháng hiện tại),
+//   chú thích tháng đang xem sau khi chạy, ô chứng từ trống ghi "—" (đóng góp)
+export function PlanDialog({ code, ky, onClose }: { code: string; /** Tháng đang xem YYYY-MM. */ ky?: string; onClose: () => void }) {
   const q = useQuery({ queryKey: ['asset-plan', code], queryFn: () => api.get<PlanThe>(`/api/v1/assets/${encodeURIComponent(code)}/plan`) });
-  const nay = today().slice(0, 7);
+  const nay = ky ?? today().slice(0, 7);
   const tt = (m: PlanMonth) => (m.status === 'posted' ? { t: 'Đã ghi sổ', c: '' } : m.period < nay ? { t: 'Thiếu — chưa ghi sổ', c: 'text-bad' } : m.period === nay ? { t: 'Chưa ghi sổ', c: '' } : { t: 'Kế hoạch', c: 'muted' });
   const d = q.data;
   const cuoi = d?.months.at(-1);
+  const thangXem = d?.months.find((m) => m.period === nay);
   return (
     <Modal wide title={`Lịch khấu hao / phân bổ — ${code}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
@@ -162,11 +165,19 @@ export function PlanDialog({ code, onClose }: { code: string; onClose: () => voi
                       <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
                       <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
                       <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
-                      <td className="mono">{m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : ''}</td>
+                      <td className="mono">{m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : <span className="muted">—</span>}</td>
                     </tr>); })}
                 </tbody>
               </table>
             </div>
+            {thangXem && (
+              <div style={{ marginTop: 8, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
+                <b>Tháng {mm(nay)} {thangXem.status === 'posted' ? 'sau khi chạy' : 'chưa ghi sổ'}</b> ·{' '}
+                {thangXem.status === 'posted'
+                  ? <>Đã ghi sổ {money(thangXem.posted ?? thangXem.amount)}. Mở <a className="ct-link mono" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(nay)} ${d!.branchCode}`)}&xem=danh-sach&trang-thai=all`}>KH {mm(nay)} {d!.branchCode}</a>. Số "Theo lịch" tiếp tục hiển thị {money(thangXem.scheduled ?? thangXem.amount)} để đối chiếu.</>
+                  : <>Dự kiến ghi {money(thangXem.scheduled ?? thangXem.amount)} khi chạy tháng {mm(nay)} ở ACC31 (Tính khấu hao).</>}
+              </div>
+            )}
             {cuoi && <div className="muted" style={{ marginTop: 6 }}>Lịch thể hiện dự phóng luỹ kế theo trình tự tháng. Số còn lại theo sổ (đã ghi thực tế) xem ở danh sách thẻ, cột "Còn theo sổ".</div>}
           </>
         )}

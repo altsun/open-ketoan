@@ -33,13 +33,7 @@ function useDemViec(soDo: SoDo) {
     refetchOnWindowFocus: true,
   });
 }
-/** Chip số dưới ô: bấm mở danh sách đã lọc. */
-function DemChip({ types, data }: { types?: string[]; data?: DemViec }) {
-  if (!types?.length) return null;
-  const list = demCua(data, types);
-  if (!list.length) return null;
-  return <div className="sd-dem">{list.slice(0, 2).map((x) => <Link key={x.st} to={soChungTu(types, x.st)} className={`sd-dem-chip ${x.kind}`} title={`Mở danh sách ${x.n} chứng từ ${x.text}`}><b>{x.n}</b> {x.text}</Link>)}</div>;
-}
+/* Số chờ xử lý không hiện dưới ô (rối mắt) — chỉ ở khung "Cần xử lý" bên phải. */
 /**
  * Thẻ Cần xử lý ở cột phải, dưới Báo cáo (kế toán muốn sơ đồ gọn, ít chữ): mỗi việc dở một dòng, bấm mở danh sách đã lọc.
  * Không có việc thì không hiện gì. [2026-12-07 03:40 AM Nguyễn Văn Thủy] VD — dời khung khỏi sơ đồ theo góp ý (đóng góp)
@@ -80,7 +74,7 @@ function Art({ icon }: { icon: string }) {
   );
 }
 
-function Node({ n, dem }: { n: SoDoNode; dem?: DemViec }) {
+function Node({ n }: { n: SoDoNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -107,7 +101,6 @@ function Node({ n, dem }: { n: SoDoNode; dem?: DemViec }) {
           ? <button type="button" className="sd-btn" aria-expanded={open} title={`Chọn loại: ${n.sub!.map((s) => s.label).join(', ')}`} onClick={() => setOpen((v) => !v)}><Icon name={n.icon} size={15} /> {n.label} <Icons.ChevronDown size={14} /></button>
           : <Link className="sd-btn" to={n.path} title={`Mở ${n.label}`}><Icon name={n.icon} size={15} /> {n.label}</Link>}
         {open && <div className="sd-sub">{n.sub!.map((s) => <button key={s.label} type="button" onClick={() => { setOpen(false); navigate(s.path); }}>{s.label}</button>)}</div>}
-        <DemChip types={n.dem} data={dem} />
       </div>
     </div>
   );
@@ -178,7 +171,7 @@ export function SoDoNhom({ soDo, canOpen, extra, sections = [], them, dau }: { s
           {rows.map((r, i) => (
             <div key={i} className={`sd-row${i === 0 ? ' top' : ' bot'}`}>
               {!two && r.length > 1 && <i className="sd-line-h" style={{ left: `${50 / cols}%`, right: `${100 - ((r.length - 0.5) * 100) / cols}%` }} />}
-              {r.map((n) => <Node key={n.label} n={n} dem={demQ.data} />)}
+              {r.map((n) => <Node key={n.label} n={n} />)}
             </div>
           )).flatMap((el, i) => (two && i === 1 ? [<i key="bus" className="sd-bus" />, el] : [el]))}
         </div>}

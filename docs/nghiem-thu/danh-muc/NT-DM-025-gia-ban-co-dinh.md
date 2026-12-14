@@ -1,138 +1,163 @@
-# NT-DM-025 · Giá bán cố định tự tính theo giá vốn và tỷ lệ lãi (bảng giá CO-DINH)
+# NT-DM-025 · Giá bán cố định theo giá vốn và tỷ lệ lãi + khai giá một đầu mối ở DM14
 <!-- [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tạo phiếu Nháp từ đặc tả "Tự động tính giá bán cố định" bản 14/12/2026; chưa bộ phận nào chốt -->
+<!-- [2026-12-14 10:44 PM Võ Hoàng] NGHIEM-THU — chốt Q1–Q8 (14/12), thêm đặc tả luồng khai giá DM14, ghi kết quả chạy; giữ một bảng tự động TU-DONG thay vì thêm CO-DINH (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Danh mục (mặt hàng, bảng giá bán) · Kho (giá vốn) · Máy bán (đọc giá) |
-| Màn hình | DM10 thẻ Giá bán; DM14 Bảng giá bán; ACC49 Tính giá vốn |
-| Bộ phận yêu cầu | Chưa rõ (tài liệu nguồn không ghi) |
+| Màn hình | DM10 thẻ Giá bán; DM14 Bảng giá bán (lưới giá, Nhập Excel đơn giá); ACC49 Tính giá vốn |
+| Bộ phận yêu cầu | Phòng kế toán |
 | Ngày tạo | 14/12/2026 |
-| Trạng thái | Nháp. **Chưa được code**: còn câu hỏi ở mục 7 |
-| Trụ cột / tiêu chí | Chưa khai, chọn khi chốt phiếu |
+| Trạng thái | Chờ nghiệm thu (chốt 14/12/2026) |
+| Thay một phần | [NT-DM-024](NT-DM-024-gia-tu-dong-ty-le-lai.md): chốt #4 (giá mua NCC) bỏ, chốt #6 (làm tròn lên 1.000 đ) đổi |
 
-Nguồn: đặc tả PDF 6 trang, bản 14/12/2026. Tệp gốc và ảnh màn hình không đưa vào repo vì có tên đơn vị và cửa hàng thật. Số liệu dưới đây là số minh hoạ của đặc tả.
+Nguồn: hai đặc tả PDF bản 14/12/2026: "Tự động tính giá bán cố định" (6 trang) và "Flow và mockup khai báo giá bán tại DM14". Tệp gốc và ảnh màn hình không đưa vào repo vì có tên đơn vị và cửa hàng thật. Số liệu dưới đây là số minh hoạ của đặc tả.
 
 ## 1. Mục đích quản trị
 
-Biết ngay giá bán tối thiểu đạt tỷ lệ lãi yêu cầu cho từng đơn vị tính, không phải tính tay. Khai tỷ lệ lãi ở DM10, giá tự hiện ở bảng giá cố định của DM14. Bảng giá công ty và chứng từ đã lập không đổi.
+- Biết ngay giá bán đạt tỷ lệ lãi yêu cầu cho từng đơn vị tính, không tính tay. Khai tỷ lệ lãi ở DM10, giá tự hiện ở bảng giá tự động của DM14. Bảng giá công ty và chứng từ đã lập không đổi.
+- Giá bán chỉ khai ở **một nơi** là DM14: sửa từng ô, hoặc nhập Excel đơn giá. DM10 chỉ xem.
 
 ## 2. Công thức
 
-**Giá bán cố định = làm tròn (giá vốn cơ sở × hệ số quy đổi × (1 + tỷ lệ lãi / 100)) đến 500 đ gần nhất; đúng điểm giữa thì làm tròn lên.** Không nhân thuế GTGT. Mỗi đơn vị tính tính và làm tròn riêng.
+**Giá bán cố định = làm tròn (giá vốn bình quân × hệ số quy đổi × (1 + tỷ lệ lãi / 100) × (1 + thuế bán ra / 100)) đến 500 đ gần nhất; đúng điểm giữa thì làm tròn lên.** Mỗi ĐVT tính và làm tròn riêng.
 
-Hệ quả cần biết:
+Thừa số thuế là chốt Q1 (mục 4). Mặt hàng không chịu thuế (thuế 0) cho đúng số của đặc tả.
 
-- Làm tròn gần nhất có thể làm lãi thực thấp hơn tỷ lệ yêu cầu một chút (450.100 lãi 10% ra 495.000, không phải 495.110).
-- Giá thùng có thể khác số lon × giá lon: vốn 450.100/lon, thùng 6 lon ra 2.970.500, còn 6 × 495.000 = 2.970.000.
+| Vốn / Lon | Lãi | Thuế | Lon | Thùng × 6 |
+|---|---|---|---|---|
+| 450.000 | 10% | 0 | 495.000 | 2.970.000 |
+| 450.000 | 20% | 0 | 540.000 | 3.240.000 |
+| 450.000 | 0% | 0 | 450.000 | 2.700.000 |
+| 450.000 | 10% | 10% | 544.500 | 3.267.000 |
+| 450.000 | 10% | 8% | 534.500 (534.600) | — |
 
-## 3. Yêu cầu và hiện trạng
+Hệ quả:
 
-Nguồn gom mã theo nhóm (FR01–03, FR04–06, FR07–09, FR10–13). Thứ tự từng mã trong nhóm ở bảng này là cách đọc của người lập phiếu.
+- Làm tròn gần nhất có thể làm lãi thực thấp hơn tỷ lệ yêu cầu một chút (450.100 lãi 10% ra 495.000).
+- Giá Thùng có thể khác số Lon × giá Lon vài trăm đồng.
 
-| Mã | Yêu cầu | Đang có trong phần mềm | Kế hoạch |
-|---|---|---|---|
-| FR01 | Một logic tính ở máy chủ, dùng chung | Có cho bảng TU-DONG: `capNhatGiaTuDong` trong `apps/api/src/modules/catalog/gia-ty-le-lai.ts` | ADAPT: tách phần tính thành hàm thuần nhận chính sách (có thuế hay không, bước và kiểu làm tròn) |
-| FR02 | Lấy giá vốn, tỷ lệ lãi, hệ số quy đổi | Có: `giaVonApGia`, tỷ lệ lãi của mặt hàng rồi nhóm, nhãn, ngành | REUSE, chờ Q2 và Q5 |
-| FR03 | Tính, làm tròn theo từng đơn vị tính | Tính theo từng đơn vị, nhưng làm tròn giá vốn đến đồng trước, rồi làm tròn **lên 1.000** bằng số thực | C: làm tròn 500 gần nhất bằng số thập phân |
-| FR04 | Tự đồng bộ sang CO-DINH | Có cho TU-DONG khi lưu mặt hàng, đổi % nhóm, tính giá vốn xong | REUSE các điểm kích hoạt |
-| FR05 | Ghi theo bảng giá, mã hàng, đơn vị tính, **phạm vi áp dụng** | Khoá duy nhất có ba phần đầu. Giá không có cột phạm vi; chi nhánh gán ở cấp bảng giá | Chờ Q4 |
-| FR06 | Không tạo trùng | Có: ràng buộc duy nhất của `product_prices` | REUSE |
-| FR07 | Đổi nhãn "Đơn giá" thành "Giá bán cố định" ở CO-DINH | Chưa | C |
-| FR08 | Chỉ đọc | Có cho bảng tự động: `savePriceRows` chặn gõ tay | REUSE |
-| FR09 | Lịch sử giá cũ, giá mới, thời điểm, trạng thái | Chưa. Nhật ký chỉ ghi số dòng đã ghi, đã bỏ | C, cần migration |
-| FR10 | Không ghi đè bảng giá khác, chứng từ cũ | Có: mỗi bảng giá một mã; chứng từ giữ giá của nó | REUSE, thêm test |
-| FR11 | Xử lý lỗi đồng bộ | Một phần: lỗi sau khi tính giá vốn chỉ huỷ phần bảng giá, chưa lưu trạng thái lỗi | ADAPT |
-| FR12 | Chạy lại an toàn | Có: giá không đổi thì không ghi | REUSE |
-| FR13 | Dữ liệu cũ không ghi đè giá mới | Chưa có kiểm phiên bản khi hai lượt chạy chồng nhau | C |
+## 3. Yêu cầu và cách làm
 
-Cơ sở dữ liệu cho phép **tối đa một** bảng giá tự động mỗi đơn vị (chỉ mục `price_lists_mot_bang_tu_dong`). Thêm CO-DINH phải đổi ràng buộc này bằng migration mới.
+| Mã | Yêu cầu | Làm |
+|---|---|---|
+| FR01 | Một logic tính ở máy chủ | `giaCoDinh` / `tron500` trong `apps/api/src/modules/catalog/gia-ty-le-lai.ts`. Form DM10 dùng cùng công thức (`GiaTheoTyLeLai.tsx`) |
+| FR02 | Lấy giá vốn, tỷ lệ lãi, hệ số | Giá vốn bình quân kỳ đã tính gần nhất (Q2). Tỷ lệ của mặt hàng, trống thì nhóm → nhãn → ngành (Q5) |
+| FR03 | Làm tròn theo từng ĐVT | Gần nhất 500 đ, điểm giữa lên, tính trên số đã làm tròn đến xu để tránh sai số số thực |
+| FR04 | Tự đồng bộ | Giữ các điểm kích hoạt của NT-DM-024: lưu mặt hàng (đổi %, ĐVT, hệ số), đổi % nhóm hàng, tính giá vốn xong. Nút **Cập nhật giá tự động** ghi lại toàn bộ |
+| FR05 | Theo bảng giá, mã, ĐVT, phạm vi | Một bảng chung (Q4) |
+| FR06 | Không tạo trùng | Ràng buộc duy nhất `product_prices`; giá không đổi thì không ghi |
+| FR07 | Nhãn "Giá bán cố định" | Cột giá của bảng tự động ở DM14, dòng trong thẻ Giá bán DM10 |
+| FR08 | Chỉ đọc | Ghi tay vào bảng tự động bị chặn (409) như cũ |
+| FR09 | Lịch sử giá cũ, giá mới, thời điểm, trạng thái | Nhật ký `catalog.price_list.auto` mỗi lần ghi: giá cũ, giá mới, giá vốn, %, thuế, nguồn giá vốn, trạng thái `thanh-cong` / `ghi-mot-phan`, danh sách cảnh báo |
+| FR10 | Không ghi đè bảng khác, chứng từ cũ | Chỉ ghi bảng tự động. Chứng từ giữ giá của nó |
+| FR11 | Lỗi đồng bộ | Mã lỗi dữ liệu → cảnh báo, giữ giá cũ, các mã khác vẫn ghi. Lỗi sau tính giá vốn chỉ huỷ phần bảng giá (NT-DM-024) |
+| FR12 | Chạy lại an toàn | Chạy lại ra cùng kết quả, 0 dòng ghi |
+| FR13 | Dữ liệu cũ không ghi đè giá mới | Mỗi lượt tính từ giá vốn kỳ mới nhất tại lúc chạy, trong một giao dịch |
 
-## 4. Kích hoạt và ngoại lệ
+### Ngoại lệ
 
-Tính lại khi: lưu tỷ lệ lãi mới, giá vốn được xác nhận, đổi hệ số quy đổi, thêm đơn vị tính. Thoát không lưu thì không đổi gì. Không cần bấm nút.
-
-| Trường hợp | Phần mềm phải |
+| Trường hợp | Phần mềm |
 |---|---|
-| Thiếu giá vốn, giá vốn bằng 0, thiếu tỷ lệ lãi, hệ số không hợp lệ | Cảnh báo, giữ giá hợp lệ cũ |
+| Thiếu giá vốn, giá vốn bằng 0, thiếu tỷ lệ lãi, hệ số không hợp lệ | Cảnh báo, **giữ giá cũ** (trước đây xoá dòng) |
 | Tỷ lệ 0% | Cho phép |
-| Tỷ lệ âm | Chặn (đặc tả ghi là đề xuất; phần mềm đang chặn) |
-| Hàng ngừng sử dụng | Không áp cho giao dịch mới |
+| Tỷ lệ âm | Chặn |
+| Hàng ngừng theo dõi / không bán, ĐVT đã gỡ | Bỏ dòng giá tự động |
+
+### Luồng khai giá DM14 (đặc tả thứ hai)
+
+| # | Yêu cầu | Làm |
+|---|---|---|
+| L1 | DM14 là nơi duy nhất khai giá | Lưu mặt hàng kèm giá → máy chủ chặn (400, "Giá bán khai ở DM14…"). Form DM10 không gửi giá |
+| L2 | DM10 chỉ xem, có lối sang DM14 | Thẻ Giá bán: giá công ty, giá các chi nhánh có giá, giá bán cố định kèm phép tính (giá vốn, kỳ, %, thuế). Nút **Mở Bảng giá bán** mở DM14 lọc sẵn mã |
+| L3 | Khai trực tiếp | Lưới liệt kê mọi mã × ĐVT có trong DM10; không gõ được mã mới |
+| L4 | Nhập Excel đơn giá | Nút đổi tên **Nhập Excel đơn giá**; trình nhập ghi **Bảng đích** |
+| L5 | Một dòng lỗi thì không ghi cả tệp | Nút ghi bị khoá, báo "Không thể nhập tệp. Có N dòng lỗi. Đã ghi 0/M dòng". Máy chủ cũng ghi trong một giao dịch: một dòng sai → 0 dòng |
+| L6 | Báo rõ mã chưa khai | Từng dòng: "Chưa có mã hàng … trong DM10" / "ĐVT … chưa khai cho mã …". Dòng tổng hợp các mã chưa có trong DM10 và mã thiếu ĐVT, nút **Chép danh sách** |
+| L7 | Gửi lặp không ghi hai lần | Khoá chống gửi lặp (`idempotency-key`) mỗi lần kiểm tra / mỗi lần mở lưới sửa |
+| L8 | Giá bị sửa sau lúc kiểm tra | Gửi kèm giá lúc kiểm tra; lệch → 409 "Giá đã bị sửa sau lúc kiểm tra…", 0 dòng ghi |
+| L9 | Rời bảng đang sửa dở | Hỏi xác nhận |
+
+## 4. Chốt (14/12/2026)
+
+Q1–Q4 do đặc tả tự nêu, Q5–Q8 phát hiện khi đối chiếu phần mềm.
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| Q1 | Giá cố định chưa thuế, khi bán cộng thuế thế nào | **Nhân (1 + thuế bán ra) ngay trong giá.** Bảng giá bán là giá đã gồm thuế (máy bán, `product_prices`); không nhân thì lãi thực mất phần thuế (lãi 10%, thuế 10% → lãi thực 0%) |
+| Q2 | Giá vốn chính thức | Giá vốn bình quân kỳ đã tính gần nhất (ACC49). **Không lấy giá mua NCC thay**; mặt hàng mới chưa tính giá vốn kỳ nào thì chưa có giá cố định |
+| Q3 | Vị trí trong thứ tự lấy giá | **Một bảng tự động duy nhất** (giữ mã `TU-DONG`, không thêm CO-DINH), dùng thứ tự của NT-DM-024: hàng thường chi nhánh → cố định → công ty; hàng chính công ty → cố định |
+| Q4 | Một giá toàn công ty hay theo chi nhánh | Một bảng chung |
+| Q5 | Kế thừa tỷ lệ nhóm, nhãn, ngành | Có |
+| Q6 | Hai bảng tự động dùng chung tỷ lệ | Không có hai bảng (theo Q3): bảng TU-DONG đổi sang công thức này |
+| Q7 | Quyền | Giữ quyền DM10, DM14 đang có |
+| Q8 | Giữ lịch sử, xuất Excel | Giữ toàn bộ trong nhật ký thao tác; xuất Excel để đợt sau |
 
 ## 5. Tình huống nghiệm thu
 
-| Mã | Tình huống | Mong đợi |
+Test tự động: `apps/api/test/nt-dm-025-gia-ban-co-dinh.test.ts` (7 tình huống). Kèm: `gia-ty-le-lai.test.ts` (làm tròn, có thuế), `gia-ban-tu-dong.test.ts`, `nt-dm-024-gia-tu-dong-ty-le-lai.test.ts` (sửa theo Q1, Q2), `apps/web/src/lib/nhapGiaBan.test.ts` (dòng tổng hợp).
+
+| Mã | Tình huống | Mong đợi | Test |
+|---|---|---|---|
+| UAT01 | Vốn 450.000/Lon, lãi 10%, không thuế | 495.000 | nt-dm-025 TN1 |
+| UAT02 | Cùng mã, Thùng × 6 | 2.970.000 | TN1 |
+| UAT03 | Đổi lãi thành 20% | 540.000/Lon | TN1 |
+| UAT04 | Vốn 500.000, lãi 10% | 550.000 | gia-ty-le-lai TH2 |
+| UAT05 | Lãi 0% | 450.000 | TN2 |
+| UAT06 | Thiếu giá vốn | Cảnh báo, giữ giá cũ | TN3 |
+| UAT07 | Lưu lại cùng dữ liệu | Không trùng, 0 dòng ghi | TN3 |
+| UAT08 | Đối chiếu DM10 và DM14 | Giá bằng nhau (cùng công thức) | gia-ty-le-lai TH1–TH3 |
+| UAT09 | Bảng giá công ty | Không đổi | TN2 |
+| UAT10 | Lịch sử | Có giá cũ / mới | TN2 |
+| UAT11 | Thoát không lưu | Không cập nhật | Hỏi xác nhận rời bảng; thử tay |
+| UAT12 | Lỗi đồng bộ | Chạy lại được | nt-dm-024 TN6 |
+| UAT13 | Chứng từ cũ | Không hồi tố | Chứng từ lưu giá riêng |
+| UAT14 | Sửa trái quyền / gõ tay bảng tự động | Chặn | gia-ban-tu-dong TN5 |
+| UAT15–17 | 495.110 / 495.330 / 506.250 | 495.000 / 495.500 / 506.500 | gia-ty-le-lai TH1 |
+| Thuế | Vốn 450.000, lãi 10%, thuế 10% | 544.500; Thùng 3.267.000 | TN7, TH3 |
+| DM14-1 | Excel có dòng sai ĐVT / trùng / giá lệch | 0 dòng ghi | TN4 |
+| DM14-2 | Gửi lặp cùng khoá | Ghi một lần | TN5 |
+| DM14-3 | Lưu mặt hàng kèm giá | Chặn | TN6 |
+
+### Thử tay trên màn
+
+| # | Bước | Mong đợi |
 |---|---|---|
-| UAT01 | Vốn 450.000/lon, lãi 10% | 495.000 |
-| UAT02 | Cùng mã, thùng × 6 | 2.970.000 |
-| UAT03 | Đổi lãi thành 20% | 540.000/lon |
-| UAT04 | Vốn 500.000, lãi 10% | 550.000 |
-| UAT05 | Vốn 450.000, lãi 0% | 450.000 |
-| UAT06 | Thiếu giá vốn | Cảnh báo, giữ giá cũ |
-| UAT07 | Lưu lại cùng dữ liệu | Không trùng |
-| UAT08 | Đối chiếu DM10 và DM14 | Giá bằng nhau |
-| UAT09 | Bảng giá công ty | Không đổi |
-| UAT10 | Lịch sử | Có dòng lịch sử |
-| UAT11 | Thoát không lưu | Không cập nhật |
-| UAT12 | Lỗi đồng bộ | Chạy lại được |
-| UAT13 | Chứng từ cũ | Không hồi tố |
-| UAT14 | Sửa trái quyền | Chặn |
-| UAT15 | Trước làm tròn 495.110 | 495.000 |
-| UAT16 | Trước làm tròn 495.330 | 495.500 |
-| UAT17 | Trước làm tròn 506.250 | 506.500 |
+| 1 | DM14 bảng Tự động → **Cập nhật giá tự động** | Giá tính lại theo công thức mới; số cảnh báo hiện trên nút |
+| 2 | DM10 mở mã có giá vốn, thuế 10%, khai lãi 20% → Lưu → thẻ Giá bán | Dòng "Lon: … = giá vốn … (giá vốn bình quân kỳ MM/YYYY) × (1 + 20%) × (1 + thuế 10%) = … → làm tròn gần nhất 500 đ" |
+| 3 | DM10 → **Mở Bảng giá bán** | DM14 lọc sẵn mã; **Bỏ lọc** hiện hết |
+| 4 | DM14 bảng công ty → Nhập Excel đơn giá có 2 mã chưa có trong DM10 | Khoá nút ghi, dòng tổng hợp "Mã chưa có trong DM10 (2)…", 0 dòng ghi |
+| 5 | Khai 2 mã đó ở DM10 → tải lại cùng tệp | Ghi được |
+| 6 | Hai tab cùng sửa một ô | Tab ghi sau báo giá đã bị sửa, không ghi |
 
-Đã tính lại bằng số nguyên các ca có số (01–05, 15–17): khớp đặc tả. Đây là kiểm phép tính, **chưa phải kết quả chạy phần mềm**.
+## 6. Ảnh hưởng cần biết
 
-Phiếu đề nghị thêm: giá bán ra ở máy bán sau khi có CO-DINH (chờ Q1, Q3); hai lượt tính chồng nhau; đơn vị tính bị xoá.
+- Giá TU-DONG đang có tính theo công thức cũ (làm tròn lên 1.000 đ). Sau khi lên bản này bấm **Cập nhật giá tự động** một lần, hoặc chờ lượt tính giá vốn kế tiếp.
+- Mã đang có giá tự động nhờ giá mua NCC (chưa tính giá vốn kỳ nào) sẽ **giữ giá cũ kèm cảnh báo**, không cập nhật tiếp cho tới khi có giá vốn.
+- Người đang sửa giá trong form DM10 phải sang DM14.
 
-## 6. Chỗ khác với điều đang chạy
+Không đổi: sổ cái, định khoản, công thức giá vốn, bảng giá công ty / chi nhánh, thứ tự lấy giá ở máy bán, migration.
 
-| Chủ đề | Đang chạy (kế toán chốt 14/12, [NT-DM-024](NT-DM-024-gia-tu-dong-ty-le-lai.md)) | Đặc tả này |
+## 7. Tệp
+
+`apps/api/src/modules/catalog/gia-ty-le-lai.ts`; `apps/api/src/modules/catalog/catalog.service.ts`; `apps/api/src/modules/catalog/catalog.routes.ts`; `apps/web/src/features/catalog/DvtGiaBan.tsx`; `apps/web/src/features/catalog/ProductFullForm.tsx`; `apps/web/src/features/catalog/GiaTheoTyLeLai.tsx`; `apps/web/src/features/catalog/PriceListsPage.tsx`; `apps/web/src/features/catalog/PriceRowsPanel.tsx`; `apps/web/src/components/NhapExcelWizard.tsx`; `apps/web/src/lib/nhapExcelChan.ts`; `apps/web/src/lib/nhapExcelDanhMuc.ts`; `docs/huong-dan/bang-gia.md`; test ở mục 5. Tính năng gốc của Thủy (0242) — báo Thủy khi vào dev.
+
+## 8. Kết quả chạy
+
+| Ngày | Phạm vi | Kết quả |
 |---|---|---|
-| Thuế | Nhân (1 + thuế bán ra) | Không nhân |
-| Làm tròn | Lên 1.000 đ | Gần nhất 500 đ |
-| Chưa có giá vốn | Lấy giá mua nhà cung cấp | Cảnh báo, giữ giá cũ |
-| Bỏ tỷ lệ lãi | Xoá dòng giá tự động | Giữ giá cũ |
+| 14/12/2026 | 4 bộ test giá (API) | 31/31 đạt |
+| 14/12/2026 | Test web | 61/62; `o-ngay-goc` lỗi sẵn trên dev, không liên quan |
+| 14/12/2026 | Thử tay trên máy local (mục 5) | Đạt |
 
-Cùng vốn 450.000, lãi 10%, thuế 10%: TU-DONG ra 545.000, CO-DINH ra 495.000.
-
-**Rủi ro lớn nhất:** toàn bộ bảng giá bán đang là giá **đã gồm thuế** (chú thích bảng `product_prices`, chữ trên thẻ Giá bán của DM10, máy bán). Nếu máy bán lấy 495.000 của CO-DINH như giá gồm thuế 10% thì doanh thu chưa thuế còn 450.000, đúng bằng giá vốn: **lãi thực 0%** thay vì 10%. Thuế 8% thì lãi còn 1,85%.
-
-## 7. Cần chốt trước khi code
-
-Q1–Q4 do đặc tả tự nêu ở mục "cần xác nhận". Q5–Q8 phát hiện khi đối chiếu phần mềm.
-
-| # | Câu hỏi | Đề xuất |
-|---|---|---|
-| Q1 | Giá CO-DINH là chưa thuế. Khi lập chứng từ thì cộng thuế thế nào? | Đợt 1 chỉ hiện để tham khảo, ghi rõ "chưa thuế", máy bán chưa lấy. Muốn bán theo giá này thì chốt cách cộng thuế trước |
-| Q2 | Giá vốn chính thức là số nào, lúc nào coi là "được xác nhận"? | Giá vốn bình quân kỳ đã tính gần nhất, xác nhận khi tính giá vốn (ACC49) xong. Không lấy giá mua thay |
-| Q3 | CO-DINH đứng đâu trong thứ tự lấy giá, nhất là hàng chính? | Đợt 1 không vào thứ tự lấy giá; giữ nguyên thứ tự của NT-DM-024 |
-| Q4 | Một giá cho toàn công ty hay theo HO, chi nhánh, shop? | Một bảng chung, như TU-DONG. Theo chi nhánh thì cần giá vốn theo chi nhánh và thêm cột phạm vi |
-| Q5 | Mặt hàng không khai tỷ lệ riêng có lấy của nhóm, nhãn, ngành không? | Có, giống TU-DONG, để không phải khai hai lần |
-| Q6 | Hai bảng tự động dùng chung một ô tỷ lệ lãi. Giữ cả hai lâu dài hay thay thế? | Giữ cả hai như đặc tả; ghi công thức cạnh tên bảng để không nhầm |
-| Q7 | Ai được sửa tỷ lệ lãi, xem giá vốn, xem lịch sử? | Dùng quyền đang có của DM10, DM14; tách riêng quyền xem giá vốn nếu shop mở được DM14 |
-| Q8 | Giữ lịch sử giá bao lâu, có cần xuất Excel không? | Giữ toàn bộ; xuất Excel để đợt sau |
-
-## 8. Kế hoạch sau khi chốt
-
-1. Hàm tính thuần và test cho 8 ca có số, kèm ca tại điểm giữa. Không đổi TU-DONG.
-2. Migration: cho phép hai bảng tự động, bảng lịch sử giá có trạng thái đồng bộ.
-3. Ghi CO-DINH ở các điểm kích hoạt đang có, giữ giá cũ khi thiếu dữ liệu, chặn lượt cũ ghi đè.
-4. Màn DM10 và DM14: khung giá cố định, nhãn cột, cảnh báo, lịch sử, quyền.
-5. Chạy 17 tình huống, ghi kết quả vào mục 9.
-
-Không đụng sổ cái, định khoản hay công thức giá vốn. Phải giữ chỗ ở `docs/phases/CLAIMS.md` trước bước 1. Dòng giữ chỗ của NT-DM-024 vẫn còn trên `main` và trùng các tệp cần sửa: chờ trả chỗ hoặc thoả thuận với người giữ.
-
-## 9. Kết quả chạy
-
-Chưa chạy.
-
-## 10. Biên bản nghiệm thu
+## 9. Biên bản nghiệm thu
 
 | Ngày | Bộ phận | Kết quả | Ghi chú |
 |---|---|---|---|
 
-## 11. Lịch sử thay đổi
+## 10. Lịch sử thay đổi
 
 | Ngày | Thay đổi |
 |---|---|
-| 14/12/2026 | Tạo phiếu Nháp từ đặc tả |
+| 14/12/2026 | Tạo phiếu Nháp từ đặc tả (Johnny) |
+| 14/12/2026 | Chốt Q1–Q8, thêm luồng khai giá DM14, code và kết quả chạy (Võ Hoàng) |

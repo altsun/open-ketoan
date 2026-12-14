@@ -7,6 +7,7 @@
  */
 import { useMaTrung } from '@/lib/maTrung';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -33,7 +34,16 @@ export function PriceListsPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
   const canWrite = can('catalog:write');
-  const [sel, setSel] = useState<PriceList | null>(null);
+  const [sel, setSelRaw] = useState<PriceList | null>(null);
+  // [2026-12-14 07:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: ?sku= (nút "Mở Bảng giá bán" ở DM10) lọc sẵn lưới giá theo mã; đổi bảng giá khi còn ô đang sửa → hỏi trước (đóng góp)
+  const [params, setParams] = useSearchParams();
+  const skuLoc = params.get('sku') ?? '';
+  const dangSua = useRef(0);
+  const setSel = (l: PriceList | null) => {
+    if (dangSua.current > 0 && l?.code !== sel?.code && !window.confirm(`Còn ${dangSua.current} ô giá đang sửa chưa ghi ở bảng giá đang mở. Bỏ các ô đó để chuyển bảng giá?`)) return;
+    dangSua.current = 0;
+    setSelRaw(l);
+  };
   const [editing, setEditing] = useState<Editing | null>(null);
   const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['price-lists'], queryFn: () => api.get<PriceList[]>('/api/v1/catalog/price-lists') });
@@ -49,7 +59,7 @@ export function PriceListsPage() {
     onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['price-lists'] }); },
   });
   const tuDong = useMutation({
-    mutationFn: () => api.post<{ saved: number; removed: number }>('/api/v1/catalog/price-lists/auto-refresh', {}),
+    mutationFn: () => api.post<{ saved: number; removed: number; warnings?: { sku: string; unit: string; reason: string }[] }>('/api/v1/catalog/price-lists/auto-refresh', {}),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['price-lists'] }); void qc.invalidateQueries({ queryKey: ['price-rows'] }); },
   });
 
@@ -57,7 +67,7 @@ export function PriceListsPage() {
     { key: 'code', header: 'Mã bảng giá', type: 'code', width: 130 },
     { key: 'name', header: 'Tên bảng giá', width: 260 },
     { key: 'isCompany', header: 'Bảng giá công ty', type: 'check', width: 110 },
-    { key: 'isAuto', header: <span title="Bảng giá tự động: giá = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế), làm tròn lên 1.000 đ, phần mềm tự ghi">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
+    { key: 'isAuto', header: <span title="Bảng giá bán cố định (tự động): giá = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ — phần mềm tự ghi, chỉ xem">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
     // [2026-11-17 11:32 AM kiennt] DM14 — chi nhánh chưa gán bảng giá hiện luôn ở dòng bảng giá công ty, kèm "(chưa gán)", thay dòng chữ riêng dưới bảng (đóng góp)
     { key: 'branches', header: 'Chi nhánh áp dụng', width: 420, value: (l) => [...l.branchCodes.map((c) => `${c} ${branchName.get(c) ?? ''}`.trim()), ...(l.isCompany ? unassigned.map((b) => `${b.code} (chưa gán)`) : [])].join(', ') },
     { key: 'pricedRows', header: 'Số ô giá', type: 'number', width: 90 },
@@ -83,7 +93,7 @@ export function PriceListsPage() {
           onRefresh={() => q.refetch()}
           onExport={() => exportRef.current?.()}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={<>{canWrite && <button className="btn" disabled={tuDong.isPending} title="Ghi lại bảng giá tự động theo tỷ lệ lãi × giá vốn kỳ mới nhất (bấm sau khi tính giá vốn)" onClick={() => tuDong.mutate()}>{tuDong.isPending ? 'Đang cập nhật…' : tuDong.data ? `Cập nhật giá tự động (${tuDong.data.saved} đổi)` : 'Cập nhật giá tự động'}</button>}{canWrite && <NutNhapExcel loai={nhapLoai('bang-gia')!} />}<PrintButton screen="DM14" label="In bảng giá" templates={PRICE_LIST_TEMPLATES} disabled={!sel} title="In bảng giá đang chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => (sel ? [await loadQuote(qc, sel)] : [])} /></>}
+          extra={<>{canWrite && <button className="btn" disabled={tuDong.isPending} title={tuDong.data?.warnings?.length ? `${tuDong.data.warnings.length} ô giữ giá cũ: ${tuDong.data.warnings.slice(0, 8).map((w) => `${w.sku}/${w.unit} — ${w.reason}`).join('; ')}` : 'Chạy lại đồng bộ giá bán cố định (giá vốn × tỷ lệ lãi). Phần mềm đã tự ghi khi lưu tỷ lệ lãi / tính giá vốn — nút này để chạy lại an toàn'} onClick={() => tuDong.mutate()}>{tuDong.isPending ? 'Đang cập nhật…' : tuDong.data ? `Cập nhật giá tự động (${tuDong.data.saved} đổi${tuDong.data.warnings?.length ? `, ${tuDong.data.warnings.length} cảnh báo` : ''})` : 'Cập nhật giá tự động'}</button>}{canWrite && <NutNhapExcel loai={nhapLoai('bang-gia')!} />}<PrintButton screen="DM14" label="In bảng giá" templates={PRICE_LIST_TEMPLATES} disabled={!sel} title="In bảng giá đang chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => (sel ? [await loadQuote(qc, sel)] : [])} /></>}
         />
         <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : tuDong.error ? errorText(tuDong.error) : null} />
         {q.isLoading ? <Loading /> : (
@@ -93,7 +103,8 @@ export function PriceListsPage() {
         )}
       </div>
       {/* [2026-11-17 11:32 AM kiennt] DM14 — chưa chọn dòng nào thì hiện giá của bảng giá công ty (thay ô "Bấm chọn một bảng giá…") (đóng góp) */}
-      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite && !shown.isAuto} />}
+      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite && !shown.isAuto} isAuto={shown.isAuto} sku={skuLoc || undefined}
+        onClearSku={() => { params.delete('sku'); setParams(params, { replace: true }); }} onDirty={(n) => { dangSua.current = n; }} />}
       {editing && <PriceListForm value={editing} lists={q.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );

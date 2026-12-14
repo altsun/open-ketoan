@@ -568,12 +568,27 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (whErr) checks.push({ level: 'error', code: 'warehouse_type', blocking: true, text: whErr });
     if (doc.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount) checks.push({ level: 'error', code: 'discount_over', blocking: true, text: `Chiết khấu trên đơn ${calc.orderDiscount.toLocaleString('vi-VN')} lớn hơn tiền hàng ${(calc.gross - calc.lineDiscount).toLocaleString('vi-VN')} — số phải trả bị âm` });
   }
-  // Trả tiền theo phiếu nhập đã tất toán (hết nợ): nhắc — tiền sẽ thành khoản trả trước / trừ vào phiếu khác, dễ trả trùng.
-  if (doc.kind === 'payment' && doc.status !== 'approved') {
-    for (const r of docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.refIds ?? []).includes(x.id))) {
-      const open = await openOf(trx, tenantId, evKeys(r));
-      if (open <= 0.5) checks.push({ level: 'warn', code: 'paid_already', text: `Phiếu nhập ${r.docNo} đã trả hết (không còn nợ) — số tiền này sẽ trừ vào khoản nợ khác của NCC hoặc thành tiền trả trước; kiểm tra lại có trả trùng không` });
+  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả tiền NCC: CHẶN ghi sổ khi chứng từ được trả đã hết nợ / số trả vượt số còn nợ
+  //   (hai phiếu nháp cùng trả một chứng từ, ghi sổ phiếu trước rồi phiếu sau sẽ trả trùng — trước đây chỉ nhắc, tiền thừa thành trả trước) (đóng góp)
+  if (doc.kind === 'payment' && doc.status !== 'approved' && (doc.refIds ?? []).length) {
+    const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN');
+    const refs = docs.filter((x) => (doc.refIds ?? []).includes(x.id));
+    const chuaGhi = refs.filter((r) => r.status !== 'approved');
+    if (chuaGhi.length) checks.push({ level: 'error', code: 'pay_ref_draft', blocking: true, text: `${chuaGhi.map((r) => r.docNo).join(', ')} chưa ghi sổ — chưa có công nợ để trả; ghi sổ chứng từ mua trước hoặc bỏ khỏi phiếu trả` });
+    const daGhi = refs.filter((r) => r.status === 'approved');
+    let conNo = 0;
+    const het: string[] = [];
+    for (const r of daGhi) {
+      const open = Math.max(0, await openOf(trx, tenantId, evKeys(r)));
+      conNo += open;
+      if (open <= 0.5) {
+        const ai = docs.filter((p) => p.kind === 'payment' && p.status === 'approved' && p.id !== doc.id && (p.refIds ?? []).includes(r.id)).map((p) => p.docNo);
+        het.push(`${r.docNo}${ai.length ? ` (đã trả bởi ${ai.join(', ')})` : ''}`);
+      }
     }
+    const tra = (doc.amount ?? 0) + (doc.ckttAmount ?? 0);
+    if (het.length) checks.push({ level: 'error', code: 'paid_already', blocking: true, text: `Đã trả hết công nợ: ${het.join('; ')} — bỏ chứng từ này khỏi phiếu trả, hoặc huỷ phiếu trả nếu lập trùng` });
+    else if (daGhi.length && tra > conNo + 0.5) checks.push({ level: 'error', code: 'pay_over', blocking: true, text: `Số trả ${fmt(tra)} lớn hơn số còn nợ ${fmt(conNo)} của ${daGhi.map((r) => r.docNo).join(', ')} — sửa số tiền (trả trước cho NCC thì lập phiếu Ứng trước)` });
   }
   if (doc.kind === 'payment' && doc.ckttAmount) {
     const why = await ckttCheck(trx, tenantId, doc, docs);

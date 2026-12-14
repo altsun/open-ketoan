@@ -13,6 +13,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/nghiep-vu/phieu-bao-co': { label: 'Thu tiền gửi' },
   '/nghiep-vu/phieu-bao-no': { label: 'Uỷ nhiệm chi' },
   '/quy/phieu-chuyen-tien': { label: 'Chuyển tiền nội bộ' },
+  '/quy/chung-tu': { label: 'Chứng từ quỹ' },
   '/quy/so-quy-tien-mat': { label: 'Sổ quỹ tiền mặt' },
   '/quy/so-tien-gui': { label: 'Sổ tiền gửi ngân hàng' },
   '/quy/so-chi-tiet-quy': { label: 'Sổ kế toán chi tiết quỹ tiền mặt' },
