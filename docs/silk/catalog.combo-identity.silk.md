@@ -8,18 +8,21 @@ version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 7157f5ccff761243c959603024c56bf2a55a5860
-updated: 2026-12-13
+updated: 2026-12-14
 origin: retrospective
 spec: decided
 implementation: spec-only
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:hoanganh8389]
 requires: [catalog.item-identity]
 related: [inventory.fifo-costing]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-14 09:29 PM Johnny Chu - Chu Hoàng Anh] MAT-13 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Định danh combo và quà tặng
 
