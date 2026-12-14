@@ -7,6 +7,7 @@
  *   Dữ liệu      useApi() — client API có phiên đăng nhập, lệnh ghi tự gắn Idempotency-Key; errorText(err)
  *                useQuery / useMutation / useQueryClient — cùng bộ đệm với khung giao diện
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
+ *   Chữ          useT() — { t, locale }; bộ dịch là của @bizcity/web-shell (1.7.0-draft, §3e)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
  *   Chứng từ     ChungTuKeToan — mở chứng từ kế toán theo mã nguồn (docKey): modal BH01 Chứng từ · Bút toán · Nhật ký định khoản (NT-BH-104)
@@ -65,7 +66,13 @@ export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayI
   api: UiKitApi;
   errorText(err: unknown): string;
   useCan(): (permission: string) => boolean;
+  // [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: bộ dịch của lõi; tuỳ chọn để khung cũ vẫn chạy (BIZCITY-EXTENSION §3e)
+  useT?(): UiKitI18n;
 }
+
+/** `t('<vùng>:<khoá>', { tham_số })`; không ghi vùng = chữ khung của lõi (`shell`). */
+export type UiKitT = (key: string, params?: Record<string, string | number>) => string;
+export interface UiKitI18n { t: UiKitT; locale: 'vi' | 'en' }
 
 let impl: UiKitImpl | null = null;
 
@@ -139,6 +146,12 @@ export function errorText(err: unknown): string {
 }
 export function useCan(): (permission: string) => boolean {
   return kit().useCan();
+}
+
+// [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: chữ đa ngôn ngữ cho module; khung chưa cấp thì trả chính khoá, không vỡ màn
+const CHUA_CO_CHU: UiKitI18n = { t: (key) => key, locale: 'vi' };
+export function useT(): UiKitI18n { // i18n: miễn — mặt tiền chuyển tiếp sang useT của lõi, không phải bộ dịch (BIZCITY-EXTENSION §3e)
+  return kit().useT?.() ?? CHUA_CO_CHU;
 }
 
 export { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
