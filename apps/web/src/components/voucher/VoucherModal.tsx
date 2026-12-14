@@ -79,13 +79,37 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || readOnly || saving) return;
-      if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min)')].pop()) return;
+      if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min), .mh-sheet:not(.is-min)')].pop()) return;
       e.preventDefault();
       if (klRef.current.kiem()) onSave();
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [readOnly, saving, onSave]);
+  // [2026-12-15 Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
+  if (chan) return (
+    <DockScope>
+    <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`}>
+      <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
+        <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
+          <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
+          {titleExtra}
+          <span className="cx-gian" />
+          {total !== undefined && <div className="uxc-tong kct-tong"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></div>}
+          {dock.top && <MinimizeButton onClick={dock.minimize} />}
+          <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label="Đóng" onClick={onClose}><X size={16} /></button>
+        </div>
+        <div className="kct-body" ref={kl.body} {...kl.bodyProps}>
+          <div className="kct-the">{children}</div>
+          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}<SuaNhanhLoi text={error} /></div>}
+          {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
+        </div>
+        <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát</div>
+        <div {...kl.footProps}>{kl.banner}{chan}</div>
+      </div>
+    </div>
+    </DockScope>
+  );
   return (
     <DockScope>
     <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

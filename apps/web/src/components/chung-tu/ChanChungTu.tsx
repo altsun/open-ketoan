@@ -35,7 +35,6 @@ export const NHAN_TRANG_THAI: Record<LopChungTu, Record<TrangThaiChungTu, string
 
 /** Nhãn trạng thái gắn ở tiêu đề phiếu (chip nhỏ). */
 export function ChipTrangThaiCt({ lop, tt }: { lop: LopChungTu; tt: TrangThaiChungTu }) {
-  if (tt === 'moi') return null;
   return <span className={`ct-chip ct-chip-${tt}`}>{NHAN_TRANG_THAI[lop][tt]}</span>;
 }
 
