@@ -26,17 +26,18 @@ Test: <ca bắt buộc>
 Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 ```
 
-## 3. Sổ VFER (nháp — chưa gửi lõi)
+## 3. Sổ VFER
+<!-- [2026-12-14 12:04 PM Võ Hoàng] PHASE-047 — S047-2: gửi VFER-001, 002, 007 (đóng góp) -->
 
 | Mã | Năng lực | Lõi đang có | Ca dùng ở open-ketoan | Trạng thái |
 |---|---|---|---|---|
-| VFER-001 | Dòng tổng có **phạm vi** (`page` / `filtered` / `selected`) + nhãn rõ "Trang này" / "Toàn bộ kết quả" | `columnSum` trên dòng đang có | danh sách chứng từ mua / bán: tổng tiền khi máy chủ phân trang (rủi ro §6 của kế hoạch lõi) | nháp |
-| VFER-002 | Bộ chọn phạm vi tổ chức: chi nhánh + kho, Cây / Danh sách / Kho, ba trạng thái tích, nháp ⇄ áp dụng, tìm giữ cây, chỉ đang dùng không xoá lựa chọn, nạp lười; dữ liệu qua adapter do app cấp (quyền ở máy chủ) | — | ≥ 4 bản trong app ([10 §3](10-KIEM-TOAN-NGUON.md)); mọi app nhiều cửa hàng | nháp — chờ Q047-2 |
+| VFER-001 | Dòng tổng có **phạm vi** (`page` / `filtered` / `selected`) + nhãn rõ "Trang này" / "Toàn bộ kết quả" | `columnSum` trên dòng đang có | danh sách chứng từ mua / bán: tổng tiền khi máy chủ phân trang (rủi ro §6 của kế hoạch lõi) | đã gửi — [open-silk #700](https://github.com/hoanganh8389/open-silk/issues/700) (14/12) |
+| VFER-002 | Bộ chọn phạm vi tổ chức: chi nhánh + kho, Cây / Danh sách / Kho, ba trạng thái tích, nháp ⇄ áp dụng, tìm giữ cây, chỉ đang dùng không xoá lựa chọn, nạp lười; dữ liệu qua adapter do app cấp (quyền ở máy chủ) | — | ≥ 4 bản trong app ([10 §3](10-KIEM-TOAN-NGUON.md)); mọi app nhiều cửa hàng | đã gửi — [open-silk #699](https://github.com/hoanganh8389/open-silk/issues/699) (14/12) |
 | VFER-003 | Thanh công cụ danh sách + menu thao tác dòng + thao tác hàng loạt, khai từ `defineAction` (nhãn, biến thể, quyền, xác nhận) | — | `CatalogToolbar`, `ThanhDanhSach`, hai `NutMenu` | nháp |
 | VFER-004 | Xem nhanh (chỉ đọc) gắn dòng đang chọn + chia khung kéo được | — | `BangXemNhanh` (`KhungXemNhanh`, `useCaoBangKeo`) ở MH01 | nháp |
 | VFER-005 | Lưới dòng sửa tại chỗ (dòng chứng từ, sửa nhanh một ô): Enter / Esc, kiểm từng ô, thêm / bớt dòng, tổng | — | `khung/BangDong`, `phieu-hang/**`, 22 `<table>` ở `PhieuMuaForm` | nháp |
 | VFER-006 | Registry bộ vẽ ô theo `ColType` / `rendererKey` (tiền, trạng thái, mã tham chiếu) | `ColType` cố định | `render` viết lại từng màn | nháp |
-| VFER-007 | Host hộp thoại: `confirm()` / `alert()` / `prompt()` mệnh lệnh trên host, máy trạng thái (bẩn → hỏi bỏ, gửi chống bấm đúp, lỗi giữ dữ liệu, **xung đột** phiên bản), trả tiêu điểm | `Sheet`, `Confirm`, `useSheetBehavior`, `dirtyOf` | `khung/HopXacNhan` (9 tệp), 11 tệp tự dựng hộp thoại | nháp |
+| VFER-007 | Host hộp thoại: `confirm()` / `alert()` / `prompt()` mệnh lệnh trên host, máy trạng thái (bẩn → hỏi bỏ, gửi chống bấm đúp, lỗi giữ dữ liệu, **xung đột** phiên bản), trả tiêu điểm | `Sheet`, `Confirm`, `useSheetBehavior`, `dirtyOf` | `khung/HopXacNhan` (9 tệp), 11 tệp tự dựng hộp thoại | đã gửi — [open-silk #701](https://github.com/hoanganh8389/open-silk/issues/701) (14/12) |
 | VFER-008 | Khung chứng từ: đầu phiếu, nhóm trường, tóm tắt, đính kèm, thanh lệnh nghiệp vụ (lệnh do Document / Workflow cấp) | `VoucherFrame`, `DocumentDetail` | `khung/DauPhieu`, `FormBlocks`, `dinh-kem/**` | nháp — sau 9d |
 
 Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
