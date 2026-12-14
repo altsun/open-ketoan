@@ -2,7 +2,9 @@
 
 <!-- [2026-12-14 09:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — tách khỏi SKILL.md: công cụ đọc web của AI tóm tắt trang dài, nên SKILL.md chỉ giữ một trang -->
 
-Đi kèm [SKILL.md](SKILL.md). Đọc khi viết.
+Đi kèm [SKILL.md](SKILL.md). Đọc khi viết. Dùng cho mọi repo trong hệ OpenSilk: open-silk, open-ketoan, open-cake, open-kiot và app dựng từ chúng.
+
+<!-- [2026-12-14 08:31 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — chủ 2026-12-14: chuẩn xuất phát từ framework. Bản gốc ở open-silk/skills/business-specification; open-ketoan giữ bản chép y nguyên (opensilk-growth registry/skills.json kiểm). Đổi ở open-silk trước, đổi cùng lúc với TEMPLATE.md (tiếng Anh) -->
 
 ## Hai mươi mục, mỗi mục phải có gì
 
@@ -29,15 +31,28 @@
 | 19 | Điều cần quyết | Câu hỏi · **repo đã có gì** · phần còn phải chốt · đề xuất · hệ quả · ai quyết · có chặn không |
 | 20 | Bàn giao Silk và nguồn | Khối bàn giao ở dưới, danh sách nguồn |
 
+## Nguồn nằm ở repo nào
+
+Link người dùng đưa là điểm bắt đầu, không phải giới hạn. Đọc repo đó, rồi đọc thêm repo giữ nghiệp vụ mà yêu cầu chạm tới:
+
+| Nghiệp vụ | Repo | Mở |
+|---|---|---|
+| Kế toán, kho, mua hàng, giá vốn, giá bán, công nợ, quỹ, tài sản | open-ketoan | https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json (danh mục Silk) · https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiep-vu · https://github.com/hoanganh8389/open-ketoan/tree/main/docs/huong-dan · https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiem-thu |
+| Khách hàng, hội thoại, kênh Zalo / Facebook, chăm sóc, chiến dịch | open-cake | https://github.com/hoanganh8389/open-cake/tree/main/docs/phases · https://github.com/hoanganh8389/open-cake/tree/main/docs/contracts |
+| Bán tại quầy, ca bán, khuyến mại, trả hàng, sổ vận hành cửa hàng | open-kiot | https://raw.githubusercontent.com/hoanganh8389/open-kiot/main/docs/research/02-retail-business-canon.md · https://github.com/hoanganh8389/open-kiot/tree/main/docs/adr |
+| Đăng nhập, quyền, danh mục dùng chung, chứng từ, quy trình duyệt, báo cáo | open-silk | https://raw.githubusercontent.com/hoanganh8389/open-silk/main/README.md (bảng năng lực) · https://github.com/hoanganh8389/open-silk/tree/main/docs/guides |
+
+Yêu cầu có tiền, hàng hoặc công nợ thì **luôn đọc open-ketoan**, dù link là repo nào. Mục 2 ghi rõ từng thứ đang có ở repo nào, commit nào; mục 5 ghi phần thiếu thuộc repo nào. Repo chưa có màn hay chưa có Silk thì nói vậy, không mượn màn của repo khác làm hiện trạng.
+
 ## Tra repo trước khi đặt câu hỏi chặn (mục 19)
 
 <!-- [2026-12-15 02:30 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — PDF đầu tiên từ phiên chat thật: ba trong bốn câu chặn đã có một phần đáp án trong repo -->
 
-Mỗi câu định hỏi, tìm ở đây trước:
+Mỗi câu định hỏi, tìm ở đây trước. Đường dẫn dưới đây theo open-ketoan; repo khác thì tìm chỗ tương ứng (`docs/00-CANON.md`, `docs/phases`, `docs/adr`, `docs/contracts`):
 
 | Câu hỏi về | Tìm ở |
 |---|---|
-| Ai được xem, sửa, duyệt | `bizcity.authz.json` ở gốc repo, hoặc `bizcity.module.json` của phân hệ trong `apps/api/src/phan-he/`: mã quyền và vai trò được cấp |
+| Ai được xem, sửa, duyệt | `bizcity.authz.json` ở gốc repo, hoặc `bizcity.module.json` của phân hệ: mã quyền và vai trò được cấp |
 | Công thức, giá vốn, làm tròn, hàng quà | `docs/huong-dan` của màn tính số đó, `docs/nghiep-vu` |
 | Có lưu lịch sử, có bảng hay cột chưa | `db/migrations`, tìm theo tên bảng |
 | Luật chung: khoá kỳ, sửa sổ, chặn hay chỉ nhắc | `docs/00-CANON.md`, `docs/rules` |
@@ -154,5 +169,5 @@ Câu kết của tài liệu: "Đưa tệp PDF này cho Claude, Codex hoặc Cur
 ## Công cụ
 
 - Chat trên web (ChatGPT, Claude): dùng công cụ tạo tệp sẵn có, đưa cả PDF lẫn Markdown. Người làm nên nhận **cả hai tệp**: PDF để đọc, Markdown để AI lấy mã và khối bàn giao.
-- Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, rồi chạy `node skills/business-specification/xuat-pdf.mjs <tài-liệu>.md` trong repo đã `npm ci`. Lệnh ra PDF cạnh tệp Markdown và báo phần còn thiếu so với khuôn này; bổ sung tới khi báo đủ. `--kiem` chỉ kiểm, không cần Chrome. Không có repo trên máy thì dựng trang HTML và in bằng Chrome headless. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — lệnh xuất và kiểm khuôn -->
+- Trợ lý chạy được lệnh trên máy: viết Markdown, hình để ở tệp `.svg`, rồi chạy `node skills/business-specification/xuat-pdf.mjs <tài-liệu>.md` trong bản sao open-ketoan đã `npm ci`. Lệnh ra PDF cạnh tệp Markdown và báo phần còn thiếu so với khuôn này; bổ sung tới khi báo đủ. `--kiem` chỉ kiểm, không cần Chrome. Không có repo trên máy thì dựng trang HTML và in bằng Chrome headless. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — lệnh xuất và kiểm khuôn -->
 - Môi trường không tạo được PDF hoặc không đọc được repo: **nói thẳng giới hạn đó**, đưa đủ nội dung hai mươi mục dạng Markdown. Không nói đã tạo tệp khi chưa có tệp.
