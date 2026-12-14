@@ -33,7 +33,8 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | Tệp import web-shell | 9 | 9 | tăng theo lượt 9b…9g | 🟡 |
 | Bản trùng app ↔ lõi (thành phần) | 9 nhóm ([10 §3](10-KIEM-TOAN-NGUON.md)) | 9 | 0 chưa giải quyết | 🔴 |
 | Bản trùng trong app (cùng việc, nhiều bản) | 5 nhóm (chọn chi nhánh / kho, ngăn trượt, `NutMenu`, `FormGrid`/`Field`, thanh công cụ) | 5 | 0 | 🔴 |
-| Mã chết giao diện | 3 tệp (`khung/BangNho`, `BangO`, `TheDem`) | 3 | 0 | 🟡 |
+| Khung chung chưa có nơi dùng | 3 tệp (`khung/BangNho`, `BangO`, `TheDem` — kiennt, 08/12) | 3 | có nơi dùng hoặc gộp vào lõi | 🟡 hỏi người viết |
+<!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 — sửa nhận định: khung/BangNho, BangO, TheDem không phải mã chết mà là khung chung mới của kiennt (NT-KHO-009, 2026-12-08) chưa có màn dùng; không xoá, hỏi người viết (đóng góp) -->
 | `style={{…}}` / màu hex cứng | 4 798 / 567 | — | chỉ giảm | 🔴 |
 | Ngoại lệ đã duyệt | 0 | 0 | có hạn, có chủ | — |
 | Lỗi a11y nghiêm trọng | UNKNOWN | — | 0 | cần bộ đo (S047-6) |

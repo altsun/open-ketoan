@@ -313,7 +313,7 @@
 | [S047-2](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L12) | PHASE-047 | — | Gửi VFER-001…008 sang open-silk (issue / PR nhãn rut-len-loi), đúng mẫu 50 §2; mỗi VFER một dòng giữ chỗ ở op… | P1 | — |
 | [S047-3](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L13) | PHASE-047 | — | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ… | P1 | — |
 | [S047-5](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tu… | P1 | — |
-| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); xoá khu… | P2 | — |
+| [S047-7](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L17) | PHASE-047 | — | CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/B… | P2 | — |
 | [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô ngoài ngoại lệ)… | P2 | — |
 | [S047-9](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L19) | PHASE-047 | — | Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60 | P3 | — |
 
