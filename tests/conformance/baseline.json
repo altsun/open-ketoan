@@ -1660,27 +1660,6 @@
           "message": "<input disabled={used}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!value.isNew#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<input disabled={!value.isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!canWrite || restore.isPending#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={!canWrite || restore.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|save.isPending || !on.length || !first#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={save.isPending || !on.length || !first}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/catalog/WarehousesPage.tsx|!canWrite#1",
           "file": "apps/web/src/features/catalog/WarehousesPage.tsx",
           "message": "<NutNhapExcel disabled={!canWrite}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
