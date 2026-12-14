@@ -139,14 +139,14 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
         <span className="spacer" style={{ flex: 1 }} />
         {canWrite && dangSua && <button className="btn btn-sm" onClick={fillByRatio} title="Ô trống của mặt hàng đang hiện = giá ĐVT đã có ÷ tỉ lệ × tỉ lệ cần">Điền theo tỉ lệ</button>}
         <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>
-        {canWrite && !dangSua && <button className="btn btn-sm" onClick={() => setTinhGia(true)} title="Giá đề xuất = giá vốn bình quân × (1 + % lãi nhóm hàng), làm tròn gần nhất 500 đ, không nhân thuế">Tính giá theo tỷ lệ lãi</button>}
+        {canWrite && !dangSua && <button className="btn btn-sm" onClick={() => setTinhGia(true)} title="Giá đề xuất = giá vốn bình quân × (1 + % lãi nhóm hàng) × (1 + thuế bán ra), làm tròn gần nhất 500 đ">Tính giá theo tỷ lệ lãi</button>}
         {canWrite && !dangSua && <NutNhapExcel loai={loaiNhap} label="Nhập Excel đơn giá" />}
         {canWrite && dangSua && <button className="btn btn-sm" onClick={() => { setDirty(new Map()); setDangSua(false); }} title="Bỏ các ô đang sửa, quay về xem">Bỏ sửa</button>}
         {canWrite && (dangSua
           ? <button className="btn btn-sm btn-primary" disabled={save.isPending} onClick={() => (dirty.size ? save.mutate() : setDangSua(false))}>Ghi giá{dirty.size ? ` (${dirty.size} ô)` : ''}</button>
           : <button className="btn btn-sm btn-primary" onClick={() => { save.reset(); setDangSua(true); }}>Sửa giá</button>)}
       </div>
-      {isAuto && <div className="alert alert-info" style={{ marginBottom: 6 }}>Giá bán cố định — phần mềm tự ghi theo giá vốn × (1 + tỷ lệ lãi yêu cầu), làm tròn gần nhất 500 đ, không nhân thuế. Chỉ xem: đổi tỷ lệ lãi ở mặt hàng (DM10) hoặc nhóm hàng; giá vốn kỳ mới tự ghi lại.</div>}
+      {isAuto && <div className="alert alert-info" style={{ marginBottom: 6 }}>Giá bán cố định — phần mềm tự ghi theo giá vốn × (1 + tỷ lệ lãi yêu cầu) × (1 + thuế bán ra), làm tròn gần nhất 500 đ (giá đã gồm thuế). Chỉ xem: đổi tỷ lệ lãi ở mặt hàng (DM10) hoặc nhóm hàng; giá vốn kỳ mới tự ghi lại.</div>}
       {sku && <div className="alert alert-info" style={{ marginBottom: 6, display: 'flex', gap: 8, alignItems: 'center' }}>Đang lọc mã hàng <b>{sku}</b> (mở từ DM10).{onClearSku && <button className="btn btn-xs" onClick={onClearSku}>Bỏ lọc</button>}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
       {save.isSuccess && !dirty.size && <div className="alert alert-info" style={{ marginBottom: 6 }}>Đã ghi {save.data.saved} ô{save.data.removed ? `, bỏ giá ${save.data.removed} ô` : ''}. Cửa hàng nhận giá mới sau vài phút.</div>}

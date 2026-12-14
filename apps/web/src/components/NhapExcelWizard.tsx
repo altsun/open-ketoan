@@ -17,6 +17,7 @@ import { CheckCircle2, FileDown, FileSpreadsheet, FileUp, XCircle } from 'lucide
 import { ErrorBox, Modal } from './ui';
 import { errorText } from '@/lib/api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai } from '@/lib/nhapExcel';
+import type { NhapLoaiChan } from '@/lib/nhapExcelChan';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[()*:.]/g, ' ').replace(/\s+/g, ' ').trim();
 const STEPS = ['Chọn tệp nguồn', 'Ghép dữ liệu', 'Kiểm tra dữ liệu', 'Kết quả nhập'];
@@ -59,7 +60,7 @@ async function taiKetQua(loai: NhapLoai, headers: string[], aoa: Aoa, headRow: n
   XLSX.writeFile(wb, ten);
 }
 
-export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: () => void }) {
+export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose: () => void }) {
   const qc = useQueryClient();
   const mem = useMemo(() => readMem(loai.id), [loai.id]);
   const [step, setStep] = useState(0);

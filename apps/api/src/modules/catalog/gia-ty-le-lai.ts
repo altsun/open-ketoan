@@ -17,8 +17,10 @@ const TEN_LOAI: Record<Loai, string> = { industry: 'ngành', brand: 'nhãn', gro
 // làm tròn GẦN NHẤT 500 đ, điểm giữa làm tròn lên (half-up); KHÔNG nhân thuế GTGT (thay công thức cũ × (1 + thuế), làm tròn lên 1.000 đ) (đóng góp)
 /** Làm tròn gần nhất bội 500 đ, điểm giữa làm tròn lên (506.250 → 506.500; 495.110 → 495.000; 495.330 → 495.500). */
 export const tron500 = (v: number) => Math.floor(Math.round(v * 100) / 50000 + 0.5) * 500;
-/** Giá bán cố định của một ĐVT: giá vốn ĐVT gốc × hệ số quy đổi × (1 + % lãi / 100), làm tròn gần nhất 500 đ. Không nhân thuế. */
-export const giaCoDinh = (costBase: number, ratio: number, pct: number) => tron500((costBase * ratio * (100 + pct)) / 100);
+// [2026-12-14 11:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1 (14/12): bảng giá bán là giá ĐÃ GỒM THUẾ (máy bán, product_prices) — giá bán cố định
+// nhân thêm (1 + thuế suất đầu ra của mặt hàng) để lãi thực (trên giá chưa thuế) đúng bằng % khai; thuế 0 / không khai thuế thì đúng số của đặc tả (đóng góp)
+/** Giá bán cố định (đã gồm thuế) của một ĐVT: giá vốn ĐVT gốc × hệ số quy đổi × (1 + % lãi / 100) × (1 + thuế / 100), làm tròn gần nhất 500 đ. */
+export const giaCoDinh = (costBase: number, ratio: number, pct: number, tax = 0) => tron500((costBase * ratio * (100 + pct) * (100 + tax)) / 10000);
 
 export async function listMarkups(trx: Db, tenantId: string) {
   const r = await trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'is_active', 'sale_markup_pct'])
@@ -57,38 +59,13 @@ export async function vonBinhQuan(trx: Db, tenantId: string, sku?: string) {
      GROUP BY c.sku`.execute(trx)).rows.map((x) => [x.sku, { cost: toNumber(x.cost), ky: `${String(x.m).padStart(2, '0')}/${x.y}` }]));
 }
 
-// [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-DM-024: mã chưa có giá vốn bình quân (mặt hàng mới, chưa tính giá vốn kỳ nào) thì lấy giá mua NCC
-// đang hiệu lực, quy về chưa thuế và về ĐVT gốc — cùng cách form khai mặt hàng gợi ý (useGoiYLai); có giá vốn kỳ đầu thì giá vốn thắng (đóng góp)
-/** Giá mua NCC theo ĐVT gốc, chưa thuế: dòng đang hiệu lực hôm nay, có giá; ưu tiên dòng của NCC (không phải giá chung), ĐVT NCC giao mặc định,
- *  ngày hiệu lực mới nhất. Dòng gồm thuế chia (1 + thuế của dòng; dòng không khai thuế thì thuế đầu ra của mặt hàng). */
-export async function giaMuaNcc(trx: Db, tenantId: string, skus?: string[]) {
-  const chiMa = skus ? sql`AND s.sku IN (${sql.join(skus)})` : sql``;
-  const r = await sql<{ sku: string; partner_code: string | null; price: string; inc: boolean; ratio: string; rate: string | null }>`
-    SELECT DISTINCT ON (s.sku) s.sku, s.partner_code, s.price::text, s.price_includes_vat AS inc, u.ratio::text,
-           COALESCE(ts.rate, tp.rate)::text AS rate
-      FROM supplier_products s
-      JOIN product_units u ON u.tenant_id = s.tenant_id AND u.sku = s.sku AND u.unit = s.unit
-      JOIN products p ON p.tenant_id = s.tenant_id AND p.sku = s.sku
-      LEFT JOIN tax_codes ts ON ts.tenant_id = s.tenant_id AND ts.code = NULLIF(s.tax_code, '')
-      LEFT JOIN tax_codes tp ON tp.tenant_id = s.tenant_id AND tp.code = p.tax_out_code
-     WHERE s.tenant_id = ${tenantId} AND s.is_active AND s.price IS NOT NULL AND s.price > 0
-       AND (s.valid_from IS NULL OR s.valid_from <= current_date) AND (s.valid_to IS NULL OR s.valid_to >= current_date) ${chiMa}
-     ORDER BY s.sku, (s.partner_code IS NULL), s.is_default_unit DESC, s.valid_from DESC NULLS LAST, s.updated_at DESC, s.id DESC`.execute(trx);
-  return new Map(r.rows.map((x) => {
-    const thue = toNumber(x.rate ?? '0');
-    const gia = x.inc ? toNumber(x.price) / (1 + thue / 100) : toNumber(x.price);
-    return [x.sku, { cost: gia / (toNumber(x.ratio) || 1), ncc: x.partner_code ?? 'giá chung' }];
-  }));
-}
-
-/** Giá vốn dùng cho giá tự động: giá vốn bình quân kỳ gần nhất; chưa có thì giá mua NCC (giaMuaNcc). from = nguồn để hiện cho người dùng. */
+// [2026-12-14 11:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2 (14/12): giá vốn chính thức = giá vốn bình quân kỳ đã tính gần nhất (ACC49); KHÔNG lấy
+// giá mua NCC thay (bỏ phần NT-DM-024) — chưa có giá vốn thì cảnh báo, giữ giá cũ; mã mới chưa nhập kho chưa có giá bán cố định (đóng góp)
+/** Giá vốn dùng cho giá bán cố định: giá vốn bình quân kỳ đã tính gần nhất. from = nguồn để hiện cho người dùng. */
 export async function giaVonApGia(trx: Db, tenantId: string, skus?: string[]) {
   const von = await vonBinhQuan(trx, tenantId, skus?.length === 1 ? skus[0] : undefined);
   const out = new Map<string, { cost: number; ky: string; from: string }>();
   for (const [sku, v] of von) if (!skus || skus.includes(sku)) out.set(sku, { ...v, from: `giá vốn bình quân kỳ ${v.ky}` });
-  const thieu = skus ? skus.filter((s) => !out.has(s)) : undefined;
-  if (thieu && !thieu.length) return out;
-  for (const [sku, m] of await giaMuaNcc(trx, tenantId, thieu)) if (!out.has(sku)) out.set(sku, { cost: m.cost, ky: '', from: `giá mua NCC ${m.ncc} (chưa tính giá vốn kỳ nào)` });
   return out;
 }
 
@@ -115,7 +92,7 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
   const company = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_company', '=', true).executeTakeFirst();
   const pct = new Map((await listMarkups(trx, tenantId)).filter((x) => x.pct !== null).map((x) => [`${x.kind}|${x.code}`, { pct: x.pct!, name: x.name }]));
   const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
-  const von = await giaVonApGia(trx, tenantId); // [2026-12-14 11:50 AM Võ Hoàng] NT-DM-024 — chưa có giá vốn thì giá mua NCC (đóng góp)
+  const von = await giaVonApGia(trx, tenantId);
   const r = await sql<{ sku: string; name: string; own_pct: string | null; group_code: string | null; brand_code: string | null; industry_code: string | null; tax_out_code: string | null;
     unit: string; ratio: string; is_default: boolean; price: string | null; company_price: string | null }>`
     SELECT u.sku, p.name, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text, u.is_default, pp.price::text, cp.price::text AS company_price
@@ -129,11 +106,11 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
     const lay = layLai(pct, x);
     const ratio = toNumber(x.ratio) || 1;
     const v = von.get(x.sku);
-    const tax = x.tax_out_code ? (thue.get(x.tax_out_code) ?? (Number.isFinite(Number(x.tax_out_code)) ? Number(x.tax_out_code) : 0)) : 0;
+    const tax = thueCua(thue, x.tax_out_code);
     const cost = v ? Math.round(v.cost * ratio) : null;
     const price = x.price === null ? null : toNumber(x.price), companyPrice = x.company_price === null ? null : toNumber(x.company_price);
-    const suggested = v && lay ? giaCoDinh(v.cost, ratio, lay.pct) : null; // [2026-12-14 06:00 PM Võ Hoàng] NT-DM-025 — không nhân thuế, tròn 500 đ (đóng góp)
-    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân và chưa khai giá mua NCC'
+    const suggested = v && lay ? giaCoDinh(v.cost, ratio, lay.pct, tax) : null; // [2026-12-14 11:00 PM Võ Hoàng] NT-DM-025 — × (1 + thuế), tròn 500 đ (đóng góp)
+    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào)'
       : price !== null ? 'Đã có giá cố định — chỉ ghi đè khi chọn' : !list.is_company && companyPrice !== null ? 'Đang lấy giá bảng giá công ty — chỉ ghi khi chọn' : '';
     return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', costFrom: v?.from ?? '', pct: lay?.pct ?? null,
       pctFrom: lay?.from ?? '', taxRate: tax, suggested, price, companyPrice,
@@ -186,7 +163,7 @@ export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> 
   const co = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_auto', '=', true).executeTakeFirst();
   if (co) return co.code;
   await trx.insertInto('price_lists').values({ tenant_id: tenantId, code: MA_BANG_TU_DONG, name: 'Bảng giá tự động (theo tỷ lệ lãi)', is_auto: true,
-    note: 'Giá bán cố định — phần mềm tự ghi: giá vốn × (1 + % lãi), làm tròn gần nhất 500 đ, không nhân thuế' }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
+    note: 'Giá bán cố định — phần mềm tự ghi: giá vốn × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ' }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
   const lai = await trx.selectFrom('price_lists').select(['code', 'is_auto']).where('tenant_id', '=', tenantId).where('code', '=', MA_BANG_TU_DONG).executeTakeFirst();
   if (!lai?.is_auto) throw Errors.conflict(`Mã bảng giá ${MA_BANG_TU_DONG} đang dùng cho bảng giá khác — đổi mã bảng giá đó để phần mềm tạo bảng giá tự động`);
   return lai.code;
@@ -196,7 +173,9 @@ export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> 
 // (2) mã thiếu giá vốn / giá vốn 0 / thiếu % lãi / hệ số quy đổi không hợp lệ → GIỮ giá hợp lệ cũ + cảnh báo (trước đây xoá dòng); chỉ bỏ dòng khi mặt hàng
 // ngừng theo dõi / không bán hoặc ĐVT đã gỡ; (3) lịch sử từng ô: giá cũ, giá mới, giá vốn, % lãi, thời điểm, trạng thái (nhật ký catalog.price_list.auto) (đóng góp)
 export interface CanhBaoGia { sku: string; unit: string; reason: string; keptPrice: number | null }
-export interface DoiGia { sku: string; unit: string; old: number | null; new: number; cost: number; pct: number; costFrom: string }
+export interface DoiGia { sku: string; unit: string; old: number | null; new: number; cost: number; pct: number; tax: number; costFrom: string }
+/** Thuế suất đầu ra (%) của mã thuế mặt hàng; mã là số ("10") thì dùng luôn; không khai = 0. */
+const thueCua = (thue: Map<string, number>, code: string | null) => (code ? (thue.get(code) ?? (Number.isFinite(Number(code)) ? Number(code) : 0)) : 0);
 
 /** Ghi lại bảng giá tự động (bảng giá bán cố định); skus có thì chỉ các mã đó (lưu mặt hàng), không thì toàn bộ. Chạy lại bao nhiêu lần cũng ra cùng kết quả. */
 export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string, skus?: string[]) {
@@ -204,9 +183,10 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   const code = await bangGiaTuDong(trx, tenantId);
   const pct = new Map((await listMarkups(trx, tenantId)).filter((x) => x.pct !== null).map((x) => [`${x.kind}|${x.code}`, { pct: x.pct!, name: x.name }]));
   const von = await giaVonApGia(trx, tenantId, skus);
+  const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
   const chiMa = (cot: string) => (skus ? sql`AND ${sql.ref(cot)} IN (${sql.join(skus)})` : sql``);
-  const r = await sql<MaLai & { sku: string; unit: string; ratio: string }>`
-    SELECT u.sku, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, u.unit, u.ratio::text
+  const r = await sql<MaLai & { sku: string; unit: string; ratio: string; tax_out_code: string | null }>`
+    SELECT u.sku, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text
       FROM product_units u
       JOIN products p ON p.tenant_id = u.tenant_id AND p.sku = u.sku AND p.is_active AND NOT p.no_sale
      WHERE u.tenant_id = ${tenantId} ${chiMa('u.sku')}`.execute(trx);
@@ -220,11 +200,12 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
     const k = `${x.sku}|${x.unit}`;
     conBan.add(k);
     const lay = layLai(pct, x), v = von.get(x.sku), ratio = toNumber(x.ratio);
-    const reason = !v ? 'Thiếu giá vốn (chưa tính giá vốn kỳ nào, chưa khai giá mua NCC)' : !(v.cost > 0) ? 'Giá vốn bằng 0'
+    const reason = !v ? 'Thiếu giá vốn (chưa tính giá vốn kỳ nào)' : !(v.cost > 0) ? 'Giá vốn bằng 0'
       : !lay ? 'Chưa khai tỷ lệ lãi yêu cầu (mặt hàng / nhóm / nhãn / ngành)' : lay.pct < 0 ? 'Tỷ lệ lãi âm' : !(ratio > 0) ? 'Hệ số quy đổi ĐVT không hợp lệ' : '';
     if (reason) { warnings.push({ sku: x.sku, unit: x.unit, reason, keptPrice: cu.get(k) ?? null }); continue; }
-    const gia = giaCoDinh(v!.cost, ratio, lay!.pct);
-    if (cu.get(k) !== gia) doi.push({ sku: x.sku, unit: x.unit, old: cu.get(k) ?? null, new: gia, cost: Math.round(v!.cost * ratio), pct: lay!.pct, costFrom: v!.from });
+    const tax = thueCua(thue, x.tax_out_code);
+    const gia = giaCoDinh(v!.cost, ratio, lay!.pct, tax);
+    if (cu.get(k) !== gia) doi.push({ sku: x.sku, unit: x.unit, old: cu.get(k) ?? null, new: gia, cost: Math.round(v!.cost * ratio), pct: lay!.pct, tax, costFrom: v!.from });
   }
   const now = new Date();
   for (const d of doi) {

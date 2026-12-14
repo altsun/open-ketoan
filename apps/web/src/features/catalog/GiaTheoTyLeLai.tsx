@@ -1,6 +1,6 @@
 // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b GIÁ BÁN THEO TỶ LỆ LÃI (DM14):
 //   TyLeLaiNhom    khai % lãi trên cây ngành → nhãn → nhóm; cấp không khai lấy % cấp trên (hiện mờ "theo …").
-//   TinhGiaTheoLai xem trước giá đề xuất của một bảng giá (giá vốn bình quân × quy đổi × (1 + % lãi), làm tròn gần nhất 500 đ, không nhân thuế — NT-DM-025); chọn dòng → Áp dụng
+//   TinhGiaTheoLai xem trước giá đề xuất của một bảng giá (giá vốn bình quân × quy đổi × (1 + % lãi), × (1 + thuế bán ra), làm tròn gần nhất 500 đ — NT-DM-025); chọn dòng → Áp dụng
 //                  ghi bằng lệnh ghi giá của bảng giá. Ô đã có giá cố định / đang lấy giá công ty không chọn sẵn (thứ tự ưu tiên) (đóng góp)
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,10 +17,11 @@ const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
 
 /** Gợi ý giá bán theo tỷ lệ lãi cho form khai mặt hàng (bước Bán hàng & giá). cost = giá vốn ĐVT gốc, chưa thuế. */
 export type GoiYLai = ({ ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string } | { ok: false; why: string }) & { node?: { kind: string; code: string } };
-// [2026-12-14 07:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: cùng công thức máy chủ (gia-ty-le-lai.ts giaCoDinh) — gần nhất 500 đ, điểm giữa lên, KHÔNG nhân thuế (đóng góp)
+// [2026-12-14 07:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: cùng công thức máy chủ (gia-ty-le-lai.ts giaCoDinh) — gần nhất 500 đ, điểm giữa lên (đóng góp)
+// [2026-12-14 11:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: × (1 + thuế bán ra) — bảng giá là giá đã gồm thuế (đóng góp)
 /** Làm tròn gần nhất bội 500 đ, điểm giữa làm tròn lên (cùng công thức với máy chủ). */
 export const tron500 = (v: number) => Math.floor(Math.round(v * 100) / 50000 + 0.5) * 500;
-export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => tron500((g.cost * ratio * (100 + g.pct)) / 100);
+export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => tron500((g.cost * ratio * (100 + g.pct) * (100 + g.tax)) / 10000);
 
 // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — form khai mặt hàng: % lãi theo nhóm → nhãn → ngành của mã; giá vốn bình quân nếu mã đã có,
 // mặt hàng mới chưa có giá vốn thì lấy giá mua NCC khai ở bước Khai báo giá mua (quy chưa thuế, về ĐVT gốc) (đóng góp)
@@ -36,13 +37,8 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | n
   if (o.ownPct !== null && o.ownPct !== undefined) lay = { pct: o.ownPct, from: 'khai trên mặt hàng', node: lay?.node ?? (o.groupCode ? { kind: 'group', code: o.groupCode } : undefined) };
   if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Chưa có tỷ lệ lãi: khai ở ô Tỷ lệ lãi yêu cầu, hoặc theo nhóm hàng (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
   if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
-  const mua = o.ncc.find((r) => r.partnerCode && r.price);
-  const ratio = mua ? o.units.find((u) => u.unit === mua.unit)?.ratio || 1 : 1;
-  if (mua?.price) {
-    const thue = mua.taxCode ? o.rateOf(mua.taxCode) : o.taxRate;
-    return { ok: true, ...lay, tax: o.taxRate, cost: (mua.incVat ? mua.price / (1 + thue / 100) : mua.price) / ratio, costFrom: `giá mua ${mua.partnerCode}` };
-  }
-  return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa có giá vốn — khai giá mua ở bước Khai báo giá mua để gợi ý theo tỷ lệ lãi.' };
+  // [2026-12-14 11:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: không lấy giá mua NCC thay giá vốn — chưa tính giá vốn kỳ nào thì chưa có giá cố định (đóng góp)
+  return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào) — chưa có giá bán cố định' };
 }
 
 export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
@@ -77,7 +73,7 @@ export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal title="Tỷ lệ lãi theo nhóm hàng" onClose={onClose} helpKey="bang-gia"
-      footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>Giá đề xuất = giá vốn × (1 + % lãi), làm tròn gần nhất 500 đ, không nhân thuế. Cấp để trống lấy % của cấp trên.</span>
+      footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>Giá đề xuất = giá vốn × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ. Cấp để trống lấy % của cấp trên.</span>
         <button className="btn btn-primary" disabled={!sua.size || ghi.isPending} title={!sua.size ? 'Chưa sửa ô nào' : undefined} onClick={() => ghi.mutate()}>Ghi{sua.size ? ` (${sua.size})` : ''}</button>
         <button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full">

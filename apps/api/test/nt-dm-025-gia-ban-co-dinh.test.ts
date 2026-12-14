@@ -7,6 +7,7 @@
  *   TN4  DM14 ghi giá: một ô sai (ĐVT chưa khai) → 0 ô ghi; trùng ô → chặn; giá lúc xem lệch → 409, 0 ô ghi (M02 / luồng Excel 02, 04)
  *   TN5  gửi lặp cùng khoá → chỉ ghi một lần (05); sửa Lon 900.000 → 920.000, Thùng giữ nguyên (01)
  *   TN6  lưu mặt hàng kèm giá → chặn (DM10 chỉ xem giá, khai ở DM14)
+ *   TN7  [chốt Q1 14/12] mặt hàng thuế bán ra 10%: 450.000 lãi 10% → 450.000 × 1,1 × 1,1 = 544.500 / Lon; Thùng 3.267.000 (bảng giá là giá gồm thuế)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -101,5 +102,16 @@ describe('NT-DM-025 giá bán cố định + khai giá DM14', () => {
     expect(r.status).toBe(400);
     expect(JSON.stringify(r.body)).toContain('DM14');
     expect(await gia('D25-CTY', 'D25-SUA', 'Lon')).toBe(920_000);
+  });
+  // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: giá bán cố định × (1 + thuế bán ra) — lãi thực trên giá chưa thuế đúng % khai (đóng góp)
+  it('TN7: thuế bán ra 10% → Lon 544.500, Thùng 3.267.000', async () => {
+    if (!(await db.selectFrom('tax_codes').select('id').where('tenant_id', '=', tid).where('code', '=', 'R10').executeTakeFirst()))
+      await db.insertInto('tax_codes').values({ tenant_id: tid, code: 'R10', name: 'Thuế 10%', rate: '10', direction: 'output', account_code: null, report_group: '', valid_from: null, valid_to: null, legal_basis: null, replaced_by: null }).execute();
+    await db.insertInto('inventory_costs').values(von('D25-THUE', 11, 450_000)).execute();
+    const r = await call(t, 'PUT', '/api/v1/catalog/products/D25-THUE?new=1', { name: 'Sữa D25-THUE', unit: 'Lon', taxOutCode: 'R10', saleMarkupPct: 10,
+      units: [{ unit: 'Lon', ratio: 1, isDefault: true, isPurchaseDefault: true }, { unit: 'Thùng', ratio: 6 }] });
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
+    expect(await gia('TU-DONG', 'D25-THUE', 'Lon')).toBe(544_500);
+    expect(await gia('TU-DONG', 'D25-THUE', 'Thùng')).toBe(3_267_000);
   });
 });

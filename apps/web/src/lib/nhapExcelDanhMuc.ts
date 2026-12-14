@@ -10,6 +10,7 @@
  */
 import { api, newIdempotencyKey } from './api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai, NhapTruong } from './nhapExcel';
+import type { NhapLoaiChan } from './nhapExcelChan';
 
 type Dong = Record<string, string>;
 const chu = (v: string | undefined) => (v ?? '').trim();
@@ -747,7 +748,7 @@ const tienVN = (n: number | null | undefined) => (n === null || n === undefined 
 // [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): nhập đơn giá NGUYÊN TỬ theo tệp — còn một dòng lỗi (mã chưa có ở DM10,
 // ĐVT chưa khai, trùng, giá sai) thì khoá nút ghi và ghi 0 dòng; tệp hợp lệ thì gửi trọn các ô đổi trong MỘT lệnh (máy chủ ghi một giao dịch), kèm giá lúc
 // kiểm tra (expected — ô bị sửa đồng thời thì máy chủ báo lệch, không ghi) và khoá chống gửi lặp của lần kiểm tra; trình nhập ghi rõ bảng đích (đóng góp)
-export function nhapGiaBan(code: string, ten: string): NhapLoai {
+export function nhapGiaBan(code: string, ten: string): NhapLoaiChan {
   let khoa = newIdempotencyKey();
   return {
     id: `gia-ban-${code}`, nhom: 'Danh mục', title: `Đơn giá — ${ten}`, desc: 'Mã hàng, ĐVT, đơn giá của bảng giá này — tệp Xuất Excel của lưới giá dùng thẳng', keyField: 'sku',

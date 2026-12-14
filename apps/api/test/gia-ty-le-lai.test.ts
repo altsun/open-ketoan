@@ -1,7 +1,7 @@
 // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — kiểm thử #20b giá bán theo tỷ lệ lãi nhóm hàng (đóng góp)
 /**
  * Tình huống người kiểm thử:
- *   [2026-12-14 06:40 PM Võ Hoàng] NT-DM-025: làm tròn GẦN NHẤT 500 đ (điểm giữa lên), KHÔNG nhân thuế (đặc tả giá bán cố định 14/12) — thay làm tròn lên 1.000 đ có thuế; % lãi kế thừa nhóm → nhãn → ngành; giá vốn lấy kỳ đã tính gần nhất (bình quân tồn cuối) × quy đổi ĐVT; có thuế GTGT;
+ *   [2026-12-14 06:40 PM Võ Hoàng] NT-DM-025: làm tròn GẦN NHẤT 500 đ (điểm giữa lên), × (1 + thuế bán ra) — chốt Q1 14/12, giá bán là giá gồm thuế (thay làm tròn lên 1.000 đ); % lãi kế thừa nhóm → nhãn → ngành; giá vốn lấy kỳ đã tính gần nhất (bình quân tồn cuối) × quy đổi ĐVT; có thuế GTGT;
  *   chưa khai % / chưa có giá vốn → không đề xuất, có lý do; ô đã có giá cố định → không chọn sẵn; bảng giá chi nhánh mà công ty đã có giá → không chọn sẵn;
  *   % âm / mã không có trong cây → chặn; Áp dụng ghi qua lệnh ghi giá → lần xem sau hiện giá đang có.
  */
@@ -25,6 +25,13 @@ describe('Làm tròn giá (thuần) — UAT 15–17 của đặc tả giá bán 
     expect(giaCoDinh(450000, 6, 10)).toBe(2970000);
     expect(giaCoDinh(450000, 1, 20)).toBe(540000);
     expect(giaCoDinh(500000, 1, 10)).toBe(550000);
+  });
+  // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: nhân thuế bán ra, lãi thực trên giá chưa thuế đúng % khai (đóng góp)
+  it('TH3: có thuế bán ra — 450.000 lãi 10% thuế 10% = 544.500; thuế 8% = 534.600 → 534.500; thùng ×6 thuế 10% = 3.267.000', () => {
+    expect(giaCoDinh(450000, 1, 10, 10)).toBe(544500);
+    expect(giaCoDinh(450000, 1, 10, 8)).toBe(534500);
+    expect(giaCoDinh(450000, 6, 10, 10)).toBe(3267000);
+    expect(giaCoDinh(450000, 1, 0, 10)).toBe(495000);
   });
 });
 
@@ -85,20 +92,20 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     expect(JSON.stringify(r.body)).toContain('KHONG-CO');
   });
 
-  it('TN3: ngành 20 · nhãn B 30 · nhóm G1 50 → P1 theo ngành, P2 theo nhóm, P3 theo nhãn; làm tròn gần nhất 500 đ, không nhân thuế (NT-DM-025)', async () => {
+  it('TN3: ngành 20 · nhãn B 30 · nhóm G1 50 → P1 theo ngành, P2 theo nhóm, P3 theo nhãn; × 1,1 thuế, làm tròn gần nhất 500 đ (NT-DM-025)', async () => {
     const r = await khai([{ kind: 'industry', code: 'TL-SUA', pct: 20 }, { kind: 'brand', code: 'TL-B', pct: 30 }, { kind: 'group', code: 'TL-G1', pct: 50 }, { kind: 'brand', code: 'TL-A', pct: null }]);
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
     const d = await xem('TL-CTY');
     expect(d.isCompany).toBe(true);
-    // 10.000 × 1,2 = 12.000; Thùng 12 × 10.000 × 1,2 = 144.000
-    expect(dong(d.rows, 'TL-P1')).toMatchObject({ pct: 20, taxRate: 10, suggested: 12000, preselect: true, reason: '' });
+    // 10.000 × 1,2 × 1,1 = 13.200 → 13.000; Thùng 12 × 10.000 × 1,2 × 1,1 = 158.400 → 158.500
+    expect(dong(d.rows, 'TL-P1')).toMatchObject({ pct: 20, taxRate: 10, suggested: 13000, preselect: true, reason: '' });
     expect(dong(d.rows, 'TL-P1').pctFrom).toContain('ngành');
-    expect(dong(d.rows, 'TL-P1', 'Thùng')).toMatchObject({ cost: 120000, suggested: 144000, preselect: true });
-    // 7.777 × 1,5 = 11.665,5 → 11.500; đã có giá công ty 12.000 → không chọn sẵn
-    expect(dong(d.rows, 'TL-P2')).toMatchObject({ pct: 50, suggested: 11500, price: 12000, preselect: false });
+    expect(dong(d.rows, 'TL-P1', 'Thùng')).toMatchObject({ cost: 120000, suggested: 158500, preselect: true });
+    // 7.777 × 1,5 × 1,1 = 12.832 → 13.000; đã có giá công ty 12.000 → không chọn sẵn
+    expect(dong(d.rows, 'TL-P2')).toMatchObject({ pct: 50, suggested: 13000, price: 12000, preselect: false });
     expect(dong(d.rows, 'TL-P2').reason).toContain('Đã có giá cố định');
-    // 10.000 × 1,3 = 13.000
-    expect(dong(d.rows, 'TL-P3')).toMatchObject({ pct: 30, suggested: 13000, price: 20000, preselect: false });
+    // 10.000 × 1,3 × 1,1 = 14.300 → 14.500
+    expect(dong(d.rows, 'TL-P3')).toMatchObject({ pct: 30, suggested: 14500, price: 20000, preselect: false });
     expect(dong(d.rows, 'TL-P4')).toMatchObject({ suggested: null, pct: null });
     expect(dong(d.rows, 'TL-P5').reason).toContain('Chưa có giá vốn');
   });
@@ -117,7 +124,7 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     expect(chon.map((x) => `${x.sku}/${x.unit}`).sort()).toEqual(['TL-P1/Cái', 'TL-P1/Thùng']);
     expect((await call(t, 'PUT', '/api/v1/catalog/price-lists/TL-CTY/prices', { rows: chon })).status).toBe(200);
     const sau = await xem('TL-CTY');
-    expect(dong(sau.rows, 'TL-P1')).toMatchObject({ price: 12000, preselect: false });
+    expect(dong(sau.rows, 'TL-P1')).toMatchObject({ price: 13000, preselect: false });
     expect(dong(sau.rows, 'TL-P3')).toMatchObject({ price: 20000 });
   });
 
@@ -128,9 +135,9 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     expect((await call<{ data: unknown }>(t, 'GET', '/api/v1/catalog/sale-markups/cost?sku=TL-P5')).body.data).toBeNull();
   });
 
-  it('TN6: bỏ % nhóm G1 → P2 quay về % nhãn B (30): 7.777 × 1,3 = 10.110,1 → 10.000', async () => {
+  it('TN6: bỏ % nhóm G1 → P2 quay về % nhãn B (30): 7.777 × 1,3 × 1,1 = 11.121 → 11.000', async () => {
     expect((await khai([{ kind: 'group', code: 'TL-G1', pct: null }])).status).toBe(200);
-    expect(dong((await xem('TL-CTY')).rows, 'TL-P2')).toMatchObject({ pct: 30, suggested: 10000 });
+    expect(dong((await xem('TL-CTY')).rows, 'TL-P2')).toMatchObject({ pct: 30, suggested: 11000 });
     const ds = (await call<{ data: { kind: string; code: string; pct: number | null }[] }>(t, 'GET', '/api/v1/catalog/sale-markups')).body.data;
     expect(ds.find((x) => x.code === 'TL-G1')?.pct).toBeNull();
     expect(ds.find((x) => x.code === 'TL-SUA')?.pct).toBe(20);
@@ -143,7 +150,7 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     const g = (await call<{ data: Ket }>(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=group&code=TL-G1')).body.data;
     expect(g).toMatchObject({ pct: null, applied: { pct: 30, from: 'nhãn Nhãn B' } });
     const n = (await call<{ data: Ket }>(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=industry&code=TL-SUA')).body.data;
-    expect(n.rows.find((x) => x.sku === 'TL-P1')?.markup).toBe(9.1); // 12.000 gồm thuế 10% áp dụng ở TN5: 12.000 ÷ 1,1 ÷ 10.000 − 1
+    expect(n.rows.find((x) => x.sku === 'TL-P1')?.markup).toBe(18.2); // 13.000 gồm thuế 10% áp dụng ở TN5: 13.000 ÷ 1,1 ÷ 10.000 − 1 (gần đúng 20% khai)
     expect(n.rows.find((x) => x.sku === 'TL-P5')?.markup).toBeNull(); // chưa có giá vốn
     expect((await call(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=group&code=KHONG-CO')).status).toBe(404);
   });

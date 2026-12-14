@@ -67,7 +67,7 @@ export function PriceListsPage() {
     { key: 'code', header: 'Mã bảng giá', type: 'code', width: 130 },
     { key: 'name', header: 'Tên bảng giá', width: 260 },
     { key: 'isCompany', header: 'Bảng giá công ty', type: 'check', width: 110 },
-    { key: 'isAuto', header: <span title="Bảng giá bán cố định (tự động): giá = giá vốn × (1 + tỷ lệ lãi), làm tròn gần nhất 500 đ, không nhân thuế — phần mềm tự ghi, chỉ xem">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
+    { key: 'isAuto', header: <span title="Bảng giá bán cố định (tự động): giá = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ — phần mềm tự ghi, chỉ xem">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
     // [2026-11-17 11:32 AM kiennt] DM14 — chi nhánh chưa gán bảng giá hiện luôn ở dòng bảng giá công ty, kèm "(chưa gán)", thay dòng chữ riêng dưới bảng (đóng góp)
     { key: 'branches', header: 'Chi nhánh áp dụng', width: 420, value: (l) => [...l.branchCodes.map((c) => `${c} ${branchName.get(c) ?? ''}`.trim()), ...(l.isCompany ? unassigned.map((b) => `${b.code} (chưa gán)`) : [])].join(', ') },
     { key: 'pricedRows', header: 'Số ô giá', type: 'number', width: 90 },
