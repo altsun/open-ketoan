@@ -70,7 +70,7 @@ export function KhuyenMaiPanel({ rows, onAction, onToggle, onOpen, readOnly, chu
   return (
     <div className="mh-panel km-panel">
       <h4>Khuyến mại & chiết khấu {rows.length ? <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} onClick={onOpen}>Bảng đầy đủ</button> : null}</h4>
-      {!rows.length && !chuaDuDieuKien.length && <div className="muted" style={{ fontSize: 12 }}>Chưa có chương trình nào khớp phiếu này (theo NCC, nhãn của mặt hàng, mã, chi nhánh, ngày). Thêm hàng là phần mềm tự áp.</div>}
+      {!rows.length && !chuaDuDieuKien.length && <div className="muted" style={{ fontSize: 12 }}>Chưa có chương trình nào khớp phiếu này (theo NCC, nhãn của mặt hàng, mã, chi nhánh, ngày).</div>}
       {chuaDuDieuKien.length > 0 && <div className="km-group"><div className="km-group-title"><span className={`badge ${chuaDuDieuKien.some((b) => b.wouldApply) ? 'badge-warn' : 'badge-gray'}`}>{chuaDuDieuKien.length}</span> Chưa qua điều kiện tiên quyết — không áp</div>
         {chuaDuDieuKien.map((b) => <div key={b.code} className={`km-row${b.wouldApply ? ' km-warn' : ''}`} title={b.reasons.join('\n')}><span className="km-text">{b.wouldApply && <b className="mh-warn">⚠ Đã đạt ngưỡng nhưng không áp — </b>}{b.name}<span className="muted" style={{ display: 'block', fontSize: 11 }}>{b.reasons.join(' · ')}</span></span><span className="km-pol mono">{b.code}</span></div>)}</div>}
       {(['fix', 'applied', 'hint', 'blocked', 'off'] as PromoStatus[]).map((s) => {
