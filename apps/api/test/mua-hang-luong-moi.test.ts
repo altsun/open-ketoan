@@ -69,16 +69,20 @@ describe('Luồng mới — TH21 cước vận chuyển: ba lối, cùng một c
     expect(no.map((x) => [x.code, Number(x.v)])).toEqual([[XE, 162_000]]);
   });
 
-  it('(c) hoá đơn cước về trước: lập chi phí nháp chưa có phiếu nhập (chặn ghi sổ) → hàng về, "Gắn vào phiếu này" → ghi sổ được', async () => {
+  // [2026-12-14 04:00 PM Nguyễn Văn Thủy] UXMH — theo luồng chốt 13/12: chứng từ chi phí GHI SỔ ĐỘC LẬP (vào TK chi phí); hàng về thì từ phiếu nhập chọn chứng từ chi phí:
+  //   bỏ ghi sổ → gắn phiếu nhập (loại cũ: refIds) → ghi sổ lại, chi phí chuyển vào giá nhập (như ChiPhiMuaHang.ganNhieu) (đóng góp)
+  it('(c) hoá đơn cước về trước: chi phí ghi sổ độc lập → hàng về, bỏ ghi, gắn phiếu nhập, ghi lại → vào giá nhập', async () => {
     const cp = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'cost', docDate: '2026-10-22', branchCode: 'CN-NA', partnerCode: XE, priceIncludesVat: false, purchaseCost: true,
       lines: [dv({ name: 'Cước vận chuyển lô sau', price: 90_000, taxCode: 'V08' })] });
     expect(cp.status, JSON.stringify(cp.body)).toBe(201);
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${cp.body.data.id}/approve`)).status).not.toBe(200);
+    await duyet(cp.body.data.id);
     const pn = await phieuNhap({ docDate: '2026-10-23' });
     await duyet(pn.id);
     const truoc = await giaTriKho();
+    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${cp.body.data.id}/unapprove`, { reason: 'Phân bổ vào phiếu nhập' });
+    expect(bo.status, JSON.stringify(bo.body)).toBe(200);
     const cur = (await call(t, 'GET', `/api/v1/purchase/documents/${cp.body.data.id}`)).body.data.doc;
-    const gan = await call(t, 'PUT', `/api/v1/purchase/documents/${cp.body.data.id}`, { ...cur, refIds: [pn.id] });
+    const gan = await call(t, 'PUT', `/api/v1/purchase/documents/${cp.body.data.id}`, { ...cur, status: 'draft', refIds: [pn.id] });
     expect(gan.status, JSON.stringify(gan.body)).toBe(200);
     await duyet(cp.body.data.id);
     expect(await giaTriKho() - truoc).toBe(90_000);
