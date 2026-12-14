@@ -109,14 +109,14 @@
         "xuất lô",
         "expiry"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "c35dc26c87e333c37efbfa86e7e1d707cfd52567",
+      "commit": "b066c75ea1a472fa6cccaee21238dfeaea79918e",
       "path": "docs/silk/inventory.fefo-picking.silk.md"
     },
     {
