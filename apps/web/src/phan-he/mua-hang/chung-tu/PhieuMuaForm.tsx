@@ -95,6 +95,8 @@ import { NgayInput } from '@/components/NgayInput';
 import { createPortal } from 'react-dom';
 // [2026-12-09 kiennt] NT-MH-050 — nhóm ô đầu phiếu dùng chung khung (đóng góp)
 import { NhomThongTin } from '@/components/khung/DauPhieu';
+// [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng chỉ đọc (phân bổ, bỏ ghi sổ, điều chỉnh) vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
+import { BangNho } from '@/components/khung';
 
 /** Loại vết chốt hiện trên Bảng khuyến mại của phiếu đã duyệt. */
 const CHOT_KINDS: string[] = ['item_discount', 'qty_tier', 'trade_discount', 'payment_discount', 'promo_gift', 'manual'];
@@ -2957,9 +2959,16 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                 {v.allocation?.length ? (
                   <div className="mh-panel">
                     <h4>Phân bổ theo mã hàng</h4>
-                    <table className="mh-mini"><thead><tr><th>Mã hàng</th><th>Tên</th><th className="num">Số tiền</th></tr></thead><tbody>
-                      {v.allocation.map((x) => <tr key={x.sku}><td className="mono">{x.sku}</td><td>{x.name}</td><td className="num">{vnd(x.amount)}</td></tr>)}
-                    </tbody></table>
+                    {/* // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4 (đóng góp) */}
+                    <BangNho
+                      rows={v.allocation}
+                      rowKey={(x) => x.sku}
+                      columns={[
+                        { key: 'sku', header: 'Mã hàng', className: 'mono', value: (x) => x.sku },
+                        { key: 'name', header: 'Tên', value: (x) => x.name },
+                        { key: 'amount', header: 'Số tiền', type: 'money', value: (x) => x.amount, render: (x) => vnd(x.amount) },
+                      ]}
+                    />
                   </div>
                 ) : null}
               </>
@@ -2967,15 +2976,34 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
 
             {theXem === 'lich-su' && !!stored?.boGhiSo?.length && <div className="mh-panel" style={{ marginBottom: 8 }}>
               <b>Các lần bỏ ghi sổ</b> <span className="muted" style={{ fontSize: 12 }}>— bút toán đảo (số âm) xem ở tab Hạch toán / sổ chi tiết</span>
-              <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Lúc</th><th>Người</th><th>Lý do</th><th>Chứng từ đã đảo</th><th title="Bản đã ghi sổ trước khi bỏ ghi sổ">Ngày hạch toán</th><th className="num">Tổng tiền</th><th>Hoá đơn</th></tr></thead><tbody>
-                {stored!.boGhiSo!.map((x, i) => <tr key={i}><td style={{ whiteSpace: 'nowrap' }}>{new Date(x.at).toLocaleString('vi-VN')}</td><td>{x.by}</td><td>{x.reason}</td><td className="mono">{x.docNos.join(', ') || '—'}</td><td>{fmtDate(x.ban.docDate)}</td><td className="num">{fmt(x.ban.totals.total)}</td><td>{(x.ban.invoices as DocInvoice[]).map((h) => invoiceKey(h)).join(', ') || '—'}</td></tr>)}
-              </tbody></table>
+              {/* // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4 (đóng góp) */}
+              <div style={{ marginTop: 6 }}><BangNho
+                rows={stored!.boGhiSo!}
+                rowKey={(_x, i) => String(i)}
+                columns={[
+                  { key: 'at', header: 'Lúc', value: (x) => x.at, render: (x) => <span style={{ whiteSpace: 'nowrap' }}>{new Date(x.at).toLocaleString('vi-VN')}</span> },
+                  { key: 'by', header: 'Người', value: (x) => x.by },
+                  { key: 'reason', header: 'Lý do', value: (x) => x.reason },
+                  { key: 'docNos', header: 'Chứng từ đã đảo', className: 'mono', value: (x) => x.docNos.join(', ') || '—' },
+                  { key: 'docDate', header: 'Ngày hạch toán', title: 'Bản đã ghi sổ trước khi bỏ ghi sổ', value: (x) => x.ban.docDate, render: (x) => fmtDate(x.ban.docDate) },
+                  { key: 'total', header: 'Tổng tiền', type: 'money', value: (x) => x.ban.totals.total, render: (x) => fmt(x.ban.totals.total) },
+                  { key: 'invoices', header: 'Hoá đơn', value: (x) => (x.ban.invoices as DocInvoice[]).map((h) => invoiceKey(h)).join(', ') || '—' },
+                ]}
+              /></div>
             </div>}
             {theXem === 'lich-su' && !!stored?.adjustments?.length && <div className="mh-panel" style={{ marginBottom: 8 }}>
               <b>Các lần điều chỉnh sau khi ghi sổ</b>
-              <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Lập</th><th>Lý do</th><th>Duyệt</th><th>Thay đổi</th></tr></thead><tbody>
-                {stored!.adjustments!.map((x, i) => <tr key={i}><td>{x.by}<br /><small className="muted">{new Date(x.at).toLocaleString('vi-VN')}</small></td><td>{x.reason}</td><td>{x.approvedBy}<br /><small className="muted">{new Date(x.approvedAt).toLocaleString('vi-VN')}</small></td><td>{x.changes.length ? x.changes.join('; ') : <span className="muted">—</span>}</td></tr>)}
-              </tbody></table>
+              {/* // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4 (đóng góp) */}
+              <div style={{ marginTop: 6 }}><BangNho
+                rows={stored!.adjustments!}
+                rowKey={(_x, i) => String(i)}
+                columns={[
+                  { key: 'by', header: 'Lập', value: (x) => `${x.by} ${x.at}`, render: (x) => <>{x.by}<br /><small className="muted">{new Date(x.at).toLocaleString('vi-VN')}</small></> },
+                  { key: 'reason', header: 'Lý do', value: (x) => x.reason },
+                  { key: 'approvedBy', header: 'Duyệt', value: (x) => `${x.approvedBy} ${x.approvedAt}`, render: (x) => <>{x.approvedBy}<br /><small className="muted">{new Date(x.approvedAt).toLocaleString('vi-VN')}</small></> },
+                  { key: 'changes', header: 'Thay đổi', value: (x) => x.changes.join('; '), render: (x) => (x.changes.length ? x.changes.join('; ') : <span className="muted">—</span>) },
+                ]}
+              /></div>
             </div>}
             {theXem === 'lich-su' && <div className="mh-panel">{v.docNo && !v.id.startsWith('new-') ? <LichSu docNo={v.docNo} title={`Lịch sử phiếu ${v.docNo}: ai tạo / sửa / duyệt, lúc nào, đổi gì`} /> : <div className="muted">Phiếu chưa ghi.</div>}</div>}
             {theXem === 'tep' && <div className="mh-panel"><h4>Tệp đính kèm của phiếu (hoá đơn, biên bản, CO / CQ, biên bản…)</h4><TepDinhKem ownerType="document" ownerId={v.id} defaultKind="hoa_don" /></div>}
