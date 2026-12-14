@@ -89,7 +89,7 @@ export async function contractScheduleRoutes(app: FastifyInstance): Promise<void
       const ncc = String(((await db.selectFrom('dimensions').select('extra').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'contract').where('code', '=', req.params.code).executeTakeFirst())?.extra as { partnerCode?: string } | undefined)?.partnerCode ?? '');
       const nguon = ncc ? (await sql<{ doc_no: string; doc_date: string; debit: string }>`
         SELECT e.doc_no, e.doc_date::text, l.debit::text FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
-         WHERE e.tenant_id = ${auth.tenantId}::bigint AND e.status = posted AND NOT e.is_reversal AND l.debit > 0 AND l.account_code LIKE 242%
+         WHERE e.tenant_id = ${auth.tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code LIKE '242%'
            AND e.partner_id = (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${ncc})
            AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL))
          ORDER BY e.doc_date DESC LIMIT 20`.execute(db)).rows.map((r) => ({ docNo: r.doc_no, docDate: r.doc_date.slice(0, 10), amount: toNumber(r.debit) })) : [];
