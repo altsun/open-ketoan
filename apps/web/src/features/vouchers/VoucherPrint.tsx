@@ -50,12 +50,13 @@ function accounts(v: VoucherInput): { debit: AccAmount[]; credit: AccAmount[] } 
   return { debit: [...sum('debitAccount'), ...(out ? taxRow : [])], credit: [...sum('creditAccount'), ...(out ? [] : taxRow)] };
 }
 
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ô đóng dấu nhận theo vai ký, không theo tên ô
 function signItems(s: PrintSheet, names?: Partial<Record<string, string>>): Sign[] {
   return SIGNS[s.type].map((t) => {
     const sg = (s.signatures ?? []).find((x) => x.valid && x.role === SIGN_ROLE[t]);
     return {
       title: t,
-      note: t === 'Giám đốc' ? '(Ký, họ tên, đóng dấu)' : '(Ký, họ tên)',
+      note: SIGN_ROLE[t] === 'director' ? '(Ký, họ tên, đóng dấu)' : '(Ký, họ tên)',
       stamp: sg ? <div className="pd-signed">Đã ký xác nhận<br /><b>{sg.signerName}</b><br />{dateTime(sg.signedAt)}</div> : undefined,
       name: sg ? undefined : names?.[t],
     };

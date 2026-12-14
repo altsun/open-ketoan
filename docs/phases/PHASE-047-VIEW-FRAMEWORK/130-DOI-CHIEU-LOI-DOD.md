@@ -25,7 +25,8 @@
 
 ## 1. Cách đo
 
-- **Nguồn:** open-silk thẻ `v0.8.0` (`22463505`, bản app đang ghim ở `package.json`). Mảnh mới của thẻ `v0.8.2` (`ca8eebe5`) đo riêng ở §3, vì app chưa nâng ghim (dòng NANG-LOI-082 đang làm).
+- **Nguồn:** open-silk thẻ `v0.8.0` (`22463505`, bản app đang ghim ở `package.json`). Mảnh mới của thẻ `v0.8.2` (`ca8eebe5`) đo riêng ở §3, vì lúc đo app chưa nâng ghim (dòng NANG-LOI-082 đang làm).
+- **Cập nhật 14/12 (S047-30):** app đã ghim 0.8.2 (PR #1764). Câu "chưa ghim" ở đây là lúc đo, không còn đúng. `LineGrid`, `ScopeSelector`, `DialogHost` đã nối vào cửa `@/components/khung`; `hoiXacNhan` / `thongBao` vẽ bằng `DialogHost`. <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
 - **Quét thô:** [`cong-cu/quet-dod-loi.mjs`](cong-cu/quet-dod-loi.mjs). Công cụ này chỉ chỉ chỗ cần đọc, không chấm điểm.
 
   ```bash
@@ -83,9 +84,9 @@ Cột **Phím / trợ năng** và **Trạng thái** đọc tay. Cột **Test** l
 
 - **Không đổi quyết định nào.** Các lỗ trên đều thuộc lõi; app không tự vá khi chuyển sang (R-VF, Core Admission).
 - **Khi chuyển màn sang `Modal` / `Sheet` / `Confirm` của 0.8.0** (lượt 9d / 9f), màn mất cách giữ con trỏ mà màn tự có (nếu có). Nên chuyển thẳng sang `DialogHost` của 0.8.2 (§3) sau khi nâng ghim, không qua `Modal` 0.8.0.
-- **`DateRange`** (lượt 9e): lỗi nhãn là lỗi lõi. Ghi ứng viên VFER-013 (§5); app không bọc thêm nhãn riêng.
+- **`DateRange`** (lượt 9e): lỗi nhãn là lỗi lõi. Ghi ứng viên VFER-022 (§5); app không bọc thêm nhãn riêng.
 
-## 3. Mảnh mới của 0.8.2 (VFER-001…008, chưa ghim)
+## 3. Mảnh mới của 0.8.2 (VFER-001…008; app ghim từ 14/12, #1764)
 
 | Thành phần | VFER | Điểm cộng so với 0.8.0 | Còn thiếu theo §16.2 |
 |---|---|---|---|
@@ -112,16 +113,20 @@ Cả 17 tên vẫn thiếu ba thứ chung của gói: test thao tác DOM, kiểm
   - dòng nhóm vẫn có ô tích;
   - tổng theo dòng đã chọn: 0.8.0 chưa có; 0.8.2 có ở `GridFooter` (VFER-001, phạm vi `selected`).
 
-[20 §1](20-DOI-CHIEU-v0.9.md) đổi dòng SelectionModel từ UNKNOWN sang **P**, quyết định **REUSE** (`selection` cho thao tác hàng loạt, cùng `BulkActionBar` của 0.8.2). Phần thiếu ghi ứng viên VFER-014.
+[20 §1](20-DOI-CHIEU-v0.9.md) đổi dòng SelectionModel từ UNKNOWN sang **P**, quyết định **REUSE** (`selection` cho thao tác hàng loạt, cùng `BulkActionBar` của 0.8.2). Phần thiếu ghi ứng viên VFER-023.
 
 ## 5. Ứng viên VFER (chưa gửi)
 
 Ghi để khỏi đo lại. Gửi khi một màn của app thật sự cần, theo [50 §2](50-VFER.md):
 
+**Đổi mã 15/12:** bản đầu của mục này dùng VFER-013…017, trùng mã i18n đã công bố ở [50](50-VFER.md) (VFER-013 đọc số theo ngôn ngữ, đã vào lõi #719 …). Mã đã công bố giữ nguyên; ứng viên View đổi sang VFER-022…026 theo thứ tự cũ (013→022, 014→023, 015→024, 016→025, 017→026) và ghi vào sổ chung 50. <!-- [2026-12-15 01:20 AM Võ Hoàng] PHASE-047 — W0: đổi mã ứng viên View VFER-013…017 (trùng mã i18n đã công bố ở 50) sang VFER-022…026 (đóng góp) -->
+
 | Ứng viên | Lỗ | Thành phần |
 |---|---|---|
-| VFER-013 | nhãn không gắn vào ô: `DateRange` không có `htmlFor` / `id`; `Field` không đặt `aria-describedby` / `aria-invalid` | `DateRange`, `Field` |
-| VFER-014 | chọn tất cả ở tiêu đề, chọn dải bằng Shift, bỏ ô tích ở dòng nhóm | `DataGrid` `selection` |
-| VFER-015 | hạ tầng kiểm cho gói: test thao tác DOM, kiểm trợ năng tự động, so ảnh với mốc, owner theo thành phần, đưa web-shell vào ảnh bề mặt công khai | cả gói |
+| VFER-022 | nhãn không gắn vào ô: `DateRange` không có `htmlFor` / `id`; `Field` không đặt `aria-describedby` / `aria-invalid` | `DateRange`, `Field` |
+| VFER-023 | chọn tất cả ở tiêu đề, chọn dải bằng Shift, bỏ ô tích ở dòng nhóm | `DataGrid` `selection` |
+| VFER-024 | hạ tầng kiểm cho gói: test thao tác DOM, kiểm trợ năng tự động, so ảnh với mốc, owner theo thành phần, đưa web-shell vào ảnh bề mặt công khai | cả gói |
+| VFER-025 | hộp bật định vị tuyệt đối trong khung cha: bảng lọc trái của app (`.rp-panel`, `overflow: hidden`) cắt mất hộp. Cần vẽ ra ngoài khung (portal / `position: fixed` theo nút), hoặc chế độ `ScopePanel` nằm sẵn trong bảng lọc mà Áp dụng do nút Tìm kiếm của bảng gọi. Gặp khi nối ở S047-30 <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) --> | `ScopeSelector` |
+| VFER-026 | `promptDialog` chỉ có `required`, chưa có số ký tự ít nhất (lý do huỷ / bỏ duyệt). App vẫn giữ `hoiNhap` riêng vì thiếu điều này <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) --> | `promptDialog` |
 
 `Modal`, `Sheet` và `Confirm` không giữ con trỏ, nhưng không cần ứng viên riêng: 0.8.2 đã có `DialogHost` (§3).

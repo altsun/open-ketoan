@@ -13,7 +13,8 @@ import { PrintButton } from '@/components/print';
 import { LOG_TEMPLATES } from '../mauIn/baoCaoMua';
 import { P, toJsonl, type LogRow } from '../du-lieu';
 import '../mua-hang.css';
-import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ | Tải file nhật ký · Làm mới · Bộ lọc sự kiện), giữ bảng nhật ký có dòng mở rộng (ngoại lệ đã ghi) (đóng góp)
+import { ThanhDanhSach, useBoLoc } from '@/components/khung';
 import { BangO, DongO } from '@/components/khung';
 
 const EVENT: Record<string, [string, string]> = {
@@ -66,6 +67,7 @@ export function NhatKyMuaPage() {
   const [to, setTo] = useState('');
   const q = useQuery({ queryKey: ['mua-hang', 'log', from, to], queryFn: () => api.get<LogRow[]>(`${P}/logs`, { from: from || undefined, to: to || undefined }) });
   const [event, setEvent] = useState('');
+  const bl = useBoLoc({ event }, (v) => setEvent(v.event), { event: '' });
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => (q.data ?? []).filter((r) => !event || r.event === event).map((r, i) => ({ ...r, id: `${r.ts}-${i}` })), [q.data, event]);
   const download = () => {
@@ -80,15 +82,11 @@ export function NhatKyMuaPage() {
           getDocs={() => [{ from, to, eventLabel: event ? EVENT[event]?.[0] ?? event : '', rows: rows.map((r) => ({ ts: r.ts, eventLabel: EVENT[r.event]?.[0] ?? r.event, docNo: r.docNo, user: r.user, text: brief(r) })) }]} />}
         subtitle="Ai làm gì, lúc nào: cảnh báo, chính sách đã áp, duyệt ngoại lệ, chuyển hạn mức, tính thưởng — tra lại được" />
       <div className="card">
-        <div className="filters">
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>Từ ngày <NgayInput className="input" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>đến <NgayInput className="input" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
-          {(from || to) && <button className="btn btn-sm" onClick={() => { setFrom(''); setTo(''); }} title="Bỏ lọc ngày">× Bỏ lọc ngày</button>}
-          <select className="select input" style={{ width: 220 }} value={event} onChange={(e) => setEvent(e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>
-          <button className="btn btn-sm btn-nap" onClick={() => void q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
-          <button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>
-          <span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>
-        </div>
+        <ThanhDanhSach huongDan="mua-hang-nhat-ky" lamMoi={() => void q.refetch()} inDs={false}
+          ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+          trai={<span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>}
+          nutRieng={<button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>}
+          boLoc={bl.boLoc(<select className="select input" style={{ width: 220 }} value={bl.nhap.event} onChange={(e) => bl.dat('event', e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           /* vf-ngoai-le: nhật ký có dòng mở rộng xem chi tiết tại chỗ — bảng chung chưa có dòng mở rộng — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */

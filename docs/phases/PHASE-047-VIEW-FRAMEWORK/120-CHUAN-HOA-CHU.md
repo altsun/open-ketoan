@@ -42,7 +42,7 @@ Riêng `PhieuMuaForm.tsx` có 1 383 chỗ. Tách tệp này (S047-4) trước r�
 
 ```bash
 node ../bizcity-platform/tools/i18n-check.mjs measure --repo . --out /tmp/chu.json
-node docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/phan-tich-chu.mjs /tmp/chu.json
+node docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/phan-tich-chu.mjs /tmp/chu.json   # cuối bảng in độ phủ của từ điển chung
 ```
 
 ## 3. Chữ để ở đâu
@@ -60,13 +60,33 @@ node docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/phan-tich-chu.mjs /tmp/chu.jso
 | Trên màn | Khoá | Bản `en` (đề xuất, chưa soát) |
 |---|---|---|
 | Có (cột bút toán) | `ketoan:ledger.credit` | Credit |
-| Có (trả lời có / không) | `ketoan:answer.yes` | Yes |
+| Có (trả lời có / không) | `common.yes` (của lõi) | Yes |
 | Nợ (cột bút toán) | `ketoan:ledger.debit` | Debit |
 | Nợ (còn phải trả) | `ketoan:debt.outstanding` | Outstanding |
 | Ghi (lưu nháp) | `ketoan:action.save` | Save |
 | Ghi sổ | `ketoan:action.post` | Post |
 
 Vùng `core` nằm ở máy chủ và API của open-ketoan chưa mở `core.i18n.catalog`, nên ở web hiện chỉ có `shell` và `ketoan`. <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: vùng dùng được ở web -->
+
+### Từ điển đã có <!-- [2026-12-14 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: từ điển chung -->
+
+`apps/web/src/i18n/ketoan.ts` có 309 khoá, `vi` và `en`. Bản `en` là đề xuất, **chưa có người làm kế toán soát**. Chưa màn nào dùng.
+
+Muốn biết một cụm từ dùng khoá nào, tra [cum-tu.json](cong-cu/cum-tu.json). Bảng này xếp đủ 459 cụm lặp ≥ 5 lần (6 520 chỗ, đo trên `2fe53af4c`):
+
+| Xếp vào | Cụm | Chỗ | Khi chuyển màn |
+|---|---:|---:|---|
+| `ketoan` | 287 | 4 401 | dùng khoá ghi trong bảng |
+| `shell` của lõi | 35 | 1 007 | dùng khoá của lõi, không có tiền tố |
+| Nhiều nghĩa | 14 | 268 | đọc ngữ cảnh rồi chọn: Có, Nợ, Nhập, Xuất, Huỷ, Xoá, Khoá, Mẫu, Bán, Đơn vị, Áp dụng, Chỉ tiêu, Số đề nghị |
+| Phân hệ | 111 | 719 | dưới ba phân hệ dùng: khai ở phân hệ |
+| Mẫu in | 7 | 79 | giữ tiếng Việt (§4 luật 6) |
+| Mảnh câu | 4 | 36 | viết lại thành câu có tham số: Còn, Đã chọn, Trả, Nhận |
+| Không phải chữ | 1 | 10 | `&nbsp;` |
+
+- **Chữ hoa, chữ thường:** bảng tra không phân biệt, còn khoá viết hoa chữ đầu. Nơi đang hiện "khớp", "ổn" chữ thường thì không đổi thẳng, vì màn sẽ khác.
+- **Viết tắt có khoá riêng** (`item.quantity` Số lượng, `item.quantity_short` SL) để cột hẹp không bị dài ra.
+- **Thêm khoá:** ghi cụm từ vào `cum-tu.json` cùng PR. Test báo đỏ khi khoá không có cụm nào dùng, khi bảng trỏ tới khoá không có, và khi chép lại chữ lõi đã có.
 
 ## 4. Chuẩn cho component của View Framework
 
@@ -133,7 +153,7 @@ Mỗi phân hệ là **hai PR**: PR một chỉ đưa chữ ra danh mục, màn 
 | Máy đổi được | Người phải làm |
 |---|---|
 | chuỗi nguyên vẹn trong `title`, `label`, `placeholder`, nút, `<th>` | chữ cạnh biểu thức (khoảng 2 100) |
-| cụm có **đúng một nghĩa** trong từ điển | từ nhiều nghĩa: Có, Nợ, Ghi, Mã, Nguồn |
+| cụm có **đúng một nghĩa** trong từ điển | từ nhiều nghĩa (14 cụm có ≥ 2 khoá trong `cum-tu.json`) |
 | thay `toLocaleString` đơn giản bằng formatter | cột khai bằng hằng ở đầu tệp; mẫu in, Excel |
 
 Công cụ đặt ở bizcity-platform cạnh `i18n-check` để open-cake, open-kiot dùng chung; nó tái dùng bộ quét đang có.

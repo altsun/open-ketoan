@@ -140,7 +140,7 @@ function bangKeTemplate(id: string, name: string, title: string, kind: 'ban' | '
 export interface NotesSheet {
   from: string; to: string;
   general: { title: string; items: string[] }[];
-  tables: { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number> }[]; note?: string }[];
+  tables: { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number>; total?: true }[]; note?: string }[];
 }
 
 function NotesDoc({ s, ctx }: { s: NotesSheet; ctx: PrintCtx }) {
@@ -166,8 +166,8 @@ function NotesDoc({ s, ctx }: { s: NotesSheet; ctx: PrintCtx }) {
                 <thead><tr><th>Khoản mục</th><th style={{ width: 60 }}>Tài khoản</th>{t.columns.map((c) => <th key={c.key} style={{ width: 100 }}>{c.label}</th>)}</tr></thead>
                 <tbody>
                   {t.rows.map((r, i) => (
-                    <tr key={i} className={r.label === 'Cộng' ? 'pd-strong' : undefined}>
-                      <td className={r.label === 'Cộng' ? 'c' : undefined}>{r.label}</td><td className="c">{r.code}</td>
+                    <tr key={i} className={r.total ? 'pd-strong' : undefined}>
+                      <td className={r.total ? 'c' : undefined}>{r.label}</td><td className="c">{r.code}</td>
                       {t.columns.map((c) => <td key={c.key} className="num">{mb(r.values[c.key])}</td>)}
                     </tr>
                   ))}

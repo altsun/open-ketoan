@@ -13,6 +13,8 @@ import { P, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Chỉ lô cần xử lý · Tính đến | Bộ lọc chi nhánh / mã / NCC) (đóng góp)
+import { ThanhDanhSach, useBoLoc } from '@/components/khung';
 import { BangNho } from '@/components/khung';
 
 type Lot = LotStock & { received: number; days: number; level: 'ok' | 'm30' | 'm15' | 'm7' | 'expired' };
@@ -27,6 +29,7 @@ export function LoHanPage() {
   const [sku, setSku] = useState('');
   const [onlyWarn, setOnlyWarn] = useState(false);
   const [partner, setPartner] = useState('');
+  const bl = useBoLoc({ branch, sku, partner }, (v) => { setBranch(v.branch); setSku(v.sku); setPartner(v.partner); }, { branch: '', sku: '', partner: '' });
   const partners = useMemo(() => [...new Set(lots.map((l) => l.partnerCode))], [lots]);
   const rows = lots.filter((l) => (!branch || l.branchCode === branch) && (!sku || l.sku === sku) && (!partner || l.partnerCode === partner) && (!onlyWarn || l.level !== 'ok'));
   const sum = (lv: string[]) => lots.filter((l) => lv.includes(l.level));
@@ -52,13 +55,9 @@ export function LoHanPage() {
             <div key={t} className="card kpi"><div className="label">{t}</div><div className={`value ${r.length ? 'mh-bad' : ''}`}>{r.length} lô</div><div className="hint">{r.reduce((s, l) => s + l.qty, 0)} ĐVT · giá trị {vnd(r.reduce((s, l) => s + l.qty * l.unitCost, 0))}</div></div>); })}
         </div>
         <div className="card">
-          <div className="filters">
-            <select className="select input" value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Mọi chi nhánh</option>{branches.map((b) => <option key={b} value={b}>{names.branchName(b)}</option>)}</select>
-            <select className="select input" value={sku} onChange={(e) => setSku(e.target.value)}><option value="">Mọi mã hàng</option>{skus.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-            <select className="select input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map((c) => <option key={c} value={c}>{names.partnerName(c)}</option>)}</select>
-            <label className="row" style={{ gap: 4, fontSize: 13 }}><input type="checkbox" checked={onlyWarn} onChange={(e) => setOnlyWarn(e.target.checked)} /> Chỉ lô cần xử lý</label>
-            <span style={{ fontSize: 12 }}>Tính đến <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
-          </div>
+          <ThanhDanhSach huongDan="mua-hang-lo-han" inDs={false}
+            trai={<><label className="row" style={{ gap: 4, fontSize: 13 }}><input type="checkbox" checked={onlyWarn} onChange={(e) => setOnlyWarn(e.target.checked)} /> Chỉ lô cần xử lý</label><span style={{ fontSize: 12 }}>Tính đến <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span></>}
+            boLoc={bl.boLoc(<><select className="select input" value={bl.nhap.branch} onChange={(e) => bl.dat('branch', e.target.value)}><option value="">Mọi chi nhánh</option>{branches.map((b) => <option key={b} value={b}>{names.branchName(b)}</option>)}</select><select className="select input" value={bl.nhap.sku} onChange={(e) => bl.dat('sku', e.target.value)}><option value="">Mọi mã hàng</option>{skus.map((s) => <option key={s} value={s}>{s}</option>)}</select><select className="select input" value={bl.nhap.partner} onChange={(e) => bl.dat('partner', e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map((c) => <option key={c} value={c}>{names.partnerName(c)}</option>)}</select></>)} />
           <div>
           {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
           <BangNho rows={rows} rowKey={(l, i) => String(i)} emptyText={'Chưa có lô — nhập số lô, hạn dùng trên dòng phiếu nhập (bắt buộc với mặt hàng có chính sách "Theo dõi lô / hạn dùng")'} columns={[

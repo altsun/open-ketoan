@@ -53,6 +53,11 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-019 | Module SDK khai danh mục chữ | `defineMessages` gọi rời | `modules/*` | nháp — **chưa gửi** |
 | VFER-020 | Ngôn ngữ của mẫu in | `lang="vi"` ghi cứng | báo cáo in cho đối tác nước ngoài | nháp — **chưa gửi** |
 | VFER-021 | Khoá trợ giúp không sinh từ tiêu đề | `modalHelpKey` lấy chữ tiêu đề | trợ giúp trong `Modal` | nháp — **chưa gửi** |
+| VFER-022 | Nhãn gắn vào ô: `DateRange` có `htmlFor` / `id`; `Field` đặt `aria-describedby` / `aria-invalid` | nhãn không gắn ô | mọi form, bộ lọc ngày | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-013 <!-- [2026-12-15 01:20 AM Võ Hoàng] PHASE-047 — W0: đổi mã ứng viên View VFER-013…017 (trùng mã i18n đã công bố ở 50) sang VFER-022…026 (đóng góp) --> |
+| VFER-023 | Chọn dòng đủ: chọn tất cả ở tiêu đề, chọn dải bằng Shift, bỏ ô tích ở dòng nhóm | `selection` chỉ tích từng dòng | thao tác hàng loạt MH11, danh mục | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-014  |
+| VFER-024 | Hạ tầng kiểm của gói: test thao tác DOM, kiểm trợ năng tự động, so ảnh, chủ từng thành phần, web-shell vào ảnh bề mặt công khai | test vẽ tĩnh | DoD §16.2 mọi thành phần | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-015  |
+| VFER-025 | Hộp bật của `ScopeSelector` vẽ ra ngoài khung cha (portal / fixed theo nút) hoặc chế độ nằm sẵn trong bảng lọc | định vị tuyệt đối, bị `overflow: hidden` cắt | bảng lọc trái (`.rp-panel`) của ~25 màn Kho / Quỹ / Báo cáo | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-016  |
+| VFER-026 | `promptDialog` có số ký tự ít nhất | chỉ `required` | lý do huỷ / bỏ duyệt (`hoiNhap`) | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-017  |
 
 <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: VFER-013…021 là bản nháp i18n -->
 VFER-013…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó. Gửi VFER-013 trước vì nó liên quan tới tiền.

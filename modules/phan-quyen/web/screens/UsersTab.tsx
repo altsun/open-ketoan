@@ -60,7 +60,8 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
 
   // [2026-11-16 10:00 AM kiennt] NT-HT-003 — vai trò gán thêm toàn đơn vị hiện cạnh vai trò chính (vd "Người xem · + Chủ đơn vị") (đóng góp)
   const them = useQuery({ queryKey: ['phan-quyen', 'vai-tro-them'], queryFn: () => api.get<Record<string, { ma: string | null; ten: string }[]>>('/api/v1/quyen-chi-nhanh/vai-tro-them'), retry: false });
-  const tenThem = (id: string): string[] => (them.data?.[id] ?? []).map((x) => (x.ma ? ROLE_TEXT[x.ma] ?? x.ma : x.ten));
+  // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: nhận Chủ đơn vị theo mã vai, không theo tên
+  const tenThem = (id: string) => (them.data?.[id] ?? []).map((x) => ({ ten: x.ma ? ROLE_TEXT[x.ma] ?? x.ma : x.ten, laChu: x.ma === 'owner' }));
   const list = (users.data ?? []).filter((u) => !q.trim() || `${u.fullName} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
   const picked = users.data?.find((u) => u.id === userId);
   const activeTenantRoles = (roles.data ?? []).filter((r) => r.isActive);
@@ -86,7 +87,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
                       background: active ? 'rgba(100,116,139,.22)' : 'transparent', opacity: u.isActive ? 1 : 0.6 }}>
                     <div style={{ fontSize: FS.body, fontWeight: 600 }}>{u.fullName}</div>
                     <div className="muted" style={{ fontSize: FS.small, marginTop: 2 }}>{u.email} · {ROLE_TEXT[u.role] ?? u.role}
-                      {tenThem(u.id).map((t) => <strong key={t} title="Vai trò gán thêm toàn đơn vị (HT12) — quyền cộng vào vai trò chính" style={{ color: t === 'Chủ đơn vị' ? '#b26a00' : undefined }}> · + {t}</strong>)}
+                      {tenThem(u.id).map((t) => <strong key={t.ten} title="Vai trò gán thêm toàn đơn vị (HT12) — quyền cộng vào vai trò chính" style={{ color: t.laChu ? '#b26a00' : undefined }}> · + {t.ten}</strong>)}
                       {u.isActive ? '' : ' · đã khoá'}</div>
                   </button>
                 </li>
