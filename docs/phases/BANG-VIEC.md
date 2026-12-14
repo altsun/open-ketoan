@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 6 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
 | Chưa ai nhận | 224 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
-| Xong | 398 |
+| Xong | 400 |
 | **Tổng** | **760** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 17 | 0 | 3 | 8 | 28 |
+| *(chưa gắn phân hệ)* | 19 | 0 | 1 | 8 | 28 |
 
-## Đang làm (6)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -38,8 +38,6 @@
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S047-5](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L15) | PHASE-047 | — | Bán hàng: thay 8 <table> thô ở phieu-ban + bieu-do/the.tsx; ma trận chi tiết từng nút / hộp thoại; báo cáo tu… | P1 | Võ Hoàng (phiên Claude, view-framework-ban-hang) · `feat/s047-5-ban-hang-bang` |
-| [S047-8](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Phép kiểm chặn SC-UI-4 (chữ chốt 70) (màn mới / thư mục Bán hàng không tự dựng hộp thoại, không <table> thô n… | P2 | Võ Hoàng (phiên Claude, view-framework) · `fix/s047-8-12-bo-kiem-giao-dien` |
-| [S047-12](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | SC-MOD-1 / CONF-STATIC-1 nhận @ketoan/contracts (Q047-7) + ca tự kiểm | P2 | Võ Hoàng (phiên Claude, view-framework) · `fix/s047-8-12-bo-kiem-giao-dien` |
 
 ## Chờ merge (0)
 
@@ -421,6 +419,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (398)
+## Xong (400)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
