@@ -3,7 +3,7 @@
  * hệ thống bổ sung hoặc vai trò của đơn vị. Quyền hiệu lực do máy chủ tính cùng công thức với đường yêu cầu.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS, groupPermissions, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 import { GioiHanChiNhanh } from './GioiHanChiNhanh'; // [2026-11-14 11:00 PM kiennt] NT-HT-003 — công tắc + bảng rà (đóng góp)
@@ -110,20 +110,18 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
               </div>
               {history.isLoading ? <Loading /> : history.error ? <ErrorBox error={errorText(history.error)} /> : !history.data?.assignments.length ? <Empty text="Chưa gán vai trò bổ sung." /> : (
                 <div className="table-wrap">
-                  <table className="grid" style={{ fontSize: FS.body }}>
-                    <thead><tr><th>Vai trò</th><th>Phạm vi</th><th>Từ</th><th>Đến</th><th>Lý do</th><th>Trạng thái</th><th /></tr></thead>
-                    <tbody>
-                      {history.data.assignments.map((a) => (
-                        <tr key={a.id} style={{ opacity: a.active ? 1 : 0.6 }}>
-                          <td>{roleName(a)}{a.tenantRoleId ? <> <span className="badge badge-info">đơn vị</span></> : null}</td>
-                          <td>{a.scopeType === 'branch' ? branchName(a.scopeId) : a.scopeType === 'warehouse' ? warehouseName(a.scopeId) : a.scopeType === 'org_unit' ? vungName(a.scopeId) : a.scopeType === 'tenant' ? 'Cả đơn vị' : a.scopeType}</td>
-                          <td>{a.validFrom}</td><td>{a.validTo ?? '—'}</td><td>{a.reason}</td>
-                          <td>{a.revokedAt ? <span className="badge">Đã thu hồi{a.revokeReason ? `: ${a.revokeReason}` : ''}</span> : a.active ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-warn">Chưa / hết hiệu lực</span>}</td>
-                          <td>{!a.revokedAt ? <button type="button" className="btn btn-xs" onClick={() => setRevoking(a)}>Thu hồi</button> : null}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div style={{ fontSize: FS.body }}>
+                  {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                  <DataGrid rows={history.data.assignments} rowKey={(a) => String(a.id)} footerLabel={false} maxHeight="none" rowClassName={(a) => (a.active ? '' : 'muted')} columns={[
+                    { key: 'role', header: 'Vai trò', value: (a) => roleName(a), render: (a) => <>{roleName(a)}{a.tenantRoleId ? <> <span className="badge badge-info">đơn vị</span></> : null}</> },
+                    { key: 'scope', header: 'Phạm vi', value: (a) => (a.scopeType === 'branch' ? branchName(a.scopeId) : a.scopeType === 'warehouse' ? warehouseName(a.scopeId) : a.scopeType === 'org_unit' ? vungName(a.scopeId) : a.scopeType === 'tenant' ? 'Cả đơn vị' : a.scopeType) },
+                    { key: 'validFrom', header: 'Từ' },
+                    { key: 'validTo', header: 'Đến', value: (a) => a.validTo ?? '—' },
+                    { key: 'reason', header: 'Lý do' },
+                    { key: 'status', header: 'Trạng thái', value: (a) => (a.revokedAt ? 'Đã thu hồi' : a.active ? 'Đang hiệu lực' : 'Chưa / hết hiệu lực'), render: (a) => (a.revokedAt ? <span className="badge">Đã thu hồi{a.revokeReason ? `: ${a.revokeReason}` : ''}</span> : a.active ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-warn">Chưa / hết hiệu lực</span>) },
+                    { key: 'nut', header: '', noFilter: true, noSort: true, render: (a) => (!a.revokedAt ? <button type="button" className="btn btn-xs" onClick={() => setRevoking(a)}>Thu hồi</button> : null) },
+                  ]} />
+                  </div>
                 </div>
               )}
             </div>
