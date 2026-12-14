@@ -19,6 +19,16 @@
   },
   "permissions": [
     {
+      "key": "thue:bo-tich-xuat-vat",
+      "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
       "key": "thue:to-khai-gtgt-xem",
       "label": "Khai thuế GTGT: Xem",
       "roles": [
