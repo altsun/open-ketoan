@@ -1,5 +1,6 @@
 # PHASE-047 · 60 — Ma trận tuân thủ: Mua hàng (mẫu) và Bán hàng (100 %)
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: ma trận gốc Mua hàng / Bán hàng, đọc import từng màn trên origin/main 9b20a897 (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: ma trận gốc Mua hàng / Bán hàng, đọc import từng màn trên origin/main 9b20a897 (đóng góp) -->
 
 Trạng thái ô: **Reuse** (đã dùng bản chung đúng đích) · **Configure** (dùng bản chung của app, đích lõi đã có — chờ đổi nguồn cung) · **Extend** (cần VFER) · **Replace** (bản tự dựng ở màn, phải thay) · **Exception** (ngoại lệ đã duyệt). "Bản chung của app" = `apps/web/src/components/*` — tính là dùng chung *trong app*, chưa phải tuân thủ View Framework cho tới khi trỏ lõi.
 

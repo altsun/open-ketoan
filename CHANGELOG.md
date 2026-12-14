@@ -12,7 +12,7 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Tài liệu + công cụ: mở PHASE-047 View Framework — kiểm toán nguồn giao diện (P0), đối chiếu chuẩn v0.9 với `@bizcity/web-shell` 0.8.0, bảng điểm gốc 27/100, quy trình VFER, ma trận Mua / Bán; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` (không chặn, không đổi màn).
 
 <!-- [2026-12-13 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->

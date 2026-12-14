@@ -1,5 +1,6 @@
 # PHASE-047 · 30 — Bảng điểm View Framework
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: bảng điểm gốc 27/100 có bằng chứng; chỉ số dùng chung đo bằng scripts/view-framework/do-view-framework.mjs (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: bảng điểm gốc 27/100 có bằng chứng; chỉ số dùng chung đo bằng scripts/view-framework/do-view-framework.mjs (đóng góp) -->
 
 **Luật chấm:** điểm chỉ cho khi có bằng chứng kiểm lại được (tệp, lệnh, số đo). Thành phần chỉ tính "xong" khi có API công khai đã kiểm, hành vi có tài liệu, đủ trạng thái, test, ví dụ và tiêu chí nghiệm thu. Điểm cao **không** vượt được cổng bắt buộc: Bán hàng không được gọi là tuân thủ khi còn `DataGrid` / `Modal` bản riêng, dù tổng điểm bao nhiêu. Không đo được thì ghi UNKNOWN và cách đo.
 

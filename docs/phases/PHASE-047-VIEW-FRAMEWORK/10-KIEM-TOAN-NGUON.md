@@ -1,5 +1,6 @@
 # PHASE-047 · 10 — Kiểm toán nguồn giao diện (P0)
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: kiểm kê component, hợp đồng, bản trùng, ranh giới module, test; đo trên origin/main 9b20a897 + web-shell 0.8.0 đã cài (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: kiểm kê component, hợp đồng, bản trùng, ranh giới module, test; đo trên origin/main 9b20a897 + web-shell 0.8.0 đã cài (đóng góp) -->
 
 **Đo trên:** open-ketoan `origin/main` `9b20a897`; `node_modules/@bizcity/web-shell` **0.8.0** (bản ghim ở `package.json` gốc); open-silk `origin/main` (web-shell 0.8.1) chỉ để tham chiếu.
 **Cách đo:** `git ls-files` + `grep` (đếm tệp import, số dòng `wc -l`), đọc tay các tệp chính; công cụ [`do-view-framework.mjs`](../../../scripts/view-framework/do-view-framework.mjs) cho số proxy. Số nào không đo được ghi UNKNOWN.

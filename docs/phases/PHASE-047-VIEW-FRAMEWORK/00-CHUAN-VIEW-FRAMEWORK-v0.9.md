@@ -1,4 +1,5 @@
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — W0: lưu bản định hướng View Framework v0.9 (Draft for Architecture Review) làm đầu vào; chưa phải luật — đối chiếu với mã ở 20-DOI-CHIEU-v0.9.md (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — W0: lưu bản định hướng View Framework v0.9 (Draft for Architecture Review) làm đầu vào; chưa phải luật — đối chiếu với mã ở 20-DOI-CHIEU-v0.9.md (đóng góp) -->
 > **Ghi chú PHASE-047:** bản nháp đầu vào, giữ nguyên chữ. Chỗ khác mã thật (View Framework đã có ở `@bizcity/web-shell`, không tạo cây gói / token mới) ghi ở [20 §3](20-DOI-CHIEU-v0.9.md). Khác `main` thì `main` thắng (R-FLOW-7).
 
 # VIEW FRAMEWORK

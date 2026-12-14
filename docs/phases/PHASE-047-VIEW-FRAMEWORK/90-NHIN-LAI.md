@@ -1,5 +1,6 @@
 # PHASE-047 · 90 — Nhìn lại sau mỗi phase
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: nhìn lại lần đầu (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: nhìn lại lần đầu (đóng góp) -->
 
 ## P0 — 2026-12-14
 

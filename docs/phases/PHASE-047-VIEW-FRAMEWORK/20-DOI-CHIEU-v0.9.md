@@ -1,5 +1,6 @@
 # PHASE-047 · 20 — Đối chiếu chuẩn v0.9 với mã đang có
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: 61 component (Phụ lục B v0.9) + 14 hợp đồng → lõi / app / thiếu → quyết định (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: 61 component (Phụ lục B v0.9) + 14 hợp đồng → lõi / app / thiếu → quyết định (đóng góp) -->
 
 Nguồn: [v0.9 Phụ lục B](00-CHUAN-VIEW-FRAMEWORK-v0.9.md) (danh mục tối thiểu) và §11 (hợp đồng). Hiện trạng lấy từ [10](10-KIEM-TOAN-NGUON.md).
 

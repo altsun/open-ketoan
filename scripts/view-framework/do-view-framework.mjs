@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// [2026-12-14 11:40 AM Võ Hoàng] PHASE-047 — P0: công cụ đo chỉ báo View Framework — đếm bản trùng giao diện (hộp thoại tự dựng, bảng thô, import nội bộ apps/web, màu cứng) theo khu; không chặn, không nối selfcheck (đóng góp)
+// [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: công cụ đo chỉ báo View Framework — đếm bản trùng giao diện (hộp thoại tự dựng, bảng thô, import nội bộ apps/web, màu cứng) theo khu; không chặn, không nối selfcheck (đóng góp)
 /**
  * Đo mức dùng chung giao diện của open-ketoan cho bảng điểm PHASE-047 (docs/phases/PHASE-047-VIEW-FRAMEWORK/30-BANG-DIEM.md).
  * CHỈ ĐỌC: không ghi tệp, không gọi mạng, không cần `npm install`. Danh sách tệp lấy từ `git ls-files` (cùng cách PHASE-046).

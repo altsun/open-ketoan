@@ -1,5 +1,6 @@
 # PHASE-047 — View Framework: một bộ giao diện chuẩn cho mọi phân hệ
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — W0: mở phase View Framework; P0 kiểm toán nguồn, đối chiếu chuẩn v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — W0: mở phase View Framework; P0 kiểm toán nguồn, đối chiếu chuẩn v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán (đóng góp) -->
 
 > **Việc lộ trình:** — (dòng ở [phases/README](../README.md) thêm sau khi dòng PHASE-044 nhả tệp đó)
 > **Checklist công bố:** —

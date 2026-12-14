@@ -1,5 +1,6 @@
 # PHASE-047 · 50 — VFER: đề xuất năng lực View Framework
-<!-- [2026-12-14 12:30 PM Võ Hoàng] PHASE-047 — P0: quy trình VFER gắn vào Core Admission / Lõi trước của lõi; sổ VFER-001…008 (nháp); sổ component (đóng góp) -->
+<!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: quy trình VFER gắn vào Core Admission / Lõi trước của lõi; sổ VFER-001…008 (nháp); sổ component (đóng góp) -->
 
 VFER (View Framework Enhancement Request) **không** phải quy trình thứ hai bên cạnh "Lõi trước" (AGENTS.md, `bizcity_core_first@1`). Nó là mẫu điền sẵn cho đường **A — đề xuất vào lõi** khi năng lực là giao diện. Chỗ làm mã luôn là open-silk `packages/web-shell`; open-ketoan chỉ đổi nguồn cung sau khi lõi phát hành.
 

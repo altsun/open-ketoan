@@ -1,4 +1,4 @@
-// [2026-12-14 11:40 AM Võ Hoàng] PHASE-047 — P0: test thuần của công cụ đo View Framework (không cần CSDL, không cần npm install) (đóng góp)
+// [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — P0: test thuần của công cụ đo View Framework (không cần CSDL, không cần npm install) (đóng góp)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doTatCa, doTep, khuCua, laMan } from './do-view-framework.mjs';
