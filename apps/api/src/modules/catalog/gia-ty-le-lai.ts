@@ -53,10 +53,45 @@ export async function vonBinhQuan(trx: Db, tenantId: string, sku?: string) {
      GROUP BY c.sku`.execute(trx)).rows.map((x) => [x.sku, { cost: toNumber(x.cost), ky: `${String(x.m).padStart(2, '0')}/${x.y}` }]));
 }
 
+// [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-DM-024: mã chưa có giá vốn bình quân (mặt hàng mới, chưa tính giá vốn kỳ nào) thì lấy giá mua NCC
+// đang hiệu lực, quy về chưa thuế và về ĐVT gốc — cùng cách form khai mặt hàng gợi ý (useGoiYLai); có giá vốn kỳ đầu thì giá vốn thắng (đóng góp)
+/** Giá mua NCC theo ĐVT gốc, chưa thuế: dòng đang hiệu lực hôm nay, có giá; ưu tiên dòng của NCC (không phải giá chung), ĐVT NCC giao mặc định,
+ *  ngày hiệu lực mới nhất. Dòng gồm thuế chia (1 + thuế của dòng; dòng không khai thuế thì thuế đầu ra của mặt hàng). */
+export async function giaMuaNcc(trx: Db, tenantId: string, skus?: string[]) {
+  const chiMa = skus ? sql`AND s.sku IN (${sql.join(skus)})` : sql``;
+  const r = await sql<{ sku: string; partner_code: string | null; price: string; inc: boolean; ratio: string; rate: string | null }>`
+    SELECT DISTINCT ON (s.sku) s.sku, s.partner_code, s.price::text, s.price_includes_vat AS inc, u.ratio::text,
+           COALESCE(ts.rate, tp.rate)::text AS rate
+      FROM supplier_products s
+      JOIN product_units u ON u.tenant_id = s.tenant_id AND u.sku = s.sku AND u.unit = s.unit
+      JOIN products p ON p.tenant_id = s.tenant_id AND p.sku = s.sku
+      LEFT JOIN tax_codes ts ON ts.tenant_id = s.tenant_id AND ts.code = NULLIF(s.tax_code, '')
+      LEFT JOIN tax_codes tp ON tp.tenant_id = s.tenant_id AND tp.code = p.tax_out_code
+     WHERE s.tenant_id = ${tenantId} AND s.is_active AND s.price IS NOT NULL AND s.price > 0
+       AND (s.valid_from IS NULL OR s.valid_from <= current_date) AND (s.valid_to IS NULL OR s.valid_to >= current_date) ${chiMa}
+     ORDER BY s.sku, (s.partner_code IS NULL), s.is_default_unit DESC, s.valid_from DESC NULLS LAST, s.updated_at DESC, s.id DESC`.execute(trx);
+  return new Map(r.rows.map((x) => {
+    const thue = toNumber(x.rate ?? '0');
+    const gia = x.inc ? toNumber(x.price) / (1 + thue / 100) : toNumber(x.price);
+    return [x.sku, { cost: gia / (toNumber(x.ratio) || 1), ncc: x.partner_code ?? 'giá chung' }];
+  }));
+}
+
+/** Giá vốn dùng cho giá tự động: giá vốn bình quân kỳ gần nhất; chưa có thì giá mua NCC (giaMuaNcc). from = nguồn để hiện cho người dùng. */
+export async function giaVonApGia(trx: Db, tenantId: string, skus?: string[]) {
+  const von = await vonBinhQuan(trx, tenantId, skus?.length === 1 ? skus[0] : undefined);
+  const out = new Map<string, { cost: number; ky: string; from: string }>();
+  for (const [sku, v] of von) if (!skus || skus.includes(sku)) out.set(sku, { ...v, from: `giá vốn bình quân kỳ ${v.ky}` });
+  const thieu = skus ? skus.filter((s) => !out.has(s)) : undefined;
+  if (thieu && !thieu.length) return out;
+  for (const [sku, m] of await giaMuaNcc(trx, tenantId, thieu)) if (!out.has(sku)) out.set(sku, { cost: m.cost, ky: '', from: `giá mua NCC ${m.ncc} (chưa tính giá vốn kỳ nào)` });
+  return out;
+}
+
 export interface DongDeXuat {
   sku: string; name: string; unit: string; ratio: number; isDefault: boolean;
   /** Giá vốn bình quân của ĐVT này (đã nhân tỷ lệ quy đổi), kỳ lấy giá vốn MM/YYYY. */
-  cost: number | null; costPeriod: string; pct: number | null; pctFrom: string; taxRate: number;
+  cost: number | null; costPeriod: string; /** Nguồn giá vốn: giá vốn bình quân kỳ … / giá mua NCC … (NT-DM-024). */ costFrom: string; pct: number | null; pctFrom: string; taxRate: number;
   suggested: number | null; price: number | null; companyPrice: number | null; preselect: boolean; reason: string;
 }
 
@@ -76,7 +111,7 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
   const company = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_company', '=', true).executeTakeFirst();
   const pct = new Map((await listMarkups(trx, tenantId)).filter((x) => x.pct !== null).map((x) => [`${x.kind}|${x.code}`, { pct: x.pct!, name: x.name }]));
   const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
-  const von = await vonBinhQuan(trx, tenantId);
+  const von = await giaVonApGia(trx, tenantId); // [2026-12-14 11:50 AM Võ Hoàng] NT-DM-024 — chưa có giá vốn thì giá mua NCC (đóng góp)
   const r = await sql<{ sku: string; name: string; own_pct: string | null; group_code: string | null; brand_code: string | null; industry_code: string | null; tax_out_code: string | null;
     unit: string; ratio: string; is_default: boolean; price: string | null; company_price: string | null }>`
     SELECT u.sku, p.name, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text, u.is_default, pp.price::text, cp.price::text AS company_price
@@ -94,9 +129,9 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
     const cost = v ? Math.round(v.cost * ratio) : null;
     const price = x.price === null ? null : toNumber(x.price), companyPrice = x.company_price === null ? null : toNumber(x.company_price);
     const suggested = cost !== null && lay ? lenNghin(cost * (1 + lay.pct / 100) * (1 + tax / 100)) : null;
-    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào)'
+    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân và chưa khai giá mua NCC'
       : price !== null ? 'Đã có giá cố định — chỉ ghi đè khi chọn' : !list.is_company && companyPrice !== null ? 'Đang lấy giá bảng giá công ty — chỉ ghi khi chọn' : '';
-    return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', pct: lay?.pct ?? null,
+    return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', costFrom: v?.from ?? '', pct: lay?.pct ?? null,
       pctFrom: lay?.from ?? '', taxRate: tax, suggested, price, companyPrice,
       preselect: suggested !== null && price === null && (list.is_company || companyPrice === null) && suggested !== price, reason };
   });
@@ -139,6 +174,8 @@ export async function markupInsight(trx: Db, tenantId: string, kind: Loai, code:
 // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — BẢNG GIÁ TỰ ĐỘNG (0240, yêu cầu tester 12/12): phần mềm tự ghi giá = giá vốn bình quân × quy đổi ĐVT
 // × (1 + % lãi) × (1 + thuế đầu ra), làm tròn lên 1.000 đ; % lãi của mặt hàng → nhóm → nhãn → ngành. Hàng chính không vào (luôn giá công ty).
 // Mã chưa có giá vốn hoặc chưa khai % thì bỏ khỏi bảng (bán hàng lấy giá công ty). Không gõ tay ở bảng này. (đóng góp)
+// [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-DM-024 (kế toán chốt 14/12): hàng chính CŨNG vào bảng giá tự động — máy bán dùng khi mã chưa có giá
+// công ty (khung nhìn 0245); mã chưa có giá vốn thì lấy giá mua NCC (giaVonApGia) — lưu mặt hàng mới là có ngay dòng giá tự động (đóng góp)
 export const MA_BANG_TU_DONG = 'TU-DONG';
 
 export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> {
@@ -157,12 +194,12 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   const code = await bangGiaTuDong(trx, tenantId);
   const pct = new Map((await listMarkups(trx, tenantId)).filter((x) => x.pct !== null).map((x) => [`${x.kind}|${x.code}`, { pct: x.pct!, name: x.name }]));
   const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
-  const von = await vonBinhQuan(trx, tenantId, skus?.length === 1 ? skus[0] : undefined);
+  const von = await giaVonApGia(trx, tenantId, skus);
   const chiMa = (cot: string) => (skus ? sql`AND ${sql.ref(cot)} IN (${sql.join(skus)})` : sql``);
   const r = await sql<MaLai & { sku: string; tax_out_code: string | null; unit: string; ratio: string }>`
     SELECT u.sku, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text
       FROM product_units u
-      JOIN products p ON p.tenant_id = u.tenant_id AND p.sku = u.sku AND p.is_active AND NOT p.no_sale AND NOT p.is_main
+      JOIN products p ON p.tenant_id = u.tenant_id AND p.sku = u.sku AND p.is_active AND NOT p.no_sale
      WHERE u.tenant_id = ${tenantId} ${chiMa('u.sku')}`.execute(trx);
   const moi = new Map<string, number>();
   for (const x of r.rows) {

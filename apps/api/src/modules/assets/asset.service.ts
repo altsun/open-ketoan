@@ -763,11 +763,11 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
   const idx = monthIndex(p);
   const assets = await sql<CalcRow & {
     id: string; code: string; name: string; kind: string; branch_id: string; depreciation_account: string; expense_account: string;
-    cost_item_code: string | null; department_code: string | null; contract_code: string | null;
+    cost_item_code: string | null; department_code: string | null; contract_code: string | null; contract_seq: number | null;
   }>`
     SELECT a.id, a.code, a.name, a.kind, a.branch_id, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount,
            a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.depreciation_account, a.expense_account,
-           a.cost_item_code, a.department_code, a.contract_code
+           a.cost_item_code, a.department_code, a.contract_code, a.contract_seq
       FROM assets a
      WHERE a.tenant_id = ${auth.tenantId} AND a.start_date <= ${lastDayOf(p)}::date
      ORDER BY a.code`.execute(trx);
@@ -862,7 +862,7 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
     const ctCn = new Map(ct.map((r) => [r.branch_id, r.doc_no]));
     return {
       items: items.filter((c) => c.cents > 0 || c.overridden || daGhiThang(c.a.id) > 0).map((c) => ({
-        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code,
+        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code, contractSeq: c.a.contract_seq,
         amount: fromCents(c.cents), catchUp: fromCents(c.catchUp), overridden: c.overridden, posted: fromCents(daGhiThang(c.a.id)),
         postedDocNo: ctCn.get(c.a.branch_id) ?? null, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account,
       })),
@@ -982,7 +982,8 @@ const daGhiTang = (den?: string) => sql`COALESCE((SELECT SUM((x.payload->>'total
     AND (x.payload->>'lineNo')::int = l.line_no ${den ? sql`AND x.event_date <= ${den}::date` : sql``}), 0)`;
 const daLapTuDong = daGhiTang();
 
-export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number } = {}): Promise<UngVienGhiTang[]> {
+// [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — lọc nguồn theo NCC (kỳ thanh toán hợp đồng: chỉ chứng từ Nợ 242 của chính bên cho thuê) (đóng góp)
+export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number; partnerCode?: string } = {}): Promise<UngVienGhiTang[]> {
   const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; doc_type: string; branch_code: string; account_code: string; debit: string; da_lap: string; description: string; product_sku: string | null; product_name: string | null; partner_name: string | null }>`
     SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, e.doc_type, b.code AS branch_code, l.account_code, l.debit::text, ${daLapTuDong}::text AS da_lap, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
            NULLIF(l.product_sku, '') AS product_sku, l.product_name, e.partner_name
@@ -992,6 +993,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
        AND (CASE WHEN l.account_code LIKE ${DAU_TK_CHO + '%'} THEN l.debit > ${daLapTuDong}
             ELSE NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL)) END)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
+       ${f.partnerCode ? sql`AND e.partner_id = (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${f.partnerCode})` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
     choGhiTang: x.account_code.startsWith(DAU_TK_CHO), lineAmount: Number(x.debit),
@@ -1134,7 +1136,7 @@ export const theTuPhieuMuaSubscriber = defineSubscriber({
 });
 
 /** [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng: số sẽ ghi khi chạy (cùng hàm tính), số đã ghi của tháng, chứng từ tháng (đóng góp) */
-export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
+export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
 export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number }> {
   return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; catchUpTotal: number; total: number };
 }

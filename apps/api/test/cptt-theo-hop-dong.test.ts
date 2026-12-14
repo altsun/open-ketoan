@@ -32,7 +32,35 @@ const soCt = async (soPhieu: string) => (await sql<{ status: string }>`SELECT d.
   WHERE t.code = ${ctx.tenantCode} AND d.doc_type = 'asset.depreciation' AND d.doc_no = ${soPhieu}`.execute(db)).rows.map((r) => r.status);
 const ghi = (period: string) => call(ctx, 'POST', '/api/v1/assets/depreciation', { period });
 
+/** Phiếu kế toán đã ghi sổ Nợ 24218 / Có phải trả của một NCC (nguồn ghi nhận của kỳ). */
+const lapNguon = async (docNo: string, ncc: string, amount: number) => {
+  const phaiTra = ((await call(ctx, 'GET', '/api/v1/posting/defaults')).body.data as { key: string; accountCode: string }[]).find((x) => x.key === 'payable')!.accountCode;
+  const voucher = { docType: 'manual', branchCode: 'CN01', docDate: '2026-07-26', docNo, description: `Tiền thuê ${docNo}`, partnerCode: ncc,
+    lines: [{ debitAccount: '24218', creditAccount: phaiTra, amount, partnerCode: ncc, creditPartnerCode: ncc, description: 'Tiền thuê nhà 6 tháng' }] };
+  const r = await call(ctx, 'POST', '/api/v1/vouchers/import', { dryRun: false, vouchers: [{ rows: [1], voucher }] });
+  expect(r.body.data.vouchers[0].ok, JSON.stringify(r.body)).toBe(true);
+  const ds = (await call(ctx, 'GET', '/api/v1/documents?docType=manual&status=pending&pageSize=100')).body.data as { id: string; docNo: string }[];
+  expect((await call(ctx, 'POST', `/api/v1/vouchers/${ds.find((d) => d.docNo === docNo)!.id}/approve`, {})).status).toBe(200);
+};
+
 describe('Chi phí chờ phân bổ theo hợp đồng', () => {
+  it('000 · kỳ lập từ bản scan chỉ có diễn giải "Kỳ 1: dd/mm/yyyy – dd/mm/yyyy" → tự có thời gian sử dụng', async () => {
+    expect((await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [{ seq: 1, dueDate: '2027-08-04', amount: 66000000, description: 'Kỳ 1: 26/07/2027 – 25/01/2028' }] })).status).toBe(200);
+    const g = await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`); expect(g.status, JSON.stringify(g.body)).toBe(200);
+    expect(g.body.data[0]).toMatchObject({ serviceFrom: '2027-07-26', serviceTo: '2028-01-25' });
+  });
+  it('00 · bước 2 nguồn ghi nhận: chưa có chứng từ Nợ 242 của NCC → kỳ không có nguồn; có rồi → kỳ thấy nguồn; nguồn lọc theo NCC hợp đồng', async () => {
+    expect((await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [{ seq: 1, dueDate: '2026-08-04', amount: 66000000, serviceFrom: '2026-07-26', serviceTo: '2027-01-25' }] })).status).toBe(200);
+    expect((await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data[0].sources).toEqual([]);
+    expect((await call(ctx, 'PUT', '/api/v1/partners/NCC-KHAC', { name: 'Nhà cung cấp khác', kind: 'supplier' })).status).toBe(200);
+    await lapNguon('PK-KHAC-01', 'NCC-KHAC', 5000000);
+    expect((await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data[0].sources).toEqual([]);
+    await lapNguon('PK27-000018', 'DO-VAN-LUYEN', 66000000);
+    expect((await call(ctx, 'GET', `/api/v1/contracts/${HD}/schedules`)).body.data[0].sources).toEqual([expect.objectContaining({ docNo: 'PK27-000018', amount: 66000000 })]);
+    const loc = (await call(ctx, 'GET', '/api/v1/assets/from-purchases?kind=prepaid&partnerCode=DO-VAN-LUYEN')).body.data as { docNo: string }[];
+    expect(loc.map((x) => x.docNo)).toEqual(['PK27-000018']);
+  });
+
   it('01 · kỳ thanh toán có thời gian sử dụng; thẻ lập từ kỳ lưu hợp đồng + số kỳ; lịch thanh toán thấy thẻ đã liên kết', async () => {
     const lich = await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [
       { seq: 1, dueDate: '2026-08-04', amount: 66000000, description: 'Kỳ 1', serviceFrom: '2026-07-26', serviceTo: '2027-01-25' },
@@ -57,6 +85,10 @@ describe('Chi phí chờ phân bổ theo hợp đồng', () => {
     const bo = await call(ctx, 'PUT', `/api/v1/contracts/${HD}/schedules`, { schedules: [{ seq: 2, dueDate: '2027-02-04', amount: 66000000 }] });
     expect(bo.status).toBe(400);
     expect(JSON.stringify(bo.body)).toContain('TT-THUE-01');
+    // Huỷ kỳ đã có thẻ → chặn.
+    const huy = await call(ctx, 'PATCH', `/api/v1/contract-schedules/${ds[0].id}`, { status: 'cancelled' });
+    expect(huy.status).toBe(400);
+    expect(JSON.stringify(huy.body)).toContain('TT-THUE-01');
   });
 
   it('02 · lịch thẻ đúng số tài liệu; xem trước tháng 07 = ACC23 dự kiến, không ghi gì', async () => {

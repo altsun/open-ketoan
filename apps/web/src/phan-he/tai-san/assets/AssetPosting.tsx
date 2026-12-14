@@ -128,7 +128,7 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
 
 interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number;
   scheduled?: number; posted?: number; scheduledAccumulated?: number; scheduledRemaining?: number }
-interface PlanThe { name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number }
+interface PlanThe { name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number; contractSeq?: number | null; partnerName?: string | null }
 const STATUS: Record<PlanMonth['status'], string> = { posted: 'Đã ghi sổ', planned: 'Kế hoạch', missing: 'Chưa trích' };
 const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
 
@@ -146,10 +146,11 @@ export function PlanDialog({ code, onClose }: { code: string; onClose: () => voi
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : d && (
           <>
-            <div style={{ marginBottom: 6 }}><b>{code}</b> · {d.name}</div>
+            <div style={{ marginBottom: 6, fontSize: 16 }}><b>{code}</b> · {d.name}</div>
             <div className="muted" style={{ marginBottom: 8 }}>
-              {d.contractCode ? <>HĐ <b>{d.contractCode}</b> · </> : null}{d.sourceDocNo ? <>chứng từ nguồn <b>{d.sourceDocNo}</b> · </> : null}
-              từ {d.startDate.split('-').reverse().join('/')} · {d.usefulLifeMonths} tháng · giá trị phân bổ <b>{money(d.depreciable)}</b>
+              {d.contractCode ? <>HĐ <b>{[d.contractCode, d.partnerName].filter(Boolean).join(' · ')}</b> · </> : null}{d.contractSeq ? <>Kỳ {d.contractSeq} · </> : null}
+              {d.startDate.split('-').reverse().join('/')}–{(() => { const x = new Date(`${d.startDate}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() + d.usefulLifeMonths); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10).split('-').reverse().join('/'); })()}
+              {d.sourceDocNo ? <> · nguồn {d.sourceDocNo}</> : null} · Giá trị phân bổ <b>{money(d.depreciable)} đ</b>
             </div>
             <div className="table-wrap" style={{ maxHeight: 440 }}>
               <table className="grid">
@@ -161,7 +162,7 @@ export function PlanDialog({ code, onClose }: { code: string; onClose: () => voi
                       <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
                       <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
                       <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
-                      <td className="mono">{m.status === 'posted' ? `KH ${mm(m.period)} ${d.branchCode}` : ''}</td>
+                      <td className="mono">{m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : ''}</td>
                     </tr>); })}
                 </tbody>
               </table>
