@@ -23,9 +23,9 @@ Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh
 ## Need a business specification? Paste the link
 <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — a business person gives the link and one sentence, the AI returns a PDF -->
 
-No code needed. Open ChatGPT or Claude, paste this repo's link and say what you want:
+No code needed. Open ChatGPT or Claude, copy the two lines below and change the second one to what you want: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — link to the guide page -->
 
-> https://github.com/hoanganh8389/open-ketoan
+> https://github.com/hoanganh8389/open-ketoan/blob/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md
 >
 > Research this repo and write a business specification for prepaid expenses. I want to see every lease contract with the expense expected this period. Show the flow and mockups, and mark in red what has to be added.
 

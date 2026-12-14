@@ -39,9 +39,9 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 ## Cần một tài liệu nghiệp vụ? Chỉ cần dán link
 <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — người làm nghiệp vụ đưa link + một câu, AI trả tài liệu PDF -->
 
-Anh chị làm kế toán, quản lý, chủ doanh nghiệp không cần biết code. Mở ChatGPT hoặc Claude, dán link repo này và nói điều mình muốn:
+Anh chị làm kế toán, quản lý, chủ doanh nghiệp không cần biết code. Mở ChatGPT hoặc Claude, chép hai dòng dưới, đổi câu thứ hai thành điều mình muốn: <!-- [2026-12-15 12:40 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — link trang dẫn: đo 4/4 phiên ra đủ khuôn; link gốc repo 0/4 với công cụ web chỉ trả bản tóm tắt -->
 
-> https://github.com/hoanganh8389/open-ketoan
+> https://github.com/hoanganh8389/open-ketoan/blob/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU.md
 >
 > Research repo này để tạo tài liệu nghiệp vụ chi phí chờ phân bổ. Tôi muốn nhìn thấy các hợp đồng thuê nhà cùng với chi phí dự kiến sẽ phân bổ trong kỳ. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung.
 
