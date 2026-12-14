@@ -13,6 +13,7 @@ Mỗi bản ghi đủ sáu mục:
 ## [Chưa phát hành]
 
 <!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện hệ thống, danh mục, quy tắc hạch toán (S047-16, lượt 2): 38 bảng nữa đổi sang bảng chung `BangNho`. Gồm: đơn vị con và lịch sử MST / tên / địa chỉ, lịch sử cơ cấu, theo dõi chính sách, dòng bút toán, bảng động cơ, cổng kiểm và trụ cột (dòng nhóm của bảng chung), ma trận nền móng, xu hướng tự kiểm, bảng của trang kiến trúc, quy tắc hạch toán (dòng nhóm, danh sách nguồn, xem thử bút toán có dòng tổng Cân / Lệch). Chữ ô, nút Đổi, dòng đang chọn giữ nguyên. Tiến độ hợp đồng mua lấy lại khoảng cách trên bảng. 16 bảng giữ khung riêng có ghi lý do (bảng cây, dòng mở rộng, bảng tài liệu tĩnh, bảng nhập, mẫu in, chuỗi HTML của trình soạn).
 - Giao diện Mua hàng (S047-16, lượt 1): 33 bảng nữa đổi sang bảng chung `BangNho`. Chữ ô, nút, dòng đang chọn, dòng tổng và tô đỏ khi lệch giữ nguyên; dòng "chưa có dữ liệu" chuyển thành chữ trống của bảng. Gồm: chính sách, lịch sử bảng giá, giá mua, hoá đơn NCC, hoá đơn liên quan, thay thế / điều chỉnh, đối chiếu hoá đơn – phiếu, tình trạng cầu nối, hợp đồng, lô hạn, quà tặng, thưởng, tệp đính kèm, trang CSDL. Chi tiết nhật ký dùng `BangO`. 15 bảng giữ khung riêng có ghi lý do (mẫu in, so sánh hai dòng cố định, lưới nhập, danh sách chọn bằng bàn phím, dòng mở rộng, xem tệp Excel).
 
 <!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) -->
