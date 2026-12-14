@@ -25,7 +25,7 @@ Công cụ web trả về bản tóm tắt mà chưa thấy đủ 20 tên mục 
 | Viết đủ từng mã: `FR03, FR04, FR05` | Viết tắt `FR03/04/05` |
 | Mockup có ba ca: bình thường, thiếu dữ liệu, không đủ quyền | Chỉ vẽ ca đẹp |
 | Mỗi câu hỏi ở mục 19 ghi repo đã có gì, tìm ở đâu | Hỏi điều repo đã trả lời, nhất là quyền (`bizcity.authz.json`) và công thức (`docs/huong-dan`) |
-| Đã có Silk: quy tắc cũ giữ mã và ghi kế thừa, sửa hay thay; câu `Q` cũ giữ mã | Đánh số lại từ 01, tô đỏ cả phần lần trước, hỏi lại câu đã chốt |
+| Đã có Silk: quy tắc cũ giữ mã và ghi kế thừa, sửa hay thay; câu `Q` cũ giữ mã | Đánh `FR` lại từ 01, đổi `R01` thành `BR01`, tô đỏ cả phần lần trước, hỏi lại câu đã chốt |
 | Mục mới viết tiếp trên cùng trang; cột mã không xuống dòng | Mỗi mục một trang, nửa trang trống; `BR` một dòng, `01` dòng dưới |
 | Chép khối `silk_handoff` từ PDF ra vẫn đúng mã và dấu | Phông chữ đều làm chữ chép ra thành ký tự lạ |
 | Mở mọi phiếu cùng mã màn | Chỉ đọc phiếu đầu tiên |

@@ -65,10 +65,10 @@ Bước 3 thấy Silk cùng ý định thì tài liệu này là **bản tiếp 
 | Phần | Làm |
 |---|---|
 | Mục 1 | Một câu: "Bổ sung cho `<silk id>` <phiên bản>: thêm …, đổi …" |
-| Mục 4, mục 9 | Quy tắc cũ giữ nguyên mã của Silk (`R01`), ghi **kế thừa**, **sửa** hoặc **thay**. Sửa hay thay thì viết cả câu cũ, câu mới và lý do. Quy tắc mới lấy số kế tiếp (`R11`), không đánh lại từ đầu |
+| Mục 4, mục 9 | Quy tắc cũ giữ nguyên mã của Silk (`R01` vẫn là `R01`, không đổi thành `BR01`), ghi **kế thừa**, **sửa** hoặc **thay**. Sửa hay thay thì viết cả câu cũ, câu mới và lý do. Quy tắc mới lấy số kế tiếp (`R11`), không đánh lại từ đầu |
 | Mục 8 | Vẽ tiếp từ mockup ở mục `Màn và mockup` của Silk: giữ mã màn (`M01`), tên cột, vị trí. Phần đã có mã vẽ như hiện trạng. Phần đề xuất từ lần trước mà chưa có mã vẽ nét đứt màu xám, ghi "đề xuất trước". **Chỉ phần mới của lần này tô đỏ** |
 | Mục 10 | Dùng lại ví dụ số cũ để thấy quy tắc kế thừa không đổi kết quả, rồi thêm ca mới |
-| Mục 11, mục 16 | Chỉ viết FR và UAT mới hoặc đổi, đánh số tiếp. FR, UAT cũ dẫn bằng mã |
+| Mục 11, mục 16 | Chỉ viết FR và UAT mới hoặc đổi, đánh số tiếp: Silk đã dùng tới `FR13` thì cái mới đầu tiên là `FR14`. Đánh lại từ `FR01` là hai yêu cầu khác nhau chung một mã. FR, UAT cũ dẫn bằng mã |
 | Mục 19 | Câu ở `Chưa quyết` giữ nguyên mã (`Q4`) và nội dung; yêu cầu lần này trả lời được câu nào thì nói rõ, ghi là người yêu cầu đề xuất, chờ người có quyền chốt. Câu đã nằm ở `Quyết định` thì **không hỏi lại**. Câu mới lấy số kế tiếp |
 | Mục 20 | `existing` ghi Silk gốc; `rules`, `requirements`, `uat` ghi cả mã kế thừa lẫn mã mới |
 
