@@ -273,6 +273,8 @@ Các con số là baseline đề xuất theo kiểu ERP dense UI trong ảnh, c�
 
 - Đổi ngôn ngữ không đổi dữ liệu, tiền, bút toán, quyền, nhật ký.
 
+- Cách đặt khoá, kiểu của prop chữ và luật cho màn mới: [120-CHUAN-HOA-CHU](120-CHUAN-HOA-CHU.md). <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ -->
+
 
 # 6. Chuẩn List View dựa trên Mua hàng
 

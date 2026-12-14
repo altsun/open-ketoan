@@ -26,12 +26,17 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S047-14 | P2 lát 1 — bộ khung chung có test (v0.9 §16 P2: "catalog + stories + unit/accessibility tests"): test đơn vị + a11y tĩnh cho `components/khung`, test cầu nối token lõi ↔ app; sửa thiếu sót a11y test bắt được. Không đổi giao diện <!-- [2026-12-14 05:26 PM Võ Hoàng] PHASE-047 — P2 lát 1 (đóng góp) --> | P1 + P2 | P2 | có | ✅ 2026-12-14: #1725 vào `main` (9158097b), giữ chỗ #1723 — 22 ca test, 3 lỗi a11y đã sửa, cổng P2 token đạt <!-- [2026-12-14 05:52 PM Võ Hoàng] PHASE-047 — trả chỗ S047-14 (đóng góp) --> |
 | S047-15 | Đổi bảng chỉ đọc sang bộ chung (`BangNho` / `DataGrid`, module: `DataGrid` của `@ketoan/ui-kit`) ở 66 tệp chỉ có bảng đơn (không ô nhập, không gộp ô, không mẫu in), theo lát: P4 Mua hàng (16) · P5 máy bán (6) · P6 danh mục / chứng từ / hệ thống (24), kế toán / kho / nhà phát triển (12), phân quyền / thư viện (9). Giữ nguyên chữ từng ô (`render`), không đổi nghiệp vụ; hạ nợ SC-UI-4 <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) --> | P4 + P5 + P6 | P1 | có | ✅ 2026-12-14: #1731 (P4), #1732 (P5), #1733 · #1734 · #1737 (P6) vào `main`, giữ chỗ #1730 — hết 66 tệp; nợ SC-UI-4 202 → 135, 15 chỗ ghi `vf-ngoai-le` có lý do (bảng in / mẫu theo chế độ, lưới sửa chờ VFER-005, trình xem hoá đơn) <!-- [2026-12-14 07:45 PM Võ Hoàng] PHASE-047 — trả chỗ S047-15 (đóng góp) --> |
 | S047-16 | Trả nợ SC-UI-4 ở 58 tệp không có ô nhập: bảng chỉ đọc / bảng chỉ có dòng trống `colSpan` sang bộ chung; gộp ô thật dùng `band` hoặc ngoại lệ có lý do; mẫu in ghi ngoại lệ. Bảng có ô nhập (70) để lát sau, chờ VFER-005 <!-- [2026-12-14 07:55 PM Võ Hoàng] PHASE-047 (đóng góp) --> | P4 + P5 + P6 | P1 | có | ✅ 2026-12-14: #1742 (Mua hàng), #1743 (`features`), #1745 (còn lại) vào `main`, giữ chỗ #1739 — hết 58 tệp; nợ SC-UI-4 135 → 77, 48 chỗ ghi `vf-ngoai-le` có lý do (mẫu in / mẫu theo chế độ, bảng cây, dòng mở rộng, gộp ô dọc, bảng nhập chờ VFER-005, bảng tài liệu tĩnh) <!-- [2026-12-14 10:20 PM Võ Hoàng] PHASE-047 — trả chỗ S047-16 (đóng góp) --> |
-| S047-17 | i18n: kiểm toán, chính sách đo `bizcity.i18n.json`, baseline, tiêu chuẩn trong bộ tài liệu này ([100](100-I18N.md)) | chung | P1 | chính sách đo | 🟡 có trên nhánh, chưa vào `main`, chờ Võ Hoàng duyệt |
+| S047-17 | i18n: kiểm toán, chính sách đo `bizcity.i18n.json`, baseline, tiêu chuẩn trong bộ tài liệu này ([100](100-I18N.md)) | chung | P1 | chính sách đo | ✅ 2026-12-14: tài liệu, chính sách đo, baseline vào `main`; chữ chốt SC-UI-5 và Q047-9…12 còn chờ Võ Hoàng |
 | S047-18 | i18n: gắn `I18nProvider` ở gốc web (khoá `vi`), mặt tiền `useT` ở `@ketoan/ui-kit`; màn không đổi | P2 | P1 | có | ⛔ chờ Q047-9 và PR chốt hợp đồng gói |
 | S047-19 | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau ([100 §5](100-I18N.md)) | P4 + P5 | P1 | có | ☐ phần tính tiền cần chủ phân hệ Mua hàng cùng duyệt |
 | S047-20 | i18n: Bán hàng VI/EN, đủ tiêu chí [100 §6](100-I18N.md), gồm phép thử bút toán hai ngôn ngữ | P5 | P1 | có | ☐ sau S047-18 |
 | S047-21 | i18n: Mua hàng VI/EN theo từng màn, đi cùng lát S047-4 / S047-15 | P4 | P2 | có | ☐ sau S047-19, S047-20 |
 | S047-22 | i18n: cổng SC-UI-5 chặn nợ mới ([đề xuất 110](110-SC-UI-5.md)) | chung | P2 | có | ☐ chờ chữ chốt và S047-18 |
+| S047-23 | i18n: từ điển chung `ketoan`, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa ([120 §3](120-CHUAN-HOA-CHU.md)) | P2 | P1 | có | 🟡 có kế hoạch và số đo; từ điển chưa viết |
+| S047-24 | i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng ([120 §6](120-CHUAN-HOA-CHU.md)) | chung | P2 | có | ☐ sau S047-18, S047-23 |
+| S047-25 | i18n: thành phần chung (`components`, `layout`, `ui-kit`) hết chữ thẳng: 1 453 chỗ ở app | P2 | P1 | có | ☐ sau S047-18, S047-23 |
+| S047-26 | i18n: khuôn `templates/starter-module` có danh mục chữ vi / en | chung | P1 | có | ☐ sau S047-18; module tự khai cần VFER-019 |
+| S047-27 | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P6 | P3 | có | ☐ sau S047-20, S047-21 |
 
 Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi nguồn cung sang web-shell), S046-17 (đổi tên gói `@ketoan/*`).
 
@@ -50,6 +55,7 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 | Q047-9 | Module lấy `useT` qua mặt tiền `@ketoan/ui-kit` (thêm một export tuỳ chọn), hay cho module import thẳng `@bizcity/web-shell/i18n`? | qua mặt tiền, giữ R-BOUND | ☐ |
 | Q047-10 | Đưa i18n vào thang 100 điểm của [30 §1](30-BANG-DIEM.md)? | để riêng tới khi Bán hàng xong | ☐ |
 | Q047-11 | Chốt chữ SC-UI-5 ([110](110-SC-UI-5.md))? | chốt, bật sau S047-18 | ☐ |
+| Q047-12 | Màn cho lập trình viên và quản trị (`phan-he/dev`, `features/system`, 1 690 chỗ): để tiếng Việt? <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ --> | để tiếng Việt, lọc từng màn rồi ghi miễn | ☐ |
 
 ## Nhật ký
 

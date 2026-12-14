@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 226
+      "count": 230
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 91
+      "count": 92
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 407
+      "count": 408
     }
   ],
   "items": [
@@ -11784,15 +11784,9 @@
       "phase": "PHASE-047",
       "title": "i18n: kiểm toán, chính sách đo bizcity.i18n.json, baseline, tiêu chuẩn trong bộ tài liệu này (100)",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên i18n-xuyen-suot)",
-        "branch": "docs/phase-047-i18n",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · i18n — tài liệu, chính sách đo, baseline; không đổi mã màn; Võ Hoàng (chủ phạm vi) duyệ…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11862,6 +11856,71 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 34
+    },
+    {
+      "id": "S047-23",
+      "phase": "PHASE-047",
+      "title": "i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3)",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 35
+    },
+    {
+      "id": "S047-24",
+      "phase": "PHASE-047",
+      "title": "i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 36
+    },
+    {
+      "id": "S047-25",
+      "phase": "PHASE-047",
+      "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 37
+    },
+    {
+      "id": "S047-26",
+      "phase": "PHASE-047",
+      "title": "i18n: khuôn templates/starter-module có danh mục chữ vi / en",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 38
+    },
+    {
+      "id": "S047-27",
+      "phase": "PHASE-047",
+      "title": "i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en)",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 39
     }
   ]
 }
