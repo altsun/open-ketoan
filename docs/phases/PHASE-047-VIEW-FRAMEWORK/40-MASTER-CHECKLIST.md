@@ -8,7 +8,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 | ID | Việc | Phase VF | Ưu tiên | Code? | Trạng thái |
 |---|---|---|---|---|---|
-| S047-1 | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` + 4 test | P0 | P0 | công cụ đo | 🟡 2026-12-14: nhánh `docs/phase-047-view-framework-p0`, chờ PR vào `main` |
+| S047-1 | W0 + P0: README, kiểm toán nguồn, đối chiếu v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán, nhìn lại; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` + 4 test | P0 | P0 | công cụ đo | ✅ 2026-12-14: #1685 vào `main` (9809a64c), giữ chỗ #1683 |
 | S047-2 | Gửi VFER-001…008 sang open-silk (issue / PR nhãn `rut-len-loi`), đúng mẫu [50 §2](50-VFER.md); mỗi VFER một dòng giữ chỗ ở `open-silk/docs/phases/CLAIMS.md` khi có mã | P1 | P1 | — | ☐ chờ Q047-1…3 |
 | S047-3 | Đối chiếu từng thành phần lõi đã ghim (0.8.0) với tiêu chí "xong" của v0.9 §16.2: test có ca nào, a11y, ví dụ; chốt mục UNKNOWN (chọn nhiều dòng của `data-grid`) | P1 | P1 | không | ☐ |
 | S047-4 | Mua hàng thành mẫu: tách `PhieuMuaForm.tsx` (22 `<table>`, hộp thoại tự dựng) và `ChungTuPage.tsx` sang thành phần chung theo [60 §1](60-TUAN-THU-MUA-BAN.md), giữ hành vi, có hồi quy | P6 | P1 | có | ⛔ dòng UXMH / TACHZ đang giữ hai tệp; lượt 9c / 9d |
@@ -36,3 +36,4 @@ Không thuộc PHASE-047 (đã có chủ, chỉ theo dõi): S046-9b…9g (đổi
 ## Nhật ký
 
 - 2026-12-14 — Giữ chỗ W0 + P0 (`claims/phase-047-view-framework`). P0 đo trên `origin/main` `9b20a897` + web-shell 0.8.0: 401 màn, 200 không bản trùng (proxy 49,9 %), 215 tệp / 427 thẻ `<table>` thô, 11 tệp tự dựng hộp thoại, 9 tệp import web-shell; lõi có 21 / 61 mục v0.9. Bảng điểm gốc 27 / 100 (Critical). Phát hiện lớn: View Framework đã có ở lõi (Q-UI-1…5) — phase đổi hướng từ "dựng" sang "chuẩn + đo + gỡ bản trùng".
+- 2026-12-14 — S047-1 xong: #1685 vào `main`; trả chỗ. Kế tiếp P1: chốt Q047-1…3, gửi VFER-001/002/007, S047-5, giữ chỗ S047-7 / S047-11.
