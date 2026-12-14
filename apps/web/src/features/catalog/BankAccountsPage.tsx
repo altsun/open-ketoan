@@ -89,7 +89,8 @@ export function BankAccountsPage() {
   );
 }
 
-function BankForm({ value, onClose }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void }) {
+// [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dùng để thêm nhanh tài khoản ngân hàng ngay ở ô Tài khoản chi / Nộp vào tài khoản của phiếu tiền gửi (đóng góp)
+export function BankForm({ value, onClose, onSaved }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void; onSaved?: (code: string) => void }) {
   const qc = useQueryClient();
   const branches = useBranches().data ?? [];
   const [v, setV] = useState(value);
@@ -101,7 +102,7 @@ function BankForm({ value, onClose }: { value: Partial<BankAccount> & { isNew?: 
       branchCode: v.branchCode || undefined, currency: v.currency ?? 'VND', note: v.note ?? '', isActive: v.isActive ?? true,
       bankAddress: v.bankAddress ?? '', bankPhone: v.bankPhone ?? '', contact: v.contact ?? '',
     }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['bank-accounts'] }); void qc.invalidateQueries({ queryKey: ['payment-methods'] }); if (value.isNew) onClose(); else viewAgain[1](); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['bank-accounts'] }); void qc.invalidateQueries({ queryKey: ['payment-methods'] }); onSaved?.(v.code ?? ''); if (value.isNew) onClose(); else viewAgain[1](); },
   });
   // [2026-11-17 07:29 PM kiennt] NT-DM-002 L01 — thêm mới trùng mã (cả mã trong thùng rác) thì báo, khoá Ghi; trước đây PUT ghi đè bản ghi cũ (đóng góp)
   const maTrung = useMaTrung({ isNew: value.isNew, code: v.code, list: useBankAccounts(Boolean(value.isNew)).data?.map((b) => ({ code: b.code, name: b.bankName })), catalog: 'bank-accounts' });

@@ -60,7 +60,7 @@ export const theoPhienLoi = (): { refreshTransport?: 'cookie' } => (dungPhienLoi
 export const veTu = (r: { accessToken?: string; token?: string }): string | undefined => r.accessToken ?? r.token;
 
 /** Làm mới vé truy cập một lần cho mọi yêu cầu đang chờ (vé làm mới xoay vòng: gửi lại vé cũ ⇒ lõi thu hồi cả họ phiên).
- * [2026-12-14 Nguyễn Văn Thủy] UXMH — hay bị đăng xuất (đóng góp):
+ * [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — hay bị đăng xuất (đóng góp):
  *   - nhiều thẻ cùng làm mới ⇒ thẻ sau gửi vé cũ, lõi thu hồi cả phiên → khoá chung giữa các thẻ (Web Locks): một thẻ làm mới,
  *     thẻ khác thấy vé trong máy đã đổi thì dùng luôn;
  *   - máy chủ đang dựng lại / mất mạng (5xx, không nối được) KHÔNG phải hết phiên → 'loi', không đăng xuất.

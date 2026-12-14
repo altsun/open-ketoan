@@ -64,7 +64,7 @@ export function DangOnline({ menu }: { menu: MenuItem[] }) {
       void fetch('/api/v1/presence/ping', { method: 'POST', keepalive: leave, headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body })
         .then((r) => {
           // Vé đã bị thu hồi (đổi mật khẩu / đăng xuất các thiết bị khác / bị khoá ở máy khác): máy này tự đăng xuất ngay, kể cả đang để yên.
-          // [2026-12-14 Nguyễn Văn Thủy] UXMH — vé 30 phút hết hạn ⇒ làm mới vé, KHÔNG đăng xuất ngay (trước cứ ~30 phút bị đá ra); chỉ đăng xuất khi phiên hết thật (đóng góp)
+          // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — vé 30 phút hết hạn ⇒ làm mới vé, KHÔNG đăng xuất ngay (trước cứ ~30 phút bị đá ra); chỉ đăng xuất khi phiên hết thật (đóng góp)
           if (r.status === 401 && !leave && tokenStore.get()) void (dungPhienLoi() ? lamMoiPhien(token) : Promise.resolve<KetQuaLamMoi>('het')).then((kq) => { if (kq === 'het' && tokenStore.get()) { tokenStore.clear(); window.dispatchEvent(new Event('ketoan:logout')); } });
           return r.ok ? r.json() : null;
         }).then((j: { ok: boolean; data: Presence } | null) => { if (!leave && j?.ok) qc.setQueryData<Presence>(['presence'], (old) => ({ ...j.data, users: old?.users })); })

@@ -105,8 +105,8 @@ export const pageRoutes = (
     {/* key khác nhau để chuyển giữa các màn dùng chung thành phần thì dựng lại, không giữ ô lọc cũ */}
     {/* [2026-11-30 04:40 PM khanhtd] NGHIEM-THU — NT-QUY-002: bốn màn phiếu tiền có khung tiền từ chứng từ khác theo đúng chiều (đóng góp) */}
     <Route path="nghiep-vu/phieu-thu" element={<><VouchersPage key="receipt" type="receipt" /><TienTuChungTu kind="cash" direction="in" /></>} />
-    <Route path="quy/thu-chi" element={<><CashVouchersPage key="thu-chi" type="receipt" pair="payment" /><TienTuChungTu kind="cash" /></>} />
-    <Route path="quy/thu-chi-tien-gui" element={<><CashVouchersPage key="thu-chi-tg" type="bank_receipt" pair="bank_payment" /><TienTuChungTu kind="bank" /></>} />
+    <Route path="quy/thu-chi" element={<CashVouchersPage key="thu-chi" type="receipt" pair="payment" />} />
+    <Route path="quy/thu-chi-tien-gui" element={<CashVouchersPage key="thu-chi-tg" type="bank_receipt" pair="bank_payment" />} />
     <Route path="nghiep-vu/phieu-chi" element={<><VouchersPage key="payment" type="payment" /><TienTuChungTu kind="cash" direction="out" /></>} />
     <Route path="nghiep-vu/phieu-bao-no" element={<><VouchersPage key="bank_payment" type="bank_payment" /><TienTuChungTu kind="bank" direction="out" /></>} />
     <Route path="nghiep-vu/phieu-bao-co" element={<><VouchersPage key="bank_receipt" type="bank_receipt" /><TienTuChungTu kind="bank" direction="in" /></>} />

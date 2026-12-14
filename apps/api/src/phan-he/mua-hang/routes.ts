@@ -36,7 +36,7 @@ import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
-import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
+import { chiTietTraTien, deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
 import { soSanhChinhSach } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
@@ -99,6 +99,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/so-du-kien', { preHandler: read, schema: { tags, summary: 'Số phiếu mua dự kiến (số kế tiếp của dãy, chưa cấp); z=1 = dải Z (không hoá đơn / chờ hoá đơn)',
     querystring: z.object({ kind: z.string().max(32), docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z: z.enum(['0', '1']).optional() }) },
     handler: async (req) => ok({ docNo: await soDuKien(db, authOf(req).tenantId, req.query.kind, req.query.docDate, req.query.z === '1') }) });
+  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả tiền NCC mở lại: từng chứng từ mua đã / sẽ được trả, số còn nợ, phiếu trả khác cùng chứng từ (đóng góp)
+  r.get('/api/v1/purchase/tra-tien/:id', { preHandler: read, schema: { tags, summary: 'Chi tiết phiếu trả tiền NCC: các chứng từ mua được trả (tổng nợ, còn nợ, số trả lần này, chiết khấu, phiếu trả khác)', params: idParamSchema },
+    handler: async (req) => ok(await chiTietTraTien(db, authOf(req).tenantId, String(req.params.id))) });
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn theo phân kho của các mã trên phiếu mua, tách có hoá đơn / Z (cờ dòng sổ kho 0231) (đóng góp)
   r.get('/api/v1/purchase/ton-hoa-don', { preHandler: read, schema: { tags, summary: 'Tồn theo phân kho của các mã tại ngày: tổng và phần Z (chờ / không hoá đơn)',
     querystring: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), skus: z.string().max(20000) }) },

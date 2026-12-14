@@ -124,6 +124,36 @@ export const SO_DO: Record<string, SoDo> = {
     ],
     links: [L.tkNganHang, L.khach, L.ncc, L.nhanVien],
   },
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách menu Tiền mặt / Tiền gửi thì mỗi phân hệ một sơ đồ quy trình riêng (tài liệu 57); mọi bước mở thẳng
+  //   form lập trên màn "Thu, chi tiền" (?them=…), phiếu tự sinh từ bán, mua vẫn nằm chung một danh sách (đóng góp)
+  'tien-mat': {
+    title: 'Quy trình tiền mặt',
+    rows: [
+      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/quy/thu-chi?them=thu', dem: ['finance.receipt', 'finance.customer_receipt'] },
+        { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/quy/thu-chi?them=chi', dem: ['finance.cash_payment'] }],
+      [{ label: 'Thu, chi tiền (danh sách)', icon: 'Banknote', path: '/quy/thu-chi' }],
+    ],
+    reports: [
+      { label: 'Sổ quỹ tiền mặt', path: '/quy/so-quy-tien-mat' }, { label: 'Sổ kế toán chi tiết quỹ tiền mặt', path: '/quy/so-chi-tiet-quy' },
+      { label: 'Sổ nhật ký thu tiền', path: '/quy/nhat-ky-thu-tien' }, { label: 'Sổ nhật ký chi tiền', path: '/quy/nhat-ky-chi-tien' },
+      { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Dòng tiền', path: '/quy/dong-tien' },
+    ],
+    links: [L.khach, L.ncc, L.nhanVien],
+  },
+  'tien-gui': {
+    title: 'Quy trình tiền gửi',
+    rows: [
+      [{ label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/quy/thu-chi-tien-gui?them=thu', dem: ['finance.bank_receipt'] },
+        { label: 'Chi tiền gửi', icon: 'ArrowUpRight', path: '/quy/thu-chi-tien-gui?them=chi', dem: ['finance.bank_payment'] },
+        { label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }],
+      [{ label: 'Thu, chi tiền gửi (danh sách)', icon: 'Landmark', path: '/quy/thu-chi-tien-gui' }],
+    ],
+    reports: [
+      { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' }, { label: 'Bảng kê số dư ngân hàng', path: '/quy/so-du-ngan-hang' },
+      { label: 'Sổ chi tiết chuyển tiền nội bộ', path: '/quy/chuyen-tien-noi-bo' }, { label: 'Sổ chi tiết tiền vay', path: '/bao-cao/tien-vay' },
+    ],
+    links: [L.tkNganHang, L.khach, L.ncc],
+  },
   // [2026-11-13 Nguyễn Văn Thủy] Danh mục theo góc người quản trị: khai báo → cấu hình → phân quyền → báo cáo tổng hợp (đóng góp)
   // [2026-11-16 kiennt] sơ đồ theo nhóm chức năng của menu: Tổ chức → Đối tượng → Tài khoản, ngân hàng → Chi phí · Mặt hàng · Tài sản · Thuế suất (đóng góp)
   'danh-muc': {
