@@ -17,6 +17,7 @@ export const conNoCua = (d: StoredDoc) => Math.max(0, Math.round((d.debt?.owed ?
 /** Chứng từ còn nợ NCC: đã ghi sổ, có công nợ chưa trả hết. */
 export const laCongNo = (d: StoredDoc) => (d.kind === 'receipt' || d.kind === 'cost') && d.status === 'approved' && conNoCua(d) > 0;
 
+// [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — chứng từ đã nằm trong phiếu trả nháp: nhắc ngay ở dòng (chống lập hai phiếu trả trùng) (đóng góp)
 export function TraTienTheoHoaDon({ docs, ncc, chon: chonDau, onClose, onLap }: {
   docs: StoredDoc[];
   ncc?: string;
@@ -115,7 +116,7 @@ export function TraTienTheoHoaDon({ docs, ncc, chon: chonDau, onClose, onLap }: 
             <tbody>
               {hien.map((d) => { const con = conNoCua(d); const t = tra[d.id] ?? 0; return <tr key={d.id} className={t > 0 ? 'sel' : ''}>
                 <td><input type="checkbox" checked={t > 0} onChange={(e) => tich(d, e.target.checked)} /></td>
-                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo}</td><td>{d.invoice?.date ? dmy(d.invoice.date) : ''}</td><td className="mono">{d.invoice?.no ?? ''}</td>
+                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo}{(() => { const nhap = docs.filter((p) => p.kind === 'payment' && p.status === 'draft' && (p.refIds ?? []).includes(d.id)).map((p) => p.docNo || 'chưa số'); return nhap.length ? <div className="mh-bad" style={{ fontSize: 11, fontFamily: 'inherit' }} title="Chứng từ này đã nằm trong phiếu trả tiền còn nháp — trả thêm ở đây dễ trùng; ghi sổ phiếu nào trước thì phiếu sau bị chặn nếu hết nợ">Đang có phiếu trả nháp {nhap.join(', ')}</div> : null; })()}</td><td>{d.invoice?.date ? dmy(d.invoice.date) : ''}</td><td className="mono">{d.invoice?.no ?? ''}</td>
                 <td style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.note}>{d.note ?? ''}</td>
                 <td>{hanTT.get(d.id) ? dmy(hanTT.get(d.id)!) : ''}</td>
                 <td className="num">{vnd(Math.round(d.debt?.owed ?? 0))}</td><td className="num">{vnd(con)}</td>
