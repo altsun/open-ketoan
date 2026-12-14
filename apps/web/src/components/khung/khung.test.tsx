@@ -183,3 +183,21 @@ describe('S047-30 — thành phần lõi qua cửa khung', () => {
     expect(h).not.toContain('data-field="types[0].ten" value');
   });
 });
+
+// [2026-12-15 12:40 AM Võ Hoàng] PHASE-047 S047-31 — vùng giao diện chuẩn bọc ở route (đóng góp)
+describe('S047-31 — VungChuan', () => {
+  it('bọc màn con trong vùng .uxc, không sinh hộp bố cục', async () => {
+    const { VungChuan } = await import('./index');
+    const { MemoryRouter, Route, Routes } = await import('react-router-dom');
+    const h = ve(<MemoryRouter initialEntries={['/mua-hang/x']}><Routes><Route element={<VungChuan />}><Route path="/mua-hang/x" element={<b>MÀN-CON</b>} /></Route></Routes></MemoryRouter>);
+    expect(h).toContain('class="uxc vung-chuan"');
+    expect(h).toContain('display:contents');
+    expect(h).toContain('MÀN-CON');
+  });
+  it('mọi route Mua hàng nằm dưới VungChuan', async () => {
+    const { VungChuan } = await import('./index');
+    const { muaHangRoutes } = await import('@/phan-he/mua-hang/routes');
+    expect(muaHangRoutes.props.element.type).toBe(VungChuan);
+    expect(muaHangRoutes.props.path).toBeUndefined();
+  });
+});
