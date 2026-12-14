@@ -17,7 +17,7 @@ Bảng giá  →  gán cho chi nhánh (DM02)  →  website cửa hàng có cùng
 
 | Loại hàng | Thứ tự lấy giá |
 |---|---|
-| Hàng chính | **Bảng giá công ty** → mã chưa có giá công ty thì **bảng giá tự động**. Không lấy giá chi nhánh. <!-- [2026-12-14 12:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-024, migration 0244 (đóng góp) --> |
+| Hàng chính | **Bảng giá công ty** → mã chưa có giá công ty thì **bảng giá tự động**. Không lấy giá chi nhánh. <!-- [2026-12-14 12:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-024, migration 0245 (đóng góp) --> |
 | Hàng thường | **Bảng giá chi nhánh** của cửa hàng → không có thì **bảng giá tự động** → không có thì bảng giá công ty. |
 
 Đánh dấu hàng chính ở form mặt hàng (DM10, thẻ Trạng thái).

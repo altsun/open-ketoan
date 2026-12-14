@@ -69,7 +69,7 @@ describe('NT-DM-024 — giá bán tự động theo tỷ lệ lãi (API)', () =>
     expect(dong?.costFrom).toContain('giá mua NCC');
   });
 
-  it('TN3: máy bán — hàng chính chưa có giá công ty → giá tự động; có giá công ty → giá công ty thắng (0244)', async () => {
+  it('TN3: máy bán — hàng chính chưa có giá công ty → giá tự động; có giá công ty → giá công ty thắng (0245)', async () => {
     expect(await giaBan('D24-CHINH')).toEqual({ price: '143000.00', price_source: 'auto' });
     expect((await call(t, 'PUT', '/api/v1/catalog/price-lists/D24-CTY/prices', { rows: [{ sku: 'D24-CHINH', unit: 'Cái', price: 150000 }] })).status).toBe(200);
     expect(await giaBan('D24-CHINH')).toEqual({ price: '150000.00', price_source: 'company' });

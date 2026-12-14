@@ -175,7 +175,7 @@ export async function markupInsight(trx: Db, tenantId: string, kind: Loai, code:
 // × (1 + % lãi) × (1 + thuế đầu ra), làm tròn lên 1.000 đ; % lãi của mặt hàng → nhóm → nhãn → ngành. Hàng chính không vào (luôn giá công ty).
 // Mã chưa có giá vốn hoặc chưa khai % thì bỏ khỏi bảng (bán hàng lấy giá công ty). Không gõ tay ở bảng này. (đóng góp)
 // [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-DM-024 (kế toán chốt 14/12): hàng chính CŨNG vào bảng giá tự động — máy bán dùng khi mã chưa có giá
-// công ty (khung nhìn 0244); mã chưa có giá vốn thì lấy giá mua NCC (giaVonApGia) — lưu mặt hàng mới là có ngay dòng giá tự động (đóng góp)
+// công ty (khung nhìn 0245); mã chưa có giá vốn thì lấy giá mua NCC (giaVonApGia) — lưu mặt hàng mới là có ngay dòng giá tự động (đóng góp)
 export const MA_BANG_TU_DONG = 'TU-DONG';
 
 export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> {

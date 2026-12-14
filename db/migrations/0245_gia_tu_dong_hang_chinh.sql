@@ -1,7 +1,7 @@
--- [2026-12-14 11:45 AM Johnny Chu - Chu Hoàng Anh] NT-DM-024 — duyệt migration 0244 giá tự động cho hàng chính trong khung nhìn giá bán (giao quyền: Võ Hoàng đóng dấu thay)
+-- [2026-12-14 11:45 AM Johnny Chu - Chu Hoàng Anh] NT-DM-024 — duyệt migration 0245 giá tự động cho hàng chính trong khung nhìn giá bán (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-12-14 11:45 AM Võ Hoàng] NT-DM-024 — hàng chính có giá theo tỷ lệ lãi khi chưa có giá công ty (đóng góp)
 -- =============================================================================
--- 0244 Giá tự động cho hàng chính (phiếu NT-DM-024, đề xuất của kế toán 14/12).
+-- 0245 Giá tự động cho hàng chính (phiếu NT-DM-024, đề xuất của kế toán 14/12).
 --   0242: hàng chính chỉ lấy bảng giá công ty, nên mặt hàng mới (mặc định là hàng chính) không có giá ở máy bán
 --   tới khi có người gõ giá công ty. Kế toán chốt thứ tự:
 --     hàng chính : bảng giá công ty → bảng giá tự động (chỉ dùng giá tự động khi mã chưa có giá công ty);
@@ -35,4 +35,4 @@ SELECT b.tenant_id, b.code AS branch_code, u.sku, p.item_id, u.unit, u.ratio, u.
  WHERE p.is_active AND NOT p.no_sale;
 
 COMMENT ON COLUMN bizcity_read.branch_prices.price IS 'Giá trọn 1 ĐVT (giá niêm yết); hàng chính: bảng giá công ty → bảng giá tự động; hàng thường: chi nhánh → tự động → công ty. NULL = chưa có giá.';
-COMMENT ON COLUMN bizcity_read.branch_prices.price_source IS 'branch = bảng giá gán cho chi nhánh (chỉ hàng thường); auto = bảng giá tự động (tỷ lệ lãi, 0242; hàng chính chỉ khi chưa có giá công ty, 0244); company = bảng giá công ty; NULL = chưa có giá.';
+COMMENT ON COLUMN bizcity_read.branch_prices.price_source IS 'branch = bảng giá gán cho chi nhánh (chỉ hàng thường); auto = bảng giá tự động (tỷ lệ lãi, 0242; hàng chính chỉ khi chưa có giá công ty, 0245); company = bảng giá công ty; NULL = chưa có giá.';

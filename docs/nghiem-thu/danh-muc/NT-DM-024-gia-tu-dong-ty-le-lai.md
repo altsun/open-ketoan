@@ -36,7 +36,7 @@ Lỗi kèm theo: khai % lãi cho mặt hàng mới rồi lưu, bảng giá tự 
 | 1 | Bảng giá tự động (DM14) | Hàng chính không vào; mã chưa có giá vốn không vào | Hàng chính vào; mã chưa có giá vốn lấy giá mua NCC (dòng đang hiệu lực, ưu tiên dòng của NCC, ĐVT NCC giao mặc định, ngày hiệu lực mới nhất; dòng gồm thuế chia cho thuế của dòng, không khai thì thuế bán ra của mặt hàng) |
 | 2 | Lưu mặt hàng mới (DM10) | Không có dòng tự động (lỗi trên) | Lưu là ghi dòng; giá mua khai ở bước Khai báo giá mua ghi sau mặt hàng nên form gọi ghi lại giá tự động của mã ngay sau đó. Chưa có bảng tự động thì phần mềm tự tạo `TU-DONG` |
 | 3 | Thẻ Giá bán của form | Hàng chính: *"Hàng chính luôn bán theo giá công ty — giá tự động chỉ áp cho hàng thường."* | Hiện giá tự động cho cả hàng chính, kèm *"hàng chính: chỉ dùng khi chưa có giá công ty"*; dòng "Ghi vào bảng giá tự động khi lưu" nay đúng |
-| 4 | Máy bán (khung nhìn `bizcity_read.branch_prices`, migration Core **0244**) | Hàng chính: chỉ giá công ty | Hàng chính: công ty → tự động (`price_source = auto`). Hàng thường không đổi |
+| 4 | Máy bán (khung nhìn `bizcity_read.branch_prices`, migration Core **0245**) | Hàng chính: chỉ giá công ty | Hàng chính: công ty → tự động (`price_source = auto`). Hàng thường không đổi |
 | 5 | ACC49 Tính giá vốn | Phải bấm tay Cập nhật giá tự động | Tính xong tự ghi lại; kết quả trả `autoPrice` (số dòng ghi / bỏ, hoặc lỗi). Lỗi chỉ huỷ phần bảng giá (điểm lưu trong giao dịch) |
 | 6 | Xem trước giá theo tỷ lệ lãi (DM14) | Mã chưa có giá vốn: không có giá đề xuất | Dùng giá mua NCC, ô Giá vốn ghi nguồn khi rê chuột |
 
@@ -59,4 +59,4 @@ Test tự động: `apps/api/test/nt-dm-024-gia-tu-dong-ty-le-lai.test.ts` (6 t�
 
 ## 5. Tệp
 
-`db/migrations/0244_gia_tu_dong_hang_chinh.sql`; `apps/api/src/modules/catalog/gia-ty-le-lai.ts`; `apps/api/src/modules/catalog/catalog.routes.ts`; `apps/api/src/app.ts`; `packages/kernel/src/modules/inventory/costing.service.ts`; `packages/kernel/src/index.ts`; `apps/web/src/features/catalog/ProductFullForm.tsx`; `apps/web/src/features/catalog/DvtGiaBan.tsx`; `apps/web/src/features/catalog/GiaTheoTyLeLai.tsx`; `docs/huong-dan/bang-gia.md`; `docs/contracts/BIZCITY-DATA-v1.md`. Tính năng gốc của Thủy (0242) — báo Thủy khi vào dev.
+`db/migrations/0245_gia_tu_dong_hang_chinh.sql`; `apps/api/src/modules/catalog/gia-ty-le-lai.ts`; `apps/api/src/modules/catalog/catalog.routes.ts`; `apps/api/src/app.ts`; `packages/kernel/src/modules/inventory/costing.service.ts`; `packages/kernel/src/index.ts`; `apps/web/src/features/catalog/ProductFullForm.tsx`; `apps/web/src/features/catalog/DvtGiaBan.tsx`; `apps/web/src/features/catalog/GiaTheoTyLeLai.tsx`; `docs/huong-dan/bang-gia.md`; `docs/contracts/BIZCITY-DATA-v1.md`. Tính năng gốc của Thủy (0242) — báo Thủy khi vào dev.
