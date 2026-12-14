@@ -29,6 +29,18 @@
       "risk": "high"
     },
     {
+      "key": "thue:bao-cao-khong-xuat-vat-xem",
+      "label": "Báo cáo hàng không xuất VAT: Xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "thue:to-khai-gtgt-xem",
       "label": "Khai thuế GTGT: Xem",
       "roles": [
