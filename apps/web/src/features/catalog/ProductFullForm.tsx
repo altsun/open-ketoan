@@ -127,7 +127,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const extraTabs = PRODUCT_TABS.filter((t) => !enabled || enabled.has(t.module));
   const buyTab = extraTabs.find((t) => t.key === 'gia-mua');
   const [v, setV] = useState<FullProduct>({ ...EMPTY, ...initial });
-  const [shownLists, setShownLists] = useState<string[]>([]);
   const [skuHint, setSkuHint] = useState<SkuPreview | null>(null);
   const [skuErr, setSkuErr] = useState('');
   // Mã tự sinh theo nhóm (auto) hay người dùng gõ tay (không ghi đè mã gõ tay khi đổi nhóm).
@@ -233,23 +232,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     : kind === 'variant' ? (v.parentSku && v.sku === v.parentSku ? 'Nhập mã cuối (chữ hoặc số, tối đa 2 ký tự).' : '')
     : /[A-Z]$/.test(v.sku) || (/^[A-Z]/.test(v.sku) && !/^[A-Z][0-9]{8}$/.test(v.sku)) ? 'Mã mới không được có chữ ở đầu hoặc cuối. Muốn tạo mã biến thể: bấm Đổi → Mã biến thể.' : '';
 
-  // Cột giá hiện sẵn: bảng giá công ty + bảng giá đã có giá cho mặt hàng này.
-  const company = lists.find((l) => l.isCompany);
-  useEffect(() => {
-    // Lấy theo dữ liệu vừa tải (v chưa kịp cập nhật trong cùng lượt vẽ).
-    const has = new Set([...(loaded.data?.prices ?? []), ...v.prices].map((p) => p.priceListCode));
-    setShownLists((cur) => {
-      const want = [...(company ? [company.code] : []), ...lists.filter((l) => !l.isCompany && has.has(l.code)).map((l) => l.code)];
-      return [...new Set([...want, ...cur])];
-    });
-  }, [lists, company, loaded.data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const priceOf = (list: string, unit: string) => v.prices.find((p) => p.priceListCode === list && p.unit === unit);
-  const setPrice = (list: string, unit: string, price: number | null) => setV((x) => {
-    const rest = x.prices.filter((p) => !(p.priceListCode === list && p.unit === unit));
-    const old = priceOf(list, unit);
-    return { ...x, prices: [...rest, { priceListCode: list, unit, price, isDefaultUnit: old?.isDefaultUnit ?? false, note: old?.note ?? '' }] };
-  });
   const setUnit = (i: number, p: Partial<Unit>) => setV((x) => {
     const units = x.units.map((u, j) => (j === i ? { ...u, ...p } : { ...u, ...(p.isDefault ? { isDefault: false } : {}), ...(p.isPurchaseDefault ? { isPurchaseDefault: false } : {}) }));
     // Đổi tên đơn vị: dời giá theo tên mới.
@@ -318,14 +300,13 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const save = useMutation({
     mutationFn: (warnAck?: CatalogWarnAck) => {
       const units = v.units.filter((u) => u.unit.trim()).map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio), isDefault: u.isDefault, isPurchaseDefault: Boolean(u.isPurchaseDefault), weightKg: u.weightKg, note: u.note }));
-      const unitNames = new Set(units.map((u) => u.unit));
-      const prices = v.prices.filter((p) => unitNames.has(p.unit)).map((p) => ({ priceListCode: p.priceListCode, unit: p.unit, price: p.price, isDefaultUnit: p.isDefaultUnit, note: p.note }));
+      // [2026-12-14 07:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: form DM10 KHÔNG gửi giá khi lưu — giá khai ở DM14 (máy chủ chặn đường ghi giá qua lưu mặt hàng) (đóng góp)
       const { sku: _s, unit: _u, units: _us, prices: _ps, variantCode: _vc, sendToTax: _st, ...rest } = v;
       // [2026-11-12 Nguyễn Văn Thủy] bỏ nút Đổi mã / Gộp mã: sửa thẳng ô Mã hàng, lưu thì đổi mã ngầm (giữ định danh, lịch sử) rồi lưu (đóng góp)
       const newSku = v.sku.trim();
       return (async () => {
         if (!isNew && sku && newSku !== sku) await api.post('/api/v1/items/rename-code', { sku, newSku, reason: 'Sửa mã trên form mặt hàng' });
-        const saved = await api.put<FullProduct>(`/api/v1/catalog/products/${encodeURIComponent(newSku)}${isNew ? '?new=1' : ''}`, { ...rest, units, prices, warnAck });
+        const saved = await api.put<FullProduct>(`/api/v1/catalog/products/${encodeURIComponent(newSku)}${isNew ? '?new=1' : ''}`, { ...rest, units, warnAck });
         const ncc = isNew ? nccRows.filter((r) => r.partnerCode && r.unit) : [];
         if (ncc.length) await api.post('/api/v1/purchase/supplier-products', { rows: ncc.map((r) => ({ partnerCode: r.partnerCode, sku: newSku, unit: r.unit, price: r.price, priceIncludesVat: r.incVat, validFrom: r.validFrom || undefined, nccSku: r.nccSku, nccName: '', note: '', isActive: true, warnPct: 2, isDefaultUnit: false, ...(r.contractCode ? { contractCode: r.contractCode } : {}) })) });
         // [2026-12-14 12:05 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: giá mua NCC ghi sau mặt hàng → ghi lại giá của mã ở bảng giá tự động (mã chưa có giá vốn lấy giá mua) (đóng góp)
@@ -567,7 +548,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           onRemove={(i) => setV((x) => ({ ...x, units: x.units.filter((_, j) => j !== i), prices: x.prices.filter((p) => p.unit !== x.units[i]!.unit) }))} />
       </>)}
       {isNew && tab === 'status' && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Tích các trạng thái cần. Giá bán khai ngay hoặc khai sau ở Bảng giá bán.</div>}
-      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan units={v.units} prices={v.prices} lists={lists} shown={shownLists} setShown={setShownLists} setPrice={setPrice} onlyCompany={v.isMain} lai={lai} tyLe={{ value: v.saleMarkupPct ?? null, set: (n) => set({ saleMarkupPct: n }) }} />}
+      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan sku={isNew ? undefined : v.sku.trim()} units={v.units} prices={v.prices} lists={lists} onlyCompany={v.isMain} lai={lai} tyLe={{ value: v.saleMarkupPct ?? null, set: (n) => set({ saleMarkupPct: n }) }} />}
 
       {isNew && tab === 'mua' && <NccTamBang rows={nccRows} setRows={setNccRows} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} mainUnit={v.units.find((u) => u.isPurchaseDefault)?.unit ?? v.units.find((u) => u.isDefault)?.unit ?? baseUnit} taxCode={v.taxOutCode ?? ''} rateOf={(c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0} />}
       {tab === 'review' && <XemLai v={v} groupLabel={v.groupCode ? groupPath(v.groupCode) : ''} vatLabel={vatRate?.label ?? v.taxOutCode ?? ''} baseUnit={baseUnit} companyPrice={companyPrice} companyName={companyList?.name} ncc={nccRows} />}

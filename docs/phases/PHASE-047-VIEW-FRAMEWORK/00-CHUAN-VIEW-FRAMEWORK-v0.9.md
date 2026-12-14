@@ -258,6 +258,24 @@ Các con số là baseline đề xuất theo kiểu ERP dense UI trong ảnh, c�
 
 
 
+## 5.4. Đa ngôn ngữ
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: tiêu chuẩn i18n cho component và màn; chi tiết ở 100-I18N -->
+
+- Component chung lấy chữ từ danh mục của lõi; màn lấy chữ từ danh mục phân hệ. Không viết chữ thẳng trong JSX.
+
+- Prop nhận chữ (`title`, `label`, `placeholder`, `emptyText`) nhận chuỗi đã dịch; giá trị mặc định của prop cũng đi qua `t()`.
+
+- Trạng thái, loại, quyền và khoá trợ giúp so bằng mã, không so bằng chữ đang hiển thị.
+
+- Số, tiền, ngày dùng formatter của lõi. Số giữ kiểu Việt ở mọi ngôn ngữ cho tới khi VFER-013 xong.
+
+- Chữ dài hơn khoảng 30 % không được làm vỡ bố cục; không cố định bề rộng nút theo chữ tiếng Việt.
+
+- Đổi ngôn ngữ không đổi dữ liệu, tiền, bút toán, quyền, nhật ký.
+
+- Cách đặt khoá, kiểu của prop chữ và luật cho màn mới: [120-CHUAN-HOA-CHU](120-CHUAN-HOA-CHU.md). <!-- [2026-12-14 09:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-23: chuẩn hoá chữ -->
+
+
 # 6. Chuẩn List View dựa trên Mua hàng
 
 
@@ -1113,6 +1131,8 @@ Sau Sales, các module tiếp theo không được tự khởi tạo UI standard
 
 - Có changelog, version, migration note và owner.
 
+- Không có chữ viết thẳng, so sánh bằng chữ hay định dạng riêng; vẽ đúng ở `vi` và `en`; không có provider thì ra tiếng Việt. <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: DoD component -->
+
 
 ## 16.3. Definition of Done cho module Sales
 
@@ -1129,6 +1149,8 @@ Sau Sales, các module tiếp theo không được tự khởi tạo UI standard
 - List, grid, quick view, aggregate và filter được kiểm thử đồng bộ.
 
 - Pass accessibility, responsive, regression và Sales UAT.
+
+- Mọi màn Bán hàng chạy được `vi` và `en` theo tiêu chí ở 100-I18N mục 6; thao tác ghi sổ cho cùng kết quả ở hai ngôn ngữ. <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: DoD Bán hàng -->
 
 
 # 17. Quality, testing và observability
@@ -1152,6 +1174,8 @@ Sau Sales, các module tiếp theo không được tự khởi tạo UI standard
 |Accessibility|Focus order, accessible names, labels, contrast, keyboard-only flow, screen reader semantics.|
 
 |Performance|Large list, hierarchy tree, virtualized grid, rapid filter changes, dialog open/close and data fetch.|
+
+|i18n|Danh mục vi/en đủ khoá và cùng tham số; vẽ hai ngôn ngữ; bốn trạng thái; bất biến dữ liệu, tiền, quyền, nhật ký.|
 
 
 
@@ -1239,6 +1263,8 @@ Observability nên ghi nhận event/error context đủ để debug nhưng khôn
 - [ ] Đã áp dụng Sales với 100% reuse và không có duplicate UI.
 
 - [ ] Đã có VFER/exception governance và CI/code review gate.
+
+- [ ] Component chung và Bán hàng chạy được VI/EN, không phát sinh nợ i18n mới. <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: checklist tổng -->
 
 - [ ] Đã có kế hoạch reuse cho Kho, Tài sản, Thu chi và module khác.
 

@@ -15,7 +15,7 @@
  */
 import { mucDichTheoNhom } from './muc-dich-nhom.js';
 import { sql } from 'kysely';
-import type { Db } from '../../db/client.js';
+import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
@@ -427,7 +427,9 @@ export async function listPriceRows(trx: Db, tenantId: string, code: string) {
 }
 
 /** Ghi nhiều ô giá của một bảng giá (price null = bỏ giá ô đó). Ô phải đúng đơn vị tính đang có của mặt hàng. */
-export async function savePriceRows(trx: Db, tenantId: string, actor: string, code: string, rows: { sku: string; unit: string; price: number | null }[]) {
+// [2026-12-14 06:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): ghi nguyên tử cả lô (một lỗi → không ghi ô nào); expected = giá người dùng
+// đã xem lúc kiểm tra — ô bị sửa đồng thời sau lúc xem thì báo lệch, không ghi; lịch sử giá cũ / mới / nguồn nhập (sửa giá | excel) trong nhật ký (đóng góp)
+export async function savePriceRows(trx: Db, tenantId: string, actor: string, code: string, rows: { sku: string; unit: string; price: number | null; expected?: number | null }[], source: 'sua-gia' | 'excel' | 'khac' = 'khac') {
   const list = await trx.selectFrom('price_lists').select(['code', 'is_auto']).where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!list) throw Errors.notFound(`bảng giá ${code}`);
   if (list.is_auto) throw Errors.conflict('Bảng giá tự động do phần mềm tự ghi theo tỷ lệ lãi — không gõ giá tay; đổi tỷ lệ lãi ở mặt hàng hoặc nhóm hàng'); // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
@@ -436,6 +438,12 @@ export async function savePriceRows(trx: Db, tenantId: string, actor: string, co
   const has = new Set((await trx.selectFrom('product_units').select(['sku', 'unit']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((u) => `${u.sku}|${u.unit}`));
   const bad = rows.filter((x) => !has.has(`${x.sku}|${x.unit}`));
   if (bad.length) throw Errors.validation(`Đơn vị chưa có ở mặt hàng: ${bad.slice(0, 5).map((x) => `${x.sku}/${x.unit}`).join(', ')}${bad.length > 5 ? '…' : ''}`);
+  const dup = new Set<string>(); const trung = rows.filter((x) => { const k = `${x.sku}|${x.unit}`; if (dup.has(k)) return true; dup.add(k); return false; });
+  if (trung.length) throw Errors.validation(`Trùng ô giá trong cùng lần ghi: ${trung.slice(0, 5).map((x) => `${x.sku}/${x.unit}`).join(', ')}`);
+  const cuRows = await trx.selectFrom('product_prices').select(['sku', 'unit', 'price']).where('tenant_id', '=', tenantId).where('price_list_code', '=', code).where('sku', 'in', skus).execute();
+  const cu = new Map(cuRows.map((x) => [`${x.sku}|${x.unit}`, x.price === null ? null : toNumber(x.price)]));
+  const lech = rows.filter((x) => x.expected !== undefined && (cu.get(`${x.sku}|${x.unit}`) ?? null) !== x.expected);
+  if (lech.length) throw Errors.conflict(`Giá đã bị sửa sau lúc kiểm tra: ${lech.slice(0, 5).map((x) => `${x.sku}/${x.unit} (lúc xem ${x.expected ?? 'trống'}, nay ${cu.get(`${x.sku}|${x.unit}`) ?? 'trống'})`).join(', ')} — tải lại và kiểm tra lại`);
   const now = new Date();
   let saved = 0;
   const removed: string[] = [];
@@ -453,7 +461,9 @@ export async function savePriceRows(trx: Db, tenantId: string, actor: string, co
     saved++;
   }
   if (removed.length) await tombstone(trx, tenantId, 'price', removed);
-  await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.prices', objectType: 'price_list', objectId: code, after: { saved, removed: removed.length, rows: rows.slice(0, 200) } });
+  await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.prices', objectType: 'price_list', objectId: code,
+    before: { prices: rows.slice(0, 2000).map((x) => ({ sku: x.sku, unit: x.unit, price: cu.get(`${x.sku}|${x.unit}`) ?? null })) },
+    after: { source, saved, removed: removed.length, rows: rows.slice(0, 2000).map(({ sku, unit, price }) => ({ sku, unit, price })) } });
   return { saved, removed: removed.length };
 }
 

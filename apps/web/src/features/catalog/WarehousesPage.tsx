@@ -19,6 +19,7 @@ import { nhapLoai } from '@/lib/nhapExcel';
 import { BranchPicker } from '@/components/filters';
 import { useWarehouseTypes } from './WarehouseTypesPage';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 export interface Warehouse {
   code: string; branchCode: string; branchName: string; name: string; address: string;
@@ -203,12 +204,16 @@ function LichSuMstKho({ code }: { code: string }) {
   return (
     <fieldset className="fgroup full">
       <legend>Phiên bản MST</legend>
-      <table className="mh-mini full">
-        <thead><tr><th>Hiệu lực từ</th><th>Đến trước</th><th>MST đặt ở kho</th><th>MST ghi sổ</th><th>Người đổi</th></tr></thead>
-        <tbody>{(h.data ?? []).map((r, i) => (
-          <tr key={i}><td>{ngay(r.validFrom)}</td><td>{r.validTo ? ngay(r.validTo) : 'nay'}</td><td className="mono">{r.taxId || '— (theo cấp trên)'}</td><td className="mono"><b>{r.taxIdUsed}</b></td><td>{r.changedBy.replace(/\s*\(\d{4}\)$/, '')}</td></tr>
-        ))}</tbody>
-      </table>
+      <div className="full">
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={h.data ?? []} rowKey={(_r, i) => String(i)} columns={[
+        { key: 'validFrom', header: 'Hiệu lực từ', render: (r) => ngay(r.validFrom) },
+        { key: 'validTo', header: 'Đến trước', render: (r) => (r.validTo ? ngay(r.validTo) : 'nay') },
+        { key: 'taxId', header: 'MST đặt ở kho', className: 'mono', value: (r) => r.taxId || '— (theo cấp trên)' },
+        { key: 'taxIdUsed', header: 'MST ghi sổ', className: 'mono', render: (r) => <b>{r.taxIdUsed}</b> },
+        { key: 'changedBy', header: 'Người đổi', value: (r) => r.changedBy.replace(/\s*\(\d{4}\)$/, '') },
+      ]} />
+      </div>
     </fieldset>
   );
 }

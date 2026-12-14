@@ -12,6 +12,10 @@
 3. Mọi đầu vào tài chính đi `postDocumentIn()` (chứng từ nhận từ nguồn) hoặc `eventStore` (sự việc Kernel tự lập). Ngoài Kernel chỉ dùng cổng `apps/api/src/kernel/public.ts`.
 4. Không viết số tài khoản trong code định khoản — tra qua `AccountResolver`.
 
+## Nhận yêu cầu nghiệp vụ <!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+
+Người dùng đưa tài liệu hoặc nói "triển khai nghiệp vụ này": làm mục "Nhận yêu cầu nghiệp vụ" của [AGENTS.md](../AGENTS.md) trước khi viết mã.
+
 ## Trước khi code: đồng bộ với `main`
 <!-- [2026-10-31 03:55 PM Johnny Chu - Chu Hoàng Anh] R-SIG — nhắc đồng bộ main trước khi code, ký bù đúng tên người đóng góp. -->
 

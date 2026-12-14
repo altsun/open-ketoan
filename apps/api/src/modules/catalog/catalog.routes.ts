@@ -28,6 +28,7 @@ import { db, type Db } from '../../db/client.js';
 import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok, queryBool } from '../../core/http.js';
+import { Errors } from '../../core/errors.js';
 import { mountActions, defineAction, type AnyActionDef, sameTx } from '../../core/actions.js';
 import { masterdataActions } from './masterdata.actions.js';
 import { checkToolPassword } from '@bizcity/platform/core/security/tool-password';
@@ -276,13 +277,16 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.skus)),
   }),
   defineAction({
-    id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; prices = ghi các ô giá gửi lên, price null = xoá ô)', tags,
+    id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: (productSchema).merge(z.object({ new: queryBool })).merge(z.object({ sku })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/products/:sku', query: z.object({ new: queryBool }) }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'catalog_product', objectId: (i) => String(i.sku) },
     handler: async (ctx, input) => {
       const { sku: _sku, new: _new, warnAck, ...reqBody } = input;
+      // [2026-12-14 06:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): giá bán khai một đầu mối ở DM14 — đóng đường ghi giá từ lệnh lưu
+      // mặt hàng (form DM10 chỉ xem giá + nút Mở Bảng giá bán). Nạp dữ liệu ban đầu dùng core.catalog.import; giá tự động do capNhatGiaTuDong ghi (đóng góp)
+      if (reqBody.prices?.length) throw Errors.validation('Giá bán khai ở DM14 Bảng giá bán (Sửa giá / Nhập Excel đơn giá) — lưu mặt hàng không ghi giá');
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
       // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: saveProduct áp cổng danh mục (nháp / kích hoạt); trả khung Vì sao + ghi nhận cảnh báo mềm.
@@ -304,14 +308,15 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.price-list.prices-save', title: 'Ghi nhiều ô giá của bảng giá (price null = bỏ giá ô đó)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: (z.object({ rows: z.array(z.object({ sku, unit: z.string().trim().min(1).max(64), price: money.nullable() })).max(50000) })).merge(z.object({ code: code.min(1) })), output: anyOut,
+    // [2026-12-14 06:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: expected (giá đã xem lúc kiểm tra) + source (sua-gia | excel) cho lịch sử; header Idempotency-Key → bấm lại / thử lại chỉ ghi một lần (đóng góp)
+    input: (z.object({ rows: z.array(z.object({ sku, unit: z.string().trim().min(1).max(64), price: money.nullable(), expected: money.nullable().optional() })).max(50000), source: z.enum(['sua-gia', 'excel', 'khac']).optional() })).merge(z.object({ code: code.min(1) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/:code/prices', bodyLimit: 20 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list', objectId: (i) => String(i.code) },
     handler: async (ctx, input) => {
       const { code: _code, ...reqBody } = input;
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
-      return await sameTx(trx, (trx) => savePriceRows(trx, auth.tenantId, auth.actor, input.code, reqBody.rows));
+      return await sameTx(trx, (trx) => savePriceRows(trx, auth.tenantId, auth.actor, input.code, reqBody.rows, reqBody.source));
     },
   }),
   defineAction({

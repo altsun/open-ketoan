@@ -19,6 +19,7 @@ import { FormTabs } from '@/components/FormBlocks';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { CayChungTu, HanhTrinhChungTu, tenLoai, type Journey } from './HanhTrinhChungTu';
+import { BangNho } from '@/components/khung';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -138,8 +139,13 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
           </section>
           <details>
             <summary style={{ fontSize: 14, cursor: 'pointer' }} title="Mỗi lần nội dung chứng từ đổi lưu một ảnh chụp; đổi trạng thái không tính">Phiên bản ({q.data.versions.length})</summary>
-            <table className="grid full" style={{ width: '100%' }}><thead><tr><th title="Số phiên bản">Bản</th><th title="Người lưu phiên bản">Người lưu</th><th title="Thời điểm lưu">Lúc</th><th title="Băm nội dung — đổi một chữ là đổi băm">Băm nội dung</th></tr></thead>
-              <tbody>{q.data.versions.map((v) => <tr key={v.version}><td>{v.version}</td><td>{v.createdBy}</td><td>{dateTime(v.createdAt)}</td><td className="mono muted">{v.contentHash.slice(0, 12)}…</td></tr>)}</tbody></table>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={q.data.versions} rowKey={(v) => String(v.version)} columns={[
+              { key: 'version', header: 'Bản', title: 'Số phiên bản' },
+              { key: 'createdBy', header: 'Người lưu', title: 'Người lưu phiên bản' },
+              { key: 'createdAt', header: 'Lúc', title: 'Thời điểm lưu', render: (v) => dateTime(v.createdAt) },
+              { key: 'contentHash', header: 'Băm nội dung', title: 'Băm nội dung — đổi một chữ là đổi băm', className: 'mono muted', render: (v) => `${v.contentHash.slice(0, 12)}…` },
+            ]} />
           </details>
         </div>
       )}
