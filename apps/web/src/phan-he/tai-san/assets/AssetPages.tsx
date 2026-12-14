@@ -294,7 +294,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           {thieuKy.length > 0 && <span className="text-bad">⚠ {thieuKy.length} thẻ còn tháng trước chưa ghi sổ ({thieuKy.slice(0, 3).map((x) => `${x.code} từ ${x.thieu!.firstMissing.slice(5)}/${x.thieu!.firstMissing.slice(0, 4)}`).join(', ')}) — ghi lần lượt ở ACC31</span>}
         </div></div>
       )}
-      {lich && <PlanDialog code={lich} onClose={() => setLich(null)} />}
+      {lich && <PlanDialog code={lich} ky={ky} onClose={() => setLich(null)} />}
       {editing && <AssetForm value={editing} kind={kind} printScreen={meta.code} onClose={() => setEditing(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => { setTuChungTu(false); lapTuDong(u); }} />}
@@ -1168,6 +1168,7 @@ export function DepreciationPage() {
   const tt = useThaoTac('tai-san.khau-hao');
   const [period, setPeriod] = useState(thisMonth());
   const [override, setOverride] = useState<RegisterRow | null>(null);
+  const [lichThe, setLichThe] = useState<string | null>(null); // [2026-12-15 10:00 AM Nguyễn Văn Thủy] CPTT — M04 mở từ kết quả ACC31 (đóng góp)
   const [catchUp, setCatchUp] = useState(false);
   const [xacNhan, setXacNhan] = useState<'ghi' | 'bo' | null>(null);
   const [baoTin, setBaoTin] = useState('');
@@ -1196,7 +1197,7 @@ export function DepreciationPage() {
   // [2026-12-14 08:40 PM Nguyễn Văn Thủy] CPTT — M03 đúng mẫu: Nhóm · Thẻ · Hợp đồng · Tháng · Dự kiến kỳ này · Đã ghi sổ · TK Nợ / Có · Trạng thái (đóng góp)
   const columns: Column<DongXem>[] = [
     { key: 'kind', header: 'Nhóm', width: 150, value: (r) => KIND_LABEL[r.kind as AssetKind] ?? r.kind },
-    { key: 'code', header: 'Thẻ', type: 'code', width: 120, title: 'Mã thẻ — rê chuột xem tên', render: (r) => <span title={r.name}>{r.code}</span> },
+    { key: 'code', header: 'Thẻ', type: 'code', width: 120, title: 'Mã thẻ — rê chuột xem tên', render: (r) => <button type="button" className="btn btn-sm ct-link mono" title={`${r.name} — mở lịch phân bổ của thẻ`} onClick={(e) => { e.stopPropagation(); setLichThe(r.code); }}>{r.code}</button> },
     { key: 'contractCode', header: 'Hợp đồng', width: 130, value: (r) => (r.contractCode ? `${r.contractCode}${r.contractSeq ? ` · Kỳ ${r.contractSeq}` : ''}` : '') },
     { key: 'thang', header: 'Tháng', width: 90, value: () => mm },
     { key: 'duKien', header: 'Dự kiến kỳ này', type: 'money', sum: true, showZero: true, width: 140, title: 'Số sẽ ghi khi bấm Ghi sổ (tháng đã ghi sổ thì về 0)', value: (r) => (r.posted > 0 ? 0 : r.amount),
@@ -1264,6 +1265,7 @@ export function DepreciationPage() {
         </Modal>
       )}
       {override && <OverrideDialog row={override} period={period} onClose={() => setOverride(null)} />}
+      {lichThe && <PlanDialog code={lichThe} ky={period} onClose={() => setLichThe(null)} />}
     </>
   );
 }
