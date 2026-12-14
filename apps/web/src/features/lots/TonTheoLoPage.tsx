@@ -15,8 +15,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect, DateRange } from '@/components/filters';
+// [2026-12-15 02:35 AM Võ Hoàng] PHASE-047 S047-33 — bố cục chung như MH11: một thẻ (hàng thẻ con + ThanhDanhSach: Chi nhánh · kho · Kỳ · Tìm | Phân lô lại · Làm mới · Xuất Excel · Bộ lọc · Cột), bảng gọn; bỏ FilterLayout (đóng góp)
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import './ton-theo-lo.css';
@@ -95,6 +95,8 @@ function TonLo({ onOpenDoc }: { onOpenDoc: OpenDoc }) {
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<LotRow | null>(null);
+  const bl = useBoLoc({ exp: f.exp }, (v) => set({ exp: v.exp }), { exp: '' });
+  const nb = useNutBang();
   const params = {
     split: '1',
     ...(f.branchCodes && f.branchCodes !== '-' ? { branchCodes: f.branchCodes } : {}),
@@ -107,32 +109,23 @@ function TonLo({ onOpenDoc }: { onOpenDoc: OpenDoc }) {
   const rebuild = useMutation({ mutationFn: () => api.post<{ documents: number }>('/api/v1/lots/rebuild', {}), onSuccess: () => qc.invalidateQueries({ queryKey: ['lots'] }) });
   const rows = q.data ?? [];
   return (
-    <FilterLayout
-      onSearch={() => set({ search: search.trim() })}
-      filters={
-        <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ search: search.trim() }); }}>
-          <div className="field"><label>Mã / tên / số lô</label><input className="input" placeholder="Mã, tên, tên lúc mua, số lô" value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} /></div>
-          <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouses, onChange: (warehouses) => set({ warehouses }) }} />
-          <div className="field"><label>Hạn dùng</label>
-            <select className="select input" value={f.exp} onChange={(e) => set({ exp: e.target.value })} title="Lọc lô sắp hết hạn">
+    <>
+        <ThanhDanhSach huongDan="kho-ton-theo-lo" thayDauTrang={false} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
+          trai={<>
+            <input className="input" type="search" placeholder="Mã, tên, tên lúc mua, số lô" value={search} style={{ width: 240 }} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') set({ search: search.trim() }); }} />
+            <label className="checkbox"><input type="checkbox" checked={f.onlyStock} onChange={(e) => set({ onlyStock: e.target.checked })} /> Chỉ lô còn tồn</label>
+          </>}
+          nutRieng={<button className="btn btn-sm" disabled={rebuild.isPending} onClick={() => { if (window.confirm('Phân lô lại toàn bộ theo đúng thứ tự ngày chứng từ? (dùng khi phiếu về muộn hoặc vừa sửa ngày)')) rebuild.mutate(); }}
+            title="Chứng từ về muộn / sửa ngày làm thứ tự xuất lô lệch: chạy lại theo thứ tự ngày. Không đổi sổ, không đổi giá vốn"><RefreshCw size={13} /> {rebuild.isPending ? 'Đang phân lô…' : 'Phân lô lại'}</button>}
+          boLoc={bl.boLoc(<div className="field"><label>Hạn dùng</label><select className="select input" value={bl.nhap.exp} onChange={(e) => bl.dat('exp', e.target.value)} title="Lọc lô sắp hết hạn">
               <option value="">Mọi hạn dùng</option><option value="0">Đã hết hạn</option><option value="30">Hết hạn trong 30 ngày</option><option value="90">Trong 90 ngày</option><option value="180">Trong 180 ngày</option>
-            </select>
-          </div>
-          <label className="checkbox"><input type="checkbox" checked={f.onlyStock} onChange={(e) => set({ onlyStock: e.target.checked })} /> Chỉ lô còn tồn</label>
-        </form>
-      }
-    >
-      <div className="card">
-        <div className="ttl-toolbar">
-          <span className="muted" style={{ fontSize: 12 }}>Mỗi dòng là một lô ở một chi nhánh · kho. Hàng ra tự lấy lô hạn sớm trước <b>ở đúng kho đó</b>; dòng không ghi kho tính vào kho mặc định của chi nhánh.</span>
-          <span style={{ flex: 1 }} />
-          <button className="btn btn-sm" disabled={rebuild.isPending} onClick={() => { if (window.confirm('Phân lô lại toàn bộ theo đúng thứ tự ngày chứng từ? (dùng khi phiếu về muộn hoặc vừa sửa ngày)')) rebuild.mutate(); }}
-            title="Chứng từ về muộn / sửa ngày làm thứ tự xuất lô lệch: chạy lại theo thứ tự ngày. Không đổi sổ, không đổi giá vốn"><RefreshCw size={13} /> {rebuild.isPending ? 'Đang phân lô…' : 'Phân lô lại'}</button>
-        </div>
+            </select></div>)} />
+        <div className="ttl-toolbar"><span className="muted" style={{ fontSize: 12 }}>Mỗi dòng là một lô ở một chi nhánh · kho. Hàng ra tự lấy lô hạn sớm trước <b>ở đúng kho đó</b>; dòng không ghi kho tính vào kho mặc định của chi nhánh.</span></div>
         <ErrorBox error={q.error ? errorText(q.error) : rebuild.error ? errorText(rebuild.error) : null} />
         {rebuild.data && <div className="alert alert-ok">Đã phân lô lại {rebuild.data.documents} chứng từ.</div>}
         {q.isLoading ? <Loading /> : (
-          <DataGrid
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
             storageKey="kho05-lo-kho"
             rows={rows}
             rowKey={(l) => `${l.id}|${l.branch}|${l.warehouse}`}
@@ -155,9 +148,8 @@ function TonLo({ onOpenDoc }: { onOpenDoc: OpenDoc }) {
             ]}
           />
         )}
-      </div>
       {open && <TheLo lot={open} onClose={() => setOpen(null)} onOpenDoc={(k, n) => { setOpen(null); onOpenDoc(k, n); }} />}
-    </FilterLayout>
+    </>
   );
 }
 
@@ -188,6 +180,8 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
   const [search, setSearch] = useState(f.search);
   const [picked, setPicked] = useState<string>(initial?.docKey ?? '');
+  const bl = useBoLoc({ docType: f.docType }, (v) => set({ docType: v.docType }), { docType: '' });
+  const nb = useNutBang();
   const params = {
     ...(f.from ? { from: f.from } : {}), ...(f.to ? { to: f.to } : {}),
     ...(f.branchCodes && f.branchCodes !== '-' ? { branchCodes: f.branchCodes } : {}), ...(f.warehouses ? { warehouses: f.warehouses } : {}),
@@ -197,24 +191,16 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
   const rows = q.data ?? [];
   const cur = rows.find((r) => r.docKey === picked);
   return (
-    <FilterLayout
-      onSearch={() => set({ search: search.trim() })}
-      filters={
-        <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ search: search.trim() }); }}>
-          <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} remember={false} />
-          <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouses, onChange: (warehouses) => set({ warehouses }) }} />
-          <div className="field"><label>Loại phiếu</label>
-            <select className="select input" value={f.docType} onChange={(e) => set({ docType: e.target.value })}><option value="">Mọi loại phiếu</option>{Object.entries(DOC_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          </div>
-          <div className="field"><label>Số phiếu / mã hàng</label><input className="input" placeholder="Số phiếu, mã hàng, tên hàng" value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} /></div>
-        </form>
-      }
-    >
-      <div className="card">
+    <>
+        <ThanhDanhSach huongDan="kho-ton-theo-lo" thayDauTrang={false} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
+          ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
+          trai={<input className="input" type="search" placeholder="Số phiếu, mã hàng, tên hàng" value={search} style={{ width: 240 }} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') set({ search: search.trim() }); }} />}
+          boLoc={bl.boLoc(<div className="field"><label>Loại phiếu</label><select className="select input" value={bl.nhap.docType} onChange={(e) => bl.dat('docType', e.target.value)}><option value="">Mọi loại phiếu</option>{Object.entries(DOC_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>)} />
         <div className="ttl-toolbar"><span className="muted" style={{ fontSize: 12 }}>Bấm một phiếu để xem từng dòng lấy lô nào, ở kho nào. Hoá đơn vẫn theo dòng bán như bill ở cửa hàng.</span></div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
             storageKey="kho05-lo-phieu"
             rows={rows}
             rowKey={(r) => r.docKey}
@@ -240,8 +226,7 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
             <ChiTietPhieu docKey={picked} />
           </div>
         )}
-      </div>
-    </FilterLayout>
+    </>
   );
 }
 
@@ -254,7 +239,8 @@ export function TonTheoLoPage() {
     <div className="page">
       <PageHeader title="Tồn theo lô" code="KHO05" helpKey="kho-ton-theo-lo"
         subtitle="Lô theo số lô + hạn dùng của nhà cung cấp, quản lý theo từng phân kho, giữ tên hàng lúc mua; hàng ra tự lấy lô hạn sớm trước; khách trả về đúng lô; giá vốn vẫn bình quân" />
-      <div className="tabs" role="tablist" style={{ marginBottom: 8 }}>
+      <div className="card">
+      <div className="tabs" role="tablist" style={{ marginBottom: 0 }}>
         <button role="tab" className={`tab ${tab === 'ton' ? 'active' : ''}`} onClick={() => setTab('ton')}>Tồn theo lô</button>
         <button role="tab" className={`tab ${tab === 'han' ? 'active' : ''}`} onClick={() => setTab('han')} title="Lô còn tồn xếp hạn dùng gần trước; hết hạn / cận date 7 – 15 – 30 ngày">Hạn dùng</button>
         <button role="tab" className={`tab ${tab === 'phieu' ? 'active' : ''}`} onClick={() => { setDoc(null); setTab('phieu'); }} title="Phiếu lấy hàng từ lô nào, ở kho nào">Lô theo phiếu</button>
@@ -263,6 +249,7 @@ export function TonTheoLoPage() {
         ? <TonLo onOpenDoc={(docKey, docNo) => { setDoc({ docKey, docNo }); setTab('phieu'); }} />
         : tab === 'han' ? <HanDungLo />
         : <LoTheoPhieu key={doc?.docKey ?? 'all'} initial={doc} />}
+      </div>
     </div>
   );
 }
