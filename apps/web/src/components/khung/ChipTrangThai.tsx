@@ -14,6 +14,7 @@ export interface MucTrangThai<K extends string> { key: K; ten: string; so?: numb
 
 const dem = (so?: number) => (so === undefined ? '' : ` (${so.toLocaleString('vi-VN')})`);
 
+// [2026-12-14 05:29 PM Võ Hoàng] PHASE-047 S047-14 — a11y: mục đang chọn trong danh sách báo aria-pressed (trước chỉ phân biệt bằng màu lớp `on`) (đóng góp)
 export function ChipTrangThai<K extends string>({ nhan = 'Trạng thái', ds, chon, onChon, rong = 280, title }: {
   nhan?: string; ds: MucTrangThai<K>[]; chon: K; onChon: (k: K) => void; rong?: number; title?: string;
 }) {
@@ -25,7 +26,7 @@ export function ChipTrangThai<K extends string>({ nhan = 'Trạng thái', ds, ch
         {(dong) => (
           <div className="tlc-ds">
             {ds.map((m) => (
-              <button key={m.key} type="button" title={m.title} className={`dv-cay-dong ${chon === m.key ? 'on' : ''}${m.canhBao ? ' ct-canh-bao' : ''}`} onClick={() => { onChon(m.key); dong(); }}>
+              <button key={m.key} type="button" aria-pressed={chon === m.key} title={m.title} className={`dv-cay-dong ${chon === m.key ? 'on' : ''}${m.canhBao ? ' ct-canh-bao' : ''}`} onClick={() => { onChon(m.key); dong(); }}>
                 {m.ten}{dem(m.so)}
               </button>
             ))}
