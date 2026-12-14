@@ -8,7 +8,7 @@
  *   - Date hàng trả: còn từ (tối thiểu) … đến (tối đa) N ngày tại ngày trả; trống = không kiểm. Dòng không ghi hạn dùng thì nhắc ghi.
  *   - Luôn trả câu tóm tắt "đã trả x% / tối đa y% — còn được trả …" để người lập thấy trước khi vượt.
  */
-import { TAX_RATE, type PDoc, type PLine } from './engine.js';
+import { ngayCT, TAX_RATE, type PDoc, type PLine } from './engine.js';
 
 export interface DieuKhoanDoiTra {
   /** Đổi trả tối đa (% giá trị đã nhập). */
@@ -24,7 +24,7 @@ export interface DieuKhoanDoiTra {
   /** Số lượng trả tối đa (% số lượng đã nhập theo hợp đồng) của TỪNG mã, quy ĐVT nhỏ nhất. */
   returnQtyPct?: number | null;
 }
-type PhieuDoiTra = Pick<PDoc, 'kind' | 'docDate' | 'contractCode' | 'priceIncludesVat' | 'lines'> & { id?: string; status?: string; refIds?: string[] };
+type PhieuDoiTra = Pick<PDoc, 'kind' | 'docDate' | 'ngayChungTu' | 'contractCode' | 'priceIncludesVat' | 'lines'> & { id?: string; status?: string; refIds?: string[] };
 export interface KetQuaDoiTra {
   /** Câu tóm tắt mức đã dùng (hiện cho người lập), '' khi hợp đồng không khai tỷ lệ. */
   tomTat: string;
@@ -117,8 +117,8 @@ export function kiemDoiTra(doc: PhieuDoiTra, docs: PhieuDoiTra[], dk: DieuKhoanD
   // 2. Đổi trả trong N ngày kể từ phiếu nhập gốc
   const soNgay = Number(dk.returnDays ?? 0);
   if (soNgay > 0 && doc.refIds?.length) {
-    const goc = docs.filter((d) => d.id && doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => d.docDate.slice(0, 10)).sort()[0];
-    const qua = goc ? ngay(doc.docDate, goc) : 0;
+    const goc = docs.filter((d) => d.id && doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => ngayCT(d).slice(0, 10)).sort()[0];
+    const qua = goc ? ngay(ngayCT(doc), goc) : 0;
     if (goc && qua > soNgay) out.vuot.push(`Trả hàng sau ${qua} ngày kể từ phiếu nhập ${dmy(goc)} — hợp đồng ${hd} chỉ cho đổi trả trong ${soNgay} ngày`);
   }
 
@@ -129,7 +129,7 @@ export function kiemDoiTra(doc: PhieuDoiTra, docs: PhieuDoiTra[], dk: DieuKhoanD
     const chuaGhi = tra.filter((l) => !l.expDate);
     if (chuaGhi.length) out.vuot.push(`${chuaGhi.map((l) => l.sku).join(', ')}: chưa ghi hạn dùng — hợp đồng ${hd} chỉ nhận trả hàng còn date ${khoang}`);
     for (const l of tra.filter((x) => x.expDate)) {
-      const con = ngay(l.expDate!, doc.docDate);
+      const con = ngay(l.expDate!, ngayCT(doc));
       if ((min > 0 && con < min) || (max > 0 && con > max)) out.vuot.push(`${l.sku}${l.lotNo ? ` (lô ${l.lotNo})` : ''}: còn ${con} ngày date (HSD ${dmy(l.expDate!)}) — hợp đồng ${hd} chỉ nhận trả hàng còn date ${khoang}`);
     }
   }
