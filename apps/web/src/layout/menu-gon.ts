@@ -147,7 +147,8 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: THUE03 Hoá đơn điện tử (module hoa-don-dien-tu) vào nhóm Hoá đơn (đóng góp)
       { label: 'Hoá đơn', paths: ['/thue/hoa-don-co-quan-thue', '/thue/hoa-don-rui-ro', '/app/hoa-don-dien-tu'] },
     ],
-    reports: [{ label: 'Thuế', paths: ['/thue/bang-ke-ban-ra', '/thue/bang-ke-mua-vao', '/thue/tong-hop'] }],
+    // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (THUE05) vào nhóm báo cáo Thuế (đóng góp)
+    reports: [{ label: 'Thuế', paths: ['/thue/bang-ke-ban-ra', '/thue/bang-ke-mua-vao', '/thue/tong-hop', '/thue/bao-cao-khong-xuat-vat'] }],
   },
   {
     key: 'tong-hop', label: 'Tổng hợp', icon: 'Network', description: 'Chứng từ nghiệp vụ khác, kết chuyển lãi lỗ, khóa sổ, báo cáo tài chính', color: '#1f66a3', module: 'ke-toan', homeLabel: 'Quy trình',

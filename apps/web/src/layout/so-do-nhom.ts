@@ -246,6 +246,8 @@ export const SO_DO: Record<string, SoDo> = {
     reports: [
       { label: 'Bảng kê hoá đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra' }, { label: 'Bảng kê hoá đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao' },
       { label: 'Bảng tổng hợp quyết toán thuế GTGT năm', path: '/thue/tong-hop' },
+      // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (đóng góp)
+      { label: 'Báo cáo hàng không xuất VAT', path: '/thue/bao-cao-khong-xuat-vat' },
     ],
     links: [{ label: 'Thông tin người nộp thuế', icon: 'Building2', path: '/thue/nguoi-nop-thue' }, { label: 'Biểu thuế', icon: 'Percent', path: '/danh-muc/loai-thue' }],
   },
