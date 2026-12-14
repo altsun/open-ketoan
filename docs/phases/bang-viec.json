@@ -11927,7 +11927,7 @@
       "phase": "PHASE-047",
       "title": "Mặt tiền DataGrid của @ketoan/ui-kit thêm rowKind / groupLabel (Q047-8); RolesTab gộp lại một bảng. Chữ chốt: BIZCITY-EXTENSION §3b \"Dòng nhóm\"",
       "priority": "P2",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (view-framework)",
