@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 12:00 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện: BH20 Đơn đặt hàng — bảng kho giữ hàng, hộp lập chuyển kho (chọn kho xuất, số lượng chuyển), chuyến giao và lịch sử vẽ bằng `DataGrid` chung (lọc / sắp / giãn cột, xuất Excel); hành vi chọn / nhập không đổi (S047-5). Công cụ đo View Framework nhận ngoại lệ `vf-ngoai-le:` như SC-UI-4.
+
 <!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 (đóng góp) -->
 - Bộ kiểm: thêm **SC-UI-4** (ratchet, R-VF-1/2) — màn mới không tự dựng hộp thoại, không `<table>` thô; ngoại lệ ghi `vf-ngoai-le: <lý do>`; 206 mục nợ cũ ở baseline (S047-8). SC-MOD-1 chế độ module nhận thêm `@ketoan/contracts` (S047-12).
 
