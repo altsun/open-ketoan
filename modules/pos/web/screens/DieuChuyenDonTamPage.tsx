@@ -5,7 +5,7 @@
  */
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, PageHeader, errorText, useApi, useMutation, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, vnd } from '../lib';
 
 type Source = { branch: string; name: string; isHub: boolean; available: number; ownNeed: number; sold7: number; spare: number; suggest: number };
@@ -35,6 +35,9 @@ export function DieuChuyenDonTamPage() {
   });
   const d = q.data;
   const rows = (d?.rows ?? []).filter((r) => !onlyShort || r.short > 0);
+  const nb = useNutBang();
+  const bl = useBoLoc<{ branch: string; coverDays: number | null; onlyShort: boolean }>({ branch, coverDays, onlyShort },
+    (v) => { setBranch(v.branch); setCoverDays(v.coverDays); setOnlyShort(v.onlyShort); }, { branch: '', coverDays: null, onlyShort: true });
   const shops = useMemo(() => [...new Set((d?.rows ?? []).map((r) => r.branch))].sort(), [d]);
   const cols: GridColumn<Row>[] = [
     { key: 'branch', header: 'Cửa hàng', type: 'code', width: 90, title: 'Cửa hàng có đơn tạm (đơn online còn mở) tới hạn trong khung giờ' },
@@ -54,41 +57,43 @@ export function DieuChuyenDonTamPage() {
     <>
       <PageHeader helpKey="pos-dieu-chuyen-don-tam" title="Điều chuyển cho đơn tạm" code="BH28"
         subtitle="Hàng thiếu cho đơn online còn mở theo cửa hàng và khung giờ, gợi ý lấy từ cửa hàng khác / kho tổng. Bấm một dòng để lập đề nghị điều chuyển (KHO04)." />
-      <div className="row" style={{ gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 8 }}>
-        <div className="rp-field" title="Đơn tạm tới hạn trong số giờ tới (giờ hẹn lại, chưa hẹn thì giờ lập đơn); đơn đã quá giờ luôn tính">
-          <span>Khung giờ</span>
-          <div className="row" style={{ gap: 4 }}>
+      {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Khung giờ trên thanh, Cửa hàng / Dự trữ / Chỉ dòng thiếu ở ngăn Bộ lọc, Tải lại = Làm mới (đóng góp) */}
+      <div className="card">
+      <ThanhDanhSach huongDan="pos-dieu-chuyen-don-tam" lamMoi={() => void q.refetch()} bang={nb}
+        trai={(
+          <div className="row" style={{ gap: 4 }} title="Đơn tạm tới hạn trong số giờ tới (giờ hẹn lại, chưa hẹn thì giờ lập đơn); đơn đã quá giờ luôn tính">
             {(d?.byHorizon ?? [3, 5, 7, 10].map((h) => ({ hours: h, orders: 0, shortRows: 0 }))).map((h) => (
-              <button key={h.hours} type="button" className={`btn${h.hours === hours ? ' btn-primary' : ''}`} onClick={() => setHours(h.hours)}
+              <button key={h.hours} type="button" className={`btn btn-sm${h.hours === hours ? ' btn-primary' : ''}`} onClick={() => setHours(h.hours)}
                 title={`${h.orders} đơn tạm tới hạn trong ${h.hours} giờ tới · ${h.shortRows} dòng thiếu hàng`}>
                 {h.hours} giờ{h.shortRows ? ` (${h.shortRows})` : ''}
               </button>
             ))}
           </div>
-        </div>
-        <label className="rp-field" title="Cửa hàng thiếu hàng; trống = mọi cửa hàng">
-          <span>Cửa hàng</span>
-          <select className="input" value={branch} onChange={(e) => setBranch(e.target.value)}>
-            <option value="">Tất cả</option>
-            {[...new Set([...shops, branch].filter(Boolean))].map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </label>
-        <label className="rp-field" title="Giữ đủ bán lẻ bao nhiêu ngày (cả nơi thiếu lẫn nơi xuất); 0 = chỉ tính đơn tạm. Mặc định theo BH17 &quot;Số ngày dự trữ khi điều chuyển&quot;">
-          <span>Dự trữ (ngày)</span>
-          <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={coverDays ?? d?.coverDays ?? ''}
-            onChange={(e) => setCoverDays(Math.min(30, Math.max(0, Number(e.target.value) || 0)))} />
-        </label>
-        <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Bỏ chọn để xem cả dòng đủ hàng">
-          <input type="checkbox" checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} /> Chỉ dòng thiếu
-        </label>
-        <button type="button" className="btn" onClick={() => void q.refetch()} title="Đọc lại tồn và đơn tạm lúc này">Tải lại</button>
-      </div>
+        )}
+        boLoc={bl.boLoc(<>
+          <label className="rp-field" title="Cửa hàng thiếu hàng; trống = mọi cửa hàng">
+            <span>Cửa hàng</span>
+            <select className="input" value={bl.nhap.branch} onChange={(e) => bl.dat('branch', e.target.value)}>
+              <option value="">Tất cả</option>
+              {[...new Set([...shops, branch, bl.nhap.branch].filter(Boolean))].map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </label>
+          <label className="rp-field" title="Giữ đủ bán lẻ bao nhiêu ngày (cả nơi thiếu lẫn nơi xuất); 0 = chỉ tính đơn tạm. Mặc định theo BH17 &quot;Số ngày dự trữ khi điều chuyển&quot;">
+            <span>Dự trữ (ngày)</span>
+            <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={bl.nhap.coverDays ?? d?.coverDays ?? ''}
+              onChange={(e) => bl.dat('coverDays', Math.min(30, Math.max(0, Number(e.target.value) || 0)))} />
+          </label>
+          <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Bỏ chọn để xem cả dòng đủ hàng">
+            <input type="checkbox" checked={bl.nhap.onlyShort} onChange={(e) => bl.dat('onlyShort', e.target.checked)} /> Chỉ dòng thiếu
+          </label>
+        </>)} />
       {q.error ? <ErrorBox error={errorText(q.error)} /> : null}
       {d?.problems.length ? <div className="muted" style={{ marginBottom: 6 }}>{d.problems.map((p) => p.message).join(' · ')}</div> : null}
       {q.isLoading ? <Loading /> : (
-        <DataGrid rows={rows} columns={cols} rowKey={(r) => `${r.branch}|${r.sku}`} storageKey="pos.dieu-chuyen-don-tam" onRowClick={setCur}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => `${r.branch}|${r.sku}`} storageKey="pos.dieu-chuyen-don-tam" onRowClick={setCur}
           emptyText={onlyShort ? 'Không cửa hàng nào thiếu hàng cho đơn tạm trong khung giờ này' : 'Không có đơn tạm tới hạn trong khung giờ này'} />
       )}
+      </div>
       {cur && <NguonDialog row={cur} onClose={() => setCur(null)} />}
     </>
   );

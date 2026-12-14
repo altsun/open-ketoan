@@ -1,7 +1,7 @@
 // [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: thẻ Thành viên như admin-views/members.php của plugin cũ — tìm, lọc hạng, điểm hiện tại /
 // tổng tích / tổng đổi, Cộng / Trừ điểm (lập yêu cầu điều chỉnh, người khác duyệt), Lịch sử điểm có cột Trước / Sau (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DieuChinhForm } from './DieuChinhForm';
 import { M, PERM } from './model';
 
@@ -29,6 +29,7 @@ export function ThanhVienTab() {
     queryFn: () => api.get<Page>(`${M}/members`, { ...(f.q ? { q: f.q } : {}), ...(f.tier ? { tier: f.tier } : {}), page: f.page, pageSize: 50 }),
   });
   const d = q.data;
+  const nb = useNutBang();
   const lap = can(PERM.dcLap);
   const cols: GridColumn<Member>[] = [
     { key: 'customerCode', header: h('Mã khách', 'Mã đối tượng (máy bán: SĐT)'), type: 'code', width: 120 },
@@ -49,31 +50,34 @@ export function ThanhVienTab() {
     ) },
   ];
   return (
-    <section className="card">
+    <>
       {/* [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: ô tìm / lọc trên thanh catalog-toolbar trong card, bảng sát mép như màn Core (đóng góp) */}
-      <form className="catalog-toolbar" style={{ alignItems: 'center' }} onSubmit={(e) => { e.preventDefault(); setF({ q: draft.q.trim(), tier: draft.tier, page: 1 }); }}>
-        <input className="input" style={{ width: 260, height: 28 }} value={draft.q} placeholder="Tìm: mã, tên, SĐT" title="Tìm không dấu theo mã khách, tên, SĐT" onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
-        <select className="input" style={{ height: 28 }} value={draft.tier} title="Lọc theo hạng" onChange={(e) => setDraft({ ...draft, tier: e.target.value })}>
-          <option value="">Mọi hạng</option>
-          {(d?.tiers ?? []).map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
-        </select>
-        <button type="submit" className="btn btn-sm btn-primary" title="Tìm theo chữ và hạng đã chọn">Tìm</button>
-        <span style={{ flex: 1 }} />
-        {d && <span className="muted">{d.total.toLocaleString('vi-VN')} khách · trang {d.page} / {d.pages}</span>}
-        {d && d.pages > 1 && <>
-          <button type="button" className="btn btn-sm" disabled={d.page <= 1} onClick={() => setF({ ...f, page: d.page - 1 })}>« Trước</button>
-          <button type="button" className="btn btn-sm" disabled={d.page >= d.pages} onClick={() => setF({ ...f, page: d.page + 1 })}>Sau »</button>
-        </>}
-      </form>
+      {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit): ô tìm + hạng + Tìm bên trái, đếm khách / trang ở nút riêng; thẻ card do BuocThanhVien bọc (đóng góp) */}
+      <ThanhDanhSach huongDan="loyalty-diem" lamMoi={() => void q.refetch()} bang={nb}
+        trai={<form className="row" style={{ gap: 6, alignItems: 'center' }} onSubmit={(e) => { e.preventDefault(); setF({ q: draft.q.trim(), tier: draft.tier, page: 1 }); }}>
+          <input className="input" style={{ width: 260, height: 28 }} value={draft.q} placeholder="Tìm: mã, tên, SĐT" title="Tìm không dấu theo mã khách, tên, SĐT" onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+          <select className="input" style={{ height: 28 }} value={draft.tier} title="Lọc theo hạng" onChange={(e) => setDraft({ ...draft, tier: e.target.value })}>
+            <option value="">Mọi hạng</option>
+            {(d?.tiers ?? []).map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
+          </select>
+          <button type="submit" className="btn btn-sm btn-primary" title="Tìm theo chữ và hạng đã chọn">Tìm</button>
+        </form>}
+        nutRieng={d ? <>
+          <span className="muted">{d.total.toLocaleString('vi-VN')} khách · trang {d.page} / {d.pages}</span>
+          {d.pages > 1 && <>
+            <button type="button" className="btn btn-sm" disabled={d.page <= 1} onClick={() => setF({ ...f, page: d.page - 1 })}>« Trước</button>
+            <button type="button" className="btn btn-sm" disabled={d.page >= d.pages} onClick={() => setF({ ...f, page: d.page + 1 })}>Sau »</button>
+          </>}
+        </> : undefined} />
       {msg && <div className="card-body" style={{ paddingBottom: 0 }}><div className="alert alert-ok" role="status">{msg}</div></div>}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={d?.items ?? []} columns={cols} rowKey={(m) => m.customerCode} storageKey="loyalty.thanh-vien" exportName="thanh-vien-diem"
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={d?.items ?? []} columns={cols} rowKey={(m) => m.customerCode} storageKey="loyalty.thanh-vien" exportName="thanh-vien-diem"
           emptyText="Chưa có khách nào có sổ điểm" onRowDoubleClick={(m) => setHist(m)} />
       )}
       {hist && <LichSu member={hist} onClose={() => setHist(null)} />}
       {adj && <DieuChinhForm initial={{ customerCode: adj.code, sign: adj.sign }} onClose={() => setAdj(null)}
         onDone={(m) => { setAdj(null); setMsg(m); void qc.invalidateQueries({ queryKey: ['loyalty'] }); }} />}
-    </section>
+    </>
   );
 }
 

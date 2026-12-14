@@ -12024,7 +12024,7 @@
       "phase": "PHASE-047",
       "title": "Bán hàng 100 % khuôn chung qua @ketoan/ui-kit: màn danh sách POS, đơn đặt hàng, voucher, tích điểm, xuất điều chỉnh, đề nghị điều chuyển, hoá đơn điện tử, tra …",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng",
