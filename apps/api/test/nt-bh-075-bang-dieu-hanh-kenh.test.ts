@@ -193,9 +193,12 @@ describe.skipIf(!HAS)('NT-BH-075 — bảng điều hành theo kênh BH16 (máy 
     });
     for (const c of cmp) {
       expect(c.neu).toEqual({ ...c.old, byBranch: c.old.byBranch });
-      expect(c.dash[1].kpi).toEqual(c.dash[0].kpi);
-      expect(c.dash[1].channels).toEqual(c.dash[0].channels);
-      expect(c.dash[1].byDay).toEqual(c.dash[0].byDay);
+      // [2026-12-14 08:15 PM Võ Hoàng] SUA-LOI — TS2532: lấy hai bản dashboard qua biến đã kiểm có (noUncheckedIndexedAccess) (đóng góp)
+      const [cu, moi] = c.dash;
+      expect(cu && moi).toBeTruthy();
+      expect(moi!.kpi).toEqual(cu!.kpi);
+      expect(moi!.channels).toEqual(cu!.channels);
+      expect(moi!.byDay).toEqual(cu!.byDay);
     }
   });
 
