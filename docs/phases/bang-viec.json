@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 5
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 39
+      "count": 38
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 223
+      "count": 222
     },
     {
       "key": "partial",
@@ -11616,8 +11616,14 @@
       "title": "Mua hàng thành mẫu: tách PhieuMuaForm.tsx (22 <table>, hộp thoại tự dựng) và ChungTuPage.tsx sang thành phần chung theo 60 §1, giữ hành vi, có hồi quy",
       "priority": "P1",
       "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework-mua-hang)",
+        "branch": "feat/s047-4-mua-hang-mau",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · đợt 3 · S047-4 — Mua hàng mẫu: MH01 + phiếu mua — bảng thô chỉ đọc → BangNho / DataGrid…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11655,8 +11661,14 @@
       "title": "CLEAN trong app: gộp hai NutMenu, hai FormGrid / Field, ba ngăn trượt (Drawer, NganTruot, Sheet lõi); khung/BangNho, BangO, TheDem (0 nơi import) không xoá — k…",
       "priority": "P2",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên Claude, view-framework)",
+        "branch": "feat/s047-7-bo-khung-chung",
+        "state": "đang làm",
+        "since": "2026-12-14",
+        "dot": "PHASE-047 · đợt 2 · S047-7 — bộ khung chung: một cửa import components/khung (gồm khung của kiennt:…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
