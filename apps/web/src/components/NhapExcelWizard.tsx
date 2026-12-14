@@ -260,6 +260,12 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
                 : <span className="muted">Chưa ghi gì. Bấm "{loai.nutGhi ?? `Nhập ${hop} dòng hợp lệ`}" để ghi.</span>}
             </div>
           )}
+          {step === 2 && check && loai.tongHopLoi?.(check.rows).filter((n) => n.ma.length).map((n) => (
+            <div key={n.nhan} className="alert alert-warning nx-tong-hop" style={{ margin: '6px 0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <span style={{ flex: 1 }}><b>{n.nhan} ({n.ma.length.toLocaleString('vi-VN')}):</b> {n.ma.join(', ')}</span>
+              <button type="button" className="btn btn-xs" title="Chép danh sách (mỗi mã một dòng) để dán khi đi khai" onClick={() => void navigator.clipboard?.writeText(n.ma.join('\n'))}>Chép danh sách</button>
+            </div>
+          ))}
           {step === 3 && done && (
             <div className="nx-kq">
               <div className="ok"><CheckCircle2 size={22} /><span><b>{(done.created + done.updated).toLocaleString('vi-VN')}</b> dòng đã nhập<small>{done.created} thêm mới · {done.updated} cập nhật</small></span></div>

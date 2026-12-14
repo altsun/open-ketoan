@@ -754,6 +754,14 @@ export function nhapGiaBan(code: string, ten: string): NhapLoai {
     listPath: '/danh-muc/bang-gia', invalidate: ['price-rows', 'price-lists', 'catalog-product'], modes: false,
     chanKhiLoi: true, nutGhi: 'Ghi giá từ Excel', dich: `Bảng đích: ${ten} (${code}) — chỉ cập nhật đơn giá của bảng giá này`,
     ghiChuNhap: 'Ô đơn giá trống: giữ giá cũ. Còn dòng lỗi thì không ghi dòng nào — sửa tệp rồi kiểm tra lại cả tệp.',
+    tongHopLoi: (rows) => {
+      const chuaCoMa = new Set<string>(); const chuaCoDvt = new Set<string>();
+      for (const r of rows) for (const e of r.errors) {
+        if (e.startsWith('Chưa có mã hàng ')) chuaCoMa.add(r.values.sku ?? '');
+        else if (e.startsWith('ĐVT ') && e.includes(' chưa khai cho mã ')) chuaCoDvt.add(`${r.values.sku ?? ''} / ${r.values.unit ?? ''}`);
+      }
+      return [{ nhan: 'Mã chưa có trong DM10 — khai ở DM10 rồi tải lại tệp', ma: [...chuaCoMa] }, { nhan: 'Mã đã có nhưng chưa khai ĐVT — bổ sung ĐVT ở DM10', ma: [...chuaCoDvt] }];
+    },
     fields: [
       { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma san pham', 'sku'], example: '110011001', note: 'Mã hàng + ĐVT phải có trong lưới giá (mặt hàng đã khai ĐVT đó).' },
       { key: 'name', header: 'Tên hàng', aliases: ['ten', 'ten vthh'], note: 'Chỉ để đối chiếu, không ghi.' },

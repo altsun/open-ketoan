@@ -61,6 +61,9 @@ export interface NhapLoai {
   nutGhi?: string;
   /** Dòng nói rõ nơi ghi ở đầu trình nhập (vd "Bảng đích: Bảng giá công ty (BGCTY)"). */
   dich?: string;
+  // [2026-12-14 09:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: dòng tổng hợp mã chưa khai (gom từ các dòng lỗi) để người dùng đi khai ở DM10 rồi tải lại tệp (đóng góp)
+  /** Gom các dòng lỗi thành danh sách cần đi khai (vd mã chưa có ở DM10) — hiện ngay trên bảng kết quả, có nút chép. */
+  tongHopLoi?: (rows: NhapDong[]) => { nhan: string; ma: string[] }[];
 }
 
 const rowsOut = (rows: Record<string, string>[]) => rows.map(({ _row, ...r }) => ({ ...r, row: Number(_row) }) as Record<string, string | number> & { row: number });
