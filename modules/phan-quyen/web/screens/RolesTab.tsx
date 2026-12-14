@@ -3,7 +3,7 @@
  * Mã, loại, vai trò nền không đổi được sau khi tạo (đổi nền = tạo vai trò mới) — lần gán cũ vẫn trỏ đúng nghĩa cũ.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { RoleEditor } from './RoleEditor';
 import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData } from '../lib/matrix';
@@ -51,43 +51,38 @@ export function RolesTab() {
         <span className="muted">Vai trò của đơn vị = vai trò nền + luật Cho / Cấm riêng. Cấp quyền của module cho một nhóm người: Cho quyền đó ở đây rồi gán vai trò.</span>
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
-        <div className="table-wrap">
-          <table className="grid">
-            <thead><tr><th style={{ minWidth: 220 }}>Vai trò</th><th>Loại</th><th>Vai trò nền</th><th title="Số quyền vai trò đang có (sau Cho / Cấm)">Số quyền</th><th>Người giữ</th><th>Trạng thái</th><th /></tr></thead>
-            <tbody>
-              <tr><td colSpan={7} style={{ background: 'rgba(100,116,139,.09)', fontWeight: 600 }}>Vai trò của đơn vị</td></tr>
-              {!roles.data?.length ? <tr><td colSpan={7} className="muted">Chưa có — bấm Tạo vai trò hoặc Dùng mẫu.</td></tr> : roles.data.map((r) => (
-                <tr key={r.id} style={{ opacity: r.isActive ? 1 : 0.6 }}>
-                  <td>
-                    <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(`tenant:${r.id}`); }} title="Sửa quyền theo bảng chức năng × thao tác">{r.label}</a>
-                    <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
-                  </td>
-                  <td>{KIND_TEXT[r.kind]}</td>
-                  <td>{r.baseRole ? ROLE_TEXT[r.baseRole] ?? r.baseRole : '—'}</td>
-                  <td>{permCount(`tenant:${r.id}`) ?? '…'}{r.rules ? <span className="muted"> · {r.rules} luật riêng</span> : null}</td>
-                  <td>{r.holders}</td>
-                  <td>{r.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(`tenant:${r.id}`)}>Sửa quyền</button>{' '}
-                    <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(r.label); setDialog({ kind: 'rename', role: r }); }}>Đổi tên</button>{' '}
-                    <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: r })}>{r.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
-                  </td>
-                </tr>
-              ))}
-              <tr><td colSpan={7} style={{ background: 'rgba(100,116,139,.09)', fontWeight: 600 }}>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>— có sẵn, chỉ xem; dùng làm vai trò nền</span></td></tr>
-              {(matrix.data?.roles ?? []).filter((r) => r.system).map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(r.id); }}>{roleLabel(r)}</a>
-                    <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
-                  </td>
-                  <td>Mặc định</td><td>—</td><td>{permCount(r.id) ?? '…'}</td><td className="muted">—</td>
-                  <td><span className="badge badge-ok">Đang dùng</span></td>
-                  <td><button type="button" className="btn btn-xs" onClick={() => setEditing(r.id)}>Xem quyền</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung, hai nhóm vai trò thành hai bảng (DataGrid của ui-kit chưa có dòng nhóm) (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <div style={{ background: 'rgba(100,116,139,.09)', fontWeight: 600, padding: '4px 8px' }}>Vai trò của đơn vị</div>
+          <DataGrid rows={roles.data ?? []} rowKey={(r) => String(r.id)} footerLabel={false} maxHeight="none" emptyText="Chưa có — bấm Tạo vai trò hoặc Dùng mẫu." rowClassName={(r) => (r.isActive ? '' : 'muted')} columns={[
+            { key: 'label', header: 'Vai trò', width: 220, value: (r) => r.label, render: (r) => <>
+              <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(`tenant:${r.id}`); }} title="Sửa quyền theo bảng chức năng × thao tác">{r.label}</a>
+              <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
+            </> },
+            { key: 'kind', header: 'Loại', value: (r) => KIND_TEXT[r.kind] },
+            { key: 'baseRole', header: 'Vai trò nền', value: (r) => (r.baseRole ? ROLE_TEXT[r.baseRole] ?? r.baseRole : '—') },
+            { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (r) => permCount(`tenant:${r.id}`) ?? '', render: (r) => <>{permCount(`tenant:${r.id}`) ?? '…'}{r.rules ? <span className="muted"> · {r.rules} luật riêng</span> : null}</> },
+            { key: 'holders', header: 'Người giữ', value: (r) => r.holders },
+            { key: 'isActive', header: 'Trạng thái', value: (r) => (r.isActive ? 'Đang dùng' : 'Vô hiệu'), render: (r) => (r.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>) },
+            { key: 'act', header: '', noSort: true, noFilter: true, render: (r) => <span style={{ whiteSpace: 'nowrap' }}>
+              <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(`tenant:${r.id}`)}>Sửa quyền</button>{' '}
+              <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(r.label); setDialog({ kind: 'rename', role: r }); }}>Đổi tên</button>{' '}
+              <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: r })}>{r.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
+            </span> },
+          ]} />
+          <div style={{ ...{ background: 'rgba(100,116,139,.09)', fontWeight: 600, padding: '4px 8px' }, marginTop: 10 }}>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>— có sẵn, chỉ xem; dùng làm vai trò nền</span></div>
+          <DataGrid rows={(matrix.data?.roles ?? []).filter((r) => r.system)} rowKey={(r) => String(r.id)} footerLabel={false} maxHeight="none" columns={[
+            { key: 'label', header: 'Vai trò', width: 220, value: (r) => roleLabel(r), render: (r) => <>
+              <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(r.id); }}>{roleLabel(r)}</a>
+              <div className="muted" style={{ fontSize: 12 }}><code>{r.code}</code></div>
+            </> },
+            { key: 'kind', header: 'Loại', value: () => 'Mặc định' },
+            { key: 'baseRole', header: 'Vai trò nền', value: () => '—' },
+            { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (r) => permCount(r.id) ?? '', render: (r) => permCount(r.id) ?? '…' },
+            { key: 'holders', header: 'Người giữ', value: () => '', render: () => <span className="muted">—</span> },
+            { key: 'isActive', header: 'Trạng thái', value: () => 'Đang dùng', render: () => <span className="badge badge-ok">Đang dùng</span> },
+            { key: 'act', header: '', noSort: true, noFilter: true, render: (r) => <button type="button" className="btn btn-xs" onClick={() => setEditing(r.id)}>Xem quyền</button> },
+          ]} />
         </div>
       )}
 

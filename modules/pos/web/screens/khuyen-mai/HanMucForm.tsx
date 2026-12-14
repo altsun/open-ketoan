@@ -7,7 +7,7 @@
 // [2026-11-15 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: form chương trình có hạn mức trong module pos (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: form chương trình có hạn mức dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@ketoan/ui-kit';
+import { DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
@@ -197,6 +197,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
   const nhan = (text: string, title: string) => <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={title}>{text}</td>;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
+      {/* vf-ngoai-le: bảng nhập hạn mức — ô nhập sửa tại chỗ, dòng ngân sách gộp ô, chờ lưới nhập chung (VFER-005) (đóng góp) */}
       <table className="grid" style={{ width: '100%', tableLayout: 'fixed', margin: 0 }}>
         <colgroup><col style={{ width: 190 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col /><col style={{ width: 210 }} /></colgroup>
         <thead><tr>
@@ -243,12 +244,13 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
       {log.length > 0 && (
         <details>
           <summary>Nhật ký sửa hạn mức ({log.length})</summary>
-          <table className="grid-table" style={{ width: '100%' }}>
-            <thead><tr><th>Lúc</th><th>Người sửa</th><th>Cách</th><th>Cũ → mới</th></tr></thead>
-            <tbody>{log.map((l, i) => (
-              <tr key={i}><td>{time(l.at)}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
-            ))}</tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={log} rowKey={(l, i) => String(i)} footerLabel={false} maxHeight="none" columns={[
+            { key: 'at', header: 'Lúc', value: (l) => time(l.at) },
+            { key: 'actor', header: 'Người sửa', value: (l) => l.actorName || l.actor },
+            { key: 'source', header: 'Cách', value: (l) => (l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay') },
+            { key: 'note', header: 'Cũ → mới', value: (l) => l.note },
+          ]} />
         </details>
       )}
     </div>
