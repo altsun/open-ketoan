@@ -672,10 +672,10 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 10 |
+| Silk ID đã lập chỉ mục | 11 |
 | Đã hiện thực (khai theo nguồn) | 3 |
 | Hiện thực một phần | 5 |
-| Mới có đặc tả | 2 |
+| Mới có đặc tả | 3 |
 | Có báo cáo kiểm thử (tài liệu ghi) | 4 |
 | Kiểm chứng bằng run_id | 0 |
 | Đã nghiệm thu | 0 |
@@ -693,6 +693,7 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 | [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
 | [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
 | [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
+| [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá vốn và tỷ lệ lãi (CO-DINH) | spec-only | none | not-recorded |
 
 [Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
 
