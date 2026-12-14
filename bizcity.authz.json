@@ -2829,6 +2829,14 @@
       "permission": "settings:write"
     },
     {
+      "key": "bizcity.ketoan.track_detail",
+      "label": "bizcity.ketoan.track_detail",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
       "key": "bizcity.kho.negative_stock",
       "label": "bizcity.kho.negative_stock",
       "scopes": [
