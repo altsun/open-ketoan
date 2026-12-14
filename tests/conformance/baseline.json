@@ -4404,11 +4404,6 @@
           "message": "5 thẻ <table> thô (dòng 188, 215, 249, 269, 320) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|modules/pos/web/screens/CanhBaoCaiDat.tsx|table",
-          "file": "modules/pos/web/screens/CanhBaoCaiDat.tsx",
-          "message": "2 thẻ <table> thô (dòng 102, 118) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|modules/pos/web/screens/ChiPhiKmPage.tsx|table",
           "file": "modules/pos/web/screens/ChiPhiKmPage.tsx",
           "message": "1 thẻ <table> thô (dòng 118) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
@@ -4429,21 +4424,6 @@
           "message": "1 thẻ <table> thô (dòng 173) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|modules/pos/web/screens/TongQuanPage.tsx|table",
-          "file": "modules/pos/web/screens/TongQuanPage.tsx",
-          "message": "1 thẻ <table> thô (dòng 288) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|modules/pos/web/screens/khuyen-mai/CanhBaoXuLy.tsx|table",
-          "file": "modules/pos/web/screens/khuyen-mai/CanhBaoXuLy.tsx",
-          "message": "1 thẻ <table> thô (dòng 145) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|modules/pos/web/screens/khuyen-mai/ChiTietCtkm.tsx|table",
-          "file": "modules/pos/web/screens/khuyen-mai/ChiTietCtkm.tsx",
-          "message": "1 thẻ <table> thô (dòng 26) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|modules/pos/web/screens/khuyen-mai/HanMucForm.tsx|table",
           "file": "modules/pos/web/screens/khuyen-mai/HanMucForm.tsx",
           "message": "2 thẻ <table> thô (dòng 200, 246) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
@@ -4452,11 +4432,6 @@
           "fp": "SC-UI-4|modules/pos/web/screens/khuyen-mai/HanMucTab.tsx|table",
           "file": "modules/pos/web/screens/khuyen-mai/HanMucTab.tsx",
           "message": "1 thẻ <table> thô (dòng 130) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|modules/pos/web/screens/khuyen-mai/PolicyForm.tsx|table",
-          "file": "modules/pos/web/screens/khuyen-mai/PolicyForm.tsx",
-          "message": "2 thẻ <table> thô (dòng 55, 512) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
           "fp": "SC-UI-4|modules/thiet-lap/web/screens/ThietLapPage.tsx|table",
