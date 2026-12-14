@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 3
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 404
+      "count": 405
     }
   ],
   "items": [
@@ -11745,15 +11745,9 @@
       "phase": "PHASE-047",
       "title": "P2 lát 1 — bộ khung chung có test (v0.9 §16 P2: \"catalog + stories + unit/accessibility tests\"): test đơn vị + a11y tĩnh cho components/khung, test cầu nối tok…",
       "priority": "P2",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên Claude, view-framework)",
-        "branch": "feat/s047-14-khung-test",
-        "state": "đang làm",
-        "since": "2026-12-14",
-        "dot": "PHASE-047 · P2 lát 1 · S047-14 — bộ khung chung có test: test đơn vị + a11y tĩnh cho components/khu…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
