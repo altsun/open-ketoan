@@ -1,4 +1,5 @@
 -- [2026-12-09 06:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: khoá tài khoản của bảng lương (payroll_*) cho đơn vị đang có
+-- [2026-12-14 03:58 PM khanhtd] PHASE-044 — đổi số 0228 → 0246 (main đã có 0228_chuyen_kho_tra_nhan_thieu; scripts/so-tiep-theo.mjs kiem --doi-so), câu lệnh không đổi (đóng góp)
 -- Đơn vị mới nhận khoá từ gói nền vn-tt99-nen 1.2.0. Đơn vị đang có: chép đúng tài khoản của gói nền nếu tài khoản đó có trong
 -- hệ thống tài khoản của đơn vị, đang dùng, là tài khoản chi tiết. Khoá đơn vị đã khai thì giữ (DO NOTHING). Thiếu tài khoản thì
 -- bỏ qua; bảng lương đầu tiên sẽ báo khoá thiếu ở lỗi định khoản và kế toán khai ở Quy tắc hạch toán (ACC41).

@@ -120,7 +120,7 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 | B0 | Chủ dự án và Nhóm Lõi đọc được thiết kế, duyệt hoặc sửa | S044-1, S044-2 | K0 | — |
 | B1 | Nhân sự lập hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động; chặn thử việc > 60 ngày, lương < tối thiểu vùng | S044-3 | K0 | vùng lương mặc định I đến khi đơn vị khai |
 | B2 | Kế toán xem bảng lương **tính thử** một tháng: BH, TNCN, thực lĩnh từng người, đúng các ca mẫu T030-LUONG / NSU. Chưa ghi sổ | S044-4 | K0 | tham số đọc từ thư viện, ghi rõ "chưa được kế toán trưởng xác nhận" trên màn |
-| B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | gói nền `vn-tt99-nen` 1.2.0 có sẵn khoá `payroll_*`; đơn vị cũ nhận qua migration 0228 <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: seed khoá payroll_* ở B3, không chờ S030-12 --> |
+| B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | gói nền `vn-tt99-nen` 1.2.0 có sẵn khoá `payroll_*`; đơn vị cũ nhận qua migration 0246 (đổi số từ 0228 — main đã có 0228) <!-- [2026-12-14 03:58 PM khanhtd] PHASE-044 — đổi số migration (đóng góp) --> <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: seed khoá payroll_* ở B3, không chờ S030-12 --> |
 | B4 | Kế toán duyệt bảng lương rồi ghi sổ từ màn `nhan-su`; sửa bảng thì sổ tự đảo và ghi lại | S044-6 | K0 | — |
 | B5 | Kế toán lập phiếu chi lương, nộp BH, nộp TNCN từ bảng lương; số dư 334 về 0 | S044-7 | K0 | — |
 | B6 | Cửa hàng xếp ca, nhân viên chấm công / gửi đơn, HR chốt công; bảng lương lấy công đã chốt | S044-8 | K0 | công nhập tay ở B2 tới khi xong B6 |
