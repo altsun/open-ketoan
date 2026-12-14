@@ -11706,7 +11706,7 @@
       "phase": "PHASE-047",
       "title": "Sửa SC-MOD-1 chế độ module: danh sách cho phép nhận @ketoan/ui-kit (và xét @ketoan/ledger-port, @tanstack/react-query mà mặt tiền tái xuất) thay tên cũ @bizcit…",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Võ Hoàng (phiên Claude, view-framework)",
