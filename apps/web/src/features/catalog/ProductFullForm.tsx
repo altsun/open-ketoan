@@ -11,6 +11,7 @@
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { CayNhomHang, VAI_TRO_TAI_SAN, indexNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -114,6 +115,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   onSaved?: (sku: string) => void;
   goiY?: GoiYThemHang;
 }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const isNew = sku === null;
   const [tab, setTab] = useState<string>(startTab ?? 'info');
@@ -504,12 +506,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
             {!v.taxOutCode && <span className="muted" style={{ fontSize: 12 }}>Chưa khai: máy bán POS không bán được mã này; phiếu bán / phiếu mua phải chọn thuế tay trên dòng.</span>}
           </Field>
           {/* [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế — tích = khai thuế (mặc định), bỏ tích = không khai thuế; mã đuôi Z (Nội bộ) luôn không khai, khoá ô (đóng góp) */}
-          <Field truong="declareTax" label="Khai thuế" tip="Tích = Khai thuế (mặc định): dòng bán lên hoá đơn điện tử, kê khai thuế GTGT. Bỏ tích = Không khai thuế: bán tại quầy vẫn thu tiền, vẫn ghi doanh thu, giá vốn, tồn kho, nhưng dòng không lên hoá đơn điện tử (không vào tờ khai GTGT) và trừ tồn không hoá đơn. Áp cho đơn bán sau khi lưu. Mã đuôi Z (hàng Nội bộ) luôn Không khai thuế">
+          <Field truong="declareTax" label={t('ketoan:tax.declare')} tip={t('ketoan:tax.declare_tip')}>
             <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: /Z$/i.test(v.sku.trim()) ? 'not-allowed' : 'pointer' }}>
-              <input type="checkbox" checked={!/Z$/i.test(v.sku.trim()) && v.declareTax !== false} disabled={/Z$/i.test(v.sku.trim())} title={/Z$/i.test(v.sku.trim()) ? 'Khoá vì mã đuôi Z là hàng Nội bộ, luôn Không khai thuế. Muốn khai thuế: đổi sang mã không có đuôi Z' : 'Tích = Khai thuế (mặc định); bỏ tích = Không khai thuế'} onChange={(e) => set({ declareTax: e.target.checked })} />
-              {/Z$/i.test(v.sku.trim()) || v.declareTax === false ? 'Không khai thuế' : 'Khai thuế'}
+              <input type="checkbox" checked={!/Z$/i.test(v.sku.trim()) && v.declareTax !== false} disabled={/Z$/i.test(v.sku.trim())} title={/Z$/i.test(v.sku.trim()) ? t('ketoan:tax.declare_z_locked') : t('ketoan:tax.declare_box_tip')} onChange={(e) => set({ declareTax: e.target.checked })} />
+              {/Z$/i.test(v.sku.trim()) || v.declareTax === false ? t('ketoan:tax.no_declare') : t('ketoan:tax.declare')}
             </label>
-            {/Z$/i.test(v.sku.trim()) && <span className="muted" style={{ fontSize: 12 }}>Mã đuôi Z là hàng Nội bộ: luôn Không khai thuế.</span>}
+            {/Z$/i.test(v.sku.trim()) && <span className="muted" style={{ fontSize: 12 }}>{t('ketoan:tax.declare_z_note')}</span>}
           </Field>
           <Field label="Trạng thái" tip="Mặt hàng tạo mới mặc định Đang hoạt động. Ngừng hoạt động: không dùng trên chứng từ mới, dữ liệu cũ giữ nguyên">
             {v.isDraft ? <input className="input" readOnly value="Chờ duyệt (còn thiếu thông tin — sửa rồi Ghi là hoạt động)" />
@@ -675,12 +677,13 @@ const BaCotLazy = lazy(() => import('./NhomHangPage').then((m) => ({ default: m.
 
 // [2026-11-12 Nguyễn Văn Thủy] bước Xem lại khi thêm mặt hàng (đóng góp)
 function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, ncc }: { v: FullProduct; groupLabel: string; vatLabel: string; baseUnit: string; companyPrice?: number | null; companyName?: string; ncc: NccTam[] }) {
+  const { t } = useT();
   const units = v.units.filter((u) => u.unit.trim());
   const flags = [v.isMain && 'Hàng chính', v.isUnder24m && 'Sữa trẻ dưới 24 tháng', v.noSale && 'Không được bán'].filter(Boolean) as string[];
   const row = (k: string, val: React.ReactNode) => <div className="xl-row"><span>{k}</span><b>{val || <span className="muted" style={{ fontWeight: 400 }}>—</span>}</b></div>;
   return (
     <div className="full xem-lai">
-      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Khai thuế', /Z$/i.test(v.sku.trim()) || v.declareTax === false ? 'Không khai thuế' : 'Khai thuế')}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
+      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row(t('ketoan:tax.declare'), /Z$/i.test(v.sku.trim()) || v.declareTax === false ? t('ketoan:tax.no_declare') : t('ketoan:tax.declare'))}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
       <section><h4>Đơn vị tính</h4>{row('Nhỏ nhất', baseUnit)}{units.filter((u) => Number(u.ratio) !== 1).map((u) => <div key={u.unit} className="xl-row"><span>{u.unit}</span><b>= {u.ratio} {baseUnit}</b></div>)}{row('Bán chính', units.find((u) => u.isDefault)?.unit ?? baseUnit)}</section>
       <section><h4>Giá mua</h4>{ncc.filter((r) => r.partnerCode).length ? ncc.filter((r) => r.partnerCode).map((r, i) => <div key={i} className="xl-row"><span className="mono">{r.partnerCode}</span><b>{r.price !== null ? `${r.price.toLocaleString('vi-VN')} / ${r.unit} (${r.incVat ? 'gồm' : 'chưa'} thuế)` : `chưa khai giá · ${r.unit}`}</b></div>) : row('Nhà cung cấp', '')}</section>
       <section><h4>Bán hàng & giá</h4>{row('Trạng thái bán', flags.join(' · '))}{row(`Giá ${companyName ?? 'công ty'}`, companyPrice ? companyPrice.toLocaleString('vi-VN') : '')}</section>

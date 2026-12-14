@@ -8,6 +8,7 @@
  * Một mã nhiều dòng (khác SL tối thiểu) = bậc chiết khấu theo số lượng của riêng mã đó.
  */
 import { docThuTu, priorityOf, thuTuOf } from './thuTu';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
@@ -47,6 +48,7 @@ const PAGE = 200;
 
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, onlySkus, allExclusive }: { items: ItemDiscount[]; onChange: (items: ItemDiscount[]) => void; prefer?: { brandCode: string; skus: number }[]; brands?: string[]; /** Chỉ các mã này (hàng hoá của hợp đồng). */ onlySkus?: string[]; /** Chính sách tích Áp riêng: mọi dòng áp riêng, ô của dòng khoá. */ allExclusive?: boolean }) {
+  const { t } = useT();
   /** Hợp đồng ghi mã: mã ngoài hợp đồng (dán / nhập Excel) bị bỏ, báo lại. */
   const onChange = (list: ItemDiscount[]) => { if (!onlySkus?.length) return onChange0(list); const bad = [...new Set(list.filter((i) => i.sku && !onlySkus.includes(i.sku)).map((i) => i.sku))]; if (bad.length) window.alert(`Bỏ qua ${bad.length} mã không thuộc hàng hoá của hợp đồng: ${bad.slice(0, 10).join(', ')}`); onChange0(list.filter((i) => !i.sku || onlySkus.includes(i.sku))); };
   const thieuMa = (onlySkus ?? []).filter((s) => !items.some((i) => i.sku === s));
@@ -105,7 +107,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
             <th style={{ width: 66 }} title="Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác (mã khác vẫn áp). Trống = theo ô Áp riêng của chính sách">Áp riêng</th>
             <th style={{ width: 66 }} className="num" title="Chỉ dùng khi dòng áp riêng tranh với chương trình áp riêng khác ở cùng mã: 1 = áp trước. Trống = theo thứ tự áp của chính sách">Thứ tự áp</th>
             {/* [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT của mã (mặc định tích) — đơn đặt / phiếu mua áp chính sách này kế thừa; bỏ tích thì được để trống % / giảm tiền (đóng góp) */}
-            <th style={{ width: 60 }} className="center" title="Xuất VAT — tích (mặc định): mã có hoá đơn, kê khai GTGT. Bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã này mặc định không xuất VAT (sửa chính sách không đổi phiếu đã lưu)">Xuất VAT</th><th style={{ width: 40 }} /></tr></thead>
+            <th style={{ width: 60 }} className="center" title={t('ketoan:vat.policy_item_tip')}>{t('ketoan:vat.export')}</th><th style={{ width: 40 }} /></tr></thead>
           <tbody>
             {rows.slice(0, limit).map(({ it, idx }, k) => {
               const nm = nameOf(it.sku);

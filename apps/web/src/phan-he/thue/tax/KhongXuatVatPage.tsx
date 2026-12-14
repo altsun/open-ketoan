@@ -8,6 +8,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useT } from '@bizcity/web-shell/i18n';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { date as fmtDate, firstDayOfMonth, today } from '@/lib/format';
@@ -33,6 +34,7 @@ type Loc = { branchCodes: string; from: string; to: string; dateBasis: TieuChi }
 type DetailRow = Partial<Doc> & { kind: 'group' | 'data' | 'subtotal'; key: string; label?: string; qtyBase?: number; value?: number };
 
 export function KhongXuatVatPage() {
+  const { t } = useT();
   const { user } = useAuth();
   const { data: branches = [] } = useBranches();
   const [f, setF] = useState<Loc>({ branchCodes: '', from: firstDayOfMonth(), to: today(), dateBasis: 'posting' });
@@ -59,7 +61,7 @@ export function KhongXuatVatPage() {
 
   const columns: Column<Row>[] = [
     { key: 'chon', header: '', width: 34, noFilter: true, noSort: true, noExport: true, title: 'Tích chọn để xem chứng từ của dòng ở phần chi tiết bên dưới',
-      render: (r) => <input type="checkbox" aria-label={`Chọn ${r.sku}`} checked={keys.includes(r.key)} onClick={(e) => e.stopPropagation()} onChange={(e) => tich(r.key, e.target.checked)} /> },
+      render: (r) => <input type="checkbox" aria-label={t('ketoan:novat.pick_row', { code: r.sku })} checked={keys.includes(r.key)} onClick={(e) => e.stopPropagation()} onChange={(e) => tich(r.key, e.target.checked)} /> },
     { key: 'moduleLabel', header: 'Phân hệ', width: 100, title: 'Mua hàng: phiếu nhập mua đã duyệt; Bán hàng: phiếu bán, đơn máy bán đã ghi sổ (không lấy chính sách, chứng từ đã huỷ)' },
     { key: 'policyCode', header: 'Mã chính sách', type: 'code', width: 120, title: 'Chính sách mua / bán áp trên dòng chứng từ; trống = dòng không áp chính sách' },
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
@@ -86,40 +88,44 @@ export function KhongXuatVatPage() {
 
   return (
     <>
-      <PageHeader title="Báo cáo hàng không xuất VAT" code="THUE05" helpKey="bao-cao-khong-xuat-vat"
-        subtitle="Mặt hàng bỏ tích Xuất VAT trên chứng từ mua, bán thực tế — quy về đơn vị tính nhỏ nhất" />
+      <PageHeader title={t('ketoan:novat.title')} code="THUE05" helpKey="bao-cao-khong-xuat-vat"
+        subtitle={t('ketoan:novat.subtitle')} />
       <div className="card">
         <div className="filters">
-          <BranchMultiSelect label="Chi nhánh" value={f.branchCodes} onChange={(branchCodes) => setF((x) => ({ ...x, branchCodes }))} branches={branches} chiGom={user?.branches ?? null} />
-          <div className="field"><label>Từ ngày</label><NgayInput className="input w-md" value={f.from} onChange={(e) => setF((x) => ({ ...x, from: e.target.value }))} /></div>
-          <div className="field"><label>Đến ngày</label><NgayInput className="input w-md" value={f.to} onChange={(e) => setF((x) => ({ ...x, to: e.target.value }))} /></div>
-          <div className="field"><label title="Mốc ngày để xếp chứng từ vào kỳ">Tiêu chí ngày</label>
+          <BranchMultiSelect label={t('ketoan:org.branch')} value={f.branchCodes} onChange={(branchCodes) => setF((x) => ({ ...x, branchCodes }))} branches={branches} chiGom={user?.branches ?? null} />
+          <div className="field"><label>{t('period.from')}</label><NgayInput className="input w-md" value={f.from} onChange={(e) => setF((x) => ({ ...x, from: e.target.value }))} /></div>
+          <div className="field"><label>{t('period.to')}</label><NgayInput className="input w-md" value={f.to} onChange={(e) => setF((x) => ({ ...x, to: e.target.value }))} /></div>
+          <div className="field"><label title={t('ketoan:novat.date_basis_tip')}>{t('ketoan:novat.date_basis')}</label>
             <select className="select input" value={f.dateBasis} onChange={(e) => setF((x) => ({ ...x, dateBasis: e.target.value as TieuChi }))}>
               {TIEU_CHI.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
-          <div className="field"><label>&nbsp;</label><button className="btn btn-primary" onClick={xem} disabled={!!loi} title={loi ? `${loi} Sửa lại Từ ngày hoặc Đến ngày.` : "Chạy báo cáo theo bộ lọc đang chọn"}>Xem báo cáo</button></div>
+          <div className="field">
+            {/* i18n: miễn — khoảng trắng giữ chỗ cho nhãn để nút thẳng hàng ô lọc, không phải chữ */}
+            <label>&nbsp;</label>
+            <button className="btn btn-primary" onClick={xem} disabled={!!loi} title={loi ? t('ketoan:novat.fix_dates', { error: loi }) : t('ketoan:novat.run_tip')}>{t('ketoan:novat.view')}</button>
+          </div>
         </div>
         {loi && <ErrorBox error={loi} />}
         <div className="rp-tieu-de">
-          <h2>BÁO CÁO HÀNG KHÔNG XUẤT VAT</h2>
+          <h2>{t('ketoan:novat.heading')}</h2>
           <i>{ky}</i>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={q.data?.message ?? MSG_TRONG} /> : (
           <DataGrid storageKey="thue05-tong-hop-v1" rows={rows} rowKey={(r) => r.key} columns={columns} footerLabel={false}
             onRowClick={(r) => tich(r.key, !keys.includes(r.key))}
-            exportName="hang-khong-xuat-vat" exportTitle={`Báo cáo hàng không xuất VAT — ${ky}`} />
+            exportName="hang-khong-xuat-vat" exportTitle={t('ketoan:novat.export_title', { period: ky })} />
         )}
       </div>
       {keys.length > 0 && (
         <div className="card">
-          <div className="rp-tieu-de"><h3>Chi tiết chứng từ ({keys.length} dòng chọn)</h3></div>
+          <div className="rp-tieu-de"><h3>{t('ketoan:novat.detail_heading', { n: keys.length })}</h3></div>
           <ErrorBox error={ct.error ? errorText(ct.error) : null} />
           {ct.isLoading ? <Loading /> : (
             <DataGrid storageKey="thue05-chi-tiet-v1" rows={detailRows} rowKey={(r) => r.key} rowKind={(r) => r.kind} groupLabel={(r) => r.label}
               columns={detailCols} footerLabel={false}
-              exportName="hang-khong-xuat-vat-chi-tiet" exportTitle={`Chi tiết hàng không xuất VAT — ${ky}`} />
+              exportName="hang-khong-xuat-vat-chi-tiet" exportTitle={t('ketoan:novat.detail_export_title', { period: ky })} />
           )}
         </div>
       )}

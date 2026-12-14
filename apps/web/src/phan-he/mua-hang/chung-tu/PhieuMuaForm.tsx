@@ -9,6 +9,7 @@
  * "Duyệt ngoại lệ" (ghi lý do vào nhật ký).
  */
 import { NutMenu } from '@/components/NutMenu';
+import { useT } from '@bizcity/web-shell/i18n';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { ArrowDown, BookOpen, Bot, ChevronDown, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
@@ -167,6 +168,7 @@ export interface GiuPhieuMua { v: PDoc; dirty: boolean; viewing: boolean }
 export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, ghepHoaDon: ghepVao }: { value: PDoc; data: MhData; onClose: () => void; onSaved: () => void; onOpen?: (d: PDoc) => void; khoiPhuc?: Omit<GiuPhieuMua, 'v'>;
   /** [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — phiếu lập thẳng từ hoá đơn: ghép mã dòng mã tạm ngay trên phiếu (tự duyệt, kiểm lại ở Hàng NCC chưa ghép mã) (đóng góp) */
   ghepHoaDon?: { id: string; lineNoOf: Record<string, number> } }) {
+  const { t } = useT();
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phiếu mới mang chi nhánh đang làm việc của người lập (nơi lập) — có thể khác chi nhánh của phiếu (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu cũ còn mã thuế dạng cũ (V08, V10, V13K…) → đổi sang loại đang dùng (8, 10, KCT…) lúc mở; cùng thuế suất nên tiền, bút toán không đổi (đóng góp)
   const [v, setV] = useState<PDoc>(() => {
@@ -1104,31 +1106,31 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const hoiTachZ = async (s: StoredDoc): Promise<StoredDoc> => {
     const ds = s.kind === 'receipt' && s.invoicePlan?.mode !== 'none' ? s.lines.filter((l) => l.xuatVat === false && l.sku) : [];
     const ca = ds.length === s.lines.filter((l) => l.sku).length;
-    if (!ds.length || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau',
-      noiDung: <>{ca ? <>Cả phiếu là hàng không xuất VAT — đổi thành phiếu <b>{s.docNo}Z</b> (không hoá đơn).</> : <><b>{ds.length}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{s.docNo}Z</b>, cùng NCC, cùng ngày. Phiếu <b>{s.docNo}</b> giữ các dòng có hoá đơn.</>}<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return s;
+    if (!ds.length || !(await hoiXacNhan({ tieuDe: t('ketoan:vat.split_title'), dongY: t('ketoan:vat.split_now'), huy: t('ketoan:vat.later'),
+      noiDung: <>{ca ? t('ketoan:vat.purchase_split_all', { z: `${s.docNo}Z` }) : t('ketoan:vat.purchase_split_ask', { n: ds.length, z: `${s.docNo}Z`, main: s.docNo })}<br /><span className="muted">{t('ketoan:vat.split_later_note')}</span></> }))) return s;
     const r = await purchaseApi.splitZ(s.id);
-    await thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (không hoá đơn) — cùng trạng thái nháp.</> : <>Phiếu đã thành phiếu không hoá đơn <b>{r.z.docNo}</b>.</> });
+    await thongBao({ tieuDe: t('ketoan:vat.split_done_title'), noiDung: r.main ? t('ketoan:vat.purchase_split_done_draft', { main: r.main.docNo, z: r.z.docNo }) : t('ketoan:vat.purchase_became_z', { z: r.z.docNo }) });
     return r.main ?? r.z;
   };
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — Duyệt / Gửi duyệt phiếu còn dòng không hoá đơn: tách sang phiếu Z rồi làm cùng việc cho cả hai (hai phiếu cùng trạng thái) (đóng góp)
   const soDongKhongXuat = v.kind === 'receipt' && v.invoicePlan?.mode !== 'none' ? v.lines.filter((l) => l.sku && xuatVatCua(l) === false).length : 0;
   const coZChuaTach = soDongKhongXuat > 0;
-  const hoiTachTruoc = async (viec: string) => !coZChuaTach || hoiXacNhan({ tieuDe: `Tách hàng không xuất VAT (phiếu số + Z) rồi ${viec}`, dongY: `Tách và ${viec}`, huy: 'Thôi',
-    noiDung: <><b>{soDongKhongXuat}</b> dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu <b>{v.docNo || '(số phiếu)'}Z</b>, rồi {viec} cả hai phiếu cùng lúc.</> });
+  const hoiTachTruoc = async (viec: string) => !coZChuaTach || hoiXacNhan({ tieuDe: t('ketoan:vat.split_then_title', { action: viec }), dongY: t('ketoan:vat.split_and', { action: viec }), huy: t('ketoan:action.dismiss'),
+    noiDung: t('ketoan:vat.purchase_split_then', { n: soDongKhongXuat, z: `${v.docNo || '(số phiếu)'}Z`, action: viec }) });
   // [2026-12-15 01:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): đã tách từ lần Ghi trước (phiếu chính hết dòng bỏ tích) → ghi sổ phiếu chính xong,
   // phiếu anh em số + "Z" còn nháp thì hỏi ghi sổ luôn — trước đây phiếu Z bị bỏ quên ở nháp (kho, công nợ thiếu phần hàng không xuất VAT) (đóng góp)
   const ghiLuonPhieuZ = async (out: StoredDoc, fn: (id: string) => Promise<StoredDoc>) => {
     if (out.kind !== 'receipt' || /Z$/.test(out.docNo)) return;
     const z = (await api.get<StoredDoc[]>(`${P}/documents`)).find((d) => d.docNo === `${out.docNo}Z` && d.status === 'draft');
-    if (z && await hoiXacNhan({ tieuDe: 'Ghi sổ luôn phiếu hàng không xuất VAT', dongY: 'Ghi sổ cả phiếu Z', huy: 'Để sau',
-      noiDung: <>Phiếu <b>{z.docNo}</b> (hàng không xuất VAT, tách từ phiếu này) đang <b>nháp</b> — ghi sổ luôn để kho và công nợ đủ cả hai phiếu?</> })) await fn(z.id);
+    if (z && await hoiXacNhan({ tieuDe: t('ketoan:vat.post_z_title'), dongY: t('ketoan:vat.post_z_ok'), huy: t('ketoan:vat.later'),
+      noiDung: t('ketoan:vat.post_z_ask', { z: z.docNo }) })) await fn(z.id);
   };
   const quaZ = (fn: (id: string) => Promise<StoredDoc>) => async (id: string): Promise<StoredDoc> => {
     if (!coZChuaTach) { const out = await fn(id); await ghiLuonPhieuZ(out, fn); return out; }
     const r = await purchaseApi.splitZ(id);
     if (r.main) await fn(r.z.id);
     const out = await fn((r.main ?? r.z).id);
-    await thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (không hoá đơn) — cùng trạng thái.</> : <>Mọi dòng không xuất VAT — phiếu thành phiếu không hoá đơn <b>{r.z.docNo}</b>.</> });
+    await thongBao({ tieuDe: t('ketoan:vat.split_done_title'), noiDung: r.main ? t('ketoan:vat.purchase_split_done', { main: r.main.docNo, z: r.z.docNo }) : t('ketoan:vat.purchase_all_z', { z: r.z.docNo }) });
     return out;
   };
   const save = async () => { if ((dirty || v.id.startsWith('new-')) && !(await xacNhanGia0('ghi'))) return false; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
@@ -2353,7 +2355,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     <thead><tr>{xepCot([
                       ['#', <th data-minw="56">#</th>],
                       ['chieu', v.kind === 'exchange' && <th>Chiều</th>],
-                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai thuế GTGT. Bỏ tích: dòng KHÔNG hoá đơn — phiếu mua ghi xong phần mềm hỏi tách hàng không xuất VAT sang phiếu số + "Z" (cùng NCC, ngày); đơn đặt thì phiếu nhập lập từ đơn kế thừa. Đổi ô cần quyền "Bỏ tích Xuất VAT"'}>Xuất VAT{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title="Phiếu Z — mọi dòng không hoá đơn" /> : !readOnly && !khoaXuatVat && dongCoMa.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title="Tích / bỏ tích Xuất VAT mọi dòng" checked={soDongBoTich === 0} onChange={(e) => { if (!quyenXuatVat) { window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } set({ lines: v.lines.map((l) => ({ ...l, xuatVat: e.target.checked })) }); }} />}</th>],
+                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={t('ketoan:vat.purchase_col_tip')}>{t('ketoan:vat.export')}{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title={t('ketoan:vat.z_doc_all')} /> : !readOnly && !khoaXuatVat && dongCoMa.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title={t('ketoan:vat.toggle_all')} checked={soDongBoTich === 0} onChange={(e) => { if (!quyenXuatVat) { window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } set({ lines: v.lines.map((l) => ({ ...l, xuatVat: e.target.checked })) }); }} />}</th>],
                       ['loai', co('loai') && <th title="Tự nhận theo mã hàng (quy tắc mã hàng) và đơn giá: giá 0 = hàng tặng">Loại hàng</th>],
                       ['ma', <th title="Mã hàng bên mình — hàng NCC chưa ghép mã phải ghép (huấn luyện) mới ghi sổ được; Ghi nháp thì thoải mái">Mã hàng</th>],
                       ['ten', <th>{v.tenHienThi === 'ncc' ? 'Tên hàng (theo hoá đơn NCC)' : 'Tên hàng'}</th>],
@@ -2419,7 +2421,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['chieu', <>
                           {v.kind === 'exchange' && <td><select className="select input" value={l.dir ?? 'in'} onChange={(e) => setLine(l.lineKey, { dir: e.target.value as 'in' | 'out' })}><option value="out">Trả đi</option><option value="in">Nhận về</option></select></td>}
                           </>],
-                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? 'Phiếu Z — dòng không hoá đơn (cố định)' : xuatVatCua(l) ? 'Dòng có hoá đơn, kê khai GTGT' : v.kind === 'receipt' ? 'Dòng không xuất VAT — ghi xong tách sang phiếu số + "Z"' : 'Dòng không xuất VAT — phiếu nhập lập từ đơn kế thừa'}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa={readOnly || phieuZ || !l.sku || Boolean(khoaXuatVat)} lyDoKhoa={phieuZ ? 'Phiếu Z — mọi dòng không hoá đơn' : readOnly ? 'Đang xem — bấm Sửa để đổi' : khoaXuatVat ?? (!l.sku ? 'Chọn mã hàng trước' : undefined)} onChange={(c) => setLine(l.lineKey, { xuatVat: c })} /></td>],
+                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? t('ketoan:vat.z_line_fixed') : xuatVatCua(l) ? t('ketoan:vat.line_declared') : v.kind === 'receipt' ? t('ketoan:vat.line_no_vat_receipt') : t('ketoan:vat.line_no_vat_order')}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa={readOnly || phieuZ || !l.sku || Boolean(khoaXuatVat)} lyDoKhoa={phieuZ ? t('ketoan:vat.z_doc_all') : readOnly ? t('ketoan:vat.viewing_locked') : khoaXuatVat ?? (!l.sku ? t('ketoan:vat.pick_item_first') : undefined)} onChange={(c) => setLine(l.lineKey, { xuatVat: c })} /></td>],
                           ['loai', <>
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);

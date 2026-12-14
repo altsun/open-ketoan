@@ -13,7 +13,7 @@
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: hộp Lập / sửa đơn dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: nút Lập chuyển kho + Giữ lại hàng ở khung Giữ hàng (đóng góp)
 import { useEffect, useState } from 'react';
-import { BranchPicker, DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@ketoan/ui-kit';
+import { BranchPicker, DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput, useT } from '@ketoan/ui-kit';
 import { ACTION, KHO01_PATH, KHO_STATUS, KHO_TRANSFERS, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type PolicyRef, type ShipStatus } from '../lib';
 import { LapChuyenKhoDialog } from './LapChuyenKhoDialog';
 
@@ -79,6 +79,7 @@ function toInput(d: Draft) {
 type Dup = { orderId: string; orderNo: string; skus: string[] };
 
 export function OrderEditor({ order, onClose }: { order: Order | null; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -362,7 +363,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           <table className="grid" style={{ minWidth: status === 'open' ? 1040 : 950 }}>
             <thead><tr>
               <th style={{ width: 150 }}>Mã hàng</th><th style={{ minWidth: 120 }}>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 105 }}>Đơn giá</th><th style={{ width: 90 }}>Chiết khấu</th>
-              <th style={{ width: 46 }}>Quà</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>Xuất VAT</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
+              <th style={{ width: 46 }}>Quà</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>{t('ketoan:vat.export')}</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
               {status === 'open' && <th style={{ width: 90 }}>Giao lần này</th>}<th style={{ width: 52 }} />
             </tr></thead>
             <tbody>{d.lines.map((l, i) => {
@@ -375,7 +376,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
                   <td><input className="input" value={l.unitPrice} placeholder="giá cửa hàng" disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: giá 0' : ''} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></td>
                   <td><input className="input" value={l.discount} disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: không chiết khấu' : ''} onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
                   <td style={{ textAlign: 'center' }}><input type="checkbox" checked={l.isGift} disabled={!editable} onChange={(e) => setLine(i, { isGift: e.target.checked })} /></td>
-                  <td style={{ textAlign: 'center' }}><input type="checkbox" aria-label="Xuất VAT" checked={l.xuatVat !== false} disabled={!editable}
+                  <td style={{ textAlign: 'center' }}><input type="checkbox" aria-label={t('ketoan:vat.export')} checked={l.xuatVat !== false} disabled={!editable}
                     title={quyenXuatVat ? TIP_XUAT_VAT : `${TIP_XUAT_VAT} ${MSG_XUAT_VAT_KHONG_QUYEN}`}
                     onChange={(e) => { if (!quyenXuatVat) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } setLine(i, { xuatVat: e.target.checked }); }} /></td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.amountBeforeTax + s.taxAmount) : ''}</td>

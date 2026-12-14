@@ -5,6 +5,7 @@
  *   - ĐVT chọn trong ĐVT đã khai của mã (không gõ tay) — máy chủ ghi kèm tỉ lệ quy đổi khi lưu, phiếu ghi ĐVT nào cũng tính đúng.
  */
 import { useMemo, useState } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
 import type { GiftItem, ProductUnit } from '@bizcity/mua-hang-domain';
@@ -39,6 +40,7 @@ export function giftSentence(it: GiftItem, units: Units): string {
 
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { items: GiftItem[]; onChange: (items: GiftItem[]) => void; /** Hàng mua chỉ thuộc các nhãn này; hàng tặng thì không giới hạn. */ brands?: string[]; /** Hàng mua chỉ các mã này (hàng hoá của hợp đồng); hàng tặng không khoanh. */ onlySkus?: string[] }) {
+  const { t } = useT();
   const onChange = (list: GiftItem[]) => { if (!onlySkus?.length) return onChange0(list); const bad = [...new Set(list.filter((i) => i.sku && !onlySkus.includes(i.sku)).map((i) => i.sku))]; if (bad.length) window.alert(`Bỏ qua ${bad.length} mã mua không thuộc hàng hoá của hợp đồng: ${bad.slice(0, 10).join(', ')}`); onChange0(list.filter((i) => !i.sku || onlySkus.includes(i.sku))); };
   const thieuMa = (onlySkus ?? []).filter((s) => !items.some((i) => i.sku === s));
   const [find, setFind] = useState('');
@@ -97,7 +99,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
             <th style={{ width: 62 }} title="Đủ điều kiện mấy lần tặng mấy lần (mua 2 tặng 1 → mua 4 tặng 2). Bỏ tích = chỉ tặng một lần">Cộng dồn</th>
             <th style={{ width: 62 }} title="Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác">Áp riêng</th>
             {/* [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (mặc định tích) — đơn đặt / phiếu mua áp chính sách kế thừa (đóng góp) */}
-            <th style={{ width: 60 }} className="center" title="Xuất VAT của mã hàng mua — tích (mặc định): có hoá đơn, kê khai GTGT. Bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã mua mặc định không xuất VAT">Xuất VAT</th>
+            <th style={{ width: 60 }} className="center" title={t('ketoan:vat.policy_gift_tip')}>{t('ketoan:vat.export')}</th>
             <th>Nghĩa là</th><th style={{ width: 120 }}>Ghi chú</th><th style={{ width: 32 }} />
           </tr></thead>
           <tbody>

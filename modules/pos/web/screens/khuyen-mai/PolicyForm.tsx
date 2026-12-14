@@ -8,7 +8,7 @@
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
-import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery } from '@ketoan/ui-kit';
+import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useT } from '@ketoan/ui-kit';
 import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 // [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
@@ -69,6 +69,7 @@ function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, add
 }
 
 export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string, act?: 'draft' | 'submit' | 'approve') => void }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
@@ -211,10 +212,10 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   // NT-BH-124: ô Xuất VAT của dòng — tích (mặc định) = có hoá đơn; bỏ tích = không hoá đơn, đơn / phiếu bán áp chương trình kế thừa (sửa chương trình
   // không đổi đơn đã lưu). Không có quyền: bấm thì giữ nguyên ô và báo câu của đặc tả.
   const vatCol = <R extends { sku: string; xuatVat?: boolean }>(onV: (i: number, v: boolean) => void, gift = false): Col<R> => ({
-    k: 'xuatVat', h: 'Xuất VAT', w: 80,
+    k: 'xuatVat', h: t('ketoan:vat.export'), w: 80,
     cell: (r, i) => (
-      <label title={`${TIP_XUAT_VAT_CS}${gift ? ' Quà bỏ tích: máy bán tách sang bill Z khi bật công tắc BH17.' : ''}${quyenXuatVat ? '' : ` ${MSG_XUAT_VAT_KHONG_QUYEN}`}`} style={{ display: 'flex', justifyContent: 'center' }}>
-        <input type="checkbox" aria-label={`${gift ? 'Quà' : 'Mặt hàng'} ${r.sku || i + 1} xuất VAT`} checked={r.xuatVat !== false}
+      <label title={`${TIP_XUAT_VAT_CS}${gift ? ` ${t('ketoan:vat.gift_z_note')}` : ''}${quyenXuatVat ? '' : ` ${MSG_XUAT_VAT_KHONG_QUYEN}`}`} style={{ display: 'flex', justifyContent: 'center' }}>
+        <input type="checkbox" aria-label={t(gift ? 'ketoan:vat.gift_row_aria' : 'ketoan:vat.item_row_aria', { code: r.sku || i + 1 })} checked={r.xuatVat !== false}
           onChange={(e) => { if (!quyenXuatVat) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } onV(i, e.target.checked); }} />
       </label>
     ),
