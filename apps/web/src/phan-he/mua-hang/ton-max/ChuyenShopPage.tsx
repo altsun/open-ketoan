@@ -164,7 +164,7 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
               {(q.data?.warehouses ?? []).map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}{w.isDefault ? ' (mặc định)' : ''}</option>)}
             </select></div>
           <div className="mh19-pop-sec"><div className="mh19-pop-head"><span><b>Shop</b> <span className="muted">— bấm theo thứ tự ưu tiên; không chọn = mọi shop</span></span>
-            <button type="button" className="btn btn-xs" disabled={!selNhap.length} onClick={() => bl.dat('shops', '')}>Tất cả shop</button></div>
+            <button type="button" className="btn btn-xs" onClick={() => bl.dat('shops', '')}>Tất cả shop</button></div>
           <div className="mh19-shop-list">
             {shopList.map((b) => { const i = selNhap.indexOf(b.code); return (
               <button key={b.code} type="button" className={i >= 0 ? 'on' : ''} onClick={() => toggleShop(b.code)}>
