@@ -38,6 +38,8 @@ Phần lõi có mà app chưa dùng đã được phân tích riêng ở [PHASE-
 
 - **Đặc tả nghiệp vụ:** [PHASE-044 · 00-MASTER-PLAN](phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md) — quyết định §2 (D044-1…8), khuôn `payroll` §4, định khoản §5, bản mô tả nghiệp vụ §8. Không tạo BUSINESS-SPEC thứ hai.
 - **Bản lõi ghim:** open-silk `v0.8.0` (tag `b195b1b0`; `package.json` gốc → `@bizcity/module-sdk` / `@bizcity/platform` / `@bizcity/contracts` 0.8.0).
+  <!-- [2026-12-15 10:50 AM khanhtd] PHASE-044 — main lên lõi 0.8.2, kiểm lại các dòng dưới tại tag mới (đóng góp) -->
+  Từ 2026-12-15 (gộp `origin/main`): **`v0.8.2`** (tag `eb4560de`). Đã kiểm lại tại `v0.8.2`: `workflow.ts` dòng 230 `sod` vẫn chỉ so `createdBy`; `packages/contracts/src/documents.ts` vẫn **chưa có** `docType: 'payroll'`; `allocate()` không đổi ⇒ các quyết định dưới giữ nguyên. Tra Open Library `--release v0.8.2` vẫn `INDEX_STALE`.
 - **Tra Open Library** (`node ../bizcity-platform/tools/library-agent.mjs search "<câu>" --release v0.8.0 --receipt`, 2026-12-14): mọi câu trả `INDEX_STALE` (chưa có chỉ mục v0.8.0, gần nhất 0.8.0-beta.22) ⇒ đã kiểm source open-silk tại tag `v0.8.0` bằng `git show v0.8.0:<tệp>`; cột "Tìm thấy" ghi đường đã kiểm.
 
 | Năng lực | Yêu cầu (00 §) | Câu tra VI / EN | Bản ghim | Chỉ mục | Tìm thấy (symbol / hợp đồng / locator đã kiểm) | Quyết định | Lý do | PR | Bằng chứng (run_id) |
@@ -58,6 +60,7 @@ Phần lõi có mà app chưa dùng đã được phân tích riêng ở [PHASE-
 | Cài đặt module (số cấp duyệt, lý do ghi sổ, đối tượng nộp) | D044-7 | "cài đặt module" / "module settings" | v0.8.0 | INDEX_STALE | `ctx.settings.get`, `modules/nhan-su/settings.registry.json` | REUSE | | | |
 | Danh mục nhân viên | D044-2 | "danh mục nhân viên" / "employee dimension" | — | NOT_APPLICABLE | DM04 Core (`dimensions` kind `employee`) | REUSE | Không tạo bảng nhân viên riêng làm mã | | |
 | Màn danh sách / form | — | "bảng dữ liệu" / "data grid" | — | NOT_APPLICABLE | `@ketoan/ui-kit` (main, S046-17) | REUSE | | | |
+| Bảng trong màn nhân sự (lưới chấm công, chi lương, phép năm, thưởng, năng suất, nghỉ việc) | SC-UI-4 (R-VF-2) | "lưới dữ liệu" / "data grid" | — | NOT_APPLICABLE | `DataGrid`, `GridColumn` · `@ketoan/ui-kit` (`packages/ui-kit/src/grid.tsx`) | REUSE | 10 bảng HTML thô ở 8 màn chuyển sang DataGrid (commit `e72768ae3`); giữ bấm ô, tô lỗi, `data-field` cho `focusFirst`. Còn `BangLuongForm`, `NhanVienForm` là nợ có sẵn trên main, chưa chạm | | `20261215T030429232Z-4c12d6660b22555a` |
 | Sự kiện, outbox, đồng bộ sang app khác | — | "outbox" | — | NOT_APPLICABLE | — | — | Chưa có app nào nghe sự kiện nhân sự; thêm khi có yêu cầu | | |
 
 ### Bằng chứng (PHASE-044)
@@ -68,6 +71,9 @@ Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL
 |---|---|---|
 | `npx vitest run modules/nhan-su/test` | PASS 104 / 104 | `20261214T091743158Z-520d24226424359b` |
 | `tsc -p modules/nhan-su/tsconfig.json --noEmit` + `web/tsconfig.json` | PASS | `20261214T091750382Z-6a83ae9d6d44735a`, `20261214T091757771Z-a0dbda82835494f5` |
+| Lượt lại 2026-12-15, commit `e72768ae3`, lõi **0.8.2**: `npx vitest run modules/nhan-su/test` | PASS 104 / 104 | `20261215T030423037Z-3b47540b55b7ae62` |
+| 2026-12-15, `e72768ae3`: `tsc -p modules/nhan-su/web/tsconfig.json` · `modules/nhan-su/tsconfig.json` | PASS | `20261215T030429232Z-4c12d6660b22555a`, `20261215T030446611Z-899de8683aa8a815` |
+| 2026-12-15, `e72768ae3`, lõi 0.8.2: `cd apps/api && npx vitest run test/nhan-su- test/payroll-kernel` | **KHÔNG ĐẠT** 29 / 91 — cùng nguyên nhân `IN-SHAPE-004 docType payroll` (0.8.2 vẫn chưa có khuôn) | `20261215T030457146Z-59a72caacabea2b3` (FAIL) |
 | `cd apps/api && npx vitest run test/nhan-su- test/payroll-kernel` | **KHÔNG ĐẠT** 29 / 91 — mọi ca đỏ dừng ở cửa nạp: `IN-SHAPE-004 docType payroll` (lõi 0.8.0 chưa có khuôn `payroll`, dòng BLOCKED ở trên) | `20261214T091805365Z-a49c9dd8eade305e` (FAIL) |
 | Đối chứng trước / sau đổi workflow, cùng môi trường (lõi 0.8.0 + khuôn `payroll` dựng tạm từ nhánh cục bộ, không cài lại) | Danh sách ca đỏ **giống hệt** (27 / 91, đều ở bước ghi sổ) — đổi workflow không làm đỏ thêm ca nào | ghi trong mô tả PR |
 | Đột biến: đặt `sod: false` ở `bang-luong.workflow.yaml` và `don-tu.workflow.yaml` | Ca `NS_BL_SOD` (B4–B5) và `NS_DT_SOD` (B6) chuyển đỏ ⇒ tách nhiệm đang do lõi chặn thật | ghi trong mô tả PR |
