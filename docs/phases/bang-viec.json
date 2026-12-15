@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 10
+      "count": 9
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 218
     },
     {
       "key": "partial",
@@ -11925,14 +11925,8 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh",
-        "branch": "feat/s047-25-thanh-phan-chung",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-25 lát 1 — thành phần chung (components, layout): chữ trơn có khoá một nghĩa qua t…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
