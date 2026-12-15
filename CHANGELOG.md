@@ -12,6 +12,8 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
+
 ### Nhân sự – lương theo Framework-First (PHASE-044) <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — duyệt đi Workflow lõi, bản đồ năng lực (đóng góp) -->
 
 - **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
