@@ -12,7 +12,7 @@ import { api, errorText } from '@/lib/api';
 import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
 import { useAuth } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { TinhTrang, useQuyTac } from '@/components/KetQuaKiem';
 import { ErrorBox, Field, Loading, Modal, Pager } from '@/components/ui';
@@ -50,6 +50,7 @@ interface Product {
   parentSku?: string | null;
   variantCode?: string;
   sendToTax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
+  declareTax?: boolean; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246) (đóng góp)
 }
 
 export const useClasses = (kind: ClassKind) => useQuery({ queryKey: ['item-classes', kind], queryFn: () => api.get<ItemClass[]>(`/api/v1/item-classes/${kind}`), staleTime: 60_000 });
@@ -85,6 +86,8 @@ export function pathOf(list: { code: string; name: string; parentCode: string | 
 const TRANG_MAT_HANG = 5000;
 
 export function ProductsPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'item', logEntity: 'catalog/products', ten: 'mặt hàng' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const [group, setGroup] = useState<string | null>(null);
@@ -170,6 +173,8 @@ export function ProductsPage() {
     // [2026-11-12 Nguyễn Văn Thủy] một cột Thuế GTGT (%) thay Mã VAT ra / vào, TTĐB (đóng góp)
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế hiện "Chưa khai" để lọc theo cột (đóng góp)
     { key: 'taxOutCode', header: 'Thuế GTGT (%)', width: 100, title: 'Loại thuế GTGT (dùng chung bán và mua — NT-DM-012); "Chưa khai" = máy bán POS không bán được, chứng từ phải chọn thuế tay', value: (p) => !p.taxOutCode ? 'Chưa khai' : ({ KCT: 'KCT', '0': '0%', '5': '5%', '8': '8%', '10': '10%', KKKN: 'KKKN', R00K: 'KCT', R00: '0%', R05: '5%', R08: '8%', R10: '10%' } as Record<string, string>)[p.taxOutCode ?? ''] ?? (p.taxOutCode ?? '') },
+    // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: cột Khai thuế, ẩn sẵn; bật thì tệp Xuất có cột này (nhập Excel chưa nhận cột — đợt sau) (đóng góp)
+    { key: 'declareTax', header: 'Khai thuế', width: 90, hidden: true, title: 'Có = Khai thuế (mặc định): lên hoá đơn điện tử, kê khai GTGT; Không = bán vẫn ghi doanh thu, giá vốn, tồn nhưng không lên hoá đơn. Khai ở form mặt hàng; mã đuôi Z luôn Không', value: (p) => (p.declareTax === false ? 'Không' : 'Có') },
     // [2026-11-26 07:20 PM Nguyễn Văn Thủy] DM10 — bỏ hẳn cột 'Nhóm hạch toán (cũ)' khỏi danh sách và nút Cột (tài khoản theo Nhóm hàng / Quy tắc hạch toán ACC41), tránh bật nhầm gây khó hiểu (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] Trạng thái sản phẩm thay ô Theo dõi: Đang hoạt động / Chờ duyệt / Ngừng hoạt động (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] truy vết: người tạo, lúc tạo (0114) (đóng góp)
@@ -183,13 +188,13 @@ export function ProductsPage() {
 
   return (
     <>
-      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
-        actions={<NutQuyTac entity="item" logEntity="catalog/products" ten="mặt hàng" />} />
+      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang" />
+      {maLoi.hop}
       <div className="card">
           {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (kiểu khai báo) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Nhóm hàng, Đang dùng / Đã xoá) · Cột · Hướng dẫn;
               khung Nhóm hàng kéo giãn bên trái thôi dùng — chọn nhóm trong ngăn Bộ lọc (đóng góp) */}
           <ThanhDanhSach huongDan="mat-hang"
-            them={canWrite ? { chinh: { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) }, luaChon: menuThem } : undefined}
+            them={{ chinh: canWrite ? { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) } : undefined, luaChon: [...(canWrite ? menuThem : []), maLoi.luaChon] }}
             lamMoi={() => { void q.refetch(); void tr.refetch(); }}
             nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
             bang={nb}

@@ -44,6 +44,8 @@ export interface Analysis {
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; grossBySku?: Record<string, number> };
   /** Chính sách chưa đủ điều kiện kích hoạt trên phiếu này (docs/nghiep-vu/29). */
   blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (lineKey → có tích) — kế thừa đơn đặt / chính sách mua / ô Khai thuế (đóng góp) */
+  xuatVatMacDinh?: Record<string, boolean>;
 }
 export interface LogRow { ts: string; event: string; docNo: string; user: string; data: Record<string, unknown> }
 /** units: ĐVT của các mã trên đơn đặt (tỉ lệ về ĐVT nhỏ nhất). */
@@ -136,7 +138,7 @@ export const purchaseApi = {
   get: (id: string) => api.get<{ doc: StoredDoc; analysis: Analysis }>(`${P}/documents/${id}`),
   save: (d: PDoc) => (d.id && !d.id.startsWith('new-') ? api.put<StoredDoc>(`${P}/documents/${d.id}`, d) : api.post<StoredDoc>(`${P}/documents`, { ...d, id: undefined })),
   submit: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/submit`),
-  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z"); main = null khi mọi dòng đều Z (đóng góp) */
+  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách hàng không xuất VAT sang phiếu số + "Z"; main = null khi mọi dòng đều không xuất VAT (đóng góp) */
   splitZ: (id: string) => api.post<{ main: StoredDoc | null; z: StoredDoc }>(`${P}/documents/${id}/split-z`),
   approve: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/approve`),
   override: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/override`, { reason }),

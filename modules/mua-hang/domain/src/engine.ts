@@ -51,8 +51,13 @@ export interface PLine {
   mfgDate?: string;
   /** Chương trình KM của dòng quà (đối chiếu quà theo chương trình). */
   program?: string;
-  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng không hoá đơn: lưu xong tách sang chứng từ Z (số = số phiếu + "Z", cùng đối tượng); chưa tách thì chặn duyệt (đóng góp) */
-  z?: boolean;
+  /**
+   * [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô "Xuất VAT" của dòng (thay cột Z cũ). Thiếu / true = có hoá đơn, kê khai GTGT;
+   * false = không hoá đơn: lưu xong tách sang chứng từ số + "Z" (ô Hoá đơn = Z), chưa tách thì chặn duyệt. Mọi dòng của phiếu Z mang false (đóng góp)
+   */
+  xuatVat?: boolean;
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: mã chính sách mua cho Xuất VAT mặc định của dòng lúc lập (máy chủ ghi) — báo cáo hàng không xuất VAT đọc (đóng góp) */
+  chinhSachXuatVat?: string;
   /** [2026-11-25 11:55 PM Nguyễn Văn Thủy] MH-KM — mã các chương trình khuyến mại / chiết khấu đang áp vào dòng, máy chủ ghi lúc lưu (ctkmCuaDong) — mở lại phiếu, báo cáo đọc lại (đóng góp) */
   ctkm?: string[];
   /** Dòng quà phần mềm tự thêm theo chương trình: SL tự chạy theo hàng mua; người dùng sửa SL thì thôi tự chạy (false). */
@@ -367,6 +372,8 @@ export interface GiftItem {
   repeat?: boolean;
   apply?: 'exclusive';
   note?: string;
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua dòng này — false = phiếu áp chính sách mặc định bỏ tích (đóng góp) */
+  xuatVat?: boolean;
   buyRatios?: Record<string, number>;
   giftRatios?: Record<string, number>;
 }
@@ -547,6 +554,8 @@ export interface ItemDiscount {
   apply?: 'exclusive';
   /** Ưu tiên của dòng khi tranh áp riêng ở mã này (số lớn thắng). Trống = ưu tiên của chính sách. Không đổi cách chọn giữa các bảng CK thường. */
   priority?: number;
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã — false = phiếu áp chính sách mặc định bỏ tích (đóng góp) */
+  xuatVat?: boolean;
 }
 /** Chính sách có áp riêng không — cả chính sách, hoặc một dòng của mua X tặng Y / bảng CK theo mã. */
 export const hasExclusive = (p: Pick<Policy, 'kind' | 'rule' | 'scope'>) => isExclusive(p)
@@ -574,6 +583,22 @@ export function itemDiscountFor(policies: Policy[], ctx: Parameters<typeof polic
     if (item && (item.pct || item.amount)) return { policy: p, item, factor: factorOf(item) };
   }
   return undefined;
+}
+
+/**
+ * [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT dòng mới kế thừa từ chính sách mua (BR-05, US-HANG0-03 AC5): chính sách có
+ * bảng mặt hàng (CK theo mã, mua X tặng Y) đang áp cho phiếu và có dòng của mã — chọn chính sách hẹp nhất / ưu tiên cao nhất như findPolicy;
+ * một dòng của mã bỏ tích thì mã bỏ tích. Truyền chính sách đã đổi về bản của ngày chứng từ (policiesFor) — sửa chính sách sau không đổi
+ * phiếu đã lưu (AC6). Không có chính sách nào khai mã → undefined (theo ô Khai thuế của mặt hàng, rồi có tích) (đóng góp)
+ */
+export function xuatVatTheoChinhSach(policies: Policy[], ctx: Parameters<typeof policyApplies>[1] & { sku: string }): { xuatVat: boolean; policy: string } | undefined {
+  if (!ctx.sku) return undefined;
+  const hang = (p: Policy): { sku: string; xuatVat?: boolean }[] => (p.kind === 'item_discount' ? ((p.rule.items as ItemDiscount[] | undefined) ?? []) : p.kind === 'promo_gift' ? giftItemsOf(p) : [])
+    .filter((i) => i.sku === ctx.sku);
+  const spec = (p: Policy) => scopeRank(p, ctx.partnerCode) + (p.scope.contractCode ? 2 : 0);
+  const p = policies.filter((x) => (x.kind === 'item_discount' || x.kind === 'promo_gift') && policyApplies(x, ctx) && hang(x).length)
+    .sort((a, b) => spec(b) - spec(a) || (b.priority ?? 0) - (a.priority ?? 0))[0];
+  return p ? { xuatVat: !hang(p).some((i) => i.xuatVat === false), policy: p.code } : undefined;
 }
 
 /** Bậc khớp: dòng có `from` lớn nhất ≤ giá trị (không áp nhầm bậc cao hơn). */
@@ -1014,9 +1039,10 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
       ? { level: 'warn', code: 'price_missing', lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — phiếu vẫn ghi được với giá 0: duyệt thì hàng vào kho giá trị 0, giá vốn thiếu tới khi điều chỉnh giá phiếu` }
       : { level: 'error', code: 'price_missing', blocking: true, lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — nhập đơn giá, hàng tặng thì chọn loại hàng tặng` });
     // Đơn đặt / phiếu nhập toàn hàng tặng (nhập giá 0 thì dòng thành hàng tặng) → tổng 0: không phải đơn mua.
-    // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng tích Z chưa tách sang chứng từ Z: chặn duyệt (đóng góp)
-    const zChua = doc.invoicePlan?.mode !== 'none' ? doc.lines.filter((l) => l.z && l.sku) : [];
-    if (zChua.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: zChua[0]!.lineKey, text: `${zChua.length} dòng tích Z (không hoá đơn) chưa tách — bấm Ghi hoặc Duyệt, phần mềm hỏi tách sang phiếu số + "Z"` });
+    // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng không hoá đơn chưa tách sang chứng từ Z: chặn duyệt (đóng góp)
+    // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành ô Xuất VAT — dòng bỏ tích Xuất VAT chưa tách thì chặn duyệt (đóng góp)
+    const chuaTach = doc.kind === 'receipt' && doc.invoicePlan?.mode !== 'none' && !(doc.gift && !doc.gift.hasVat) ? doc.lines.filter((l) => l.xuatVat === false && l.sku) : [];
+    if (chuaTach.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: chuaTach[0]!.lineKey, text: `${chuaTach.length} dòng bỏ tích Xuất VAT (không hoá đơn) chưa tách — bấm Ghi hoặc Duyệt, phần mềm hỏi tách hàng không xuất VAT sang phiếu số + "Z"` });
     // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu Mua hàng chỉ có quà, ô Hoá đơn = Z thì hợp lệ (đã bỏ phiếu Nhận quà riêng) (đóng góp)
     const quaZ = doc.kind === 'receipt' && doc.invoicePlan?.mode === 'none';
     if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {

@@ -11,6 +11,7 @@
  *   Đính kèm   GET/POST /api/v1/purchase/attachments · GET /…/attachments/:id/file · DELETE /…/attachments/:id
  *   Hợp đồng   GET /api/v1/purchase/contracts · GET /…/contracts/detail?code= · PUT /…/contracts?code= · GET /…/contract-debts (0163)
  */
+import { kiemQuyenXuatVatChinhSach } from './xuat-vat-mua.js';
 import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
@@ -30,6 +31,7 @@ import { purchaseSchema } from './csdl.js';
 import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
 import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
+import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
@@ -435,6 +437,8 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, (trx) => saveSupplierProducts(trx, a.tenantId, a.actorName, input.rows));
+      // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá mua đổi thì ghi lại bảng giá tự động của các mã (đóng góp)
+      await sameTx(trx, (trx) => sauGiaMua(trx, a.tenantId, a.actorName, input.rows.map((r) => r.sku)));
       const partners = [...new Set(input.rows.map((r) => r.partnerCode ?? ''))];
       await logEvents(a.tenantId, partners.map((pc) => ({ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: pc || undefined, added: out.added, updated: out.updated, skus: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.sku))], rows: input.rows.filter((r) => (r.partnerCode ?? '') === pc).slice(0, 30).map((r) => `${r.sku} ${r.unit}${r.price !== null && r.price !== undefined ? ` ${r.price.toLocaleString('vi-VN')}đ` : ''}${r.isActive ? '' : ' (bỏ)'}`), changes: out.changes.filter((c) => (c.partnerCode ?? '') === pc).slice(0, 100), contractCodes: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.contractCode ?? '').filter(Boolean))] } })));
       return { added: out.added, updated: out.updated };
@@ -485,6 +489,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const row = await sameTx(trx, (trx) => deleteSupplierProduct(trx, a.tenantId, input.id, a.actorName));
+      await sameTx(trx, (trx) => sauGiaMua(trx, a.tenantId, a.actorName, [row.sku])); // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
       await logEvents(a.tenantId, [{ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: row.partnerCode || undefined, added: 0, updated: 0, skus: [row.sku], changes: [{ sku: row.sku, partnerCode: row.partnerCode, text: `Xoá: ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ''}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}` }], rows: [`${row.sku} ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ' chưa có giá'}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}${row.validTo ? ` đến ${row.validTo.split('-').reverse().join('/')}` : ''}${row.note ? `, ghi chú: ${row.note}` : ''} (xoá vĩnh viễn)`], deleted: row } }]);
       return { id: input.id };
     },
@@ -787,6 +792,7 @@ export const routesWriteActions: AnyActionDef[] = [
       // [2026-11-07 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W1 (S031-5): nội dung đổi → bản mới, áp cho chứng từ từ ngày effectiveFrom (mặc định hôm nay)
       const ver = policyVersionInput.parse(body);
       const before = id ? (await listPolicies(trx, auth.tenantId)).find((x) => x.id === id) : undefined;
+      kiemQuyenXuatVatChinhSach(auth, before, p); // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: đổi ô Xuất VAT của mã cần quyền (đóng góp)
       const saved = await savePolicy(trx, auth.tenantId, auth.actorName, p, id, false, ver);
       await logEvents(auth.tenantId, [{ event: id ? 'policy_changed' : 'policy_created', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, name: p.name, partnerCode: p.scope.partnerCode, rule: p.rule, scope: p.scope, isActive: p.isActive, validFrom: p.validFrom, validTo: p.validTo, ...(before ? { before: { name: before.name, rule: before.rule, scope: before.scope, isActive: before.isActive, validFrom: before.validFrom, validTo: before.validTo } } : {}) } }]);
       return { id: String(saved) };
@@ -818,9 +824,10 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.danhDauHoaDonIn(ctx.data.tx, ctx.legacyAuth, input.id, input.mode, input.receivedDate),
   }),
-  // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z") (đóng góp)
+  // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng không hoá đơn sang chứng từ Z (số + "Z") (đóng góp)
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng cần tách = dòng bỏ tích Xuất VAT (thay cột Z) (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-split-z', title: 'Tách các dòng không hoá đơn (tích Z) của phiếu chưa duyệt sang chứng từ Z: số = số phiếu + "Z", cùng NCC / ngày, phiếu chính là chứng từ cha', tags,
+    id: 'mua-hang.purchase.documents-split-z', title: 'Tách hàng không xuất VAT (dòng bỏ tích Xuất VAT) của phiếu chưa duyệt sang phiếu số + "Z" (không hoá đơn): cùng NCC / ngày, phiếu chính là chứng từ cha', tags,
     get permission() { return quyenThaoTac('mua-hang.chung-tu', 'them'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/split-z' }, mcp: false, ai: 'deny' },

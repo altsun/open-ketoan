@@ -2,8 +2,8 @@
 /**
  * Phiếu docs/nghiem-thu/danh-muc/NT-DM-024-gia-tu-dong-ty-le-lai.md.
  *   TN1  mặt hàng mới (hàng chính, chưa có giá vốn, chưa có giá mua) khai 30% → lưu được, chưa có dòng tự động (thiếu căn cứ giá).
- *   TN2  [NT-DM-025 chốt Q2 14/12] khai giá mua NCC nhưng chưa tính giá vốn kỳ nào → KHÔNG lấy giá mua thay: chưa có dòng tự động, cảnh báo thiếu giá vốn.
- *        Có giá vốn bình quân 100.000 / Cái → Cái 100.000 × 1,3 × 1,1 (thuế) = 143.000, Thùng 1.430.000 (NT-DM-025: × thuế bán ra, tròn 500 đ).
+ *   TN2  [NT-DM-027 15/12] khai giá mua NCC (chưa có giá vốn) → ghi giá tự động ngay từ giá mua; xoá giá mua → giữ giá cũ, cảnh báo thiếu cả hai.
+ *        Có giá vốn bình quân 100.000 / Cái → Cái 100.000 × 1,3 × 1,1 (thuế) = 143.000, Thùng 1.430.000 (× thuế bán ra, tròn 500 đ).
  *   TN3  máy bán: hàng chính chưa có giá công ty → giá tự động (auto); có giá công ty → giá công ty thắng.
  *   TN4  hàng thường giữ thứ tự chi nhánh → tự động → công ty.
  *   TN5  tính giá vốn kỳ mới → bảng giá tự động tự ghi lại theo giá vốn bình quân kỳ mới nhất.
@@ -54,16 +54,22 @@ describe('NT-DM-024 — giá bán tự động theo tỷ lệ lãi (API)', () =>
     expect(await giaTuDong('D24-CHINH')).toBeNull();
   });
 
-  // [2026-12-14 10:35 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: bỏ lấy giá mua NCC thay giá vốn; × (1 + thuế bán ra) (đóng góp)
-  it('TN2: có giá mua NCC nhưng chưa có giá vốn → không ghi giá tự động, cảnh báo; có giá vốn 100.000 → 143.000 / Cái, 1.430.000 / Thùng', async () => {
-    await db.insertInto('supplier_products').values({ tenant_id: tid, partner_code: null, sku: 'D24-CHINH', unit: 'Thùng', price: '1100000', price_includes_vat: true, tax_code: 'R10' }).execute();
-    const r = await call<{ data: { saved: number; warnings: { sku: string; reason: string }[] } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', { skus: ['D24-CHINH'] });
+  // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (thay NT-DM-025 chốt Q2): giá mua NCC là giá làm gốc — khai giá mua qua API thì bảng giá tự động
+  // ghi ngay (hook sau giá mua); xoá giá mua mà chưa có giá vốn → giữ giá cũ, cảnh báo; có giá vốn → ghi theo giá vốn (đóng góp)
+  it('TN2: khai giá mua NCC 1.100.000 / Thùng gồm thuế → 143.000 / Cái, 1.430.000 / Thùng ngay; xoá giá mua → giữ giá, cảnh báo; có giá vốn 100.000 → 143.000', async () => {
+    const s1 = await call(t, 'POST', '/api/v1/purchase/supplier-products', { rows: [{ sku: 'D24-CHINH', unit: 'Thùng', price: 1100000, priceIncludesVat: true, taxCode: 'R10' }] });
+    expect(s1.status, JSON.stringify(s1.body).slice(0, 300)).toBe(200);
+    expect(await giaTuDong('D24-CHINH')).toBe(143000);
+    expect(await giaTuDong('D24-CHINH', 'Thùng')).toBe(1430000);
+    const pv = await call<{ data: { rows: { sku: string; unit: string; suggested: number | null; costFrom: string; costSource: { kind: string; unit: string; price: number } | null }[] } }>(t, 'GET', '/api/v1/catalog/price-lists/D24-CTY/markup-preview');
+    expect(pv.body.data.rows.find((x) => x.sku === 'D24-CHINH' && x.unit === 'Cái')).toMatchObject({ suggested: 143000, costFrom: expect.stringContaining('giá mua'), costSource: { kind: 'ncc', unit: 'Thùng', price: 1100000 } });
+    const id = (await db.selectFrom('supplier_products').select('id').where('tenant_id', '=', tid).where('sku', '=', 'D24-CHINH').executeTakeFirstOrThrow()).id;
+    expect((await call(t, 'DELETE', `/api/v1/purchase/supplier-products/${id}`)).status).toBe(200);
+    const r = await call<{ data: { saved: number; warnings: { sku: string; reason: string; keptPrice: number | null }[] } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', { skus: ['D24-CHINH'] });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect(await giaTuDong('D24-CHINH')).toBeNull();
-    expect(r.body.data.warnings.map((w) => w.reason)).toEqual([expect.stringContaining('Thiếu giá vốn'), expect.stringContaining('Thiếu giá vốn')]);
-    const pv = await call<{ data: { rows: { sku: string; unit: string; reason: string; suggested: number | null }[] } }>(t, 'GET', '/api/v1/catalog/price-lists/D24-CTY/markup-preview');
-    expect(pv.body.data.rows.find((x) => x.sku === 'D24-CHINH' && x.unit === 'Cái')).toMatchObject({ suggested: null, reason: expect.stringContaining('Chưa có giá vốn') });
-    // Có giá vốn bình quân kỳ 09 → lưu lại mặt hàng (form) ghi giá
+    expect(r.body.data.warnings.map((w) => w.reason)).toEqual([expect.stringContaining('Thiếu giá mua NCC và giá vốn'), expect.stringContaining('Thiếu giá mua NCC và giá vốn')]);
+    expect(await giaTuDong('D24-CHINH')).toBe(143000); // giữ giá hợp lệ cũ
+    // Có giá vốn bình quân kỳ 09 → lưu lại mặt hàng (form) ghi giá theo giá vốn
     await db.insertInto('inventory_costs').values({ tenant_id: tid, sku: 'D24-CHINH', year: 2026, month: 9, opening_qty: '0', opening_value: '0', in_qty: '10', in_value: '1000000',
       unit_cost: '100000', out_qty: '0', closing_qty: '10', closing_value: '1000000' }).execute();
     expect((await call(t, 'PUT', '/api/v1/catalog/products/D24-CHINH', { saleMarkupPct: 30 })).status).toBe(200);

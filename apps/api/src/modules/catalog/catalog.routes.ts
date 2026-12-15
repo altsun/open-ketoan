@@ -37,7 +37,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
-import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
+import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -75,6 +75,7 @@ const productSchema = z.object({
   isKct: z.boolean().optional(), trackIdentifier: z.boolean().optional(),
   parentSku: z.string().trim().max(64).nullable().optional(),
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
+  declareTax: z.boolean().optional(), // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246); không gửi = giữ nguyên, mới = Khai thuế (đóng góp)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
   saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
@@ -143,10 +144,11 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   });
   r.get('/api/v1/catalog/sale-markups/cost', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Giá vốn bình quân (ĐVT gốc, chưa thuế) kỳ đã tính gần nhất của một mã; null = chưa có', querystring: z.object({ sku: code.min(1) }) },
+    // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá làm gốc = giá mua NCC cao nhất (mọi NCC, mọi chi nhánh), chưa có thì giá vốn bình quân; trả kèm nguồn (đóng góp)
+    schema: { tags, summary: 'Giá làm gốc cho giá bán cố định của một mã (ĐVT gốc, chưa thuế): giá mua NCC cao nhất, chưa có thì giá vốn bình quân; kèm nguồn; null = chưa có', querystring: z.object({ sku: code.min(1) }) },
     handler: async (req) => {
-      const v = (await vonBinhQuan(db, authOf(req).tenantId, req.query.sku)).get(req.query.sku);
-      return ok(v ? { cost: v.cost, period: v.ky } : null);
+      const v = (await giaVonApGia(db, authOf(req).tenantId, [req.query.sku])).get(req.query.sku);
+      return ok(v ? { cost: v.cost, period: v.ky, from: v.from, source: v.source } : null);
     },
   });
   r.get('/api/v1/catalog/price-lists/:code/markup-preview', {
@@ -354,6 +356,7 @@ export const catalogBatchActions: AnyActionDef[] = [
           // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp nhóm hàng + barcode (đóng góp)
           industrySku: cell, brandSku: cell, groupSku: cell, barcode: cell,
           shelfLife: cell, shelfLifeBasis: cell, // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (đóng góp)
+          declareTax: cell, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: Khai thuế Có / Không (đóng góp)
         })).min(1).max(5000),
       }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },

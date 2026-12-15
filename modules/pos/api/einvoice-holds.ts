@@ -12,7 +12,7 @@
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc } from './domain/einvoice-hold.js';
-import { paymentKind, type LineWarehouses } from './domain/order.js';
+import { lenHoaDon, paymentKind, type LineWarehouses } from './domain/order.js';
 import { checkStock, lockKey } from './order-service.js';
 import { emitOrderChange, saveOrderChange } from './order-update.js';
 import { warehousesFor } from './catalog.js';
@@ -229,7 +229,7 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
       await sql`INSERT INTO mod_pos.order_lines (tenant_id, order_id, line_key, item_id, sku, item_name, unit_name, unit_qty, unit_ratio, amount, amount_before_tax, tax_amount, discount, tax_code, send_tax)
         VALUES (${ctx.tenant.id}, ${h.order_id}, ${l.lineKey}, ${l.itemId ?? null}, ${l.sku}, ${String(l.name ?? l.sku)}, ${String(l.unit ?? '')}, ${l.unitQty}, ${l.unitRatio},
                 ${roundMoney(Number(l.amountBeforeTax) + Number(l.taxAmount))}, ${l.amountBeforeTax}, ${l.taxAmount}, ${l.discount}, ${l.taxCode ?? null},
-                ${plan.catalog!.get(l.sku)?.sendTax ?? true})`.execute(tx);
+                ${(() => { const it = plan.catalog!.get(l.sku); return it ? lenHoaDon(it) : true; })()})`.execute(tx);
     }
     return saveOrderChange(tx, o, next);
   });
