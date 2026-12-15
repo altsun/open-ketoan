@@ -227,3 +227,33 @@ describe('S047-36 — KhungPhieu toàn màn như phiếu mua', () => {
     expect(h).toContain('THÂN-PHIẾU');
   });
 });
+
+// [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — thanh "Đã chọn N" và rào khuôn cũ ở Bán, Kho, Danh mục (đóng góp)
+describe('S047-37 — một khuôn MH11 (§3g)', () => {
+  it('ThanhDanhSach có dòng tích thì đổi thành "Đã chọn N · Bỏ chọn · việc"', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const { ThanhDanhSach } = await import('./ThanhDanhSach');
+    const h = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} them={{ luaChon: [] }} chon={{ so: 3, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);
+    expect(h).toContain('uxc-chon-bar');
+    expect(h).toContain('Đã chọn (3)');
+    expect(h).toContain('VIỆC-DÒNG');
+    expect(h).not.toContain('Làm mới');
+    const h0 = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} chon={{ so: 0, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);
+    expect(h0).not.toContain('VIỆC-DÒNG');
+  });
+
+  it('không còn khuôn cũ (CatalogToolbar, nutRieng, nutChinh) ở màn Bán, Kho, Danh mục', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const goc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
+    const thuMuc = ['apps/web/src/phan-he/ban-hang', 'apps/web/src/phan-he/kho', 'apps/web/src/features/catalog', 'apps/web/src/components/phieu-hang',
+      'modules/pos/web', 'modules/phieu-ban/web', 'modules/voucher/web', 'modules/loyalty/web', 'modules/xuat-dieu-chinh/web'];
+    const tep: string[] = [];
+    const duyet = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) duyet(p); else if (/\.tsx$/.test(e.name) && !/\.test\.tsx$/.test(e.name)) tep.push(p); } };
+    for (const d of thuMuc) { const p = path.join(goc, d); if (fs.existsSync(p)) duyet(p); }
+    expect(tep.length).toBeGreaterThan(20);
+    const sai = tep.flatMap((p) => { const s = fs.readFileSync(p, 'utf8'); return [/<CatalogToolbar\b/, /\bnutRieng=/, /\bnutChinh=/].filter((re) => re.test(s)).map((re) => `${path.relative(goc, p)} ${re.source}`); });
+    expect(sai).toEqual([]);
+  });
+});

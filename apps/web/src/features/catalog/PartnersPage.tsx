@@ -26,9 +26,11 @@ import { sdkSlots } from '../../phan-he/sdk-modules';
 import { purchaseApi } from '../../phan-he/mua-hang/du-lieu';
 import { hopDongMoiPath, hopDongPath } from '../../phan-he/mua-hang/hop-dong/HopDongPage';
 import { useEnabledModules } from '../../layout/useAppMenu';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — TheDanhSach (Danh sách / Cây cha – con) + ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { KpiDoiTuong } from '@/components/KpiDanhMuc';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { ListPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
@@ -74,7 +76,6 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const screen = fixedKind ? SCREENS[fixedKind] : undefined;
   const abbr = screen?.abbr ?? 'KH';
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [editing, setEditingRaw] = useState<(Partial<Partner> & { isNew?: boolean }) | null>(null);
   /** Các hồ sơ đã đi qua khi mở đơn vị con / thêm con — nút Quay lại lùi về. */
@@ -85,7 +86,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const [moMa, setMoMa] = useState(() => new URLSearchParams(window.location.search).get('ma') ?? '');
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp)
   const [xem, setXem] = useState<'ds' | 'cay'>('ds');
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
   const groups = useGroups();
   const employees = useEmployees();
   // ?them=1 (&loai=supplier): mở thẳng form thêm mới — nút Thêm nhanh, nút "+" chọn đối tượng ở trang quản trị.
@@ -97,7 +99,12 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   useEffect(() => { const p = moQ.data?.find((x) => x.code === moMa); if (p) { setEditing(p); setMoMa(''); } }, [moQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupName = (c: string | null) => (c ? groups.data?.find((g) => g.code === c)?.name ?? c : '');
   const empName = (c: string | null) => (c ? employees.data?.find((e) => e.code === c)?.name ?? c : '');
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partners/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partners'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Xoá là việc trên dòng đã tích; Xoá hết = tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (p) => p.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach(fixedKind ? `partners.${fixedKind}` : 'partners', fixedKind === 'customer' ? 'Khách hàng' : fixedKind === 'supplier' ? 'Nhà cung cấp' : 'Đối tượng');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
 
   // [2026-11-16 kiennt] mặc định chỉ hiện Mã, Tên, Thuộc đơn vị cha, Nhóm, Tên công ty, Người tạo (DM13 thêm MST, Giới hạn nợ, ẩn Tên công ty); cột khác bật ở nút Cột (đóng góp)
   const columns: Column<Partner>[] = [
@@ -148,43 +155,41 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
       {/* [2026-11-17 10:00 AM kiennt] DANH-MUC — Khách hàng (DM12), Nhà cung cấp (DM13) bỏ thẻ chỉ số nợ; Đối tượng (DM03) giữ nguyên (đóng góp) */}
       {!fixedKind && <KpiDoiTuong />}
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: fixedKind ? `partners.${fixedKind}` : 'partners', title: fixedKind === 'customer' ? 'Khách hàng' : fixedKind === 'supplier' ? 'Nhà cung cấp' : 'Đối tượng', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, kind: fixedKind ?? sel?.kind ?? 'customer', isActive: true, groupCode: sel?.groupCode ?? null })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', taxCode: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá đối tượng ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-          left={
-            <span className="cc-xem">
-              <button type="button" className={`btn btn-sm${xem === 'ds' ? ' btn-primary' : ''}`} onClick={() => setXem('ds')}>Danh sách</button>
-              <button type="button" className={`btn btn-sm${xem === 'cay' ? ' btn-primary' : ''}`} title="Xem theo đơn vị mẹ → chi nhánh / đơn vị con" onClick={() => setXem('cay')}>Cây cha – con</button>
-            </span>
-          }
-          extra={<NutNhapExcel loai={nhapLoai(fixedKind === 'supplier' ? 'nha-cung-cap' : 'khach-hang')!} disabled={!canWrite} />}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : xem === 'cay' ? <CayDoiTuong rows={q.data?.data ?? []} selected={sel?.code} onSelect={setSel} onOpen={(p) => setEditing(p)} /> : (
+        {/* [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp) */}
+        <TheDanhSach ds={[['ds', 'Danh sách'], ['cay', 'Cây cha – con']] as const} chon={xem} onChon={(k) => { setXem(k); ch.boChon(); }} />
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="doi-tuong"
+          them={canWrite ? { chinh: { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={xem === 'ds' || tr.dangXoa ? nb : undefined}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : xem === 'cay' ? undefined : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở hồ sơ để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã, MST để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', taxCode: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((p) => ({ key: p.code, label: p.name })), ch.so === rows.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : xem === 'cay' ? <CayDoiTuong rows={rows} selected={sel?.code} onSelect={setSel} onOpen={(p) => setEditing(p)} /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey={`${(screen?.code ?? 'DM03').toLowerCase()}-v3`}
             exportName={screen ? { customer: 'khach-hang', supplier: 'nha-cung-cap' }[fixedKind!] : 'doi-tuong'}
             groupable
-            exportRef={exportRef}
-            rows={q.data?.data ?? []}
+            exportRef={nb.xuat}
+            rows={rows}
             rowKey={(p) => p.code}
-            onSelect={setSel}
             onRowDoubleClick={(p) => canWrite && setEditing(p)}
             rowClassName={(p) => (p.isActive ? '' : 'muted')}
             footerLabel={false}
-            columns={columns}
+            columns={[ch.cot, ...columns]}
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai(fixedKind === 'supplier' ? 'nha-cung-cap' : 'khach-hang')!} onClose={() => setNhapExcel(false)} />}
       {editing && <PartnerForm key={editing.code ?? `moi-${editing.parentCode ?? ''}`} value={editing} groups={groups.data ?? []} employees={employees.data ?? []} onClose={() => setEditing(null)}
         onSwitch={(v) => { setBack((b) => [...b, editing]); setEditingRaw(v); }} onBack={back.length ? () => { setEditingRaw(back[back.length - 1]!); setBack((b) => b.slice(0, -1)); } : undefined} />}
     </>
@@ -619,8 +624,8 @@ export function PartnerGroupsPage() {
   const canWrite = can('catalog:write');
   const groups = useGroups();
   const [editing, setEditing] = useState<(Partial<Group> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<Group | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
   const viewAgain = useViewAgain();
   const save = useMutation({
     mutationFn: (g: Partial<Group>) => api.put(`/api/v1/partner-groups/${encodeURIComponent(g.code ?? '')}`, { name: g.name ?? '', parentCode: g.parentCode || undefined, kind: g.kind ?? 'any', note: g.note ?? '', isActive: g.isActive ?? true }),
@@ -637,33 +642,38 @@ export function PartnerGroupsPage() {
     for (let them = true; them;) { them = false; for (const g of ds) if (g.parentCode && (g.parentCode === ma || s.has(g.parentCode)) && !s.has(g.code)) { s.add(g.code); them = true; } }
     return s;
   }, [groups.data, editing?.code, editing?.isNew]);
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partner-groups/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partner-groups'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: DM08 cùng khuôn MH11 — Sửa / Nhân bản / Xoá là việc trên dòng đã tích; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const dsNhom = groups.data ?? [];
+  const ch = useChonDong(dsNhom, (g) => g.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach('partner-groups', 'Nhóm khách hàng, nhà cung cấp');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
   const e = editing;
   return (
     <>
       <PageHeader actions={<NutQuyTac entity="partner" logEntity="partner-groups" ten="nhóm đối tượng" />} title="Nhóm đối tượng" code="DM08" subtitle="Nhóm khách hàng, nhà cung cấp dùng để lọc và gom báo cáo theo nhóm" helpKey="doi-tuong" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'partner-groups', title: 'Nhóm khách hàng, nhà cung cấp', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, kind: 'any', isActive: true })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', partners: 0, isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá nhóm ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => groups.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="doi-tuong"
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void groups.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={canWrite && <NutNhapExcel loai={nhapLoai('nhom-doi-tuong')!} />}
-        />
-        <ErrorBox error={groups.error ? errorText(groups.error) : del.error ? errorText(del.error) : null} />
-        {groups.isLoading ? <Loading /> : (
-          <DataGrid storageKey="dm08-v2" exportName="nhom-doi-tuong" groupable exportRef={exportRef} rows={groups.data ?? []} rowKey={(g) => g.code}
-            onSelect={setSel} onRowDoubleClick={(g) => canWrite && setEditing(g)} rowClassName={(g) => (g.isActive ? '' : 'muted')} footerLabel={false}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', partners: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((g) => ({ key: g.code, label: g.name })), ch.so === dsNhom.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={groups.error ? errorText(groups.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : groups.isLoading ? <Loading /> : (
+          <DataGrid gon columnsRef={nb.cot} storageKey="dm08-v2" exportName="nhom-doi-tuong" groupable exportRef={nb.xuat} rows={dsNhom} rowKey={(g) => g.code}
+            onRowDoubleClick={(g) => canWrite && setEditing(g)} rowClassName={(g) => (g.isActive ? '' : 'muted')} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã nhóm KH', type: 'code', width: 120 },
               { key: 'name', header: 'Tên nhóm KH', width: 300 },
               { key: 'note', header: 'Ghi chú', width: 260 },
@@ -674,6 +684,7 @@ export function PartnerGroupsPage() {
             ] satisfies Column<Group>[]} />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('nhom-doi-tuong')!} onClose={() => setNhapExcel(false)} />}
       {e && (
         <Modal viewAgain={viewAgain} viewFirst={!e.isNew} title="Nhóm khách hàng" onClose={() => setEditing(null)}
           footer={<><button className="btn btn-primary" disabled={save.isPending || !e.code || !e.name || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate(e)}>Ghi</button><button className="btn" onClick={() => setEditing(null)}>Thoát</button></>}>

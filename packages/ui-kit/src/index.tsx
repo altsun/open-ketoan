@@ -9,7 +9,7 @@
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
  *   Chữ          useT() — { t, locale }; bộ dịch là của @bizcity/web-shell (1.7.0-draft, §3e)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
- *   Danh sách    ThanhDanhSach · TheDanhSach · useNutBang · useBoLoc — thanh nút chung như MH11 (1.8.0-draft, §3f; chữ ký ở src/thanh-ds.tsx)
+ *   Danh sách    ThanhDanhSach · TheDanhSach · useNutBang · useBoLoc · useChonDong — thanh nút chung như MH11 (1.8.0-draft §3f, 1.9.0-draft §3g; chữ ký ở src/thanh-ds.tsx)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
  *   Chứng từ     ChungTuKeToan — mở chứng từ kế toán theo mã nguồn (docKey): modal BH01 Chứng từ · Bút toán · Nhật ký định khoản (NT-BH-104)
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
@@ -129,6 +129,9 @@ export const CatalogToolbar = (p: CatalogToolbarProps): ReactElement => {
 export const ThanhDanhSach = (p: ListToolbarProps): ReactElement => {
   const T = kit().ThanhDanhSach;
   if (T) return createElement(T, p);
+  // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: §3g — khung cũ: thanh "Đã chọn N" tối thiểu (đóng góp)
+  if (p.chon && p.chon.so > 0) return createElement('div', { className: 'ct-toolbar uxc-chon-bar' },
+    createElement('span', null, 'Đã chọn ', createElement('b', null, p.chon.so)), createElement('button', { type: 'button', className: 'lk', onClick: p.chon.boChon }, 'Bỏ chọn'), p.chon.thaoTac);
   const nut = (key: string, label: string, onClick: () => void) => createElement('button', { key, type: 'button', className: 'btn btn-sm', onClick }, label);
   return createElement('div', { className: 'ct-toolbar' }, p.trai,
     createElement('span', { className: 'ct-toolbar-phai' }, p.nutChinh,
@@ -142,7 +145,7 @@ export function TheDanhSach<K extends string>(p: TheDanhSachProps<K>): ReactElem
   if (T) return createElement(T, p);
   return createElement('div', { className: 'tabs', role: 'tablist' }, p.ds.map(([k, l]) => createElement('button', { key: k, type: 'button', role: 'tab', 'aria-selected': p.chon === k, className: `tab ${p.chon === k ? 'active' : ''}`, onClick: () => p.onChon(k) }, l)));
 }
-export { useBoLoc, useNutBang, type BoLocDanhSach, type ListToolbarProps, type LuaChonThem, type NutBang, type TheDanhSachProps } from './thanh-ds';
+export { useBoLoc, useChonDong, useNutBang, type BoLocDanhSach, type ChonDongThanh, type ListToolbarProps, type LuaChonThem, type NutBang, type TheDanhSachProps } from './thanh-ds';
 // [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: tái xuất GridRowKind (đóng góp)
 export type {
   BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, GridRowKind, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,

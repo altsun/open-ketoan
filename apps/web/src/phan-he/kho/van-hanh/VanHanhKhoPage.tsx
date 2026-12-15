@@ -3,7 +3,7 @@
  * Ba thẻ (TheDanhSach), mỗi thẻ một DataGrid gọn; thanh nút một hàng (ThanhDanhSach): Chi nhánh (kèm phân kho) · Kỳ · chip lọc ‖ Làm mới · Xuất Excel · In ·
  * Thiết lập cột · Hướng dẫn. Chỉ đọc.
  *  - Cận date            — GET /api/v1/lots?split=1&stock=1&expWithin=30 (lô còn tồn ở chi nhánh · phân kho, hạn ≤ 30 ngày hoặc đã hết hạn)
- *  - Điều chuyển trong kỳ — GET /api/v1/kho/van-hanh/dieu-chuyen (mặc định hôm nay)
+ *  - Điều chuyển trong kỳ — GET /api/v1/kho/van-hanh/dieu-chuyen (mặc định đầu tháng → hôm nay)
  *  - Lệch điều chuyển    — GET /api/v1/kho/van-hanh/lech (nhận thiếu / từ chối theo kỳ, mặc định đầu tháng → hôm nay; đi đường quá N ngày)
  */
 import { useState } from 'react';
@@ -15,7 +15,9 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ThanhDanhSach, TheDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 08:05 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Mức hạn / Trạng thái / Loại lệch / Đi đường quá → Bộ lọc (mỗi thẻ một ngăn); cột tích + Xem phiếu → thanh "Đã chọn N" (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { useWorkBranch } from '@/lib/workBranch';
@@ -59,7 +61,8 @@ export function VanHanhKhoPage() {
   const [cnChon, setCnChon] = useState<string | null>(null);
   const cn = cnChon ?? (wb || '');
   const [kho, setKho] = useState('');
-  const [kyDc, setKyDc] = useState({ from: today(), to: today() });
+  // [2026-12-15 08:05 AM Võ Hoàng] PHASE-047 — S047-37: Điều chuyển trong kỳ mặc định tháng hiện tại (đầu tháng → hôm nay) thay vì chỉ hôm nay (đóng góp)
+  const [kyDc, setKyDc] = useState({ from: dauThang(), to: today() });
   const [kyLech, setKyLech] = useState({ from: dauThang(), to: today() });
   const [muc, setMuc] = useState<'' | Muc>('');
   const [tt, setTt] = useState('');
@@ -80,6 +83,12 @@ export function VanHanhKhoPage() {
   const rowsDc = tt ? dsDc.filter((d) => d.status === tt) : dsDc;
   const rowsLech = loai ? dsLech.filter((d) => d.kind === loai) : dsLech;
   const soPhieu = (ds: { id: string }[]) => new Set(ds.map((d) => d.id)).size;
+  // [2026-12-15 08:05 AM Võ Hoàng] PHASE-047 — S047-37: ngăn Bộ lọc riêng từng thẻ (bản nháp, áp khi bấm Lọc); ô tích chọn dòng ở hai thẻ có phiếu (đóng góp)
+  const blDate = useBoLoc<{ muc: '' | Muc }>({ muc }, (v) => setMuc(v.muc), { muc: '' });
+  const blDc = useBoLoc({ tt }, (v) => setTt(v.tt), { tt: '' });
+  const blLech = useBoLoc<{ loai: '' | DongLech['kind']; quaNgay: '1' | '2' | '3' | '7' }>({ loai, quaNgay }, (v) => { setLoai(v.loai); setQuaNgay(v.quaNgay); }, { loai: '', quaNgay: '1' });
+  const chDc = useChonDong(rowsDc, (r) => `${r.id}|${r.lineKey}`);
+  const chLech = useChonDong(rowsLech, (r) => `${r.kind}|${r.id}|${r.lineKey}`);
 
   const nb = useNutBang();
   const chung = { gon: true, exportRef: nb.xuat, columnsRef: nb.cot } as const;
@@ -131,14 +140,35 @@ export function VanHanhKhoPage() {
   ];
 
   const q = { date: qDate, dc: qDc, lech: qLech }[the];
-  const trai = the === 'date'
-    ? <ChipTrangThai nhan="Mức hạn" chon={muc} onChon={setMuc} ds={[{ key: '' as const, ten: 'Tất cả', so: dsDate.length }, ...(Object.keys(MUC) as Muc[]).map((m) => ({ key: m, ten: MUC[m].ten, title: MUC[m].title, so: dsDate.filter((l) => mucOf(l.daysLeft) === m).length, canhBao: m === 'expired' || m === 'm7' }))]} />
+  // [2026-12-15 08:05 AM Võ Hoàng] PHASE-047 — S047-37: chip lọc trên thanh → trường của ngăn Bộ lọc theo thẻ (đóng góp)
+  const boLoc = the === 'date'
+    ? blDate.boLoc(<div className="field"><label>Mức hạn</label>
+        <select className="select input" value={blDate.nhap.muc} onChange={(e) => blDate.dat('muc', e.target.value as '' | Muc)}>
+          <option value="">Tất cả ({dsDate.length})</option>
+          {(Object.keys(MUC) as Muc[]).map((m) => <option key={m} value={m} title={MUC[m].title}>{MUC[m].ten} ({dsDate.filter((l) => mucOf(l.daysLeft) === m).length})</option>)}
+        </select></div>)
     : the === 'dc'
-      ? <ChipTrangThai chon={tt} onChon={setTt} ds={[{ key: '', ten: 'Tất cả', so: dsDc.length }, ...(['draft', 'shipped', 'received', 'rejected'] as const).map((s) => ({ key: s as string, ten: TT[s]!, so: dsDc.filter((d) => d.status === s).length }))]} />
-      : <>
-          <ChipTrangThai nhan="Loại lệch" chon={loai} onChon={setLoai} ds={[{ key: '' as const, ten: 'Tất cả', so: dsLech.length }, ...(Object.keys(LECH) as DongLech['kind'][]).map((k) => ({ key: k, ten: LECH[k].ten, title: LECH[k].title, so: dsLech.filter((d) => d.kind === k).length, canhBao: true }))]} />
-          <ChipTrangThai nhan="Đi đường quá" rong={180} chon={quaNgay} onChon={setQuaNgay} title="Phiếu đã xuất, chưa nhận, ngày chứng từ cách hôm nay quá số ngày này" ds={(['1', '2', '3', '7'] as const).map((n) => ({ key: n, ten: `${n} ngày` }))} />
-        </>;
+      ? blDc.boLoc(<div className="field"><label>Trạng thái</label>
+          <select className="select input" value={blDc.nhap.tt} onChange={(e) => blDc.dat('tt', e.target.value)}>
+            <option value="">Tất cả ({dsDc.length})</option>
+            {(['draft', 'shipped', 'received', 'rejected'] as const).map((s) => <option key={s} value={s}>{TT[s]} ({dsDc.filter((d) => d.status === s).length})</option>)}
+          </select></div>)
+      : blLech.boLoc(<>
+          <div className="field"><label>Loại lệch</label>
+            <select className="select input" value={blLech.nhap.loai} onChange={(e) => blLech.dat('loai', e.target.value as '' | DongLech['kind'])}>
+              <option value="">Tất cả ({dsLech.length})</option>
+              {(Object.keys(LECH) as DongLech['kind'][]).map((k) => <option key={k} value={k} title={LECH[k].title}>{LECH[k].ten} ({dsLech.filter((d) => d.kind === k).length})</option>)}
+            </select></div>
+          <div className="field"><label title="Phiếu đã xuất, chưa nhận, ngày chứng từ cách hôm nay quá số ngày này">Đi đường quá</label>
+            <select className="select input" value={blLech.nhap.quaNgay} onChange={(e) => blLech.dat('quaNgay', e.target.value as '1' | '2' | '3' | '7')}>
+              {(['1', '2', '3', '7'] as const).map((n) => <option key={n} value={n}>{n} ngày</option>)}
+            </select></div>
+        </>);
+  // [2026-12-15 08:05 AM Võ Hoàng] PHASE-047 — S047-37: Xem phiếu chuyển kho của dòng chọn ở thanh Đã chọn (thẻ Điều chuyển trong kỳ / Lệch điều chuyển) (đóng góp)
+  const chCua = the === 'dc' ? chDc : the === 'lech' ? chLech : null;
+  const motId = chCua?.so === 1 ? chCua.daChon[0]?.id : undefined;
+  const chon = chCua ? { so: chCua.so, boChon: chCua.boChon, thaoTac:
+    <button type="button" className="btn btn-sm" disabled={!motId} title={motId ? 'Mở phiếu chuyển kho ở KHO01' : 'Chọn đúng một dòng'} onClick={() => motId && moPhieu(motId)}>Xem</button> } : undefined;
   const ky = the === 'dc' ? { ...kyDc, onChange: (from: string, to: string) => setKyDc({ from, to }) }
     : the === 'lech' ? { ...kyLech, onChange: (from: string, to: string) => setKyLech({ from, to }) } : undefined;
 
@@ -148,15 +178,15 @@ export function VanHanhKhoPage() {
       <div className="card">
         <TheDanhSach chon={the} onChon={setThe} ds={[
           ['date', <span title="Lô còn tồn, hạn dùng còn ≤ 30 ngày hoặc đã hết hạn">Cận date ({dsDate.length})</span>],
-          ['dc', <span title="Dòng hàng của phiếu chuyển kho trong kỳ (mặc định hôm nay)">Điều chuyển trong kỳ ({soPhieu(dsDc)} phiếu · {so(dsDc.reduce((s, d) => s + d.qty, 0))})</span>],
+          ['dc', <span title="Dòng hàng của phiếu chuyển kho trong kỳ (mặc định tháng hiện tại)">Điều chuyển trong kỳ ({soPhieu(dsDc)} phiếu · {so(dsDc.reduce((s, d) => s + d.qty, 0))})</span>],
           ['lech', <span title="Nhận thiếu, từ chối nhận, hàng đi đường quá hạn">Lệch điều chuyển ({dsLech.length})</span>],
         ] as const} />
-        <ThanhDanhSach huongDan="kho-van-hanh" lamMoi={lamMoi} bang={nb} chiNhanh={{ value: cn, onChange: setCnChon, kho: { value: kho, onChange: setKho } }} ky={ky} trai={trai} />
+        <ThanhDanhSach huongDan="kho-van-hanh" lamMoi={lamMoi} bang={nb} chiNhanh={{ value: cn, onChange: setCnChon, kho: { value: kho, onChange: setKho } }} ky={ky} boLoc={boLoc} chon={chon} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading />
           : the === 'date' ? <DataGrid key="date" {...chung} storageKey="kho11-date-v1" exportName="kho11-can-date" rows={rowsDate} rowKey={(l) => `${l.id}|${l.branch}|${l.warehouse}`} columns={cotDate} emptyText="Không có lô nào cận date / hết hạn còn tồn" />
-          : the === 'dc' ? <DataGrid key="dc" {...chung} storageKey="kho11-dc-v1" exportName="kho11-dieu-chuyen" rows={rowsDc} rowKey={(r) => `${r.id}|${r.lineKey}`} columns={cotDc} emptyText="Không có phiếu chuyển kho nào trong kỳ" />
-          : <DataGrid key="lech" {...chung} storageKey="kho11-lech-v1" exportName="kho11-lech-dieu-chuyen" rows={rowsLech} rowKey={(r) => `${r.kind}|${r.id}|${r.lineKey}`} columns={cotLech} emptyText="Không có lệch điều chuyển" />}
+          : the === 'dc' ? <DataGrid key="dc" {...chung} storageKey="kho11-dc-v1" exportName="kho11-dieu-chuyen" rows={rowsDc} rowKey={(r) => `${r.id}|${r.lineKey}`} columns={[chDc.cot, ...cotDc]} emptyText="Không có phiếu chuyển kho nào trong kỳ" />
+          : <DataGrid key="lech" {...chung} storageKey="kho11-lech-v1" exportName="kho11-lech-dieu-chuyen" rows={rowsLech} rowKey={(r) => `${r.kind}|${r.id}|${r.lineKey}`} columns={[chLech.cot, ...cotLech]} emptyText="Không có lệch điều chuyển" />}
       </div>
     </>
   );
