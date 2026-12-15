@@ -111,6 +111,8 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
   const atSalePrice = Boolean((reason.flags as Record<string, unknown> | null)?.costAtSalePrice);
   const b = new EntryBuilder();
 
+  // [2026-12-15 12:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-125: phiếu số đuôi Z (không hoá đơn) thuế 0 → không sinh cặp thuế 0 đồng (không dòng 33311) (đóng góp)
+  const khongHoaDon = doc.docNo.endsWith('Z');
   for (const line of doc.lines) {
     const group = resolver.groupForSku(line.sku);
     const tags = lineTags('sale', doc.reasonCode, line);
@@ -125,7 +127,7 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
       taxCode: line.taxCode,
       description: 'Doanh thu bán hàng',
     });
-    b.add({
+    if (!(khongHoaDon && !line.taxAmount)) b.add({
       tags,
       part: 'tax',
       productSku: line.sku,
