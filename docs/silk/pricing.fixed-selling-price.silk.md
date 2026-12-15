@@ -4,7 +4,7 @@ id: pricing.fixed-selling-price
 title: Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG)
 intent: Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động.
 keywords: [giá bán, giá bán cố định, bảng giá, tỷ lệ lãi, giá vốn, làm tròn, CO-DINH, TU-DONG, DM10, DM14, selling price, markup, price list, giá mua NCC, MH38]
-version: 0.2.0
+version: 0.2.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb
@@ -23,6 +23,7 @@ related: [catalog.item-identity, inventory.fifo-costing]
 <!-- [2026-12-14 07:25 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — sợi native đầu tiên, tạo lúc tiếp nhận yêu cầu, trước khi có mã -->
 <!-- [2026-12-14 09:29 PM Johnny Chu - Chu Hoàng Anh] MAT-13 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 09:51 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — Silk Continuity: theo chốt NT-DM-025 (14/12) và NT-DM-027 (15/12) cùng mã gia-ty-le-lai.ts; giữ số quy tắc cũ, thêm R11–R14 -->
+<!-- [2026-12-15 10:54 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — mục Chưa quyết chỉ ghi câu còn mở, mục Mâu thuẫn chỉ ghi mâu thuẫn còn mở (bộ đọc Neuralese đếm mỗi mã Q, mỗi đoạn) -->
 
 # Silk — Giá bán cố định (bảng TU-DONG)
 
@@ -55,7 +56,7 @@ Biết ngay giá bán đạt tỷ lệ lãi yêu cầu cho từng đơn vị tí
 
 ## Chưa quyết
 
-Chỉ còn xuất Excel lịch sử giá (Q8, để đợt sau). Q1–Q7 đã chốt ở NT-DM-025; Q2 bị NT-DM-027 thay.
+Q8: xuất Excel lịch sử giá, để đợt sau.
 
 ## Quyết định
 
@@ -66,12 +67,12 @@ Chỉ còn xuất Excel lịch sử giá (Q8, để đợt sau). Q1–Q7 đã ch
 | 14/12/2026 | Q5, Q7, Q8 | Kế thừa tỷ lệ; giữ quyền DM10, DM14; lịch sử ở nhật ký thao tác | NT-DM-025 §4 |
 | 15/12/2026 | Q2 giá làm gốc | Giá mua NCC cao nhất, không có thì giá vốn bình quân (thay "không lấy giá mua NCC" của 14/12) | NT-DM-027 §2 |
 
+Bốn mâu thuẫn của bản 0.1.x (gồm thuế hay chưa, hai công thức, thiếu giá vốn, một hay hai bảng) đã giải bằng các chốt trên.
+
 ## Mâu thuẫn chưa giải
 
 - **Ghi chú trong mã còn chữ cũ.** Dấu thay đổi đầu `apps/api/src/modules/catalog/gia-ty-le-lai.ts` còn ghi "KHÔNG nhân thuế"; ghi chú của bảng TU-DONG (`#bangGiaTuDong`) còn ghi "giá vốn ×" dù giá làm gốc nay là giá mua NCC. Hàm và test đã đúng chốt; chỉ chữ cũ.
 - **NT-DM-025 chưa trỏ sang NT-DM-027.** Ai đọc riêng phiếu 025 sẽ thấy Q2 "không lấy giá mua NCC".
-
-Bốn mâu thuẫn của bản 0.1.x (gồm thuế hay chưa, hai công thức, thiếu giá vốn, một hay hai bảng) đã giải bằng chốt Q1, Q2, Q3.
 
 ## Màn và mockup
 
@@ -97,6 +98,7 @@ NT-DM-025 và NT-DM-027 "Chờ nghiệm thu"; thử tay ở mục 5 phiếu 025 
 
 ## Lịch sử
 
+- 15/12/2026: 0.2.1, mục Chưa quyết và Mâu thuẫn chỉ còn phần đang mở. Không đổi quy tắc.
 - 15/12/2026: 0.2.0, theo chốt NT-DM-025 (14/12) và NT-DM-027 (15/12): nhân thuế, giá làm gốc là giá mua NCC cao nhất, một bảng TU-DONG. Quy tắc R01–R10 giữ số, R02 bỏ, thêm R11–R14. Ghim lại `6c989f417`.
 - 14/12/2026: 0.1.1, thêm mục Màn và mockup để tài liệu sau vẽ tiếp. Không đổi quy tắc, không chốt câu nào.
 - 14/12/2026: 0.1.0, tạo từ đặc tả lúc tiếp nhận yêu cầu.

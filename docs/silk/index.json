@@ -461,7 +461,7 @@
         "giá mua NCC",
         "MH38"
       ],
-      "version": "0.2.0",
+      "version": "0.2.1",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
