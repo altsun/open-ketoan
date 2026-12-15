@@ -8,7 +8,7 @@ Module nhân sự (`modules/nhan-su`) gửi **một bảng lương cho một chi
 ## 1. Kế toán chuẩn bị (một lần)
 
 1. **Nhân viên** có ở Danh mục nhân viên (DM04). Bảng lương không tự thêm nhân viên.
-2. **Tài khoản** ở Quy tắc hạch toán (ACC41), nghiệp vụ "Bảng lương". Đơn vị mới đã có sẵn từ gói nền `vn-tt99-nen` 1.2.0; đơn vị cũ được migration `0246` chép khi có tài khoản.
+2. **Tài khoản** ở Quy tắc hạch toán (ACC41), nghiệp vụ "Bảng lương". Đơn vị mới đã có sẵn từ gói nền `vn-tt99-nen` 1.2.0; đơn vị cũ được migration `0248` chép khi có tài khoản.
 
    | Khoá | Nghĩa | Gói nền |
    |---|---|---|
