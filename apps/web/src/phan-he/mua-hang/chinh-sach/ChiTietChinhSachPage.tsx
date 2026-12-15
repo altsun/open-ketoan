@@ -23,7 +23,8 @@ import { api } from '@/lib/api';
 import { dmy } from '../chung';
 import '../mua-hang.css';
 // [2026-12-15 02:10 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: hàng thẻ Tổng hợp · Chi tiết (thay nút đoạn), thanh ThanhDanhSach (Kỳ | Làm mới · Xuất Excel · Bộ lọc NCC / loại / trạng thái · Cột), bảng gọn (đóng góp)
-import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const KIEU_XEM = [['tong', 'Tổng hợp'], ['chi', 'Chi tiết từng dòng']] as const;
 
@@ -167,6 +168,11 @@ export function ChiTietChinhSachPage() {
     { key: 'createdAt', hidden: true, header: 'Ngày giờ tạo', width: 140, value: (r) => (r.p.createdAt ? new Date(r.p.createdAt).toLocaleString('vi-VN', { hour12: false }) : '') },
   ];
   const policies = new Set(rows.map((r) => r.p.id)).size;
+  // [2026-12-15 11:03 AM Võ Hoàng] PHASE-047 — S047-40: §3g — dòng đếm / nhắc từ `trai` xuống chú thích bảng; Xem (mở chính sách) trên thanh "Đã chọn N" như MH04 (đóng góp)
+  const { t } = useT();
+  const ch = useChonDong(rows, (r) => r.key);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const moDong = (r: Row) => (r.p.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`) : setEditing(r.p));
 
   return (
     <>
@@ -176,7 +182,7 @@ export function ChiTietChinhSachPage() {
         <TheDanhSach ds={KIEU_XEM} chon={chiTiet ? 'chi' : 'tong'} onChon={(k) => setChiTiet(k === 'chi')} />
         <ThanhDanhSach huongDan="mua-hang-chi-tiet-chinh-sach" lamMoi={() => void refresh()} bang={nb} inDs={false}
           ky={{ from: tu, to: den, onChange: (a, b) => { if (a) setTu(a); if (b) setDen(b); } }}
-          trai={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot)}>{t('ketoan:action.view')}</button> }}
           boLoc={bl.boLoc(<>
             <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Lọc theo nhà cung cấp" />
             <select className="select input" style={{ width: 230 }} value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
@@ -184,7 +190,8 @@ export function ChiTietChinhSachPage() {
           </>)} />
         {isLoading || !data ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v4" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
-            rows={rows} rowKey={(r) => r.key} columns={columns} onRowDoubleClick={(r) => (r.p.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`) : setEditing(r.p))} groupable
+            note={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>}
+            rows={rows} rowKey={(r) => r.key} columns={[ch.cot, ...columns]} onRowDoubleClick={moDong} groupable
             rowClassName={(r) => (r.state === 'active' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>
