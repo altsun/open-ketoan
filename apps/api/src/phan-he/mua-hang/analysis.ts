@@ -573,7 +573,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả tiền NCC: CHẶN ghi sổ khi chứng từ được trả đã hết nợ / số trả vượt số còn nợ
   //   (hai phiếu nháp cùng trả một chứng từ, ghi sổ phiếu trước rồi phiếu sau sẽ trả trùng — trước đây chỉ nhắc, tiền thừa thành trả trước) (đóng góp)
   if (doc.kind === 'payment' && doc.status !== 'approved' && (doc.refIds ?? []).length) {
-    const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN'); // i18n: miễn — số trong câu kiểm của máy chủ (API trả tiếng Việt cố định), không phải màn
+    const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN');, không phải màn
     const refs = docs.filter((x) => (doc.refIds ?? []).includes(x.id));
     const chuaGhi = refs.filter((r) => r.status !== 'approved');
     if (chuaGhi.length) checks.push({ level: 'error', code: 'pay_ref_draft', blocking: true, text: `${chuaGhi.map((r) => r.docNo).join(', ')} chưa ghi sổ — chưa có công nợ để trả; ghi sổ chứng từ mua trước hoặc bỏ khỏi phiếu trả` });
