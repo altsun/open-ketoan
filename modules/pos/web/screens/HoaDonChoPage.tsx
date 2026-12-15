@@ -5,8 +5,8 @@
  */
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, RangeLayout, usePage, useRange, vnToday, vnd } from '../lib';
+import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, M, useLocThanh, usePage, useRange, vnToday, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
 // [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ máy bán (tên công ty, SĐT), cảnh báo ô thiếu trước khi phát hành (đóng góp)
@@ -69,38 +69,46 @@ export function HoaDonChoPage() {
     { key: 'kindLabel', header: 'Loại', width: 90, value: (x) => (x.kind === 'exchange' ? 'Đổi hàng' : 'Bán') },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [picked]);
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh / Trạng thái trên thanh (lọc ngay), ô Tìm ở ngăn Bộ lọc (đóng góp)
+  const t = useLocThanh(r, { q: '' });
+  const nb = useNutBang();
+  const trangThai = (
+    <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Chờ + Lỗi = đơn còn phải phát hành">
+      <span>Trạng thái</span>
+      <select className="input" value={r.applied.status ?? 'open'} onChange={(e) => r.go({ status: e.target.value })}>
+        {FILTER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+    </label>
+  );
   const filters = (
-    <>
-      <label className="rp-field" title="Chờ + Lỗi = đơn còn phải phát hành">
-        <span>Trạng thái</span>
-        <select className="input" value={r.draft.status ?? 'open'} onChange={(e) => r.setDraft({ ...r.draft, status: e.target.value })}>
-          {FILTER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </label>
-      <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={r.draft.q ?? ''} onChange={(e) => r.setDraft({ ...r.draft, q: e.target.value })} /></label>
-    </>
+    <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={t.bl.nhap.q} onChange={(e) => t.bl.dat('q', e.target.value)} /></label>
   );
   const all = rows.filter(issuable);
   return (
     <>
       <PageHeader helpKey="pos-hoa-don-cho" title="Hoá đơn chờ phát hành" code="BH27"
         subtitle="Đơn máy bán chờ kế toán phát hành hoá đơn (công tắc ở BH17). Xem, sửa nếu sai (sổ sửa theo), chọn đơn rồi bấm Phát hành — website phát hành và báo số hoá đơn về." />
-      <RangeLayout r={r} id="pos-hoa-don-cho" more={filters}>
+      <div className="card">
+        <ThanhDanhSach huongDan="pos-hoa-don-cho" lamMoi={refresh} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} trai={trangThai} boLoc={t.bl.boLoc(filters)}
+          nutChinh={<button type="button" className="btn btn-sm btn-primary" disabled={!picked.size || issue.isPending} onClick={() => issue.mutate([...picked])}
+            title="Gửi các đơn đã chọn sang website phát hành hoá đơn">Phát hành ({picked.size})</button>}
+          nutRieng={<>
+            <button type="button" className="btn btn-sm" disabled={!all.length} onClick={() => setPicked(new Set(all.map((x) => x.orderId)))}>Chọn mọi đơn còn chờ ({all.length})</button>
+            <button type="button" className="btn btn-sm" disabled={!cur} onClick={() => setEditing(true)} title="Xem / sửa đơn đang chọn">Xem / sửa</button>
+          </>} />
         {late > 0 && <LateBanner late={late} days={lateDays} onPick={(from, to) => { r.go({ from, to, status: 'open' }); setPicked(new Set()); setCur(null); }} />}
-        <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" disabled={!picked.size || issue.isPending} onClick={() => issue.mutate([...picked])}
-            title="Gửi các đơn đã chọn sang website phát hành hoá đơn">Phát hành ({picked.size})</button>
-          <button type="button" className="btn" disabled={!all.length} onClick={() => setPicked(new Set(all.map((x) => x.orderId)))}>Chọn mọi đơn còn chờ ({all.length})</button>
-          <button type="button" className="btn" disabled={!cur} onClick={() => setEditing(true)} title="Xem / sửa đơn đang chọn">Xem / sửa</button>
-          {msg && <span className="muted">{msg}</span>}
-          {issue.error && <ErrorBox error={errorText(issue.error)} />}
-        </div>
+        {(msg || issue.error) && (
+          <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {msg && <span className="muted">{msg}</span>}
+            {issue.error && <ErrorBox error={errorText(issue.error)} />}
+          </div>
+        )}
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-          <DataGrid rows={rows} columns={cols} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur}
             rowClassName={(x) => (x.orderId === cur?.orderId ? 'selected' : '')} emptyText="Không có đơn chờ phát hành trong kỳ" maxHeight="60vh"
             exportName="hoa-don-cho-phat-hanh" exportTitle="Hoá đơn chờ phát hành" />
         )}
-      </RangeLayout>
+      </div>
       {cur && editing && <EditDialog orderId={cur.orderId} onClose={() => setEditing(false)} onSaved={(m) => { setMsg(m); refresh(); }} />}
     </>
   );

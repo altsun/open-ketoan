@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@ketoan/ui-kit';
+import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
@@ -17,6 +17,22 @@ export function useRange(extra: Record<string, string> = {}) {
   // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: `go` = đổi bộ lọc và tìm ngay (nút "xem ngày này" của cảnh báo BH27) (đóng góp)
   const go = (p: Partial<Range> & Record<string, string>) => { const n = { ...draft, ...p }; setDraft(n); setApplied(n); };
   return { draft, setDraft, applied, apply: () => setApplied(draft), go };
+}
+
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — nối useRange với thanh danh sách (đóng góp)
+/**
+ * Nối `useRange` với `ThanhDanhSach`: Kỳ / Chi nhánh đổi là lọc ngay (`r.go`); ô lọc riêng của màn (`macDinh` = khoá + giá trị mặc định)
+ * nằm trong ngăn Bộ lọc, bấm Lọc mới áp. Dùng: `const t = useLocThanh(r, {...}); <ThanhDanhSach ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(<…/>)} />`.
+ */
+export function useLocThanh<T extends Record<string, string>>(r: ReturnType<typeof useRange>, macDinh: T) {
+  const a = r.applied;
+  const dangAp = Object.fromEntries(Object.keys(macDinh).map((k) => [k, a[k] ?? macDinh[k]])) as T;
+  const bl = useBoLoc(dangAp, (v) => r.go(v), macDinh);
+  return {
+    bl,
+    ky: { from: a.from, to: a.to, onChange: (from: string, to: string) => r.go({ from, to }) },
+    chiNhanh: { value: a.branches, onChange: (branches: string) => r.go({ branches }) },
+  };
 }
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */
@@ -111,13 +127,14 @@ export function SideStats({ items, title }: { items: SideStat[]; title?: string 
 
 export type { MucChon } from './screens/khuyen-mai/muc-chon';
 /** Ô chọn xổ xuống ở cột trái (thay hàng ô thẻ số liệu): mục có cảnh báo tô chữ đỏ / cam. */
-export function ChonMuc({ label, value, items, onChange, title }: { label: string; value: string; items: MucChon[]; onChange: (key: string) => void; title?: string }) {
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: `ngang` — nhãn và ô chọn trên một dòng (đặt ở `trai` của ThanhDanhSach); không truyền → như cũ (đóng góp)
+export function ChonMuc({ label, value, items, onChange, title, ngang }: { label: string; value: string; items: MucChon[]; onChange: (key: string) => void; title?: string; ngang?: boolean }) {
   const cur = items.find((m) => m.key === value);
   const mau = (m?: MucChon) => (m && m.count && (m.tone === 'bad' || m.tone === 'warn') ? TONE_COLOR[m.tone] : undefined);
   return (
-    <label className="rp-field" title={title ?? cur?.hint} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
+    <label className="rp-field" title={title ?? cur?.hint} style={ngang ? { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6 } : { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
       <span style={{ fontWeight: 600, fontSize: 12 }}>{label}</span>
-      <select className="select input" value={value} onChange={(e) => onChange(e.target.value)} style={{ color: mau(cur), width: '100%' }}>
+      <select className="select input" value={value} onChange={(e) => onChange(e.target.value)} style={{ color: mau(cur), width: ngang ? 'auto' : '100%' }}>
         {items.map((m) => <option key={m.key} value={m.key} title={m.hint} style={{ color: mau(m) ?? 'var(--ink-900, #111)' }}>{nhanMucChon(m)}</option>)}
       </select>
     </label>

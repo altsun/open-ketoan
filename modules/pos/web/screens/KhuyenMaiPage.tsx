@@ -14,8 +14,8 @@
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@ketoan/ui-kit';
-import { Badge, ChonMuc, GoiY, KIEU_NUT_DUNG, M, RangeLayout, ngay, useRange, vnd } from '../lib';
+import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useFormParam, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@ketoan/ui-kit';
+import { Badge, ChonMuc, GoiY, KIEU_NUT_DUNG, M, ngay, useLocThanh, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
 import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
@@ -127,6 +127,9 @@ export function KhuyenMaiPage() {
   const budgetBy = useMemo(() => new Map((limitsQ.data?.data.items ?? []).filter((x) => x.budget).map((x) => [x.key, x.budget!])), [limitsQ.data]);
   // NT-BH-097 G5: bảng lọc thẻ CTKM — kỳ mặc định trống (thấy mọi chương trình, không giấu chương trình sắp chạy), mọi chi nhánh.
   const loc = useRange({ from: '', to: '' });
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, đổi là lọc ngay (đóng góp)
+  const locThanh = useLocThanh(loc, {});
+  const nb = useNutBang();
 
   // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình không có nội dung ở danh sách hôm nay (đã ngừng / hết hạn / sắp chạy) → đọc theo mã tại ngày
   // paramsAt của bản mới nhất (mỗi mã một lần gọi ?key=), để biết có chuyển được sang 8 loại cũ không — không phụ thuộc hôm nay (đóng góp)
@@ -275,21 +278,23 @@ export function KhuyenMaiPage() {
         onClick={() => setTrial(r ? [r.key] : [])}>Thử tính{r ? ` ${r.key}` : ' (mọi chương trình)'}</button>
     </>
   );
+  // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: trạng thái chọn ở một ô xổ xuống cột trái (thay các ô thẻ số), số trong ngoặc theo kỳ / chi nhánh đang lọc (đóng góp)
+  const sideCtkm = (
+    <ChonMuc ngang label="Trạng thái" value={st} onChange={(k) => setSt(k as typeof st)} title="Chọn nhóm chương trình — số trong ngoặc theo kỳ / chi nhánh đang lọc"
+      items={mucTrangThaiCtkm(dem, demNhapKy, coCu ? cuKy.length : null)} />
+  );
+  // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục của Core (cùng cỡ nút DM08 / DM10): Thêm · Nhân bản · Làm mới · In + nút riêng (đóng góp)
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: thanh danh sách chung thay CatalogToolbar + cột lọc trái: Trạng thái ở `trai`, Thêm · nút chương trình (gồm Nhân bản) ở cụm phải (đóng góp)
+  const themCt = { key: 'ctkm', label: 'Chương trình khuyến mại', onClick: () => void addNew() };
   const toolbar = (
-    // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục của Core (cùng cỡ nút DM08 / DM10): Thêm · Nhân bản · Làm mới · In + nút riêng (đóng góp)
-    <CatalogToolbar phai canWrite={writable} hasSelection={laDs && Boolean(pick)} onAdd={() => void addNew()}
-      {...(laDs ? { onCopy: () => { if (pick) copy.mutate(pick); } } : {})} onRefresh={refresh} extra={<>
+    <ThanhDanhSach huongDan="pos-khuyen-mai" lamMoi={() => void refresh()} {...(laDs ? { bang: nb } : {})} ky={locThanh.ky} chiNhanh={locThanh.chiNhanh} trai={sideCtkm}
+      {...(writable ? { them: { chinh: themCt, luaChon: [] } } : {})} nutRieng={<>
       {laDs && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && setXem(pick.key)}>Xem</button>}
-      {laDs && nutChuongTrinh(pick, false)}
+      {laDs && nutChuongTrinh(pick)}
       {st === 'han-muc-cu' && <GoiY nhan="Lưu ý" text="Bấm một dòng để xem / sửa hạn mức / ngừng. Chương trình mới khai hạn mức ngay trong form chương trình." />}
       {msg && <span className="muted">{msg}</span>}
       {!writable && <span className="muted" title="Thêm / sửa cần quyền ghi cấu hình (khuyến mại)">Chỉ xem</span>}
     </>} />
-  );
-  // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: trạng thái chọn ở một ô xổ xuống cột trái (thay các ô thẻ số), số trong ngoặc theo kỳ / chi nhánh đang lọc (đóng góp)
-  const sideCtkm = (
-    <ChonMuc label="Trạng thái" value={st} onChange={(k) => setSt(k as typeof st)} title="Chọn nhóm chương trình — số trong ngoặc theo kỳ / chi nhánh đang lọc"
-      items={mucTrangThaiCtkm(dem, demNhapKy, coCu ? cuKy.length : null)} />
   );
   /** Thẻ đã mở: dựng một lần, thẻ không chọn thì ẩn (giữ trạng thái). */
   const an = (t: TheBh18) => (tab === t ? undefined : { display: 'none' });
@@ -317,13 +322,12 @@ export function KhuyenMaiPage() {
       )}
       {/* NT-BH-097 G5 / NT-BH-099 B3: khung hai cột — cột trái Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái (cả nháp); phải: nút + bảng.
           B8: mở chi tiết chỉ ẩn danh sách (giữ ô tìm, cuộn, dòng đang chọn). */}
-      <div style={xemKey ? { display: 'none' } : undefined}>
-        <RangeLayout r={loc} id="pos-bh18-chuong-trinh" ghim side={sideCtkm}>
+      <div className="card" style={xemKey ? { display: 'none' } : undefined}>
           {toolbar}
           {edit.error && <ErrorBox error={errorText(edit.error)} />}
           {copy.error && <ErrorBox error={errorText(copy.error)} />}
           {laDs && (
-            <DataGrid rows={rowsShown} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => setXem(r.key)}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rowsShown} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => setXem(r.key)}
               rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText={rows.length ? 'Không có khuyến mại theo bộ lọc — đổi kỳ / chi nhánh / trạng thái rồi bấm Tìm kiếm' : 'Chưa có khuyến mại — bấm Thêm'} exportName="khuyen-mai" exportTitle="Khuyến mại" />
           )}
           {laNhap && <DraftsTab key={st} today={d0} loc={a} fixedStatus={st as DraftStatus} onMsg={setMsg} onEdit={(d) => {
@@ -333,7 +337,6 @@ export function KhuyenMaiPage() {
             else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
           }} />}
           {st === 'han-muc-cu' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
-        </RangeLayout>
       </div>
       </div>}
       {daMo.has('tong-quan') && <div style={an('tong-quan')}><KiemSoatTab today={d0} onMoCtkm={canKm ? moCtkm : undefined} /></div>}

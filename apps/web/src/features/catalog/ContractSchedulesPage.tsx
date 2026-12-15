@@ -15,6 +15,8 @@ import { useBranches, BranchPicker } from '@/components/filters';
 import { AccountPicker } from '@/components/pickers';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn) — màn lịch / báo cáo có lọc ngày, không phải danh mục (đóng góp)
+import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
 
 interface Row {
   id: string; contractCode: string; contractName: string; contractType: string; partnerCode: string; partnerName: string;
@@ -23,6 +25,8 @@ interface Row {
 }
 const TYPE_NAME = Object.fromEntries(CONTRACT_TYPES) as Record<string, string>;
 const STATUS: Record<string, string> = { pending: 'Chưa trả', paid: 'Đã trả', cancelled: 'Huỷ' };
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thứ tự như ô chọn cũ) (đóng góp)
+const LOC_TT: MucTrangThai<string>[] = [{ key: 'pending', ten: STATUS.pending! }, { key: 'paid', ten: STATUS.paid! }, { key: 'cancelled', ten: STATUS.cancelled! }, { key: 'all', ten: 'Tất cả' }];
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 export function ContractSchedulesPage() {
@@ -30,6 +34,8 @@ export function ContractSchedulesPage() {
   const { can } = useAuth();
   const [f, setF] = useState({ to: plusDays(60), status: 'pending', type: '' });
   const [reqFor, setReqFor] = useState<Row | null>(null);
+  const bl = useBoLoc({ type: f.type }, (v) => setF((x) => ({ ...x, type: v.type })), { type: '' });
+  const nb = useNutBang();
   const params = { to: f.to, status: f.status, type: f.type || undefined };
   const q = useQuery({ queryKey: ['contract-schedules', 'due', params], queryFn: () => api.get<Row[]>('/api/v1/contract-schedules', params) });
   const mark = useMutation({
@@ -51,24 +57,21 @@ export function ContractSchedulesPage() {
         <div className="card kpi"><div className="label">Quá hạn chưa trả</div><div className={`value ${overdue.length ? 'text-bad' : ''}`}>{overdue.length.toLocaleString('vi-VN')}</div></div>
       </div>
       <div className="card">
-        <div className="filters">
-          <div className="field"><label>Đến hạn tới ngày</label><NgayInput className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value || plusDays(60) })} /></div>
-          <div className="field">
-            <label>Trạng thái</label>
-            <select className="select input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
-              <option value="pending">Chưa trả</option><option value="paid">Đã trả</option><option value="cancelled">Huỷ</option><option value="all">Tất cả</option>
-            </select>
-          </div>
-          <div className="field">
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach — Đến hạn tới ngày · Trạng thái (chip) | Làm mới · Xuất Excel · In · Bộ lọc (Loại hợp đồng) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="hop-dong" lamMoi={() => void q.refetch()} bang={nb}
+          trai={<>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>Đến hạn tới ngày<NgayInput className="input" style={{ width: 140, height: 28 }} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value || plusDays(60) })} /></label>
+            <ChipTrangThai ds={LOC_TT} chon={f.status} onChon={(status) => setF((x) => ({ ...x, status }))} />
+          </>}
+          boLoc={bl.boLoc(<div className="field">
             <label>Loại hợp đồng</label>
-            <select className="select input" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
+            <select className="select input" value={bl.nhap.type} onChange={(e) => bl.dat('type', e.target.value)}>
               <option value="">Tất cả</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
-          </div>
-        </div>
+          </div>)} />
         <ErrorBox error={q.error ? errorText(q.error) : mark.error ? errorText(mark.error) : null} />
         {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có kỳ thanh toán nào trong khoảng này. Lịch khai ở Danh mục hợp đồng (ACC25)." /> : (
-          <DataGrid
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
             storageKey="hd01"
             rows={rows}
             rowKey={(r) => r.id}
