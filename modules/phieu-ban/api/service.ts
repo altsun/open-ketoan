@@ -12,6 +12,11 @@ import { findChannel, type ChannelItem } from './domain/doc.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kiểm điều kiện kênh của khuyến mại trên phiếu (đóng góp)
 import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelCond } from './domain/doc.js';
 import { laPhieuZ } from './domain/doc.js';
+// [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng (thay cột Z) — kế thừa chính sách / Khai thuế, quyền, khoá (đóng góp)
+import {
+  MSG_KHONG_CO_HANG_XUAT_HD, MSG_XUAT_VAT_DA_KHOA, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, apXuatVat, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
+  khongVatCuaChinhSach, macDinhXuatVat, tatCaKhongVat, type ChinhSachKhongVat,
+} from './domain/xuat-vat.js';
 import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySku, stockShortByWarehouse, stockShortOf, toLedgerDoc, withGiftWarehouse, type Body, type DocInput, type Kind } from './domain/doc.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
 import { applyVouchers, stripVouchers, type QuotedVoucher, type VoucherBody } from './domain/voucher.js';
@@ -251,48 +256,69 @@ export async function saveDraft(ctx: ActionContext, kind: Kind, input0: DocInput
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi. NT-BH-079: và khớp Loại bán.
   if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
-  if (kind === 'sale') await checkZLines(ctx, input.lines);
+  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, input.docDate, policyKeysOf(input)), kiemQuyen: true } : undefined;
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
-  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, kind === 'sale' ? input : { ...input, lines: input.lines.map(({ z: _z, ...l }) => l) }, id, { giftWarehouse }));
+  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { giftWarehouse, ...(xuatVat ? { xuatVat } : {}) }));
 }
 
-// [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z ở phiếu bán: theo cài đặt BH17 "Bill Z nhận" (chỉ quà 0đ / cả dòng có tiền), tách bill số + "Z" cùng khách (đóng góp)
-/** Chế độ bill Z (khoá bizcity.pos.bill_z_mode của module pos, BH17) qua action đọc pos.bill-z-mode.get; pos chưa bật → chỉ quà 0đ. Gọi NGOÀI ctx.data.module. */
-async function zMode(ctx: ActionContext): Promise<'gift_only' | 'any'> {
+// [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: kế thừa Xuất VAT từ chính sách bán (BH18) — đọc ô Xuất VAT của dòng chính sách (đóng góp)
+/** Mã chương trình trên chứng từ: căn cứ của phiếu (`policyRefs`) và chương trình của từng dòng. */
+export const policyKeysOf = (d: { policyRefs?: readonly { key: string }[] | undefined; lines: readonly { policyRef?: { key: string } | null | undefined }[] }) =>
+  [...new Set([...(d.policyRefs ?? []).map((r) => r.key), ...d.lines.flatMap((l) => (l.policyRef?.key ? [l.policyRef.key] : []))])];
+
+/**
+ * Mã hàng bỏ tích Xuất VAT của các chính sách bán trên chứng từ, đọc ở `core.policy.list` tại ngày chứng từ (bản hiệu lực — sửa chính sách
+ * sau đó không đổi chứng từ đã lưu, BR-05). Core không trả lời → rỗng (dòng mới mặc định theo Khai thuế / có tích). Gọi NGOÀI ctx.data.module.
+ */
+export async function chinhSachKhongVatOf(ctx: ActionContext, date: string, keys: readonly string[]): Promise<Map<string, ChinhSachKhongVat>> {
+  if (!keys.length) return new Map();
+  let items: { policyKey: string; params: unknown }[];
   try {
-    return (await ctx.actions.call<{ mode: string }>('pos.bill-z-mode.get', {})).mode === 'any' ? 'any' : 'gift_only';
-  } catch (e) {
-    if ((e as { code?: string }).code === 'NOT_FOUND') return 'gift_only';
-    throw e;
-  }
+    items = (await ctx.actions.call<{ items: typeof items }>('core.policy.list', { domain: 'sale', at: date })).items;
+  } catch { return new Map(); } // nuot-loi: Core không trả lời — dòng mới mặc định theo Khai thuế, người dùng sửa tay được
+  return new Map(items.filter((i) => keys.includes(i.policyKey)).map((i) => [i.policyKey, khongVatCuaChinhSach(i.params)] as const));
 }
-/** Chế độ "chỉ quà 0đ": dòng tích Z phải là quà (hoặc giá 0). */
-export async function checkZLines(ctx: ActionContext, lines: DocInput['lines']) {
-  const zl = lines.filter((l) => l.z);
-  if (!zl.length || (await zMode(ctx)) === 'any') return;
-  const bad = zl.filter((l) => !l.isGift && (l.unitPrice ?? 0) > 0);
-  if (bad.length) {
-    throw Errors.validation(`Bill Z chỉ nhận quà 0đ (cài đặt BH17) — dòng ${bad.map((l) => l.sku).join(', ')} còn thu tiền: bỏ tích Z hoặc đổi cài đặt "Bill Z nhận" sang "Cả dòng có tiền"`, { items: bad.map((l) => l.lineKey) });
+
+/** Tuỳ chọn Xuất VAT khi lưu từ màn / API: chính sách của chứng từ (kế thừa) và có kiểm quyền / khoá không (đường nội bộ như giao đơn thì không). */
+export type XuatVatOpts = { chinhSach: ReadonlyMap<string, ChinhSachKhongVat>; kiemQuyen: boolean };
+
+/**
+ * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng rồi kiểm: dòng đổi so với giá trị đáng lẽ (đã lưu / kế thừa) mà chứng từ đã xuất hoá đơn →
+ * MSG_XUAT_VAT_DA_KHOA (409, BR-07); không có quyền thue:bo-tich-xuat-vat → MSG_XUAT_VAT_KHONG_QUYEN (403, BR-06). Phiếu số đuôi Z: mọi dòng
+ * bỏ tích (phiếu không hoá đơn).
+ */
+export async function xuatVatLines<L extends DocInput['lines'][number]>(tx: Tx, ctx: ActionContext, d: {
+  lines: readonly L[]; truoc: readonly { lineKey: string; sku: string; xuatVat?: boolean | null; policyRef?: { key: string } | null }[] | null; policyRefs?: readonly { key: string }[] | undefined;
+  khoa: boolean; laZ?: boolean; opts?: XuatVatOpts | undefined;
+}): Promise<L[]> {
+  if (d.laZ) return tatCaKhongVat(d.lines);
+  const khaiThue = new Map([...(await catalogFor(tx, d.lines.map((l) => l.sku)))].map(([k, v]) => [k, v.declareTax !== false] as const));
+  const chinhSach = d.opts?.chinhSach ?? new Map<string, ChinhSachKhongVat>();
+  const maChungTu = (d.policyRefs ?? []).map((r) => r.key);
+  const ap = apXuatVat(d.lines, d.truoc, (l) => macDinhXuatVat(l, { chinhSach, maChungTu, khaiThue }));
+  if (d.opts?.kiemQuyen && ap.doi.length) {
+    if (d.khoa) throw Errors.conflict(MSG_XUAT_VAT_DA_KHOA, { field: 'xuatVat', items: ap.doi.map((l) => l.lineKey) });
+    if (!ctx.can(XUAT_VAT_PERMISSION)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
   }
+  return ap.lines;
 }
 
 /**
- * Tách bill Z: dòng tích Z của phiếu bán nháp sang phiếu nháp mới số = số chính + "Z" (cùng khách, ngày, cửa hàng, kho, kênh, loại bán),
- * không hoá đơn; sổ kho tự gắn cờ không hoá đơn theo số đuôi Z (0231). Tiền thu giữ ở phiếu chính tới đủ tổng, phần dư sang bill Z.
- * Mọi dòng đều Z → đổi số phiếu thành số + "Z" (không sinh phiếu mới).
+ * Tách hàng không xuất VAT (NT-BH-124, cơ chế TACHZ): dòng bỏ tích Xuất VAT của phiếu bán nháp sang phiếu nháp mới số = số chính + "Z" (cùng
+ * khách, ngày, cửa hàng, kho, kênh, loại bán), không hoá đơn; sổ kho tự gắn cờ không hoá đơn theo số đuôi Z (0231). Hoá đơn của phiếu chính chỉ
+ * còn dòng có Xuất VAT. Tiền thu giữ ở phiếu chính tới đủ tổng, phần dư sang phiếu Z. Mọi dòng bỏ tích → đổi số phiếu thành số + "Z".
  */
-export async function splitZ(ctx: ActionContext, id: string) {
+export async function tachKhongXuatVat(ctx: ActionContext, id: string) {
   const head = await ctx.data.module(async (tx) => getDoc(tx, id));
-  if (head.kind !== 'sale') throw Errors.validation('Chỉ phiếu bán tách bill Z');
-  await checkZLines(ctx, asInput(head).lines);
+  if (head.kind !== 'sale') throw Errors.validation('Chỉ phiếu bán tách hàng không xuất VAT');
   const giftWarehouse = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   return ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
-    if (r.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới tách bill Z');
-    if (laPhieuZ(r.doc_no)) throw Errors.validation(`Phiếu ${r.doc_no} đã là bill Z`);
+    if (r.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới tách hàng không xuất VAT');
+    if (laPhieuZ(r.doc_no)) throw Errors.validation(`Phiếu ${r.doc_no} đã là phiếu không hoá đơn (số đuôi Z)`);
     const input = asInput(r);
-    const zLines = input.lines.filter((l) => l.z);
-    if (!zLines.length) throw Errors.validation('Phiếu không có dòng tích Z');
+    const zLines = input.lines.filter((l) => !coXuatVat(l));
+    if (!zLines.length) throw Errors.validation('Phiếu không có dòng bỏ tích Xuất VAT');
     const zNo = `${r.doc_no}Z`;
     if (await noTaken(tx, r.branch_code, 'sale', zNo, r.doc_id)) throw Errors.conflict(`Số ${zNo} đã có — sửa số phiếu chính rồi tách lại`);
     const { invoice: _i, ...noInvoice } = input;
@@ -300,7 +326,7 @@ export async function splitZ(ctx: ActionContext, id: string) {
       const doc = await saveDraftIn(tx, ctx, 'sale', { ...noInvoice, docNo: zNo }, id, { giftWarehouse });
       return { main: null, z: doc };
     }
-    const mainLines = input.lines.filter((l) => !l.z);
+    const mainLines = input.lines.filter((l) => coXuatVat(l));
     const pre = await prepare(tx, 'sale', { ...input, lines: mainLines, payments: [] }, r.doc_id);
     let room = pre.body.totals.total;
     const mainPay: NonNullable<DocInput['payments']> = []; const zPay: NonNullable<DocInput['payments']> = [];
@@ -329,9 +355,18 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   /** NT-BH-028: kho quà của cửa hàng (đã hỏi module pos) — dòng quà tự vào kho này; không có thì gán lúc duyệt. */
   giftWarehouse?: string | null;
   onLinkedEdit?: (tx: Tx, doc: { docId: string; orderId: string; lines: { lineKey: string; sku: string; qty: number }[] }) => Promise<void>;
+  /** NT-BH-124: lưu từ màn / API — chính sách (kế thừa Xuất VAT) và kiểm quyền / khoá. Vắng = đường nội bộ (giao đơn, tách phiếu Z). */
+  xuatVat?: XuatVatOpts;
 } = {}) {
   const cur = id ? await getDoc(tx, id, true) : null;
   if (cur && cur.kind !== kind) throw Errors.validation('Sai loại phiếu');
+  // NT-BH-124: ô Xuất VAT — phiếu bán điền / kiểm (phiếu số đuôi Z: mọi dòng bỏ tích); phiếu trả không mang ô.
+  if (kind === 'sale') {
+    const no0 = input.docNo?.trim() || (cur && cur.branch_code === input.branchCode ? cur.doc_no : '');
+    const lines = await xuatVatLines(tx, ctx, { lines: input.lines, truoc: cur?.body.lines ?? null, policyRefs: input.policyRefs, khoa: Boolean(cur && daXuatHoaDon(cur)), laZ: laPhieuZ(no0), opts: opts.xuatVat });
+    if (input.invoice?.no && khongCoHangXuatHd(lines)) throw Errors.validation(MSG_KHONG_CO_HANG_XUAT_HD, { field: 'invoice' });
+    input = { ...input, lines };
+  } else input = { ...input, lines: input.lines.map(({ xuatVat: _x, ...l }) => l) };
   if (cur && cur.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới sửa');
   const order = opts.order ?? cur?.body.order;
   const prepared = await prepare(tx, kind, { ...input, order }, cur?.doc_id);
@@ -435,8 +470,8 @@ export async function approve(ctx: ActionContext, id: string) {
     if (r.status === 'approved') throw Errors.conflict('Phiếu đã duyệt');
     const p0 = await prepare(tx, r.kind, asInput(r), r.doc_id);
     if (p0.problems.length) fail(p0.problems);
-    if (r.kind === 'sale' && !laPhieuZ(r.doc_no) && p0.body.lines.some((l) => l.z)) {
-      throw Errors.validation('Phiếu còn dòng tích Z (không xuất hoá đơn) — bấm Tách bill Z trước khi duyệt');
+    if (r.kind === 'sale' && !laPhieuZ(r.doc_no) && p0.body.lines.some((l) => !coXuatVat(l))) {
+      throw Errors.validation('Phiếu còn dòng bỏ tích Xuất VAT (không hoá đơn) — bấm Tách hàng không xuất VAT (phiếu số + Z) trước khi duyệt');
     }
     const p = { ...p0, body: withGiftWarehouse(p0.body, r.branch_code === head.branch_code ? giftWh : null) };
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: phiếu trả này trả hết hàng bán (không kể quà) của phiếu gốc → báo module pos trả lượt khuyến mại (đóng góp)

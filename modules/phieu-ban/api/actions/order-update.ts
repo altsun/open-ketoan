@@ -7,7 +7,7 @@ import { updateOrderFlow } from '../order-service.js';
 export default defineAction({
   id: 'phieu-ban.order.update', title: 'Sửa đơn đặt hàng', tags: ['Đơn đặt hàng'],
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
-  errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
+  errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED', 'FORBIDDEN'],
   input: orderInput.extend({ id: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/orders/:id' }, mcp: false, ai: 'propose' },

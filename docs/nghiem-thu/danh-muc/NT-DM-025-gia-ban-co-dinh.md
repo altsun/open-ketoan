@@ -93,6 +93,8 @@ Q1–Q4 do đặc tả tự nêu, Q5–Q8 phát hiện khi đối chiếu phần
 | Q7 | Quyền | Giữ quyền DM10, DM14 đang có |
 | Q8 | Giữ lịch sử, xuất Excel | Giữ toàn bộ trong nhật ký thao tác; xuất Excel để đợt sau |
 
+> **Q2 đã thay bởi [NT-DM-027](NT-DM-027-gia-ban-theo-gia-mua-ncc.md) (kế toán, chốt 15/12/2026):** giá làm gốc = **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, quy chưa thuế, ĐVT gốc); chưa khai giá mua thì giá vốn bình quân như trên. Màn ghi rõ nguồn giá và mở MH38 / ACC49. <!-- [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp) -->
+
 ## 5. Tình huống nghiệm thu
 
 Test tự động: `apps/api/test/nt-dm-025-gia-ban-co-dinh.test.ts` (7 tình huống). Kèm: `gia-ty-le-lai.test.ts` (làm tròn, có thuế), `gia-ban-tu-dong.test.ts`, `nt-dm-024-gia-tu-dong-ty-le-lai.test.ts` (sửa theo Q1, Q2), `apps/web/src/lib/nhapGiaBan.test.ts` (dòng tổng hợp).

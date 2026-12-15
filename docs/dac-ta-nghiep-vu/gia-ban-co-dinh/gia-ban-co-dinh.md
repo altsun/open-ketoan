@@ -288,6 +288,8 @@ UAT18 và UAT19 là đề nghị thêm. Chưa tình huống nào được chạy
 | Q7 | Ai được sửa tỷ lệ lãi, xem giá vốn và lịch sử? | Quyền đang có của DM10, DM14 | Chủ doanh nghiệp | Không |
 | Q8 | Giữ lịch sử bao lâu? | Giữ toàn bộ | Chủ doanh nghiệp | Không |
 
+> **Q2 đổi 15/12/2026 ([NT-DM-027](../../nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md)):** kế toán chọn giá làm gốc là **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, chưa thuế, ĐVT gốc); chưa khai giá mua thì giá vốn bình quân như trên. <!-- [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp) -->
+
 ## 20. Bàn giao Silk và nguồn
 
 ```yaml

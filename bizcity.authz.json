@@ -1553,6 +1553,12 @@
       "module": "tai-san"
     },
     {
+      "key": "thue:bao-cao-khong-xuat-vat-xem",
+      "label": "Báo cáo hàng không xuất VAT: Xem",
+      "risk": "low",
+      "module": "thue"
+    },
+    {
       "key": "thue:bo-sung-thong-tin-sua",
       "label": "Bổ sung thông tin thuế: Ghi thông tin thuế",
       "risk": "low",
@@ -1568,6 +1574,12 @@
       "key": "thue:bo-sung-thong-tin-xoa",
       "label": "Bổ sung thông tin thuế: Xoá thông tin thuế",
       "risk": "low",
+      "module": "thue"
+    },
+    {
+      "key": "thue:bo-tich-xuat-vat",
+      "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "risk": "high",
       "module": "thue"
     },
     {
@@ -1955,9 +1967,11 @@
         "tai-san:the-tai-san-sua",
         "tai-san:the-tai-san-xem",
         "tai-san:the-tai-san-xoa",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-sua",
         "thue:bo-sung-thong-tin-xem",
         "thue:bo-sung-thong-tin-xoa",
+        "thue:bo-tich-xuat-vat",
         "thue:hoa-don-cqt-nhap",
         "thue:hoa-don-cqt-tham-chieu",
         "thue:hoa-don-cqt-xem",
@@ -2046,6 +2060,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -2319,9 +2334,11 @@
         "tai-san:the-tai-san-sua",
         "tai-san:the-tai-san-xem",
         "tai-san:the-tai-san-xoa",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-sua",
         "thue:bo-sung-thong-tin-xem",
         "thue:bo-sung-thong-tin-xoa",
+        "thue:bo-tich-xuat-vat",
         "thue:hoa-don-cqt-nhap",
         "thue:hoa-don-cqt-tham-chieu",
         "thue:hoa-don-cqt-xem",
@@ -2409,6 +2426,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -2503,6 +2521,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -2715,6 +2734,7 @@
       "tai-san:the-tai-san-sua",
       "tai-san:the-tai-san-xem",
       "tai-san:the-tai-san-xoa",
+      "thue:bao-cao-khong-xuat-vat-xem",
       "thue:bo-sung-thong-tin-sua",
       "thue:bo-sung-thong-tin-xem",
       "thue:bo-sung-thong-tin-xoa",
