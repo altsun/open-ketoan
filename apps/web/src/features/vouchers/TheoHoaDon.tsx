@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/auth';
 import { DimensionForm } from '../catalog/DimensionsPage';
 import { parseAmount, showAmount } from './CashVoucherForm';
 import { BlockedHint } from '@/components/BlockedHint';
+import { hoiXacNhan } from '@/components/khung/HopXacNhan';
 
 interface Item { id: string; docNo: string; docDate: string; dueDate: string; accountCode: string; amount: number; remaining: number; description: string; reference: string; invoiceNo: string; invoiceDate: string }
 interface PartnerInfo { code: string; name: string; address?: string | null; contactName?: string | null }
@@ -104,6 +105,10 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
     //   trả vượt số còn nợ không chặn — phần dư thành trả trước (công nợ âm) (đóng góp)
     const ckVuot = ds.find((i) => parseAmount(ck[i.id] ?? '') > parseAmount(chon[i.id] ?? ''));
     if (ckVuot) return setLoi(`Chứng từ ${ckVuot.reference || ckVuot.docNo}: tiền chiết khấu lớn hơn số ${chi ? 'trả' : 'thu'}. Số ${chi ? 'trả' : 'thu'} đã gồm chiết khấu.`);
+    // Trả / thu vượt số còn nợ: không chặn, hỏi lại một lần để tránh gõ nhầm — phần dư thành trả trước / khách trả trước
+    const du = ds.reduce((t, i) => t + Math.max(0, parseAmount(chon[i.id] ?? '') - i.remaining), 0);
+    if (du > 0 && !(await hoiXacNhan({ tieuDe: `Số ${chi ? 'trả' : 'thu'} lớn hơn số còn nợ`, dongY: 'Tiếp tục', huy: 'Sửa lại',
+      noiDung: `Số ${chi ? 'trả' : 'thu'} lớn hơn số còn nợ ${money(du)}, phần dư thành ${chi ? 'trả trước cho nhà cung cấp' : 'khách hàng trả trước'}. Tiếp tục?` }))) return;
     const list = await qc.fetchQuery({ queryKey: ['partners', 'pick', partner], queryFn: () => api.get<PartnerInfo[]>('/api/v1/partners', { search: partner, pageSize: 20 }), staleTime: 30_000 });
     const p = list.find((x) => x.code === partner);
     const ten = p?.name ?? partner;
