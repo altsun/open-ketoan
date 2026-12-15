@@ -5,7 +5,7 @@
  */
 // [2026-12-11 05:00 PM khanhtd] PHASE-044 — B5: form phiếu tạm ứng, chi lương, nộp cơ quan (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, PAY_KIND, fieldErrors, focusFirst, money, type Due, type Employee, type RemitKind } from '../lib';
 
 export type ChiMode = { kind: 'advance'; branchCode: string; period: string } | { kind: 'salary'; due: Due } | { kind: 'remit'; due: Due; remit: RemitKind };
@@ -95,17 +95,18 @@ export function ChiLuongForm({ mode, onClose, onDone }: { mode: ChiMode; onClose
           </Field>{box('period')}</div>
         </>}
         {mode.kind === 'salary' && <div data-field="employeeIds">
-          <table className="grid full">
-            <thead><tr><th></th><th>Mã NV</th><th title="Thực lĩnh">Thực lĩnh</th><th title="Tạm ứng đã chi + nhập tay">Tạm ứng</th><th title="Đã chi lương">Đã chi</th><th title="Còn phải chi">Còn phải chi</th></tr></thead>
-            <tbody>{payable.map((s) => (
-              <tr key={s.employeeId}>
-                <td><input type="checkbox" checked={pick.has(s.employeeId)} title="Chi cho người này"
-                  onChange={(e) => setPick((p) => { const n = new Set(p); if (e.target.checked) n.add(s.employeeId); else n.delete(s.employeeId); return n; })} /></td>
-                <td>{s.employeeCode}</td><td className="num">{money(s.net)}</td><td className="num">{money(s.manualAdvance + s.recordedAdvance)}</td>
-                <td className="num">{money(s.paid)}</td><td className="num"><b>{money(s.due)}</b></td>
-              </tr>
-            ))}</tbody>
-          </table>
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
+          <DataGrid<Due['salary'][number]> rows={payable} rowKey={(s) => s.employeeId} storageKey="nhan-su-chi-luong-chon" exportName="chi-luong-chon"
+            columns={[
+              { key: 'pick', header: '', type: 'check', noFilter: true, noSort: true, width: 36, value: (s) => pick.has(s.employeeId),
+                render: (s) => <input type="checkbox" checked={pick.has(s.employeeId)} title="Chi cho người này"
+                  onChange={(e) => setPick((p) => { const n = new Set(p); if (e.target.checked) n.add(s.employeeId); else n.delete(s.employeeId); return n; })} /> },
+              { key: 'employeeCode', header: 'Mã NV', type: 'code' },
+              { key: 'net', header: 'Thực lĩnh', type: 'money', sum: true },
+              { key: 'advance', header: 'Tạm ứng', title: 'Tạm ứng đã chi + nhập tay', type: 'money', sum: true, value: (s) => s.manualAdvance + s.recordedAdvance },
+              { key: 'paid', header: 'Đã chi', title: 'Đã chi lương', type: 'money', sum: true },
+              { key: 'due', header: 'Còn phải chi', type: 'money', sum: true, bold: true },
+            ]} />
           {!payable.length && <div className="muted">Không còn ai phải chi.</div>}
           {box('employeeIds')}
           <div className="muted">Mỗi người một phiếu đúng số còn phải chi.</div>

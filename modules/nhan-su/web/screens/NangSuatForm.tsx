@@ -5,7 +5,7 @@
  */
 // [2026-12-14 06:40 PM khanhtd] PHASE-044 — B11 (S044-13): form quỹ năng suất (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   FUND_STATUS, M, P, PROD_ROLE, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type Employee, type FundDetail, type ProdRole,
 } from '../lib';
@@ -189,7 +189,6 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
   }
 
   const title = f ? `Quỹ năng suất ${f.period} · ${f.branchCode} — ${FUND_STATUS[f.status]}` : 'Quỹ năng suất';
-  const total = lines.reduce((a, l) => a + (l.amount ?? 0), 0);
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {edit && <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu số liệu, dòng chia và tính lại quỹ">Lưu</button>}
@@ -216,31 +215,29 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
 
         {f && <fieldset className="card" data-field="lines"><legend><b>Chia quỹ</b> <span className="muted">— hệ số chức danh × (công thực tế + giờ hỗ trợ / giờ làm việc ngày)</span></legend>
           {msg('lines')}
-          <table className="grid full">
-            <thead><tr><th>Nhân viên</th><th>CH gốc</th><th>Chức danh (hệ số)</th><th>Công thực tế</th><th>Giờ hỗ trợ</th><th>Trọng số</th><th className="num">Số được chia</th><th>Ghi chú</th>{edit && <th />}</tr></thead>
-            <tbody>{lines.map((l, k) => {
-              const other = l.homeBranch !== f.branchCode;
-              return (
-                <tr key={l.employeeId}>
-                  <td>{l.employeeCode} — {l.employeeName}</td>
-                  <td>{l.homeBranch}{other ? ' (hỗ trợ)' : ''}</td>
-                  <td data-field={`lines[${k}].role`}><select className={`input${bad(`lines[${k}].role`)}`} disabled={!edit} value={l.role} title="Chức danh tính hệ số"
-                    onChange={(e) => setL(k, { role: e.target.value as ProdRole })}>
-                    {(Object.keys(PROD_ROLE) as ProdRole[]).map((r) => <option key={r} value={r}>{PROD_ROLE[r]}</option>)}
-                  </select></td>
-                  <td data-field={`lines[${k}].workDays`}><input className={`input${bad(`lines[${k}].workDays`)}`} inputMode="decimal" disabled={!edit || other} value={l.workDays}
-                    onChange={(e) => setL(k, { workDays: clean(e.target.value) })} title="Công thực tế tại cửa hàng (gợi ý từ bảng công đã chốt)" />{msg(`lines[${k}].workDays`)}</td>
-                  <td data-field={`lines[${k}].supportHours`}><input className={`input${bad(`lines[${k}].supportHours`)}`} inputMode="decimal" disabled={!edit} value={l.supportHours}
-                    onChange={(e) => setL(k, { supportHours: clean(e.target.value) })} title="Giờ hỗ trợ tại cửa hàng này" />{msg(`lines[${k}].supportHours`)}</td>
-                  <td className="num">{l.weight ?? ''}</td>
-                  <td className="num">{l.amount !== undefined ? money(l.amount) : ''}</td>
-                  <td><input className="input" disabled={!edit} value={l.note} onChange={(e) => setL(k, { note: e.target.value })} title="Ghi chú (vd không hưởng do kỷ luật: công = 0)" /></td>
-                  {edit && <td><button type="button" className="btn btn-sm" title="Bỏ dòng này" onClick={() => setLines((s) => s.filter((_, j) => j !== k))}>✕</button></td>}
-                </tr>
-              );
-            })}</tbody>
-            <tfoot><tr><td colSpan={6}><b>Tổng</b> <span className="muted">(số chia của lần lưu gần nhất)</span></td><td className="num"><b>{money(total)}</b></td><td colSpan={edit ? 2 : 1} /></tr></tfoot>
-          </table>
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; data-field giữ trong ô để focusFirst vẫn cuộn tới lỗi (đóng góp) */}
+          <DataGrid<Line> rows={lines} rowKey={(l) => l.employeeId} storageKey="nhan-su-nang-suat-chia" exportName="chia-quy-nang-suat" footerLabel="Tổng (số chia của lần lưu gần nhất)"
+            columns={[
+              { key: 'employee', header: 'Nhân viên', value: (l) => `${l.employeeCode} — ${l.employeeName}` },
+              { key: 'homeBranch', header: 'CH gốc', value: (l) => `${l.homeBranch}${l.homeBranch !== f.branchCode ? ' (hỗ trợ)' : ''}` },
+              { key: 'role', header: 'Chức danh (hệ số)', noSort: true, value: (l) => PROD_ROLE[l.role],
+                render: (l) => { const k = lines.indexOf(l); return <div data-field={`lines[${k}].role`}><select className={`input${bad(`lines[${k}].role`)}`} disabled={!edit} value={l.role} title="Chức danh tính hệ số"
+                  onChange={(e) => setL(k, { role: e.target.value as ProdRole })}>
+                  {(Object.keys(PROD_ROLE) as ProdRole[]).map((r) => <option key={r} value={r}>{PROD_ROLE[r]}</option>)}
+                </select></div>; } },
+              { key: 'workDays', header: 'Công thực tế', noSort: true,
+                render: (l) => { const k = lines.indexOf(l); return <div data-field={`lines[${k}].workDays`}><input className={`input${bad(`lines[${k}].workDays`)}`} inputMode="decimal" disabled={!edit || l.homeBranch !== f.branchCode} value={l.workDays}
+                  onChange={(e) => setL(k, { workDays: clean(e.target.value) })} title="Công thực tế tại cửa hàng (gợi ý từ bảng công đã chốt)" />{msg(`lines[${k}].workDays`)}</div>; } },
+              { key: 'supportHours', header: 'Giờ hỗ trợ', noSort: true,
+                render: (l) => { const k = lines.indexOf(l); return <div data-field={`lines[${k}].supportHours`}><input className={`input${bad(`lines[${k}].supportHours`)}`} inputMode="decimal" disabled={!edit} value={l.supportHours}
+                  onChange={(e) => setL(k, { supportHours: clean(e.target.value) })} title="Giờ hỗ trợ tại cửa hàng này" />{msg(`lines[${k}].supportHours`)}</div>; } },
+              { key: 'weight', header: 'Trọng số', type: 'number', value: (l) => l.weight ?? null },
+              { key: 'amount', header: 'Số được chia', type: 'money', sum: true, bold: true, value: (l) => l.amount ?? null },
+              { key: 'note', header: 'Ghi chú', noSort: true,
+                render: (l) => { const k = lines.indexOf(l); return <input className="input" disabled={!edit} value={l.note} onChange={(e) => setL(k, { note: e.target.value })} title="Ghi chú (vd không hưởng do kỷ luật: công = 0)" />; } },
+              ...(edit ? [{ key: 'remove', header: '', noSort: true, noFilter: true, width: 40,
+                render: (l: Line) => <button type="button" className="btn btn-sm" title="Bỏ dòng này" onClick={() => setLines((s) => s.filter((y) => y.employeeId !== l.employeeId))}>✕</button> }] : []),
+            ]} />
           {edit && <div className="catalog-toolbar" style={{ marginTop: 8 }}>
             <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} title="Nhân viên cửa hàng khác đến hỗ trợ">
               <option value="">— Thêm nhân viên hỗ trợ —</option>

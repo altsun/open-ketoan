@@ -5,10 +5,10 @@
  */
 // [2026-12-12 02:00 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, chấm, chốt / mở lại / huỷ bảng công (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   DAY_CODE, HALF_CODES, M, P, TS_STATUS, WEEKDAY, fieldErrors, focusFirst,
-  type DanhMuc, type DayCode, type HalfCode, type Shift, type Timesheet, type TsDay,
+  type DanhMuc, type DayCode, type HalfCode, type Shift, type Timesheet, type TsDay, type TsEmployee,
 } from '../lib';
 
 export type CongMode = { kind: 'new' } | { kind: 'open'; id: string };
@@ -222,33 +222,43 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         </div>}
         {ts && calendar}
         {ts && <div style={{ minWidth: 0, overflowX: 'auto' }} data-field="employees">
-          <table className="grid full" style={{ fontSize: 12 }}>
-            <thead><tr>
-              <th title="Mã nhân viên">Mã NV</th>
-              {dates.map((d) => <th key={d} title={`${d}${hol.has(d) ? ' — ngày lễ' : ''}`} className={hol.has(d) || weeklyOff.includes(wd(d)) ? 'muted' : ''}>{Number(d.slice(8))}<br />{WEEKDAY[wd(d)]}</th>)}
-              <th title="Công hưởng lương (X + X/2 + P + L + R + HT)">Công</th><th title="Không làm, không hưởng lương (RO + Ô + TS + V)">KL</th><th title="Phép năm">P</th>
-              <th title="Giờ làm thêm: ngày thường / nghỉ tuần / lễ">LT</th><th title="Giờ làm đêm">Đêm</th>
-            </tr></thead>
-            <tbody>{(ts.employees ?? []).map((e) => (
-              <tr key={e.employeeId} className={!e.inStaff ? 'row-warn' : ''} title={!e.inStaff ? 'Không còn thuộc bảng (hồ sơ ngừng dùng / đổi chi nhánh / hết hợp đồng)' : `${e.employeeName}${e.fromDate ? ` — chấm ${e.fromDate} → ${e.toDate}` : ''}`}>
-                <td>{e.employeeCode}</td>
-                {dates.map((d) => {
+          {/* [2026-12-15 10:40 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; cột ngày sinh theo kỳ, bấm ô để sửa (đóng góp) */}
+          <DataGrid<TsEmployee>
+            rows={ts.employees ?? []}
+            rowKey={(e) => e.employeeId}
+            storageKey="nhan-su.cham-cong.luoi"
+            rowClassName={(e) => (!e.inStaff ? 'row-warn' : '')}
+            footerLabel={false}
+            exportName={`bang-cong-${ts.period}`}
+            columns={[
+              { key: 'code', header: 'Mã NV', title: 'Mã nhân viên', type: 'code', value: (e) => e.employeeCode,
+                render: (e) => <span title={!e.inStaff ? 'Không còn thuộc bảng (hồ sơ ngừng dùng / đổi chi nhánh / hết hợp đồng)' : `${e.employeeName}${e.fromDate ? ` — chấm ${e.fromDate} → ${e.toDate}` : ''}`}>{e.employeeCode}</span> },
+              ...dates.map((d): GridColumn<TsEmployee> => ({
+                key: `d${d}`, noSort: true, noFilter: true, title: `${d}${hol.has(d) ? ' — ngày lễ' : ''}`,
+                header: <span className={hol.has(d) || weeklyOff.includes(wd(d)) ? 'muted' : ''}>{Number(d.slice(8))}<br />{WEEKDAY[wd(d)]}</span>,
+                value: (e) => { const x = dayOf(e.employeeId, d); return x ? `${x.code}${x.halfCode ? `/${x.halfCode}` : ''}` : ''; },
+                render: (e) => {
                   const x = dayOf(e.employeeId, d);
+                  if (!x) return <span className="muted" title="Ngoài thời gian hợp đồng">·</span>;
                   const bad = errAt(e.employeeId, d);
                   const on = cell?.employeeId === e.employeeId && cell.date === d;
-                  if (!x) return <td key={d} className="muted" title="Ngoài thời gian hợp đồng">·</td>;
                   return (
-                    <td key={d} onClick={() => setCell({ employeeId: e.employeeId, date: d })} title={[`${d}: ${DAY_CODE[x.code]}${x.halfCode ? ` + ½ ${DAY_CODE[x.halfCode]}` : ''}`, x.otHours ? `làm thêm ${x.otHours}h` : '', ...bad].filter(Boolean).join('\n')}
-                      style={{ cursor: 'pointer', outline: on ? '2px solid var(--accent, #0f766e)' : undefined, background: bad.length ? 'var(--danger-bg, #fde2e2)' : dirty.has(key(e.employeeId, d)) ? 'var(--warn-bg, #fff4d6)' : undefined }}>
+                    <span role="button" tabIndex={0} onClick={() => setCell({ employeeId: e.employeeId, date: d })}
+                      onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') setCell({ employeeId: e.employeeId, date: d }); }}
+                      title={[`${d}: ${DAY_CODE[x.code]}${x.halfCode ? ` + ½ ${DAY_CODE[x.halfCode]}` : ''}`, x.otHours ? `làm thêm ${x.otHours}h` : '', ...bad].filter(Boolean).join('\n')}
+                      style={{ display: 'block', cursor: 'pointer', outline: on ? '2px solid var(--accent, #0f766e)' : undefined, background: bad.length ? 'var(--danger-bg, #fde2e2)' : dirty.has(key(e.employeeId, d)) ? 'var(--warn-bg, #fff4d6)' : undefined }}>
                       {x.code}{x.halfCode ? `/${x.halfCode}` : ''}{x.otHours ? <sup>+{x.otHours}</sup> : null}
-                    </td>
+                    </span>
                   );
-                })}
-                <td className="num">{e.summary.paidDays}</td><td className="num">{e.summary.unpaidDays}</td><td className="num">{e.summary.annualDays}</td>
-                <td className="num" title="ngày thường / nghỉ tuần / lễ">{e.summary.otWeekday}/{e.summary.otWeekend}/{e.summary.otHoliday}</td><td className="num">{e.summary.nightHours}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+                },
+              })),
+              { key: 'paid', header: 'Công', title: 'Công hưởng lương (X + X/2 + P + L + R + HT)', type: 'qty', value: (e) => e.summary.paidDays },
+              { key: 'unpaid', header: 'KL', title: 'Không làm, không hưởng lương (RO + Ô + TS + V)', type: 'qty', value: (e) => e.summary.unpaidDays },
+              { key: 'annual', header: 'P', title: 'Phép năm', type: 'qty', value: (e) => e.summary.annualDays },
+              { key: 'ot', header: 'LT', title: 'Giờ làm thêm: ngày thường / nghỉ tuần / lễ', value: (e) => `${e.summary.otWeekday}/${e.summary.otWeekend}/${e.summary.otHoliday}` },
+              { key: 'night', header: 'Đêm', title: 'Giờ làm đêm', type: 'qty', value: (e) => e.summary.nightHours },
+            ]}
+          />
           <div className="muted">Bấm vào ô để sửa ngày. Tổng ở cuối dòng tính theo dữ liệu đã lưu. Mã: {Object.entries(DAY_CODE).map(([c, l]) => `${c} ${l}`).join(' · ')}.</div>
         </div>}
         {ts && cell && sel && <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>

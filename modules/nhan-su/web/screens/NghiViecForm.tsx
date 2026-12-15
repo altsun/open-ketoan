@@ -6,10 +6,13 @@
  */
 // [2026-12-14 03:40 PM khanhtd] PHASE-044 — B10 (S044-12): form hồ sơ nghỉ việc, bàn giao, bảng quyết toán (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   KIND, M, P, RUN_STATUS, TERM_REASON, TERM_STATUS, fieldErrors, focusFirst, money, moneyUnit, type CheckItem, type DanhMuc, type Employee, type TermDetail, type TermReason,
 } from '../lib';
+
+/** Một khoản của bảng quyết toán nghỉ việc (hiển thị). */
+type SettleRow = { key: string; label: string; amount: number; note: string; bold?: boolean };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 type Head = { reason: TermReason; requestDate: string; lastDay: string; basis: string; note: string };
@@ -227,18 +230,17 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
         </div>}
 
         {t && <fieldset className="card" data-field="checklist"><legend><b>Bàn giao, thu hồi</b> <span className="muted">— mục chưa xong chặn đóng hồ sơ</span></legend>
-          <table className="grid full">
-            <thead><tr><th style={{ width: 40 }}>Xong</th><th>Việc</th><th>Ghi chú (số biên bản, phiếu thu hồi…)</th></tr></thead>
-            <tbody>{items.map((c, k) => (
-              <tr key={c.key}>
-                <td><input type="checkbox" checked={c.done} disabled={!((draft || approved) && canLap)} title={c.label}
-                  onChange={(e) => setItems((s) => s.map((y, j) => (j === k ? { ...y, done: e.target.checked } : y)))} /></td>
-                <td>{c.label}</td>
-                <td><input className="input" disabled={!((draft || approved) && canLap)} value={c.note} title="Ghi chú"
-                  onChange={(e) => setItems((s) => s.map((y, j) => (j === k ? { ...y, note: e.target.value } : y)))} /></td>
-              </tr>
-            ))}</tbody>
-          </table>
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
+          <DataGrid<CheckItem> rows={items} rowKey={(c) => c.key} storageKey="nhan-su-nghi-viec-ban-giao" exportName="ban-giao-nghi-viec" footerLabel={false}
+            columns={[
+              { key: 'done', header: 'Xong', type: 'check', width: 56, noSort: true,
+                render: (c) => <input type="checkbox" checked={c.done} disabled={!((draft || approved) && canLap)} title={c.label}
+                  onChange={(e) => setItems((s) => s.map((y) => (y.key === c.key ? { ...y, done: e.target.checked } : y)))} /> },
+              { key: 'label', header: 'Việc' },
+              { key: 'note', header: 'Ghi chú (số biên bản, phiếu thu hồi…)', noSort: true,
+                render: (c) => <input className="input" disabled={!((draft || approved) && canLap)} value={c.note} title="Ghi chú"
+                  onChange={(e) => setItems((s) => s.map((y) => (y.key === c.key ? { ...y, note: e.target.value } : y)))} /> },
+            ]} />
         </fieldset>}
 
         {t && t.status !== 'draft' && t.status !== 'cancelled' && <fieldset className="card" data-field="salary"><legend><b>Lương đến ngày nghỉ</b> <span className="muted">— bảng lương tháng {t.lastDay.slice(0, 7)} (NSU04)</span></legend>
@@ -261,19 +263,22 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
             <div data-field="note"><Field label="Căn cứ khấu trừ / ghi chú"><input className={`input${bad('note')}`} disabled={!(runDraft || !run) || !canLap} value={st.note}
               onChange={(e) => setS('note', e.target.value)} title="Số biên bản kiểm quỹ, quyết định bồi thường…" /></Field>{msg('note')}</div>
           </div>
-          {x && <table className="grid full" style={{ marginTop: 8 }}>
-            <tbody>
-              <tr><td>Tiền phép chưa nghỉ</td><td className="num">{money(x.termination?.leaveAmount ?? 0)}</td>
-                <td className="muted">{line?.inputs?.leaveDays ?? 0} ngày × {moneyUnit(x.termination?.leaveRate ?? 0)} đ/ngày — chịu thuế</td></tr>
-              <tr><td>Trợ cấp thôi việc</td><td className="num">{money(x.termination?.severancePaid ?? 0)}</td>
-                <td className="muted">{sev?.eligible ? `Luật định ${money(sev.legal)}: ${sev.years} năm × 1/2 × bình quân 6 tháng ${money(sev.avgSalary)} (làm ${sev.serviceMonths} tháng, tính ${sev.countedMonths} tháng chưa đóng BHTN) — không tính thuế, phần vượt chịu thuế` : `Không có: ${sev?.reasons.join('; ') ?? ''}`}</td></tr>
-              <tr><td>Thuế TNCN</td><td className="num">{money(x.pit)}</td><td className="muted">Tính gộp thu nhập cả tháng {run?.period} (lương + quyết toán), trừ số đã khấu trừ</td></tr>
-              <tr><td>Khấu trừ thiếu hụt</td><td className="num">{money(x.termination?.shortage ?? 0)}</td><td /></tr>
-              <tr><td>Bồi thường do nghỉ trái luật</td><td className="num">{money(x.termination?.compensation ?? 0)}</td><td /></tr>
-              <tr><td><b>Thực lĩnh bảng quyết toán</b></td><td className="num"><b>{money(x.net)}</b></td><td /></tr>
-              <tr><td><b>Thực lĩnh quyết toán (cả lương tháng nghỉ)</b></td><td className="num"><b>{money(t.totalNet)}</b></td><td className="muted">Chi ở NSU05 trước hạn {t.payDeadline}</td></tr>
-            </tbody>
-          </table>}
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) — bảng khoản quyết toán: nhãn | số tiền | căn cứ */}
+          {x && <DataGrid<SettleRow> storageKey="nhan-su-nghi-viec-khoan" exportName="quyet-toan-nghi-viec" footerLabel={false} rowKey={(r) => r.key}
+            rows={[
+              { key: 'leave', label: 'Tiền phép chưa nghỉ', amount: x.termination?.leaveAmount ?? 0, note: `${line?.inputs?.leaveDays ?? 0} ngày × ${moneyUnit(x.termination?.leaveRate ?? 0)} đ/ngày — chịu thuế` },
+              { key: 'severance', label: 'Trợ cấp thôi việc', amount: x.termination?.severancePaid ?? 0, note: sev?.eligible ? `Luật định ${money(sev.legal)}: ${sev.years} năm × 1/2 × bình quân 6 tháng ${money(sev.avgSalary)} (làm ${sev.serviceMonths} tháng, tính ${sev.countedMonths} tháng chưa đóng BHTN) — không tính thuế, phần vượt chịu thuế` : `Không có: ${sev?.reasons.join('; ') ?? ''}` },
+              { key: 'pit', label: 'Thuế TNCN', amount: x.pit, note: `Tính gộp thu nhập cả tháng ${run?.period ?? ''} (lương + quyết toán), trừ số đã khấu trừ` },
+              { key: 'shortage', label: 'Khấu trừ thiếu hụt', amount: x.termination?.shortage ?? 0, note: '' },
+              { key: 'compensation', label: 'Bồi thường do nghỉ trái luật', amount: x.termination?.compensation ?? 0, note: '' },
+              { key: 'net', label: 'Thực lĩnh bảng quyết toán', amount: x.net, note: '', bold: true },
+              { key: 'totalNet', label: 'Thực lĩnh quyết toán (cả lương tháng nghỉ)', amount: t.totalNet, note: `Chi ở NSU05 trước hạn ${t.payDeadline}`, bold: true },
+            ]}
+            columns={[
+              { key: 'label', header: 'Khoản', bold: (r) => !!r.bold, noSort: true },
+              { key: 'amount', header: 'Số tiền', type: 'money', bold: (r) => !!r.bold, noSort: true },
+              { key: 'note', header: 'Căn cứ', noSort: true, render: (r) => <span className="muted">{r.note}</span> },
+            ]} />}
           <div className="catalog-toolbar" style={{ marginTop: 8 }}>
             {!run && canLap && <button type="button" className="btn btn-sm btn-primary" disabled={busy} title="Lập bảng quyết toán nháp theo số trên"
               onClick={() => { const b = settleBody(); if (b) void act(`${t.id}/quyet-toan`, b, 'Đã lập bảng quyết toán'); }}>+ Bảng quyết toán</button>}

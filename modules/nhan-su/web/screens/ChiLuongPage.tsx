@@ -100,22 +100,24 @@ export function ChiLuongPage() {
           ))}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 16 }}>
-          <table className="grid full">
-            <thead><tr><th>Mã NV</th><th>Thực lĩnh</th><th>Tạm ứng</th><th>Đã chi</th><th>Còn phải chi</th>{recon?.ledger && <th title={`Số dư Có tài khoản ${recon.account} theo nhân viên`}>Sổ {recon.account}</th>}</tr></thead>
-            <tbody>{d.salary.map((s) => (
-              <tr key={s.employeeId} className={recon?.ledger && Math.round((recon.ledger[s.employeeCode] ?? 0) * 100) !== Math.round(s.due * 100) ? 'row-warn' : ''}>
-                <td>{s.employeeCode}</td><td className="num">{money(s.net)}</td><td className="num">{money(s.manualAdvance + s.recordedAdvance)}</td>
-                <td className="num">{money(s.paid)}</td><td className="num"><b>{money(s.due)}</b></td>
-                {recon?.ledger && <td className="num">{money(recon.ledger[s.employeeCode] ?? 0)}</td>}
-              </tr>
-            ))}</tbody>
-          </table>
-          <table className="grid full">
-            <thead><tr><th>Khoản nộp</th><th>Phải nộp</th><th>Đã nộp</th><th>Còn</th></tr></thead>
-            <tbody>{d.remit.map((r) => (
-              <tr key={r.kind}><td>{r.label}</td><td className="num">{money(r.total)}</td><td className="num">{money(r.paid)}</td><td className="num"><b>{money(r.due)}</b></td></tr>
-            ))}</tbody>
-          </table>
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): bảng còn phải chi / phải nộp dùng DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
+          <DataGrid<Due['salary'][number]> rows={d.salary} rowKey={(s) => s.employeeId} storageKey="nhan-su-chi-luong-con-phai-chi" exportName="con-phai-chi-luong" gon
+            rowClassName={(s) => (recon?.ledger && Math.round((recon.ledger[s.employeeCode] ?? 0) * 100) !== Math.round(s.due * 100) ? 'row-warn' : '')}
+            columns={[
+              { key: 'employeeCode', header: 'Mã NV', type: 'code' },
+              { key: 'net', header: 'Thực lĩnh', type: 'money', sum: true },
+              { key: 'advance', header: 'Tạm ứng', type: 'money', sum: true, value: (s) => s.manualAdvance + s.recordedAdvance },
+              { key: 'paid', header: 'Đã chi', type: 'money', sum: true },
+              { key: 'due', header: 'Còn phải chi', type: 'money', sum: true, bold: true },
+              ...(recon?.ledger ? [{ key: 'ledger', header: `Sổ ${recon.account}`, title: `Số dư Có tài khoản ${recon.account} theo nhân viên`, type: 'money' as const, sum: true, value: (s: Due['salary'][number]) => recon.ledger?.[s.employeeCode] ?? 0 }] : []),
+            ]} />
+          <DataGrid<Due['remit'][number]> rows={d.remit} rowKey={(r) => r.kind} storageKey="nhan-su-chi-luong-phai-nop" exportName="phai-nop-co-quan" gon
+            columns={[
+              { key: 'label', header: 'Khoản nộp' },
+              { key: 'total', header: 'Phải nộp', type: 'money', sum: true },
+              { key: 'paid', header: 'Đã nộp', type: 'money', sum: true },
+              { key: 'due', header: 'Còn', type: 'money', sum: true, bold: true },
+            ]} />
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
           <label>Đối chiếu với sổ, tài khoản <input className="input" style={{ width: 110 }} value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, ''))}

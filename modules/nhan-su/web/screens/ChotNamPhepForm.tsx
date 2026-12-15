@@ -4,7 +4,7 @@
  */
 // [2026-12-12 06:45 PM khanhtd] PHASE-044 — B7: form chốt / mở lại phép năm (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type DanhMuc } from '../lib';
 
 type Carried = { employeeCode: string; employeeName: string; remaining: number; carried: number; expiresOn: string };
@@ -63,10 +63,15 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
         {!result && <div data-field="reason"><Field label="Lý do (khi mở lại)">
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Bắt buộc khi mở lại chốt năm" />
         </Field>{box('reason')}</div>}
-        {result && <table className="grid full">
-          <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Số dư cuối năm</th><th>Chuyển sang năm sau</th><th>Hết hạn</th></tr></thead>
-          <tbody>{result.map((x) => <tr key={x.employeeCode}><td>{x.employeeCode}</td><td>{x.employeeName}</td><td>{x.remaining}</td><td>{x.carried}</td><td>{x.carried ? x.expiresOn : ''}</td></tr>)}</tbody>
-        </table>}
+        {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
+        {result && <DataGrid<Carried> rows={result} rowKey={(x) => x.employeeCode} storageKey="nhan-su-chot-nam-phep" exportName="chot-nam-phep" footerLabel={false}
+          columns={[
+            { key: 'employeeCode', header: 'Mã NV', type: 'code' },
+            { key: 'employeeName', header: 'Họ tên' },
+            { key: 'remaining', header: 'Số dư cuối năm', type: 'qty' },
+            { key: 'carried', header: 'Chuyển sang năm sau', type: 'qty' },
+            { key: 'expiresOn', header: 'Hết hạn', value: (x) => (x.carried ? x.expiresOn : '') },
+          ]} />}
         <div className="muted">Phép tồn dùng trước khi nghỉ trong hạn; quá hạn chưa dùng thì mất. Thanh toán phép chưa nghỉ làm ở bảng lương / quyết toán nghỉ việc (B8, B10 — chưa làm).</div>
       </div>
     </Modal>

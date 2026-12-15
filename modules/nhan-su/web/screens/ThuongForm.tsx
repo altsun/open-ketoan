@@ -5,7 +5,7 @@
  */
 // [2026-12-11 04:10 PM khanhtd] PHASE-044 — B8 (S044-10): form đợt thưởng, lương tháng 13 (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   BONUS_KIND, EXEMPT_CATEGORY, M, P, RUN_STATUS, fieldErrors, focusFirst, money, type BonusKind, type BonusRun, type DanhMuc, type ExemptCategory,
 } from '../lib';
@@ -226,37 +226,31 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
           </Field></div>}
         </div>}
         {run && <div style={{ minWidth: 0, overflowX: 'auto' }}>
-          <table className="grid full">
-            <thead><tr>
-              <th>Mã NV</th><th>Họ tên</th><th title="Số thưởng (0 hoặc trống = không thưởng)">Số thưởng</th>
-              <th title="Thu nhập tính thuế cả tháng (lương + các đợt)">TNTT tháng</th><th title="Thuế cả tháng">Thuế tháng</th>
-              <th title="Đã khấu trừ ở bảng lương / đợt khác cùng tháng">Đã khấu trừ</th><th title="Thuế khấu trừ ở đợt này">Thuế</th><th>Thực lĩnh</th>
-            </tr></thead>
-            <tbody>
-              {rows.map((r, k) => {
-                const l = res.get(r.employeeId);
-                const x = l?.result;
-                const f = `lines[${k}].amount`;
-                return (
-                  <tr key={r.employeeId} data-field={f}>
-                    <td>{r.employeeCode}</td><td>{r.employeeName}</td>
-                    <td>{r.masked ? <span className="muted" title="Nhóm lương bảo mật">—</span>
+          {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; data-field giữ trong ô để focusFirst vẫn cuộn tới lỗi (đóng góp) */}
+          <DataGrid<Row> rows={rows} rowKey={(r) => r.employeeId} storageKey="nhan-su-dot-thuong-dong" exportName="dot-thuong" footerLabel={false}
+            note={<b>Cộng {tot.count ?? 0} người · thưởng {money(tot.gross ?? 0)} · thuế {money(tot.pit ?? 0)} · thực lĩnh {money(tot.net ?? 0)}</b>}
+            columns={[
+              { key: 'employeeCode', header: 'Mã NV', type: 'code' },
+              { key: 'employeeName', header: 'Họ tên' },
+              { key: 'amount', header: 'Số thưởng', title: 'Số thưởng (0 hoặc trống = không thưởng)', noSort: true, noFilter: true,
+                render: (r) => {
+                  const k = rows.indexOf(r);
+                  const f = `lines[${k}].amount`;
+                  const l = res.get(r.employeeId);
+                  return <div data-field={f}>
+                    {r.masked ? <span className="muted" title="Nhóm lương bảo mật">—</span>
                       : <input className={`input${bad(f)}`} inputMode="decimal" style={{ width: 130 }} disabled={!editable} value={r.amount} title="Số thưởng (đồng)"
                         onChange={(e) => setRows((s) => s.map((y, j) => (j === k ? { ...y, amount: e.target.value.replace(/[^\d.]/g, '') } : y)))} />}
-                      {errs[f] && <div className="field-error" role="alert">{errs[f]}</div>}
-                      {l?.warnings?.length ? <div className="muted">{l.warnings.map((w) => w.title).join('; ')}</div> : null}</td>
-                    <td style={{ textAlign: 'right' }}>{x?.monthTax ? money(x.monthTax.assessable) : ''}</td>
-                    <td style={{ textAlign: 'right' }}>{x?.monthTax ? money(x.monthTax.pit) : ''}</td>
-                    <td style={{ textAlign: 'right' }}>{x?.monthTax ? money(x.monthTax.withheldBefore) : ''}</td>
-                    <td style={{ textAlign: 'right' }}>{x ? money(x.pit) : ''}</td>
-                    <td style={{ textAlign: 'right' }}>{x ? money(x.net) : ''}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot><tr><td colSpan={2}><b>Cộng {tot.count ?? 0} người</b></td><td style={{ textAlign: 'right' }}>{money(tot.gross ?? 0)}</td>
-              <td colSpan={3} /><td style={{ textAlign: 'right' }}>{money(tot.pit ?? 0)}</td><td style={{ textAlign: 'right' }}>{money(tot.net ?? 0)}</td></tr></tfoot>
-          </table>
+                    {errs[f] && <div className="field-error" role="alert">{errs[f]}</div>}
+                    {l?.warnings?.length ? <div className="muted">{l.warnings.map((w) => w.title).join('; ')}</div> : null}
+                  </div>;
+                } },
+              { key: 'assessable', header: 'TNTT tháng', title: 'Thu nhập tính thuế cả tháng (lương + các đợt)', type: 'money', value: (r) => res.get(r.employeeId)?.result?.monthTax?.assessable ?? null },
+              { key: 'monthPit', header: 'Thuế tháng', title: 'Thuế cả tháng', type: 'money', value: (r) => res.get(r.employeeId)?.result?.monthTax?.pit ?? null },
+              { key: 'withheld', header: 'Đã khấu trừ', title: 'Đã khấu trừ ở bảng lương / đợt khác cùng tháng', type: 'money', value: (r) => res.get(r.employeeId)?.result?.monthTax?.withheldBefore ?? null },
+              { key: 'pit', header: 'Thuế', title: 'Thuế khấu trừ ở đợt này', type: 'money', value: (r) => res.get(r.employeeId)?.result?.pit ?? null },
+              { key: 'net', header: 'Thực lĩnh', type: 'money', value: (r) => res.get(r.employeeId)?.result?.net ?? null },
+            ]} />
         </div>}
         {needReasonBox && <div data-field="reason"><Field label="Lý do (trả lại, bỏ ghi sổ, huỷ)">
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />

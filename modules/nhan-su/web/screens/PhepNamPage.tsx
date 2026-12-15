@@ -4,9 +4,12 @@
  * Sổ phép không nhập tay: cộng / trừ sinh khi chốt công (NSU06), điều chỉnh qua phiếu có người duyệt.
  */
 // [2026-12-12 06:35 PM khanhtd] PHASE-044 — B7: màn sổ phép năm, phiếu điều chỉnh, chốt năm (đóng góp)
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { ENTRY_KIND, ENTRY_STATUS, M, P, type DanhMuc, type EntryStatus, type LeaveBookRow, type LeaveDetail, type LeaveEntry } from '../lib';
+
+/** Dòng sổ phép đã huỷ: mờ + gạch ngang (như bảng cũ). */
+const off = (e: LeaveEntry, v: ReactNode) => (e.status === 'cancelled' ? <s style={{ opacity: 0.5 }}>{v}</s> : v);
 import { ChotNamPhepForm } from './ChotNamPhepForm';
 import { PhieuPhepForm } from './PhieuPhepForm';
 
@@ -110,18 +113,17 @@ function SoPhepNhanVien({ row, year, onClose }: { row: LeaveBookRow; year: numbe
           Vào làm {d.hireDate} · được hưởng {d.baseDays}{d.seniorityDays ? ` + ${d.seniorityDays} thâm niên` : ''} = {d.entitlement} ngày/năm · còn lại {num(d.remaining) || 0}
           {d.pending ? ` · đơn chưa chốt ${num(d.pending)}` : ''}{d.carryIn ? ` · tồn năm trước ${num(d.carryIn)} (hạn ${d.carryExpiresOn}, đã dùng ${num(d.carryUsed) || 0}, mất ${num(d.carryExpired) || 0})` : ''}
         </div>}
-        <table className="grid full">
-          <thead><tr><th>Loại</th><th>Kỳ</th><th>Số ngày</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
-          <tbody>
-            {(d?.entries ?? []).map((e) => (
-              <tr key={e.id} style={e.status === 'cancelled' ? { opacity: 0.5, textDecoration: 'line-through' } : undefined}>
-                <td>{ENTRY_KIND[e.kind]}</td><td>{e.period ?? (e.expiresOn ? `hạn ${e.expiresOn}` : '')}</td>
-                <td style={{ textAlign: 'right' }}>{e.kind === 'used' ? `−${num(e.days)}` : e.days > 0 ? `+${num(e.days)}` : num(e.days) || '0'}</td>
-                <td>{ENTRY_STATUS[e.status]}</td><td>{e.reason}{e.cancelledNote ? ` · huỷ: ${e.cancelledNote}` : ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; dòng đã huỷ gạch ngang như trước (đóng góp) */}
+        <DataGrid<LeaveEntry> rows={d?.entries ?? []} rowKey={(e) => e.id} storageKey="nhan-su-phep-nam-so" exportName="so-phep-nam" footerLabel={false}
+          columns={[
+            { key: 'kind', header: 'Loại', value: (e) => ENTRY_KIND[e.kind], render: (e) => off(e, ENTRY_KIND[e.kind]) },
+            { key: 'period', header: 'Kỳ', value: (e) => e.period ?? (e.expiresOn ? `hạn ${e.expiresOn}` : ''), render: (e) => off(e, e.period ?? (e.expiresOn ? `hạn ${e.expiresOn}` : '')) },
+            { key: 'days', header: 'Số ngày', type: 'number', value: (e) => (e.kind === 'used' ? -e.days : e.days),
+              render: (e) => off(e, e.kind === 'used' ? `−${num(e.days)}` : e.days > 0 ? `+${num(e.days)}` : num(e.days) || '0') },
+            { key: 'status', header: 'Trạng thái', value: (e) => ENTRY_STATUS[e.status], render: (e) => off(e, ENTRY_STATUS[e.status]) },
+            { key: 'reason', header: 'Ghi chú', value: (e) => `${e.reason ?? ''}${e.cancelledNote ? ` · huỷ: ${e.cancelledNote}` : ''}`,
+              render: (e) => off(e, `${e.reason ?? ''}${e.cancelledNote ? ` · huỷ: ${e.cancelledNote}` : ''}`) },
+          ]} />
       </div>
     </Modal>
   );
