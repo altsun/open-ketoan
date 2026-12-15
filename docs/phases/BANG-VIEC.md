@@ -8,11 +8,11 @@
 | Đang làm | 10 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
-| Chưa ai nhận | 218 |
+| Chưa ai nhận | 219 |
 | Chờ đủ tín hiệu | 94 |
 | Hoãn | 3 |
-| Xong | 430 |
-| **Tổng** | **791** |
+| Xong | 431 |
+| **Tổng** | **793** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 49 | 3 | 1 | 6 | 59 |
+| *(chưa gắn phân hệ)* | 50 | 3 | 1 | 7 | 61 |
 
 ## Đang làm (10)
 
@@ -43,7 +43,7 @@
 | [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S047-43](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L55) | PHASE-047 | — | DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục k… | P0 | Võ Hoàng · `feat/s047-43-sap-xep-cot` |
+| [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | Một cửa chọn chi nhánh / kho — lượt 1: adapter ScopePanel của lõi, OChiNhanh (thanh MH11), BranchMultiSelect … | P1 | Võ Hoàng · `feat/s047-44-mot-cua-chi-nhanh` |
 
 ## Chờ merge (0)
 
@@ -90,7 +90,7 @@
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 
-## Chưa ai nhận (218)
+## Chưa ai nhận (219)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -312,6 +312,7 @@
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | — |
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
+| [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | Một cửa chọn chi nhánh / kho — lượt 2: PanelBranchList (ngăn lọc báo cáo), thôi chế độ tích của CayDonVi | P1 | — |
 
 ## Chờ đủ tín hiệu (94)
 
@@ -420,6 +421,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (430)
+## Xong (431)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

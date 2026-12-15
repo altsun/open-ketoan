@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 219
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 430
+      "count": 431
     }
   ],
   "items": [
@@ -12158,19 +12158,45 @@
       "phase": "PHASE-047",
       "title": "DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục kiểm toán (lọc + sắp, giữ dòng chọn, tổng không đổi)",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng",
-        "branch": "feat/s047-43-sap-xep-cot",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-43 — DataGrid: nút sắp xếp riêng ở tiêu đề cột (tăng → giảm → bỏ; noSort không có …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 55
+    },
+    {
+      "id": "S047-44",
+      "phase": "PHASE-047",
+      "title": "Một cửa chọn chi nhánh / kho — lượt 1: adapter ScopePanel của lõi, OChiNhanh (thanh MH11), BranchMultiSelect (80 §3b)",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng",
+        "branch": "feat/s047-44-mot-cua-chi-nhanh",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-44 — một cửa chọn chi nhánh / kho (80 §3b): adapter ScopePanel của lõi (cây cơ cấu…"
+      },
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 56
+    },
+    {
+      "id": "S047-45",
+      "phase": "PHASE-047",
+      "title": "Một cửa chọn chi nhánh / kho — lượt 2: PanelBranchList (ngăn lọc báo cáo), thôi chế độ tích của CayDonVi",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 57
     }
   ]
 }
