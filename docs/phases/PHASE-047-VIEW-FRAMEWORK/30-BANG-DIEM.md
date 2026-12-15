@@ -115,7 +115,7 @@ Phụ lục đưa điểm tham chiếu **58 / 100** (sẵn sàng) và **64 / 90*
 | conformance / `--lane selfcheck --strict` | **ĐỎ** (3) | SC-UI-5 41 chỗ chữ mới ở 6 tệp sau sổ nợ (NhapExcelWizard, ChanChungTu, VoucherModal — S047-25; ChiTietChungTu, analysis.ts — qua `dev`; AccountsPage); SC-SIG-1 `db/migrations/0248_hang_shop.sql` thiếu dấu; SC-DOC-4 `docs/nghiep-vu/57-…` trỏ thư mục không có | mã / tài liệu | tác giả từng tệp |
 | conformance / `node --test` CLI + flow + cham-pr | **ĐỎ** (3 / 106) | `saving-model.test.mjs`: README viết lại 14/12 (`abf21d677`, `1f8b5e902`) mất các dòng số đo mà test kiểm | tài liệu | chủ README |
 | Pages / `bang-viec.mjs --check` | ĐẠT | — | — | — |
-| ci / test API trên PostgreSQL | đang chạy (76 / 564 tệp lúc ghi, chưa tệp nào đỏ) | — | — | kết quả ghi ở lượt trả chỗ S047-44 |
+| ci / test API trên PostgreSQL | đang chạy (76 / 564 tệp lúc ghi, chưa tệp nào đỏ) | — | — | kết quả ghi ở lượt kiểm toán kế tiếp |
 | (thêm) `test:web` — chưa có trong CI | 121 / 123 trên nhánh S047-43 | `HangShopPage.tsx` `nutRieng=` (NT-DM-023, vào `main` qua #1841); rào ô ngày `nhan-su` đã miễn ở #1848 (`dev`) | mã | kiennt |
 
 Ghi chú môi trường máy: CSDL `ketoan_test` dùng chung đã áp `0228_chuyen_kho_tra_nhan_thieu.sql` lúc 15:27 ngày 10/12, trước khi tệp được ký lúc 16:21 ⇒ `MIGRATION_CHECKSUM_MISMATCH`. Bản phát hành v0.5.0, v0.6.1 đều chứa bản đã ký; CI dựng CSDL mới nên không gặp. Không xoá CSDL dùng chung — chạy lại trên CSDL test riêng.
@@ -143,3 +143,12 @@ Ghi chú môi trường máy: CSDL `ketoan_test` dùng chung đã áp `0228_chuy
 
 - Lõi đã có: `ScopeSelector` (0.8.2), `data-grid` của web-shell có sắp phía máy chủ; app chưa dùng phần sắp này. Đã dùng lại: không thêm thư viện, sắp nằm trong DataGrid đang có. Không tạo thành phần mới.
 - Chưa làm (thứ tự phụ lục): đưa `test:web` vào CI (cần chữ chốt RULE-QUALITY-GATE + CI hết khoá), gom bộ chọn chi nhánh / kho (`BranchSelect` 33 tệp, `CayDonVi` 8, `OChiNhanh` 3, `ScopeSelector` 1), hộp thoại / sheet, chấm 18 tiêu chí Mua hàng.
+
+### 4.6 Quyết định 15/12 (Q008-5, sắp xếp S047-43)
+<!-- [2026-12-15 03:35 PM Võ Hoàng] PHASE-047 — Q008-5: SC-UI-5 sửa dần, không ghi lại sổ nợ; S047-43 giữ ở dev tới S047-45 (đóng góp) -->
+
+| Mục | Hiện trạng trên `main` (388f05b33) | Quyết định |
+|---|---|---|
+| Q008-5 · SC-UI-5 (`i18n-check`) | KHÔNG ĐẠT: **mới 1 447** so sổ nợ 22 575 (822 ở `modules/nhan-su`), trả 622 | **Sửa dần**, không ghi lại sổ nợ. PR chạm tệp nào sửa chữ của tệp đó; nợ `modules/nhan-su` về PHASE-044. Sau mỗi đợt trả chạy `debt --shrink` để thu sổ. |
+| Sắp xếp S047-43 (DataGrid của app) | đã ở `dev` (#1852), chưa lên `main` | **Giữ** tới S047-45: khi DataGrid vẽ bằng lưới lõi, xoá `buocSapXep` / `locSapXep` và nút `dgrid-sort`, dùng sắp của lõi; không mở rộng thêm sắp phía app. |
+| Hai lỗi do #1853 gây ra (mã luật chưa khai, bảng việc) | đã hết: `bang-viec --check` khớp nguồn, SC-CON-5 = 100 | — |
