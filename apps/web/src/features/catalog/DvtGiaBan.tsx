@@ -24,7 +24,7 @@ import './dvt-gia-ban.css';
 
 export interface UnitRow { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
 export interface PriceRow { priceListCode: string; unit: string; price: number | null; isDefaultUnit: boolean; note: string }
-export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[] }
+export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[]; /** NT-DM-028: bảng tự động của chi nhánh (rỗng = toàn công ty). */ autoBranchCode?: string }
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const num = (s: string): number | null => { const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
@@ -114,11 +114,13 @@ export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Prop
 export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, tyLe }: Pick<Props, 'units' | 'prices' | 'lists'> & { sku?: string; onlyCompany?: boolean; lai?: GoiYLai; tyLe?: { value: number | null; set: (n: number | null) => void } }) {
   const { t } = useT(); // [2026-12-15 03:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const lists = listsAll.filter((l) => !l.isAuto);
-  const tuDong = listsAll.find((l) => l.isAuto && l.isActive);
+  // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: bảng tự động toàn công ty + mỗi chi nhánh một dòng (khi giá theo chi nhánh) (đóng góp)
+  const tuDong = listsAll.find((l) => l.isAuto && l.isActive && !l.autoBranchCode);
   const all = sortUnits(units).filter((u) => u.unit.trim());
   const priceOf = (list: string, unit: string) => prices.find((p) => p.priceListCode === list && p.unit === unit)?.price;
   const coGia = (list: string) => all.some((u) => { const p = priceOf(list, u.unit); return p !== null && p !== undefined; });
   const company = lists.find((l) => l.isCompany);
+  const tuDongCn = listsAll.filter((l) => l.isAuto && l.isActive && l.autoBranchCode && coGia(l.code));
   const [xemLai, setXemLai] = useState(false); // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — biểu đồ lãi thực tế của nhóm (đóng góp)
   const nutLai = lai?.node ? <button type="button" data-view-ok className="btn btn-xs" title="Xem lãi thực tế các mã cùng nhóm (biểu đồ)" onClick={() => setXemLai(true)}><BarChart3 size={13} /> Lãi thực tế</button> : null;
   const hang = [...(company ? [company] : []), ...lists.filter((l) => !l.isCompany && !onlyCompany && coGia(l.code))];
@@ -173,6 +175,12 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
                     {all.map((u) => { const p = priceOf(tuDong.code, u.unit); return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}</td>; })}
                   </tr>
                 )}
+                {tuDongCn.map((l) => (
+                  <tr key={l.code}>
+                    <td className="dvt-list"><b>Giá bán cố định · CN {l.autoBranchCode}</b><small>{l.name} · phần mềm tự ghi</small></td>
+                    {all.map((u) => { const p = priceOf(l.code, u.unit); return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}</td>; })}
+                  </tr>
+                ))}
                 {!hang.length && !tuDong && <tr><td colSpan={all.length + 1} className="muted">Chưa có bảng giá nào — tạo bảng giá ở DM14 Bảng giá bán.</td></tr>}
               </tbody>
             </table>
