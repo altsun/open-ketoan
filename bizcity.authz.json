@@ -437,6 +437,18 @@
       "module": "ke-toan"
     },
     {
+      "key": "ke-toan:hang-shop-sua",
+      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:hang-shop-xem",
+      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
       "key": "ke-toan:ke-hoach-thu-chi-lap",
       "label": "Kế hoạch thu chi: Thêm / điền tự động",
       "risk": "low",
@@ -776,6 +788,12 @@
       "key": "mua-hang:chinh-sach-lap",
       "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
       "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:chinh-sach-duyet",
+      "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
+      "risk": "high",
       "module": "mua-hang"
     },
     {
@@ -1852,6 +1870,7 @@
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
         "mua-hang:cai-dat-xem",
+        "mua-hang:chinh-sach-duyet",
         "mua-hang:chinh-sach-lap",
         "mua-hang:chinh-sach-sua",
         "mua-hang:chinh-sach-xem",
@@ -2151,6 +2170,8 @@
         "ke-toan:doi-tru-xem",
         "ke-toan:gia-von-tinh",
         "ke-toan:gia-von-xem",
+        "ke-toan:hang-shop-sua",
+        "ke-toan:hang-shop-xem",
         "ke-toan:ke-hoach-thu-chi-lap",
         "ke-toan:ke-hoach-thu-chi-sua",
         "ke-toan:ke-hoach-thu-chi-xem",
@@ -2207,6 +2228,7 @@
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
         "mua-hang:cai-dat-xem",
+        "mua-hang:chinh-sach-duyet",
         "mua-hang:chinh-sach-lap",
         "mua-hang:chinh-sach-sua",
         "mua-hang:chinh-sach-xem",
@@ -2639,6 +2661,7 @@
       "mua-hang:bien-the-xem",
       "mua-hang:cai-dat-sua",
       "mua-hang:cai-dat-xem",
+      "mua-hang:chinh-sach-duyet",
       "mua-hang:chinh-sach-lap",
       "mua-hang:chinh-sach-sua",
       "mua-hang:chinh-sach-xem",

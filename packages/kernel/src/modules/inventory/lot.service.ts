@@ -13,7 +13,7 @@
  *     nhận chuyển kho            : đúng các lô bên xuất đã xuất (cùng chứng từ); phiếu một đầu → lô của dòng / lô không số.
  *   Hàng RA (bán, trả NCC, xuất chuyển kho, xuất điều chỉnh)
  *     dòng ghi số lô / hạn dùng → lô đó; không ghi → TỰ ĐỘNG: lô còn tồn ở chi nhánh + kho, hạn dùng sớm trước (lô không hạn
- *     sau cùng), cùng hạn thì nhập trước. Thiếu tồn lô → phần thiếu ghi vào lô không số (how = 'shortage') để tồn theo lô luôn
+ *     sau cùng), cùng hạn thì nhập trước; hàng BÁN bỏ lô đã quá hạn dùng tại ngày chứng từ (NT-BH-125). Thiếu tồn lô → phần thiếu ghi vào lô không số (how = 'shortage') để tồn theo lô luôn
  *     khớp tồn kho; "Phân lô lại" sắp lại theo đúng thứ tự ngày khi chứng từ về muộn.
  *
  * LÔ THEO TỪNG PHÂN KHO: tồn lô tính riêng từng (chi nhánh, mã kho); tự chọn lô chỉ lấy lô ở đúng kho của dòng. Dòng không ghi mã kho
@@ -53,13 +53,18 @@ async function insertMove(db: Db, tenantId: string, eventId: string, m: Movement
             VALUES (${tenantId}, ${m.id}, ${eventId}, ${lotId}, ${m.branch_id}, ${m.warehouse_code}, ${m.item_id}, ${m.sku}, ${m.kind}, ${m.doc_date}::date, ${round4(qty)}, ${how})`.execute(db);
 }
 
-/** Lô còn tồn của mặt hàng ở chi nhánh + kho tới ngày, xếp hạn dùng sớm trước, rồi nhập trước. */
-async function availableLots(db: Db, tenantId: string, itemKey: string, branchId: string, warehouse: string, date: string, exceptEvent: string) {
+// [2026-12-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-125: bán (POS, BH10) không tự chọn lô đã quá hạn dùng; chỉ còn lô quá hạn → lô không số (thiếu) (đóng góp)
+/**
+ * Lô còn tồn của mặt hàng ở chi nhánh + kho tới ngày, xếp hạn dùng sớm trước, rồi nhập trước. `boQuaHan`: bỏ lô có hạn dùng trước ngày chứng từ
+ * (hàng bán — NT-BH-125); xuất chuyển kho / điều chỉnh / huỷ vẫn lấy được lô quá hạn.
+ */
+async function availableLots(db: Db, tenantId: string, itemKey: string, branchId: string, warehouse: string, date: string, exceptEvent: string, boQuaHan = false) {
   return (await sql<{ id: string; avail: string }>`
     SELECT l.id::text, sum(m.qty)::text AS avail
       FROM item_lots l JOIN inventory_lot_moves m ON m.lot_id = l.id
      WHERE l.tenant_id = ${tenantId} AND l.item_key = ${itemKey} AND m.branch_id = ${branchId} AND m.warehouse_code = ${warehouse}
        AND m.doc_date <= ${date}::date AND m.event_id <> ${exceptEvent}
+       AND (${!boQuaHan} OR l.exp_date IS NULL OR l.exp_date >= ${date}::date)
      GROUP BY l.id, l.exp_date, l.first_date
     HAVING sum(m.qty) > 0
      ORDER BY l.exp_date NULLS LAST, l.first_date NULLS LAST, l.id`.execute(db)).rows.map((r) => ({ id: r.id, avail: Number(r.avail) }));
@@ -131,7 +136,7 @@ export async function allocateLots(db: Db, tenantId: string, eventId: string, do
       taken.push({ lot, qty: need });
     } else {
       let left = need;
-      for (const a of await availableLots(db, tenantId, keyOf(m), m.branch_id, m.warehouse_code, m.doc_date, eventId)) {
+      for (const a of await availableLots(db, tenantId, keyOf(m), m.branch_id, m.warehouse_code, m.doc_date, eventId, m.kind === 'sale')) {
         const take = Math.min(left, a.avail);
         await insertMove(db, tenantId, eventId, m, a.id, -take, 'fifo');
         taken.push({ lot: a.id, qty: take });

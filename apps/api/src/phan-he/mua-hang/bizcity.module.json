@@ -491,6 +491,16 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:chinh-sach-duyet",
+      "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
       "key": "mua-hang:chinh-sach-sua",
       "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
       "roles": [

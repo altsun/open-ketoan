@@ -42,11 +42,18 @@ describe('Bảng giá mua — so sánh giá NCC theo hợp đồng', () => {
     expect(o1(c, 'N1', 250)).toMatchObject({ ckPct: 7, net: 93_000, khoangSL: '≥ 200' });
   });
 
-  it('TH3b: hợp đồng tách bạch — CK khai chung cho NCC (không gắn hợp đồng) không áp vào giá theo hợp đồng', () => {
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — đổi luật (tài liệu 58): chính sách ngoài hợp đồng áp cả giá theo hợp đồng, xếp SAU chính sách của hợp đồng (đóng góp)
+  it('TH3b: CK khai chung cho NCC (ngoài hợp đồng) áp cả giá theo hợp đồng; có CK của hợp đồng cùng thứ tự thì hợp đồng thắng', () => {
     const chung: Policy = { id: 'p2', code: 'CK-NCC', kind: 'qty_tier', name: 'Bậc SL chung', isActive: true, validFrom: '2026-01-01', scope: { partnerCode: 'N1', sku: 'SUA1' },
       rule: { tiers: [{ from: 0, pct: 10 }] } };
     const c = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1' })], contracts: [hd({})], policies: [chung] });
-    expect(o1(c, 'N1', 60)).toMatchObject({ ckPct: 0, net: 100_000, khoangSL: '' });
+    expect(o1(c, 'N1', 60)).toMatchObject({ ckPct: 10, net: 90_000 });
+    const rieng: Policy = { ...chung, id: 'p3', code: 'CK-HD', scope: { ...chung.scope, contractCode: 'HD1' }, rule: { tiers: [{ from: 0, pct: 4 }] } };
+    const c2 = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1' })], contracts: [hd({})], policies: [chung, rieng] });
+    expect(o1(c2, 'N1', 60)).toMatchObject({ ckPct: 4, net: 96_000 });
+    // Chính sách nháp không áp.
+    const c3 = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1' })], contracts: [hd({})], policies: [{ ...chung, isActive: false, docStatus: 'draft' }] });
+    expect(o1(c3, 'N1', 60)).toMatchObject({ ckPct: 0, net: 100_000 });
   });
 
   it('TH4: hợp đồng hết hiệu lực trước ngày áp dụng → loại, ghi rõ ngày hết hạn', () => {

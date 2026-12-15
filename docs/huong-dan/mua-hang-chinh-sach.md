@@ -1,18 +1,41 @@
 # Chính sách mua hàng (MH04)
 
-> Số liệu là **số liệu thật** của đơn vị: phiếu mua **duyệt là ghi sổ** (bút toán, công nợ, kho). Ở bản thử muốn có sẵn 25 tình huống để tập: màn **Tổng quan mua hàng (MH00)** → **Nạp dữ liệu mẫu** (xoá được bằng **Xoá dữ liệu mẫu**).
+<!-- [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Danh mục › Mua hàng › Chính sách mua hàng: danh sách chứng từ chính sách, vòng đời Nháp → Duyệt (đóng góp) -->
 
-Mọi điều kiện mua hàng khai ở **một nơi**. Mỗi chính sách gồm:
+Mở ở **Danh mục › Mua hàng › Chính sách mua hàng**. Mỗi dòng là một chính sách mua: chiết khấu, khuyến mại, CKTT, thưởng, giá mua…
 
-| Phần | Nghĩa |
-|---|---|
-| Loại | CK thương mại trên đơn · **CK theo mã hàng (bảng nhiều mã)** · bậc số lượng · CKTT · KM mua X tặng Y · thưởng doanh số theo kỳ · chỉ tiêu nhãn · thưởng theo giai đoạn · hạn mức công nợ · điều khoản thanh toán · chỉ tiêu cung ứng (tồn max khai riêng ở màn **Tồn max MH16**) |
-| Phạm vi | NCC, nhãn hàng, mã hàng, chi nhánh (trống = mọi) |
-| Hiệu lực | Từ ngày – đến ngày; trạng thái Đang áp / Tắt. **Phiếu áp chính sách theo NGÀY CHỨNG TỪ ghi trên phiếu**, không theo ngày bấm (xem mục *Chương trình theo giai đoạn*) |
-| Ưu tiên | Khi hai chính sách cùng phạm vi |
-| Nội dung | Ô nhập theo từng loại: % chiết khấu, bảng bậc số lượng, mua X tặng Y, hạn mức và phần chia cho chi nhánh… — dưới form có câu tóm tắt để kiểm lại |
+## Thuộc hợp đồng hay ngoài hợp đồng
 
-**Bảng tổng:** STT, NCC (nút ⓘ xem thông tin NCC), loại, nội dung, hiệu lực, trạng thái, người tạo / ngày giờ tạo, người sửa / ngày giờ sửa và cột **Thay đổi gần nhất (đổi gì)** — ví dụ "Sửa bởi Kế toán 24/10 10:15: Nội dung: Hạn mức 600 triệu → 700 triệu". Mở một chính sách: cuối form có **Lịch sử thay đổi** đầy đủ.
+| | Thuộc hợp đồng | Ngoài hợp đồng |
+|---|---|---|
+| Khai ở đâu | Trong hợp đồng (thẻ **Giá và chính sách**) | Màn này: **Thêm chính sách ngoài hợp đồng** |
+| Áp cho | Đơn đặt / phiếu nhập chọn đúng hợp đồng đó | **Mọi** đơn / phiếu của NCC, kể cả đơn theo hợp đồng |
+| Khi trùng | Cùng thứ tự áp: **hợp đồng thắng** | Xếp thứ tự 1 thì xét trước hợp đồng không xếp thứ tự |
+
+Riêng **thưởng doanh số theo kỳ, hạn mức công nợ, điều khoản thanh toán** vẫn tính đúng phạm vi của nó: của hợp đồng chỉ tính phiếu theo hợp đồng, ngoài hợp đồng chỉ tính phiếu ngoài hợp đồng.
+
+Bật **Xem theo hợp đồng**: chính sách xếp dưới hợp đồng của nó (thụt lùi); nhóm **Ngoài hợp đồng** của từng NCC đứng trên. Bấm ▸ / ▾ để mở / gập; nhấp đúp dòng hợp đồng để mở hợp đồng.
+
+Giá mua ngoài hợp đồng của NCC: mũi tên cạnh nút Thêm › **Giá mua ngoài hợp đồng của NCC…** — đơn theo hợp đồng dùng giá hợp đồng trước, không có mới lấy giá ngoài hợp đồng.
+
+## Vòng đời: Nháp → Duyệt
+
+Chính sách là chứng từ (lưu ở sổ chứng từ), **không ghi sổ, không bút toán** — tiền chỉ phát sinh khi nhập mua.
+
+| Trạng thái | Nghĩa | Làm được |
+|---|---|---|
+| **Nháp** | Mới lập, chưa áp vào đơn / phiếu nào | Sửa, **Duyệt**, **Xoá nháp** |
+| Đang áp dụng / Chưa tới / Hết hiệu lực | Đã duyệt, theo ngày hiệu lực | Sửa (thành bản mới, áp từ ngày chọn), **Ngừng áp dụng**, **Bỏ duyệt** |
+| **Ngừng áp dụng** | Đã duyệt nhưng thôi áp từ ngày ngừng | **Áp dụng lại** |
+
+- **Ghi nháp** khi lập; người có quyền duyệt bấm **Ghi và duyệt** để áp ngay.
+- **Bỏ duyệt** chỉ được khi chính sách chưa áp vào đơn / phiếu nào; đã áp thì dùng **Ngừng áp dụng** (phiếu cũ giữ nguyên cách tính).
+- Chọn nhiều dòng nháp → **Duyệt (N)** trên thanh Đã chọn.
+- Mỗi chính sách có **Tệp đính kèm** (công văn, thông báo chương trình của NCC), **các bản nội dung** và **Lịch sử thay đổi** (ai, lúc nào, đổi gì).
+
+## Trợ lý trên phiếu nhập
+
+Thẻ **Chính** của Trợ lý có dòng **Chính sách**: phiếu đang hưởng bao nhiêu chính sách theo hợp đồng, bao nhiêu **ngoài hợp đồng**; phiếu theo hợp đồng mà hưởng chính sách ngoài hợp đồng thì nhắc kiểm lại với thông báo chương trình của NCC; chính sách nháp của NCC chưa duyệt cũng được nêu (chưa áp).
 
 **Thêm chính sách nhanh:**
 1. Chọn **Loại** — dưới ô có một câu giải thích loại đó dùng khi nào.

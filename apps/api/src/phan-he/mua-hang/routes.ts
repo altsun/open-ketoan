@@ -37,7 +37,7 @@ import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
-import { chiTietTraTien, deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
+import { chiTietTraTien, deletePolicy, doiTrangThaiChinhSach, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
 import { soSanhChinhSach } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
@@ -425,6 +425,22 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const p = await sameTx(trx, (trx) => deletePolicy(trx, auth.tenantId, input.id));
       await logEvents(auth.tenantId, [{ event: 'policy_deleted', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, name: p.name, partnerCode: p.scope.partnerCode, rule: p.rule, scope: p.scope } }]);
       return { id: input.id };
+    },
+  }),
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ chính sách (không ghi sổ, không bút toán): Nháp → Duyệt → Ngừng ⇄ Áp lại; Bỏ duyệt khi chưa áp (đóng góp)
+  defineAction({
+    id: 'mua-hang.policy.lifecycle', title: 'Duyệt / bỏ duyệt / ngừng áp dụng / áp dụng lại chính sách mua hàng', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: idParamSchema.extend({ action: z.enum(['approve', 'unapprove', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
+    output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/lifecycle' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const auth = ctx.legacyAuth;
+      const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason });
+      const event = ({ approve: 'policy_approved', unapprove: 'policy_unapproved', stop: 'policy_stopped', resume: 'policy_resumed' } as const)[input.action];
+      await logEvents(auth.tenantId, [{ event, docNo: after.code, user: auth.actorName, data: { code: after.code, kind: after.kind, name: after.name, partnerCode: after.scope.partnerCode, contractCode: after.scope.contractCode, effectiveFrom: input.effectiveFrom, reason: input.reason, before: { docStatus: before.docStatus, isActive: before.isActive }, after: { docStatus: after.docStatus, isActive: after.isActive } } }]);
+      return after;
     },
   }),
   defineAction({

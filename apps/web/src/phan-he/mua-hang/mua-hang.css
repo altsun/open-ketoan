@@ -639,3 +639,8 @@ tr.mh-me td { font-weight: 600; }
 .hmt-tong { font-size: 12px; margin: 4px 0; }
 .hmt-nut { gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; max-width: 820px; }
 .hmt-ghi-chu { font-size: 12px; margin-top: 4px; }
+
+/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — danh sách Chính sách mua hàng (MH04): dòng hợp đồng / nhóm ngoài hợp đồng, nhãn "Ngoài HĐ" (đóng góp) */
+.cs-dong-hd > td { background: var(--surface-2, #f4f6f9); }
+.cs-ngoai-hd { color: #b45309; }
+.badge.cs-ngoai-hd-badge { background: #fff4e5; color: #b45309; font-weight: 600; }

@@ -46,7 +46,7 @@ import { refOf } from '@ketoan/contracts';
 import {
   COST_TYPES, TAX_RATE, amountTax, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, invoiceFixTolerance, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
-  type Check, type TraceItem,
+  type Check, type TraceItem, type Policy,
 } from '@bizcity/mua-hang-domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
@@ -3113,6 +3113,20 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {dong('hoa-don', 'Hoá đơn', !invs.length ? (v.invoicePlan?.mode === 'none' ? 'không hoá đơn' : 'chưa có') : lechHdon ? `lệch ${lechHdon} điểm` : tongHdon || coSlHd ? 'khớp' : `${invoiceKey(invs[invs.length - 1]!)} · chưa đối soát dòng`, Boolean(lechHdon) || !(tongHdon || coSlHd) || (!invs.length && v.invoicePlan?.mode !== 'none'))}
                     {v.kind === 'receipt' && dong('don', 'Đơn đặt hàng', !donGoc ? 'không chọn (không bắt buộc)' : lechDon.length ? `${donGoc.docNo} · lệch ${lechDon.length} mã` : `${donGoc.docNo} · khớp`, lechDon.length > 0)}
                     {v.kind === 'receipt' && dong('hd', 'Hợp đồng', !v.contractCode ? 'không chọn (không bắt buộc)' : lechHd.length ? `${v.contractCode} · chênh ${tongChenh > 0 ? '+' : '−'}${fmt0(Math.abs(tongChenh))} đ` : ds.some((l) => chenhHd(l)) ? `${v.contractCode} · đúng giá` : `${v.contractCode} · hợp đồng chưa khai giá các mã này`, lechHd.length > 0 || !ds.some((l) => chenhHd(l)))}
+                    {/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Trợ lý chỉ đối chiếu: phiếu đang hưởng chính sách nào, của hợp đồng hay NGOÀI hợp đồng; chính sách nháp của NCC chưa áp (đóng góp) */}
+                    {(() => {
+                      const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && c !== 'Trên phiếu'))];
+                      const csAp = ma.map((c) => data.policies.find((p) => p.code === c)).filter((p): p is Policy => Boolean(p));
+                      const ngoai = csAp.filter((p) => !p.scope.contractCode);
+                      const nhap = data.policies.filter((p) => p.docStatus === 'draft' && (!p.scope.partnerCode || p.scope.partnerCode === v.partnerCode) && (!p.scope.contractCode || p.scope.contractCode === v.contractCode));
+                      return <>
+                        <div className="mh-tq-dong" title="Chính sách tự áp vào phiếu (chiết khấu, khuyến mại, CKTT…). Ngoài hợp đồng: chương trình NCC báo riêng, không nằm trong hợp đồng — áp cho mọi phiếu của NCC; cùng thứ tự áp thì chính sách hợp đồng được ưu tiên"><span>Chính sách</span>
+                          <span className={v.contractCode && ngoai.length ? 'mh-warn' : 'mh-ok'}>{!csAp.length ? 'không áp chính sách nào' : [csAp.length - ngoai.length ? `${csAp.length - ngoai.length} theo hợp đồng` : '', ngoai.length ? `${ngoai.length} ngoài hợp đồng` : ''].filter(Boolean).join(' · ')}</span></div>
+                        {csAp.slice(0, 6).map((p) => <div key={p.code} style={{ fontSize: 11.5, paddingLeft: 10 }} title={p.name}>• <span className="mono">{p.code}</span> {p.scope.contractCode ? <span className="muted">HĐ {p.scope.contractCode}</span> : <span className="mh-warn">ngoài hợp đồng</span>}</div>)}
+                        {v.contractCode && ngoai.length > 0 && <div className="mh-warn" style={{ fontSize: 11.5, marginTop: 2 }}>Phiếu theo hợp đồng {v.contractCode} nhưng đang hưởng {ngoai.length} chính sách ngoài hợp đồng — kiểm lại với thông báo chương trình của NCC.</div>}
+                        {nhap.length > 0 && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{nhap.length} chính sách nháp của NCC chưa duyệt nên chưa áp: {nhap.slice(0, 3).map((p) => p.code).join(', ')}{nhap.length > 3 ? '…' : ''}</div>}
+                      </>;
+                    })()}
                   </div>; })()
                   : the === 'hoa-don' ? (!invs.length
                   ? <div className="muted" style={{ fontSize: 12 }}>{v.invoicePlan?.mode === 'none' ? 'Phiếu khai hàng không có hoá đơn.' : <>Phiếu chưa có hoá đơn — thẻ <a href="#" role="button" className="lk" data-view-ok onClick={(e) => { e.preventDefault(); setTab('hoa-don'); }}>Hóa đơn</a> › Chọn hoá đơn.</>}</div>
