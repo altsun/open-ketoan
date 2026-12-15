@@ -243,7 +243,8 @@ function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Pol
         <thead><tr><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
         <tbody>
           {ds.map((p) => {
-            const st = !p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < hn ? 'Hết hiệu lực' : p.validFrom && p.validFrom > hn ? 'Chưa hiệu lực' : 'Đang hiệu lực';
+            // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách nháp (chưa duyệt) trong hợp đồng (đóng góp)
+            const st = p.docStatus === 'draft' ? 'Nháp — chưa duyệt' : !p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < hn ? 'Hết hiệu lực' : p.validFrom && p.validFrom > hn ? 'Chưa hiệu lực' : 'Đang hiệu lực';
             const dv = scopeBranches(p.scope);
             return (
               <tr key={p.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chính sách" onDoubleClick={() => onMo(p)}>

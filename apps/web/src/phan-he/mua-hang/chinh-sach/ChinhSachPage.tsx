@@ -1,146 +1,231 @@
 /**
- * CHÍNH SÁCH MUA HÀNG (MH04) — BẢNG TỔNG mọi chính sách của mọi NCC: STT, NCC, loại, nội dung bằng chữ, phạm vi, hiệu lực,
- * trạng thái, người tạo / ngày giờ tạo, người sửa / ngày giờ sửa. Lọc, sắp xếp từng cột, xuất Excel; mới nhất lên đầu, dòng
- * vừa ghi tô sáng. Khai báo thường ngày làm ở Hồ sơ nhà cung cấp (mỗi NCC một nơi); bảng này để rà soát và xuất báo cáo
- * Báo cáo trải từng dòng ưu đãi (từng mã, từng bậc, từng chi nhánh) là màn riêng MH14 — ChiTietChinhSachPage.
- * Bộ máy: MỘT bảng purchase_policies — phiếu tự chọn chính sách khớp nhất (phạm vi hẹp hơn thắng, rồi tới ưu tiên).
+ * CHÍNH SÁCH MUA HÀNG (MH04) — Danh mục › Mua hàng › Chính sách mua hàng.
+ * [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — làm lại theo khuôn danh sách chứng từ (MH11) (đóng góp):
+ *  - Chính sách là CHỨNG TỪ (sổ chứng từ pricing.policy), không có sự kiện kinh tế, không ghi sổ: vòng đời Nháp → Đã duyệt
+ *    (đang áp / chưa tới / hết hiệu lực) → Ngừng áp dụng ⇄ Áp dụng lại; có đính kèm tệp, nhật ký thay đổi, các bản nội dung.
+ *  - Cột Hợp đồng (không bắt buộc): chính sách thuộc hợp đồng thì xếp con dưới dòng hợp đồng (thụt lùi); chính sách ngoài hợp
+ *    đồng gom theo NCC, gắn nhãn "Ngoài hợp đồng".
+ *  - Lập mới ở đây = chính sách NGOÀI hợp đồng (đủ mọi loại như trong hợp đồng, kể cả giá mua ngoài hợp đồng của NCC); chính sách
+ *    của hợp đồng khai trong hợp đồng (Hợp đồng › Giá và chính sách) và cũng hiện ở danh sách này.
+ *  - Cách áp lên đơn đặt / phiếu nhập: quét chính sách ngoài hợp đồng của NCC trước, rồi chính sách của hợp đồng đơn chọn;
+ *    cùng thứ tự áp thì chính sách của hợp đồng thắng (bộ máy @bizcity/mua-hang-domain — soUuTien).
  */
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { POLICY_LABEL, STACK_KINDS, canRepeat, giftFlags, isRepeat, type ItemDiscount, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
-import { scopeBranches } from '@bizcity/mua-hang-domain';
+import { POLICY_LABEL, STACK_KINDS, canRepeat, giftFlags, isRepeat, scopeBranches, type ItemDiscount, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
-import { Loading } from '@/components/ui';
+import { Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { PartnerPicker } from '@/components/pickers';
 import { useQuery } from '@tanstack/react-query';
+import { errorText } from '@/lib/api';
 import { KIND_HINT, ruleText } from './quyTac';
 import { logSummary } from '../thanh-phan/LichSu';
 import { ALL_KINDS, PolicyForm, newPolicy } from './PolicyForm';
-// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: điều kiện so bằng mã, chữ lấy ở bảng chữ
 import { CAC_TRANG_THAI, TEN_AP_RIENG, TEN_CONG_DON, TEN_TRANG_THAI, badgeTrangThai, mucCo, trangThaiCs, type MucCo, type TrangThaiCs } from './trang-thai';
-/** Loại khai ở màn này; hạn thanh toán, hạn mức công nợ khai ở hợp đồng (khối Điều khoản hợp đồng). */
-const KHAI_O_DAY: PolicyKind[] = ALL_KINDS.filter((k) => k !== 'payment_term' && k !== 'credit_limit');
+import { thuTuText } from './thuTu';
 import { purchaseApi, today, useMuaHang, useNames, type LogRow } from '../du-lieu';
 import { dmy } from '../chung';
+import { GiaVaChinhSach } from '../hop-dong/GiaVaChinhSach';
 import '../mua-hang.css';
 import { useThaoTac } from '@/lib/manHinh';
-import { BangNho } from '@/components/khung';
-// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): Trạng thái là ô chip, NCC · loại · áp riêng · cộng dồn vào ngăn Bộ lọc (đóng góp)
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
 
-type Row = Policy & { stt: number; state: TrangThaiCs };
-/** Cách áp / cộng dồn của một chính sách: ô tích (chỉ đọc) cho quen mắt; loại không có lựa chọn này thì gạch ngang. */
-// Mua X tặng Y nhiều dòng: tất cả dòng / không dòng nào / "theo dòng" (một số dòng).
-// [2026-11-20 khanhtd] TRA-CUU — bảng CK theo mã áp riêng theo dòng → "Theo dòng" như mua X tặng Y (đóng góp)
+/** Loại lập được ở đây (ngoài hợp đồng); hạn thanh toán, hạn mức công nợ là điều khoản — khai ở hợp đồng / hồ sơ NCC. */
+const KHAI_O_DAY: PolicyKind[] = ALL_KINDS.filter((k) => k !== 'payment_term' && k !== 'credit_limit');
+
+/** Dòng bảng: dòng nhóm (hợp đồng / ngoài hợp đồng của một NCC) hoặc dòng chính sách (con của nhóm khi xem theo hợp đồng). */
+type Row = {
+  id: string; cap: 0 | 1; nhom: boolean;
+  /** Khoá nhóm: mã hợp đồng, hoặc "~<mã NCC>" = ngoài hợp đồng của NCC đó. */
+  nhomKey: string;
+  p?: Policy; state?: TrangThaiCs; so?: number; soNhap?: number;
+};
+
 const itemRows = (p: Policy) => ((p.rule.items as ItemDiscount[] | undefined) ?? []);
 const apRieng = (p: Policy): MucCo => (p.kind === 'promo_gift' ? mucCo(giftFlags(p).exclusive, giftFlags(p).rows)
   : p.kind === 'item_discount' && p.rule.apply !== 'exclusive' && itemRows(p).some((i) => i.apply === 'exclusive') ? mucCo(itemRows(p).filter((i) => i.apply === 'exclusive').length, itemRows(p).length) : STACK_KINDS.includes(p.kind) ? (p.rule.apply === 'exclusive' ? 'all' : 'none') : '');
 const congDon = (p: Policy): MucCo => (p.kind === 'promo_gift' ? mucCo(giftFlags(p).repeat, giftFlags(p).rows) : canRepeat(p) ? (isRepeat(p) ? 'all' : 'none') : '');
-const Tick = ({ v, title }: { v: MucCo; title: string }) => (!v ? <span className="muted" title="Loại chính sách này không có lựa chọn này">—</span>
-  : v === 'mixed' ? <span title="Một số dòng có, một số không — mở chính sách xem từng dòng" style={{ fontSize: 11.5 }}>◪ theo dòng</span>
-  : <input type="checkbox" checked={v === 'all'} readOnly tabIndex={-1} title={title} style={{ pointerEvents: 'none' }} />);
-const stamp = (iso?: string) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour12: false }) : '');
+const stamp = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour12: false }) : '');
+const nhomCua = (p: Policy) => p.scope.contractCode || `~${p.scope.partnerCode ?? ''}`;
+
+type The = '' | TrangThaiCs;
+type HopDongLoc = '' | 'co' | 'ngoai';
 
 export function ChinhSachPage() {
   const navigate = useNavigate();
   const { data, isLoading, refresh } = useMuaHang();
-  const tt = useThaoTac('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chính sách theo thao tác "them" của màn MH04 (đóng góp)
+  const tt = useThaoTac('mua-hang.chinh-sach');
   const names = useNames();
+  const { t } = useT();
   const [params, setParams] = useSearchParams();
+  const [the, setThe] = useState<The>((params.get('tt') as The) ?? '');
   const [kind, setKind] = useState<PolicyKind | ''>((params.get('loai') as PolicyKind) ?? '');
   const [partner, setPartner] = useState(params.get('ncc') ?? '');
-  const [state, setState] = useState('');
-  const [apply, setApply] = useState('');
-  const [repeat, setRepeat] = useState('');
+  const [hd, setHd] = useState<HopDongLoc>((params.get('hd') as HopDongLoc) ?? '');
+  const [theoHd, setTheoHd] = useState(true);
+  const [dong, setDong] = useState<ReadonlySet<string>>(() => new Set());
   const [hint, setHint] = useState(false);
   const [editing, setEditing] = useState<Policy | null>(null);
+  const [giaNgoai, setGiaNgoai] = useState(false);
   const [justSaved, setJustSaved] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState('');
   const now = today();
-  // Thay đổi gần nhất của từng chính sách (nhật ký: ai, lúc nào, đổi gì).
+  const contracts = useQuery({ queryKey: ['mua-hang', 'contracts', ''], queryFn: () => purchaseApi.contracts(), staleTime: 60_000 }).data ?? [];
+  const hdOf = (code?: string) => (code ? contracts.find((c) => c.code === code) : undefined);
+  // Thay đổi gần nhất của từng chính sách (nhật ký JSONL: ai, lúc nào, đổi gì).
   const logs = useQuery({ queryKey: ['mua-hang', 'history', 'policies'], queryFn: () => purchaseApi.history({}) });
-  const lastLog = useMemo(() => { const m = new Map<string, LogRow>(); for (const l of logs.data ?? []) if ((l.event === 'policy_changed' || l.event === 'policy_created') && !m.has(l.docNo)) m.set(l.docNo, l); return m; }, [logs.data]);
-  const stateOf = (p: Policy) => trangThaiCs(p, now);
-  const rows: Row[] = useMemo(() => (data?.policies ?? [])
-    .filter((p) => (!kind || p.kind === kind) && (!partner || p.scope.partnerCode === partner) && (!state || stateOf(p) === state)
-      && (!apply || apRieng(p) === apply) && (!repeat || congDon(p) === repeat))
-    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || b.code.localeCompare(a.code))
-    .map((p, i) => ({ ...p, stt: i + 1, state: stateOf(p) })), [data, kind, partner, state, apply, repeat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastLog = useMemo(() => { const m = new Map<string, LogRow>(); for (const l of logs.data ?? []) if (l.event.startsWith('policy_') && !m.has(l.docNo)) m.set(l.docNo, l); return m; }, [logs.data]);
 
+  const all = data?.policies ?? [];
+  const stateOf = (p: Policy) => trangThaiCs(p, now);
+  /** Lọc trừ thẻ trạng thái (để đếm từng thẻ). */
+  const quaLoc = useMemo(() => all.filter((p) => (!kind || p.kind === kind) && (!partner || p.scope.partnerCode === partner)
+    && (!hd || (hd === 'co' ? Boolean(p.scope.contractCode) : !p.scope.contractCode))), [all, kind, partner, hd]);
+  const dem = useMemo(() => { const m = new Map<The, number>([['', quaLoc.length]]); for (const p of quaLoc) m.set(stateOf(p), (m.get(stateOf(p)) ?? 0) + 1); return m; }, [quaLoc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loc = useMemo(() => quaLoc.filter((p) => !the || stateOf(p) === the), [quaLoc, the]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rows: Row[] = useMemo(() => {
+    const sorted = [...loc].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || b.code.localeCompare(a.code));
+    const leaf = (p: Policy, cap: 0 | 1): Row => ({ id: p.id, cap, nhom: false, nhomKey: nhomCua(p), p, state: stateOf(p) });
+    if (!theoHd) return sorted.map((p) => leaf(p, 0));
+    // Ngoài hợp đồng trước (bộ máy luôn quét chính sách ngoài hợp đồng trước), rồi từng hợp đồng; trong nhóm mới nhất lên đầu.
+    const groups = new Map<string, Policy[]>();
+    for (const p of sorted) { const k = nhomCua(p); groups.set(k, [...(groups.get(k) ?? []), p]); }
+    const keys = [...groups.keys()].sort((a, b) => {
+      const pa = groups.get(a)![0]!.scope.partnerCode ?? '', pb = groups.get(b)![0]!.scope.partnerCode ?? '';
+      return Number(!a.startsWith('~')) - Number(!b.startsWith('~')) || names.partnerName(pa).localeCompare(names.partnerName(pb), 'vi') || a.localeCompare(b);
+    });
+    return keys.flatMap((k) => {
+      const ps = groups.get(k)!;
+      const head: Row = { id: `nhom:${k}`, cap: 0, nhom: true, nhomKey: k, p: ps[0], so: ps.length, soNhap: ps.filter((p) => p.docStatus === 'draft').length };
+      return [head, ...(dong.has(k) ? [] : ps.map((p) => leaf(p, 1)))];
+    });
+  }, [loc, theoHd, dong, names]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const lat = (k: string) => setDong((x) => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const partnerOf = (r: Row) => r.p?.scope.partnerCode ?? '';
   const columns: Column<Row>[] = [
-    { key: 'stt', header: 'STT', type: 'number', width: 50 },
-    { key: 'apRieng', header: 'Áp riêng', width: 72, value: (r) => TEN_AP_RIENG[apRieng(r)], render: (r) => <Tick v={apRieng(r)} title={apRieng(r) === 'all' ? 'Áp riêng: mã nhận chương trình này thì không nhận chương trình khác' : 'Áp đồng thời: cộng với các chương trình khác'} /> },
-    { key: 'congDon', header: 'Cộng dồn', width: 76, value: (r) => TEN_CONG_DON[congDon(r)], render: (r) => <Tick v={congDon(r)} title={congDon(r) === 'all' ? 'Cộng dồn: đủ điều kiện mấy lần hưởng mấy lần' : 'Chỉ hưởng một lần'} /> },
-    { key: 'partnerCode', header: 'Mã nhà cung cấp', type: 'code', width: 100, value: (r) => r.scope.partnerCode ?? '', render: (r) => r.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.scope.partnerCode)}`}>{r.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
-    { key: 'partnerName', header: 'Tên nhà cung cấp', width: 230, value: (r) => (r.scope.partnerCode ? names.partnerName(r.scope.partnerCode) : ''), render: (r) => (r.scope.partnerCode ? <span title={names.partnerName(r.scope.partnerCode)}>{names.partnerName(r.scope.partnerCode)}</span> : null) },
-    { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => (r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.taxCode ?? '' : '') },
-    { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => (r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.phone ?? '' : '') },
-    { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 220, value: (r) => (r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.address ?? '' : ''), render: (r) => <span title={r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.address ?? '' : ''}>{r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.address : ''}</span> },
-    { key: 'contract', header: 'Hợp đồng', type: 'code', width: 150, title: 'Chính sách ghi trong hợp đồng mua nào (MH29); trống = chính sách ngoài hợp đồng', value: (r) => r.scope.contractCode ?? '', render: (r) => r.scope.contractCode ? <Link to={`/mua-hang/hop-dong`} title="Mở danh sách hợp đồng mua">{r.scope.contractCode}</Link> : <span className="muted">ngoài HĐ</span> },
-    { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => POLICY_LABEL[r.kind] },
-    { key: 'content', header: 'Nội dung', width: 360, value: (r) => ruleText(r) },
-    { key: 'scope', header: 'Phạm vi khác', width: 150, value: (r) => [r.scope.brandCode && `Nhãn ${r.scope.brandCode}`, r.scope.sku && `Mã ${r.scope.sku}`, (scopeBranches(r.scope).length === 1 ? names.branchName(scopeBranches(r.scope)[0]!) : scopeBranches(r.scope).length ? `${scopeBranches(r.scope).length} chi nhánh: ${scopeBranches(r.scope).join(', ')}` : '')].filter(Boolean).join(' · ') },
-    { key: 'validFrom', header: 'Hiệu lực từ', width: 90, value: (r) => dmy(r.validFrom) },
-    { key: 'validTo', header: 'Đến', width: 90, value: (r) => dmy(r.validTo) },
-    { key: 'state', header: 'Trạng thái', width: 110, render: (r) => <span className={`badge ${badgeTrangThai(r.state)}`}>{TEN_TRANG_THAI[r.state]}</span>, value: (r) => TEN_TRANG_THAI[r.state] },
-    { key: 'code', header: 'Mã chính sách', type: 'code', width: 150 },
-    { key: 'name', header: 'Tên', width: 260 },
-    { key: 'createdBy', header: 'Người tạo', width: 110 },
-    { key: 'createdAt', header: 'Ngày giờ tạo', width: 140, value: (r) => stamp(r.createdAt) },
-    { key: 'updatedBy', header: 'Người sửa', width: 110 },
-    { key: 'updatedAt', header: 'Ngày giờ sửa', width: 140, value: (r) => stamp(r.updatedAt) },
-    { key: 'lastChange', header: 'Thay đổi gần nhất (đổi gì)', width: 360, value: (r) => { const l = lastLog.get(r.code); return l ? `${l.event === 'policy_created' ? 'Tạo' : 'Sửa'} bởi ${l.user} ${stamp(l.ts)}: ${logSummary(l)}` : ''; } },
+    { key: 'code', header: 'Mã chính sách', type: 'code', width: 190, title: 'Mã chính sách; dòng in đậm là hợp đồng (bấm ▸ / ▾ để mở / gập)',
+      value: (r) => (r.nhom ? r.nhomKey.startsWith('~') ? 'Ngoài hợp đồng' : r.nhomKey : r.p!.code),
+      render: (r) => r.nhom
+        ? <span className="row" style={{ gap: 4, alignItems: 'center' }}><button type="button" className="btn btn-xs" style={{ padding: '0 5px' }} onClick={(e) => { e.stopPropagation(); lat(r.nhomKey); }} title={dong.has(r.nhomKey) ? 'Mở các chính sách' : 'Gập lại'}>{dong.has(r.nhomKey) ? '▸' : '▾'}</button>
+          {r.nhomKey.startsWith('~') ? <b className="cs-ngoai-hd">Ngoài hợp đồng</b> : <b className="mono">{r.nhomKey}</b>}</span>
+        : <span className="mono" style={{ paddingLeft: r.cap ? 22 : 0 }}>{r.cap ? <span className="muted">└ </span> : null}{r.p!.code}</span> },
+    { key: 'name', header: 'Tên chính sách', width: 260,
+      value: (r) => (r.nhom ? (r.nhomKey.startsWith('~') ? '' : hdOf(r.nhomKey)?.name ?? '') : r.p!.name),
+      render: (r) => r.nhom
+        ? <span className="muted" title={r.nhomKey.startsWith('~') ? 'Chương trình NCC báo riêng, thoả thuận bổ sung… không nằm trong hợp đồng — áp cho mọi đơn / phiếu của NCC' : hdOf(r.nhomKey)?.name}>
+            {r.nhomKey.startsWith('~') ? 'Áp cho mọi đơn / phiếu của NCC' : hdOf(r.nhomKey)?.name ?? ''} · {r.so} chính sách{r.soNhap ? `, ${r.soNhap} nháp` : ''}</span>
+        : <span title={r.p!.name}>{r.p!.name}</span> },
+    { key: 'contract', header: 'Hợp đồng', type: 'code', width: 150, title: 'Chính sách thuộc hợp đồng mua nào (không bắt buộc). Ngoài hợp đồng: áp cho mọi đơn / phiếu của NCC; cùng thứ tự áp thì chính sách hợp đồng được ưu tiên',
+      value: (r) => (r.nhom ? (r.nhomKey.startsWith('~') ? 'Ngoài hợp đồng' : r.nhomKey) : r.p!.scope.contractCode ?? 'Ngoài hợp đồng'),
+      render: (r) => { const c = r.nhom ? (r.nhomKey.startsWith('~') ? '' : r.nhomKey) : r.p!.scope.contractCode ?? '';
+        if (!c) return r.nhom ? null : <span className="badge cs-ngoai-hd-badge" title="Chính sách không nằm trong hợp đồng mua nào">Ngoài HĐ</span>;
+        const h = hdOf(c);
+        return <><Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(c)}&the=gia`} onClick={(e) => e.stopPropagation()} title="Mở hợp đồng (thẻ Giá và chính sách)">{c}</Link>{r.nhom && h ? <span className="muted" style={{ fontSize: 11.5 }}> · {h.statusText}</span> : null}</>; } },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => partnerOf(r), render: (r) => (partnerOf(r) ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(partnerOf(r))}`} onClick={(e) => e.stopPropagation()}>{partnerOf(r)}</Link> : <span className="muted">Mọi NCC</span>) },
+    { key: 'partnerName', header: 'Nhà cung cấp', width: 220, value: (r) => (partnerOf(r) ? names.partnerName(partnerOf(r)) : ''), render: (r) => (partnerOf(r) ? <span title={names.partnerName(partnerOf(r))}>{names.partnerName(partnerOf(r))}</span> : null) },
+    { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => (r.nhom ? '' : POLICY_LABEL[r.p!.kind]) },
+    { key: 'content', header: 'Nội dung', width: 340, value: (r) => (r.nhom ? '' : ruleText(r.p!)), render: (r) => (r.nhom ? null : <span title={ruleText(r.p!)}>{ruleText(r.p!)}</span>) },
+    { key: 'branches', header: 'Chi nhánh áp dụng', width: 170, title: 'Trống hợp đồng / NCC: mọi chi nhánh (trong phạm vi hợp đồng)',
+      value: (r) => { if (r.nhom) { const h = hdOf(r.nhomKey); return h?.branchCodes.length ? h.branchCodes.map(names.branchName).join(', ') : ''; } const b = scopeBranches(r.p!.scope); return b.length ? b.map(names.branchName).join(', ') : 'Mọi chi nhánh'; } },
+    { key: 'scope', header: 'Nhãn / mã hàng', width: 150, value: (r) => (r.nhom ? '' : [r.p!.scope.brandCode && `Nhãn ${r.p!.scope.brandCode}`, r.p!.scope.sku && `Mã ${r.p!.scope.sku}`].filter(Boolean).join(' · ')) },
+    { key: 'validFrom', header: 'Hiệu lực từ', width: 92, value: (r) => (r.nhom ? dmy(hdOf(r.nhomKey)?.startDate ?? undefined) : dmy(r.p!.validFrom)) },
+    { key: 'validTo', header: 'Đến', width: 92, value: (r) => (r.nhom ? dmy(hdOf(r.nhomKey)?.endDate ?? undefined) : dmy(r.p!.validTo)) },
+    { key: 'thuTu', header: 'Thứ tự áp', width: 90, title: 'Khi nhiều chương trình cùng khớp: 1 xét trước; cùng thứ tự thì chính sách của hợp đồng được ưu tiên', value: (r) => (r.nhom ? '' : thuTuText(r.p!.priority)) },
+    { key: 'apRieng', header: 'Áp riêng', width: 80, hidden: true, value: (r) => (r.nhom ? '' : TEN_AP_RIENG[apRieng(r.p!)]) },
+    { key: 'congDon', header: 'Cộng dồn', width: 80, hidden: true, value: (r) => (r.nhom ? '' : TEN_CONG_DON[congDon(r.p!)]) },
+    { key: 'state', header: 'Trạng thái', width: 120, value: (r) => (r.nhom ? '' : TEN_TRANG_THAI[r.state!]), render: (r) => (r.nhom ? null : <span className={`badge ${badgeTrangThai(r.state!)}`}>{TEN_TRANG_THAI[r.state!]}</span>) },
+    { key: 'createdBy', header: 'Người lập', width: 110, value: (r) => (r.nhom ? '' : r.p!.createdBy ?? '') },
+    { key: 'createdAt', header: 'Ngày giờ lập', width: 140, hidden: true, value: (r) => (r.nhom ? '' : stamp(r.p!.createdAt)) },
+    { key: 'approvedBy', header: 'Người duyệt', width: 110, value: (r) => (r.nhom ? '' : r.p!.approvedBy ?? '') },
+    { key: 'approvedAt', header: 'Ngày giờ duyệt', width: 140, hidden: true, value: (r) => (r.nhom ? '' : stamp(r.p!.approvedAt)) },
+    { key: 'lastChange', header: 'Thay đổi gần nhất', width: 320, value: (r) => { if (r.nhom) return ''; const l = lastLog.get(r.p!.code); return l ? `${l.user} ${stamp(l.ts)}: ${logSummary(l) || l.event}` : ''; } },
   ];
 
   const datNcc = (c: string) => { setPartner(c); setParams((x) => { const n = new URLSearchParams(x); if (c) n.set('ncc', c); else n.delete('ncc'); return n; }, { replace: true }); };
-  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: Trạng thái vào ngăn Bộ lọc; ô tích chọn dòng (useChonDong) (đóng góp)
-  const bl = useBoLoc({ partner, kind, apply, repeat, state }, (v) => { if (v.partner !== partner) datNcc(v.partner); setKind(v.kind); setApply(v.apply); setRepeat(v.repeat); setState(v.state); }, { partner: '', kind: '' as PolicyKind | '', apply: '', repeat: '', state: '' });
+  const bl = useBoLoc({ partner, kind, hd }, (v) => { if (v.partner !== partner) datNcc(v.partner); setKind(v.kind); setHd(v.hd); }, { partner: '', kind: '' as PolicyKind | '', hd: '' as HopDongLoc });
   const nb = useNutBang();
-  const { t } = useT();
-  const ch = useChonDong(rows, (r) => r.id);
-  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
-  const moDong = (r: Row) => (r.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.scope.contractCode)}&the=gia`) : setEditing(r));
-  const dsTrangThai: { key: string; ten: string }[] = [{ key: '', ten: 'Mọi trạng thái' }, ...CAC_TRANG_THAI.map((k) => ({ key: k as string, ten: TEN_TRANG_THAI[k] }))];
+  const dsChon = rows.filter((r) => !r.nhom);
+  const ch = useChonDong(dsChon, (r) => r.id);
+  const cotChon: Column<Row> = { ...ch.cot, render: (r) => (r.nhom ? null : ch.cot.render!(r)) };
+  const mot = ch.so === 1 ? ch.daChon[0]?.p : undefined;
+  const nhapDaChon = ch.daChon.filter((r) => r.p!.docStatus === 'draft');
+  const moDong = (r: Row) => (r.nhom ? (r.nhomKey.startsWith('~') ? lat(r.nhomKey) : navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.nhomKey)}&the=gia`)) : setEditing(r.p!));
+  const duyetNhieu = async () => {
+    if (!window.confirm(`Duyệt ${nhapDaChon.length} chính sách nháp đã chọn? Sau khi duyệt, đơn đặt / phiếu nhập trong phạm vi sẽ áp các chính sách này.`)) return;
+    setBusy(true); setLoi('');
+    const hong: string[] = [];
+    for (const r of nhapDaChon) { try { await purchaseApi.policyLifecycle(r.p!.id, 'approve'); } catch (e) { hong.push(`${r.p!.code}: ${errorText(e)}`); } }
+    setBusy(false); ch.boChon(); void refresh();
+    if (hong.length) setLoi(hong.join(' · '));
+  };
+  const them = (k: PolicyKind) => setEditing(newPolicy(k, partner ? { partnerCode: partner } : {}));
+  const dsThe: [The, string][] = [['', 'Tất cả'], ...CAC_TRANG_THAI.map((s) => [s, TEN_TRANG_THAI[s]] as [The, string])];
 
   // Đường dẫn cũ ?xem=bao-cao → màn báo cáo chi tiết riêng (MH14).
   if (params.get('xem') === 'bao-cao') return <Navigate to="/mua-hang/chi-tiet-chinh-sach" replace />;
   return (
     <>
       <PageHeader title="Chính sách mua hàng" code="MH04" helpKey="mua-hang-chinh-sach"
-        subtitle="Rà soát chính sách đã có. Chính sách mua khai trong hợp đồng có NCC (Hợp đồng › Giá và chính sách); dòng khai ngoài hợp đồng là bản cũ — nên đưa vào hợp đồng, không thêm mới ở đây" />
+        subtitle="Chính sách mua theo hợp đồng và ngoài hợp đồng: chiết khấu, khuyến mại, thưởng, giá mua… Lập → duyệt mới áp vào đơn đặt / phiếu nhập" />
       <div className="card">
-        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung thay dải lọc + nút riêng (đóng góp) */}
-        {/* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Trạng thái từ `trai` vào Bộ lọc; Khai chính sách trong hợp đồng là Thêm, MH14 · ý nghĩa các loại vào mũi tên Thêm; dòng đếm xuống chú thích bảng; Xem trên thanh "Đã chọn" (đóng góp) */}
+        <TheDanhSach ds={dsThe.map(([k, l]) => [k, <span key={k}>{l} <span className="muted">({(dem.get(k) ?? 0).toLocaleString('vi-VN')})</span></span>] as const)} chon={the}
+          onChon={(k) => { setThe(k); setParams((x) => { const n = new URLSearchParams(x); if (k) n.set('tt', k); else n.delete('tt'); return n; }, { replace: true }); }} />
         <ThanhDanhSach huongDan="mua-hang-chinh-sach" inDs={false} lamMoi={() => void refresh()} bang={nb}
-          them={{
-            /* [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: không thêm chính sách lẻ ở đây — chính sách mua khai trong hợp đồng có NCC (đóng góp) */
-            chinh: { key: 'hop-dong', label: 'Khai chính sách trong hợp đồng →', onClick: () => navigate('/mua-hang/hop-dong') },
+          trai={<label className="checkbox" style={{ fontSize: 12.5 }} title="Xếp chính sách dưới hợp đồng của nó (thụt lùi); chính sách ngoài hợp đồng gom theo nhà cung cấp">
+            <input type="checkbox" checked={theoHd} onChange={(e) => setTheoHd(e.target.checked)} /> Xem theo hợp đồng</label>}
+          them={tt.them ? {
+            chinh: { key: 'trade_discount', label: 'Thêm chính sách ngoài hợp đồng', onClick: () => them('trade_discount') },
             luaChon: [
-              { key: 'mh14', label: 'Xem chi tiết từng dòng (MH14) →', onClick: () => navigate('/mua-hang/chi-tiet-chinh-sach') },
-              { key: 'y-nghia', label: [hint ? 'Ẩn' : 'Xem', 'ý nghĩa các loại'].join(' '), onClick: () => setHint(!hint) },
+              ...KHAI_O_DAY.map((k) => ({ key: k, label: `${POLICY_LABEL[k]} (ngoài hợp đồng)`, onClick: () => them(k) })),
+              { key: 'gia-ngoai', label: 'Giá mua ngoài hợp đồng của NCC…', onClick: () => setGiaNgoai(true) },
+              { key: 'hop-dong', label: 'Khai chính sách trong hợp đồng →', onClick: () => navigate('/mua-hang/hop-dong') },
+              { key: 'mh14', label: 'Chi tiết từng dòng ưu đãi (MH14) →', onClick: () => navigate('/mua-hang/chi-tiet-chinh-sach') },
+              { key: 'y-nghia', label: `${hint ? 'Ẩn' : 'Xem'} ý nghĩa các loại`, onClick: () => setHint(!hint) },
             ],
-          }}
-          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot)}>{t('ketoan:action.view')}</button> }}
+          } : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && setEditing(mot)}>{t('ketoan:action.view')}</button>
+            {tt.duyet && <button type="button" className="btn btn-sm btn-primary" disabled={busy || !nhapDaChon.length} title={nhapDaChon.length ? `Duyệt ${nhapDaChon.length} chính sách nháp` : 'Chưa chọn chính sách nháp nào'} onClick={() => void duyetNhieu()}>Duyệt{nhapDaChon.length ? ` (${nhapDaChon.length})` : ''}</button>}
+          </> }}
           boLoc={bl.boLoc(<>
-            <select className="select input" value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value)}>{dsTrangThai.map((m) => <option key={m.key} value={m.key}>{m.ten}</option>)}</select>
+            <select className="select input" value={bl.nhap.hd} onChange={(e) => bl.dat('hd', e.target.value as HopDongLoc)} title="Chính sách thuộc hợp đồng hay ngoài hợp đồng"><option value="">Có và ngoài hợp đồng</option><option value="co">Thuộc hợp đồng</option><option value="ngoai">Ngoài hợp đồng</option></select>
             <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(c) => bl.dat('partner', c)} placeholder="Lọc theo nhà cung cấp" />
             <select className="select input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
-            <select className="select input" value={bl.nhap.apply} onChange={(e) => bl.dat('apply', e.target.value)} title="Áp riêng: mã nhận chương trình thì không nhận chương trình khác; áp đồng thời: cộng với các chương trình khác"><option value="">Áp riêng / đồng thời: tất cả</option><option value="all">☑ Áp riêng</option><option value="none">☐ Áp đồng thời</option><option value="mixed">◪ Theo dòng</option></select>
-            <select className="select input" value={bl.nhap.repeat} onChange={(e) => bl.dat('repeat', e.target.value)} title="Cộng dồn: đủ điều kiện mấy lần hưởng mấy lần (mua X tặng Y, CK số tiền có mức tổng đơn)"><option value="">Cộng dồn: tất cả</option><option value="all">☑ Cộng dồn</option><option value="none">☐ Chỉ một lần</option><option value="mixed">◪ Theo dòng</option></select>
           </>)} />
+        {loi && <div className="alert alert-bad" style={{ margin: '0 12px 8px', fontSize: 12.5 }}>{loi}</div>}
         {kind && !hint && <div className="alert alert-info" style={{ margin: '0 12px 8px', fontSize: 12.5 }}><b>{POLICY_LABEL[kind]}:</b> {KIND_HINT[kind]}</div>}
-        {hint && <YNghia counts={data?.policies ?? []} onPick={(k) => { setKind(k); setHint(false); }} />}
+        {hint && <YNghia counts={all} onPick={(k) => { setKind(k); setHint(false); }} />}
         {isLoading || !data ? <Loading /> : (
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chinh-sach-v3" exportName="chinh-sach-mua-hang" exportTitle="CHÍNH SÁCH MUA HÀNG"
-            note={<span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>}
-            rows={rows} rowKey={(r) => r.id} columns={[ch.cot, ...columns]} onRowDoubleClick={moDong}
-            rowClassName={(r) => `${r.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'active' ? '' : 'muted'}`} footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chinh-sach-v4" exportName="chinh-sach-mua-hang" exportTitle="CHÍNH SÁCH MUA HÀNG"
+            note={<span className="muted" style={{ fontSize: 12 }}>{loc.length} chính sách{theoHd ? ' · xếp theo hợp đồng, ngoài hợp đồng ở trên' : ' · mới nhất ở trên'} · nhấp đúp để mở</span>}
+            rows={rows} rowKey={(r) => r.id} columns={[cotChon, ...columns]} onRowDoubleClick={moDong}
+            rowKind={(r) => (r.nhom ? 'group' : 'data')}
+            rowClassName={(r) => (r.nhom ? 'cs-dong-hd' : `${r.p!.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'active' || r.state === 'draft' ? '' : 'muted'}`)}
+            footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>
-      {/* [2026-12-02 10:30 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: hạn thanh toán / hạn mức công nợ chỉ khai ở hợp đồng — tạo mới ở đây không có hai loại này (bản cũ vẫn sửa / tắt được) (đóng góp) */}
-      {editing && <PolicyForm value={editing} all={data?.policies ?? []} kinds={editing.id.startsWith('new-') ? KHAI_O_DAY : ALL_KINDS} onClose={() => setEditing(null)} onSaved={(code, stay) => { if (!stay) setEditing(null); setJustSaved(code); void refresh(); }} />}
+      {editing && <PolicyForm ngoaiHopDong value={editing} all={all} kinds={editing.id.startsWith('new-') ? KHAI_O_DAY : ALL_KINDS} onClose={() => setEditing(null)} onSaved={(code, stay) => { if (!stay) setEditing(null); setJustSaved(code); void refresh(); }} />}
+      {giaNgoai && <GiaNgoaiHopDong onClose={() => { setGiaNgoai(false); void refresh(); }} ncc={partner} />}
     </>
+  );
+}
+
+/** Giá mua + chính sách + điều khoản ngoài hợp đồng của một NCC — cùng khối như trong hợp đồng (contractCode trống). */
+function GiaNgoaiHopDong({ ncc: ncc0, onClose }: { ncc: string; onClose: () => void }) {
+  const [ncc, setNcc] = useState(ncc0);
+  return (
+    <Modal wide title="Giá mua và chính sách ngoài hợp đồng của nhà cung cấp" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+      <div className="alert alert-warn full" style={{ fontSize: 12.5 }}>
+        <b>Ngoài hợp đồng</b> — giá và chính sách khai ở đây không thuộc hợp đồng mua nào; áp cho đơn / phiếu của NCC. Đơn theo hợp đồng thì giá hợp đồng được dùng trước, không có mới lấy giá ngoài hợp đồng.
+      </div>
+      <div className="field full"><label>Nhà cung cấp</label><PartnerPicker kind="supplier" activeOnly value={ncc} onChange={setNcc} /></div>
+      {ncc ? <div className="full"><GiaVaChinhSach partnerCode={ncc} contractCode="" /></div> : <div className="muted full">Chọn nhà cung cấp để khai giá mua và chính sách ngoài hợp đồng.</div>}
+    </Modal>
   );
 }
 
@@ -148,7 +233,6 @@ export function ChinhSachPage() {
 function YNghia({ counts, onPick }: { counts: Policy[]; onPick: (k: PolicyKind) => void }) {
   return (
     <div className="card" style={{ margin: '0 12px 8px', padding: 10 }}>
-      {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
       <BangNho rows={[...ALL_KINDS]} rowKey={(k) => k} onRowClick={onPick} columns={[
         { key: 'kind', header: 'Loại chính sách', width: 200, value: (k) => POLICY_LABEL[k], render: (k) => <b title="Bấm để lọc theo loại này">{POLICY_LABEL[k]}</b> },
         { key: 'hint', header: 'Ý nghĩa', value: (k) => KIND_HINT[k], render: (k) => <span style={{ fontSize: 12.5 }}>{KIND_HINT[k]}</span> },
@@ -157,9 +241,8 @@ function YNghia({ counts, onPick }: { counts: Policy[]; onPick: (k: PolicyKind) 
         { key: 'so', header: 'Số CS', width: 70, className: 'num', value: (k) => counts.filter((p) => p.kind === k).length, render: (k) => counts.filter((p) => p.kind === k).length },
       ]} />
       <div className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
-        <b>☑ Áp riêng</b>: mã hàng nhận chương trình này thì không nhận chương trình chiết khấu / khuyến mại nào khác (mã khác vẫn áp). <b>☐</b> = áp đồng thời, cộng với các chương trình khác.<br />
-        <b>☑ Cộng dồn</b>: đủ điều kiện mấy lần hưởng mấy lần — mua 2 tặng 1 thì mua 4 tặng 2; giảm 2 triệu khi đơn từ 50 triệu thì đơn 100 triệu giảm 4 triệu. <b>☐</b> = chỉ hưởng một lần.<br />
-        "—": loại đó không có lựa chọn này (CK %, bậc SL, CK theo mã vốn tính theo tiền / từng ĐVT; thưởng, hạn mức… không tính trên từng phiếu).
+        <b>Ngoài hợp đồng</b>: áp cho mọi đơn / phiếu của NCC, kể cả đơn theo hợp đồng; <b>thuộc hợp đồng</b>: chỉ áp cho đơn / phiếu chọn hợp đồng đó. Cùng thứ tự áp thì chính sách của hợp đồng được ưu tiên.<br />
+        <b>Áp riêng</b>: mã hàng nhận chương trình này thì không nhận chương trình chiết khấu / khuyến mại nào khác. <b>Cộng dồn</b>: đủ điều kiện mấy lần hưởng mấy lần.
       </div>
     </div>
   );

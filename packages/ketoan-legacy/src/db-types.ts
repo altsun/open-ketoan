@@ -1573,6 +1573,10 @@ export interface PurchasePoliciesTable {
   is_demo: Generated<boolean>;
   updated_by: Generated<string>;
   created_by: Generated<string>;
+  /** 0249 — vòng đời chứng từ: draft | approved. */
+  doc_status: Generated<string>;
+  approved_by: ColumnType<string | null, string | null | undefined, string | null>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   created_at: TimestampDefault;
   updated_at: TimestampDefault;
 }

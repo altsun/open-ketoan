@@ -12,6 +12,16 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (đóng góp) -->
+- **Hạng shop (DM21, NT-DM-023):** màn mới Danh mục › Tổ chức › Hạng shop.
+  - Tự khai hạng (không tạo sẵn) và **trọng số phân bổ chi phí chung**. Shop không chọn hạng có trọng số 1 (chia đều).
+  - Chọn hạng ngay ở hộp đơn vị loại Cửa hàng trong Cơ cấu tổ chức, kèm ô **Không nhận phân bổ chi phí chung** (vd bộ phận online).
+  - Thẻ **Hạng của shop**: tích chọn nhiều cửa hàng để đổi hạng cùng lúc.
+  - Báo cáo **Shop theo hạng**: mỗi đơn vị cấp trên có số shop từng hạng, không hạng và tổng trọng số.
+  - Nhật ký mọi lần đổi.
+  - Chỉ kế toán trưởng (và chủ đơn vị) xem / sửa: quyền `ke-toan:hang-shop-xem` / `-sua`.
+  - Migration 0248: bảng `shop_tiers`; thêm cột `branches.shop_tier_id` và `branches.no_cost_allocation`.
+
 - Sửa — Yêu cầu thanh toán (CN05): mở yêu cầu đang chờ duyệt / đã duyệt là thấy ngay nút Duyệt, Từ chối, Lập phiếu chi và nhập được ngày chi, tài khoản tiền, bộ phận. Trước đây phải bấm Sửa trước dù không sửa gì. Không đổi nghiệp vụ, định khoản. <!-- [2026-12-15 11:30 AM kiennt] CN05 (đóng góp) -->
 - Bán hàng cùng bố cục với Chứng từ mua hàng (S047-35): đơn bán POS (BH13), trả hàng (BH14), sổ ca (BH15), khuyến mại (BH18, danh sách chương trình), tích điểm (BH19: thành viên, điều chỉnh, chương trình), đơn đặt hàng (BH20), voucher (BH21), kênh bán (BH22), khách hàng (BH23), cảnh báo (BH26), hoá đơn chờ (BH27), điều chuyển đơn tạm (BH28), xuất điều chỉnh (BH06): một thẻ, một thanh (Chi nhánh · Kỳ bên trái, lọc ngay; nút chính, Thêm, Làm mới, Excel, In, Bộ lọc, Cột bên phải); lọc khác vào ngăn Bộ lọc, áp khi bấm Lọc. Bộ tham số đã lưu của các màn POS cũ không còn. Báo cáo giữ bảng lọc bên trái. Không đổi nghiệp vụ, số liệu.
 - Giao diện chung (S047-34): Bán hàng, Kho, Danh mục và màn của các module dùng cùng giao diện chuẩn của Mua hàng (chữ 13px, ô và nút 28px). Bảng giá mua (MH38), Hợp đồng (MH29), Chính sách mua (MH04), So sánh chính sách (MH39), Đến hạn thanh toán (MH05), Hoá đơn bị thay thế (MH40), danh sách phiếu (phiếu bán BH10, phiếu kho), Lịch thanh toán hợp đồng cùng bố cục MH11: một thẻ, một thanh (Chi nhánh · Kỳ · trạng thái bên trái; nút chính, Thêm, Làm mới, Excel, In, Bộ lọc, Cột bên phải); lọc phụ (nhà cung cấp, hợp đồng, loại) chuyển vào ngăn Bộ lọc, áp khi bấm Lọc. Loại hợp đồng, Nhóm hàng, Loại thuế dùng thanh nút chung của Danh mục. Module (Bán hàng) dùng được thanh này qua `@ketoan/ui-kit` (BIZCITY-EXTENSION §3f). Không đổi nghiệp vụ, số liệu.

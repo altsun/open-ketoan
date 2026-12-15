@@ -187,7 +187,8 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Đối tượng', paths: ['/danh-muc/khach-hang', '/danh-muc/nha-cung-cap', '/danh-muc/nhan-vien', '/danh-muc/nhom-doi-tuong'] },
       { label: 'Mặt hàng', paths: ['/danh-muc/mat-hang', '/danh-muc/phan-loai-hang', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh', '/danh-muc/bang-gia'] },
       // [2026-11-13 12:00 AM Nguyễn Văn Thủy] chi nhánh, kho, phòng ban khai chung ở Cơ cấu tổ chức (đóng góp)
-      { label: 'Tổ chức', paths: ['/danh-muc/so-do-to-chuc'] },
+      // [2026-12-11 08:00 AM kiennt] NT-DM-023 — Hạng shop (DM21) cạnh Cơ cấu tổ chức (đóng góp)
+      { label: 'Tổ chức', paths: ['/danh-muc/so-do-to-chuc', '/danh-muc/hang-shop'] },
       { label: 'Tài khoản, ngân hàng', paths: ['/danh-muc/tai-khoan', '/cau-hinh/quy-tac-hach-toan', '/cau-hinh/tai-khoan-ket-chuyen', '/danh-muc/ngan-hang', '/cau-hinh/hinh-thuc-thanh-toan'] },
       // [2026-11-16 kiennt] Biểu thuế tách thành nhóm Thuế suất riêng, ngay dưới Tài khoản, ngân hàng (đóng góp)
       { label: 'Thuế suất', paths: ['/danh-muc/loai-thue'] },
@@ -198,7 +199,8 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-25 12:00 AM Nguyễn Văn Thủy] khai báo của Mua hàng ở Danh mục: hợp đồng mua, chính sách mua, cài đặt mua hàng (NCC, mặt hàng ở nhóm Đối tượng / Mặt hàng) (đóng góp)
       // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
       // [2026-12-11 Nguyễn Văn Thủy] MENU — Cài đặt mua hàng (MH12) không hiện ở Danh mục / phân hệ: chuyển vào Thiết lập › Cấu hình (đóng góp)
-      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong'] },
+      // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — thêm Chính sách mua hàng (MH04) cạnh Hợp đồng mua (đóng góp)
+      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong', '/mua-hang/chinh-sach'] },
     ],
   },
   {

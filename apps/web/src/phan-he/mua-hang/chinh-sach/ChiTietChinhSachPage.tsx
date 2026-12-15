@@ -138,7 +138,8 @@ export function ChiTietChinhSachPage() {
     // [2026-12-02 11:00 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách đi theo hợp đồng — báo cáo có cột hợp đồng (lọc / nhóm theo hợp đồng), bấm mở hợp đồng (đóng góp)
     { key: 'contractCode', header: 'Hợp đồng', type: 'code', width: 140, value: (r) => r.p.scope.contractCode ?? '', render: (r) => (r.p.scope.contractCode
       ? <Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`} onClick={(e) => e.stopPropagation()}>{r.p.scope.contractCode}</Link>
-      : <span className="mh-warn" title="Chính sách cũ khai ngoài hợp đồng — nên đưa vào hợp đồng">ngoài hợp đồng</span>) },
+      // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — ngoài hợp đồng là chính sách hợp lệ (chương trình NCC báo riêng…), không còn coi là bản cũ (đóng góp)
+      : <span className="badge cs-ngoai-hd-badge" title="Chính sách ngoài hợp đồng — áp cho mọi đơn / phiếu của NCC; cùng thứ tự áp thì chính sách hợp đồng được ưu tiên">Ngoài HĐ</span>) },
     { key: 'code', header: 'Mã chính sách', type: 'code', width: 150, value: (r) => r.p.code },
     { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => POLICY_LABEL[r.p.kind] },
     { key: 'brand', header: 'Nhãn hàng', width: 130, title: 'Nhãn hàng chính sách áp (trống = mọi nhãn của NCC)', value: (r) => (r.p.scope.brandCode ? tenNhan.get(r.p.scope.brandCode) ?? r.p.scope.brandCode : '') },
@@ -190,7 +191,7 @@ export function ChiTietChinhSachPage() {
           </>)} />
         {isLoading || !data ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v4" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
-            note={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>}
+            note={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo ở <Link to="/mua-hang/chinh-sach">Chính sách mua hàng</Link> (ngoài hợp đồng) hoặc trong <Link to="/mua-hang/hop-dong">hợp đồng</Link></span>}
             rows={rows} rowKey={(r) => r.key} columns={[ch.cot, ...columns]} onRowDoubleClick={moDong} groupable
             rowClassName={(r) => (r.state === 'active' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
