@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 226
+      "count": 227
     },
     {
       "key": "partial",
@@ -12025,6 +12025,19 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 47
+    },
+    {
+      "id": "S047-36",
+      "phase": "PHASE-047",
+      "title": "Khung phiếu bán / trả bán và DocSheet của module (đơn đặt bán, voucher, hạn mức KM) toàn màn như phiếu mua (toan-trang + .uxc)",
+      "priority": "P1",
+      "status": "unknown",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 48
     }
   ]
 }

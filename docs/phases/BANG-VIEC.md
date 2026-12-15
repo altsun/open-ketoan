@@ -8,11 +8,11 @@
 | Đang làm | 3 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
-| Chưa ai nhận | 226 |
+| Chưa ai nhận | 227 |
 | Chờ đủ tín hiệu | 93 |
 | Hoãn | 3 |
 | Xong | 420 |
-| **Tổng** | **783** |
+| **Tổng** | **784** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 39 | 3 | 0 | 9 | 51 |
+| *(chưa gắn phân hệ)* | 39 | 3 | 0 | 10 | 52 |
 
 ## Đang làm (3)
 
@@ -85,7 +85,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (226)
+## Chưa ai nhận (227)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -315,6 +315,7 @@
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | — |
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
+| [S047-36](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L48) | PHASE-047 | — | Khung phiếu bán / trả bán và DocSheet của module (đơn đặt bán, voucher, hạn mức KM) toàn màn như phiếu mua (t… | P1 | — |
 
 ## Chờ đủ tín hiệu (93)
 
