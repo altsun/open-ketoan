@@ -34,7 +34,7 @@ You get one PDF: what already exists, what is missing, the flow, mockups with th
 Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
+<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
 
 **KILL SAAS NOW. 10 minutes. 90% done. If you want.**
 
@@ -353,7 +353,7 @@ Part of the OpenSilk ecosystem: [OpenSilk](https://github.com/hoanganh8389/open-
 <!-- opensilk:footer:start -->
 ---
 
-## [KILL SAAS NOW](https://github.com/hoanganh8389/open-silk)
+## [KILL SAAS NOW](https://github.com/hoanganh8389/awesome-kill-saas)
 
 **10 minutes. 90% done. If you want.**
 
