@@ -215,3 +215,15 @@ describe('S047-31 — VungChuan', () => {
     expect(con.some((r) => r?.props?.element?.type === VungChuan && ([] as unknown[]).concat(r.props.children).includes(sdkRoutes))).toBe(true);
   }, 30_000);
 });
+
+// [2026-12-15 07:15 AM Võ Hoàng] PHASE-047 — S047-36: khung phiếu bán (và DocSheet của module) toàn màn như phiếu mua (đóng góp)
+describe('S047-36 — KhungPhieu toàn màn như phiếu mua', () => {
+  it('lớp mh-sheet toan-trang và hộp mang vùng chữ chuẩn .uxc', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const { KhungPhieu } = await import('@/components/phieu-hang/KhungPhieu');
+    const h = ve(<MemoryRouter><KhungPhieu title="Phiếu bán PB-THU" onClose={khong} footer={<button type="button">Ghi</button>}><b>THÂN-PHIẾU</b></KhungPhieu></MemoryRouter>);
+    expect(h).toMatch(/class="mh-sheet kp-sheet toan-trang"/);
+    expect(h).toMatch(/class="mh-sheet-box uxc"/);
+    expect(h).toContain('THÂN-PHIẾU');
+  });
+});
