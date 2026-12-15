@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 94
+      "count": 93
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 420
+      "count": 422
     }
   ],
   "items": [
@@ -12031,13 +12031,26 @@
       "phase": "PHASE-047",
       "title": "Khung phiếu bán / trả bán và DocSheet của module (đơn đặt bán, voucher, hạn mức KM) toàn màn như phiếu mua (toan-trang + .uxc)",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F8",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 48
+    },
+    {
+      "id": "S047-37",
+      "phase": "PHASE-047",
+      "title": "Một khuôn MH11 cho mọi màn danh sách Bán, Kho, Danh mục (BIZCITY-EXTENSION §3g): thanh chuẩn, lọc vào Bộ lọc, thanh \"Đã chọn N\", không tiêu đề trùng, test chặn…",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 49
     }
   ]
 }

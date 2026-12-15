@@ -3,8 +3,8 @@
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
 import { useMemo, useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, SideInput, useLocThanh, usePage, useRange, vnd } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — cột Nguồn = nguồn thật của đơn: POS · <tên shop> hoặc tên kênh online (đóng góp)
@@ -89,7 +89,8 @@ const lineCols: GridColumn<Line>[] = [
 const LOC_MAC_DINH = { q: '', cashier: '', stockShort: '0', saleSource: '', delivery: '' };
 
 export function DonBanPage() {
-  const r = useRange(LOC_MAC_DINH);
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay) (đóng góp)
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   // NT-BH-073: bấm ô cảnh báo → chỉ đơn giao treo (mọi ngày bán); bấm lại → bỏ.
   const [staleOnly, setStaleOnly] = useState(false);
   const api = useApi();
@@ -110,6 +111,9 @@ export function DonBanPage() {
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, ô lọc khác ở ngăn Bộ lọc (đóng góp)
   const t = useLocThanh(r, LOC_MAC_DINH);
   const nb = useNutBang();
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): cột ô tích + thanh "Đã chọn N" (Chứng từ kế toán khi chọn một đơn); cảnh báo đơn giao treo thành nút cảnh báo ở `trai` (đóng góp)
+  const ch = useChonDong(rows, (x) => x.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const n = t.bl.nhap;
   const theDs = [
     ['orders', 'Đơn bán'],
@@ -124,7 +128,18 @@ export function DonBanPage() {
       <TheDanhSach ds={theDs} chon={tab} onChon={setTab} />
       {tab === 'offline' ? <DonMatMangChoDuyet /> : (
       <>
-        <ThanhDanhSach huongDan="pos-don-ban" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(
+        <ThanhDanhSach huongDan="pos-don-ban" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh}
+          trai={stale && stale.count > 0 ? (
+            <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }} onClick={() => setStaleOnly((v) => !v)}
+              title={`Đơn giao còn Chờ lấy hàng / Đang giao quá ${stale.days} ngày (mọi ngày bán của các chi nhánh đang lọc) — nhắc shop cập nhật hoặc đòi hãng. Bấm để lọc / bỏ lọc.`}>
+              {staleOnly ? `Đang xem ${stale.count} đơn giao treo ✕` : `${stale.count} đơn giao treo quá ${stale.days} ngày`}
+            </button>
+          ) : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+            <button type="button" className="btn btn-sm" disabled={!mot?.docKey} title={mot ? (mot.docKey ? 'Chứng từ · Bút toán · Nhật ký định khoản của đơn (hoặc bấm đúp dòng)' : 'Đơn chưa có chứng từ sổ') : 'Chọn một đơn'}
+              onClick={() => mot?.docKey && setKeToan(mot)}>Chứng từ kế toán</button>
+          ) }}
+          boLoc={t.bl.boLoc(
           <>
             <SideInput label="Mã phiếu / khách" value={n.q} onChange={(v) => t.bl.dat('q', v)} placeholder="HD…, SĐT, tên khách" />
             <SideInput label="Thu ngân" value={n.cashier} onChange={(v) => t.bl.dat('cashier', v)} />
@@ -154,12 +169,6 @@ export function DonBanPage() {
             </label>
           </>,
         )} />
-        {stale && stale.count > 0 && (
-          <div className="alert alert-warn" role="alert" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => setStaleOnly((v) => !v)}
-            title="Đơn giao còn Chờ lấy hàng / Đang giao quá N ngày (mọi ngày bán của các chi nhánh đang lọc) — nhắc shop cập nhật hoặc đòi hãng. Bấm để lọc / bỏ lọc.">
-            Đơn giao treo quá {stale.days} ngày: <b>{stale.count}</b> đơn — {staleOnly ? 'đang chỉ xem đơn treo (bấm để bỏ lọc)' : 'bấm để xem'}
-          </div>
-        )}
         <KpiCards items={[
           { key: 'n', label: 'Số đơn', value: sums.orders },
           { key: 't', label: 'Doanh thu', value: sums.total, tone: 'info' },
@@ -170,7 +179,7 @@ export function DonBanPage() {
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
             {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một đơn mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
-            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có đơn trong kỳ" maxHeight="46vh"
               exportName="don-ban-may-pos" exportTitle="Đơn bán máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>

@@ -5,7 +5,9 @@
  *   <div className="card"> → TheDanhSach (nếu chia nhóm) → ThanhDanhSach → DataGrid gon.
  * Ở đây chỉ có chữ ký và hai hook thuần (`useNutBang`, `useBoLoc`) — không cần khung, cùng hình dạng với hook của app.
  */
-import { useRef, useState, type ComponentType, type ReactNode } from 'react';
+// [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — `chon` (thanh "Đã chọn N") + `useChonDong` (cột ô tích) như MH11; `nutChinh` / `nutRieng` không dùng cho màn mới (đóng góp)
+import { createElement, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import type { GridColumn } from './grid';
 
 /** Nối nút Xuất Excel / Thiết lập cột của thanh với `DataGrid` (`exportRef={b.xuat}`, `columnsRef={b.cot}`). */
 export interface NutBang { xuat: { current: (() => void) | null }; cot: { current: (() => void) | null } }
@@ -19,13 +21,13 @@ export interface ListToolbarProps {
   chiNhanh?: { value: string; onChange: (v: string) => void; kho?: { value: string; onChange: (v: string) => void } };
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến (yyyy-mm-dd). */
   ky?: { from: string; to: string; onChange: (from: string, to: string) => void };
-  /** Ô lọc khác bên trái (chip, ô tìm). */
+  /** Chỉ cảnh báo động (§3g) — không đặt ô lọc / ô tìm ở đây, để trong `boLoc`. */
   trai?: ReactNode;
-  /** Việc chính của màn (nút nổi bật, đứng đầu cụm phải). */
+  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. */
   nutChinh?: ReactNode;
   /** Nút Thêm ▾: `chinh` = bấm phần chữ; `luaChon` = danh sách ở mũi tên (rỗng = không mũi tên). */
   them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[] };
-  /** Nút riêng của màn, ngay sau Thêm. */
+  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. */
   nutRieng?: ReactNode;
   lamMoi?: () => void;
   nhapExcel?: () => void;
@@ -38,7 +40,11 @@ export interface ListToolbarProps {
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (mặc định bật). Tắt khi thanh nằm nhúng trong màn khác. */
   thayDauTrang?: boolean;
+  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" (§3g). */
+  chon?: ChonDongThanh;
 }
+/** Thanh "Đã chọn N" của `ThanhDanhSach`. */
+export interface ChonDongThanh { so: number; boChon: () => void; thaoTac: ReactNode }
 export interface TheDanhSachProps<K extends string = string> { ds: readonly (readonly [K, ReactNode])[]; chon: K; onChon: (k: K) => void }
 
 /** Bản thật khung giao diện cung cấp (tuỳ chọn — khung cũ không có thì mặt tiền vẽ hàng nút tối thiểu). */
@@ -64,4 +70,23 @@ export function useBoLoc<T extends Record<string, unknown>>(dangAp: T, apDung: (
   const soLoc = (Object.keys(macDinh) as (keyof T)[]).filter((k) => dangAp[k] !== macDinh[k]).length;
   const boLoc = (children: ReactNode): BoLocDanhSach => ({ soLoc, onMo: () => setNhap(dangAp), onMacDinh: () => setNhap(macDinh), onLoc: () => apDung(nhap), children });
   return { nhap, dat, soLoc, boLoc };
+}
+
+/**
+ * Cột ô tích chọn nhiều dòng (§3g, như MH11): `columns={[ch.cot, ...cot]}` và `chon={{ so: ch.so, boChon: ch.boChon, thaoTac }}` ở thanh.
+ * Ô tiêu đề chọn / bỏ chọn mọi dòng của `rows`; dòng rời khỏi `rows` thì tự rời khỏi lựa chọn.
+ */
+export function useChonDong<T>(rows: readonly T[], key: (r: T) => string) {
+  const [chon, setChon] = useState<ReadonlySet<string>>(() => new Set());
+  const daChon = useMemo(() => rows.filter((r) => chon.has(key(r))), [rows, chon, key]);
+  const tatCa = rows.length > 0 && daChon.length === rows.length;
+  const dung = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const cot: GridColumn<T> = {
+    key: '__chon', width: 34, noFilter: true, noSort: true, value: () => '',
+    header: createElement('input', { type: 'checkbox', className: 'uxc-o-chon', 'aria-label': 'Chọn mọi dòng', title: 'Chọn / bỏ chọn mọi dòng đang hiện', checked: tatCa, onClick: dung,
+      onChange: (e: { target: { checked: boolean } }) => setChon(e.target.checked ? new Set(rows.map(key)) : new Set()) }),
+    render: (r: T) => createElement('input', { type: 'checkbox', className: 'uxc-o-chon', 'aria-label': 'Chọn dòng', checked: chon.has(key(r)), onClick: dung,
+      onChange: (e: { target: { checked: boolean } }) => setChon((x) => { const n = new Set(x); if (e.target.checked) n.add(key(r)); else n.delete(key(r)); return n; }) }),
+  };
+  return { cot, daChon, so: daChon.length, boChon: () => setChon(new Set()) };
 }

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Tag } from 'lucide-react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { SHELF_LIFE_UNITS, type ShelfLife } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
@@ -17,8 +17,11 @@ import { PageHeader } from '@/components/PageHeader';
 import { TinhTrang, useQuyTac } from '@/components/KetQuaKiem';
 import { ErrorBox, Field, Loading, Modal, Pager } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; cây Nhóm hàng + Thùng rác vào Bộ lọc;
+//   Sửa / Sửa thuế GTGT / In tem / Xoá là việc trên dòng đã tích (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { GroupTree } from './GroupTree';
 import { ProductFullForm, VAI_TRO, type GoiYThemHang } from './ProductFullForm';
@@ -84,24 +87,14 @@ const TRANG_MAT_HANG = 5000;
 
 export function ProductsPage() {
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [group, setGroup] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean; khai?: string }) | null>(null);
-  const [sel, setSel] = useState<Product | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
   useThemTuDiaChi(() => setEditing({ isNew: true, groupCode: group }), canWrite);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
   const viewRef = useRef<Product[]>([]);
-  // In tem: mặt hàng đang chọn hoặc mọi dòng đang hiện trên lưới (sau tìm, lọc); số tem mỗi mã.
-  const [labelScope, setLabelScope] = useState<'sel' | 'view'>('sel');
-  const [labelCopies, setLabelCopies] = useState(1);
-  const labelDocs = async () => {
-    const list = labelScope === 'sel' ? (sel ? [sel] : []) : viewRef.current;
-    if (!list.length) return [];
-    if (list.length > 200 && !window.confirm(`In tem cho ${list.length.toLocaleString('vi-VN')} mặt hàng (× ${labelCopies} tem)? Phải nạp chi tiết từng mặt hàng nên hơi lâu.`)) return [];
-    return loadLabelItems(list.map((p) => p.sku), labelCopies);
-  };
   const classes = { brand: useClasses('brand'), industry: useClasses('industry'), group: useClasses('group'), type: useClasses('type') };
   // [2026-11-16 kiennt] bỏ thanh lọc trên (tìm, ngày thêm, trạng thái): lọc theo từng cột ở bảng (đóng góp)
   const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all', anTaiSan: '1' };
@@ -116,14 +109,13 @@ export function ProductsPage() {
     const thuTu = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
     const goc = ds.filter((c) => c.flexibleCode && c.isActive && !linhDongTren(c.code) && !VAI_TRO_TAI_SAN.has(c.role ?? '')).sort((a, b) => thuTu(a.role) - thuTu(b.role) || a.name.localeCompare(b.name, 'vi'));
     const m = [
-      ...(group && by.get(group) ? [{ key: 'nhom', label: <>Vào nhóm đang chọn: <b>{by.get(group)!.name}</b></>, onClick: () => setEditing({ isNew: true, groupCode: group }) }] : []),
+      ...(group && by.get(group) ? [{ key: 'nhom', label: `Vào nhóm đang chọn: ${by.get(group)!.name}`, onClick: () => setEditing({ isNew: true, groupCode: group }) }] : []),
       { key: 'HH', label: 'Hàng hoá', onClick: () => setEditing({ isNew: true, khai: 'HH' }) },
       ...goc.map((g) => ({ key: g.code, label: g.name, onClick: () => setEditing({ isNew: true, khai: g.code }) })),
       { key: 'BT', label: 'Mã biến thể', onClick: () => setEditing({ isNew: true, khai: 'BT' }) },
     ];
     return m;
   }, [classes.group.data, group]);
-  const del = useMutation({ mutationFn: (sku: string) => api.delete(`/api/v1/products/${encodeURIComponent(sku)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['products'] }); } });
 
   // HỌ MÃ (1 cấp, mã cha lưu ở mặt hàng — quét theo mã hoặc chọn tay): mã con xếp ngay dưới mã cha, thụt vào; mã cha ghi số mã con.
   // Mã cha không có trong danh sách đang lọc thì mã con hiện như thường. Phân tích đặt hàng cộng dồn cả họ vào mã cha.
@@ -138,20 +130,26 @@ export function ProductsPage() {
     return { rows, parent, kids };
   }, [q.data]);
   const isChild = (p: Product) => fam.parent.get(p.sku) !== p.sku;
-  const [bulk, setBulk] = useState(false);
   // [2026-11-17 05:37 PM kiennt] DM10 — chế độ sửa thuế GTGT: lưới thêm cột tích, tích mặt hàng cần sửa, chọn thuế, Ghi xong ẩn (đóng góp)
-  const [suaThue, setSuaThue] = useState(false);
-  const [tich, setTich] = useState<Set<string>>(new Set());
-  const [kqThue, setKqThue] = useState<KetQuaSuaThue | null>(null);
-  const thoatSuaThue = () => { setSuaThue(false); setTich(new Set()); };
-  const datTich = (skus: string[], on: boolean) => setTich((s) => { const n = new Set(s); for (const k of skus) { if (on) n.add(k); else n.delete(k); } return n; });
-  const tichHet = viewRef.current.length > 0 && viewRef.current.every((p) => tich.has(p.sku));
-  const cotTich: Column<Product> = {
-    // [2026-11-17 09:13 PM kiennt] NT-DM-003 E4 — cột tích chỉ để thao tác, không xuất Excel (đóng góp)
-    key: '_tich', title: 'Tích chọn', width: 36, noFilter: true, noSort: true, noExport: true, value: () => '',
-    header: <input type="checkbox" checked={tichHet} title="Tích / bỏ mọi mặt hàng đang hiện trên lưới" onClick={(e) => e.stopPropagation()} onChange={() => datTich(viewRef.current.map((p) => p.sku), !tichHet)} />,
-    render: (p) => <input type="checkbox" checked={tich.has(p.sku)} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onChange={() => datTich([p.sku], !tich.has(p.sku))} />,
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột tích luôn có (useChonDong); Sửa thuế GTGT là việc trên dòng đã tích, mở thanh chọn thuế (đóng góp)
+  const ch = useChonDong(fam.rows, (p) => p.sku);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: In tem cho các mặt hàng đã tích (trước: mã đang chọn) hoặc mọi dòng đang hiện (đóng góp)
+  // In tem: mặt hàng đang chọn hoặc mọi dòng đang hiện trên lưới (sau tìm, lọc); số tem mỗi mã.
+  const [labelScope, setLabelScope] = useState<'sel' | 'view'>('sel');
+  const [labelCopies, setLabelCopies] = useState(1);
+  const labelDocs = async () => {
+    const list = labelScope === 'sel' ? ch.daChon : viewRef.current;
+    if (!list.length) return [];
+    if (list.length > 200 && !window.confirm(`In tem cho ${list.length.toLocaleString('vi-VN')} mặt hàng (× ${labelCopies} tem)? Phải nạp chi tiết từng mặt hàng nên hơi lâu.`)) return [];
+    return loadLabelItems(list.map((p) => p.sku), labelCopies);
   };
+  const [suaThue, setSuaThue] = useState(false);
+  const [kqThue, setKqThue] = useState<KetQuaSuaThue | null>(null);
+  const thoatSuaThue = () => setSuaThue(false);
+  const tr = useThungRacDanhSach('products', 'Mặt hàng');
+  const bl = useBoLoc({ xem: tr.xem, group }, (v) => { tr.setXem(v.xem); setGroup(v.group); setPage(1); ch.boChon(); }, { xem: 'dung' as const, group: null as string | null });
+  const tongMH = Number(q.data?.meta?.total ?? 0);
   const quyTac = useQuyTac('item').data ?? [];
   const columns: Column<Product>[] = [
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 150, render: (p) => (isChild(p)
@@ -186,61 +184,33 @@ export function ProductsPage() {
     { key: 'sourceSystem', header: 'Nguồn', width: 130, hidden: true, value: (p) => SOURCE[p.sourceSystem] ?? p.sourceSystem },
   ];
 
-  const [treeOpen, setTreeOpen] = useState(() => { try { return localStorage.getItem('dm10-cay-mo') !== '0'; } catch { return true; } });
-  const [treeW, setTreeW] = useState(() => { try { const w = Number(localStorage.getItem('dm10-cay-rong')); return w >= 160 && w <= 700 ? w : 280; } catch { return 280; } });
-  const saveTree = (open: boolean, w: number) => { setTreeOpen(open); setTreeW(w); try { localStorage.setItem('dm10-cay-mo', open ? '1' : '0'); localStorage.setItem('dm10-cay-rong', String(w)); } catch { /* bỏ qua */ } };
-  const keoTree = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const x0 = e.clientX, w0 = treeW;
-    document.body.style.userSelect = 'none'; // kéo không bôi đen chữ
-    let w = w0;
-    const move = (ev: MouseEvent) => { w = Math.min(700, Math.max(160, w0 + ev.clientX - x0)); setTreeW(w); };
-    const up = () => { document.body.style.userSelect = ''; window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); saveTree(true, w); };
-    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-  };
   return (
     <>
       <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
         actions={<NutQuyTac entity="item" logEntity="catalog/products" ten="mặt hàng" />} />
-      {/* [2026-11-17 Nguyễn Văn Thủy] khung Nhóm hàng kéo giãn được (mép phải) và thu gọn / mở; nhớ theo trình duyệt (đóng góp) */}
-      <div className="acc17" style={{ gridTemplateColumns: `${treeOpen ? treeW : 28}px minmax(0, 1fr)` }}>
-        {treeOpen ? (
-          <div className="card acc17-tree" style={{ position: 'relative' }}>
-            <div className="acc17-tree-head row" style={{ alignItems: 'center' }}>
-              <span>Nhóm hàng</span>
-              <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} title="Thu gọn khung nhóm hàng" onClick={() => saveTree(false, treeW)}>«</button>
-            </div>
-            {classes.group.isLoading ? <Loading /> : <GroupTree classes={(classes.group.data ?? []).filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? ''))} value={group} onChange={(g) => { setGroup(g); setPage(1); }} />}
-            <div title="Kéo để giãn / co" onMouseDown={keoTree} style={{ position: 'absolute', top: 0, right: -6, width: 10, height: '100%', cursor: 'col-resize' }} />
-          </div>
-        ) : (
-          <button type="button" className="card" title={group ? `Mở khung nhóm hàng (đang lọc: ${group})` : 'Mở khung nhóm hàng'} onClick={() => saveTree(true, treeW)}
-            style={{ height: 160, padding: 0, cursor: 'pointer', writingMode: 'vertical-rl', fontWeight: 600, background: group ? 'var(--brand-50, #e8f0fe)' : undefined }}>» Nhóm hàng</button>
-        )}
-        <div className="card acc17-main">
-          <CatalogToolbar
-            phai
-            trash={{ catalog: 'products', title: 'Mặt hàng', sel: sel ? { key: sel.sku, label: sel.name } : null }}
-            canWrite={canWrite}
-            hasSelection={Boolean(sel)}
-            busy={del.isPending}
-            onAdd={() => setEditing({ isNew: true, groupCode: group })}
-            addMenu={menuThem}
-            onEdit={() => sel && setEditing(sel)}
-            onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá mặt hàng ${sel.sku} - ${sel.name}?`)) del.mutate(sel.sku); }}
-            onRefresh={() => q.refetch()}
-            onExport={() => exportRef.current?.()}
-            extra={
-              <>
-                <NutNhapExcel loai={nhapLoai('mat-hang')!} disabled={!canWrite} />
-                {canWrite && <button className={`btn btn-sm${suaThue ? ' btn-primary' : ''}`} onClick={() => { if (suaThue) thoatSuaThue(); else { setKqThue(null); setSuaThue(true); } }} title={suaThue ? 'Thoát chế độ sửa thuế' : 'Tích các mặt hàng trên lưới rồi đổi thuế suất GTGT một lần'}>Sửa thuế GTGT</button>}
-                <NutInTem sel={sel} viewCount={() => viewRef.current.length} scope={labelScope} setScope={setLabelScope} copies={labelCopies} setCopies={setLabelCopies} getDocs={labelDocs} />
-              </>
-            }
-          />
-          <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
+      <div className="card">
+          {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (kiểu khai báo) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Nhóm hàng, Đang dùng / Đã xoá) · Cột · Hướng dẫn;
+              khung Nhóm hàng kéo giãn bên trái thôi dùng — chọn nhóm trong ngăn Bộ lọc (đóng góp) */}
+          <ThanhDanhSach huongDan="mat-hang"
+            them={canWrite ? { chinh: { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) }, luaChon: menuThem } : undefined}
+            lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+            nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+            bang={nb}
+            boLoc={bl.boLoc(<>
+              <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
+              <div className="field"><label>Nhóm hàng</label>
+                {classes.group.isLoading ? <Loading /> : <GroupTree classes={(classes.group.data ?? []).filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? ''))} value={bl.nhap.group} onChange={(g) => bl.dat('group', g)} />}
+              </div>
+            </>)}
+            chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: () => { ch.boChon(); thoatSuaThue(); }, thaoTac: <>
+              {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+              {canWrite && <button type="button" className={`btn btn-sm${suaThue ? ' btn-primary' : ''}`} onClick={() => { if (suaThue) thoatSuaThue(); else { setKqThue(null); setSuaThue(true); } }} title={suaThue ? 'Thoát chế độ sửa thuế' : 'Đổi thuế suất GTGT một lần cho các mặt hàng đã tích'}>Sửa thuế GTGT</button>}
+              <NutInTem chon={ch.daChon} viewCount={() => viewRef.current.length} scope={labelScope} setScope={setLabelScope} copies={labelCopies} setCopies={setLabelCopies} getDocs={labelDocs} />
+              {tr.nutXoa(ch.daChon.map((p) => ({ key: p.sku, label: p.name })), ch.so > 0 && ch.so === tongMH, ch.boChon)}
+            </> }} />
+          <ErrorBox error={q.error ? errorText(q.error) : null} />
           <AutoCreatedBanner />
-          {suaThue && <ThanhSuaThue rows={fam.rows.filter((p) => tich.has(p.sku))} onBoTich={() => setTich(new Set())} onThoat={thoatSuaThue} onXong={(kq) => { setKqThue(kq); thoatSuaThue(); }} />}
+          {suaThue && ch.so > 0 && !tr.dangXoa && <ThanhSuaThue rows={ch.daChon} onBoTich={() => { ch.boChon(); thoatSuaThue(); }} onThoat={thoatSuaThue} onXong={(kq) => { setKqThue(kq); thoatSuaThue(); ch.boChon(); }} />}
           {kqThue && (
             <div className={`alert ${kqThue.loi.length ? 'alert-warn' : 'alert-info'}`} style={{ marginBottom: 6 }}>
               Đã đổi thuế suất {kqThue.nhan} cho {(kqThue.tong - kqThue.loi.length).toLocaleString('vi-VN')}/{kqThue.tong.toLocaleString('vi-VN')} mặt hàng{kqThue.loi.length ? `, lỗi ${kqThue.loi.length}:` : '.'}
@@ -248,26 +218,27 @@ export function ProductsPage() {
               {kqThue.loi.length > 0 && <ul style={{ maxHeight: 140, overflowY: 'auto', margin: '4px 0 0 18px', fontSize: 12 }}>{kqThue.loi.map((l) => <li key={l}>{l}</li>)}</ul>}
             </div>
           )}
-          {q.isLoading ? <Loading /> : (
+          {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
             <DataGrid
+              gon
+              columnsRef={nb.cot}
               storageKey="dm10-v5"
               exportName="mat-hang"
               groupable
-              exportRef={exportRef}
+              exportRef={nb.xuat}
               viewRef={viewRef}
               rows={fam.rows}
               rowKey={(p) => p.sku}
-              onSelect={setSel}
               onRowDoubleClick={(p) => canWrite && setEditing(p)}
               rowClassName={(p) => (p.isActive ? '' : 'muted')}
               footerLabel={false}
               emptyText="Chưa có mặt hàng. Bấm Khôi phục dữ liệu chuẩn để nạp danh mục mặt hàng chuẩn của công ty; mặt hàng mới cũng tự thêm khi chứng từ mang mã hàng mới hoặc hệ thống bán hàng đồng bộ qua API."
-              columns={suaThue ? [cotTich, ...columns] : columns}
+              columns={[ch.cot, ...columns]}
             />
           )}
-          {Number(q.data?.meta?.total ?? 0) > TRANG_MAT_HANG && <Pager page={page} pageSize={TRANG_MAT_HANG} total={Number(q.data?.meta?.total)} onPage={setPage} />}
-        </div>
+          {!tr.dangXoa && tongMH > TRANG_MAT_HANG && <Pager page={page} pageSize={TRANG_MAT_HANG} total={tongMH} onPage={setPage} />}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('mat-hang')!} onClose={() => setNhapExcel(false)} />}
       {editing && <ProductFullForm sku={editing.isNew ? null : editing.sku ?? null} initial={editing.isNew ? { groupCode: editing.groupCode ?? null } : undefined} {...(editing.isNew && editing.khai ? { khaiBanDau: editing.khai } : {})} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={() => setEditing(null)} />}
     </>
   );
@@ -278,8 +249,8 @@ export function ProductsPage() {
  * Bảng luôn gắn trong cây (chỉ ẩn / hiện) để lệnh in đang chạy của PrintButton không bị gỡ khi đóng bảng.
  * Bấm ra ngoài thì đóng. Mẫu tem chọn ở ô Mẫu tem (nhớ làm mặc định khi in).
  */
-function NutInTem({ sel, viewCount, scope, setScope, copies, setCopies, getDocs }: {
-  sel: Product | null; viewCount: () => number; scope: 'sel' | 'view'; setScope: (s: 'sel' | 'view') => void;
+function NutInTem({ chon, viewCount, scope, setScope, copies, setCopies, getDocs }: {
+  chon: Product[]; viewCount: () => number; scope: 'sel' | 'view'; setScope: (s: 'sel' | 'view') => void;
   copies: number; setCopies: (n: number) => void; getDocs: () => Promise<LabelItem[]>;
 }) {
   const [open, setOpen] = useState(false);
@@ -297,13 +268,13 @@ function NutInTem({ sel, viewCount, scope, setScope, copies, setCopies, getDocs 
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
-  const n = scope === 'sel' ? (sel ? 1 : 0) : viewCount();
+  const n = scope === 'sel' ? chon.length : viewCount();
   return (
     <span className="in-tem" ref={box}>
       <button type="button" className={`btn btn-sm${open ? ' active' : ''}`} aria-expanded={open} title="In tem mã vạch / tem kệ" onClick={() => setOpen((o) => !o)}><Tag size={14} /> In tem <ChevronDown size={13} /></button>
       <div className="in-tem-pop" hidden={!open} data-view-ok>
         <b>In tem mã vạch</b>
-        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'sel'} onChange={() => setScope('sel')} /> Mã đang chọn{sel ? <span className="muted mono"> {sel.sku}</span> : <span className="muted"> (chưa chọn)</span>}</label>
+        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'sel'} onChange={() => setScope('sel')} /> {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: các mã đã tích (đóng góp) */}Mã đã chọn{chon.length === 1 ? <span className="muted mono"> {chon[0]!.sku}</span> : <span className="muted"> ({chon.length.toLocaleString('vi-VN')})</span>}</label>
         <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'view'} onChange={() => setScope('view')} /> Mọi dòng đang hiện <span className="muted">({viewCount().toLocaleString('vi-VN')})</span></label>
         <label className="in-tem-so">Mẫu tem
           <select className="select input" value={mauId} onChange={(e) => setMau(e.target.value)}>

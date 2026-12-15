@@ -8,15 +8,46 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal, NumInput } from '@/components/ui';
 import { BarChart3 } from 'lucide-react';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
+import { ExternalLink } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
+import { money } from '@/lib/format';
+
+// [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (kế toán 15/12): giá làm gốc của giá bán cố định = giá mua NCC cao nhất (mọi NCC, mọi chi nhánh),
+// chưa có thì giá vốn bình quân. Nguồn đi kèm để ghi rõ "lấy từ đâu" và bấm mở màn gốc: giá mua → MH38 lọc sẵn mã + NCC; giá vốn → ACC49 (đóng góp)
+/** Nguồn giá làm gốc (cùng kiểu máy chủ gia-ty-le-lai.ts NguonGia). */
+export type NguonGia =
+  | { kind: 'ncc'; partnerCode: string | null; partnerName: string; branchCode: string; unit: string; price: number; incVat: boolean; rows: number }
+  | { kind: 'von'; period: string };
+/** Đường dẫn màn gốc của nguồn giá: MH38 Bảng giá mua (lọc mã, NCC) hoặc ACC49 Tính giá vốn. */
+export function duongNguon(sku: string, s: NguonGia): string {
+  if (s.kind === 'von') return '/nghiep-vu/tinh-gia-von';
+  const q = new URLSearchParams({ sku });
+  if (s.partnerCode) q.set('ncc', s.partnerCode);
+  if (s.branchCode) q.set('cn', s.branchCode);
+  return `/mua-hang/bang-gia-mua?${q.toString()}`;
+}
+/** Câu nguồn + link "Xem" mở màn gốc ở thẻ mới. */
+export function NguonGiaLink({ sku, source, compact }: { sku: string; source: NguonGia; compact?: boolean }) {
+  const { t } = useT();
+  const cau = source.kind === 'von' ? t('ketoan:price.src_avg_cost', { period: source.period })
+    : t(source.branchCode ? 'ketoan:price.src_supplier' : 'ketoan:price.src_supplier_all', {
+      supplier: source.partnerCode ? `${source.partnerCode}${source.partnerName ? ` ${source.partnerName}` : ''}` : t('ketoan:price.src_general'),
+      branch: source.branchCode, price: money(source.price), unit: source.unit,
+    }) + (source.incVat ? ` ${t('ketoan:price.src_inc_vat')}` : '') + (source.rows > 1 ? ` — ${t('ketoan:price.src_highest_of', { n: source.rows })}` : '');
+  const link = sku ? <a className="lk" data-view-ok href={duongNguon(sku, source)} target="_blank" rel="noreferrer"
+    title={source.kind === 'ncc' ? t('ketoan:price.src_open_mh38') : t('ketoan:price.src_open_acc49')}>
+    <ExternalLink size={12} /> {compact ? '' : t('ketoan:action.view')}</a> : null;
+  return <span>{compact ? null : cau} {link}</span>;
+}
 
 interface Markup { kind: 'industry' | 'brand' | 'group'; code: string; name: string; parentCode: string | null; isActive: boolean; pct: number | null }
-interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; costFrom?: string; pct: number | null; pctFrom: string; taxRate: number;
+interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; costFrom?: string; costSource?: NguonGia | null; pct: number | null; pctFrom: string; taxRate: number;
   suggested: number | null; price: number | null; companyPrice: number | null; preselect: boolean; reason: string }
 const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
 
 /** Gợi ý giá bán theo tỷ lệ lãi cho form khai mặt hàng (bước Bán hàng & giá). cost = giá vốn ĐVT gốc, chưa thuế. */
-export type GoiYLai = ({ ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string } | { ok: false; why: string }) & { node?: { kind: string; code: string } };
+export type GoiYLai = ({ ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string; costSource: NguonGia } | { ok: false; why: string }) & { node?: { kind: string; code: string } };
 // [2026-12-14 07:10 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: cùng công thức máy chủ (gia-ty-le-lai.ts giaCoDinh) — gần nhất 500 đ, điểm giữa lên (đóng góp)
 // [2026-12-14 10:32 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q1: × (1 + thuế bán ra) — bảng giá là giá đã gồm thuế (đóng góp)
 /** Làm tròn gần nhất bội 500 đ, điểm giữa làm tròn lên (cùng công thức với máy chủ). */
@@ -28,7 +59,7 @@ export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => 
 export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | null; groupCode: string | null; brandCode: string | null; industryCode: string | null; taxRate: number;
   units: { unit: string; ratio: number }[]; ncc: { partnerCode: string; unit: string; price: number | null; incVat: boolean; taxCode?: string }[]; rateOf: (code: string) => number }): GoiYLai {
   const m = useQuery({ queryKey: ['sale-markups'], queryFn: () => api.get<Markup[]>('/api/v1/catalog/sale-markups'), staleTime: 60_000 });
-  const c = useQuery({ queryKey: ['sale-markup-cost', o.sku], enabled: !o.isNew && Boolean(o.sku), queryFn: () => api.get<{ cost: number; period: string } | null>('/api/v1/catalog/sale-markups/cost', { sku: o.sku }) });
+  const c = useQuery({ queryKey: ['sale-markup-cost', o.sku], enabled: !o.isNew && Boolean(o.sku), queryFn: () => api.get<{ cost: number; period: string; from: string; source: NguonGia } | null>('/api/v1/catalog/sale-markups/cost', { sku: o.sku }) });
   const ds = m.data ?? [];
   let lay: { pct: number; from: string; node?: { kind: Markup['kind']; code: string } } | undefined = ([['group', o.groupCode, 'nhóm'], ['brand', o.brandCode, 'nhãn'], ['industry', o.industryCode, 'ngành']] as const)
     .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}`, node: { kind: x.kind, code: x.code } } : null; }).find(Boolean) ?? undefined;
@@ -36,9 +67,22 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | n
   // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — % khai trên mặt hàng thắng % nhóm / nhãn / ngành (0242) (đóng góp)
   if (o.ownPct !== null && o.ownPct !== undefined) lay = { pct: o.ownPct, from: 'khai trên mặt hàng', node: lay?.node ?? (o.groupCode ? { kind: 'group', code: o.groupCode } : undefined) };
   if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Chưa có tỷ lệ lãi: khai ở ô Tỷ lệ lãi yêu cầu, hoặc theo nhóm hàng (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
-  if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
-  // [2026-12-14 10:32 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2: không lấy giá mua NCC thay giá vốn — chưa tính giá vốn kỳ nào thì chưa có giá cố định (đóng góp)
-  return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào) — chưa có giá bán cố định' };
+  // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: mã đã lưu → máy chủ (giá mua NCC cao nhất, chưa có thì giá vốn bình quân); mã đang khai mới →
+  //   giá NCC cao nhất trong các dòng Giá mua đang gõ trên form (quy chưa thuế, về ĐVT gốc) — lưu xong máy chủ tính lại theo mọi chi nhánh (đóng góp)
+  if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: c.data.from, costSource: c.data.source };
+  if (o.isNew) {
+    let best: { cost: number; source: Extract<NguonGia, { kind: 'ncc' }> } | undefined; let n = 0;
+    for (const r of o.ncc) {
+      const ratio = o.units.find((u) => u.unit === r.unit)?.ratio || 1;
+      if (!(r.price && r.price > 0)) continue;
+      n++;
+      const thue = r.taxCode ? o.rateOf(r.taxCode) : o.taxRate;
+      const cost = (r.incVat ? r.price / (1 + thue / 100) : r.price) / ratio;
+      if (!best || cost > best.cost) best = { cost, source: { kind: 'ncc', partnerCode: r.partnerCode || null, partnerName: '', branchCode: '', unit: r.unit, price: r.price, incVat: r.incVat, rows: 0 } };
+    }
+    if (best) { best.source.rows = n; return { ok: true, ...lay, tax: o.taxRate, cost: best.cost, costFrom: '', costSource: best.source }; }
+  }
+  return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa khai giá mua NCC và chưa có giá vốn bình quân — chưa có giá bán cố định' };
 }
 
 export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
@@ -103,6 +147,7 @@ export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
 }
 
 export function TinhGiaTheoLai({ code, name, onClose }: { code: string; name: string; onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['markup-preview', code], queryFn: () => api.get<{ isCompany: boolean; rows: DongDeXuat[] }>(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}/markup-preview`) });
   const [chon, setChon] = useState<Set<string> | null>(null);
@@ -140,14 +185,14 @@ export function TinhGiaTheoLai({ code, name, onClose }: { code: string; name: st
         </div>
         <div style={{ maxHeight: '58vh', overflow: 'auto' }}>
           <table className="mh-mini" style={{ width: '100%' }}>
-            <thead><tr><th style={{ width: 28 }} /><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num" title="Giá vốn bình quân kỳ đã tính gần nhất × quy đổi ĐVT (chưa thuế)">Giá vốn</th><th className="num">% lãi</th><th className="num">Thuế</th><th className="num">Giá đề xuất</th><th className="num">Giá đang có</th>{!q.data?.isCompany && <th className="num">Giá công ty</th>}<th>Ghi chú</th></tr></thead>
+            <thead><tr><th style={{ width: 28 }} /><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num" title={t('ketoan:price.base_col_tip')}>{t('ketoan:price.base_col')}</th><th className="num">% lãi</th><th className="num">Thuế</th><th className="num">Giá đề xuất</th><th className="num">Giá đang có</th>{!q.data?.isCompany && <th className="num">Giá công ty</th>}<th>Ghi chú</th></tr></thead>
             <tbody>{hien.slice(0, 2000).map((r) => {
               const k = `${r.sku}|${r.unit}`;
               return (
                 <tr key={k} className={r.suggested === null ? 'muted' : ''}>
                   <td>{r.suggested !== null && <input type="checkbox" checked={sel.has(k)} onChange={() => doi(k)} />}</td>
                   <td className="mono">{r.sku}</td><td>{r.name}</td><td>{r.unit}</td>
-                  <td className="num" title={r.costFrom || (r.costPeriod ? `Giá vốn bình quân kỳ ${r.costPeriod}` : undefined)}>{vnd(r.cost)}</td>
+                  <td className="num" title={r.costFrom || undefined}>{vnd(r.cost)}{r.costSource && <> <NguonGiaLink sku={r.sku} source={r.costSource} compact /></>}</td>
                   <td className="num" title={r.pctFrom ? `Theo ${r.pctFrom}` : undefined}>{r.pct === null ? '' : `${r.pct}%`}</td>
                   <td className="num">{r.cost === null ? '' : `${r.taxRate}%`}</td>
                   <td className="num"><b>{vnd(r.suggested)}</b></td>

@@ -140,5 +140,6 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-021](danh-muc/NT-DM-021-thue-gtgt-mat-hang-khong-bat-buoc.md) | Thuế suất GTGT của mặt hàng không bắt buộc; POS không bán mã chưa khai thuế, phiếu bán / mua bắt chọn thuế tay, khuyến mại / phí ship báo lỗi thay vì tính 0% | Chờ nghiệm thu |
 | [NT-DM-025](danh-muc/NT-DM-025-gia-ban-co-dinh.md) | Giá bán cố định (bảng TU-DONG): giá vốn bình quân × quy đổi × (1 + % lãi) × (1 + thuế bán ra), tròn gần nhất 500 đ; thiếu giá vốn / % lãi giữ giá cũ; khai giá một đầu mối DM14 (DM10 chỉ xem, Nhập Excel đơn giá tất cả hoặc không) | Chờ nghiệm thu |
 | [NT-DM-026](danh-muc/NT-DM-026-khai-thue-mat-hang.md) | DM10: ô Khai thuế trên mặt hàng (mặc định tích; mã đuôi Z luôn không). Bỏ tích: máy bán vẫn thu tiền, doanh thu, giá vốn, tồn; dòng không lên hoá đơn điện tử, trừ tồn không HĐ | Chờ nghiệm thu |
+| [NT-DM-027](danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | Giá bán cố định tính từ **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, chưa thuế, ĐVT gốc), chưa có thì giá vốn bình quân; sửa giá mua ghi lại ngay; DM10 / DM14 ghi nguồn giá, bấm mở MH38 / ACC49 | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

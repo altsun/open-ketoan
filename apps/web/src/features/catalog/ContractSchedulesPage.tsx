@@ -16,7 +16,8 @@ import { AccountPicker } from '@/components/pickers';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn) — màn lịch / báo cáo có lọc ngày, không phải danh mục (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — Đến hạn tới ngày + Trạng thái vào Bộ lọc; Đánh dấu đã trả / Lập yêu cầu TT thành việc trên dòng đã tích (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 interface Row {
   id: string; contractCode: string; contractName: string; contractType: string; partnerCode: string; partnerName: string;
@@ -26,7 +27,8 @@ interface Row {
 const TYPE_NAME = Object.fromEntries(CONTRACT_TYPES) as Record<string, string>;
 const STATUS: Record<string, string> = { pending: 'Chưa trả', paid: 'Đã trả', cancelled: 'Huỷ' };
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thứ tự như ô chọn cũ) (đóng góp)
-const LOC_TT: MucTrangThai<string>[] = [{ key: 'pending', ten: STATUS.pending! }, { key: 'paid', ten: STATUS.paid! }, { key: 'cancelled', ten: STATUS.cancelled! }, { key: 'all', ten: 'Tất cả' }];
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái là ô chọn trong Bộ lọc (cùng thứ tự) (đóng góp)
+const LOC_TT: [string, string][] = [['pending', STATUS.pending!], ['paid', STATUS.paid!], ['cancelled', STATUS.cancelled!], ['all', 'Tất cả']];
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 export function ContractSchedulesPage() {
@@ -34,7 +36,8 @@ export function ContractSchedulesPage() {
   const { can } = useAuth();
   const [f, setF] = useState({ to: plusDays(60), status: 'pending', type: '' });
   const [reqFor, setReqFor] = useState<Row | null>(null);
-  const bl = useBoLoc({ type: f.type }, (v) => setF((x) => ({ ...x, type: v.type })), { type: '' });
+  const [macDinhDen] = useState(() => plusDays(60));
+  const bl = useBoLoc({ type: f.type, to: f.to, status: f.status }, (v) => setF({ type: v.type, to: v.to || plusDays(60), status: v.status }), { type: '', to: macDinhDen, status: 'pending' });
   const nb = useNutBang();
   const params = { to: f.to, status: f.status, type: f.type || undefined };
   const q = useQuery({ queryKey: ['contract-schedules', 'due', params], queryFn: () => api.get<Row[]>('/api/v1/contract-schedules', params) });
@@ -43,6 +46,8 @@ export function ContractSchedulesPage() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['contract-schedules'] }),
   });
   const rows = q.data ?? [];
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const overdue = rows.filter((r) => r.overdue);
   const pay = (r: Row) => {
     const ref = window.prompt(`Đánh dấu đã trả kỳ ${r.seq} hợp đồng ${r.contractCode} (${money(r.amount + r.taxAmount)}).\nSố phiếu chi / uỷ nhiệm chi (có thể để trống):`, '');
@@ -58,25 +63,35 @@ export function ContractSchedulesPage() {
       </div>
       <div className="card">
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach — Đến hạn tới ngày · Trạng thái (chip) | Làm mới · Xuất Excel · In · Bộ lọc (Loại hợp đồng) · Cột · Hướng dẫn (đóng góp) */}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Làm mới · Xuất Excel · In · Bộ lọc (Đến hạn tới ngày, Trạng thái, Loại hợp đồng) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="hop-dong" lamMoi={() => void q.refetch()} bang={nb}
-          trai={<>
-            <label className="row" style={{ gap: 6, alignItems: 'center' }}>Đến hạn tới ngày<NgayInput className="input" style={{ width: 140, height: 28 }} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value || plusDays(60) })} /></label>
-            <ChipTrangThai ds={LOC_TT} chon={f.status} onChon={(status) => setF((x) => ({ ...x, status }))} />
-          </>}
-          boLoc={bl.boLoc(<div className="field">
-            <label>Loại hợp đồng</label>
-            <select className="select input" value={bl.nhap.type} onChange={(e) => bl.dat('type', e.target.value)}>
-              <option value="">Tất cả</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-          </div>)} />
+          boLoc={bl.boLoc(<>
+            <div className="field"><label>Đến hạn tới ngày</label><NgayInput className="input" value={bl.nhap.to} onChange={(e) => bl.dat('to', e.target.value)} /></div>
+            <div className="field"><label>Trạng thái</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}>{LOC_TT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field">
+              <label>Loại hợp đồng</label>
+              <select className="select input" value={bl.nhap.type} onChange={(e) => bl.dat('type', e.target.value)}>
+                <option value="">Tất cả</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {can('catalog:write') && <button type="button" className="btn btn-sm" disabled={!mot || mot.status !== 'pending' || mark.isPending}
+              title={!mot ? 'Chọn đúng một kỳ để đánh dấu đã trả' : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : 'Đánh dấu đã trả (ghi số phiếu chi)'}
+              onClick={() => { if (mot) { pay(mot); ch.boChon(); } }}>Đánh dấu đã trả</button>}
+            {can('documents:write') && <button type="button" className="btn btn-sm" disabled={!mot || mot.status !== 'pending' || !mot.partnerCode || Boolean(mot.paymentRequestNo)}
+              title={!mot ? 'Chọn đúng một kỳ để lập yêu cầu thanh toán' : mot.paymentRequestNo ? `Đã có yêu cầu ${mot.paymentRequestNo}` : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : !mot.partnerCode ? 'Hợp đồng chưa có đối tượng' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này'}
+              onClick={() => mot && setReqFor(mot)}>Lập yêu cầu TT</button>}
+          </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : mark.error ? errorText(mark.error) : null} />
         {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có kỳ thanh toán nào trong khoảng này. Lịch khai ở Danh mục hợp đồng (ACC25)." /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
             storageKey="hd01"
             rows={rows}
             rowKey={(r) => r.id}
-            onRowClick={(r) => can('catalog:write') && r.status === 'pending' && pay(r)}
             columns={[
+              ch.cot,
               { key: 'dueDate', header: 'Đến hạn', type: 'date', render: (r) => <span className={r.overdue ? 'text-bad' : ''}>{date(r.dueDate)}{r.overdue ? ' — quá hạn' : ''}</span> },
               { key: 'contractCode', header: 'Hợp đồng', type: 'code' },
               { key: 'contractName', header: 'Tên hợp đồng' },
@@ -91,17 +106,13 @@ export function ContractSchedulesPage() {
               { key: 'paidRef', header: 'Số phiếu đã trả', type: 'code', hidden: f.status === 'pending' },
               {
                 key: 'paymentRequestNo', header: 'Yêu cầu thanh toán', type: 'code',
-                render: (r) => r.paymentRequestNo
-                  ? <span className="mono">{r.paymentRequestNo}</span>
-                  : r.status === 'pending' && r.partnerCode && can('documents:write')
-                    ? <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setReqFor(r); }}>Lập yêu cầu TT</button>
-                    : null,
+                render: (r) => (r.paymentRequestNo ? <span className="mono">{r.paymentRequestNo}</span> : null),
               },
             ] satisfies Column<Row>[]}
           />
         )}
         <p className="muted" style={{ margin: 12 }}>
-          Bấm một kỳ chưa trả để đánh dấu đã trả (ghi số phiếu chi). Nút <b>Lập yêu cầu TT</b> tạo yêu cầu thanh toán (CN05) cho kỳ đó;
+          Tích một kỳ chưa trả rồi bấm <b>Đánh dấu đã trả</b> (ghi số phiếu chi) hoặc <b>Lập yêu cầu TT</b> để tạo yêu cầu thanh toán (CN05) cho kỳ đó;
           khi yêu cầu được duyệt và lập phiếu chi, kỳ tự chuyển sang đã trả.
         </p>
       </div>

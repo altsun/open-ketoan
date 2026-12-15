@@ -194,7 +194,9 @@ html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="
 /* [2026-12-02 06:18 PM kiennt] NT-MH-039 — thanh nút chung có In / Hướng dẫn riêng (lớp thay-dau-trang): ẩn nút In, Hướng dẫn trùng ở đầu trang (PageHeader); Làm mới đã tự ẩn nhờ .btn-nap (đóng góp) */
 :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header :is(.nut-in-man, .btn-help) { display: none; }
 /* [2026-12-02 07:02 PM kiennt] NT-HT-005 — màn đang mở đã có tên + mã trên thanh chức năng (thẻ man-dang-mo) và dùng thanh nút chung (thay-dau-trang): ẩn dòng tiêu đề trùng trên màn hình (khi in vẫn có) (đóng góp) */
-@media screen { body:has(.gon-the a.man-dang-mo) :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header { display: none; } }
+/* [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — luật cũ trỏ lớp `man-dang-mo` đã không còn (thẻ màn giờ là `.active`) nên tiêu đề lúc ẩn lúc hiện;
+   khuôn MH11: màn có ThanhDanhSach không hiện dòng tiêu đề (tên + mã đã có ở thẻ màn / thẻ làm việc) — luôn ẩn trên màn hình, bản in giữ (đóng góp) */
+@media screen { :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header { display: none; } }
 /* [2026-12-02 07:28 PM kiennt] NT-MH-039 — nút việc chính / ô chọn trên thanh nút cùng cao 30px với các nút khác (đóng góp) */
 .ct-toolbar .btn.btn-sm.btn-primary { height: 30px; }
 .ct-toolbar .tm-parent { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
