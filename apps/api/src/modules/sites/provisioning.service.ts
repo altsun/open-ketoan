@@ -201,7 +201,7 @@ async function mustSite(siteId: string): Promise<void> {
 
 /** Lệnh vòng đời của một site → việc chạy nền (khoá, mở, sao lưu, khôi phục, xoá mềm). */
 export async function startSiteJob(
-  keyId: string, idempotencyKey: string, kind: Exclude<JobKind, 'provision'>, siteId: string, body: { reason?: string; backupId?: string } = {},
+  keyId: string, idempotencyKey: string, kind: Exclude<JobKind, 'provision'>, siteId: string, body: { reason?: string; backupId?: string; discardNewer?: boolean } = {},
 ): Promise<{ created: boolean; jobId: string; siteId: string }> {
   await mustSite(siteId);
   if (kind === 'restore' && !body.backupId) throw new ProvisionHttpError(400, 'VALIDATION_FAILED', 'Thiếu backupId');
@@ -220,7 +220,7 @@ export async function startSiteJob(
     if (kind === 'suspend') await suspendSite(siteId, body.reason ?? '');
     else if (kind === 'resume') await resumeSite(siteId);
     else if (kind === 'backup') await backupSite(siteId, { ...(env.SITE_BACKUP_DIR ? { dir: env.SITE_BACKUP_DIR } : {}), reason: 'manual' });
-    else if (kind === 'restore') await restoreSite(siteId, body.backupId!, restoreDrainMs !== undefined ? { drainMs: restoreDrainMs } : {});
+    else if (kind === 'restore') await restoreSite(siteId, body.backupId!, { discardNewer: body.discardNewer === true, ...(restoreDrainMs !== undefined ? { drainMs: restoreDrainMs } : {}) });
     else await deleteSite(siteId);
     return undefined;
   });

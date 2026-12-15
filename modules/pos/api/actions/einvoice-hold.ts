@@ -25,9 +25,11 @@ async function scope(ctx: ActionContext, tx: Tx, asked: string | undefined): Pro
   return allowedBranch(ctx, tx, asked);
 }
 
+// [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: thêm tên công ty / SĐT người mua (nháp từ máy bán gửi kèm đơn); sửa ở BH27 gộp vào người mua đang có (đóng góp)
 const buyer = z.object({
-  name: z.string().trim().max(255).optional(), taxCode: z.string().trim().max(20).optional(), address: z.string().trim().max(500).optional(),
-  email: z.string().trim().max(255).optional(), noInvoice: z.boolean().optional(),
+  name: z.string().trim().max(255).optional(), companyName: z.string().trim().max(300).optional(), taxCode: z.string().trim().max(20).optional(),
+  address: z.string().trim().max(500).optional(), email: z.string().trim().max(255).optional(), phone: z.string().trim().max(20).optional(),
+  noInvoice: z.boolean().optional(),
 });
 
 const list = defineAction({
@@ -51,6 +53,8 @@ const list = defineAction({
       const today = todayVn();
       const r = await listHolds(tx, { from: i.from ?? today, to: i.to ?? i.from ?? today, branches, status: i.status, q: i.q || undefined });
       ctx.meta('late', r.late);
+      // NT-BH-123: từng ngày còn đơn chờ / lỗi (cũ nhất trước) + số đơn theo cửa hàng — màn hiện ngày, bấm để lọc.
+      ctx.meta('lateDays', r.lateDays);
       return r.items;
     });
   },

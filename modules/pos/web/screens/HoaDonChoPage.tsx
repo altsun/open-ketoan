@@ -5,15 +5,16 @@
  */
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, RangeLayout, usePage, useRange, vnd } from '../lib';
+import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, M, kyThang, useLocThanh, usePage, useRange, vnToday, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
-type Buyer = { name?: string; taxCode?: string; address?: string; email?: string; noInvoice?: boolean };
+// [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ máy bán (tên công ty, SĐT), cảnh báo ô thiếu trước khi phát hành (đóng góp)
+type Buyer = { name?: string; companyName?: string; taxCode?: string; address?: string; email?: string; phone?: string; noInvoice?: boolean };
 type Row = {
   orderId: string; code: string; branchCode: string; businessDate: string; status: Status; kind: 'sale' | 'exchange'; total: number; paidTotal: number;
   editCount: number; invoiceNo: string | null; lookupCode: string | null; error: string | null; createdAt: string | null; issuedAt: string | null;
-  customer: { name?: string; phone?: string } | null; buyer: Buyer | null; editable?: boolean; orderStatus?: string;
+  customer: { name?: string; phone?: string } | null; buyer: Buyer | null; buyerProblem?: { field: string; message: string } | null; editable?: boolean; orderStatus?: string;
 };
 type Line = { lineKey: string; sku: string; name: string; unitName: string; unitQty: number; unitPrice: number; amount: number; isGift: boolean };
 type Edit = { at: string; byName: string; reason: string; before: { total: number }; after: { total: number }; settle?: { kind: 'collect' | 'refund'; methodCode: string; amount: number; docNo: string } };
@@ -23,84 +24,117 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
   waiting: { label: 'Chờ phát hành', tone: 'warn' }, issuing: { label: 'Đang phát hành', tone: 'info' }, issued: { label: 'Đã phát hành', tone: 'ok' }, error: { label: 'Lỗi', tone: 'bad' },
 };
 const FILTER: [string, string][] = [['open', 'Chờ + Lỗi'], ['waiting', 'Chờ phát hành'], ['issuing', 'Đang phát hành'], ['issued', 'Đã phát hành'], ['error', 'Lỗi'], ['any', 'Tất cả']];
+/** Ô lọc của ngăn Bộ lọc và giá trị mặc định (Trạng thái mặc định Chờ + Lỗi). */
+const LOC_MAC_DINH = { status: 'open', q: '' };
 const METHODS: [string, string][] = [['TM', 'Tiền mặt'], ['CK', 'Chuyển khoản'], ['POS', 'Quẹt thẻ']];
 
 export function HoaDonChoPage() {
   const api = useApi();
   const qc = useQueryClient();
-  const r = useRange({ status: 'open', q: '' });
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay); Trạng thái vào ngăn Bộ lọc; ô tích riêng thành cột ô tích chung (useChonDong) (đóng góp)
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   const [cur, setCur] = useState<Row | null>(null);
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState('');
   const q = usePage<Row[]>('einvoice-holds', '/einvoice-holds', { ...r.applied });
   const rows = q.data?.data ?? [];
   const late = Number((q.data?.meta as { late?: number } | undefined)?.late ?? 0);
+  // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: ngày + cửa hàng còn đơn chưa phát hành; bấm ngày → lọc đúng ngày, Chờ + Lỗi (đóng góp)
+  const lateDays = ((q.data?.meta as { lateDays?: LateDay[] } | undefined)?.lateDays ?? []);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['pos-admin', 'einvoice-holds'] }); void qc.invalidateQueries({ queryKey: ['pos-einvoice-hold'] }); };
   const issue = useMutation({
     mutationFn: (ids: string[]) => api.post<{ orderId: string; code: string; ok: boolean; message?: string }[]>(`${M}/einvoice-holds/issue`, { orderIds: ids }),
     onSuccess: (res) => {
       const bad = res.filter((x) => !x.ok);
       setMsg(`Đã gửi phát hành ${res.length - bad.length} đơn${bad.length ? ` · không gửi được: ${bad.map((x) => `${x.code} (${x.message})`).join('; ')}` : ''}.`);
-      setPicked(new Set());
+      ch.boChon();
       refresh();
     },
   });
   const issuable = (x: Row) => (x.status === 'waiting' || x.status === 'error') && x.orderStatus === 'completed';
-  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const ch = useChonDong(rows, (x) => x.orderId);
+  const phatHanh = ch.daChon.filter(issuable);
   const cols: GridColumn<Row>[] = useMemo(() => [
-    { key: 'pick', header: '', width: 34, value: () => '', render: (x) => <input type="checkbox" title="Chọn để phát hành" disabled={!issuable(x)} checked={picked.has(x.orderId)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(x.orderId)} /> },
     { key: 'status', header: 'Trạng thái', width: 120, value: (x) => STATUS[x.status].label, render: (x) => <Badge map={STATUS} value={x.status} /> },
     { key: 'code', header: 'Mã phiếu', type: 'code', width: 130 },
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 90 },
     { key: 'businessDate', header: 'Ngày bán', type: 'date', width: 95 },
     { key: 'createdAt', header: 'Lúc bán', type: 'datetime', width: 130 },
-    { key: 'customer', header: 'Khách', width: 170, value: (x) => x.buyer?.name || x.customer?.name || 'Khách lẻ' },
+    { key: 'customer', header: 'Khách', width: 170, value: (x) => x.buyer?.companyName || x.buyer?.name || x.customer?.name || 'Khách lẻ' },
+    { key: 'buyerTax', header: 'MST', type: 'code', width: 120, value: (x) => x.buyer?.taxCode ?? '' },
+    { key: 'buyerProblem', header: 'Người mua (nháp)', width: 220, value: (x) => x.buyerProblem?.message ?? (x.buyer ? 'Đủ để phát hành' : ''),
+      render: (x) => (x.buyerProblem ? <span className="text-danger" title="Sửa người mua ở hộp Sửa rồi phát hành">⚠ {x.buyerProblem.message}</span> : <span>{x.buyer ? 'Đủ để phát hành' : ''}</span>) },
     { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, width: 115 },
     { key: 'editCount', header: 'Lần sửa', type: 'number', width: 75 },
     { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code', width: 140 },
     { key: 'error', header: 'Lỗi phát hành', width: 220 },
     { key: 'kindLabel', header: 'Loại', width: 90, value: (x) => (x.kind === 'exchange' ? 'Đổi hàng' : 'Bán') },
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [picked]);
+  ], []);
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh / Trạng thái trên thanh (lọc ngay), ô Tìm ở ngăn Bộ lọc (đóng góp)
+  const t = useLocThanh(r, LOC_MAC_DINH);
+  const nb = useNutBang();
   const filters = (
     <>
       <label className="rp-field" title="Chờ + Lỗi = đơn còn phải phát hành">
         <span>Trạng thái</span>
-        <select className="input" value={r.draft.status ?? 'open'} onChange={(e) => r.setDraft({ ...r.draft, status: e.target.value })}>
+        <select className="input" value={t.bl.nhap.status} onChange={(e) => t.bl.dat('status', e.target.value)}>
           {FILTER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
-      <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={r.draft.q ?? ''} onChange={(e) => r.setDraft({ ...r.draft, q: e.target.value })} /></label>
+      <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={t.bl.nhap.q} onChange={(e) => t.bl.dat('q', e.target.value)} /></label>
     </>
   );
-  const all = rows.filter(issuable);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const xemSua = (x: Row) => { setCur(x); setEditing(true); };
+  const moTre = (from: string, to: string) => { r.go({ from, to, status: 'open' }); ch.boChon(); setCur(null); };
   return (
     <>
       <PageHeader helpKey="pos-hoa-don-cho" title="Hoá đơn chờ phát hành" code="BH27"
         subtitle="Đơn máy bán chờ kế toán phát hành hoá đơn (công tắc ở BH17). Xem, sửa nếu sai (sổ sửa theo), chọn đơn rồi bấm Phát hành — website phát hành và báo số hoá đơn về." />
-      <RangeLayout r={r} id="pos-hoa-don-cho" more={filters}>
-        {late > 0 && (
-          <div className="card" style={{ padding: 8, marginBottom: 8, borderColor: 'var(--bad)', color: 'var(--bad)' }} title="Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán">
-            ⚠ Còn {late} đơn của ngày trước chưa phát hành hoá đơn — chọn kỳ có các ngày đó để phát hành.
+      <div className="card">
+        {/* [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): Phát hành / Xem – sửa vào thanh "Đã chọn N"; cảnh báo đơn ngày trước thành nút cảnh báo ở `trai` (bấm = xem mọi đơn còn chờ, danh sách ngày ở chú thích) (đóng góp) */}
+        <ThanhDanhSach huongDan="pos-hoa-don-cho" lamMoi={refresh} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(filters)}
+          trai={late > 0 ? <NutTre late={late} days={lateDays} onPick={moTre} /> : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+            <>
+              <button type="button" className="btn btn-sm" disabled={!phatHanh.length || issue.isPending} onClick={() => issue.mutate(phatHanh.map((x) => x.orderId))}
+                title="Gửi các đơn đã chọn còn Chờ phát hành / Lỗi (đơn đã thu tiền) sang website phát hành hoá đơn">Phát hành ({phatHanh.length})</button>
+              <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => mot && xemSua(mot)} title="Xem / sửa đơn đã chọn (hoặc bấm đúp dòng)">Xem / sửa</button>
+            </>
+          ) }} />
+        {(msg || issue.error) && (
+          <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {msg && <span className="muted">{msg}</span>}
+            {issue.error && <ErrorBox error={errorText(issue.error)} />}
           </div>
         )}
-        <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" disabled={!picked.size || issue.isPending} onClick={() => issue.mutate([...picked])}
-            title="Gửi các đơn đã chọn sang website phát hành hoá đơn">Phát hành ({picked.size})</button>
-          <button type="button" className="btn" disabled={!all.length} onClick={() => setPicked(new Set(all.map((x) => x.orderId)))}>Chọn mọi đơn còn chờ ({all.length})</button>
-          <button type="button" className="btn" disabled={!cur} onClick={() => setEditing(true)} title="Xem / sửa đơn đang chọn">Xem / sửa</button>
-          {msg && <span className="muted">{msg}</span>}
-          {issue.error && <ErrorBox error={errorText(issue.error)} />}
-        </div>
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-          <DataGrid rows={rows} columns={cols} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur} onRowDoubleClick={xemSua}
             rowClassName={(x) => (x.orderId === cur?.orderId ? 'selected' : '')} emptyText="Không có đơn chờ phát hành trong kỳ" maxHeight="60vh"
             exportName="hoa-don-cho-phat-hanh" exportTitle="Hoá đơn chờ phát hành" />
         )}
-      </RangeLayout>
+      </div>
       {cur && editing && <EditDialog orderId={cur.orderId} onClose={() => setEditing(false)} onSaved={(m) => { setMsg(m); refresh(); }} />}
     </>
+  );
+}
+
+type LateDay = { date: string; count: number; branches: { code: string; count: number }[] };
+const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+/**
+ * NT-BH-123: cảnh báo đơn ngày trước còn chờ / lỗi — nút cảnh báo ở `trai` của thanh (§3g). Chú thích ghi từng ngày (cũ nhất trước) + cửa hàng;
+ * bấm = từ ngày cũ nhất tới hôm nay, chỉ Chờ + Lỗi nên không lẫn đơn đã phát hành.
+ */
+// [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: cảnh báo dạng khối (nút từng ngày) thành một nút cảnh báo trên thanh như MH11 "+N hạch toán ngoài kỳ" (đóng góp)
+function NutTre({ late, days, onPick }: { late: number; days: LateDay[]; onPick: (from: string, to: string) => void }) {
+  const shown = days.slice(0, 10);
+  const ds = shown.map((d) => `${dmy(d.date)}: ${d.branches.map((b) => `${b.code} (${b.count})`).join(', ')}`).join('\n');
+  return (
+    <button type="button" className="btn btn-sm" style={{ color: 'var(--bad)' }} disabled={!days.length} onClick={() => days[0] && onPick(days[0].date, vnToday())}
+      title={`Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán.${ds ? `\n${ds}` : ''}${days.length > shown.length ? `\n… và ${days.length - shown.length} ngày khác` : ''}${days.length ? `\nBấm để lọc từ ${dmy(days[0]!.date)} tới hôm nay, trạng thái Chờ + Lỗi.` : ''}`}>
+      ⚠ {late} đơn ngày trước chưa phát hành
+    </button>
   );
 }
 
@@ -169,9 +203,11 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
                 <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               </Field>
             )}
-            <Field label="Người mua trên hoá đơn" hint="Để trống = theo đơn (khách lẻ: Người mua không lấy hoá đơn)">
+            <Field label="Người mua trên hoá đơn" hint="Ô để trống giữ theo nháp máy bán (khách lẻ: Người mua không lấy hoá đơn); ô gõ mới đè lên nháp">
+              {h.buyerProblem && <p className="text-danger" style={{ margin: '0 0 6px' }}>⚠ {h.buyerProblem.message}</p>}
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                <input className="input" placeholder={h.buyer?.name || h.customer?.name || 'Tên / công ty'} value={buyer.name ?? ''} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
+                <input className="input" placeholder={h.buyer?.name || h.customer?.name || 'Tên người mua'} value={buyer.name ?? ''} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
+                <input className="input" style={{ width: 240 }} placeholder={h.buyer?.companyName || 'Tên công ty'} value={buyer.companyName ?? ''} onChange={(e) => setBuyer({ ...buyer, companyName: e.target.value })} />
                 <input className="input" style={{ width: 130 }} placeholder={h.buyer?.taxCode || 'MST'} value={buyer.taxCode ?? ''} onChange={(e) => setBuyer({ ...buyer, taxCode: e.target.value })} />
                 <input className="input" style={{ width: 260 }} placeholder={h.buyer?.address || 'Địa chỉ'} value={buyer.address ?? ''} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} />
                 <input className="input" placeholder={h.buyer?.email || 'Email nhận hoá đơn'} value={buyer.email ?? ''} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} />

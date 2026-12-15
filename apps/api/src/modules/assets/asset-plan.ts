@@ -36,7 +36,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
 import { partnerRepository } from '../partners/partner.repository.js';
-import { assetService, buildRevaluations, calcOf, type CalcRow } from './asset.service.js';
+import { assetService, buildRevaluations, calcOf, parsePeriod, ungVienGhiTang, xemTruocThang, type CalcRow } from './asset.service.js';
 import { chargeFor, effectiveAt, firstChargePeriod, fromIndex, monthIndex, periodLabel, periodOf } from './depreciation.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -45,14 +45,19 @@ const month = z.string().regex(/^\d{4}-\d{2}$/, 'Tháng dạng YYYY-MM');
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const cents = (v: string | number | null | undefined) => toCents(toNumber(v ?? 0));
 
-export interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number }
-interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[] }
+// [2026-12-14 03:45 PM Nguyễn Văn Thủy] CPTT — M04: thêm số theo lịch (công thức, kể cả tháng đã ghi) để đối chiếu với số đã ghi sổ; luỹ kế / còn theo lịch (đóng góp)
+export interface PlanMonth { period: string; amount: number; status: 'posted' | 'planned' | 'missing'; accumulated: number; remaining: number;
+  /** Số theo lịch (công thức) của tháng — tháng đã ghi sổ vẫn giữ để so. */ scheduled: number; posted: number; scheduledAccumulated: number; scheduledRemaining: number }
+interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[]; contractCode: string | null; sourceDocNo: string | null; startDate: string; usefulLifeMonths: number;
+  /** [2026-12-14 08:30 PM Nguyễn Văn Thủy] CPTT — số kỳ thanh toán, bên cho thuê / NCC của hợp đồng (đóng góp) */ contractSeq: number | null; partnerName: string | null }
 
 /** Lịch khấu hao của các tài sản (xu → đồng ở kết quả). Tháng trước tháng hiện tại chưa ghi sổ = "missing". */
 export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string; /** Giả định thẻ ghi giảm ngày này (lập gợi ý ghi giảm). */ disposeAt?: string }, today = new Date()): Promise<PlanAsset[]> {
-  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null }>`
+  const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null; contract_code: string | null; source_doc_no: string | null; contract_seq: number | null; partner_name: string | null }>`
     SELECT a.id, a.code, a.name, a.kind, b.code AS branch_code, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
-           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method
+           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.contract_code, a.source_doc_no, a.contract_seq,
+           (SELECT p.name FROM dimensions dc JOIN partners p ON p.tenant_id = dc.tenant_id AND p.code = dc.extra->>'partnerCode'
+             WHERE dc.tenant_id = a.tenant_id AND dc.kind = 'contract' AND dc.code = a.contract_code LIMIT 1) AS partner_name
       FROM assets a JOIN branches b ON b.id = a.branch_id
      WHERE a.tenant_id = ${tenantId}
        ${filter.code ? sql`AND a.code = ${filter.code}` : sql``}
@@ -82,18 +87,22 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
     const end = Math.max(effectiveAt(calc, fromIndex(monthIndex({ year: 2200, month: 1 }))).lastIdx + 2, lastPosted);
     const months: PlanMonth[] = [];
     let acc = 0;
+    let accLich = 0;
     for (let i = first; i <= end; i++) {
       let amount: number;
       let status: PlanMonth['status'];
+      const lich = chargeFor(calc, fromIndex(i), accLich, taxMonthly);
       if (done.has(i)) { amount = done.get(i)!; status = 'posted'; }
-      else if (covered.has(i)) continue;
+      else if (covered.has(i)) { accLich += lich; continue; }
       else { amount = ov.get(i) ?? chargeFor(calc, fromIndex(i), acc, taxMonthly); status = i < nowIdx ? 'missing' : 'planned'; }
       acc += amount;
+      accLich += lich;
       const eff = effectiveAt(calc, fromIndex(i));
-      if (amount !== 0 || status === 'posted') months.push({ period: periodLabel(fromIndex(i)), amount: fromCents(amount), status, accumulated: fromCents(eff.opening + acc), remaining: fromCents(eff.depreciable - eff.opening - acc) });
+      if (amount !== 0 || lich !== 0 || status === 'posted') months.push({ period: periodLabel(fromIndex(i)), amount: fromCents(amount), status, accumulated: fromCents(eff.opening + acc), remaining: fromCents(eff.depreciable - eff.opening - acc),
+        scheduled: fromCents(lich), posted: status === 'posted' ? fromCents(amount) : 0, scheduledAccumulated: fromCents(eff.opening + accLich), scheduledRemaining: fromCents(eff.depreciable - eff.opening - accLich) });
     }
     const eff = effectiveAt(calc, fromIndex(end));
-    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months };
+    return { code: a.code, name: a.name, kind: a.kind, branchCode: a.branch_code, depreciable: fromCents(eff.depreciable), months, contractCode: a.contract_code, sourceDocNo: a.source_doc_no, startDate: a.start_date, usefulLifeMonths: a.useful_life_months, contractSeq: a.contract_seq, partnerName: a.partner_name };
   });
 }
 
@@ -112,6 +121,120 @@ const postingBody = z.object({
 
 export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng (ACC31) và số trong kỳ của từng thẻ (ACC23): cùng hàm tính với lúc ghi sổ, không ghi gì (đóng góp)
+  r.get('/api/v1/assets/depreciation/preview', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Xem trước khấu hao / phân bổ một tháng (không ghi sổ)', querystring: z.object({ period: month, catchUp: z.enum(['true', 'false']).default('false').transform((x) => x === 'true') }) },
+    handler: async (req) => {
+      const p = parsePeriod(req.query.period);
+      const kq = await db.transaction().execute((trx) => xemTruocThang(trx, authOf(req), p, req.query.catchUp));
+      return ok({ period: req.query.period, ...kq });
+    },
+  });
+
+  r.get('/api/v1/assets/ky', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Số trong một tháng của từng thẻ: dự kiến, đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ', querystring: z.object({ period: month, kind: z.enum(['fixed_asset', 'tool', 'prepaid']).optional() }) },
+    handler: async (req) => {
+      const auth = authOf(req);
+      const q = req.query;
+      const p = parsePeriod(q.period);
+      const [xem, plans, luyKe] = await Promise.all([
+        db.transaction().execute((trx) => xemTruocThang(trx, auth, p, false)),
+        buildPlans(db, auth.tenantId, { kind: q.kind }),
+        sql<{ code: string; luy_ke: string }>`
+          SELECT a.code, a.opening_accumulated + COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND d.amount IS NOT NULL
+                   AND (d.year * 100 + d.month) <= ${p.year * 100 + p.month}), 0) AS luy_ke
+            FROM assets a WHERE a.tenant_id = ${auth.tenantId} ${q.kind ? sql`AND a.kind = ${q.kind}` : sql``}`.execute(db),
+      ]);
+      const xemBy = new Map(xem.items.map((x) => [x.code, x]));
+      const lk = new Map(luyKe.rows.map((r) => [r.code, toNumber(r.luy_ke)]));
+      const rows = plans.map((pl) => {
+        const x = xemBy.get(pl.code);
+        const daGhi = x?.posted ?? 0;
+        // Dự kiến trong kỳ: số sẽ ghi khi chạy tháng; tháng đã ghi sổ thì về 0 (số thực tế ở "Đã ghi trong kỳ").
+        const duKien = daGhi > 0 ? 0 : x?.amount ?? 0;
+        const luy = lk.get(pl.code) ?? 0;
+        const thieu = xem.missing.find((m) => m.assetCode === pl.code) ?? null;
+        return { code: pl.code, contractCode: pl.contractCode, contractSeq: pl.contractSeq, partnerName: pl.partnerName, sourceDocNo: pl.sourceDocNo, depreciable: pl.depreciable, luyKe: luy, conTheoSo: Math.round((pl.depreciable - luy) * 100) / 100, duKien, daGhi,
+          conDuKien: Math.round((pl.depreciable - luy - duKien) * 100) / 100, postedDocNo: x?.postedDocNo ?? null, thieu };
+      });
+      return ok({ period: q.period, rows });
+    },
+  });
+
+  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] CPTT — KỲ THANH TOÁN CHỜ LẬP THẺ (cảnh báo tự động, tài liệu M01 + khung "Nếu hợp đồng còn nháp hoặc thiếu chứng từ nguồn"):
+  //   mọi kỳ có thời gian sử dụng, chưa huỷ, chưa có thẻ. Mỗi kỳ tự ghép chứng từ nguồn đã ghi sổ Nợ 242 của bên cho thuê (đối tượng ở đầu chứng từ / dòng Nợ / dòng Có),
+  //   ưu tiên đúng số tiền kỳ, chưa dùng cho thẻ khác. Không đủ điều kiện → lý do (đóng góp)
+  r.get('/api/v1/assets/ky-cho-lap-the', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Kỳ thanh toán hợp đồng chờ lập thẻ chi phí chờ phân bổ (kèm chứng từ nguồn gợi ý / lý do chưa đủ điều kiện)', querystring: z.object({ contractCode: z.string().trim().max(64).optional() }) },
+    handler: async (req) => {
+      const auth = authOf(req);
+      const ky = (await sql<{ id: string; contract_code: string; contract_name: string; seq: number; due_date: string; amount: string; description: string; service_from: string | null; service_to: string | null;
+        partner_code: string | null; partner_name: string | null; status: string | null }>`
+        SELECT s.id, s.contract_code, c.name AS contract_name, s.seq, s.due_date::text, s.amount::text, s.description, s.service_from::text, s.service_to::text,
+               c.extra->>'partnerCode' AS partner_code, p.name AS partner_name, COALESCE(c.extra->>'status', 'active') AS status
+          FROM contract_schedules s
+          JOIN dimensions c ON c.tenant_id = s.tenant_id AND c.kind = 'contract' AND c.code = s.contract_code
+          LEFT JOIN partners p ON p.tenant_id = s.tenant_id AND p.code = c.extra->>'partnerCode'
+         WHERE s.tenant_id = ${auth.tenantId} AND s.status <> 'cancelled'
+           ${req.query.contractCode ? sql`AND s.contract_code = ${req.query.contractCode}` : sql``}
+           AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = s.tenant_id AND a.contract_code = s.contract_code AND a.contract_seq = s.seq)
+           -- hợp đồng thuê nhà; loại chi phí khác (dịch vụ, marketing…) chỉ khi kỳ trả trước cho từ 2 tháng sử dụng trở lên
+           AND COALESCE(c.extra->>'type', '') NOT IN ('goods_supplier', 'sale', 'ecommerce', 'retail', 'credit', 'partnership')
+           AND (c.extra->>'type' = 'rent' OR (s.service_from IS NOT NULL AND s.service_to >= s.service_from + INTERVAL '1 month') OR s.description ~ '[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\s*(–|-|—|đến)\s*[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}')
+         ORDER BY s.due_date, s.contract_code, s.seq LIMIT 500`.execute(db)).rows;
+      const nguon = await ungVienGhiTang(db, auth.tenantId, 'prepaid');
+      // đối tượng của từng dòng nguồn (đầu chứng từ, dòng Nợ, dòng Có cùng cặp)
+      const doiTuong = nguon.length ? new Map((await sql<{ k: string; codes: string[]; hd: string | null }>`
+        SELECT e.event_id::text || ':' || l.line_no AS k, ARRAY_REMOVE(ARRAY[pe.code, pl.code, pc.code], NULL) AS codes, NULLIF(l.dims->>'contract', '') AS hd
+          FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
+          LEFT JOIN partners pe ON pe.id = e.partner_id LEFT JOIN partners pl ON pl.id = l.partner_id
+          LEFT JOIN LATERAL (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1) c ON true
+          LEFT JOIN partners pc ON pc.id = c.partner_id
+         WHERE e.tenant_id = ${auth.tenantId}::bigint AND (e.event_id::text || ':' || l.line_no) = ANY(${nguon.map((n) => `${n.eventId}:${n.lineNo}`)})`.execute(db)).rows.map((r) => [r.k, r])) : new Map<string, { codes: string[]; hd: string | null }>();
+      const daDung = new Set<string>();
+      // kỳ lập từ bản scan trước 0244: ngày sử dụng chỉ nằm trong diễn giải "Kỳ n: dd/mm/yyyy – dd/mm/yyyy"
+      const moc = (s: string) => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:–|-|—|đến)\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s ?? ''); return m ? [`${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`, `${m[6]}-${m[5]!.padStart(2, '0')}-${m[4]!.padStart(2, '0')}`] as const : null; };
+      for (const k of ky) if (!k.service_from) { const m = moc(k.description); if (m) [k.service_from, k.service_to] = [m[0], m[1]]; }
+      // Ghép nguồn THEO HỢP ĐỒNG trước (một chủ nhà có thể có nhiều hợp đồng): chứng từ ghi mã hợp đồng (dòng hạch toán hoặc diễn giải "Thanh toán hợp đồng X kỳ n"
+      //   — mặc định của yêu cầu thanh toán lập từ kỳ) chỉ thuộc hợp đồng đó; chứng từ không nhắc hợp đồng nào mới ghép theo bên cho thuê + đúng số tiền.
+      const maHd = [...new Set(ky.map((k) => k.contract_code))].sort((a, b) => b.length - a.length);
+      const khoa = (n: (typeof nguon)[number]) => `${n.eventId}:${n.lineNo}`;
+      /** Từ (mã hợp đồng) đứng riêng trong chuỗi — không bắt nhầm UHKH-1 trong UHKH-12. */
+      const coMa = (s: string, ma: string) => s.toUpperCase().split(/[^A-Z0-9_\-./]+/).some((w) => w.replace(/[.,;:]+$/, '') === ma.toUpperCase());
+      const hdCua = (n: (typeof nguon)[number]) => doiTuong.get(khoa(n))?.hd ?? maHd.find((c) => coMa(`${n.description} ${n.docNo}`, c)) ?? null;
+      const cuaNcc = (n: (typeof nguon)[number], ncc: string | null) => Boolean(ncc) && (doiTuong.get(khoa(n))?.codes ?? []).includes(ncc!);
+      const ghep = new Map<string, (typeof nguon)[number]>();
+      for (const k of ky) {
+        const c = nguon.filter((n) => !daDung.has(khoa(n)) && hdCua(n) === k.contract_code);
+        const tien = toNumber(k.amount);
+        const chon = c.find((n) => new RegExp(`kỳ\\s*${k.seq}(\\D|$)`, 'i').test(n.description)) ?? c.find((n) => Math.abs(n.amount - tien) < 1) ?? undefined;
+        if (chon) { daDung.add(khoa(chon)); ghep.set(`${k.contract_code}:${k.seq}`, chon); }
+      }
+      for (const k of ky) {
+        if (ghep.has(`${k.contract_code}:${k.seq}`)) continue;
+        const tien = toNumber(k.amount);
+        const tu = k.service_from ? new Date(new Date(`${k.service_from}T00:00:00Z`).getTime() - 90 * 86_400_000).toISOString().slice(0, 10) : '0000';
+        const c = nguon.filter((n) => !daDung.has(khoa(n)) && !hdCua(n) && cuaNcc(n, k.partner_code) && n.docDate >= tu && (!k.service_to || n.docDate <= k.service_to));
+        const chon = c.find((n) => Math.abs(n.amount - tien) < 1);
+        if (chon) { daDung.add(khoa(chon)); ghep.set(`${k.contract_code}:${k.seq}`, chon); }
+      }
+      const rows = ky.map((k) => {
+        const tien = toNumber(k.amount);
+        const chon = ghep.get(`${k.contract_code}:${k.seq}`);
+        const ungVien = nguon.filter((n) => cuaNcc(n, k.partner_code) && (!hdCua(n) || hdCua(n) === k.contract_code));
+        const lyDo = ['draft', 'pending', 'cancelled', 'liquidated'].includes(k.status ?? '') ? 'Hợp đồng chưa duyệt / chưa hiệu lực'
+          : !k.service_from || !k.service_to ? 'Kỳ chưa có thời gian sử dụng' : !chon ? 'Chờ chứng từ Nợ 242 của bên cho thuê' : '';
+        return { contractCode: k.contract_code, contractName: k.contract_name, partnerCode: k.partner_code, partnerName: k.partner_name, seq: k.seq, dueDate: k.due_date, amount: tien,
+          serviceFrom: k.service_from, serviceTo: k.service_to, lyDo, nguon: chon ? { eventId: chon.eventId, lineNo: chon.lineNo, docNo: chon.docNo, docDate: chon.docDate, amount: chon.amount, account: chon.account, branchCode: chon.branchCode } : null,
+          soUngVien: ungVien.length };
+      });
+      return ok({ rows, duDieuKien: rows.filter((r) => !r.lyDo).length });
+    },
+  });
 
   r.get('/api/v1/assets/plan', {
     preHandler: requirePermission('reports:read'),

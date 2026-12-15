@@ -114,6 +114,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-KHO-012](kho/NT-KHO-012-kho04-giao-dien-khung.md) | KHO04 Đề nghị điều chuyển theo giao diện khung chung (thanh nút, bảng gọn, hộp phiếu toàn màn) | Chờ nghiệm thu |
 | [NT-KHO-013](kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md) | Đề nghị điều chuyển: Duyệt tách khỏi lập phiếu, phiếu chuyển kho lập nháp rồi sửa, thêm kho nhập | Chờ nghiệm thu |
 | [NT-KHO-014](kho/NT-KHO-014-tra-phan-nhan-thieu.md) | Chuyển kho nhận thiếu: bên nhận nhập đủ, tự lập phiếu chuyển trả nháp về bên chuyển đúng lô, hạn dùng | Chờ nghiệm thu |
+| [NT-KHO-015](kho/NT-KHO-015-van-hanh-kho.md) | KHO12 Kiểm soát nội bộ: cận date theo lô (30 / 15 / 7 ngày, hết hạn), điều chuyển trong kỳ kèm lô / hạn dùng, lệch điều chuyển (nhận thiếu, từ chối, đi đường quá hạn) | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
 | [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |
@@ -138,5 +139,8 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-020](danh-muc/NT-DM-020-thoi-han-su-dung.md) | Thời hạn sử dụng của mặt hàng (ngày / tháng 30 ngày / năm 365 ngày, tính từ NSX hoặc ngày nhập): phiếu nhập tự tính hạn dùng | Chờ nghiệm thu |
 | [NT-DM-021](danh-muc/NT-DM-021-thue-gtgt-mat-hang-khong-bat-buoc.md) | Thuế suất GTGT của mặt hàng không bắt buộc; POS không bán mã chưa khai thuế, phiếu bán / mua bắt chọn thuế tay, khuyến mại / phí ship báo lỗi thay vì tính 0% | Chờ nghiệm thu |
 | [NT-DM-023](danh-muc/NT-DM-023-hang-shop-he-so-chi-phi.md) | Hạng shop (DM21): hạng tự khai + trọng số phân bổ chi phí chung, chọn hạng khi khai cửa hàng (không chọn = trọng số 1), báo cáo shop theo hạng; chỉ kế toán trưởng | Chờ nghiệm thu |
+| [NT-DM-025](danh-muc/NT-DM-025-gia-ban-co-dinh.md) | Giá bán cố định (bảng TU-DONG): giá vốn bình quân × quy đổi × (1 + % lãi) × (1 + thuế bán ra), tròn gần nhất 500 đ; thiếu giá vốn / % lãi giữ giá cũ; khai giá một đầu mối DM14 (DM10 chỉ xem, Nhập Excel đơn giá tất cả hoặc không) | Chờ nghiệm thu |
+| [NT-DM-026](danh-muc/NT-DM-026-khai-thue-mat-hang.md) | DM10: ô Khai thuế trên mặt hàng (mặc định tích; mã đuôi Z luôn không). Bỏ tích: máy bán vẫn thu tiền, doanh thu, giá vốn, tồn; dòng không lên hoá đơn điện tử, trừ tồn không HĐ | Chờ nghiệm thu |
+| [NT-DM-027](danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | Giá bán cố định tính từ **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, chưa thuế, ĐVT gốc), chưa có thì giá vốn bình quân; sửa giá mua ghi lại ngay; DM10 / DM14 ghi nguồn giá, bấm mở MH38 / ACC49 | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

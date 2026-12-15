@@ -39,10 +39,17 @@ export const HSD_MODES: { v: HsdMode; label: string; ph: string }[] = [
   { v: '', label: 'Mọi HSD', ph: '' }, { v: 'days', label: 'HSD còn ≤ N ngày', ph: 'vd 30' }, { v: 'month', label: 'Theo tháng/năm HSD', ph: 'MM/YYYY' },
   { v: 'year', label: 'Theo năm HSD', ph: 'YYYY' }, { v: 'lot', label: 'Lô cụ thể', ph: 'số lô, cách dấu phẩy' },
 ];
-export type CkRow = UnitRow & HsdCols & { fromQty: string; pct: string; amount: string; maxDiscount: string };
-export type FixedRow = UnitRow & HsdCols & { fromQty: string; price: string };
+// [2026-12-15 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng mặt hàng / quà của chính sách bán (false = bỏ tích, không hoá đơn) —
+// thay cột Mã Z của NT-BH-121; lưu params.noVatItems (mặt hàng) / params.noVatGifts (quà); zGifts cũ đọc như quà bỏ tích (đóng góp)
+export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+export const TIP_XUAT_VAT_CS = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn; đơn / phiếu bán áp chương trình kế thừa (vẫn sửa được trên đơn khi có quyền). Sửa chương trình không đổi đơn đã lưu.';
+type VatCol = { xuatVat?: boolean };
+export type CkRow = UnitRow & HsdCols & VatCol & { fromQty: string; pct: string; amount: string; maxDiscount: string };
+export type FixedRow = UnitRow & HsdCols & VatCol & { fromQty: string; price: string };
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): dòng hàng mua của Mua X tặng Y có lọc HSD / lô (như hsd_filter dòng mua của plugin cũ); quà không lọc (chọn tạm T1) (đóng góp)
-export type QtyRow = UnitRow & Partial<HsdCols> & { qty: string };
+// [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà không lên hoá đơn → nay là ô Xuất VAT bỏ tích (NT-BH-124) (đóng góp)
+export type QtyRow = UnitRow & Partial<HsdCols> & VatCol & { qty: string };
 export type PoolTier = { minQty: string; pct: string };
 
 export type OldForm = {
@@ -297,10 +304,22 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   if (usage !== undefined && (Number.isNaN(usage) || usage < 0 || !Number.isInteger(usage))) problems.push('Số lượng đơn hàng được áp dụng: số nguyên ≥ 0');
   if (perC !== undefined && (Number.isNaN(perC) || perC < 0 || !Number.isInteger(perC))) problems.push('Tối đa mỗi khách: số nguyên ≥ 0');
   const quota = { ...(usage ? { perBranch: usage } : {}), ...(perC ? { perCustomer: perC } : {}) };
+  // NT-BH-124: dòng bỏ tích Xuất VAT → noVatGifts (quà, mọi combo) / noVatItems (hàng mua / được giảm); không ghi zGifts nữa.
+  const nv = khongVatOf(f);
+  if (nv.gifts.length) own = { ...own, noVatGifts: nv.gifts };
+  if (nv.items.length) own = { ...own, noVatItems: nv.items };
   return { contract, params: { ...common, ...own }, quota: Object.keys(quota).length ? quota : null, problems };
 }
 
 /** Tên + mô tả ↔ lý do phát hành (một ô của Core): "Tên — Mô tả". */
+/** NT-BH-124: mã bỏ tích Xuất VAT của form, bỏ trùng — quà (combo 1 + combo 2..) và mặt hàng (hàng mua / dòng chiết khấu / giá mới) theo loại. */
+export function khongVatOf(f: Pick<OldForm, 'type' | 'giftRows' | 'buyRows' | 'ckRows' | 'fixedRows' | 'moreCombos'>): { gifts: string[]; items: string[] } {
+  const pick = (rows: readonly (UnitRow & VatCol)[]) => [...new Set(rows.filter((r) => r.xuatVat === false && r.sku.trim()).map((r) => r.sku.trim()))];
+  const gifts = f.type === 'bxgy' || f.type === 'order_gift' ? [...f.giftRows, ...(f.type === 'bxgy' ? f.moreCombos.flatMap((c) => c.giftRows) : [])] : [];
+  const items = f.type === 'bxgy' ? [...f.buyRows, ...f.moreCombos.flatMap((c) => c.buyRows)] : f.type === 'ck' ? f.ckRows : f.type === 'fixed' || f.type === 'batch' ? f.fixedRows : [];
+  return { gifts: pick(gifts), items: pick(items) };
+}
+
 export const reasonOf = (f: Pick<OldForm, 'name' | 'description'>) => [f.name.trim(), f.description.trim()].filter(Boolean).join(' — ').slice(0, 500);
 export function splitReason(r: string): { name: string; description: string } {
   const i = r.indexOf(' — ');
@@ -403,6 +422,16 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
     f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
   }
+  // NT-BH-124: ô Xuất VAT bỏ tích theo noVatGifts (+ zGifts cũ) / noVatItems của chương trình.
+  const list = (x: unknown) => new Set(Array.isArray(x) ? x.map(String) : []);
+  const ng = new Set([...list(p.zGifts), ...list(p.noVatGifts)]);
+  const ni = list(p.noVatItems);
+  const mark = <R extends UnitRow & VatCol>(rows: R[], s0: ReadonlySet<string>): R[] => (s0.size ? rows.map((r) => (r.sku && s0.has(r.sku) ? { ...r, xuatVat: false } : r)) : rows);
+  f.giftRows = mark(f.giftRows, ng);
+  f.buyRows = mark(f.buyRows, ni);
+  f.ckRows = mark(f.ckRows, ni);
+  f.fixedRows = mark(f.fixedRows, ni);
+  f.moreCombos = f.moreCombos.map((c) => ({ ...c, giftRows: mark(c.giftRows, ng), buyRows: mark(c.buyRows, ni) }));
   if (type === 'lowest') {
     f.lowRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
     f.lowRequired = s(p.buyQty); f.lowGift = s(p.freeQty ?? 1);

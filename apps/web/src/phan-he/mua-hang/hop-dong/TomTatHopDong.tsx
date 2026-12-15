@@ -10,7 +10,8 @@ const HINH_THUC: Record<string, string> = { chuyen_khoan: 'Chuyển khoản', ti
 const tien = (v: unknown) => (typeof v === 'number' && v > 0 ? `${v.toLocaleString('vi-VN')} đ` : '');
 
 /** Các ý chính ghép từ khung hop_dong_ai@1 — mỗi ý một dòng ngắn, bỏ ý trống. */
-export function yChinh(k: J): [string, string][] {
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ý "Cần chú ý" mang dấu riêng, không nhận ra bằng chữ
+export function yChinh(k: J): [string, string, 'canh-bao'?][] {
   const tt = o(k.thanh_toan), ct = o(k.che_tai), gh = o(k.giao_hang);
   const cs = a(k.chinh_sach).map((x) => [s(x.ten), x.ty_le ? `${s(x.ty_le)}%` : tien(x.so_tien), s(x.dieu_kien)].filter(Boolean).join(' — ')).filter(Boolean);
   const chiTieu = a(k.chi_tieu).map((x) => [s(x.noi_dung), s(x.so_luong), s(x.don_vi), s(x.ky) && `/${s(x.ky)}`].filter(Boolean).join(' ')).filter(Boolean);
@@ -25,8 +26,8 @@ export function yChinh(k: J): [string, string][] {
     ['Đổi trả', [doiTra.pct ? `tối đa ${s(doiTra.pct)}%` : '', doiTra.ngay ? `trong ${s(doiTra.ngay)} ngày` : '', s(doiTra.mo_ta)].filter(Boolean).join(', ')],
     ['Chế tài', phat],
     ['Điều khoản chính', dk.slice(0, 3).join(' · ') + (dk.length > 3 ? ` (+${dk.length - 3} điều)` : '')],
-    ['Cần chú ý', canhBao.slice(0, 3).join(' · ') + (canhBao.length > 3 ? ` (+${canhBao.length - 3})` : '')],
-  ] as [string, string][]).filter(([, x]) => x);
+    ['Cần chú ý', canhBao.slice(0, 3).join(' · ') + (canhBao.length > 3 ? ` (+${canhBao.length - 3})` : ''), 'canh-bao'],
+  ] as [string, string, 'canh-bao'?][]).filter(([, x]) => x);
 }
 
 export function TomTatHopDong({ ai, onXem }: { ai: J; onXem?: () => void }) {
@@ -38,7 +39,7 @@ export function TomTatHopDong({ ai, onXem }: { ai: J; onXem?: () => void }) {
       <div className="hd-tom-tat-dau"><Sparkles size={15} /> <b>Tóm tắt hợp đồng</b> <span className="muted">· theo bản scan (AI đọc){doan ? '' : ', ghép từ kết quả nhận diện'}</span>
         <span style={{ flex: 1 }} />{onXem && <button type="button" className="btn btn-xs btn-link" onClick={onXem}>Xem đủ kết quả nhận diện</button>}</div>
       {doan && <p>{doan}</p>}
-      {y.length > 0 && <dl>{y.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === 'Cần chú ý' ? 'mh-warn' : undefined}>{v}</dd></div>)}</dl>}
+      {y.length > 0 && <dl>{y.map(([k, v, dau]) => <div key={k}><dt>{k}</dt><dd className={dau === 'canh-bao' ? 'mh-warn' : undefined}>{v}</dd></div>)}</dl>}
     </div>
   );
 }

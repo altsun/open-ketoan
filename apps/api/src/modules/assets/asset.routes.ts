@@ -77,6 +77,8 @@ const assetSchema = z.object({
   /** Phương pháp phân bổ (BR-08a.1): daily theo ngày thực tế, monthly đều theo tháng. */
   allocationMethod: z.enum(['daily', 'monthly']).optional(),
   contractCode: optText,
+  /** [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 số kỳ thanh toán của hợp đồng (thẻ chi phí chờ phân bổ lập từ kỳ) (đóng góp) */
+  contractSeq: z.coerce.number().int().positive().nullish(),
   toolGroupCode: optText,
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */
   specs: z.array(z.object({ name: z.string().trim().min(1).max(100), value: z.string().trim().max(500) })).max(40).optional(),
@@ -114,8 +116,8 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — dòng chứng từ mua chờ ghi tăng thẻ (tài liệu 40 B4) (đóng góp)
   r.get('/api/v1/assets/from-purchases', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind }) },
-    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind)),
+    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind, partnerCode: z.string().trim().max(64).optional() }) },
+    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind, req.query.partnerCode ? { partnerCode: req.query.partnerCode } : {})),
   });
 
   // [2026-12-09 kiennt] NT-MH-053 — số dư chờ ghi tăng (TK đầu 2411) đến ngày: dòng còn chờ lập thẻ + số dư Sổ cái để đối chiếu (đóng góp)
@@ -296,5 +298,14 @@ export const assetWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/assets/depreciation' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'asset' },
     handler: (ctx, input) => assetService.runIn(ctx.data.tx, ctx.legacyAuth, input),
+  }),
+  // [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — bỏ ghi sổ khấu hao, phân bổ một tháng (đảo bút toán, chứng từ huỷ) (đóng góp)
+  defineAction({
+    id: 'core.asset.depreciation-unpost', title: 'Bỏ ghi sổ khấu hao, phân bổ một tháng (đảo bút toán, chứng từ chuyển Huỷ)', tags,
+    permission: 'periods:lock', effect: 'write', sideEffects: ['masterdata', 'documents', 'ledger'], idempotency: 'natural',
+    input: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/, 'Kỳ dạng YYYY-MM') }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/assets/depreciation/unpost' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'asset' },
+    handler: (ctx, input) => assetService.unpostIn(ctx.data.tx, ctx.legacyAuth, input),
   }),
 ];

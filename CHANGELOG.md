@@ -20,7 +20,179 @@ Mỗi bản ghi đủ sáu mục:
   - Báo cáo **Shop theo hạng**: mỗi đơn vị cấp trên có số shop từng hạng, không hạng và tổng trọng số.
   - Nhật ký mọi lần đổi.
   - Chỉ kế toán trưởng (và chủ đơn vị) xem / sửa: quyền `ke-toan:hang-shop-xem` / `-sua`.
-  - Migration 0235: bảng `shop_tiers`; thêm cột `branches.shop_tier_id` và `branches.no_cost_allocation`.
+  - Migration 0248: bảng `shop_tiers`; thêm cột `branches.shop_tier_id` và `branches.no_cost_allocation`.
+
+- Bán hàng cùng bố cục với Chứng từ mua hàng (S047-35): đơn bán POS (BH13), trả hàng (BH14), sổ ca (BH15), khuyến mại (BH18, danh sách chương trình), tích điểm (BH19: thành viên, điều chỉnh, chương trình), đơn đặt hàng (BH20), voucher (BH21), kênh bán (BH22), khách hàng (BH23), cảnh báo (BH26), hoá đơn chờ (BH27), điều chuyển đơn tạm (BH28), xuất điều chỉnh (BH06): một thẻ, một thanh (Chi nhánh · Kỳ bên trái, lọc ngay; nút chính, Thêm, Làm mới, Excel, In, Bộ lọc, Cột bên phải); lọc khác vào ngăn Bộ lọc, áp khi bấm Lọc. Bộ tham số đã lưu của các màn POS cũ không còn. Báo cáo giữ bảng lọc bên trái. Không đổi nghiệp vụ, số liệu.
+- Giao diện chung (S047-34): Bán hàng, Kho, Danh mục và màn của các module dùng cùng giao diện chuẩn của Mua hàng (chữ 13px, ô và nút 28px). Bảng giá mua (MH38), Hợp đồng (MH29), Chính sách mua (MH04), So sánh chính sách (MH39), Đến hạn thanh toán (MH05), Hoá đơn bị thay thế (MH40), danh sách phiếu (phiếu bán BH10, phiếu kho), Lịch thanh toán hợp đồng cùng bố cục MH11: một thẻ, một thanh (Chi nhánh · Kỳ · trạng thái bên trái; nút chính, Thêm, Làm mới, Excel, In, Bộ lọc, Cột bên phải); lọc phụ (nhà cung cấp, hợp đồng, loại) chuyển vào ngăn Bộ lọc, áp khi bấm Lọc. Loại hợp đồng, Nhóm hàng, Loại thuế dùng thanh nút chung của Danh mục. Module (Bán hàng) dùng được thanh này qua `@ketoan/ui-kit` (BIZCITY-EXTENSION §3f). Không đổi nghiệp vụ, số liệu.
+- Kho: Tồn theo lô (KHO05, cả ba thẻ Tồn theo lô · Hạn dùng · Lô theo phiếu) và Hành trình mặt hàng (ACC95) cùng bố cục với Chứng từ mua hàng: một thẻ, một thanh lọc và nút (chi nhánh + kho chung một ô, kỳ, ô tìm; lọc phụ ở nút Bộ lọc; Xuất Excel, Cột ở hàng nút), bảng gọn (S047-33). <!-- [2026-12-15 02:55 AM Võ Hoàng] PHASE-047 — S047-33 (đóng góp) -->
+- Mua hàng: 10 màn danh sách / làm việc cùng bố cục với Chứng từ mua hàng (MH11): một thẻ, một thanh lọc và nút (Chi nhánh · Kỳ · trạng thái bên trái; nút chính, Thêm, Làm mới, Nhập / Xuất Excel, Bộ lọc, Cột bên phải), bảng gọn. Gồm Định mức tồn (MH16), Xử lý hoá đơn đầu vào (MH22), Phân tích đặt hàng (MH02), Phiếu đăng ký định mức (MH17), Điều chuyển về cửa hàng (MH19), Nhận hoá đơn (MH31), Đối chiếu đơn đặt (MH21), Chi tiết chính sách (MH14), Nhật ký mua hàng (MH10), Lô và hạn (MH08). Lọc phụ (nhóm hàng, NCC…) vào nút Bộ lọc; nút chuyển dạng đoạn thành hàng thẻ. Không đổi nghiệp vụ, API (S047-32). <!-- [2026-12-15 02:25 AM Võ Hoàng] PHASE-047 — S047-32 (đóng góp) -->
+- Bộ kiểm có thêm SC-UI-5 (không thêm nợ đa ngôn ngữ): chữ mới viết thẳng trong màn, điều kiện so bằng chữ hiển thị, hoặc định dạng số / ngày riêng thì báo đỏ. Nợ cũ (22 601 mục) ghi ở `tools/i18n/no.json`, chỉ được giảm (S047-22). <!-- [2026-12-15 12:45 AM Võ Hoàng] PHASE-047 — S047-22 (đóng góp) -->
+- Mọi màn Mua hàng dùng chung giao diện chuẩn của màn Chứng từ mua hàng (MH11): chữ 13px, ô nhập và nút cao 28px, đầu bảng nền màu chính pha nhạt, dòng rê chuột / đang chọn cùng màu. Trước đây mỗi màn một kiểu (S047-31). <!-- [2026-12-15 12:45 AM Võ Hoàng] PHASE-047 — S047-31 (đóng góp) -->
+- Hộp xác nhận và thông báo chung (`hoiXacNhan`, `thongBao`) vẽ bằng hộp thoại của lõi: con trỏ ở lại trong hộp và quay về nút đã bấm khi đóng; hộp nổi trên mọi phiếu đang mở. Thao tác nguy hiểm (Xoá, Huỷ…) không còn chạy khi lỡ bấm Enter, phải bấm nút. Bảng chọn loại kho của nghiệp vụ (DM18) dùng lưới dòng của lõi; khung "Tiền từ chứng từ khác" dưới ACC51 / ACC54 lọc chi nhánh bằng cây chi nhánh, chỉ lọc khi bấm Áp dụng (S047-30). <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
+- Danh mục Loại kho (DM18) và màn thuế / thuyết minh (B09, B01D, bảng kê thuế GTGT): 7 bảng chỉ đọc đổi sang bảng chung (S047-29): Thùng rác và Nghiệp vụ của loại kho; bảng kê hoá đơn theo nhóm (dòng nhóm, dòng Tổng nhóm, tiêu đề hai tầng "Hoá đơn, chứng từ"), giải trình khai bổ sung, bảng số liệu thuyết minh, bảng tài khoản khai được của phần dài hạn. Bảng có ô nhập trong hai màn giữ nguyên, chờ lưới dòng của lõi. <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
+- LINT-07: thêm OpenSilk Lint (`bizcity.lint.json`, sổ nợ `tools/lint/no.json`), năm luật chỉ cảnh báo. Chạy trước PR: `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-14 10:31 PM Johnny Chu - Chu Hoàng Anh] LINT-07 -->
+- PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+
+<!-- [2026-12-14 08:50 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện kế toán, kho, tra mã lỗi, phân quyền, khuyến mãi (S047-16, lượt 3): 14 bảng nữa đổi sang bảng chung. Gồm: nhật ký tra mã (cột Trace chỉ hiện khi cần), chi tiết lỗi (`BangO`), bước kết chuyển và kết quả chuyển lãi lỗ, yêu cầu, tính thử giá vốn hàng trả, xem nhanh phiếu kho, nhật ký sửa hạn mức. Danh sách vai trò tách hai bảng: vai trò của đơn vị và vai trò mặc định. 17 bảng giữ khung riêng có ghi lý do (mẫu in biên bản đối chiếu công nợ, thẻ tài sản, báo cáo thuế, phiếu xuất 02-VT; mẫu bảng cân đối kế toán; dòng mở rộng; gộp ô dọc; bảng nhập; thẻ bảng điều khiển bán hàng). **Hết phạm vi S047-16.**
+- Giao diện hệ thống, danh mục, quy tắc hạch toán (S047-16, lượt 2): 38 bảng nữa đổi sang bảng chung `BangNho`. Gồm: đơn vị con và lịch sử MST / tên / địa chỉ, lịch sử cơ cấu, theo dõi chính sách, dòng bút toán, bảng động cơ, cổng kiểm và trụ cột (dòng nhóm của bảng chung), ma trận nền móng, xu hướng tự kiểm, bảng của trang kiến trúc, quy tắc hạch toán (dòng nhóm, danh sách nguồn, xem thử bút toán có dòng tổng Cân / Lệch). Chữ ô, nút Đổi, dòng đang chọn giữ nguyên. Tiến độ hợp đồng mua lấy lại khoảng cách trên bảng. 16 bảng giữ khung riêng có ghi lý do (bảng cây, dòng mở rộng, bảng tài liệu tĩnh, bảng nhập, mẫu in, chuỗi HTML của trình soạn).
+- Giao diện Mua hàng (S047-16, lượt 1): 33 bảng nữa đổi sang bảng chung `BangNho`. Chữ ô, nút, dòng đang chọn, dòng tổng và tô đỏ khi lệch giữ nguyên; dòng "chưa có dữ liệu" chuyển thành chữ trống của bảng. Gồm: chính sách, lịch sử bảng giá, giá mua, hoá đơn NCC, hoá đơn liên quan, thay thế / điều chỉnh, đối chiếu hoá đơn – phiếu, tình trạng cầu nối, hợp đồng, lô hạn, quà tặng, thưởng, tệp đính kèm, trang CSDL. Chi tiết nhật ký dùng `BangO`. 15 bảng giữ khung riêng có ghi lý do (mẫu in, so sánh hai dòng cố định, lưới nhập, danh sách chọn bằng bàn phím, dòng mở rộng, xem tệp Excel).
+
+<!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện module Phân quyền, Thư viện (P6, lượt 3): 11 bảng đổi sang `DataGrid` chung của `@ketoan/ui-kit` — giới hạn chi nhánh, lịch sử gán vai trò (dòng hết hiệu lực vẫn mờ), xác nhận căn cứ, đề xuất, mục / lịch sử bản / luật của thư viện, tổng quan thư viện (4 bảng), thư viện theo module. Ma trận quyền và hai bộ sửa quyền giữ lưới riêng (ô bấm bật / tắt — chờ lưới sửa được VFER-005); trình xem hoá đơn đầu vào giữ khung riêng (chia đôi kéo giãn, phím ← / →). Hết phạm vi S047-15.
+
+<!-- [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Nhà phát triển, Kế toán, Kho (P6, lượt 2): 10 màn / khối đổi bảng thô sang bảng chung `BangNho` — ghi sổ (nhật ký, chứng từ kẹt), lỗi theo module, sự kiện, toàn vẹn sổ (giữ tô dòng và cuộn tới mã kiểm), tổng quan DEV, vận hành, chọn chứng từ nguồn (bấm dòng để chọn), sửa đầu bút toán, kiểm soát chứng từ / hoá đơn (5 bảng), lịch sử công thức giá vốn (thêm tiêu đề cột). Báo cáo kết quả kinh doanh và mẫu in kiểm soát giữ bảng riêng (mẫu theo chế độ / mẫu in — ngoại lệ có lý do).
+
+<!-- [2026-12-14 06:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện hệ thống, danh mục, chứng từ, sổ, chính sách (P6, lượt 1): 23 màn / khối đổi bảng thô sang bảng chung (`BangNho`, danh sách khoá API dùng `DataGrid` nhớ cột) — khoá API, lãi thực theo mặt hàng, chi nhánh, đối tượng (hợp đồng có thêm tiêu đề cột), kho, chi tiết chứng từ, điểm nạp, xem trước định khoản, phiếu bán, sổ chứng từ, dữ liệu mặc định, bút toán, chính sách (nguồn gốc, đăng ký, rà soát), hồ sơ kế toán, add-in, cấu hình AI, khoá thu hôm nay, nhật ký kiểm, bảng công cụ nhà phát triển, lỗi hệ thống, ứng dụng kết nối. Chữ từng ô và nút giữ nguyên. Danh sách khoá ở Trung tâm cấu hình giữ bảng riêng (chọn dòng bằng bàn phím — ngoại lệ có lý do).
+
+<!-- [2026-12-14 06:15 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện máy bán (P5): cài đặt cảnh báo cửa hàng (ngưỡng chung, ngưỡng riêng) và lịch sử xử lý cảnh báo khuyến mãi vẽ bằng `DataGrid` chung; ô nhập ngưỡng giữ nguyên. Bản đồ nhiệt kênh × cửa hàng, khối nhãn · giá trị của chi tiết CTKM, hai lưới nhập dòng của form chính sách ghi ngoại lệ có lý do (lưới nhập chờ VFER-005). Nợ SC-UI-4 186 → 181 — S047-15.
+
+<!-- [2026-12-14 06:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện Mua hàng (P4): 14 màn / khối đổi bảng thô sang bảng chung `BangNho` — có lọc theo cột, sắp xếp, ẩn hiện cột, giãn cột; chữ từng ô giữ nguyên: hiểu giá vốn (MH28), loại chính sách, phiên bản chính sách, phiếu lưu lỗi, phiếu nhập chờ chứng từ, chỉ tiêu cung ứng, đối soát hoá đơn, kết quả nhập XML, hướng dẫn cột Excel, xem trước nhập Excel, đề nghị chuyển shop, phiếu theo dòng tổng hợp, ví dụ / tình huống tổng quan, phân bổ chi phí / thưởng / giá thực tế (dòng Cộng tính như cũ). Hai bảng không phải danh sách (giải thích phép tính SL cần nhập, trình xem JSON nhận diện lồng) ghi ngoại lệ có lý do. Nợ SC-UI-4 202 → 186 — S047-15.
+
+<!-- [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện (trợ năng): hàng thẻ đếm `TheDem` báo thẻ đang chọn cho trình đọc màn hình (`aria-selected`); ô tìm nhỏ của hộp thoại chung có tên đọc được (theo chữ gợi ý, mặc định "Tìm"); mục đang chọn của ô lọc trạng thái báo `aria-pressed`. Không đổi giao diện. Bộ khung chung có test đơn vị + trợ năng (`components/khung/khung.test.tsx`), cầu nối token lõi ↔ app có test chặn khi lõi nâng bản thêm biến chưa nối (`styles/bz-cau-noi.test.ts`) — S047-14.
+
+<!-- [2026-12-14 02:19 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện: MH01 (xem nhanh phiếu mua / phiếu trả tiền) và phiếu mua (phân bổ theo mã hàng, các lần bỏ ghi sổ, các lần điều chỉnh) vẽ bằng bảng nhỏ chung `BangNho` — có lọc / sắp / chọn cột; dòng tổng vẫn là tổng của chứng từ (S047-4).
+
+<!-- [2026-12-14 02:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện (người viết màn): một cửa import `@/components/khung` cho bộ khung chung của màn (bảng nhỏ `BangNho`, bảng dòng `BangDong`, khối nhãn / giá trị `BangO`, hàng thẻ đếm `TheDem`, hộp xác nhận `hoiXacNhan`…); danh mục chọn thành phần `docs/phases/PHASE-047-VIEW-FRAMEWORK/80-BO-KHUNG-CHUNG.md`; `Drawer` không dùng cho màn mới (dùng `NganTruot`). Không đổi màn nào (S047-7).
+
+<!-- [2026-12-14 12:02 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Bộ kiểm: SC-UI-4 chỉ nhận ngoại lệ `vf-ngoai-le:` có lý do bằng chữ (trước đây ghi chú trống vẫn qua) — S047-13.
+
+<!-- [2026-12-14 12:00 PM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Giao diện: BH20 Đơn đặt hàng — bảng kho giữ hàng, hộp lập chuyển kho (chọn kho xuất, số lượng chuyển), chuyến giao và lịch sử vẽ bằng `DataGrid` chung (lọc / sắp / giãn cột, xuất Excel); hành vi chọn / nhập không đổi (S047-5). Công cụ đo View Framework nhận ngoại lệ `vf-ngoai-le:` như SC-UI-4.
+
+<!-- [2026-12-14 11:50 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Bộ kiểm: thêm **SC-UI-4** (ratchet, R-VF-1/2) — màn mới không tự dựng hộp thoại, không `<table>` thô; ngoại lệ ghi `vf-ngoai-le: <lý do>`; 206 mục nợ cũ ở baseline (S047-8). SC-MOD-1 chế độ module nhận thêm `@ketoan/contracts` (S047-12).
+
+<!-- [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Sửa: SC-MOD-1 (chế độ `--module`) nhận `@ketoan/ui-kit` và `@ketoan/ledger-port` — trước đó báo nhầm 52 dòng ở 12 module (S047-11); CONF-STATIC-1 ở `docs/standard/CONFORMANCE.md` ghi cùng danh sách.
+
+<!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 (đóng góp) -->
+- Tài liệu + công cụ: mở PHASE-047 View Framework — kiểm toán nguồn giao diện (P0), đối chiếu chuẩn v0.9 với `@bizcity/web-shell` 0.8.0, bảng điểm gốc 27/100, quy trình VFER, ma trận Mua / Bán; công cụ đo chỉ báo `scripts/view-framework/do-view-framework.mjs` (không chặn, không đổi màn).
+
+<!-- [2026-12-13 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+- Tài liệu: Silk Thread Native — `AGENTS.md` nhận mục 6 của khối chung (agent tra `docs/silk/` trước khi lập kế hoạch nghiệp vụ); README có bảng nghiệp vụ; sợi KHO04, KHO01, định danh mặt hàng, chọn lô FIFO thêm loại quy tắc; dấu bản đồ khuôn đổi sang `bizcity:skeleton@1`. Không đổi mã.
+
+<!-- [2026-12-13 05:12 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+- Tài liệu: `docs/silk/` — mười Silk Thread **nháp** trích từ tài liệu và mã hiện có (bizcity-platform MAT-11); chưa người nghiệp vụ duyệt, không đổi mã.
+
+## [0.6.1-rc.1] - 2026-12-13
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 -->
+
+Bản thử của 0.6.1; nội dung ở mục [0.6.1] ngay dưới.
+
+## [0.6.1] - 2026-12-14
+<!-- [2026-12-14 01:37 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — bản vá tách từ thẻ v0.6.0 -->
+
+Bản vá cho việc nâng, lùi và khôi phục, nhất là bản cài nhiều site. Tách từ thẻ `v0.6.0`, không kèm tính năng khác đang có trên `main`.
+
+### Thêm
+- `scripts/nang-len.sh <thẻ>`: nâng bản cài lên đúng một bản phát hành, một site hoặc nhiều site, và in lệnh lùi.
+- `site restore --discard-newer`; Provisioning API `restore` nhận `discardNewer` (tuỳ chọn, mặc định `false`): xác nhận bỏ dữ liệu ghi sau bản sao lưu.
+### Đổi
+- Không có.
+### Sửa
+- Lệnh lùi từng site do `cap-nhat.sh` in ra chạy được (trước đây `site restore` từ chối sau khi đã nâng lược đồ).
+- Provisioning API khôi phục được site đã thay đổi sau bản sao lưu, khi phía gọi xác nhận.
+- Git Bash trên Windows: `cap-nhat.sh` không còn làm mất bản sao lưu từng site.
+- `scripts/kiem-nang-cap.sh` kiểm được nâng cấp từ 0.6.0 (bản đã bỏ runtime cũ).
+### Thay đổi định khoản
+- Không có.
+### Nâng cấp cần làm
+- Không có migration mới. Từ 0.6.0: `git fetch --tags && git show v0.6.1:scripts/nang-len.sh > /tmp/nang-len.sh && bash /tmp/nang-len.sh v0.6.1`.
+### Bảo mật
+- Người giữ khoá Provisioning gửi `discardNewer: true` thì dữ liệu ghi sau bản sao lưu bị thay bằng bản sao lưu; database trước đó được giữ 7 ngày.
+
+## [0.6.0-rc.6] - 2026-12-13
+<!-- [2026-12-13 05:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — cài mới kèm công ty mẫu -->
+
+Bản thử thứ sáu của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.5: sửa lỗi cài mới — job `db-migrate` sập `Called end on pool more than once` sau khi nạp công ty mẫu, API không khởi động. Thêm bài test chạy job này trên CSDL trống.
+
+## [0.6.0-rc.5] - 2026-12-13
+<!-- [2026-12-13 01:25 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 chính thức -->
+
+Bản thử thứ năm của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.4: ghim lõi open-silk 0.8.0 (bản chính thức) thay 0.8.0-beta.21, sinh lại `package-lock.json`. Migration không đổi.
+
+## [0.6.0-rc.4] - 2026-12-13
+<!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — chặn nhân đôi -->
+
+Bản thử thứ tư của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.3: bản sao lưu tự từ chối nạp đè lên CSDL đang có dữ liệu; `--khoi-phuc` cứu được cả CSDL đã bị nhân đôi. Chỉ `scripts/sao-luu.sh` và tài liệu; mã ứng dụng và migration không đổi.
+
+## [0.6.0-rc.3] - 2026-12-13
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — đường lùi -->
+
+Bản thử thứ ba của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.2: chỉ sửa đường khôi phục / lùi phiên bản (`sao-luu.sh --khoi-phuc`, `cap-nhat.sh`, `nang-cap.sh`, sổ tay). Mã ứng dụng và migration không đổi.
+
+## [0.6.0-rc.2] - 2026-12-13
+<!-- [2026-12-13 04:58 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — sửa cổng đỏ của rc.1 -->
+
+Bản thử thứ hai của 0.6.0; nội dung ở mục [0.6.0] ngay dưới. Khác rc.1: khai hai action mua hàng còn thiếu trong manifest (`mua-hang.purchase.ton-sau-ghi`, `mua-hang.invoice.xu-ly-thay-the`); bài NT-BH-088 cài đủ migration module `voucher`; bài T030-QUEUE-7 nới hạn dựng dữ liệu (ngân sách summary giữ nguyên).
+
+## [0.6.0-rc.1] - 2026-12-13
+
+Bản thử của 0.6.0; nội dung ở mục [0.6.0] ngay dưới.
+
+## [0.6.0] - 2026-12-13
+<!-- [2026-12-13 01:48 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — tóm tắt bản phát hành -->
+
+Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự án, **không phải đã đạt**: chạy thử bản rc ≥ 3 ngày làm việc; diagnostics trên bản sao ẩn danh dữ liệu thật. Cổng G4 mới đạt phần runtime; phần nghiệp vụ là nợ ghi ở `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B4-PARITY.md` §9.
+
+### Thêm
+- <!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — khuôn tài liệu --> Khuôn tài liệu chung `bizcity:khung@1`: bảng ánh xạ ở `docs/architecture/README.md`, bản đồ năng lực lõi ở `docs/CAPABILITY-MAP.md`; liên kết canon chung trỏ về bizcity-platform. Không đổi mã.
+- Máy bán: thu nợ từng đơn, hàng chờ hoá đơn (BH27), đơn online hẹn lại, thẻ kho, quà Z theo chương trình. Mua hàng: bảng giá mua MH38, đổi trả theo hợp đồng, Ghi sổ / Bỏ ghi sổ chứng từ mua, hoá đơn thay thế / điều chỉnh, cột Z trên dòng phiếu. Bảng giá bán tự động theo tỷ lệ lãi; biểu đồ bán hàng BH29; bảng lương tính thử.
+### Đổi
+- Máy chủ chỉ còn chạy trên Universal App Runner (lõi open-silk 0.8.0, bản chính thức — đổi từ beta.21 sau rc.4, chủ dự án quyết 13/12; bốn thư viện fastify, kysely, zod, pg là peerDependencies, app cài một bản mỗi thứ). <!-- [2026-12-13 11:30 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lõi 0.8.0 --> `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
+### Sửa
+- Khôi phục và lùi phiên bản: cách cũ (`gunzip | psql` đè lên CSDL đang có) làm **nhân đôi dữ liệu** khi lùi từ bản mới hơn mà vẫn báo thành công, và làm mất chủ sở hữu của bảng module. Thay bằng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Bản sao lưu tạo từ 0.6.0 tự từ chối bị nạp đè; CSDL đã lỡ nhân đôi thì `--khoi-phuc` đưa về đúng.
+- Cài mới từ bộ phát hành kèm công ty mẫu: job `db-migrate` không còn sập sau khi nạp dữ liệu mẫu (lỗi phát sinh khi chuyển sang Universal App Runner, chưa có trong bản nào đã phát hành).
+- Xem thêm chi tiết theo tính năng bên dưới.
+### Thay đổi định khoản
+- Bản này **chưa rà riêng khác biệt tình huống mẫu** cho các tính năng mua hàng / bill Z mới. Bút toán đã ghi không đổi. Đối chiếu số trên bản sao trước khi dùng cho sổ thật.
+### Nâng cấp cần làm
+- Sao lưu trước (`./scripts/sao-luu.sh`), chạy job `db-migrate` (migration app 0229–0242 và migration module `pos`, `nhan-su`).
+- **Nâng từ 0.5.0: đừng làm theo lệnh lùi mà `cap-nhat.sh` in ra** (vẫn là script 0.5.0, in cách nạp đè). Cần lùi thì: `docker compose stop api`, `./scripts/sao-luu.sh --khoi-phuc <tệp vừa sao lưu>` (trước khi đổi mã), rồi mới `git checkout` bản cũ và `docker compose up -d --build`.
+- Bỏ `KETOAN_RUNTIME=cu` nếu còn trong `.env`. Lùi: cài lại 0.5.0 **và** khôi phục bản sao lưu trước nâng cấp.
+### Bảo mật
+- Ép `unzipper` 0.12.5 (GHSA-2756-j7rr-9464, kéo theo từ `exceljs` ở web).
+
+### Chi tiết theo tính năng
+
+<!-- [2026-12-13 01:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: gỡ runtime cũ -->
+### Đổi
+- **Máy chủ chỉ còn một đường chạy: Universal App Runner** (`dist/main-uar.js`). Đã gỡ `main.ts`, `npm run start:cu` / `dev:cu` và đường lùi `KETOAN_RUNTIME=cu`.
+- `/api/v1/system/health` và `/health/ready` do lõi trả (`data.status`, `data.state`); thông tin bản cài (chế độ sổ, nhãn môi trường, phiên bản) đọc ở `GET /api/v1/system/info`.
+
+### Nâng cấp cần làm
+- Nếu `.env` có `KETOAN_RUNTIME=cu`: bỏ dòng đó, nếu không container API dừng và báo lý do. Cần lùi thì cài lại bản phát hành trước và khôi phục bản sao lưu.
+- Giám sát nào đọc `bookMode` / `envLabel` từ route health: chuyển sang `GET /api/v1/system/info`.
+
+### Lệnh `bizcity` là CLI của lõi; lệnh kế toán cắm vào (PHASE-046 · S046-7) <!-- [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 -->
+
+- **Đổi:** `bizcity module new | check | list`, `bizcity migrate`, `bizcity doctor` của open-ketoan chuyển thành `bizcity ketoan …`; lệnh kế toán khác giữ nguyên tên. Lệnh không có `ketoan` nay là lệnh của lõi.
+- **Thêm:** các lệnh lõi (`status`, `repair`, `instance`, `template`…) · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; sửa script riêng đang gọi năm lệnh đã đổi tên · **Bảo mật:** —
+
+<!-- [2026-12-12 11:45 AM kiennt] NT-KHO-014 — hộp Nhận hàng chuyển kho: không xô bảng khi gõ (đóng góp) -->
+### Sửa
+- **Nhận hàng chuyển kho (KHO01):** gõ Thực nhận ở dòng đầu không còn chèn dải cảnh báo đẩy bảng xuống (cú bấm kế tiếp từng rơi nhầm dòng trên). Dải báo luôn có sẵn, đổi chữ theo nhận đủ / nhận thiếu / nhận thừa; nhận thừa báo đỏ ngay; số thiếu viết kiểu Việt (9,75).
+
+<!-- [2026-12-12 11:00 AM kiennt] TAI-LAI — tải lại trang nhảy về Tổng quan (đóng góp) -->
+### Sửa
+- **Tải lại trang không còn nhảy về Tổng quan:** thẻ đã mở được nhớ lại sau khi tải trang; thẻ trỏ tới đường dẫn không còn màn (màn đổi tên / xoá) trước đây kéo cả ứng dụng về Tổng quan. Nay thẻ như vậy được bỏ khi khôi phục; đường dẫn cũ `/kho/van-hanh` chuyển sang `/kho/kiem-soat-noi-bo` (KHO12).
+<!-- [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ (đóng góp) -->
+### Thêm
+- **KHO12 Kiểm soát nội bộ** (NT-KHO-015), menu Báo cáo kho, chỉ xem:
+  - **Cận date**: lô còn tồn theo chi nhánh · phân kho, hạn ≤ 30 / 15 / 7 ngày hoặc đã hết hạn;
+  - **Điều chuyển trong kỳ** (mặc định hôm nay): từng dòng kèm lô / hạn dùng đã xuất, SL xuất / nhận, trạng thái;
+  - **Lệch điều chuyển**: nhận thiếu (kèm phiếu trả), từ chối nhận, hàng đi đường quá N ngày.
+  - API chỉ đọc `GET /api/v1/kho/van-hanh/dieu-chuyen`, `/lech`. Không migration.
 
 <!-- [2026-12-11 08:00 AM kiennt] NT-MH-059 — cột Đơn giá theo hợp đồng trên đơn đặt / phiếu nhập (đóng góp) -->
 - **Đơn đặt hàng / phiếu nhập mua theo hợp đồng (NT-MH-059):** cột **Đơn giá theo hợp đồng** ngay sau Đơn giá chưa thuế — giá của đúng hợp đồng đang chọn (giá đơn vị → đơn vị cấp trên → giá Công ty), quy ĐVT và loại giá của dòng; lệch đơn giá thì ô đổi màu, di chuột thấy chênh lệch; hợp đồng chưa khai giá thì "—". Phiếu không theo hợp đồng không hiện cột.
@@ -33,6 +205,7 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Đổi:** bốn gói cục bộ đổi tên `@bizcity/ui-kit` → `@ketoan/ui-kit`, `@bizcity/kernel` → `@ketoan/kernel`, `@bizcity/vn-rulepacks` → `@ketoan/vn-rulepacks`, `@bizcity/cli` → `@ketoan/cli` — scope `@bizcity/*` để cho gói lõi open-silk, tránh va tên khi lõi phát hành `@bizcity/cli` / gói UI. Chỉ đổi tên (import, `package.json`, `npm -w`, Dockerfile, CI, khung `templates/starter-module`), không đổi mã chạy. Bằng chứng kiểm chuẩn (Conformance Engine, `selfcheck --certify`) ghi `target.package: "@ketoan/kernel"`. Lệnh `bizcity` giữ tên. `@bizcity/mua-hang-domain` đổi sau (S045-7). Module nhân sự (`modules/nhan-su`, PHASE-044 đang làm) chưa đổi: tạm dùng gói chuyển tiếp `packages/ui-kit-chuyen-tiep` (tên `@bizcity/ui-kit`, chỉ `export *` từ `@ketoan/ui-kit`), xoá khi nhân sự đổi tên.
 - **Thêm:** — · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; module ngoài repo import `@bizcity/ui-kit` / `@bizcity/kernel` đổi sang `@ketoan/*` · **Bảo mật:** —
+- **Đổi (13/12):** xoá gói chuyển tiếp `@bizcity/ui-kit` (tạm cho module nhân sự, nay đã đổi tên). Module ngoài repo còn import `@bizcity/ui-kit` phải đổi sang `@ketoan/ui-kit`. <!-- [2026-12-13 01:02 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 -->
 
 ## [0.5.0] - 2026-12-10
 <!-- [2026-12-10 07:27 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — chuyển [Chưa phát hành] thành 0.5.0 (chủ dự án 2026-12-10, bước 5: cắt ngay, không chờ #1223); tóm theo PR / commit từ v0.4.1 -->
@@ -1403,11 +1576,9 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 <!-- [2026-11-13 Nguyễn Văn Thủy] (đóng góp) -->
 - Chi nhánh: lỗi lấy danh sách website của hệ thống bán hàng hiện bằng dấu ! nhỏ (rê chuột xem chi tiết) thay dòng chữ đỏ.
 
-
 <!-- [2026-11-13 Nguyễn Văn Thủy] (đóng góp) -->
 ### Định danh bất biến phòng ban trên sổ
 - Mỗi mục chiều phân tích có định danh bất biến (phòng ban pb_…, mục khác dm_…), không sửa được. Dòng sổ cái lưu thêm department_uid (lấy theo mã phòng ban lúc ghi), như branch_uid / warehouse_uid; dòng cũ đã điền. Đổi tên / mã / ngừng phòng ban sau này sổ vẫn bám đúng. Migration 0130.
-
 
 <!-- [2026-11-13 Nguyễn Văn Thủy] (đóng góp) -->
 ### Giao diện gọn
@@ -1415,13 +1586,11 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 - Menu xổ trái chừa chỗ thanh cửa sổ dưới đáy, dài thì cuộn (mục Bảng giá không còn bị che).
 - Chi nhánh: đổi Thuộc cơ cấu thì hiện ô "Cơ cấu mới áp dụng từ ngày" (phiên bản theo ngày, trước chỉ ngầm lấy hôm nay).
 
-
 <!-- [2026-11-13 Nguyễn Văn Thủy] (đóng góp) -->
 ### Phòng ban theo chi nhánh / shop
 - Mỗi chi nhánh, cửa hàng một phòng ban riêng trên sơ đồ phòng ban (BH + số mã shop, dùng lại mã cũ BH00001… nên sổ cũ khớp): shop dưới Cửa hàng (CN-CH), chi nhánh dưới Giám đốc chi nhánh. Chi nhánh mới tự sinh phòng ban (trigger). Migration 0129.
 - Danh mục chi nhánh có lại cột / ô Phòng ban (ánh xạ); Danh mục phòng ban có cột Chi nhánh (ánh xạ ngược). Quay về dữ liệu gốc giữ phòng ban riêng.
 - Chứng từ ghi vào tài khoản theo dõi phòng ban mà chi nhánh chưa ánh xạ phòng ban → báo lỗi, nhắc vào Danh mục chi nhánh gắn. Sơ đồ Danh mục: Phòng ban chuyển lên bước Cơ cấu tổ chức.
-
 
 <!-- [2026-11-13 Nguyễn Văn Thủy] (đóng góp) -->
 ### Loại kho (DM18)
@@ -1486,7 +1655,6 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 <!-- [2026-11-12 Nguyễn Văn Thủy] (đóng góp) -->
 - Thêm mặt hàng: bước 1 bắt buộc chọn nhóm hàng cấp 3 (cây chọn ngay trong hộp thoại), bước "Khai báo giá mua" trước bước Bán hàng; giá mua ghi cùng mặt hàng.
 - Danh sách mặt hàng: nút lọc "Thêm hôm nay", cột Người tạo và Lúc tạo để truy vết (cột `products.created_by`, migration 0114).
-
 
 <!-- [2026-11-12 Nguyễn Văn Thủy] (đóng góp) -->
 ### Thêm mặt hàng theo từng bước
@@ -1665,37 +1833,30 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 ### Sổ cái S03b-DN (ACC88) nhiều tài khoản <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - Dùng chung khung với Sổ chi tiết các tài khoản: chọn nhiều tài khoản; mỗi tài khoản: Số dư đầu kỳ, phát sinh (Ngày ghi sổ, Chứng từ số hiệu / ngày, Diễn giải, TK đối ứng, Số tiền Nợ / Có), Cộng số phát sinh, Số dư cuối kỳ. Bản in S03b-DN.
 
-
 ### Sổ nhật ký chung (S03a-DN), Sổ chi tiết các tài khoản theo mẫu <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - ACC89: Ngày hạch toán · Ngày chứng từ · Số chứng từ · Diễn giải · Tài khoản · TK đối ứng · Phát sinh Nợ / Có; tham số kỳ + Cộng gộp các bút toán giống nhau; cột thêm (loại chứng từ, đối tượng, mã hàng…) ẩn sẵn; bỏ dải kéo nhóm.
 - ACC12: chọn nhiều tài khoản; mỗi tài khoản một nhóm "Tài khoản: …" (Số dư đầu kỳ, phát sinh, Dư Nợ / Dư Có chạy, Cộng), cuối bảng Tổng cộng. Bản in cùng bố cục.
-
 
 ### Bảng kê số dư ngân hàng (ACC96), Sổ chi tiết chuyển tiền nội bộ (ACC97) <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - ACC96: STT · Tài khoản ngân hàng · Tên ngân hàng · Chi nhánh · Số dư đầu kỳ · Phát sinh Nợ / Có · Số dư cuối kỳ (ghép danh mục tài khoản ngân hàng theo tài khoản kế toán).
 - ACC97: chứng từ chuyển tiền nội bộ — tài khoản đi / đến (số, tên ngân hàng), lý do, diễn giải, TK Nợ, TK Có, số tiền.
 - API voucher-listing trả thêm docDate, entryDescription. Không thêm bảng.
 
-
 ### Sổ kế toán chi tiết quỹ tiền mặt (ACC76) theo mẫu <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - Cột Ngày hạch toán · Ngày chứng từ · Số phiếu thu · Số phiếu chi · Diễn giải · Tài khoản · TK đối ứng · Số phát sinh (Nợ, Có) · Số tồn · Người nhận/Người nộp; tuỳ chọn Cộng gộp các bút toán giống nhau / Cộng gộp theo chứng từ. Bản in cùng cột.
-
 
 ### Sổ nhật ký thu tiền / chi tiền theo mẫu S03a1-DN, S03a2-DN; kỳ in theo tháng / quý / năm <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - ACC72, ACC73: mỗi chứng từ một dòng; cột Chứng từ (Số hiệu, Ngày tháng); cột "Ghi có (nợ) các TK" tự lấy tối đa 4 tài khoản đối ứng lớn nhất trong kỳ, còn lại vào Tài khoản khác (Số tiền, Số hiệu); bỏ ô gõ danh sách cột. Bản in có dòng ký hiệu cột A…E.
 - Khung in sổ (LedgerForm): kỳ ghi "Tháng 10 năm 2026" / "Quý 4 năm 2026" / "Năm 2026" khi trọn kỳ; ký hiệu cột theo mẫu; "Sổ này có … trang" và "Ngày mở sổ" hai dòng. Hàm kyText dùng chung (lib/format).
 - API cash-journal: không truyền columns thì tự chọn cột; trả thêm docDate; gộp theo chứng từ.
 
-
 ### Bảng kê số dư tiền theo ngày (ACC80) <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - Tham số Đến ngày, So sánh với N ngày trước (mỗi ngày một cột). Dòng: Chi nhánh hạch toán → Tiền mặt / Tiền gửi ngân hàng / Tiền đang chuyển → từng tài khoản; Cộng nhóm; Tổng cộng khi nhiều chi nhánh. Bản in A4 cùng bố cục.
-
 
 ### Sổ quỹ tiền mặt, sổ tiền gửi theo mẫu S07a-DN / S08-DN; tên loại chứng từ thống nhất <!-- [2026-11-11 Nguyễn Văn Thủy] (đóng góp) -->
 - ACC55, ACC56: cột Ngày ghi sổ · Ngày chứng từ · Số hiệu chứng từ (Thu, Chi) · Diễn giải · Số tiền (Thu, Chi, Tồn) · Người nhận/Người nộp · Loại chứng từ · Ghi chú; tiêu đề và kỳ căn giữa; mặc định tháng này; bỏ các cột thu chi tách loại. Bản in cùng bộ cột, ký Người lập biểu / Kế toán trưởng / Giám đốc.
 - API sổ tài khoản trả thêm `docDate`, `counterparty` (người nộp / nhận ghi trên phiếu).
 - Tên loại chứng từ: Thu tiền gửi, Chi tiền gửi, Chứng từ nghiệp vụ khác, Chuyển tiền nội bộ (form, bản in, nhập Excel). Dòng ghi chú mẫu số in theo Thông tư 99/2025.
-
 
 ### Khung menu theo phân hệ kế toán chuẩn, trang Quy trình, Phần riêng <!-- [2026-11-11 Nguyễn Văn Thủy] docs/cap-nhat-ux/13 (đóng góp) -->
 - Menu trái: Tiền mặt · Tiền gửi · Mua hàng · Bán hàng · Kho · Công cụ dụng cụ · Tài sản cố định · Thuế · Tổng hợp · Ngân sách · Phân tích tài chính · Danh mục · Số dư ban đầu · Phần riêng. Việc chưa có màn ghi "đang phát triển".
@@ -2030,7 +2191,6 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 - **Nâng cấp cần làm:** không (cần migration 0087 đã chạy).
 - **Bảo mật:** không đổi.
 
-
 ### Ngừng chính sách đóng hiệu lực (PHASE-031 S031-31, RV-R1-04) <!-- [2026-11-10 10:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-031 — S031-31 -->
 
 - **Đổi:** `retirePolicy` (Platform) đóng `effective_to` của bản còn mở bằng **ngày ngừng** (tham số `effectiveTo`, mặc định hôm nay; không sớm hơn `effective_from − 1`) cùng lúc chuyển `retired`. Chứng từ có ngày ≤ ngày ngừng vẫn hợp lệ; **sau** ngày ngừng cửa nạp báo **IN-POL-002** (trước đây chứng từ mới trỏ bản đã ngừng không bị báo). Sự kiện `bizcity.policy.retired` thêm `data.effectiveTo`. Chữ chốt: PHASE-031 · 00 §16.
@@ -2096,7 +2256,6 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 - **Nâng cấp cần làm:** không (cần 0089).
 - **Bảo mật:** đọc nhật ký theo đơn vị; xác nhận không sửa / xoá dấu vết cũ; khoá API không xác nhận được.
 
-
 ### Nhật ký chi tiền theo khoản mục hiện tên đối tượng lúc ghi (PHASE-029 S029-19 đợt 2d) <!-- [2026-11-09 11:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — đợt 2d -->
 
 - **Thêm:** không (dùng cột `partner_name` của migration 0087 / 0090). Golden T029-DIM-1..2.
@@ -2124,7 +2283,6 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 - **Nâng cấp cần làm:** người cài đặt cần quyền tạo vai trò `ketoan_ledger_cost`; nếu không migration dừng và in lệnh `CREATE ROLE` để quản trị CSDL chạy trước. Giá trị tiền không đổi; hiệu năng giữ nguyên (cùng `unnest` theo lô 10.000).
 - **Bảo mật:** thu hẹp từ "mọi dòng sổ cái, không dấu vết" xuống "chỉ dòng giá vốn chờ, có dấu vết"; hàm là bề mặt mới (không SQL động, kiểm tham số). Chưa được: `ketoan_app` vẫn gọi hàm với số tiền tuỳ ý cho dòng giá vốn chờ (bản chất của việc điền giá vốn).
 
-
 ### Sổ nhật ký hiện tên đối tượng lúc ghi; khung nhìn bizcity_read thêm partner_name (PHASE-029 S029-19 đợt 2b) <!-- [2026-11-09 11:13 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — đợt 2b -->
 
 - **Thêm:** migration `0090_khung_nhin_ten_doi_tuong.sql` — `bizcity_read.ledger_lines` và `bizcity_read.ledger_entries` thêm `partner_name` + `partner_attr_id` ở cuối (`CREATE OR REPLACE VIEW` chỉ thêm cột, giữ thứ tự cột cũ, giữ `security_invoker` và quyền). Báo cáo đọc sổ qua khung nhìn nên đây là điều kiện để đọc được tên lúc ghi của 0087. Golden T029-JNL-1..4.
@@ -2142,7 +2300,6 @@ Theo quy trình mua hàng của kế toán: khai báo → **ký hợp đồng** 
 - **Thay đổi định khoản:** không.
 - **Nâng cấp cần làm:** không (cần migration 0089 đã chạy). Lần sửa trực tiếp trước đây vẫn hiện nếu đã có dòng nhật ký của trigger.
 - **Bảo mật:** chỉ đọc `audit_logs` theo đơn vị.
-
 
 ### Báo cáo công nợ hiện tên đối tượng tại ngày kết thúc kỳ (PHASE-029 S029-19 đợt 2a) <!-- [2026-11-09 09:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — đợt 2a -->
 

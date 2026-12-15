@@ -36,7 +36,8 @@ export default defineWebModule({
     { key: 'pos-don-ban', label: 'Đơn bán máy POS', path: '/app/pos/don-ban', code: 'BH13', permission: P },
     { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
     { key: 'pos-ca-ban', label: 'Sổ ca bán', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
-    { key: 'pos-tong-quan', label: 'Tổng quan bán lẻ', path: '/app/pos/tong-quan', code: 'BH16', permission: P },
+    // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 không còn mục menu — mở ở BH29 thẻ "Bán lẻ tại quầy" (/ban-hang/bieu-do?the=ban-le);
+    //   route /app/pos/tong-quan giữ (BH29 lấy thành phần qua route này; link / màn ghim cũ vẫn mở) (đóng góp)
     { key: 'pos-cai-dat', label: 'Cài đặt bán hàng', path: '/app/pos/cai-dat', code: 'BH17', permission: P },
     // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: một màn Chương trình khuyến mại (gộp BH12) (đóng góp)
     { key: 'pos-khuyen-mai', label: 'Chương trình khuyến mại', path: '/app/pos/khuyen-mai', code: 'BH18', permission: KM },

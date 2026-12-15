@@ -30,7 +30,12 @@ export type CatalogItem = {
   itemId: string | null;
   variant: string;
   sendTax: boolean;
+  /* [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp) */
+  /** Ô Khai thuế (bizcity_read.products.declare_tax, 0246). false = dòng bán không lên hoá đơn (bill Z). Thiếu = khai thuế. */
+  declareTax?: boolean;
 };
+/** Dòng của mặt hàng có lên hoá đơn thuế không: gửi lên thuế (không phải mã Z / Nội bộ) VÀ khai thuế. Quà 0đ / không cần giá vẫn xét `sendTax`. */
+export const lenHoaDon = (item: { sendTax: boolean; declareTax?: boolean }) => item.sendTax && item.declareTax !== false;
 export type PaymentMethodRow = { code: string; name: string };
 export type PaymentKind = 'cash' | 'qr' | 'transfer' | 'card' | 'voucher' | 'credit' | 'offset';
 export type BranchRow = { code: string; name: string; taxCode: string; address: string };
@@ -160,6 +165,8 @@ export type ComputeInput = {
   allowDebt?: boolean;
   /** NT-BH-111: công tắc "Tiền ship thu hộ" (BH17) — tắt thì đơn có `shipCollect` bị từ chối. */
   allowShipCollect?: boolean;
+  /** TACHZ: chế độ bill Z (BH17) — 'any' cho dòng Z thu tiền (không lên hoá đơn); mặc định chỉ quà 0đ. */
+  billZMode?: 'gift_only' | 'any';
 };
 
 /** Mã phần thưởng của dòng quà đổi điểm (giftKey `lp:<mã>`), không phải thì null. */
@@ -302,7 +309,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — luật bill Z (docs/nghiep-vu/54): bill Z chỉ có QUÀ 0đ (tặng quà Z / chương trình tách bill Z);
   //   bill Z luôn đi kèm bill chính có hàng mua (cùng mã + "Z", cùng thời điểm, cùng khách). Đơn mất mạng gửi bù vẫn nhận (đã bán) (đóng góp)
   for (const l of lines) {
-    if (!l.draft.zBill) continue;
+    if (!l.draft.zBill || input.billZMode === 'any') continue;
     const laQua = Boolean(l.draft.isGift || l.draft.policyRef?.line === 'gift' || l.draft.giftKey);
     if (!input.offline && (!laQua || l.money.gross !== 0)) return fail('validation', 'POS_BILLZ_ONLY_GIFT', `Bill Z chỉ được tặng quà 0đ — dòng ${l.item.sku} ${laQua ? 'còn thu tiền' : 'không phải quà'}`, { lineId: l.draft.lineId });
   }
@@ -541,7 +548,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     payments: o.payments,
     ...(o.offsets.length ? { offsets: o.offsets } : {}),
     // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng bill Z: sổ kho ghi cờ không hoá đơn theo từng dòng (0232 đọc extra.zLines) (đóng góp)
-    ...(o.lines.some((l) => laDongZ(l)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l)).map((l) => l.draft.lineId) } } : {}),
+    // [2026-12-14 11:25 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: dòng mặt hàng Không khai thuế (có thu tiền) cũng ghi sổ kho cờ không hoá đơn (đóng góp)
+    ...(o.lines.some((l) => laDongZ(l) || !lenHoaDon(l.item)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l) || !lenHoaDon(l.item)).map((l) => l.draft.lineId) } } : {}),
     totals: { beforeTax: o.subtotal, tax: o.taxTotal, total: o.total },
   };
 }
@@ -591,7 +599,7 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
       promotions: [] as { promotionId: number; amount: number }[],
       ...(l.item.itemId ? { itemId: l.item.itemId } : {}),
       // false = không lên hoá đơn thuế (máy bán và hoá đơn điện tử đọc cờ này).
-      sendTax: l.item.sendTax && !l.draft.zBill,
+      sendTax: lenHoaDon(l.item) && !l.draft.zBill,
       ...(l.voucherDiscount ? { voucherDiscount: l.voucherDiscount } : {}),
       ...(l.pointVoucherNet ? { pointVoucherNet: l.pointVoucherNet } : {}),
       // NT-BH-028: kho của dòng — bản sao đơn về website ghi phân kho theo trường này. Trả hàng nguyên vẹn vẫn về kho bán (luật kho: khách trả nhận KHH / KTL, không nhận KKM).
@@ -613,6 +621,8 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
     ...(o.shipPayments.length ? { shipCollect: { amount: o.shipPayments.reduce((t, p) => t + p.amount, 0), payments: o.shipPayments } } : {}),
     businessDate: draft.businessDate,
     createdAt: meta.createdAt,
+    // [2026-12-14 10:20 AM Võ Hoàng] SUA-LOI — ghi chú hoá đơn thu ngân gõ (draft.note) vào bản chụp đơn: màn Đơn hàng, bill, BH13 đọc được (trước chỉ nằm ở draft) (đóng góp)
+    ...(draft.note?.trim() ? { note: draft.note.trim() } : {}),
     // NT-BH-034: MST / email / địa chỉ / tên công ty thu ngân sửa tại chỗ — có thì lưu kèm để màn hoá đơn điền sẵn.
     customer: o.customer ? { id: o.customer.code, name: o.customer.name, phone: o.customer.phone, ...customerInvoiceInfoOf(draft.customer) } : { id: '', name: 'Khách lẻ', phone: '' },
     lines: bill.main,

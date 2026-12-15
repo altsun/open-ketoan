@@ -52,7 +52,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc' }, { label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang' }] },
         { nhom: 'Đơn đặt hàng', icon: 'ClipboardList', viec: ['order_pending', 'credit_over', 'blocked', 'order_no_contract', 'price_diff'], lap: [{ label: 'Đơn đặt', path: '/mua-hang/tong-hop?moi=order' }], items: [
           { label: 'Đơn mua hàng', path: mua('order') }, { label: 'Đơn chờ duyệt', path: '/mua-hang/tong-hop?loai=order&trang-thai=pending_approval' }] },
-        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'outside', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
+        { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
           { label: 'Mua hàng', path: mua('receipt') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Mua hàng', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
@@ -85,7 +85,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Cài đặt máy bán', path: '/app/pos/cai-dat' }] },
         { nhom: 'Bán hàng', icon: 'ShoppingCart', ghiChu: 'Phiếu bán, máy bán POS, ca bán', items: [
           { label: 'Phiếu bán hàng', path: '/ban-hang/phieu-ban' }, { label: 'Đơn bán máy POS', path: '/app/pos/don-ban' },
-          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Tổng quan máy bán', path: '/app/pos/tong-quan' }] },
+          { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Bán lẻ tại quầy (BH29)', path: '/ban-hang/bieu-do?the=ban-le' } /* NT-BH-123 */] },
         { nhom: 'Thu tiền & công nợ', icon: 'Wallet', ghiChu: 'Thu theo hình thức, đối chiếu', items: [
           { label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien' }, { label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' },
           { label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu công nợ', path: '/cong-no/doi-chieu' }] },
@@ -123,6 +123,36 @@ export const SO_DO: Record<string, SoDo> = {
       { label: 'Sổ chi tiết chuyển tiền nội bộ', path: '/quy/chuyen-tien-noi-bo' }, { label: 'Sổ chi tiết tiền vay', path: '/bao-cao/tien-vay' },
     ],
     links: [L.tkNganHang, L.khach, L.ncc, L.nhanVien],
+  },
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách menu Tiền mặt / Tiền gửi thì mỗi phân hệ một sơ đồ quy trình riêng (tài liệu 57); mọi bước mở thẳng
+  //   form lập trên màn "Thu, chi tiền" (?them=…), phiếu tự sinh từ bán, mua vẫn nằm chung một danh sách (đóng góp)
+  'tien-mat': {
+    title: 'Quy trình tiền mặt',
+    rows: [
+      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/quy/thu-chi?them=thu', dem: ['finance.receipt', 'finance.customer_receipt'] },
+        { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/quy/thu-chi?them=chi', dem: ['finance.cash_payment'] }],
+      [{ label: 'Thu, chi tiền (danh sách)', icon: 'Banknote', path: '/quy/thu-chi' }],
+    ],
+    reports: [
+      { label: 'Sổ quỹ tiền mặt', path: '/quy/so-quy-tien-mat' }, { label: 'Sổ kế toán chi tiết quỹ tiền mặt', path: '/quy/so-chi-tiet-quy' },
+      { label: 'Sổ nhật ký thu tiền', path: '/quy/nhat-ky-thu-tien' }, { label: 'Sổ nhật ký chi tiền', path: '/quy/nhat-ky-chi-tien' },
+      { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Dòng tiền', path: '/quy/dong-tien' },
+    ],
+    links: [L.khach, L.ncc, L.nhanVien],
+  },
+  'tien-gui': {
+    title: 'Quy trình tiền gửi',
+    rows: [
+      [{ label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/quy/thu-chi-tien-gui?them=thu', dem: ['finance.bank_receipt'] },
+        { label: 'Chi tiền gửi', icon: 'ArrowUpRight', path: '/quy/thu-chi-tien-gui?them=chi', dem: ['finance.bank_payment'] },
+        { label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }],
+      [{ label: 'Thu, chi tiền gửi (danh sách)', icon: 'Landmark', path: '/quy/thu-chi-tien-gui' }],
+    ],
+    reports: [
+      { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' }, { label: 'Bảng kê số dư ngân hàng', path: '/quy/so-du-ngan-hang' },
+      { label: 'Sổ chi tiết chuyển tiền nội bộ', path: '/quy/chuyen-tien-noi-bo' }, { label: 'Sổ chi tiết tiền vay', path: '/bao-cao/tien-vay' },
+    ],
+    links: [L.tkNganHang, L.khach, L.ncc],
   },
   // [2026-11-13 Nguyễn Văn Thủy] Danh mục theo góc người quản trị: khai báo → cấu hình → phân quyền → báo cáo tổng hợp (đóng góp)
   // [2026-11-16 kiennt] sơ đồ theo nhóm chức năng của menu: Tổ chức → Đối tượng → Tài khoản, ngân hàng → Chi phí · Mặt hàng · Tài sản · Thuế suất (đóng góp)
@@ -246,6 +276,8 @@ export const SO_DO: Record<string, SoDo> = {
     reports: [
       { label: 'Bảng kê hoá đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra' }, { label: 'Bảng kê hoá đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao' },
       { label: 'Bảng tổng hợp quyết toán thuế GTGT năm', path: '/thue/tong-hop' },
+      // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (đóng góp)
+      { label: 'Báo cáo hàng không xuất VAT', path: '/thue/bao-cao-khong-xuat-vat' },
     ],
     links: [{ label: 'Thông tin người nộp thuế', icon: 'Building2', path: '/thue/nguoi-nop-thue' }, { label: 'Biểu thuế', icon: 'Percent', path: '/danh-muc/loai-thue' }],
   },

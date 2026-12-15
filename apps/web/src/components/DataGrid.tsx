@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
 import { date as fmtDate, dateTime as fmtDateTime, money, ngayExcel, price } from '@/lib/format';
 import { Money } from './ui';
+import { KhongDuLieu } from './KhongDuLieu';
 
 /** price: đơn giá — như money nhưng giữ số lẻ (tới 4 chữ số); thành tiền vẫn dùng money (tròn đồng). */
 // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: kiểu cột `datetime` (thời điểm): hiện dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày giờ thật (đóng góp)
@@ -251,6 +252,9 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 
   // Chiều cao vùng bảng = phần còn lại của khung thẻ (trừ các thứ nằm sau bảng như phân trang), để thanh cuộn ngang
   // và dòng tổng luôn thấy trên màn hình. Truyền maxHeight thì dùng giá trị đó.
+  // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — bảng rung: tính ra cao → trang tràn → thu lại → hết tràn → tính cao lại… lặp mãi. Nhớ phần đã phải thu
+  //   (thuBot) để lần sau trừ luôn; đổi cỡ cửa sổ mới tính lại từ đầu (đóng góp)
+  const thuBot = useRef(0);
   useLayoutEffect(() => {
     if (p.maxHeight) return;
     const fit = () => {
@@ -267,19 +271,21 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
       if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
-      let h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
+      const goc = Math.floor(bottom - top - after);
+      let h = Math.max(p.minFitHeight ?? 240, goc - thuBot.current);
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — kiểm lại: khung cuộn của trang (ws-panel / trang) vẫn tràn (lề, đệm của các lớp bọc ngoài) thì thu bảng đúng bằng phần tràn —
       //   chỉ bảng cuộn dọc, trang không cuộn (đóng góp)
       const cuon = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : document.scrollingElement as HTMLElement | null;
       const tran = cuon ? cuon.scrollHeight - cuon.clientHeight : 0;
-      if (tran > 0 && wrap.offsetHeight > 240) h = Math.max(p.minFitHeight ?? 240, Math.min(h, wrap.offsetHeight - tran));
+      if (tran > 0 && wrap.offsetHeight > 240) { const vua = wrap.offsetHeight - tran; thuBot.current = Math.max(thuBot.current, goc - vua); h = Math.max(p.minFitHeight ?? 240, Math.min(h, vua)); }
       setFitHeight((old) => (old === h ? old : h));
     };
     fit();
     const ro = new ResizeObserver(fit);
     if (rootRef.current?.parentElement) ro.observe(rootRef.current.parentElement);
-    window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+    const doiCo = () => { thuBot.current = 0; fit(); };
+    window.addEventListener('resize', doiCo);
+    return () => { ro.disconnect(); window.removeEventListener('resize', doiCo); };
   }, [p.maxHeight, p.minFitHeight]);
 
   useEffect(() => {
@@ -602,7 +608,8 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                 {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
               </tr>
             ))}
-            {display.length === 0 && <tr><td colSpan={cols.length} className="muted" style={{ textAlign: 'center', padding: 20 }}>{p.emptyText ?? 'Không tìm thấy bản ghi nào thỏa mãn điều kiện'}</td></tr>}
+            {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — bảng trống: hình hộp rỗng + chữ (đóng góp) */}
+            {display.length === 0 && <tr className="dg-trong"><td colSpan={cols.length}><KhongDuLieu chu={p.emptyText ?? 'Không có dữ liệu'} size={64} /></td></tr>}
             {virtual && winStart > 0 && <tr className="dgrid-spacer" style={{ height: winStart * rowH }}><td colSpan={cols.length} /></tr>}
             {shownRows.map((d) => {
               if (d.kind === 'g') {

@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -219,7 +219,7 @@ export async function priceHistory(trx: Db, tenantId: string, sku: string, befor
   const own = docs.filter((d) => d.id !== excludeId).flatMap((d) => {
     const c = computeDoc(d, []);
     return c.lines.filter((l) => l.sku === sku && l.lineType === 'buy' && l.qty > 0).map((l) => ({
-      date: d.docDate, partnerCode: d.partnerCode, docNo: d.docNo, unitPrice: l.price, includesVat: d.priceIncludesVat, unit: l.unit, qty: l.qty,
+      date: ngayCT(d), partnerCode: d.partnerCode, docNo: d.docNo, unitPrice: l.price, includesVat: d.priceIncludesVat, unit: l.unit, qty: l.qty,
       discountPct: l.gross ? Math.round(((l.lineDiscount + l.orderDiscount) / l.gross) * 10000) / 100 : 0,
     }));
   });
@@ -249,7 +249,9 @@ export interface Analysis { prices: SupplierProduct[]; units: Record<string, Pro
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập: SL theo các hoá đơn (MH22) từng mã, ĐVT nhỏ nhất, cộng dồn; hoá đơn chưa đối soát được (đóng góp) */
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; /** Tiền hàng trước CK, chưa thuế theo hoá đơn từng mã (đơn giá hoá đơn = tiền / SL ĐVT nhỏ nhất). */ grossBySku?: Record<string, number> };
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] chính sách chưa đạt điều kiện kích hoạt — không áp trên phiếu này (giao diện tính lại bỏ các mã này) (đóng góp) */
-  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[] }
+  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (lineKey → có tích) — chỉ phân tích phiếu đang nhập trả (đóng góp) */
+  xuatVatMacDinh?: Record<string, boolean> }
 
 export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies: Policy[]; docs: StoredDoc[] }
 /** opts.full: mọi loại chính sách (báo cáo, hồ sơ NCC, đề xuất đặt hàng); mặc định bỏ loại nhân theo mã hàng (tính phiếu). */
@@ -299,16 +301,16 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
   let overdueRows: { docNo: string; remaining: number }[] | null = null;
   for (const p of policies) {
     const a = activationOf(p);
-    if (!a || !p.isActive || (p.validFrom && doc.docDate < p.validFrom) || (p.validTo && doc.docDate > p.validTo) || !contractApplies(p, hd)) continue;
+    if (!a || !p.isActive || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractApplies(p, hd)) continue;
     const pool = p.scope.partnerCode ? [p.scope.partnerCode, ...(p.scope.withChildren ? p.familyCodes ?? [] : [])] : null;
     if (pool && !pool.includes(doc.partnerCode)) continue;
     if (scopeBranches(p.scope).length && !scopeBranches(p.scope).includes(doc.branchCode)) continue;
     const inScope = (d: { partnerCode: string; contractCode?: string; branchCode: string }) => (!pool || pool.includes(d.partnerCode)) && contractApplies(p, d.contractCode) && (!scopeBranches(p.scope).length || scopeBranches(p.scope).includes(d.branchCode));
     let purchased: number | undefined, periodText: string | undefined;
     if (a.minPurchase) {
-      const [from, to, txt] = a.minPurchase.period === 'contract' ? [p.validFrom ?? '0000-01-01', doc.docDate, hd ? `hợp đồng ${hd}` : 'từ ngày áp chính sách'] : periodRange(a.minPurchase.period, doc.docDate);
+      const [from, to, txt] = a.minPurchase.period === 'contract' ? [p.validFrom ?? '0000-01-01', ngayCT(doc), hd ? `hợp đồng ${hd}` : 'từ ngày áp chính sách'] : periodRange(a.minPurchase.period, ngayCT(doc));
       periodText = txt;
-      purchased = Math.round(docs.filter((d) => d.status === 'approved' && d.id !== doc.id && (d.kind === 'receipt' || d.kind === 'return') && d.docDate >= from && d.docDate <= to && inScope(d))
+      purchased = Math.round(docs.filter((d) => d.status === 'approved' && d.id !== doc.id && (d.kind === 'receipt' || d.kind === 'return') && ngayCT(d) >= from && ngayCT(d) <= to && inScope(d))
         .reduce((t, d) => t + (d.kind === 'return' ? -1 : 1) * d.totals.beforeTax * (p.scope.brandCode ? brandShare(d, p.scope.brandCode) : 1), 0));
     }
     let overdue: number | undefined;
@@ -321,7 +323,7 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
     // Điều kiện thanh toán riêng (#49): hạn trên phiếu, không có thì điều khoản thanh toán của hợp đồng / NCC.
     let payDays: number | undefined;
     if (a.maxPayDays !== undefined) {
-      const t = doc.term ?? (() => { const tp = findPolicy(policies, 'payment_term', { date: doc.docDate, partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: hd }); return tp ? termFromRule(tp.rule) : undefined; })();
+      const t = doc.term ?? (() => { const tp = findPolicy(policies, 'payment_term', { date: ngayCT(doc), partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: hd }); return tp ? termFromRule(tp.rule) : undefined; })();
       payDays = t ? Number(t.days) || 0 : undefined;
     }
     const r = activationResult(a, { purchased, docValue, overdue, creditExceeded, periodText, payDays });
@@ -401,7 +403,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}` });
       }
       // GĐ6.3: điều khoản theo NGÀY PHIẾU (phụ lục hiệu lực sau ngày phiếu chưa tính).
-      const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10))).terms;
+      const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, ngayCT(doc).slice(0, 10))).terms;
       // GĐ6.3: hạn mức mỗi giao dịch (khung hồ sơ mua lẻ / hợp đồng) — vượt thì duyệt ngoại lệ (trình duyệt bổ sung).
       if (Number(hdx.txLimit) > 0 && (doc.kind === 'order' || doc.kind === 'receipt' || doc.kind === 'exchange')) {
         const cs = creditStatus(pol('HD-GD', 'Hạn mức mỗi giao dịch', Number(hdx.txLimit)), 0, 0, calc.beforeTax);
@@ -505,18 +507,12 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — ô Hoá đơn theo cài đặt đơn vị (MH12): không dùng nhận hoá đơn sau / bảng kê thì chặn lựa chọn đó (đóng góp)
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'later' && settings.invoiceLater === false) orderChecks.push({ level: 'error', code: 'cai_dat_hd_sau', blocking: true, text: 'Đơn vị không dùng "Nhận hoá đơn sau" (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'list' && settings.invoiceList === false) orderChecks.push({ level: 'error', code: 'cai_dat_bang_ke', blocking: true, text: 'Đơn vị không dùng bảng kê thay hoá đơn (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
-  if (nhapTrucTiep && isOutsideOrder(doc, refOrder)) {
-    orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Chế độ "Nhập mua trực tiếp" đang bật: không kiểm đơn đặt hàng, hợp đồng, lý do nhập ngoài đơn — bỏ tích ô "Nhập mua trực tiếp" ở đầu phiếu khi cần kiểm' });
-  } else if (isOutsideOrder(doc, refOrder)) {
-    const reason = doc.outsideOrder?.reason?.trim();
-    if (!reason) orderChecks.push({ level: 'error', code: 'po_none_reason', blocking: true, text: 'Phiếu nhập ngoài đơn (không theo đơn đặt nào): ghi "Lý do nhập ngoài đơn" mới duyệt được — đúng quy trình là lập đơn đặt, duyệt, rồi bấm "Lập phiếu nhập" ở đơn' });
-    else orderChecks.push(settings.requireOrder
-      ? { level: 'error', code: 'po_none', blocking: true, text: `Nhập ngoài đơn — lý do: ${reason}. Đơn vị bật "Phiếu nhập phải lập từ đơn đặt" (MH12): cần người có quyền bấm Duyệt ngoại lệ` }
-      : { level: 'warn', code: 'po_none', text: `Nhập ngoài đơn — lý do: ${reason}` });
-  }
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — đơn đặt hàng không bắt buộc: phiếu nhập không theo đơn không còn cảnh báo / chặn / bắt lý do "nhập ngoài đơn" (đóng góp)
+  void nhapTrucTiep;
   // [2026-12-07 Nguyễn Văn Thủy] VD — xuyên suốt hợp đồng ↔ đơn đặt: phiếu theo đơn thì hợp đồng của phiếu = hợp đồng của đơn (đóng góp)
   if (refOrder && (doc.kind === 'receipt' || doc.kind === 'prepayment') && (doc.contractCode ?? '') !== (refOrder.contractCode ?? '')) {
-    orderChecks.push({ level: 'error', code: 'contract_order_mismatch', blocking: true, text: `Phiếu theo đơn ${refOrder.docNo} (${refOrder.contractCode ? `hợp đồng ${refOrder.contractCode}` : 'không hợp đồng'}) nhưng đang chọn ${doc.contractCode ? `hợp đồng ${doc.contractCode}` : 'không hợp đồng'} — chọn lại đơn để lấy hợp đồng theo đơn, hoặc bỏ đơn để mua lẻ theo hợp đồng` });
+    // [2026-12-13 Nguyễn Văn Thủy] UXMH — hợp đồng trên phiếu nhập chỉ để đối chiếu: được chọn khác hợp đồng của đơn, Trợ lý nhắc (không chặn) (đóng góp)
+    orderChecks.push({ level: 'warn', code: 'contract_order_mismatch', text: `Đơn ${refOrder.docNo} theo ${refOrder.contractCode ? `hợp đồng ${refOrder.contractCode}` : 'không hợp đồng'}, phiếu đang đối chiếu ${doc.contractCode ? `hợp đồng ${doc.contractCode}` : 'không hợp đồng'}` });
   }
   if (refOrder && doc.kind === 'receipt') {
     // Đúng quy trình: đơn đặt phải được duyệt (kể cả duyệt ngoại lệ hạn mức) rồi mới nhập kho theo đơn.
@@ -574,12 +570,27 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (whErr) checks.push({ level: 'error', code: 'warehouse_type', blocking: true, text: whErr });
     if (doc.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount) checks.push({ level: 'error', code: 'discount_over', blocking: true, text: `Chiết khấu trên đơn ${calc.orderDiscount.toLocaleString('vi-VN')} lớn hơn tiền hàng ${(calc.gross - calc.lineDiscount).toLocaleString('vi-VN')} — số phải trả bị âm` });
   }
-  // Trả tiền theo phiếu nhập đã tất toán (hết nợ): nhắc — tiền sẽ thành khoản trả trước / trừ vào phiếu khác, dễ trả trùng.
-  if (doc.kind === 'payment' && doc.status !== 'approved') {
-    for (const r of docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.refIds ?? []).includes(x.id))) {
-      const open = await openOf(trx, tenantId, evKeys(r));
-      if (open <= 0.5) checks.push({ level: 'warn', code: 'paid_already', text: `Phiếu nhập ${r.docNo} đã trả hết (không còn nợ) — số tiền này sẽ trừ vào khoản nợ khác của NCC hoặc thành tiền trả trước; kiểm tra lại có trả trùng không` });
+  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả tiền NCC: CHẶN ghi sổ khi chứng từ được trả đã hết nợ / số trả vượt số còn nợ
+  //   (hai phiếu nháp cùng trả một chứng từ, ghi sổ phiếu trước rồi phiếu sau sẽ trả trùng — trước đây chỉ nhắc, tiền thừa thành trả trước) (đóng góp)
+  if (doc.kind === 'payment' && doc.status !== 'approved' && (doc.refIds ?? []).length) {
+    const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN');
+    const refs = docs.filter((x) => (doc.refIds ?? []).includes(x.id));
+    const chuaGhi = refs.filter((r) => r.status !== 'approved');
+    if (chuaGhi.length) checks.push({ level: 'error', code: 'pay_ref_draft', blocking: true, text: `${chuaGhi.map((r) => r.docNo).join(', ')} chưa ghi sổ — chưa có công nợ để trả; ghi sổ chứng từ mua trước hoặc bỏ khỏi phiếu trả` });
+    const daGhi = refs.filter((r) => r.status === 'approved');
+    let conNo = 0;
+    const het: string[] = [];
+    for (const r of daGhi) {
+      const open = Math.max(0, await openOf(trx, tenantId, evKeys(r)));
+      conNo += open;
+      if (open <= 0.5) {
+        const ai = docs.filter((p) => p.kind === 'payment' && p.status === 'approved' && p.id !== doc.id && (p.refIds ?? []).includes(r.id)).map((p) => p.docNo);
+        het.push(`${r.docNo}${ai.length ? ` (đã trả bởi ${ai.join(', ')})` : ''}`);
+      }
     }
+    const tra = (doc.amount ?? 0) + (doc.ckttAmount ?? 0);
+    if (het.length) checks.push({ level: 'error', code: 'paid_already', blocking: true, text: `Đã trả hết công nợ: ${het.join('; ')} — bỏ chứng từ này khỏi phiếu trả, hoặc huỷ phiếu trả nếu lập trùng` });
+    else if (daGhi.length && tra > conNo + 0.5) checks.push({ level: 'error', code: 'pay_over', blocking: true, text: `Số trả ${fmt(tra)} lớn hơn số còn nợ ${fmt(conNo)} của ${daGhi.map((r) => r.docNo).join(', ')} — sửa số tiền (trả trước cho NCC thì lập phiếu Ứng trước)` });
   }
   if (doc.kind === 'payment' && doc.ckttAmount) {
     const why = await ckttCheck(trx, tenantId, doc, docs);
@@ -590,7 +601,17 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   const tienCp = dongCp ? doc.lines.reduce((t, l) => t + l.qty * l.price, 0) : doc.amount ?? 0;
   if ((doc.kind === 'cost' || doc.kind === 'rebate') && !(tienCp > 0)) checks.push({ level: 'error', code: 'amount_missing', blocking: true, text: dongCp || doc.kind === 'cost' ? 'Chưa có dòng hàng có số tiền' : 'Chưa nhập số tiền' });
   const refRcpt = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.refIds ?? []).includes(x.id));
-  if (doc.kind === 'cost' && (doc.purchaseCost || (!doc.lines.length && (doc.amount ?? 0) > 0)) && !refRcpt.length) checks.push({ level: 'error', code: 'cost_unassigned', blocking: true, text: 'Chi phí chưa gắn phiếu nhập đã duyệt — chọn phiếu nhập để phân bổ vào giá vốn' });
+  // Chứng từ chi phí đứng độc lập: có dòng thì ghi sổ được khi chưa chọn phiếu nhập (chỉ nhắc); không dòng, chỉ có số tiền thì cần phiếu nhập để phân bổ.
+  if (doc.kind === 'cost' && (doc.purchaseCost || (!doc.lines.length && (doc.amount ?? 0) > 0)) && !refRcpt.length) checks.push(doc.lines.length
+    ? { level: 'info', code: 'cost_unassigned', text: 'Chưa phân bổ vào phiếu nhập nào — ghi sổ như chi phí; muốn đưa vào giá vốn thì chọn ở thẻ Chi phí của phiếu nhập' }
+    : { level: 'error', code: 'cost_unassigned', blocking: true, text: 'Chi phí chưa có dòng và chưa gắn phiếu nhập — thêm dòng chi phí hoặc chọn phiếu nhập để phân bổ' });
+  // [2026-12-13 Nguyễn Văn Thủy] UXMH — phân bổ tay từng phiếu nhập: tổng phải bằng thành tiền chưa thuế của chứng từ chi phí (đóng góp)
+  if (doc.kind === 'receipt' && doc.phanBoTay && (doc.phanBoVao ?? []).length) {
+    let tienPb = 0;
+    try { tienPb = Math.round(computeDoc(doc, []).beforeTax); } catch { /* nuot-loi: dòng lỗi đã báo ở kiểm tra dòng — bỏ qua so tổng phân bổ */ }
+    const tongPb = (doc.phanBoVao ?? []).reduce((t, id) => t + Math.round(doc.phanBoTay![id] ?? 0), 0);
+    if (tienPb && tongPb !== tienPb) checks.push({ level: 'error', code: 'phan_bo_lech', blocking: true, text: `Tổng phân bổ cho các phiếu nhập ${tongPb.toLocaleString('vi-VN')} khác thành tiền chưa thuế ${tienPb.toLocaleString('vi-VN')} — sửa cột Phân bổ lần này hoặc bấm Tự chia lại` });
+  }
   // [2026-11-20 khanhtd] MUA-HANG — khoản mục của phiếu chi phí phải có trong Danh mục khoản mục; chưa duyệt thì phải đang theo dõi (đóng góp)
   if (doc.kind === 'cost' && doc.costItem) {
     const ci = await trx.selectFrom('dimensions').select(['is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'cost_item').where('code', '=', doc.costItem).executeTakeFirst();
@@ -613,7 +634,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const isGift = (d: PDoc, l: PDoc['lines'][number]) => Boolean(d.gift) || d.kind === 'gift_in' || l.lineType === 'gift_consumer';
     const mine = [...new Set(doc.lines.filter((l) => isGift(doc, l) && progOf(doc, l)).map((l) => progOf(doc, l)))];
     for (const program of mine) {
-      const bp = policies.find((p) => p.kind === 'gift_budget' && p.isActive && String(p.rule.program) === program && (!p.validFrom || p.validFrom <= doc.docDate) && (!p.validTo || p.validTo >= doc.docDate));
+      const bp = policies.find((p) => p.kind === 'gift_budget' && p.isActive && String(p.rule.program) === program && (!p.validFrom || p.validFrom <= ngayCT(doc)) && (!p.validTo || p.validTo >= ngayCT(doc)));
       if (!bp) continue;
       const valueOf = (d: PDoc) => d.lines.filter((l) => isGift(d, l) && progOf(d, l) === program).reduce((s, l) => s + l.qty * (l.price || 0), 0);
       const before = docs.filter((d) => d.id !== doc.id && d.status === 'approved' && (d.kind === 'receipt' || d.kind === 'gift_in')).reduce((s, d) => s + valueOf(d), 0);
@@ -672,7 +693,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (doc.partnerCode && doc.kind !== 'gift_out' && (doc as { status?: string }).status !== 'approved') {
     if (!doc.contractCode) { if (!(Boolean(settings.simpleReceipt) && doc.kind === 'receipt') && !(await internalPartners(trx, tenantId, [doc.partnerCode])).has(doc.partnerCode)) issues.push({ rule: 'hd.thieu', text: 'Phiếu mua chưa theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm Mua lẻ' }); }
     else {
-      const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
+      const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, ngayCT(doc).slice(0, 10));
       issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
       // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — đổi trả: tỷ lệ cả hợp đồng + từng nhãn hàng, trong N ngày, date hàng trả; luôn hiện
       //   mức đã dùng / còn được trả cho người lập (thông tin), điểm vượt theo quy tắc kiểm soát "doi-tra" (đóng góp)
@@ -763,7 +784,8 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
   for (const l of goods) {
     if (!(l.qty > 0)) out.push({ level: 'error', code: 'qty_zero', blocking: true, lineKey: l.lineKey, text: `${l.sku}: số lượng phải lớn hơn 0` });
     // CCDC / TSCĐ chưa gắn mã hàng (mã tạm hàng NCC): ĐVT theo dõi trên thẻ, không kiểm theo danh mục.
-    if (chiPhi || (mdd?.loaiThe && l.sku.startsWith('~'))) continue;
+    // CCDC / TSCĐ không khai ĐVT (theo dõi trên thẻ) — không chặn duyệt; có ĐVT thì vẫn kiểm như hàng hoá.
+    if (chiPhi || (mdd?.loaiThe && (l.sku.startsWith('~') || !l.unit?.trim() || !units[l.sku]?.length))) continue;
     const us = units[l.sku];
     // Mã không có trong danh mục / dòng bỏ trống ĐVT: không nhập kho được (không quy đổi được) — chặn duyệt.
     if (!us?.length) {
@@ -774,7 +796,7 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
         : `${l.sku}: mã chưa có trong danh mục mặt hàng — chọn mã có sẵn hoặc khai mặt hàng trước` });
       continue;
     }
-    if (!l.unit.trim()) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: chưa chọn ĐVT (có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
+    if (!l.unit?.trim()) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: chưa chọn ĐVT (có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
     if (!us.some((u) => fold(u.unit) === fold(l.unit))) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: ĐVT "${l.unit}" chưa khai cho mặt hàng (đang có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
     const hd = l.nccUnit?.trim();
     if (hd && !us.some((u) => fold(u.unit) === fold(hd))) out.push({ level: 'warn', code: 'unit_invoice', lineKey: l.lineKey, text: `${l.nccName || l.sku}: hoá đơn ghi ĐVT "${hd}", mã ${l.sku} chưa khai ĐVT này — bấm + cạnh ô ĐVT để thêm ĐVT và quy đổi` });

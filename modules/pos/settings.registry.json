@@ -360,6 +360,23 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.pos.feature_gift_z",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_gift_z",
+      "schema": "tính năng (NT-BH-121, chốt Hoàng 12/12; NT-BH-124): true = quà bỏ tích Xuất VAT ở chương trình BH18 (params.noVatGifts, dữ liệu cũ zGifts) tự tách sang bill Z (mã đơn + Z, không lên hoá đơn) ở máy bán + máy chủ POS — chỉ quà; false (mặc định, Ớt Chuông) = máy bán không tách theo chương trình. Ô Xuất VAT ở BH18 luôn hiện; phiếu bán BH10 / đơn BH20 kế thừa không phụ thuộc công tắc này",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: gắn zBill cho quà Z; posFeatures → bootstrap features.giftZ)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.pos.expiry_push_pct",
       "class": "B",
       "owner": "pos",
@@ -392,6 +409,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.bill_z_mode",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.bill_z_mode",
+      "schema": "'gift_only' (mặc định) = bill Z chỉ nhận quà 0đ; 'any' = dòng Z thu tiền cũng được (không lên hoá đơn, tách bill số + Z cùng khách) — docs/nghiep-vu/54",
+      "valueType": "enum(gift_only|any)",
+      "default": "\"gift_only\"",
+      "readBy": "modules/pos/api/settings.ts (computeOrder: POS_BILLZ_ONLY_GIFT) — chỉ máy bán; phiếu bán BH10 không còn đọc (NT-BH-124: dòng bỏ tích Xuất VAT có tiền vẫn tách phiếu số + Z)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Bill Z) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     },
     {
       "key": "bizcity.pos.promo_expiry_days",

@@ -14,7 +14,7 @@
 //   bộ lọc FilterLayout, khối card / card-body (đóng góp)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
+  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useNutBang, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
 } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/voucher';
@@ -310,7 +310,6 @@ function CampaignTab() {
   const can = useCan();
   const q = useQuery({ queryKey: ['voucher', 'campaigns'], queryFn: () => api.get<Campaign[]>(`${M}/campaigns`) });
   const [pick, setPick] = useState<Campaign | null>(null);
-  const [sel, setSel] = useState<Campaign | null>(null);
   const [form, setFormState] = useState<{ initial: Form; id?: string } | null>(null);
   const [dot, setDot] = useFormParam('dot');
   const setForm = (x: { initial: Form; id?: string } | null) => { setFormState(x); setDot(x ? x.id ?? 'moi' : null); };
@@ -326,21 +325,28 @@ function CampaignTab() {
     if (c) setForm({ initial: toForm(c), id: c.id }); else setDot(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi URL / dữ liệu đổi
   }, [dot, q.data]);
-  if (form) return <CampaignForm initial={form.initial} {...(form.id ? { id: form.id } : {})} onClose={() => { setForm(null); setPick(null); }} />;
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit): Thêm đợt → nút Thêm, Xem / phát mã · Sửa → nút riêng, ⟳ Nạp → Làm mới (đóng góp)
+  const nb = useNutBang();
+  const themDot = { key: 'dot', label: 'Thêm đợt', onClick: () => setForm({ initial: emptyForm() }) };
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g — cột ô tích + thanh "Đã chọn N": Xem / phát mã · Sửa (chọn 1 đợt); bấm đúp dòng = mở đợt; thẻ card do VoucherPage bọc (đóng góp)
+  const ds = q.data ?? [];
+  const ch = useChonDong(ds, (c) => c.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  if (form) return <CampaignForm initial={form.initial} {...(form.id ? { id: form.id } : {})} onClose={() => { setForm(null); setPick(null); ch.boChon(); }} />;
   return (
-    <section className="card">
-      <div className="catalog-toolbar">
-        {can('voucher:write') && <button type="button" className="btn btn-sm btn-primary" title="Lập đợt phát voucher mới" onClick={() => setForm({ initial: emptyForm() })}>+ Thêm đợt</button>}
-        <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Xem đợt đang chọn: mã đã phát, phát thêm mã (bấm đúp dòng cũng mở)' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setPick(sel)}>Xem / phát mã</button>
-        {can('voucher:write') && <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Sửa / ngừng đợt đang chọn' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setForm({ initial: toForm(sel), id: sel.id })}>Sửa</button>}
-        <button type="button" className="btn btn-sm btn-nap" disabled={q.isFetching} title="Nạp lại danh sách đợt" onClick={() => void q.refetch()}>{q.isFetching ? 'Đang nạp…' : '⟳ Nạp'}</button>
-      </div>
+    <>
+      <ThanhDanhSach huongDan="voucher" lamMoi={() => void q.refetch()} bang={nb}
+        them={can('voucher:write') ? { chinh: themDot, luaChon: [] } : undefined}
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot ? <>
+          <button type="button" className="btn btn-sm" title="Xem đợt đang chọn: mã đã phát, phát thêm mã (bấm đúp dòng cũng mở)" onClick={() => setPick(mot)}>Xem / phát mã</button>
+          {can('voucher:write') && <button type="button" className="btn btn-sm" title="Sửa / ngừng đợt đang chọn" onClick={() => setForm({ initial: toForm(mot), id: mot.id })}>Sửa</button>}
+        </> : <span className="muted">Chọn một đợt để xem / phát mã / sửa</span> }} />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={q.data ?? []} columns={campaignCols} rowKey={(r) => r.id} storageKey="voucher.campaigns" onRowClick={setSel} onRowDoubleClick={setPick}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={ds} columns={[ch.cot, ...campaignCols]} rowKey={(r) => r.id} storageKey="voucher.campaigns" onRowDoubleClick={setPick}
           exportName="dot-phat-voucher" exportTitle="Đợt phát voucher" emptyText='Chưa có đợt phát — bấm "+ Thêm đợt"' />
       )}
       {pick && !form && <CampaignDetail campaign={(q.data ?? []).find((c) => c.id === pick.id) ?? pick} onClose={() => setPick(null)} onEdit={() => setForm({ initial: toForm(pick), id: pick.id })} />}
-    </section>
+    </>
   );
 }
 
@@ -468,19 +474,18 @@ function ReportTab() {
 }
 
 type Tab = 'dot' | 'tra-cuu' | 'bao-cao';
-const TABS: [Tab, string][] = [['dot', 'Đợt phát'], ['tra-cuu', 'Tra cứu mã'], ['bao-cao', 'Báo cáo']];
+const TABS: readonly (readonly [Tab, string])[] = [['dot', 'Đợt phát'], ['tra-cuu', 'Tra cứu mã'], ['bao-cao', 'Báo cáo']];
 
 export function VoucherPage() {
   const [tab, setTab] = useState<Tab>('dot');
   return (
     <div>
       <PageHeader title="Voucher" code="BH21" subtitle="Voucher tương đương tiền / lần mua sau sản phẩm – nhãn; mệnh giá hoặc giảm % có trần; TGS hoặc hãng phát; gắn SĐT khách hoặc lô mã; dùng một lần (voucher đổi điểm ở Điểm thành viên; mã giảm giá chung cho mọi khách khai ở Khuyến mại BH18)" />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        {TABS.map(([k, label]) => <button key={k} type="button" role="tab" className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
+      {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: thẻ gạch chân → TheDanhSach trong thẻ card (như MH11); thẻ Tra cứu mã / Báo cáo giữ nguyên nội dung (đóng góp) */}
+      <div className="card">
+        <TheDanhSach ds={TABS} chon={tab} onChon={setTab} />
+        {tab === 'dot' ? <CampaignTab /> : <div className="card-body">{tab === 'tra-cuu' ? <LookupTab /> : <ReportTab />}</div>}
       </div>
-      {tab === 'dot' && <CampaignTab />}
-      {tab === 'tra-cuu' && <LookupTab />}
-      {tab === 'bao-cao' && <ReportTab />}
     </div>
   );
 }

@@ -21,7 +21,9 @@ import { useThaoTac } from '@/lib/manHinh';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Trạng thái → Bộ lọc; cột tích + Nhận đủ / Nhận hàng / Bỏ nhận / Từ chối / Huỷ / In → thanh "Đã chọn N" (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
@@ -66,7 +68,8 @@ export function ChuyenKhoPage() {
   const [formKey, setFormKey] = useState(0);
   const [receiving, setReceiving] = useState<CkDoc | null>(null);
   // [2026-11-11 Nguyễn Văn Thủy] tích nhiều phiếu → Nhận đủ hàng loạt; nửa dưới hiện dòng hàng phiếu đang chọn (đóng góp)
-  const [tich, setTich] = useState<Set<string>>(new Set());
+  // [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: ô tích dùng useChonDong (khai sau `rows`), Trạng thái là trường của ngăn Bộ lọc (đóng góp)
+  const bl = useBoLoc({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
   const [bao, setBao] = useState<string | null>(null);
   const [nhanLoat, setNhanLoat] = useState(false);
   const nb = useNutBang();
@@ -118,7 +121,15 @@ export function ChuyenKhoPage() {
   const after = (_d: CkDoc) => { void refresh(); void qc.invalidateQueries({ queryKey: ['kho-transfer-stock'] }); };
 
   const save = useMutation({
-    mutationFn: ({ d }: { d: CkInput; close: boolean }) => (editing?.id ? ckApi.update(editing.id, d) : ckApi.create(d)),
+    // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — đồng ý tách: lưu nháp → tách dòng Z sang phiếu chuyển kho Z → "Ghi và duyệt xuất" thì duyệt xuất cả hai (đóng góp)
+    mutationFn: async ({ d }: { d: CkInput; close: boolean }) => {
+      if (!d.tachHangKhongXuatVat) return editing?.id ? ckApi.update(editing.id, d) : ckApi.create(d);
+      const nhap = await (editing?.id ? ckApi.update(editing.id, { ...d, mode: 'draft' }) : ckApi.create({ ...d, mode: 'draft' }));
+      const r = await ckApi.splitZ(nhap.id);
+      if (d.mode === 'ship') { for (const x of [r.main, r.z]) if (x) await ckApi.ship(x.id, d.receiveNow); }
+      setBao(r.main ? `Đã tách hàng không xuất VAT sang phiếu ${r.z.docNo}${d.mode === 'ship' ? ' — đã duyệt xuất cả hai phiếu' : ''}.` : `Phiếu đã thành phiếu chuyển kho Z ${r.z.docNo}.`);
+      return ckApi.get((r.main ?? r.z).id);
+    },
     onSuccess: (saved, { close }) => { after(saved); danhDauDeNghi(saved); if (close) setEditing(null); else { setEditing(saved); setFormKey((k) => k + 1); } },
   });
   const receive = useMutation({
@@ -145,7 +156,7 @@ export function ChuyenKhoPage() {
   useThemTuDiaChi(() => { if (!tt.them) return; setEditing(emptyDoc(f.branchCodes)); setFormKey((k) => k + 1); });
   /** Nhận đủ hàng loạt: mỗi phiếu chờ nhận đã tích nhận đủ số lượng xuất; phiếu lỗi báo riêng. */
   const nhanDu = async () => {
-    const list = rows.filter((r) => tich.has(r.id) && r.status === 'shipped' && !r.adjust);
+    const list = ch.daChon.filter((r) => r.status === 'shipped' && !r.adjust);
     if (!list.length || !(await hoiXacNhan({ tieuDe: `Nhận đủ ${list.length} phiếu chuyển kho`, noiDung: 'Ngày nhận hôm nay, tồn bên nhận cộng đủ số xuất.', dongY: 'Nhận đủ' }))) return;
     setNhanLoat(true); setBao(null);
     const loi: string[] = [];
@@ -153,7 +164,7 @@ export function ChuyenKhoPage() {
     for (const r of list) {
       try { await ckApi.receive(r.id, { receivedDate: today(), lines: r.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: l.qty })), note: '' }); ok++; } catch (e) { loi.push(`${r.docNo}: ${errorText(e)}`); }
     }
-    setNhanLoat(false); setTich(new Set());
+    setNhanLoat(false); ch.boChon();
     void qc.invalidateQueries({ queryKey: ['kho-transfers'] });
     setBao(`Đã nhận đủ ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa nhận được — ${loi.slice(0, 5).join('; ')}` : ''}`);
   };
@@ -169,11 +180,11 @@ export function ChuyenKhoPage() {
     ['rejected', 'Bên nhận từ chối', (r) => r.status === 'rejected'], ['cancelled', 'Đã huỷ', (r) => r.status === 'cancelled'],
   ];
   const rows = trangThai ? all.filter(TT.find(([k]) => k === trangThai)![2]) : all;
-  const soTich = rows.filter((r) => tich.has(r.id) && r.status === 'shipped' && !r.adjust).length;
+  const ch = useChonDong(rows, (r) => r.id);
+  const soTich = ch.daChon.filter((r) => r.status === 'shipped' && !r.adjust).length;
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const motLive = !!mot && mot.status !== 'cancelled' && mot.status !== 'rejected';
   const cols: Column<CkDoc>[] = [
-    { key: 'tich', noFilter: true, noSort: true, noExport: true, width: 40, value: () => '',
-      header: <input type="checkbox" title="Tích tất cả phiếu đang hiện" checked={rows.length > 0 && rows.every((r) => tich.has(r.id))} onChange={(e) => setTich(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} />,
-      render: (r) => <input type="checkbox" checked={tich.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setTich((t) => { const n = new Set(t); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} /> },
     { key: 'docDate', header: 'Ngày chứng từ', title: 'Ngày xuất', type: 'date', width: 100 },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 115 },
     // [2026-11-15 Nguyễn Văn Thủy] hai đầu tách rõ: Xuất từ / Nhập vào gộp chi nhánh · kho; trạng thái riêng từng đầu; phiếu điện tử (đóng góp)
@@ -209,17 +220,30 @@ export function ChuyenKhoPage() {
         <ThanhDanhSach huongDan="kho-phieu-chuyen-kho" lamMoi={() => void q.refetch()} bang={nb}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
-          trai={<ChipTrangThai chon={trangThai} onChon={setTrangThai} ds={[{ key: '', ten: 'Tất cả', so: all.length }, ...TT.map(([k, ten, khop]) => ({ key: k, ten, so: all.filter(khop).length }))]} />}
+          /* [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; Nhận đủ phiếu đã tích (nutRieng) + việc trên phiếu chọn → thanh Đã chọn (đóng góp) */
           them={tt.them ? { chinh: { key: 'moi', label: 'Phiếu chuyển kho', onClick: () => { save.reset(); setEditing(emptyDoc(f.branchCodes)); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined}
-          nutRieng={tt.nhan && <button className="btn btn-sm" disabled={nhanLoat || !soTich}
-            title={nhanLoat ? 'Đang nhận…' : !soTich ? 'Tích các phiếu chờ nhận ở cột đầu bảng' : 'Thủ kho nhập: nhận đủ số lượng các phiếu chờ nhận đã tích (ngày nhận = hôm nay). Nhận thiếu thì mở từng phiếu, bấm Nhận hàng.'}
-            onClick={() => void nhanDu()}>{nhanLoat ? 'Đang nhận…' : `Nhận đủ${soTich ? ` ${soTich}` : ''} phiếu đã tích`}</button>} />
+          boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
+            <select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value)}>
+              <option value="">Tất cả ({all.length})</option>
+              {TT.map(([k, ten, khop]) => <option key={k} value={k}>{ten} ({all.filter(khop).length})</option>)}
+            </select></div>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một phiếu'} onClick={() => mot && void open(mot, motLive && tt.sua)}>{motLive && tt.sua ? 'Sửa' : 'Xem'}</button>
+            {tt.nhan && <button type="button" className="btn btn-sm" disabled={mot?.status !== 'shipped'} title="Thủ kho nhập xác nhận đã nhận hàng (nhận đủ hoặc ghi số thực nhận) — chọn một phiếu chờ nhận" onClick={() => mot && void openReceive(mot)}>Nhận hàng</button>}
+            {tt.nhan && <button type="button" className="btn btn-sm" disabled={nhanLoat || !soTich}
+              title={nhanLoat ? 'Đang nhận…' : !soTich ? 'Chưa chọn phiếu chờ nhận nào' : 'Thủ kho nhập: nhận đủ số lượng các phiếu chờ nhận đã tích (ngày nhận = hôm nay). Nhận thiếu thì mở từng phiếu, bấm Nhận hàng.'}
+              onClick={() => void nhanDu()}>{nhanLoat ? 'Đang nhận…' : `Nhận đủ${soTich ? ` ${soTich}` : ''} phiếu đã tích`}</button>}
+            {tt.nhan && <button type="button" className="btn btn-sm" disabled={act.isPending || mot?.status !== 'received'} title="Huỷ phần nhập (tồn bên nhận trả lại), phiếu về chờ nhận — chọn một phiếu đã nhận" onClick={() => mot && void boNhan(mot)}>Bỏ nhận</button>}
+            {tt.huy && <button type="button" className="btn btn-sm" disabled={act.isPending || mot?.status !== 'shipped'} title="Bên nhận không nhận: huỷ phần xuất, tồn bên chuyển được trả lại — chọn một phiếu chờ nhận" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
+            {tt.huy && <button type="button" className="btn btn-sm" disabled={act.isPending || !motLive} style={{ color: '#d92d20' }} title="Huỷ cả phần xuất và phần nhập (đảo bút toán), giữ phiếu để tra cứu — chọn một phiếu" onClick={() => mot && void huy(mot)}>Huỷ phiếu</button>}
+            <PrintButton small screen="KHO01" templates={TRADE_TEMPLATES.transfer!} label="In phiếu" title="In các phiếu đã chọn" getDocs={() => Promise.all(ch.daChon.map(async (r) => toPrintDoc(await ckApi.get(r.id))))} />
+          </>}} />
         {bao && <div className="alert alert-ok" style={{ margin: '6px 0' }}>{bao}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : act.error ? errorText(act.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho01-phieu-chuyen-v3" exportName={`phieu-chuyen-kho-${f.from}-${f.to}`}
             rows={rows} rowKey={(r) => r.id} onRowDoubleClick={(r) => void open(r)} rowClassName={(r) => dongChungTu(r.status)}
-            emptyText="Chưa có phiếu chuyển kho trong khoảng này" columns={cols} />
+            emptyText="Chưa có phiếu chuyển kho trong khoảng này" columns={[ch.cot, ...cols]} />
         )}
       </div>
       {editing && (

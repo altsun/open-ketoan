@@ -13,7 +13,9 @@ import { api, errorText } from '@/lib/api';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Hoi, Loading } from '@/components/ui';
 import { DocumentDetail } from '@/features/documents/DocumentDetail';
-import { BranchSelect, DateRange } from '@/components/filters';
+import { DateRange } from '@/components/filters';
+// [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 S047-30 — lọc chi nhánh bằng ScopeSelector của lõi (cây chi nhánh, chỉ Áp dụng mới lọc), cùng nghĩa giá trị với BranchSelect (đóng góp)
+import { ChonPhamVi } from '@/components/khung';
 import { periodFrom, today } from '@/lib/format';
 
 export interface CashMovement {
@@ -21,7 +23,7 @@ export interface CashMovement {
   partnerName: string | null; description: string | null; sourceSystem: string | null; accounts: string; thu: number; chi: number;
 }
 
-const LOAI: Record<string, string> = {
+export const LOAI: Record<string, string> = {
   sale: 'Bán hàng', sale_return: 'Hàng bán trả lại', customer_payment: 'Thu tiền khách', supplier_payment: 'Trả tiền NCC', purchase: 'Mua hàng',
   purchase_return: 'Trả lại hàng mua', cash_transfer: 'Chuyển tiền', manual: 'Phiếu kế toán', stock_adjustment: 'Điều chỉnh kho',
   opening: 'Số dư đầu', manual_journal: 'Phiếu kế toán (module)', receipt: 'Phiếu thu', payment: 'Phiếu chi', bank_receipt: 'Thu tiền gửi', bank_payment: 'Uỷ nhiệm chi',
@@ -63,7 +65,7 @@ export function TienTuChungTu({ kind, direction = 'all' }: { kind: 'cash' | 'ban
         <Hoi text={`Bán hàng, trả hàng, thu tiền khách… ghi tiền thẳng vào TK ${tk} trong bút toán của chính chứng từ (không có ${kind === 'cash' ? 'phiếu thu / chi' : 'giấy báo có / nợ'} riêng). Chỉ xem, đọc từ sổ cái; bấm đúp mở chứng từ.`} />
         <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <DateRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
-          <BranchSelect value={branchCodes} onChange={setBranchCodes} />
+          <div className="field"><label>Chi nhánh</label><ChonPhamVi value={branchCodes} onChange={setBranchCodes} /></div>
         </div>
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />

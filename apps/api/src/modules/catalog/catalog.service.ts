@@ -15,7 +15,7 @@
  */
 import { mucDichTheoNhom } from './muc-dich-nhom.js';
 import { sql } from 'kysely';
-import type { Db } from '../../db/client.js';
+import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
@@ -43,8 +43,12 @@ export interface ProductInput {
   variantCode?: string;
   /** Gửi lên thuế (0093). Biến thể Nội bộ luôn false (CSDL ép). [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) */
   sendToTax?: boolean;
+  /** Khai thuế (0246): true = khai thuế, false = không khai thuế; mã đuôi Z luôn false (CSDL ép). [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp) */
+  declareTax?: boolean;
   /** Thời hạn sử dụng (0194): null = bỏ khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLifeInput | null;
+  /** Tỷ lệ lãi yêu cầu (%) trên giá vốn — giá ở bảng giá tự động; null = lấy nhóm → nhãn → ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp) */
+  saleMarkupPct?: number | null;
   units?: UnitInput[];
   prices?: PriceInput[];
 }
@@ -58,7 +62,9 @@ type ProductRow = {
   variant_code?: string; // [2026-11-07 05:40 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: ô Biến thể (0078) (đóng góp)
   has_movements?: boolean; // [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp)
   send_to_tax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
+  declare_tax?: boolean; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246) (đóng góp)
   shelf_life_value?: number | null; shelf_life_unit?: string | null; shelf_life_basis?: string | null; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
+  sale_markup_pct?: string | null; // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (0242) (đóng góp)
 };
 
 /** Thời hạn sử dụng của dòng products → object API (thiếu một cột = không khai). */
@@ -74,8 +80,8 @@ export function productDto(p: ProductRow) {
     taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, exciseRate: num(p.excise_rate), isActive: p.is_active,
     barcode: p.barcode, imageUrl: p.image_url, description: p.description, weightKg: num(p.weight_kg), origin: p.origin,
     isMain: p.is_main, isUnder24m: p.is_under_24m, noSale: p.no_sale, exportAdjust: p.export_adjust, isKct: p.is_kct, trackIdentifier: p.track_identifier,
-    parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, hasMovements: p.has_movements ?? false,
-    shelfLife: shelfLifeOf(p),
+    parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, declareTax: p.declare_tax ?? true, hasMovements: p.has_movements ?? false,
+    shelfLife: shelfLifeOf(p), saleMarkupPct: num(p.sale_markup_pct),
   };
 }
 
@@ -84,6 +90,7 @@ const PRODUCT_COLS = [
   'is_active', 'barcode', 'image_url', 'description', 'weight_kg', 'origin', 'is_main', 'is_under_24m', 'no_sale', 'export_adjust', 'is_kct', 'track_identifier', 'updated_at', 'parent_sku',
   'is_draft', 'draft_codes', // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: mặt hàng nháp (0061)
   'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis', // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194) (đóng góp)
+  'sale_markup_pct', // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (0242) (đóng góp)
 ] as const;
 
 /** Mã VAT ra mang nghĩa "không chịu thuế GTGT" — cờ is_kct suy từ mã VAT ra, không khai riêng. */
@@ -101,6 +108,8 @@ function productPatch(b: ProductInput): Record<string, unknown> {
     ['weightKg', 'weight_kg', (v) => (v === null || v === undefined ? null : v)], ['origin', 'origin', (v) => v ?? ''],
     ['isMain', 'is_main', (v) => v], ['isUnder24m', 'is_under_24m', (v) => v], ['noSale', 'no_sale', (v) => v], ['exportAdjust', 'export_adjust', (v) => v],
     ['isKct', 'is_kct', (v) => v], ['trackIdentifier', 'track_identifier', (v) => v], ['parentSku', 'parent_sku', (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)],
+    ['saleMarkupPct', 'sale_markup_pct', (v) => (v === null || v === undefined ? null : String(v))], // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
+    ['declareTax', 'declare_tax', (v) => Boolean(v)], // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246); mã đuôi Z CSDL ép false (đóng góp)
   ];
   const out: Record<string, unknown> = {};
   for (const [k, col, f] of map) if (b[k] !== undefined) out[col] = f(b[k]);
@@ -198,7 +207,7 @@ export function inheritUnits(own: UnitInput[] | undefined, parent: UnitInput[]):
 // ----------------------------------------------------------------------------------------------- một mặt hàng
 
 export async function getProduct(trx: Db, tenantId: string, sku: string) {
-  const p = await trx.selectFrom('products').select([...PRODUCT_COLS, sql<string>`variant_code`.as('variant_code'), sql<boolean>`send_to_tax`.as('send_to_tax'), sql<boolean>`EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = products.tenant_id AND m.sku = products.sku)`.as('has_movements')]).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
+  const p = await trx.selectFrom('products').select([...PRODUCT_COLS, sql<string>`variant_code`.as('variant_code'), sql<boolean>`send_to_tax`.as('send_to_tax'), sql<boolean>`declare_tax`.as('declare_tax'), sql<boolean>`EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = products.tenant_id AND m.sku = products.sku)`.as('has_movements')]).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
   if (!p) throw Errors.notFound(`mặt hàng ${sku}`);
   const [units, prices, md] = await Promise.all([
     trx.selectFrom('product_units').selectAll().where('tenant_id', '=', tenantId).where('sku', '=', sku).orderBy('ratio').orderBy('unit').execute(),
@@ -276,6 +285,11 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     if (ps && !sku.toUpperCase().startsWith(ps)) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm ở cuối mã cha ${ps}, không thêm chữ ở đầu` }));
     // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
     if (!ps && !laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
+  }
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động phần mềm tự ghi: bỏ các ô giá của bảng này gửi lên (0242) (đóng góp)
+  if (b.prices?.length) {
+    const auto = new Set((await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_auto', '=', true).execute()).map((l) => l.code));
+    if (auto.size) b = { ...b, prices: b.prices.filter((pr) => !auto.has(pr.priceListCode)) };
   }
   // Giá bán: bảng giá phải có, ĐVT của giá phải có trong bộ ĐVT gửi lên (hoặc đang lưu) — kiểm trước khi ghi.
   if (b.prices?.length) {
@@ -413,14 +427,23 @@ export async function listPriceRows(trx: Db, tenantId: string, code: string) {
 }
 
 /** Ghi nhiều ô giá của một bảng giá (price null = bỏ giá ô đó). Ô phải đúng đơn vị tính đang có của mặt hàng. */
-export async function savePriceRows(trx: Db, tenantId: string, actor: string, code: string, rows: { sku: string; unit: string; price: number | null }[]) {
-  const list = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
+// [2026-12-14 06:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): ghi nguyên tử cả lô (một lỗi → không ghi ô nào); expected = giá người dùng
+// đã xem lúc kiểm tra — ô bị sửa đồng thời sau lúc xem thì báo lệch, không ghi; lịch sử giá cũ / mới / nguồn nhập (sửa giá | excel) trong nhật ký (đóng góp)
+export async function savePriceRows(trx: Db, tenantId: string, actor: string, code: string, rows: { sku: string; unit: string; price: number | null; expected?: number | null }[], source: 'sua-gia' | 'excel' | 'khac' = 'khac') {
+  const list = await trx.selectFrom('price_lists').select(['code', 'is_auto']).where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!list) throw Errors.notFound(`bảng giá ${code}`);
+  if (list.is_auto) throw Errors.conflict('Bảng giá tự động do phần mềm tự ghi theo tỷ lệ lãi — không gõ giá tay; đổi tỷ lệ lãi ở mặt hàng hoặc nhóm hàng'); // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
   if (!rows.length) return { saved: 0, removed: 0 };
   const skus = [...new Set(rows.map((x) => x.sku))];
   const has = new Set((await trx.selectFrom('product_units').select(['sku', 'unit']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((u) => `${u.sku}|${u.unit}`));
   const bad = rows.filter((x) => !has.has(`${x.sku}|${x.unit}`));
   if (bad.length) throw Errors.validation(`Đơn vị chưa có ở mặt hàng: ${bad.slice(0, 5).map((x) => `${x.sku}/${x.unit}`).join(', ')}${bad.length > 5 ? '…' : ''}`);
+  const dup = new Set<string>(); const trung = rows.filter((x) => { const k = `${x.sku}|${x.unit}`; if (dup.has(k)) return true; dup.add(k); return false; });
+  if (trung.length) throw Errors.validation(`Trùng ô giá trong cùng lần ghi: ${trung.slice(0, 5).map((x) => `${x.sku}/${x.unit}`).join(', ')}`);
+  const cuRows = await trx.selectFrom('product_prices').select(['sku', 'unit', 'price']).where('tenant_id', '=', tenantId).where('price_list_code', '=', code).where('sku', 'in', skus).execute();
+  const cu = new Map(cuRows.map((x) => [`${x.sku}|${x.unit}`, x.price === null ? null : toNumber(x.price)]));
+  const lech = rows.filter((x) => x.expected !== undefined && (cu.get(`${x.sku}|${x.unit}`) ?? null) !== x.expected);
+  if (lech.length) throw Errors.conflict(`Giá đã bị sửa sau lúc kiểm tra: ${lech.slice(0, 5).map((x) => `${x.sku}/${x.unit} (lúc xem ${x.expected ?? 'trống'}, nay ${cu.get(`${x.sku}|${x.unit}`) ?? 'trống'})`).join(', ')} — tải lại và kiểm tra lại`);
   const now = new Date();
   let saved = 0;
   const removed: string[] = [];
@@ -438,7 +461,9 @@ export async function savePriceRows(trx: Db, tenantId: string, actor: string, co
     saved++;
   }
   if (removed.length) await tombstone(trx, tenantId, 'price', removed);
-  await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.prices', objectType: 'price_list', objectId: code, after: { saved, removed: removed.length, rows: rows.slice(0, 200) } });
+  await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.prices', objectType: 'price_list', objectId: code,
+    before: { prices: rows.slice(0, 2000).map((x) => ({ sku: x.sku, unit: x.unit, price: cu.get(`${x.sku}|${x.unit}`) ?? null })) },
+    after: { source, saved, removed: removed.length, rows: rows.slice(0, 2000).map(({ sku, unit, price }) => ({ sku, unit, price })) } });
   return { saved, removed: removed.length };
 }
 
@@ -450,7 +475,7 @@ export async function listPriceLists(trx: Db, tenantId: string) {
   ]);
   const n = new Map(counts.map((c) => [c.price_list_code, Number(c.n)]));
   return lists.map((l) => ({
-    code: l.code, name: l.name, isCompany: l.is_company, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
+    code: l.code, name: l.name, isCompany: l.is_company, isAuto: l.is_auto, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
     branchCodes: branches.filter((b) => b.price_list_code === l.code).map((b) => b.branch_code).sort(),
     pricedRows: n.get(l.code) ?? 0,
   }));
@@ -458,6 +483,8 @@ export async function listPriceLists(trx: Db, tenantId: string) {
 
 export async function savePriceList(trx: Db, tenantId: string, actor: string, code: string, b: { name: string; isCompany?: boolean; isActive?: boolean; note?: string }) {
   const values = { name: b.name, is_company: Boolean(b.isCompany), is_active: b.isActive ?? true, note: b.note ?? '', updated_at: new Date() };
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động không làm bảng giá công ty (0242) (đóng góp)
+  if (values.is_company && (await trx.selectFrom('price_lists').select('is_auto').where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst())?.is_auto) throw Errors.conflict('Bảng giá tự động không làm bảng giá công ty được');
   if (values.is_company) await trx.updateTable('price_lists').set({ is_company: false, updated_at: new Date() }).where('tenant_id', '=', tenantId).where('code', '!=', code).where('is_company', '=', true).execute();
   await trx.insertInto('price_lists').values({ tenant_id: tenantId, code, ...values }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doUpdateSet(values)).execute();
   await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.save', objectType: 'price_list', objectId: code, after: b });
@@ -467,6 +494,7 @@ export async function deletePriceList(trx: Db, tenantId: string, actor: string, 
   const l = await trx.selectFrom('price_lists').selectAll().where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!l) throw Errors.notFound(`bảng giá ${code}`);
   if (l.is_company) throw Errors.conflict('Không xoá được bảng giá công ty: chọn bảng giá khác làm bảng giá công ty trước');
+  if (l.is_auto) throw Errors.conflict('Bảng giá tự động không xoá — muốn thôi dùng thì bỏ chọn Đang dùng'); // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
   const assigned = await trx.selectFrom('price_list_branches').select('branch_code').where('tenant_id', '=', tenantId).where('price_list_code', '=', code).limit(1).executeTakeFirst();
   if (assigned) throw Errors.conflict(`Bảng giá ${code} đang áp cho chi nhánh ${assigned.branch_code}: gỡ chi nhánh trước`);
   await trx.deleteFrom('product_prices').where('tenant_id', '=', tenantId).where('price_list_code', '=', code).execute();
@@ -528,7 +556,7 @@ export async function feedProducts(trx: Db, tenantId: string, after?: string, li
   const c = parseCursor(after);
   const rows = await trx.selectFrom('products as p')
     .leftJoin('tax_codes as t', (j) => j.onRef('t.tenant_id', '=', 'p.tenant_id').onRef('t.code', '=', 'p.tax_out_code'))
-    .select(['p.id', ...PRODUCT_COLS.map((k) => `p.${k}` as const), 't.rate as tax_rate', sql<string>`p.variant_code`.as('variant_code'), sql<boolean>`p.send_to_tax`.as('send_to_tax')])
+    .select(['p.id', ...PRODUCT_COLS.map((k) => `p.${k}` as const), 't.rate as tax_rate', sql<string>`p.variant_code`.as('variant_code'), sql<boolean>`p.send_to_tax`.as('send_to_tax'), sql<boolean>`p.declare_tax`.as('declare_tax')])
     .where('p.tenant_id', '=', tenantId)
     .where((eb) => eb.or([eb('p.updated_at', '>', new Date(c.at)), eb.and([eb('p.updated_at', '=', new Date(c.at)), eb('p.id', '>', c.id)])]))
     .orderBy('p.updated_at').orderBy('p.id').limit(limit).execute();

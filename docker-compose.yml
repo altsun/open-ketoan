@@ -119,6 +119,8 @@ services:
       # bảo vệ sổ. Job db-migrate vẫn dùng vai trò sở hữu. DB_APP_USER chỉ để đổi tên vai trò thường; không dùng để quay về ketoan.
       DATABASE_URL: postgres://${DB_APP_USER:-ketoan_app}:${DB_APP_PASSWORD:?Đặt DB_APP_PASSWORD trong .env (≥ 16 ký tự chữ và số; bash scripts/cai-nhanh.sh tự sinh) — API chạy bằng vai trò ketoan_app (R-SEC-6)}@db:5432/ketoan
       JWT_SECRET: ${JWT_SECRET:?Đặt JWT_SECRET trong .env}
+      # [2026-12-14 10:30 AM Nguyễn Văn Thủy] UXMH — vé đăng nhập kiểu cũ (http thường, không cookie làm mới) sống 7 ngày, không bắt đăng nhập lại mỗi 12 giờ (đóng góp)
+      JWT_TTL_HOURS: ${JWT_TTL_HOURS:-168}
       # [2026-11-22 01:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B7a (ADR-0036): nhiều site — docs/ops/NHIEU-SITE.md; trống = bản cài một công ty (biến rỗng coi như chưa đặt)
       SITE_MODE: ${SITE_MODE:-single}
       CONTROL_DATABASE_URL: ${CONTROL_DATABASE_URL:-}

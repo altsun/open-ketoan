@@ -71,7 +71,9 @@ echo "   bản trước có $OLD tệp migration"
 # Dữ liệu sổ thật của bản trước (R-DIAG-7: đạt rỗng không phải đạt): bật API bản trước, nạp preset chứng từ mẫu qua chính API đó
 # (đi một cửa POST /documents của bản trước) → có bút toán, sổ phụ, nhật ký để kiểm sau nâng cấp.
 PORT_OLD="${PORT_OLD:-4197}"
-(cd "$WT/apps/api" && exec env DATABASE_URL="$URL" PORT="$PORT_OLD" HOST=127.0.0.1 NODE_ENV=development node --import tsx src/main.ts > "$WT/api-cu.log" 2>&1) &
+# [2026-12-13 10:03 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.1 — từ 0.6.0 (bỏ runtime cũ) điểm vào API là src/main-uar.ts
+CUA=src/main.ts; [ -f "$WT/apps/api/$CUA" ] || CUA=src/main-uar.ts
+(cd "$WT/apps/api" && exec env DATABASE_URL="$URL" PORT="$PORT_OLD" HOST=127.0.0.1 NODE_ENV=development node --conditions=development --import tsx "$CUA" > "$WT/api-cu.log" 2>&1) &
 API_PID=$!
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT_OLD/api/v1/system/health" >/dev/null 2>&1 && break; sleep 1; done
 LOADED=0

@@ -85,17 +85,20 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
     });
   }, [open]);
 
+  /** Báo menu chứa nút (menu Chức năng của dòng) rằng việc in đã xong — menu đóng lại. */
+  const xong = () => window.dispatchEvent(new Event("pbtn:xong"));
   const run = async (item: { template: PrintTemplate<T>; overrides: PrintJobSpec<T>['overrides'] }) => {
     const tpl = item.template;
     setOpen(false);
     if (tpl.id !== defId) { writeDefault(key, tpl.id); setDefId(tpl.id); }
-    if (tpl.screen) { window.print(); return; }
+    if (tpl.screen) { window.print(); xong(); return; }
     setBusy(true);
     try {
       const docs = await getDocs();
-      if (docs.length) setJob({ template: tpl, docs, overrides: item.overrides });
+      if (docs.length) setJob({ template: tpl, docs, overrides: item.overrides }); else xong();
     } catch (e) {
       window.alert(`Không nạp được chứng từ để in: ${errorText(e)}`);
+      xong();
     } finally { setBusy(false); }
   };
 
@@ -144,7 +147,7 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
         </div>,
         document.body,
       )}
-      {job && <PrintJob job={job} onDone={() => setJob(null)} />}
+      {job && <PrintJob job={job} onDone={() => { setJob(null); xong(); }} />}
     </span>
   );
 }

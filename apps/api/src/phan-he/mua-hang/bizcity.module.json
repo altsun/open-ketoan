@@ -642,18 +642,23 @@
   ],
   "actions": [
     "mua-hang.purchase.document-upsert",
+    "mua-hang.purchase.ton-sau-ghi",
     "mua-hang.purchase.analyze",
     "mua-hang.purchase.documents-submit",
     "mua-hang.purchase.documents-approve",
     "mua-hang.purchase.documents-override",
     "mua-hang.purchase.documents-review-outside",
     "mua-hang.purchase.documents-cancel",
+    "mua-hang.purchase.documents-xoa",
     "mua-hang.purchase.products-lookup",
     "mua-hang.purchase.attachment-delete",
     "mua-hang.purchase.policy-delete",
     "mua-hang.purchase.supplier-products",
     "mua-hang.purchase.supplier-product-delete",
     "mua-hang.purchase.contract-save",
+    "mua-hang.purchase.contract-import",
+    "mua-hang.purchase.documents-split-z",
+    "mua-hang.policy.week-limit",
     "mua-hang.purchase.settings",
     "mua-hang.purchase.settings.simple-receipt",
     "mua-hang.purchase.variants",
@@ -737,7 +742,8 @@
     "mua-hang.invoice.import-mst",
     "mua-hang.invoice.ai-doc",
     "mua-hang.invoice.ai-ghi",
-    "mua-hang.invoice.ai-gan-tep"
+    "mua-hang.invoice.ai-gan-tep",
+    "mua-hang.invoice.xu-ly-thay-the"
   ],
   "ui": {
     "icon": "Truck",

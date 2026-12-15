@@ -85,6 +85,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
         <span className="muted" style={{ fontSize: 12 }}>{skuKey ? `Chỉ ${skus!.length} mã của hợp đồng · ` : onlyKey ? `Chỉ mặt hàng của nhãn ${brands.map((b) => b.name).join(', ')} · ` : ''}{!enabled ? 'Gõ ít nhất 2 ký tự hoặc chọn nhãn hàng' : q.isFetching ? 'Đang tìm…' : `${list.length} mã${list.length >= size ? '+' : ''} · ↑ ↓ chọn, Enter thêm`}</span>
       </div>
       <div className="full ckma-scroll" style={{ maxHeight: 420, marginTop: 8 }}>
+        {/* vf-ngoai-le: danh sách chọn mặt hàng bằng bàn phím (↑ / ↓ / Enter, rê chuột tô dòng) — bảng chung chưa có chọn dòng bằng bàn phím — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mh-mini ckma-pick" data-no-nav>
           <thead><tr><th style={{ width: 130 }}>Mã hàng</th><th>Tên hàng</th><th style={{ width: 80 }}>ĐVT</th><th style={{ width: 150 }}>Nhãn</th><th style={{ width: 120 }} /></tr></thead>
           <tbody>

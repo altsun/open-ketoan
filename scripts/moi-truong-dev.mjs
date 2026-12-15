@@ -10,6 +10,7 @@
  *   node scripts/moi-truong-dev.mjs --nhanh         # kiểm nhanh (không mạng, không docker, không selfcheck) — hook SessionStart của agent
  *   node scripts/moi-truong-dev.mjs --truoc-khi-day # hook pre-push: nhan-viec kiem + selfcheck, CHỈ chặn kiểm đỏ MỚI so với origin/main
  *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
+ *                                                   #   + Silk CHỈ NHẮC: PR chạm nghiệp vụ đã có quyết định Silk chưa (bizcity_silk_thread@1 §5c)
  *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
@@ -35,6 +36,13 @@ export function nodeOk(version, engines = '>=22.12') {
   const need = (/(\d+)\.(\d+)/.exec(engines) ?? [0, 22, 12]).slice(1).map(Number);
   const have = version.replace(/^v/, '').split('.').map(Number);
   return have[0] > need[0] || (have[0] === need[0] && have[1] >= need[1]);
+}
+
+// [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — CI chạy bản chính ở .nvmrc; máy dev khác bản chính thì kết quả test có thể khác CI
+/** Cùng bản chính với .nvmrc? Không đọc được .nvmrc ⇒ không kết luận (đúng). */
+export function cungBanCi(version, nvmrc) {
+  const need = /^\s*v?(\d+)/.exec(nvmrc ?? '');
+  return !need || version.replace(/^v/, '').split('.')[0] === need[1];
 }
 
 /** Dấu vân tay của phát hiện thuộc kiểm đỏ (status fail) trong selfcheck.json. */
@@ -151,9 +159,18 @@ function kiemLeanCode(base) {
   return tomTatLeanCode(r.out);
 }
 
+// [2026-12-14 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — cổng Silk CHỈ NHẮC: thay đổi chạm nghiệp vụ đã có quyết định CREATE / EVOLVE / REUSE / NO-OP chưa.
+/** Không bao giờ chặn đẩy. Thiếu bizcity-platform hoặc bản chưa có lệnh gate thì BỎ QUA (không phải đạt). */
+function nhacSilk(base) {
+  const tool = path.join(platformDir(), 'tools', 'silk.mjs');
+  if (!existsSync(tool)) return ['· BỎ QUA — chưa có ../bizcity-platform (node scripts/moi-truong-dev.mjs --sua)'];
+  const r = run(process.execPath, [tool, 'gate', '--repo', ROOT, '--base', base], { timeout: 60_000 });
+  return r.ok ? r.out.trimEnd().split('\n') : ['· BỎ QUA — bizcity-platform là bản cũ, chưa có lệnh gate (kéo main)'];
+}
+
 /* ── các mục kiểm ── */
 const PKGS = [
-  { name: '@ketoan/contracts', dir: 'packages/contracts' },
+  { name: '@ketoan/contracts', dir: 'packages/accounting-contracts' },
   { name: '@bizcity/mua-hang-domain', dir: 'modules/mua-hang/domain' },
 ];
 
@@ -163,6 +180,10 @@ function checks({ quick }) {
   const add = (id, title, ok, fix, sua, level = 'chặn') => list.push({ id, title, ok, fix, sua, level });
 
   add('E1', `Node ${pkg.engines?.node ?? '>=22.12'} (đang ${process.version})`, nodeOk(process.version, pkg.engines?.node), 'cài Node 22 LTS mới nhất (nodejs.org hoặc nvm / fnm), mở lại terminal', null);
+  // [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — chỉ cảnh báo: Node mới hơn vẫn dùng được, nhưng CI không kiểm trên bản đó
+  const nvmrcFile = path.join(ROOT, '.nvmrc');
+  const nvmrc = existsSync(nvmrcFile) ? readFileSync(nvmrcFile, 'utf8').trim() : '';
+  add('E1b', `Node cùng bản chính với CI (${nvmrc || '?'}, đang ${process.version})`, cungBanCi(process.version, nvmrc), 'dùng Node theo .nvmrc (nvm use / fnm use); đỏ hay chết worker chỉ thấy ở máy này thì thử lại trên đúng bản đó', null, 'cảnh báo');
 
   const git = run('git', ['config', 'user.name']);
   add('E2', 'git có user.name và remote origin', git.ok && git.out.length > 0 && run('git', ['remote', 'get-url', 'origin']).ok, 'git config user.name "<tên>" ; git remote add origin <url repo>', null);
@@ -387,6 +408,9 @@ function main() {
     const lcq = kiemLeanCode(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lcq.status]} Lean Code (chỉ báo, không chặn): ${lcq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lcq.message}`);
     for (const l of lcq.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+    const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
+    console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
+    for (const l of silk.slice(1)) console.log(`    ${l}`);
     const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
@@ -410,3 +434,4 @@ function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

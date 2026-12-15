@@ -55,7 +55,7 @@ export interface AssetInput {
   acquiredDate?: string | null; startDate: string; originalCost: number; depreciableAmount?: number | null; usefulLifeMonths: number; monthlyAmount?: number | null;
   taxMonthlyAmount?: number | null; openingAccumulated?: number; openingAsOf?: string | null; openingRemainingMonths?: number | null; allocationMethod?: 'daily' | 'monthly';
   assetAccount?: string | null; depreciationAccount: string; expenseAccount: string;
-  costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
+  costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; contractSeq?: number | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
   status?: 'in_use' | 'stopped' | 'disposed'; disposedDate?: string | null; note?: string;
   /** [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua: dòng sổ cái nguồn (sự kiện + số dòng) và mặt hàng (0205, tài liệu 40 B4) (đóng góp) */
   source?: { eventId: string; lineNo: number } | null; sku?: string | null;
@@ -185,6 +185,8 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
   if ((input.openingAccumulated ?? 0) > 0 && !input.openingAsOf) problems.push('Có luỹ kế đầu thì phải ghi luỹ kế tính tới ngày nào');
   if (input.status === 'disposed' && !input.disposedDate) problems.push('Thẻ đã ghi giảm phải có ngày ghi giảm');
   if (input.kind === 'fixed_asset' && !input.assetAccount) problems.push('Tài sản cố định phải có tài khoản nguyên giá (211x, 213x)');
+  // [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán phải có trong lịch của hợp đồng (đóng góp)
+  if (input.contractSeq && input.contractCode && !(await trx.selectFrom('contract_schedules').select('id').where('tenant_id', '=', tenantId).where('contract_code', '=', input.contractCode).where('seq', '=', input.contractSeq).executeTakeFirst())) problems.push(`Hợp đồng ${input.contractCode} không có kỳ thanh toán số ${input.contractSeq}`);
   const allocations = input.allocations ?? [];
   if (allocations.length) {
     const total = allocations.reduce((s, a) => s + Number(a.percent), 0);
@@ -200,6 +202,8 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
     opening_accumulated: input.openingAccumulated ?? 0, opening_as_of: input.openingAsOf || null, opening_remaining_months: input.openingRemainingMonths ?? null,
     asset_account: input.assetAccount || null, depreciation_account: input.depreciationAccount, expense_account: input.expenseAccount,
     cost_item_code: input.costItemCode || null, department_code: input.departmentCode || null, contract_code: input.contractCode || null,
+    // [2026-12-14 05:50 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán của hợp đồng; bỏ hợp đồng thì bỏ luôn kỳ (đóng góp)
+    contract_seq: input.contractCode ? input.contractSeq ?? null : null,
     tool_group_code: input.toolGroupCode || null, usage_purpose_code: input.usagePurposeCode || null,
     ...(input.specs !== undefined ? { specs: JSON.stringify(input.specs.filter((s) => s.value)) } : {}),
     status: input.status ?? 'in_use', disposed_date: input.disposedDate || null, note: input.note ?? '',
@@ -223,7 +227,7 @@ interface AssetListRow extends CalcRow {
   id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; seri_item_id: string; track_mode: string; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
-  cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
+  cost_item_code: string | null; department_code: string | null; contract_code: string | null; contract_seq: number | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
 }
 
 export const assetService = {
@@ -292,7 +296,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.allocation_method, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
+             a.cost_item_code, a.department_code, a.contract_code, a.contract_seq, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.allocation_method, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id AND d.amount IS NOT NULL ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -334,7 +338,7 @@ export const assetService = {
         usefulLifeMonths: r.useful_life_months, monthlyAmount: r.monthly_amount === null ? null : toNumber(r.monthly_amount), taxMonthlyAmount: r.tax_monthly_amount === null ? null : toNumber(r.tax_monthly_amount),
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
-        costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
+        costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, contractSeq: r.contract_seq, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
         disposedDate: r.disposed_date, allocationMethod: r.allocation_method ?? 'daily', note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, seriItemId: r.seri_item_id, trackMode: r.track_mode, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
@@ -416,6 +420,18 @@ export const assetService = {
         const tk = (x: { kind: string; asset_account: string | null; depreciation_account: string | null }) => (x.kind === 'fixed_asset' ? x.asset_account : x.depreciation_account);
         if (Math.abs(gt.total - Number(b.row.original_cost)) >= 0.005 || tk(cur) !== tk(b.row) || gt.ngay !== (b.row.acquired_date || b.row.start_date))
           throw Errors.conflict(`Thẻ ${code} đã có phiếu ghi tăng từ TK chờ ghi tăng — không sửa nguyên giá, TK ghi tăng, ngày ghi tăng được. Xoá thẻ (huỷ ghi tăng) rồi lập lại`);
+      }
+      // [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — thẻ chi phí chờ phân bổ theo hợp đồng đã ghi sổ phân bổ: không đổi hợp đồng / kỳ / giá trị /
+      // ngày bắt đầu / số kỳ (số đã ghi sẽ lệch lịch) — Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi sổ lại (có truy vết)
+      if (cur.contract_code) {
+        const daGhi = await trx.selectFrom('asset_depreciations').select(sql<number | null>`max(year * 100 + month)`.as('den')).where('asset_id', '=', cur.id).where('amount', 'is not', null).where('amount', '<>', '0').executeTakeFirst();
+        const doi = [
+          cur.contract_code !== b.row.contract_code || (cur.contract_seq ?? null) !== (b.row.contract_seq ?? null) ? 'hợp đồng / kỳ thanh toán' : '',
+          Math.abs(Number(cur.original_cost) - Number(b.row.original_cost)) >= 0.005 ? 'giá trị phân bổ' : '',
+          String(cur.start_date ?? '') !== String(b.row.start_date ?? '') ? 'ngày bắt đầu phân bổ' : '',
+          Number(cur.useful_life_months) !== Number(b.row.useful_life_months) ? 'số kỳ phân bổ' : '',
+        ].filter(Boolean);
+        if (daGhi?.den && doi.length) throw Errors.conflict(`Thẻ ${code} đã ghi sổ phân bổ đến tháng ${String(daGhi.den).slice(4, 6)}/${String(daGhi.den).slice(0, 4)} — không đổi ${doi.join(', ')} được. Bỏ ghi sổ các tháng đó ở ACC31 trước, sửa xong ghi sổ lại`);
       }
       // [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — sửa thẻ: đổi / bỏ mặt hàng (DM10) của thẻ; nguồn chứng từ không đổi (đóng góp)
       const hang = input.sku === undefined ? {} : input.sku ? await nguonThe(trx, auth.tenantId, { ...input, source: null }) : { sku: null, item_id: null };
@@ -643,6 +659,30 @@ export const assetService = {
     return { period: periodLabel(p), ...result };
   },
 
+  // [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — Bỏ ghi sổ một tháng (như chứng từ mua): đảo bút toán, chứng từ KH tháng sang Huỷ (sổ chứng từ asset.depreciation
+  //   theo trạng thái sự kiện), xoá số trích của tháng (giữ số sửa tay). Tháng sau đã ghi sổ thì chặn — bỏ ghi từ tháng sau về trước (đóng góp)
+  async unpostIn(trx: ActionTx, auth: AuthContext, q: { period: string }) {
+    const p = parsePeriod(q.period);
+    return sameTx(trx, async (trx) => {
+      await chanKySau(trx, auth.tenantId, p, 'bỏ ghi sổ');
+      const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
+      const evs = await trx.selectFrom('accounting_events').select(['doc_key', 'doc_no']).where('tenant_id', '=', auth.tenantId).where('doc_type', '=', 'depreciation')
+        .where('doc_key', 'like', `depreciation:%:${periodLabel(p)}`).where('status', '<>', 'cancelled').execute();
+      if (!evs.length) throw Errors.validation(`Tháng ${String(p.month).padStart(2, '0')}/${p.year} chưa ghi sổ khấu hao, phân bổ`);
+      for (const e of evs) {
+        const ex = await eventStore.lock(trx, auth.tenantId, e.doc_key);
+        if (!ex) continue;
+        const reversed = await eventStore.reverseActive(trx, auth, ex.id, accounts, 'Bỏ ghi sổ khấu hao, phân bổ');
+        await eventStore.cancel(trx, auth, ex, { message: 'Bỏ ghi sổ khấu hao, phân bổ', reversed });
+      }
+      await trx.updateTable('asset_depreciations').set({ amount: null, covers_from: null, event_id: null })
+        .where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is not', null).execute();
+      await trx.deleteFrom('asset_depreciations').where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is', null).execute();
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset_depreciation.unpost', objectType: 'asset_depreciation', objectId: periodLabel(p), after: { docNos: evs.map((e) => e.doc_no) } });
+      return { period: periodLabel(p), docNos: evs.map((e) => e.doc_no) };
+    });
+  },
+
   /** Sổ tài sản / bảng tính khấu hao, phân bổ trong khoảng ngày (theo tháng). */
   async register(auth: AuthContext, q: { from: string; to: string; kind?: AssetKind; branchCodes?: string[] }) {
     const fromIdx = q.from.slice(0, 7);
@@ -729,15 +769,18 @@ export const assetService = {
 
 interface PostLine { branchId: string; expense: string; credit: string; costItem: string | null; department: string | null; contract: string | null; cents: number; kind: string; catchUp?: boolean }
 
-async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false) {
+// [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xemTruoc: tính đúng như khi ghi sổ (cùng công thức, cùng số dồn) nhưng dừng trước bước xoá / ghi —
+//   ACC31 "Xem trước" và ACC23 "Dự kiến trong kỳ" dùng chung số này (tài liệu Chi phí chờ phân bổ theo hợp đồng, mục 03) (đóng góp)
+export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false, xemTruoc = false) {
   const idx = monthIndex(p);
   const assets = await sql<CalcRow & {
     id: string; code: string; name: string; kind: string; branch_id: string; depreciation_account: string; expense_account: string;
-    cost_item_code: string | null; department_code: string | null; contract_code: string | null;
+    cost_item_code: string | null; department_code: string | null; contract_code: string | null; contract_seq: number | null;
+    source_event_id: string | null; source_doc_no: string | null;
   }>`
     SELECT a.id, a.code, a.name, a.kind, a.branch_id, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount,
            a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.depreciation_account, a.expense_account,
-           a.cost_item_code, a.department_code, a.contract_code
+           a.cost_item_code, a.department_code, a.contract_code, a.contract_seq, a.source_event_id, a.source_doc_no
       FROM assets a
      WHERE a.tenant_id = ${auth.tenantId} AND a.start_date <= ${lastDayOf(p)}::date
      ORDER BY a.code`.execute(trx);
@@ -769,11 +812,21 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     coveredBy.set(r.asset_id, s);
   }
 
+  // [2026-12-15 09:00 AM Nguyễn Văn Thủy] CPTT — tình huống 05: thẻ chi phí chờ phân bổ theo hợp đồng mà chứng từ nguồn (Nợ 242) đã huỷ / không còn hiệu lực
+  //   → tháng chưa ghi của thẻ đó không ghi sổ, báo đỏ để xử lý (lập lại chứng từ nguồn hoặc ghi giảm thẻ) trước khi chạy tiếp; tháng đã ghi giữ nguyên số (đóng góp)
+  const canNguon = assets.rows.filter((a) => a.contract_code && a.source_event_id);
+  const conHieuLuc = new Set(canNguon.length
+    ? (await sql<{ event_id: string }>`SELECT DISTINCT e.event_id::text AS event_id FROM bizcity_read.ledger_entries e
+         WHERE e.tenant_id = ${auth.tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal
+           AND e.event_id::text IN (${sql.join(canNguon.map((a) => String(a.source_event_id)))})`.execute(trx)).rows.map((r) => r.event_id)
+    : []);
+  const nguonHuy: { assetCode: string; docNo: string | null }[] = [];
   const missing: { assetCode: string; firstMissing: string; months: number }[] = [];
   const items: { a: (typeof assets.rows)[number]; cents: number; overridden: boolean; catchUp: number; coversFrom: number | null }[] = [];
   const lines: PostLine[] = [];
   for (const a of assets.rows) {
     const months = postedBy.get(a.id) ?? new Map<number, number>();
+    if (a.contract_code && a.source_event_id && !conHieuLuc.has(String(a.source_event_id)) && !months.has(idx)) { nguonHuy.push({ assetCode: a.code, docNo: a.source_doc_no }); continue; }
     const sumBefore = (i: number) => [...months.entries()].filter(([k]) => k < i).reduce((s, [, v]) => s + v, 0);
     const evs = events.filter((e) => e.asset_id === a.id);
     const calc = calcOf(a, buildRevaluations(a, evs, sumBefore));
@@ -825,6 +878,26 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     }
   }
 
+  if (xemTruoc) {
+    const daGhiThang = (id: string) => postedBy.get(id)?.get(idx) ?? 0;
+    const ct = await trx.selectFrom('accounting_events').select(['branch_id', 'doc_no']).where('tenant_id', '=', auth.tenantId).where('doc_type', '=', 'depreciation')
+      .where('doc_key', 'like', `depreciation:%:${periodLabel(p)}`).where('status', '<>', 'cancelled').execute();
+    const ctCn = new Map(ct.map((r) => [r.branch_id, r.doc_no]));
+    return {
+      items: items.filter((c) => c.cents > 0 || c.overridden || daGhiThang(c.a.id) > 0).map((c) => ({
+        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code, contractSeq: c.a.contract_seq,
+        amount: fromCents(c.cents), catchUp: fromCents(c.catchUp), overridden: c.overridden, posted: fromCents(daGhiThang(c.a.id)),
+        postedDocNo: ctCn.get(c.a.branch_id) ?? null, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account,
+      })),
+      missing, nguonHuy, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), total: fromCents(items.reduce((s, c) => s + c.cents, 0)),
+    };
+  }
+  // Kiểm soát kỳ sau: thẻ ĐÃ GHI tháng này, số tính lại khác số đã ghi, mà thẻ đó đã ghi sổ tháng sau → chặn (luỹ kế kỳ sau sẽ lệch). Ghi lại với số y cũ, hoặc ghi bù tháng thiếu, vẫn được.
+  const anhHuong = items.filter((c) => postedBy.get(c.a.id)?.has(idx) && postedBy.get(c.a.id)!.get(idx) !== c.cents && [...postedBy.get(c.a.id)!.keys()].some((k) => k > idx));
+  if (anhHuong.length) {
+    const sau = Math.max(...anhHuong.flatMap((c) => [...postedBy.get(c.a.id)!.keys()]));
+    throw Errors.validation(`Thẻ ${anhHuong.slice(0, 5).map((c) => c.a.code).join(', ')}${anhHuong.length > 5 ? '…' : ''} đã ghi sổ tới tháng ${periodLabel(fromIndex(sau)).slice(5)}/${periodLabel(fromIndex(sau)).slice(0, 4)} — số tháng ${String(p.month).padStart(2, '0')}/${p.year} thay đổi sẽ làm lệch luỹ kế kỳ sau; bỏ ghi sổ lần lượt từ tháng sau về trước rồi ghi lại`);
+  }
   // Tính lại tháng: xoá số trích cũ của tháng, ghi lại; giữ số sửa tay (cột override_*, 0212) của mọi tài sản trong tháng.
   const keptOv = new Map((await trx.selectFrom('asset_depreciations').select(['asset_id', 'override_amount', 'override_reason', 'override_by', 'override_at'])
     .where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is not', null).execute())
@@ -851,7 +924,7 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
   }
   branches.sort((a, b) => a.branchCode.localeCompare(b.branchCode));
   const out = items.filter((c) => c.cents > 0 || c.overridden).map((c) => ({ code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', amount: fromCents(c.cents), catchUp: fromCents(c.catchUp), overridden: c.overridden, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account }));
-  return { items: out, branches, missing, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), catchUpAssets: items.filter((c) => c.coversFrom !== null).length, total: fromCents(items.reduce((s, c) => s + c.cents, 0)) };
+  return { items: out, branches, missing, nguonHuy, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), catchUpAssets: items.filter((c) => c.coversFrom !== null).length, total: fromCents(items.reduce((s, c) => s + c.cents, 0)) };
 }
 
 async function postBranch(
@@ -932,7 +1005,8 @@ const daGhiTang = (den?: string) => sql`COALESCE((SELECT SUM((x.payload->>'total
     AND (x.payload->>'lineNo')::int = l.line_no ${den ? sql`AND x.event_date <= ${den}::date` : sql``}), 0)`;
 const daLapTuDong = daGhiTang();
 
-export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number } = {}): Promise<UngVienGhiTang[]> {
+// [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — lọc nguồn theo NCC (kỳ thanh toán hợp đồng: chỉ chứng từ Nợ 242 của chính bên cho thuê) (đóng góp)
+export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number; partnerCode?: string } = {}): Promise<UngVienGhiTang[]> {
   const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; doc_type: string; branch_code: string; account_code: string; debit: string; da_lap: string; description: string; product_sku: string | null; product_name: string | null; partner_name: string | null }>`
     SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, e.doc_type, b.code AS branch_code, l.account_code, l.debit::text, ${daLapTuDong}::text AS da_lap, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
            NULLIF(l.product_sku, '') AS product_sku, l.product_name, e.partner_name
@@ -942,6 +1016,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
        AND (CASE WHEN l.account_code LIKE ${DAU_TK_CHO + '%'} THEN l.debit > ${daLapTuDong}
             ELSE NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL)) END)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
+       ${f.partnerCode ? sql`AND (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${f.partnerCode}) IN (e.partner_id, l.partner_id, (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1))` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
     choGhiTang: x.account_code.startsWith(DAU_TK_CHO), lineAmount: Number(x.debit),
@@ -1082,3 +1157,18 @@ export const theTuPhieuMuaSubscriber = defineSubscriber({
     await ganTheChungTuMua(ctx.tx as unknown as Db, ctx.tenantId, 'subscriber:tai-san.asset-cards-from-purchase', { docNo: d.docNo, docDate: d.docDate, lines: [{ assetCodes: d.codes }] }, d.eventId);
   },
 });
+
+/** [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng: số sẽ ghi khi chạy (cùng hàm tính), số đã ghi của tháng, chứng từ tháng (đóng góp) */
+export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
+export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number }> {
+  return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number };
+}
+
+/** [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — kiểm soát kỳ sau: tháng sau đã ghi sổ khấu hao / phân bổ thì không ghi lại / bỏ ghi tháng trước (số luỹ kế kỳ sau sẽ lệch) (đóng góp) */
+async function chanKySau(trx: Db, tenantId: string, p: Period, viec: string) {
+  const sau = await trx.selectFrom('asset_depreciations as d').select(['d.year', 'd.month']).where('d.tenant_id', '=', tenantId).where('d.amount', 'is not', null)
+    .where(sql<boolean>`d.year * 12 + d.month > ${p.year * 12 + p.month}`)
+    .where(sql<boolean>`EXISTS (SELECT 1 FROM asset_depreciations n WHERE n.asset_id = d.asset_id AND n.year = ${p.year} AND n.month = ${p.month} AND n.amount > 0)`)
+    .orderBy('d.year', 'desc').orderBy('d.month', 'desc').executeTakeFirst();
+  if (sau) throw Errors.validation(`Tháng ${String(sau.month).padStart(2, '0')}/${sau.year} đã ghi sổ khấu hao, phân bổ — muốn ${viec} tháng ${String(p.month).padStart(2, '0')}/${p.year} thì bỏ ghi sổ lần lượt từ tháng ${String(sau.month).padStart(2, '0')}/${sau.year} về trước`);
+}

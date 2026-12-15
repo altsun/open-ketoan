@@ -192,12 +192,15 @@
       "bizcity_read.partners",
       "bizcity_read.branch_prices",
       "bizcity_read.stock_on_hand",
+      "bizcity_read.stock_on_hand_z",
       "bizcity_read.warehouses",
       "bizcity_read.item_kinds",
       "bizcity_read.item_groups",
       "bizcity_read.document_lots",
       "bizcity_read.monthly_unit_costs",
-      "bizcity_read.lot_on_hand"
+      "bizcity_read.lot_on_hand",
+      "bizcity_read.stock_moves",
+      "bizcity_read.cash_transfers"
     ]
   },
   "actions": [
@@ -293,6 +296,7 @@
     "pos.promo.report-orders",
     "pos.report.missing-codes",
     "pos.gift-warehouse.get",
+    "pos.bill-z-mode.get",
     "pos.customer.check",
     "pos.return.approval.create",
     "pos.return.approval.get",
@@ -313,6 +317,7 @@
     "pos.report.collections",
     "pos.report.by-category",
     "pos.report.daily",
+    "pos.report.stock-card",
     "pos.report.promo-cost",
     "pos.report.gift-settlement",
     "pos.report.store-alerts",
@@ -411,6 +416,8 @@
     "bizcity.pos.feature_invoice_hold",
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
-    "bizcity.pos.transfer_reserve_days"
+    "bizcity.pos.transfer_reserve_days",
+    "bizcity.pos.bill_z_mode",
+    "bizcity.pos.feature_gift_z"
   ]
 }

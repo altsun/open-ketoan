@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileSpreadsheet, ShoppingCart } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import type { PDoc, PLine } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -22,8 +22,8 @@ import { useLocation } from 'react-router-dom';
 import { factsText, fold, num, qtyFmt, stockApi, stockSnapshot, useHierarchy, type AnalysisRow } from '../ton-max/api';
 import { ChuaPhanCap, useMotChiNhanh } from '../ton-max/chung';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Nhóm hàng) như MH11 / MH17 (đóng góp)
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect } from '@/components/filters';
+// [2026-12-15 01:35 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Hiện · Tìm | Lập đơn đặt · Công thức · Xuất Excel · Bộ lọc Nhóm hàng · Cột), bảng gọn; bỏ FilterLayout + dải nút riêng (đóng góp)
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { roundPrice } from '@/lib/format';
 import '../mua-hang.css';
@@ -46,6 +46,8 @@ export function DatHangPage() {
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng (tích nhóm cha = cả nhánh con)
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
+  const bl = useBoLoc({ nhom }, (v) => setNhom(v.nhom), { nhom: '' });
+  const nb = useNutBang();
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [buy, setBuy] = useState<Record<string, number>>({});
   // Đổi chi nhánh thì bỏ các mã đã chọn / SL đã sửa (như trước khi chọn chi nhánh khác).
@@ -80,7 +82,6 @@ export function DatHangPage() {
     moDon(ds.reverse().map((doc) => ({ doc })));
   };
   const [busy, setBusy] = useState(false);
-  const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['ton-max', 'analysis', parent], enabled: Boolean(parent), queryFn: () => stockApi.analysis(parent) });
   const data = q.data?.rows ?? [];
   const banDays = q.data?.formula.terms.find((t) => t.key === 'banShop')?.days ?? 7;
@@ -210,13 +211,11 @@ export function DatHangPage() {
   return (
     <>
       <PageHeader title="Phân tích đặt hàng" code="MH02" helpKey="mua-hang-dat-hang" subtitle="SL cần nhập từng mã theo công thức của chi nhánh: tồn max kho + shop, tồn, đi đường, đơn đang đặt, doanh số dự phòng. Chọn mã → lập đơn đặt cho từng NCC" />
-      <FilterLayout filters={<>
-        <BranchSelect value={cn.value} onChange={cn.onChange} />
-        <ChonNhomHang value={nhom} onChange={setNhom} />
-      </>}>
       <div className="card">
         <ChuaPhanCap branches={h.data?.branches} />
-        <div className="tm-bar">
+        <ThanhDanhSach huongDan="mua-hang-dat-hang" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          chiNhanh={{ value: cn.value, onChange: cn.onChange }}
+          trai={<>
           <label className="tm-parent" title="Lọc nhanh theo SL cần nhập (công thức MH18)"><span>Hiện</span><select className="select input" style={{ width: 200, minWidth: 0, flex: "none" }} value={quick} onChange={(e) => setQuick(e.target.value as Quick)}>
             <option value="need">Mã cần nhập ({stats.need.toLocaleString('vi-VN')})</option>
             <option value="over">Mã đang dư ({stats.over.toLocaleString('vi-VN')})</option>
@@ -225,10 +224,10 @@ export function DatHangPage() {
             <option value="">Tất cả mã ({stats.all.toLocaleString('vi-VN')})</option>
           </select></label>
           <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
-          <Link className="btn btn-sm" to="/mua-hang/cong-thuc">Công thức (MH18)</Link>
-          <button className="btn btn-sm" onClick={() => exportRef.current?.()}><FileSpreadsheet size={14} /> Xuất Excel</button>
-          <button className="btn btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button>
-        </div>
+          </>}
+          nutChinh={<button className="btn btn-sm btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button>}
+          nutRieng={<Link className="btn btn-sm" to="/mua-hang/cong-thuc">Công thức (MH18)</Link>}
+          boLoc={bl.boLoc(<ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />)} />
         {/* [2026-11-27 kiennt] NT-MH-028 — tên NCC dài cắt bằng "…" trong tab (không đè tab bên), rê chuột xem đủ tên (đóng góp) */}
         {nccTabs.length > 0 && <div className="mh02-tabs" role="tablist" title="Mỗi NCC một tab — Lập đơn đặt chỉ lấy các mã đã chọn của tab đang mở">
           <button type="button" role="tab" className={curNcc ? '' : 'on'} onClick={() => setNcc('')}>Tất cả NCC <span>{base.length.toLocaleString('vi-VN')}</span></button>
@@ -238,16 +237,16 @@ export function DatHangPage() {
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading text="Đang tính tồn, bán, đi đường của mọi shop…" /> : (
-          <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="phan-tich-dat-hang" exportRef={exportRef} exportName={`phan-tich-dat-hang-${parent}${curNcc && curNcc !== '~' ? `-${curNcc}` : ''}-${today()}`}
+          <div className="tm-grid"><DataGrid gon columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="phan-tich-dat-hang" exportRef={nb.xuat} exportName={`phan-tich-dat-hang-${parent}${curNcc && curNcc !== '~' ? `-${curNcc}` : ''}-${today()}`}
             exportTitle={`Phân tích đặt hàng ${q.data?.parent.name ?? parent} ngày ${today()}`}
             rowKind={(r) => (r._group ? 'group' : 'data')}
             groupLabel={(r) => <span className="tm-group-label"><span className="brand">{r.brandName || 'Chưa có nhãn'}</span><span className="ncc">{r.partnerCode ? `${r.partnerCode} - ${r.partnerName || names.partnerName(r.partnerCode)}` : 'Chưa rõ nhà cung cấp'}</span>{!r.partnerCode && <span className="muted" style={{ fontSize: 11.5, fontWeight: 400, marginLeft: 10 }}>— mã chưa nhập lần nào và chưa NCC nào khai bán: vào hồ sơ NCC → thẻ Hợp đồng & giá → Mặt hàng & giá → Thêm mã (hoặc Nhập dữ liệu khởi đầu MH20, thẻ giá mua)</span>}{r.partnerCode && <NccNo s={supOf.get(r.partnerCode)} />}</span>}
             emptyText={!parent ? 'Chọn chi nhánh.' : search.trim() ? 'Không thấy mã khớp: mã chưa có tồn max, tồn, bán hay đơn đặt ở chi nhánh này.' : quick === 'need' ? 'Không có mã nào cần nhập theo công thức hiện tại.' : 'Không có mã nào.'} /></div>
         )}
       </div>
-      </FilterLayout>
       {why && <Modal title={`Vì sao ${why.sku} cần nhập ${qtyFmt(why.need)} ${why.baseUnit}`} onClose={() => setWhy(null)} footer={<button className="btn" onClick={() => setWhy(null)}>Đóng</button>}>
         <div className="full"><div className="muted" style={{ marginBottom: 6 }}>{why.name}</div>
+          {/* vf-ngoai-le: bảng giải thích phép tính SL cần nhập (nhãn · số, không tiêu đề cột) — không phải danh sách dữ liệu — [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
           <table className="tm-terms tm-example"><tbody>
             {why.parts.map((p) => <tr key={p.key}><td>{p.signed < 0 ? '−' : '+'} {p.label}</td><td className="num">{qtyFmt(Math.abs(p.signed))}</td></tr>)}
             <tr><td><b>= SL cần nhập</b></td><td className={`num ${why.need > 0 ? 'tm-need' : 'tm-need-neg'}`}><b>{qtyFmt(why.need)}</b></td></tr>

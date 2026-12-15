@@ -132,7 +132,7 @@ nhận báo cáo (SECURITY.md) → đánh giá mức (CVSS) → nhánh riêng, k
 ## 6. Quay lui một bản cài
 
 1. Dừng `api` (giữ `db`).
-2. Khôi phục bản sao lưu mà `cap-nhat.sh` đã tạo ngay trước cập nhật, theo chú thích đầu `scripts/sao-luu.sh`: `gunzip -c backups/ketoan-<thời điểm>.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan`. Lệnh `bizcity restore` có kiểm checksum là việc của Phase 4.
+2. <!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — khôi phục / lùi bằng --khoi-phuc (diễn tập lùi 0.6.0 → 0.5.0) --> Khôi phục bản sao lưu mà `cap-nhat.sh` đã tạo ngay trước cập nhật: `./scripts/sao-luu.sh --khoi-phuc backups/ketoan-<thời điểm>.sql.gz` (chạy **trước** khi đổi mã về bản cũ). Không nạp đè bằng `gunzip | psql`. Lệnh `bizcity restore` có kiểm checksum là việc của Phase 4.
 3. Đặt lại image theo **digest** của bản trước, khởi động.
 4. Chạy diagnostics. Ghi sự cố vào `docs/audits/`.
 

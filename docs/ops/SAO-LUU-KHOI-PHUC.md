@@ -64,7 +64,12 @@ Muốn kiểm sâu (toàn bộ bộ chẩn đoán) thì dùng `scripts/kiem-khoi
 
 ## 6. Khôi phục thật (GHI ĐÈ toàn bộ dữ liệu)
 
-Bản sao lưu tạo bằng `--clean --if-exists`: nạp vào CSDL `ketoan` sẽ **xoá và tạo lại mọi bảng** — mọi thứ ghi sau giờ sao lưu mất hết.
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — khôi phục / lùi bằng --khoi-phuc (diễn tập lùi 0.6.0 → 0.5.0) -->
+Dùng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Lệnh đổi tên CSDL đang chạy thành `ketoan_truoc_khoi_phuc_<giờ>` (không xoá), nạp bản sao lưu vào CSDL `ketoan` **trống** trong một giao dịch, lỗi ở đâu thì dừng và trả lại CSDL cũ, rồi gán lại chủ sở hữu bảng module và hàm đặc quyền. Mọi thứ ghi sau giờ sao lưu không còn trong CSDL mới. Cần đĩa trống ít nhất bằng cỡ CSDL.
+
+**Đừng nạp đè bằng `gunzip … | psql -d ketoan`** (cách ghi trong sổ tay cũ, và còn in ra bởi `cap-nhat.sh` của bản 0.5.0 trở về trước). Khi lùi phiên bản, bảng của bản mới chặn lệnh xoá, `psql` bỏ qua lỗi và vẫn báo thành công, dữ liệu bị **nhân đôi**.
+<!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — bản sao lưu tự chặn nạp đè -->
+Bản sao lưu tạo **từ 0.6.0** tự từ chối khi CSDL đích đã có sổ cái (`TU CHOI: CSDL dang co du lieu…`, chưa đổi gì), kể cả khi gõ lệnh cũ. Bản sao lưu tạo bằng 0.5.0 trở về trước **không** có đoạn chặn này. Lỡ nạp đè và bị nhân đôi thì chạy `--khoi-phuc` với đúng tệp đó: CSDL trở về đúng số dòng và đúng chủ sở hữu.
 
 Danh sách kiểm trước khi khôi phục:
 
@@ -78,7 +83,7 @@ Lệnh:
 
 ```bash
 docker compose stop api
-gunzip -c backups/ketoan-20261113-013000.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-20261113-013000.sql.gz
 docker compose start api
 # tệp dữ liệu của API (trợ lý, tệp đính kèm, bằng chứng niêm phong) — cùng giờ với bản CSDL:
 docker compose exec -T api sh -c 'tar xzf - -C /app/apps/api/data' < backups/tep-20261113-013000.tar.gz
@@ -123,13 +128,28 @@ Các bước:
 5. Lỗi ở bước dựng / khởi động / khoẻ: script in nhật ký và **lệnh lùi** đúng commit cũ và đúng tệp vừa sao lưu:
 
 ```bash
-git checkout <commit cũ>
 docker compose stop api
-gunzip -c backups/ketoan-<giờ vừa sao lưu>.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-<giờ vừa sao lưu>.sql.gz   # TRƯỚC khi đổi mã: bản cũ chưa có --khoi-phuc
+git checkout <commit cũ>
 docker compose up -d --build
 ```
 
 Sau khi lùi, bản cài ở trạng thái "HEAD tách" (detached); sửa xong nguyên nhân thì `git checkout main` rồi chạy lại `cap-nhat.sh`.
+
+### Nâng lên đúng một bản phát hành (`nang-len.sh`)
+<!-- [2026-12-13 07:49 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — nâng theo thẻ -->
+
+`cap-nhat.sh` chạy `git pull` nên lấy mã mới nhất của nhánh, có thể đi trước bản phát hành. Muốn lên đúng một bản:
+
+```bash
+git fetch --tags origin
+git show origin/main:scripts/nang-len.sh > /tmp/nang-len.sh
+bash /tmp/nang-len.sh v0.6.0
+```
+
+Script kiểm điều kiện (tệp sửa tay, `KETOAN_RUNTIME=cu`, `SEEDS_DIR`, bộ giám sát), sao lưu, dựng ảnh khi bản cũ còn chạy, dừng `api`, sao lưu lần nữa rồi bật bản mới. Dựng ảnh hỏng thì tự về mã cũ; lỗi sau đó thì in lệnh lùi.
+
+Bản cài nhiều site (`SITE_MODE=multi`)<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS — nâng và lùi nhiều site --> được hỗ trợ: script sao lưu thêm database điều khiển và database mẫu, nâng từng site (sao lưu từng site vào `./backups/sites`), và in thêm lệnh đưa database mẫu và từng site về bản trước. Đã diễn tập 0.5.0 → 0.6.0 với hai site, lùi rồi nâng lại (2026-12-13). Chạy đúng các dòng lệnh script in ra, theo thứ tự.
 
 ## 9. Rủi ro mất dữ liệu: "Quay về dữ liệu gốc" (TI08)
 

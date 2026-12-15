@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_check_baseline@1",
   "note": "Nợ đã biết. Chỉ được BỚT khi đã sửa (chạy --update-baseline). Thêm nợ mới cần người duyệt nhóm Lõi (CODEOWNERS) và trường \"why\"/\"ref\" (ADR, mã audit).",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-14",
   "checks": {
     "SC-ACT-2": {
       "title": "Action ghi sổ khai sideEffects ledger và errors có PERIOD_LOCKED (STD-ACT-9)",
@@ -87,316 +87,6 @@
       "ref": "R-DB-5 · bổ sung COMMENT ON bằng migration mới, không sửa tệp nền",
       "debts": [
         {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:accounting_units",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền accounting_units: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:api_keys",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền api_keys: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:audit_logs",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền audit_logs: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:branches",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền branches: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:tenants",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền tenants: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:users",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền users: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:warehouses",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền warehouses: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:accounts",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền accounts: 11 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:bank_accounts",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền bank_accounts: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:cash_plans",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền cash_plans: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:contract_schedules",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền contract_schedules: 8 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:cost_norms",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền cost_norms: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:dimensions",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền dimensions: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:item_classes",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền item_classes: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:partner_groups",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền partner_groups: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:partners",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền partners: 15 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:payment_methods",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền payment_methods: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:price_list_branches",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền price_list_branches: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:price_lists",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền price_lists: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:product_prices",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền product_prices: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:product_units",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền product_units: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:products",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền products: 12 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:tax_codes",
-          "file": "db/migrations/0002_goc_danh_muc.sql",
-          "message": "bảng nền tax_codes: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:closing_rules",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền closing_rules: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_defaults",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_defaults: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_reasons",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_reasons: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:product_posting_groups",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền product_posting_groups: 8 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:fiscal_periods",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền fiscal_periods: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:period_lock_events",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền period_lock_events: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:period_locks",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền period_locks: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_event_versions",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_event_versions: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_events",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_events: 16 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:document_signatures",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền document_signatures: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:payment_requests",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền payment_requests: 23 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:posting_log",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền posting_log: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:reference_documents",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền reference_documents: 15 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:voucher_recurrence_runs",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền voucher_recurrence_runs: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:voucher_recurrences",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền voucher_recurrences: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:voucher_templates",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền voucher_templates: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_allocations",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_allocations: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_items",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_items: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:document_sequences",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền document_sequences: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_balances_daily",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_balances_daily: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_entries",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_entries: 13 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_lines",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_lines: 12 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_links",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_links: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0007_goc_kho_ban_hang.sql|columns:inventory_costs",
-          "file": "db/migrations/0007_goc_kho_ban_hang.sql",
-          "message": "bảng nền inventory_costs: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0007_goc_kho_ban_hang.sql|columns:inventory_movements",
-          "file": "db/migrations/0007_goc_kho_ban_hang.sql",
-          "message": "bảng nền inventory_movements: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:authority_invoices",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền authority_invoices: 17 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:cit_returns",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền cit_returns: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:risky_taxpayers",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền risky_taxpayers: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:tax_info_patches",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền tax_info_patches: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:tax_invoice_lines",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền tax_invoice_lines: 11 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:tax_invoices",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền tax_invoices: 19 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:taxpayer_profiles",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền taxpayer_profiles: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0008_goc_thue.sql|columns:vat_returns",
-          "file": "db/migrations/0008_goc_thue.sql",
-          "message": "bảng nền vat_returns: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:asset_allocations",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền asset_allocations: 8 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:asset_categories",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền asset_categories: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:asset_depreciations",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền asset_depreciations: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:asset_events",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền asset_events: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:assets",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền assets: 18 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0009_goc_tai_san.sql|columns:long_term_balances",
-          "file": "db/migrations/0009_goc_tai_san.sql",
-          "message": "bảng nền long_term_balances: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
           "fp": "SC-DATA-3|db/migrations/0010_mua_hang.sql|column:purchase_documents.invoice_serial",
           "file": "db/migrations/0010_mua_hang.sql",
           "message": "cột purchase_documents.invoice_serial thiếu COMMENT ON COLUMN"
@@ -480,21 +170,6 @@
           "fp": "SC-DATA-3|db/migrations/0013_mat_hang_ncc_gia_mua.sql|column:supplier_products.updated_by",
           "file": "db/migrations/0013_mat_hang_ncc_gia_mua.sql",
           "message": "cột supplier_products.updated_by thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0014_danh_muc_dvt.sql|column:unit_names.note",
-          "file": "db/migrations/0014_danh_muc_dvt.sql",
-          "message": "cột unit_names.note thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0014_danh_muc_dvt.sql|column:unit_names.created_by",
-          "file": "db/migrations/0014_danh_muc_dvt.sql",
-          "message": "cột unit_names.created_by thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0014_danh_muc_dvt.sql|column:unit_names.updated_by",
-          "file": "db/migrations/0014_danh_muc_dvt.sql",
-          "message": "cột unit_names.updated_by thiếu COMMENT ON COLUMN"
         },
         {
           "fp": "SC-DATA-3|db/migrations/0020_ton_max_dat_hang.sql|column:stock_levels.branch_code",
@@ -695,11 +370,6 @@
           "fp": "SC-DATA-3|db/migrations/0020_ton_max_dat_hang.sql|column:transfer_requests.done_at",
           "file": "db/migrations/0020_ton_max_dat_hang.sql",
           "message": "cột transfer_requests.done_at thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0028_cau_hinh_mau_in.sql|column:print_template_settings.updated_by",
-          "file": "db/migrations/0028_cau_hinh_mau_in.sql",
-          "message": "cột print_template_settings.updated_by thiếu COMMENT ON COLUMN"
         }
       ]
     },
@@ -1111,12 +781,6 @@
           "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|nuot:}) }))).catch(() => undefined);",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): }) }))).catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|nuot:{anCot.length > 0 && <button type=\"button\" className=\"btn btn-xs\" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* bỏ qua */ } }}>Hiện tất cả</button>}",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): {anCot.length > 0 && <button type=\"button\" className=\"btn btn-xs\" onClick={() => { setAnCot([]); try",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -1994,34 +1658,6 @@
           "fp": "SC-UI-1|apps/web/src/features/catalog/UnitNamesPage.tsx|used#1",
           "file": "apps/web/src/features/catalog/UnitNamesPage.tsx",
           "message": "<input disabled={used}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!value.isNew#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<input disabled={!value.isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!canWrite || restore.isPending#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={!canWrite || restore.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|save.isPending || !on.length || !first#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<button disabled={save.isPending || !on.length || !first}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/catalog/WarehouseTypesPage.tsx|!on.includes(t.code)#1",
-          "file": "apps/web/src/features/catalog/WarehouseTypesPage.tsx",
-          "message": "<input disabled={!on.includes(t.code)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/catalog/WarehousesPage.tsx|!canWrite#1",
@@ -3288,6 +2924,11 @@
           "message": "<PartnerPicker disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
+          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|Boolean(v.rebate)#1",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
+          "message": "<input disabled={Boolean(v.rebate)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
+        },
+        {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly || !v.branchCode#1",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<ListPicker disabled={readOnly || !v.branchCode}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -3303,16 +2944,6 @@
           "message": "<ChonKho disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|Boolean(v.rebate)#1",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<input disabled={Boolean(v.rebate)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|busy || problems.length > 0#1",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<button disabled={busy || problems.length > 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#5",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<fieldset disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -3326,32 +2957,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#6",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<fieldset disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#7",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<fieldset disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|busy || problems.length > 0#2",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<button disabled={busy || problems.length > 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|busy || problems.length > 0#3",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<button disabled={busy || problems.length > 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|busy || problems.length > 0#4",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
-          "message": "<button disabled={busy || problems.length > 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
         },
@@ -3565,11 +3170,6 @@
           "message": "<button disabled={save.isPending || !v.partnerCode || !(total > 0)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx|act.isPending || !pay.moneyAccount#1",
-          "file": "apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx",
-          "message": "<button disabled={act.isPending || !pay.moneyAccount}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx|!editable#1",
           "file": "apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx",
           "message": "<NgayInput disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -3657,11 +3257,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|!canPost || save.isPending#1",
           "file": "apps/web/src/phan-he/tai-san/assets/AssetPages.tsx",
           "message": "<button disabled={!canPost || save.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|save.isPending || amount === '' || !reason.trim()#1",
-          "file": "apps/web/src/phan-he/tai-san/assets/AssetPages.tsx",
-          "message": "<button disabled={save.isPending || amount === '' || !reason.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|!d?.rows.length#1",
@@ -3944,6 +3539,391 @@
           "fp": "SC-UI-2|modules/pos/web/screens/khuyen-mai/HanMucForm.tsx|modules/pos/web/screens/khuyen-mai/HanMucForm.tsx",
           "file": "modules/pos/web/screens/khuyen-mai/HanMucForm.tsx",
           "message": "form chưa có bản đồ lỗi HanMucForm.failure-map.json — dựng khung: node ../bizcity-platform/tools/failure-check.mjs --repo . --scaffold modules/pos/web/screens/khuyen-mai/HanMucForm.tsx --code <MÃ MÀN> --flow <luồng> --write (AGENTS.md \"Màn có ghi dữ liệu\")"
+        }
+      ]
+    },
+    "SC-UI-4": {
+      "title": "Màn dùng bộ giao diện chung: không tự dựng hộp thoại, không <table> thô (ngoại lệ ghi vf-ngoai-le:) — R-VF-1, R-VF-2",
+      "debts": [
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/AccountsPage.tsx|table",
+          "file": "apps/web/src/features/catalog/AccountsPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 342) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/DimensionsPage.tsx|table",
+          "file": "apps/web/src/features/catalog/DimensionsPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 331) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/DvtGiaBan.tsx|table",
+          "file": "apps/web/src/features/catalog/DvtGiaBan.tsx",
+          "message": "2 thẻ <table> thô (dòng 61, 173) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/GiaTheoTyLeLai.tsx|table",
+          "file": "apps/web/src/features/catalog/GiaTheoTyLeLai.tsx",
+          "message": "2 thẻ <table> thô (dòng 87, 145) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/ProductFullForm.tsx|table",
+          "file": "apps/web/src/features/catalog/ProductFullForm.tsx",
+          "message": "1 thẻ <table> thô (dòng 735) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/catalog/autoCreate.tsx|table",
+          "file": "apps/web/src/features/catalog/autoCreate.tsx",
+          "message": "1 thẻ <table> thô (dòng 90) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/documents/Connections.tsx|table",
+          "file": "apps/web/src/features/documents/Connections.tsx",
+          "message": "1 thẻ <table> thô (dòng 46) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/documents/DocumentsPage.tsx|table",
+          "file": "apps/web/src/features/documents/DocumentsPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 297) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/documents/IntakeStation.tsx|table",
+          "file": "apps/web/src/features/documents/IntakeStation.tsx",
+          "message": "1 thẻ <table> thô (dòng 304) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/CashVoucherForm.tsx|modal",
+          "file": "apps/web/src/features/vouchers/CashVoucherForm.tsx",
+          "message": "2 chỗ tự dựng hộp thoại (dòng 575, 576) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/CashVoucherForm.tsx|table",
+          "file": "apps/web/src/features/vouchers/CashVoucherForm.tsx",
+          "message": "2 thẻ <table> thô (dòng 452, 581) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/ManualVoucherForm.tsx|table",
+          "file": "apps/web/src/features/vouchers/ManualVoucherForm.tsx",
+          "message": "2 thẻ <table> thô (dòng 410, 468) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/OffsetPage.tsx|table",
+          "file": "apps/web/src/features/vouchers/OffsetPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 77, 109) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/TemplatesPage.tsx|table",
+          "file": "apps/web/src/features/vouchers/TemplatesPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 129) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/features/vouchers/VoucherForm.tsx|table",
+          "file": "apps/web/src/features/vouchers/VoucherForm.tsx",
+          "message": "2 thẻ <table> thô (dòng 334, 423) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/api/nguon-du-lieu/NguonDuLieuPage.tsx|table",
+          "file": "apps/web/src/phan-he/api/nguon-du-lieu/NguonDuLieuPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 32) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/api/thu-api/ThuApiPage.tsx|table",
+          "file": "apps/web/src/phan-he/api/thu-api/ThuApiPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 160) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/debts/DebtItemsPage.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/debts/DebtItemsPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 156, 176) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/debts/DebtVouchersPage.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/debts/DebtVouchersPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 263) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/opening/OpeningBalancesPage.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/opening/OpeningBalancesPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 175, 298) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/periods/PeriodsPage.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/periods/PeriodsPage.tsx",
+          "message": "3 thẻ <table> thô (dòng 190, 276, 368) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/planning/PlanningPages.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/planning/PlanningPages.tsx",
+          "message": "1 thẻ <table> thô (dòng 244) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/ke-toan/reports/LapBctcPage.tsx|table",
+          "file": "apps/web/src/phan-he/ke-toan/reports/LapBctcPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 238, 338) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/kho/kiem-ke/BienBanKiemKe.tsx|table",
+          "file": "apps/web/src/phan-he/kho/kiem-ke/BienBanKiemKe.tsx",
+          "message": "1 thẻ <table> thô (dòng 237) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/bang-gia-mua/BangGiaMuaPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/bang-gia-mua/BangGiaMuaPage.tsx",
+          "message": "3 thẻ <table> thô (dòng 325, 395, 537) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/bien-the/BienTheMatHangPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/bien-the/BienTheMatHangPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 30, 92) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/cai-dat/CaiDatMuaPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/cai-dat/CaiDatMuaPage.tsx",
+          "message": "4 thẻ <table> thô (dòng 84, 108, 126, 138) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
+          "message": "2 thẻ <table> thô (dòng 101, 172) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx",
+          "message": "1 thẻ <table> thô (dòng 92) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/ChiPhiMuaHang.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/ChiPhiMuaHang.tsx",
+          "message": "3 thẻ <table> thô (dòng 85, 105, 120) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/DienMatHang.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/DienMatHang.tsx",
+          "message": "1 thẻ <table> thô (dòng 93) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/DongDichVu.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/DongDichVu.tsx",
+          "message": "1 thẻ <table> thô (dòng 43) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/DuoiBang.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/DuoiBang.tsx",
+          "message": "1 thẻ <table> thô (dòng 52) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/NhapExcel.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/NhapExcel.tsx",
+          "message": "1 thẻ <table> thô (dòng 133) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/PhanBoChietKhau.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhanBoChietKhau.tsx",
+          "message": "1 thẻ <table> thô (dòng 76) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|modal",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
+          "message": "1 chỗ tự dựng hộp thoại (dòng 1643) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
+          "message": "19 thẻ <table> thô (dòng 132, 1990, 2329, 2720, 2728) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/TraTienTheoHoaDon.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/TraTienTheoHoaDon.tsx",
+          "message": "1 thẻ <table> thô (dòng 109) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/mauIn.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/chung-tu/mauIn.tsx",
+          "message": "2 thẻ <table> thô (dòng 83, 244) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx",
+          "message": "2 thẻ <table> thô (dòng 84, 103) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/han-muc/PhanBoTuan.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/han-muc/PhanBoTuan.tsx",
+          "message": "1 thẻ <table> thô (dòng 52) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx",
+          "message": "1 thẻ <table> thô (dòng 86) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/BoLocHoaDon.tsx|modal",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/BoLocHoaDon.tsx",
+          "message": "1 chỗ tự dựng hộp thoại (dòng 111) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/HoaDonModal.tsx|modal",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/HoaDonModal.tsx",
+          "message": "2 chỗ tự dựng hộp thoại (dòng 150, 151) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/MstNhanHoaDon.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/MstNhanHoaDon.tsx",
+          "message": "1 thẻ <table> thô (dòng 90) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/NhanHoaDon.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/NhanHoaDon.tsx",
+          "message": "1 thẻ <table> thô (dòng 45) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/RaSoatLapChungTu.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hoa-don/RaSoatLapChungTu.tsx",
+          "message": "1 thẻ <table> thô (dòng 206) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/CongNoDieuKhoan.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/CongNoDieuKhoan.tsx",
+          "message": "2 thẻ <table> thô (dòng 101, 123) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/DangKyApDung.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/DangKyApDung.tsx",
+          "message": "2 thẻ <table> thô (dòng 93, 201) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/GiaVaChinhSach.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/GiaVaChinhSach.tsx",
+          "message": "2 thẻ <table> thô (dòng 194, 242) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/HopDongPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/HopDongPage.tsx",
+          "message": "5 thẻ <table> thô (dòng 691, 742, 766, 899, 946) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/KyThanhToan.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/KyThanhToan.tsx",
+          "message": "1 thẻ <table> thô (dòng 87) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/LapTuScan.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/LapTuScan.tsx",
+          "message": "3 thẻ <table> thô (dòng 93, 157, 244) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/NhanDienScan.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/NhanDienScan.tsx",
+          "message": "2 thẻ <table> thô (dòng 314, 374) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/PhuLucHopDong.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/hop-dong/PhuLucHopDong.tsx",
+          "message": "2 thẻ <table> thô (dòng 66, 132) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
+          "message": "2 thẻ <table> thô (dòng 266, 323) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/ton-max/CongThucPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/ton-max/CongThucPage.tsx",
+          "message": "4 thẻ <table> thô (dòng 94, 131, 151, 173) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/ton-max/DangKyMaxPage.tsx|table",
+          "file": "apps/web/src/phan-he/mua-hang/ton-max/DangKyMaxPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 217, 233) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx|table",
+          "file": "apps/web/src/phan-he/quy/debts/PaymentRequestsPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 179, 186) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/tai-san/assets/AssetPages.tsx|table",
+          "file": "apps/web/src/phan-he/tai-san/assets/AssetPages.tsx",
+          "message": "9 thẻ <table> thô (dòng 226, 525, 548, 624, 655) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/tai-san/assets/AssetPosting.tsx|table",
+          "file": "apps/web/src/phan-he/tai-san/assets/AssetPosting.tsx",
+          "message": "2 thẻ <table> thô (dòng 74, 156) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/tai-san/assets/KhaiTheNhanh.tsx|table",
+          "file": "apps/web/src/phan-he/tai-san/assets/KhaiTheNhanh.tsx",
+          "message": "1 thẻ <table> thô (dòng 120) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/thue/statements/KhaiThuePage.tsx|table",
+          "file": "apps/web/src/phan-he/thue/statements/KhaiThuePage.tsx",
+          "message": "7 thẻ <table> thô (dòng 130, 205, 298, 367, 375) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/thue/statements/StatementPages.tsx|table",
+          "file": "apps/web/src/phan-he/thue/statements/StatementPages.tsx",
+          "message": "1 thẻ <table> thô (dòng 318) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|apps/web/src/phan-he/thue/tax/CitReturnPage.tsx|table",
+          "file": "apps/web/src/phan-he/thue/tax/CitReturnPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 120) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/de-nghi-dieu-chuyen/web/screens/DeNghiForm.tsx|table",
+          "file": "modules/de-nghi-dieu-chuyen/web/screens/DeNghiForm.tsx",
+          "message": "1 thẻ <table> thô (dòng 143) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/loyalty/web/screens/diem/ChuongTrinhModal.tsx|table",
+          "file": "modules/loyalty/web/screens/diem/ChuongTrinhModal.tsx",
+          "message": "2 thẻ <table> thô (dòng 167, 299) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/nhan-su/web/screens/BangLuongForm.tsx|table",
+          "file": "modules/nhan-su/web/screens/BangLuongForm.tsx",
+          "message": "1 thẻ <table> thô (dòng 140) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/nhan-su/web/screens/NhanVienForm.tsx|table",
+          "file": "modules/nhan-su/web/screens/NhanVienForm.tsx",
+          "message": "1 thẻ <table> thô (dòng 129) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/pos/web/screens/CaiDatPage.tsx|table",
+          "file": "modules/pos/web/screens/CaiDatPage.tsx",
+          "message": "5 thẻ <table> thô (dòng 188, 215, 249, 269, 320) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/pos/web/screens/DieuChuyenDonTamPage.tsx|table",
+          "file": "modules/pos/web/screens/DieuChuyenDonTamPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 117) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/pos/web/screens/GiaoHangCaiDat.tsx|table",
+          "file": "modules/pos/web/screens/GiaoHangCaiDat.tsx",
+          "message": "2 thẻ <table> thô (dòng 76, 101) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/pos/web/screens/HoaDonChoPage.tsx|table",
+          "file": "modules/pos/web/screens/HoaDonChoPage.tsx",
+          "message": "1 thẻ <table> thô (dòng 173) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/thiet-lap/web/screens/ThietLapPage.tsx|table",
+          "file": "modules/thiet-lap/web/screens/ThietLapPage.tsx",
+          "message": "2 thẻ <table> thô (dòng 166, 202) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/thu-vien/web/screens/CauHinhPanel.tsx|table",
+          "file": "modules/thu-vien/web/screens/CauHinhPanel.tsx",
+          "message": "4 thẻ <table> thô (dòng 80, 96, 108, 132) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
+        },
+        {
+          "fp": "SC-UI-4|modules/xuat-dieu-chinh/web/screens/PhieuXuatForm.tsx|table",
+          "file": "modules/xuat-dieu-chinh/web/screens/PhieuXuatForm.tsx",
+          "message": "1 thẻ <table> thô (dòng 235) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         }
       ]
     }

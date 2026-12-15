@@ -129,6 +129,7 @@ export function HanhTrinhChungTu({ params, onOpen }: { params: Record<string, st
       </div>
       {!shown.length ? <Empty text="Không có hành trình nào trong kỳ theo bộ lọc này" /> : (
         <div className="htct-wrap">
+          {/* vf-ngoai-le: cây chứng từ thụt lề — dòng con dựng sẵn theo quan hệ lập từ / sinh từ / thanh toán (bảng cây) — [2026-12-14 09:05 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
           <table className="grid htct">
             <thead><tr>
               <th title="Chứng từ; dòng thụt vào là chứng từ con — lập từ, sinh từ, thanh toán cho… chứng từ ngay trên">Chứng từ</th>
