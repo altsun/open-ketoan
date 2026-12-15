@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 10 |
+| Đang làm | 9 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 218 |
 | Chờ đủ tín hiệu | 94 |
 | Hoãn | 3 |
-| Xong | 427 |
+| Xong | 428 |
 | **Tổng** | **790** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 46 | 3 | 1 | 8 | 58 |
+| *(chưa gắn phân hệ)* | 47 | 3 | 0 | 8 | 58 |
 
-## Đang làm (10)
+## Đang làm (9)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -43,7 +43,6 @@
 | [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S047-24](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L36) | PHASE-047 | — | i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6) | P2 | Johnny Chu - Chu Hoàng Anh · `docs/s047-24-cong-cu-chuyen` |
 
 ## Chờ merge (0)
 
@@ -422,6 +421,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (427)
+## Xong (428)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
