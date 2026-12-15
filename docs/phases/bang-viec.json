@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 9
+      "count": 10
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 219
+      "count": 218
     },
     {
       "key": "partial",
@@ -11912,8 +11912,14 @@
       "title": "i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6)",
       "priority": "P2",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh",
+        "branch": "docs/s047-24-cong-cu-chuyen",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-24 — ghi kết quả công cụ chuyển chữ (bizcity-platform tools/i18n-convert.mjs, #228…"
+      },
       "modules": [],
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
