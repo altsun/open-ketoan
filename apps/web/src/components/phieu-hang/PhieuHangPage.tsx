@@ -31,6 +31,7 @@ import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { advisoryText, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: nút theo quyền thao tác của màn (như KHO01), Duyệt trong phiếu; NT-BH-047: cột người lập / duyệt, phiếu gốc, đã thu (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
@@ -44,6 +45,8 @@ const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳn
 export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
+  // [2026-12-15 09:20 AM Võ Hoàng] PHASE-047 — S047-37: chữ mới của thanh "Đã chọn" qua từ điển (ketoan:hint.select_row) — SC-UI-5 (đóng góp)
+  const { t } = useT();
   const tt = useThaoTac(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
   const khoAll = useKho();
   const qc = useQueryClient();
@@ -190,13 +193,13 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
             <div className="field"><label>Trạng thái</label>
               <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div className="field"><label>Tìm</label>
-              <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
+              <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : 'Chọn đúng một dòng để sửa'}><Pencil size={14} /> {NUT_SUA.ten}</button>}
+            {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : t('ketoan:hint.select_row')}><Pencil size={14} /> {NUT_SUA.ten}</button>}
             {/* NT-BH-099 B8 (16): "In phiếu" in các phiếu đã chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định).
                 In cả danh sách / màn đang xem là nút In chung của thanh. */}
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} title="In các phiếu đã chọn theo mẫu — ▾ chọn mẫu in khác" getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
           </>}}
         />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
