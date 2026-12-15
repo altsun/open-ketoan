@@ -14,6 +14,7 @@ export * from './BangNho';
 export * from './BangO';
 export * from './ChipTrangThai';
 export * from './ChonChungTu';
+export * from './ChonDong'; // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng + thanh "Đã chọn N" (§3g) (đóng góp)
 export * from './DauPhieu';
 export * from './HopThoaiChung';
 export * from './HopXacNhan';
