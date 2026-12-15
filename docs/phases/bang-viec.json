@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 10
+      "count": 9
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 430
+      "count": 431
     }
   ],
   "items": [
@@ -12158,15 +12158,9 @@
       "phase": "PHASE-047",
       "title": "DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục kiểm toán (lọc + sắp, giữ dòng chọn, tổng không đổi)",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng",
-        "branch": "feat/s047-43-sap-xep-cot",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-43 — DataGrid: nút sắp xếp riêng ở tiêu đề cột (tăng → giảm → bỏ; noSort không có …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F5",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",

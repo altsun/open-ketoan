@@ -86,3 +86,60 @@ Từ 14/12 PHASE-047 dùng đúng 7 phase P0–P6 của bản chuẩn ([00 §16]
 
 <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: cách tính điểm i18n -->
 **i18n và điểm tổng:** năm chỉ số trên đứng riêng, **chưa** cộng vào 27 / 100 để không đổi gốc so sánh. Bằng chứng nằm ở sổ `ledger/i18n` của bizcity-platform. Đưa vào thang điểm hay không: Q047-10.
+
+## 4. Kiểm toán theo phụ lục 15/12 — đường gốc, CI, sắp xếp <!-- [2026-12-15 03:06 PM Võ Hoàng] PHASE-047 — phụ lục kiểm toán View Framework 15/12: bước 1–3 có bằng chứng (đóng góp) -->
+
+Phụ lục đưa điểm tham chiếu **58 / 100** (sẵn sàng) và **64 / 90** (18 tiêu chí Mua hàng), đo trên `33cc248a8`. Hai số này **chưa được tái lập**; bảng gốc của phase (§1, thang khác) là 27 / 100. Mục này chỉ ghi những gì đã kiểm lại có bằng chứng; phần chưa kiểm ghi UNKNOWN, không tính đạt.
+
+### 4.1 Đường gốc
+
+| | SHA | Ghi chú |
+|---|---|---|
+| Phụ lục | `33cc248a8` | trước #1846…#1852 |
+| `main` lúc chạy lại CI ở máy | `e950e3cb6` | sau #1850 (S047-25) |
+| `dev` sau S047-6, S047-43 | `f60f24a0` → #1852 | `test:web`, sắp xếp DataGrid chưa lên `main` (dev → main do người gộp) |
+
+### 4.2 CI — phân loại nguyên nhân
+
+**Hạ tầng (chặn tất cả):** mọi job của `ci`, `conformance`, `Bảng việc (GitHub Pages)` trên `main` dừng sau ~2 giây, không bước nào chạy. Annotation của job: *"The job was not started because your account is locked due to a billing issue."* Không có lượt xanh nào trong 200 lượt gần nhất. Mã không sửa được — chủ tài khoản `hoanganh8389` xử lý thanh toán. Các run phụ lục nêu (`49482347418`, `49482347479`, `49482347415`) cùng nguyên nhân.
+
+**Chạy lại đúng các bước của workflow ở máy** (`e950e3cb6`, Node 22, PostgreSQL 16 `ketoan-db-1`, CSDL test riêng `ketoan_test_ci_e950`):
+
+| Bước (workflow / job) | Kết quả | Nguyên nhân | Loại | Người sửa |
+|---|---|---|---|---|
+| ci / Kiểm chuẩn `kiem-chuan.sh` | ĐẠT | — | — | — |
+| ci / Kiểm kiểu: build `@ketoan/contracts`, `@bizcity/mua-hang-domain` | ĐẠT | — | — | — |
+| ci / Kiểm kiểu: `npm run typecheck` | **ĐỎ** | `packages/kernel/src/modules/documents/document.service.ts:98` so `doc.docType === 'payroll'`, nhưng `DocType` lấy từ lõi `@bizcity/contracts` 0.8.2 không có `payroll` (PHASE-044 B3, commit `1738b6e3e`) ⇒ ~20 lỗi TS kéo theo, build Kernel đỏ | mã | dòng PHASE-044 (đề xuất `payroll` vào lõi, hoặc khai kiểu cục bộ có phiên bản) |
+| ci / Kiểm kiểu: test CLI trên bản dựng thật | **ĐỎ** | (1) workflow còn gọi `npm run build -w @bizcity/platform` — gói đã rời repo từ `c34fdcbd9` (1/12, sang tgz lõi) ⇒ `No workspaces found`; (2) build Kernel đỏ do dòng trên ⇒ 2 ca "bản dựng thật" đỏ | cấu hình CI + mã | người giữ `ci.yml` (Nhóm Lõi) |
+| conformance / `--self-test` | ĐẠT | — | — | — |
+| conformance / `--lane selfcheck --strict` | **ĐỎ** (3) | SC-UI-5 41 chỗ chữ mới ở 6 tệp sau sổ nợ (NhapExcelWizard, ChanChungTu, VoucherModal — S047-25; ChiTietChungTu, analysis.ts — qua `dev`; AccountsPage); SC-SIG-1 `db/migrations/0248_hang_shop.sql` thiếu dấu; SC-DOC-4 `docs/nghiep-vu/57-…` trỏ thư mục không có | mã / tài liệu | tác giả từng tệp |
+| conformance / `node --test` CLI + flow + cham-pr | **ĐỎ** (3 / 106) | `saving-model.test.mjs`: README viết lại 14/12 (`abf21d677`, `1f8b5e902`) mất các dòng số đo mà test kiểm | tài liệu | chủ README |
+| Pages / `bang-viec.mjs --check` | ĐẠT | — | — | — |
+| ci / test API trên PostgreSQL | đang chạy (76 / 564 tệp lúc ghi, chưa tệp nào đỏ) | — | — | kết quả ghi ở lượt trả chỗ S047-44 |
+| (thêm) `test:web` — chưa có trong CI | 121 / 123 trên nhánh S047-43 | `HangShopPage.tsx` `nutRieng=` (NT-DM-023, vào `main` qua #1841); rào ô ngày `nhan-su` đã miễn ở #1848 (`dev`) | mã | kiennt |
+
+Ghi chú môi trường máy: CSDL `ketoan_test` dùng chung đã áp `0228_chuyen_kho_tra_nhan_thieu.sql` lúc 15:27 ngày 10/12, trước khi tệp được ký lúc 16:21 ⇒ `MIGRATION_CHECKSUM_MISMATCH`. Bản phát hành v0.5.0, v0.6.1 đều chứa bản đã ký; CI dựng CSDL mới nên không gặp. Không xoá CSDL dùng chung — chạy lại trên CSDL test riêng.
+
+**Kết luận cổng CI:** đỏ có giải thích — một nguyên nhân hạ tầng (khoá tài khoản) và năm nguyên nhân mã / cấu hình đã chỉ đúng tệp và người. Không bỏ qua kiểm nào. Chưa sửa mã của người khác (R-REV-5); cổng cứng "không có CI đỏ chưa giải thích" đạt về giải thích, **chưa đạt về xanh**.
+
+### 4.3 P0 sắp xếp DataGrid — S047-43
+
+- Xác nhận phát hiện: `setSort` chỉ gọi với `null` từ 12/11 (gỡ có chủ ý vì "gây nhảy bảng"); logic sắp còn nhưng không bật được.
+- Sửa (#1852, vào `dev`): nút ↕ riêng ở tiêu đề (tăng → giảm → bỏ), `noSort` không có nút, `aria-sort`, `defaultSort`; lọc + sắp tách thành `locSapXep`, `buocSapXep`.
+- Test `DataGrid.test.tsx` 7 / 7: tăng / giảm / bỏ, `noSort`, sắp cùng lọc, giữ dòng chọn, tổng không đổi, `aria-sort`. **Chưa có ca bấm trong DOM** (chưa có jsdom / trình duyệt test) ⇒ MH-08 chấm **4 / 5**, không 5.
+- Không tính: DataGrid **không phân trang** (vẽ ảo ≠ phân trang); sắp / phân trang / cộng tổng phía máy chủ chưa có ở DataGrid của app (lõi web-shell 0.8.2 có `server.onSort` — ứng viên dùng lại).
+
+### 4.4 Cổng cứng (phụ lục §9)
+
+| Cổng | Trạng thái |
+|---|---|
+| Sắp xếp không được FAIL | ĐẠT trên `dev` (#1852); `main` chưa có |
+| Không UI trùng chưa duyệt | UNKNOWN — rào hiện chỉ quét thanh nút; quét rộng (Button, Modal, Sheet, Form, bộ lọc…) là việc sau |
+| Không test quan trọng đỏ | KHÔNG ĐẠT — typecheck Kernel, README, HangShopPage |
+| Không CI đỏ chưa giải thích | giải thích đủ (§4.2); chưa xanh |
+| Mua hàng 18 / 18 | UNKNOWN — chưa chấm lại từng tiêu chí |
+
+### 4.5 Nhìn lại
+
+- Lõi đã có: `ScopeSelector` (0.8.2), `data-grid` của web-shell có sắp phía máy chủ; app chưa dùng phần sắp này. Đã dùng lại: không thêm thư viện, sắp nằm trong DataGrid đang có. Không tạo thành phần mới.
+- Chưa làm (thứ tự phụ lục): đưa `test:web` vào CI (cần chữ chốt RULE-QUALITY-GATE + CI hết khoá), gom bộ chọn chi nhánh / kho (`BranchSelect` 33 tệp, `CayDonVi` 8, `OChiNhanh` 3, `ScopeSelector` 1), hộp thoại / sheet, chấm 18 tiêu chí Mua hàng.
