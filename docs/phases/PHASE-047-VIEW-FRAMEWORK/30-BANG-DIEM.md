@@ -216,7 +216,7 @@ Chưa có test web nào vẽ `ChungTuPage`; trên `main` cũng chưa có test `D
 | MH-13 | Chọn dòng mở xem nhanh | `XemNhanhPhieu` (`ChungTuPage.tsx:695`) | `khung.test.tsx:29, 35` (`BangNho`) | 3 | chưa test xem nhanh |
 | MH-14 | Nhấp đúp mở chi tiết | `onRowDoubleClick` (`ChungTuPage.tsx:690`) | — | 3 | không test |
 | MH-15 | Tổng sau lọc và **phân trang** | tổng `sum` trên dòng sau lọc, nhãn "(đang lọc)" | — | 2 | **không phân trang** (máy chủ trả hết; cuộn ảo không phải phân trang); lọc kỳ / chi nhánh không bật nhãn "(đang lọc)" |
-| MH-16 | Đang tải, trống, lỗi | `Loading`, `ErrorBox`, `emptyText` | — | 2 | lỗi: `data` rỗng nên vòng tải quay mãi dưới `ErrorBox` (`ChungTuPage.tsx:683, 689`) |
+| MH-16 | Đang tải, trống, lỗi | `Loading`, `ErrorBox`, `emptyText` | — | 2 | lỗi: `data` rỗng nên vòng tải quay mãi dưới `ErrorBox` (`ChungTuPage.tsx:683, 689`). **Đã sửa ở `dev`** (#1880, hàm `trangThaiVung` + 5 test); điểm trên `main` giữ 2 tới khi `dev` lên `main` <!-- [2026-12-16 12:39 AM Võ Hoàng] PHASE-047 — MH-16: ghi bản sửa ở dev (đóng góp) --> |
 | MH-17 | Lưu và khôi phục cấu hình | rộng / ẩn cột ở `localStorage` `ketoan.grid.*` | — | 2 | lọc, kỳ, chi nhánh không lưu, URL không ghi lại; không có view đã lưu |
 | MH-18 | Màn hình nhỏ | thanh nút xuống dòng, ngăn lọc `@media 900px` | — | 2 | không có bố cục danh sách cho màn nhỏ |
 | | **Tổng** | | | **47 / 90 (52 %)** | **0 / 18 đạt mức 5 (PASS)** |
@@ -227,7 +227,7 @@ Việc để lên PASS, theo thứ tự:
 
 1. Test giao diện vẽ `ChungTuPage` (MH-01…09, 11, 13, 14, 16), sau khi `test:web` vào CI.
 2. Nhận sắp và chỗ cắm khi trống từ lõi (S047-45).
-3. Sửa trạng thái lỗi (MH-16).
+3. ~~Sửa trạng thái lỗi (MH-16).~~ Đã vào `dev` (#1880); còn test vẽ màn khi lỗi tải (bước 1).
 4. Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).
 5. Đổi thứ tự cột (MH-10) và phân trang phía máy chủ (MH-15): cần năng lực lõi (VFER), chưa tự làm.
 
