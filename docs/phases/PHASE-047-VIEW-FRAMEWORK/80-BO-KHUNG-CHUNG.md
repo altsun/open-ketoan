@@ -48,19 +48,11 @@ Phép kiểm SC-UI-4 chặn màn **mới** tự dựng hộp thoại hoặc vi�
 | Chọn mã (đối tượng, hàng, danh sách) | `PartnerPicker`, `ItemPicker`, `ListPicker` (`@/components/pickers`) | `ItemPicker` | `web-shell/picker-kit` · 9e; `AccountPicker` ở lại app |
 
 
-### 3b. Chọn chi nhánh / kho — một cửa (S047-44, S047-45) <!-- [2026-12-15 03:06 PM Võ Hoàng] PHASE-047 — chữ chốt: bộ chọn phạm vi chi nhánh / kho của lõi là đích duy nhất cho lọc; ô chọn MỘT chi nhánh ở form là hợp đồng riêng (đóng góp) -->
+### 3b. Chọn chi nhánh / kho — kiểm kê trước S047-47 <!-- [2026-12-15 03:06 PM Võ Hoàng] PHASE-047 — kiểm kê 6 bộ chọn chi nhánh / kho; đích theo PHASE-008 SUC-03 = S047-47 (đóng góp) -->
 
-Hôm nay có 6 bản: `BranchMultiSelect`, `PanelBranchList` (+ `WarehouseCheckList`), `OChiNhanh`, `CayDonVi` (chế độ tích), `ChonPhamVi` (lõi), `BranchPicker` (chọn một). Lõi `@bizcity/web-shell/scope-selector` (0.8.2) đã có đủ năng lực lọc: cây, danh sách, thẻ kho, chọn nhiều, tích ba trạng thái, tìm không dấu, chỉ đang dùng, mở / thu, chọn hết / bỏ hết (đang tìm thì chỉ dòng thấy), **nháp → Áp dụng**, quyền lọc ở máy chủ qua adapter. ⇒ Không dựng bộ chọn thứ bảy.
+Sáu bản đang chạy: `BranchMultiSelect` (ô thả, cây + danh sách), `PanelBranchList` + `WarehouseCheckList` (ngăn lọc báo cáo, có nháp), `OChiNhanh` (thanh MH11, **ghi ngay mỗi lần tích**), `CayDonVi` chế độ tích, `ChonPhamVi` (lõi `ScopeSelector`, 1 màn), `BranchPicker` (chọn **một** chi nhánh trên form, thêm nhanh F9). Gọi: `BranchSelect` 33 tệp, `CayDonVi` 8, `OChiNhanh` 3, `ChonPhamVi` 1.
 
-| Việc | Dùng | Ghi chú |
-|---|---|---|
-| **Lọc** theo chi nhánh / kho (danh sách, báo cáo, thanh MH11) | `ScopePanel` / `ScopeSelector` của lõi qua **một adapter của app** trong `@/components/khung` | adapter: cây theo cơ cấu (nút cơ cấu id `dv:<mã>`, không trả ra ngoài), cắt theo chi nhánh làm việc, kho của chi nhánh đã nháp |
-| **Nhập** một chi nhánh trên form (chứng từ, danh mục) | `BranchPicker` | không phải bộ lọc: chọn một, thêm nhanh F9 — giữ |
-| Chọn **nút** cơ cấu (DM16, "Thuộc SĐTC") | `CayDonVi` chế độ `selected` / `ChonSoDoToChuc` | giữ; chế độ `checkable` thôi dùng sau S047-45 |
-
-Giá trị giữ nguyên hợp đồng cũ để không đổi nghiệp vụ lọc: chi nhánh = mã cách nhau dấu phẩy, rỗng = mọi chi nhánh được phép (khi cắt theo chi nhánh làm việc: liệt kê đúng mã trong nhánh — `tatCaCn`); kho = mã cách nhau dấu phẩy, rỗng = mọi kho của chi nhánh đã chọn; bỏ chi nhánh thì kho của nó rời theo. Khác duy nhất: Áp dụng khi không tích gì = **tất cả** (luật của lõi), thay cho trạng thái "Chưa chọn" (`-`) — người dùng vẫn bỏ chọn rồi tích lại trong nháp.
-
-Lượt: **S047-44** adapter + `OChiNhanh` (thanh MH11) + `BranchMultiSelect`; **S047-45** `PanelBranchList` của ngăn lọc báo cáo, thôi chế độ tích của `CayDonVi`.
+Đích và luật: [S047-47](40-MASTER-CHECKLIST.md) (PHASE-008 SUC-03) — lọc đi `scope-selector` của lõi qua adapter của app, sau khi lõi có **G5** (đặt lại chỉ bản nháp; trạng thái "không chọn" tường minh trong `ScopeValue`). Vector phạm vi bắt buộc: chỉ Áp dụng mới đổi; `-` (không chọn) ≠ rỗng (tất cả); **không bao giờ tự nới phạm vi**; có ca từ chối khác đơn vị và ca phạm vi giữ nguyên. Giữ ở app (C): chi nhánh làm việc (`useGioiHanCn`, `tatCaCn`), thẻ Kho khoá khi màn không lọc kho. `BranchPicker` (nhập một chi nhánh) và `CayDonVi` chế độ chọn nút (DM16) không phải bộ lọc — giữ.
 
 ## 4. Form và chứng từ
 
