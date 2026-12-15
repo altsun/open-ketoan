@@ -204,3 +204,19 @@ describe('NT-BH-125 — bán bỏ qua lô quá hạn dùng', () => {
     expect(d.lines[0]!.lots.map((x) => [x.lotNo, x.qty])).toEqual([['HH-Y', 1], ['', 2]]);
   });
 });
+
+// [2026-12-15 12:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-125: phiếu số đuôi Z thuế 0 → bút toán không có dòng 33311 (cả 0 đồng) (đóng góp)
+describe('NT-BH-125 — phiếu Z không có dòng thuế', () => {
+  const tk = async (docKey: string) => (await sql<{ account: string }>`
+    SELECT DISTINCT l.account_code AS account FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id JOIN ledger_lines l ON l.entry_id = e.id
+     WHERE a.tenant_id = ${tenantId} AND a.doc_key = ${docKey}`.execute(db)).rows.map((r) => r.account);
+  it('phiếu BL-Z1Z (thuế 0) chỉ ghi doanh thu; phiếu thường thuế 0 vẫn giữ cặp thuế như cũ', async () => {
+    ok(await purchase('NM-Z1', D(1), [{ sku: 'LO-Z', name: 'Hàng Z', qty: 5 }]));
+    ok(await sale('BL-Z1Z', D(3), [{ sku: 'LO-Z', qty: 1 }]));
+    const z = await tk('BL-Z1Z');
+    expect(z.some((a) => a.startsWith('511'))).toBe(true);
+    expect(z.filter((a) => a.startsWith('3331'))).toEqual([]);
+    ok(await sale('BL-Z2', D(3), [{ sku: 'LO-Z', qty: 1 }]));
+    expect((await tk('BL-Z2')).some((a) => a.startsWith('3331'))).toBe(true);
+  });
+});
