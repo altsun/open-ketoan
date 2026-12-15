@@ -58,7 +58,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
 }) {
   const [help, setHelp] = useState(false);
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem(TRO_LY_AN) === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };
+  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   const locked = viewing || readOnly;
   const coTroLy = side !== undefined && side !== null && side !== false;
   const kl = useKiemLoi(locked, { lyDo });
