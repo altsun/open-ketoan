@@ -44,7 +44,7 @@ Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-ngh
 >
 > [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> An open-source foundation for building accounting-connected business software with AI. Correct books. Your own data.
+> **OpenSilk — The open-source Neuralese framework for AI-built, accounting-connected business software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
 <!-- opensilk:value:end -->
 
 ## Dual Trust — the biggest difference
@@ -252,7 +252,7 @@ The ledger kernel, documents, postings and PostgreSQL invariants are built and t
 
 ### What is OpenSilk?
 
-OpenSilk is an open-source TypeScript foundation for building accounting-connected business software with AI. You reuse the foundation, existing capabilities and business knowledge, and verify the result within a stated scope.
+OpenSilk is an open-source TypeScript framework for AI-built, accounting-connected business software. You reuse the foundation, existing capabilities and business knowledge, which agents find through Open Neuralese (a draft standard), and verify the result within a stated scope.
 
 ### Is it an ERP or accounting software?
 
@@ -281,6 +281,10 @@ No Less Rebuilding, Less Rewriting or Less Rediscovery result is published yet. 
 ### What is a Business Silk?
 
 One business capability written down once: intent, rules, exceptions and links to the source and tests behind them. It is knowledge, not a runtime, and it is shared only with the owner’s consent.
+
+### What is Open Neuralese?
+
+Open Neuralese is our open semantic standard for helping AI agents discover, understand, reuse, verify and evolve business knowledge and capabilities. Today it is a draft (open_neuralese@1, 0.1.0-draft): a deterministic, versioned projection of Business Silks, functions and contracts into structured records that carry identity, provenance, version, trust status and a token budget. The other asset types are planned. It is not latent communication between models and not an established international standard.
 
 ### Does it handle Vietnamese accounting?
 
