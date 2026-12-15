@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 94
+      "count": 93
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 423
+      "count": 424
     }
   ],
   "items": [
@@ -12057,8 +12057,8 @@
       "phase": "PHASE-047",
       "title": "Khuôn MH11 cho phần còn lại: nút Mã lỗi danh mục, 4 danh sách POS, màn Mua ngoài MH11 (§3g)",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F2",
