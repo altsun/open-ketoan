@@ -5,7 +5,7 @@
  */
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, vnd } from '../lib';
 
 type Source = { branch: string; name: string; isHub: boolean; available: number; ownNeed: number; sold7: number; spare: number; suggest: number };
@@ -36,8 +36,12 @@ export function DieuChuyenDonTamPage() {
   const d = q.data;
   const rows = (d?.rows ?? []).filter((r) => !onlyShort || r.short > 0);
   const nb = useNutBang();
-  const bl = useBoLoc<{ branch: string; coverDays: number | null; onlyShort: boolean }>({ branch, coverDays, onlyShort },
-    (v) => { setBranch(v.branch); setCoverDays(v.coverDays); setOnlyShort(v.onlyShort); }, { branch: '', coverDays: null, onlyShort: true });
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): Khung giờ rời `trai` vào ngăn Bộ lọc; cột ô tích + thanh "Đã chọn N" (Điều chuyển khi chọn một dòng); bấm đúp mở nguồn (trước: bấm một lần) (đóng góp)
+  const bl = useBoLoc<{ hours: number; branch: string; coverDays: number | null; onlyShort: boolean }>({ hours, branch, coverDays, onlyShort },
+    (v) => { setHours(v.hours); setBranch(v.branch); setCoverDays(v.coverDays); setOnlyShort(v.onlyShort); }, { hours: 5, branch: '', coverDays: null, onlyShort: true });
+  const ch = useChonDong(rows, (r) => `${r.branch}|${r.sku}`);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const khung = d?.byHorizon ?? [3, 5, 7, 10].map((h) => ({ hours: h, orders: 0, shortRows: 0 }));
   const shops = useMemo(() => [...new Set((d?.rows ?? []).map((r) => r.branch))].sort(), [d]);
   const cols: GridColumn<Row>[] = [
     { key: 'branch', header: 'Cửa hàng', type: 'code', width: 90, title: 'Cửa hàng có đơn tạm (đơn online còn mở) tới hạn trong khung giờ' },
@@ -60,17 +64,17 @@ export function DieuChuyenDonTamPage() {
       {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Khung giờ trên thanh, Cửa hàng / Dự trữ / Chỉ dòng thiếu ở ngăn Bộ lọc, Tải lại = Làm mới (đóng góp) */}
       <div className="card">
       <ThanhDanhSach huongDan="pos-dieu-chuyen-don-tam" lamMoi={() => void q.refetch()} bang={nb}
-        trai={(
-          <div className="row" style={{ gap: 4 }} title="Đơn tạm tới hạn trong số giờ tới (giờ hẹn lại, chưa hẹn thì giờ lập đơn); đơn đã quá giờ luôn tính">
-            {(d?.byHorizon ?? [3, 5, 7, 10].map((h) => ({ hours: h, orders: 0, shortRows: 0 }))).map((h) => (
-              <button key={h.hours} type="button" className={`btn btn-sm${h.hours === hours ? ' btn-primary' : ''}`} onClick={() => setHours(h.hours)}
-                title={`${h.orders} đơn tạm tới hạn trong ${h.hours} giờ tới · ${h.shortRows} dòng thiếu hàng`}>
-                {h.hours} giờ{h.shortRows ? ` (${h.shortRows})` : ''}
-              </button>
-            ))}
-          </div>
-        )}
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+          <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Xem nguồn còn dư, sửa số lượng rồi lập đề nghị điều chuyển (hoặc bấm đúp dòng)' : 'Chọn một dòng'}
+            onClick={() => mot && setCur(mot)}>Điều chuyển</button>
+        ) }}
         boLoc={bl.boLoc(<>
+          <label className="rp-field" title="Đơn tạm tới hạn trong số giờ tới (giờ hẹn lại, chưa hẹn thì giờ lập đơn); đơn đã quá giờ luôn tính. Số trong ngoặc = dòng thiếu hàng">
+            <span>Khung giờ</span>
+            <select className="input" value={bl.nhap.hours} onChange={(e) => bl.dat('hours', Number(e.target.value))}>
+              {khung.map((h) => <option key={h.hours} value={h.hours}>{h.hours} giờ tới{h.shortRows ? ` (${h.shortRows} dòng thiếu)` : ''} · {h.orders} đơn tạm</option>)}
+            </select>
+          </label>
           <label className="rp-field" title="Cửa hàng thiếu hàng; trống = mọi cửa hàng">
             <span>Cửa hàng</span>
             <select className="input" value={bl.nhap.branch} onChange={(e) => bl.dat('branch', e.target.value)}>
@@ -90,7 +94,7 @@ export function DieuChuyenDonTamPage() {
       {q.error ? <ErrorBox error={errorText(q.error)} /> : null}
       {d?.problems.length ? <div className="muted" style={{ marginBottom: 6 }}>{d.problems.map((p) => p.message).join(' · ')}</div> : null}
       {q.isLoading ? <Loading /> : (
-        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => `${r.branch}|${r.sku}`} storageKey="pos.dieu-chuyen-don-tam" onRowClick={setCur}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(r) => `${r.branch}|${r.sku}`} storageKey="pos.dieu-chuyen-don-tam" onRowDoubleClick={setCur}
           emptyText={onlyShort ? 'Không cửa hàng nào thiếu hàng cho đơn tạm trong khung giờ này' : 'Không có đơn tạm tới hạn trong khung giờ này'} />
       )}
       </div>

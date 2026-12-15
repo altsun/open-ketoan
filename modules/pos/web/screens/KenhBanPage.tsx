@@ -6,7 +6,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
@@ -70,14 +70,26 @@ function ChannelList() {
   const can = useCan();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ defaultCode: string; items: Channel[] }>(`${M}/channels`) });
-  const [pick, setPick] = useState<Channel | null>(null);
   const [form, setForm] = useState<{ edit: Channel | null } | null>(null);
   const [msg, setMsg] = useState('');
-  const refresh = (m: string) => { setMsg(m); setPick(null); void qc.invalidateQueries({ queryKey: ['pos-kenh-ban'] }); };
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): cột ô tích + thanh "Đã chọn N" — Sửa (một kênh), Ngừng dùng / Dùng lại (nhiều kênh, gọi lần lượt); bấm đúp = Sửa (đóng góp)
+  const rows = q.data?.items ?? [];
+  const ch = useChonDong(rows, (r) => r.code);
+  const refresh = (m: string) => { setMsg(m); ch.boChon(); void qc.invalidateQueries({ queryKey: ['pos-kenh-ban'] }); };
   const toggle = useMutation({
-    mutationFn: (c: Channel) => api.post(`${M}/channels/${encodeURIComponent(c.code)}/${c.active ? 'stop' : 'resume'}`, {}),
-    onSuccess: (_d, c) => refresh(c.active ? `Đã ngừng dùng kênh ${c.name} — máy bán không chọn được sau khi khởi động lại; đơn cũ vẫn giữ kênh.` : `Đã dùng lại kênh ${c.name}.`),
+    mutationFn: async (ds: Channel[]) => { for (const c of ds) await api.post(`${M}/channels/${encodeURIComponent(c.code)}/${c.active ? 'stop' : 'resume'}`, {}); return ds; },
+    onSuccess: (ds) => {
+      const c = ds.length === 1 ? ds[0]! : null;
+      const dung = ds[0]?.active;
+      refresh(c ? (c.active ? `Đã ngừng dùng kênh ${c.name} — máy bán không chọn được sau khi khởi động lại; đơn cũ vẫn giữ kênh.` : `Đã dùng lại kênh ${c.name}.`)
+        : dung ? `Đã ngừng dùng ${ds.length} kênh — máy bán không chọn được sau khi khởi động lại; đơn cũ vẫn giữ kênh.` : `Đã dùng lại ${ds.length} kênh.`);
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: ['pos-kenh-ban'] }),
   });
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const dangDung = ch.daChon.filter((c) => c.active);
+  const daNgung = ch.daChon.filter((c) => !c.active);
+  const sua = (c: Channel) => { if (can('pos:kenh-ban-sua')) setForm({ edit: c }); };
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Thêm · Sửa · Ngừng / Dùng lại trên thanh (đóng góp)
   const nb = useNutBang();
   const themKenh = { key: 'kenh', label: 'Thêm kênh bán hàng', onClick: () => setForm({ edit: null }) };
@@ -85,17 +97,19 @@ function ChannelList() {
     <div>
       <ThanhDanhSach huongDan="pos-kenh-ban" lamMoi={() => void q.refetch()} bang={nb}
         {...(can('pos:kenh-ban-lap') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
-        nutRieng={<>
-          {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? undefined : "Bấm chọn một kênh ở bảng rồi Sửa"} onClick={() => setForm({ edit: pick })}>Sửa</button>}
-          {pick?.active && can('pos:kenh-ban-xoa') && <button type="button" className="btn btn-sm" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Ngừng dùng</button>}
-          {pick && !pick.active && can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Dùng lại</button>}
-          <span className="muted" title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." style={{ cursor: 'help', fontSize: 12 }}>ⓘ Lưu ý</span>
-          {msg && <span className="muted">{msg}</span>}
-        </>} />
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+          <>
+            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>Sửa</button>}
+            {can('pos:kenh-ban-xoa') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
+              title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." onClick={() => toggle.mutate(dangDung)}>Ngừng dùng{dangDung.length ? ` (${dangDung.length})` : ''}</button>}
+            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
+          </>
+        ) }} />
+      {msg && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{msg}</div>}
       {toggle.error && <ErrorBox error={errorText(toggle.error)} />}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.items ?? []} columns={cols} rowKey={(r) => r.code} storageKey="pos.kenh-ban" onRowClick={setPick}
-          rowClassName={(r) => (r.code === pick?.code ? 'selected' : '')} emptyText="Chưa có kênh" exportName="kenh-ban-hang" exportTitle="Kênh bán hàng" />
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(r) => r.code} storageKey="pos.kenh-ban" onRowDoubleClick={sua}
+          emptyText="Chưa có kênh" exportName="kenh-ban-hang" exportTitle="Kênh bán hàng" />
       )}
       {form && <ChannelForm edit={form.edit} onClose={() => setForm(null)} onDone={(m) => { setForm(null); refresh(m); }} />}
     </div>

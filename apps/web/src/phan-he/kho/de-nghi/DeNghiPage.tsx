@@ -18,7 +18,9 @@ import { useThaoTac } from '@/lib/manHinh';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 07:58 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Trạng thái → Bộ lọc; cột tích + Sửa / Duyệt / Tạo phiếu chuyển kho / Từ chối / Huỷ / Mở phiếu chuyển kho → thanh "Đã chọn N" (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
@@ -44,6 +46,9 @@ export function DeNghiPage() {
   const all = q.data ?? [];
   const rows = trangThai ? all.filter((r) => r.status === trangThai) : all;
   const lamMoi = () => qc.invalidateQueries({ queryKey: ['dndc'] });
+  // [2026-12-15 07:58 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái trong ngăn Bộ lọc; ô tích chọn dòng (đóng góp)
+  const bl = useBoLoc<{ trangThai: DnStatus | '' }>({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
+  const ch = useChonDong(rows, (r) => r.id);
 
   const act = useMutation({
     mutationFn: async (p: { kind: 'duyet' | 'tao' | 'reject' | 'cancel'; r: DeNghi; reason?: string }) => {
@@ -74,6 +79,9 @@ export function DeNghiPage() {
   };
   const moPhieu = (phieu: DeNghi | null) => { act.reset(); setBao(null); setMo({ phieu, key: Date.now() }); };
 
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const motCho = mot?.status === 'pending';
+  const motDaDuyet = mot?.status === 'approved' && !mot.transfer;
   const cols: Column<DeNghi>[] = [
     { key: 'docDate', header: 'Ngày đề nghị', type: 'date', width: 100 },
     { key: 'docNo', header: 'Số đề nghị', type: 'code', width: 165 },
@@ -114,15 +122,28 @@ export function DeNghiPage() {
         <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nb}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
-          trai={<ChipTrangThai<DnStatus | ''> chon={trangThai} onChon={setTrangThai}
-            ds={[{ key: '', ten: 'Tất cả', so: all.length }, ...(Object.keys(DN_STATUS) as DnStatus[]).map((k) => ({ key: k, ten: DN_STATUS[k], so: all.filter((r) => r.status === k).length, canhBao: k === 'pending' }))]} />}
-          them={tt.them ? { chinh: { key: 'moi', label: 'Đề nghị điều chuyển', onClick: () => moPhieu(null) }, luaChon: [] } : undefined} />
+          /* [2026-12-15 07:58 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; việc của cột Chức năng có thêm ở thanh Đã chọn (chọn một dòng) (đóng góp) */
+          them={tt.them ? { chinh: { key: 'moi', label: 'Đề nghị điều chuyển', onClick: () => moPhieu(null) }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
+            <select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value as DnStatus | '')}>
+              <option value="">Tất cả ({all.length})</option>
+              {(Object.keys(DN_STATUS) as DnStatus[]).map((k) => <option key={k} value={k}>{DN_STATUS[k]} ({all.filter((r) => r.status === k).length})</option>)}
+            </select></div>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một dòng'} onClick={() => mot && moPhieu(mot)}>{motCho && tt.them ? 'Sửa' : 'Xem'}</button>
+            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} title="Duyệt đề nghị — chưa lập phiếu chuyển kho (chọn một đề nghị chờ duyệt)" onClick={() => mot && void duyet(mot)}>Duyệt</button>}
+            {/* Quyền Lập phiếu chuyển kho (KHO01) máy chủ kiểm khi bấm; thiếu thì báo lỗi rõ. */}
+            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Lập phiếu chuyển kho KHO01 nháp, mở ở Chuyển kho để sửa rồi Duyệt xuất" onClick={() => mot && void taoPhieu(mot)}>{motCho ? 'Duyệt kiêm tạo phiếu chuyển kho' : 'Tạo phiếu chuyển kho'}</button>}
+            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
+            {tt.them && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} style={{ color: '#d92d20' }} title="Huỷ đề nghị đang chờ duyệt" onClick={() => mot && void huy(mot)}>Huỷ đề nghị</button>}
+            {mot?.transfer && <button type="button" className="btn btn-sm" title={`Mở phiếu chuyển kho ${mot.transfer.docNo} ở KHO01 — nháp thì sửa / Duyệt xuất, đã xuất thì theo dõi nhận hàng`} onClick={() => nav(chuyenKhoUrl(mot.transfer!.id))}>Mở phiếu chuyển kho</button>}
+          </>}} />
         {bao && <div className="alert alert-ok" role="status" style={{ margin: '6px 0' }}>{bao}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : act.error ? errorText(act.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho04-de-nghi-v2" exportName={`de-nghi-dieu-chuyen-${f.from}-${f.to}`}
             rows={rows} rowKey={(r) => r.id} onRowDoubleClick={(r) => moPhieu(r)} rowClassName={(r) => lopDong(r.status)}
-            emptyText="Chưa có đề nghị điều chuyển trong khoảng này" columns={cols} />
+            emptyText="Chưa có đề nghị điều chuyển trong khoảng này" columns={[ch.cot, ...cols]} />
         )}
       </div>
       {mo && (
