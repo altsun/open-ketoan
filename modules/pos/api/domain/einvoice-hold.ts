@@ -9,7 +9,7 @@
  */
 // [2026-12-11 04:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: dựng lại chứng từ bán khi kế toán sửa đơn chờ phát hành (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
-import { lineMoney, splitBillZ, type CatalogItem, type LineWarehouses } from './order.js';
+import { lenHoaDon, lineMoney, splitBillZ, type CatalogItem, type LineWarehouses } from './order.js';
 
 /** Dòng phiếu bán (khuôn bizcity_ledger_intake@1) như order.ts toSaleDocument dựng. */
 export type DocLine = Record<string, unknown> & {
@@ -120,7 +120,7 @@ export function snapshotLines(doc: Pick<SaleDoc, 'lines'>, oldLines: readonly Re
     return {
       lineId: h.lineKey, sku: h.sku, name: h.name, unitName: h.unitName, unitQty: h.unitQty, unitRatio: Number(f.unitRatio) || 1,
       clientUnitPrice: h.unitPrice, unitPrice: h.unitPrice, taxRate: item?.taxRate ?? 0, amount: net, taxAmount: tax, promoDiscount: 0, promotions: [],
-      ...(f.itemId ? { itemId: f.itemId } : {}), sendTax: item?.sendTax ?? true, ...(h.isGift ? { isGift: true } : {}),
+      ...(f.itemId ? { itemId: f.itemId } : {}), sendTax: item ? lenHoaDon(item) : true, ...(h.isGift ? { isGift: true } : {}),
       ...(f.warehouseCode ? { warehouseCode: f.warehouseCode } : {}), editedBy: 'BH27',
     } as Record<string, unknown>;
   });

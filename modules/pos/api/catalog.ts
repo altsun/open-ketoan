@@ -24,7 +24,7 @@ async function rows(tx: Tx, branch: string, f: Filter): Promise<CatalogRow[]> {
   // Mặt hàng chưa có dòng ĐVT ở danh mục vẫn hiện (giá rỗng, ĐVT của mặt hàng).
   const r = await sql<CatalogRow>`
     SELECT p.sku, p.name, p.unit AS base_unit, p.barcode, p.group_code, p.item_id, pp.item_id AS parent_item_id, p.variant_code,
-           p.send_to_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit
+           p.send_to_tax, p.declare_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit
       FROM bizcity_read.products p
       LEFT JOIN bizcity_read.branch_prices bp ON bp.branch_code = ${branch} AND bp.sku = p.sku
       LEFT JOIN bizcity_read.products pp ON pp.sku = p.parent_sku

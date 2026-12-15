@@ -249,7 +249,9 @@ export interface Analysis { prices: SupplierProduct[]; units: Record<string, Pro
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập: SL theo các hoá đơn (MH22) từng mã, ĐVT nhỏ nhất, cộng dồn; hoá đơn chưa đối soát được (đóng góp) */
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; /** Tiền hàng trước CK, chưa thuế theo hoá đơn từng mã (đơn giá hoá đơn = tiền / SL ĐVT nhỏ nhất). */ grossBySku?: Record<string, number> };
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] chính sách chưa đạt điều kiện kích hoạt — không áp trên phiếu này (giao diện tính lại bỏ các mã này) (đóng góp) */
-  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[] }
+  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (lineKey → có tích) — chỉ phân tích phiếu đang nhập trả (đóng góp) */
+  xuatVatMacDinh?: Record<string, boolean> }
 
 export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies: Policy[]; docs: StoredDoc[] }
 /** opts.full: mọi loại chính sách (báo cáo, hồ sơ NCC, đề xuất đặt hàng); mặc định bỏ loại nhân theo mã hàng (tính phiếu). */
@@ -587,8 +589,9 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
       }
     }
     const tra = (doc.amount ?? 0) + (doc.ckttAmount ?? 0);
-    if (het.length) checks.push({ level: 'error', code: 'paid_already', blocking: true, text: `Đã trả hết công nợ: ${het.join('; ')} — bỏ chứng từ này khỏi phiếu trả, hoặc huỷ phiếu trả nếu lập trùng` });
-    else if (daGhi.length && tra > conNo + 0.5) checks.push({ level: 'error', code: 'pay_over', blocking: true, text: `Số trả ${fmt(tra)} lớn hơn số còn nợ ${fmt(conNo)} của ${daGhi.map((r) => r.docNo).join(', ')} — sửa số tiền (trả trước cho NCC thì lập phiếu Ứng trước)` });
+    // [2026-12-15 02:00 AM Nguyễn Văn Thủy] TIEN — không chặn trả vượt: phần dư thành trả trước cho NCC (công nợ âm), chỉ nhắc để tránh trả trùng (đóng góp)
+    if (het.length) checks.push({ level: 'warn', code: 'paid_already', blocking: false, text: `Đã trả hết công nợ: ${het.join('; ')} — ghi sổ thì số này thành trả trước cho NCC; nếu lập trùng thì huỷ phiếu trả` });
+    else if (daGhi.length && tra > conNo + 0.5) checks.push({ level: 'warn', code: 'pay_over', blocking: false, text: `Số trả ${fmt(tra)} lớn hơn số còn nợ ${fmt(conNo)} của ${daGhi.map((r) => r.docNo).join(', ')} — phần dư ${fmt(tra - conNo)} thành trả trước cho NCC` });
   }
   if (doc.kind === 'payment' && doc.ckttAmount) {
     const why = await ckttCheck(trx, tenantId, doc, docs);

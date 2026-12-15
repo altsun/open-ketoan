@@ -25,6 +25,7 @@ import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { currentRequest } from '@bizcity/platform/core/request-context';
 import { CONTROL_CHECK_CODES, contractTermsAt } from './kiem-soat-hop-dong.js';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
+import { apXuatVat, xuatVatMacDinhDong } from './xuat-vat-mua.js';
 
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — đơn đặt: kho giao / kho dòng được là kho của chính chi nhánh nhận HOẶC của mọi chi nhánh con cháu bên trong (đệ quy theo cây chi nhánh) (đóng góp)
 /** Kho của đơn đặt: phải đang dùng và thuộc một trong các chi nhánh `goc` hoặc chi nhánh con cháu của chúng. */
@@ -182,7 +183,11 @@ export const purchaseService = {
     const { raw: raw2, thieu } = thueTrongDongXem(raw);
     const input = await withBrands(trx, auth.tenantId, docInputSchema.parse(raw2));
     const docs = await listDocsFor(trx, auth.tenantId, input);
-    const a = await analyze(trx, auth.tenantId, toPDoc(input, input.id ?? 'new'), await loadCtx(trx, auth.tenantId, docs));
+    const pdoc = toPDoc(input, input.id ?? 'new');
+    const ctx = await loadCtx(trx, auth.tenantId, docs);
+    const a = await analyze(trx, auth.tenantId, pdoc, ctx);
+    // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (kế thừa đơn / chính sách / ô Khai thuế) — form hiện đúng ô (đóng góp)
+    a.xuatVatMacDinh = await xuatVatMacDinhDong(trx, auth.tenantId, pdoc, ctx.policies, docs);
     if (thieu.length) a.checks.unshift(...thieu.map((x) => ({ level: 'error' as const, code: 'line_no_tax', blocking: true, lineKey: x.lineKey, text: `Dòng ${x.stt} (${x.sku}): chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay trên dòng` })));
     return a;
   },
@@ -192,7 +197,8 @@ export const purchaseService = {
   },
 
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
-  async saveIn(trx: ActionTx, auth: AuthContext, raw: unknown, id?: string): Promise<StoredDoc> {
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: opts.boKiemXuatVat — lượt lưu nội bộ (tách hàng không xuất VAT) không xét quyền / khoá ô Xuất VAT (đóng góp)
+  async saveIn(trx: ActionTx, auth: AuthContext, raw: unknown, id?: string, opts: { boKiemXuatVat?: boolean } = {}): Promise<StoredDoc> {
     const parsed = docInputSchema.parse(thueTrongDong(raw));
     let doiSo: { from: string; to: string } | undefined;
     const saved = await sameTx(trx, async (trx) => {
@@ -334,6 +340,9 @@ export const purchaseService = {
       doc.docNo = (capLai ? '' : soCu) || (await nextDocNo(trx, auth.tenantId, input.kind, input.docDate, khongHoaDon(doc)));
       if (capLai) doiSo = { from: soCu, to: doc.docNo };
       const ctx = await loadCtx(trx, auth.tenantId, docs);
+      // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT từng dòng — điền mặc định (đơn đặt → chính sách mua → ô Khai thuế), phiếu Z mọi dòng
+      //   false; đổi ô cần quyền thue:bo-tich-xuat-vat (403), chứng từ đã có hoá đơn + ghi sổ / kỳ đã kê khai GTGT thì khoá (409) (đóng góp)
+      await apXuatVat(trx, auth, doc, cur, ctx.policies, docs, { boKiem: opts.boKiemXuatVat });
       const a = await analyze(trx, auth.tenantId, doc, ctx);
       // [2026-11-26 12:10 AM Nguyễn Văn Thủy] MH-KM — ghi mã CTKM đang áp vào từng dòng (nhiều chương trình chồng nhau → đủ mã), cùng bộ chính sách đã tính
       // phiếu (bỏ chính sách chưa qua điều kiện kích hoạt): mở lại phiếu, báo cáo đọc thẳng dòng (đóng góp)
@@ -391,29 +400,31 @@ export const purchaseService = {
   },
 
   /**
-   * [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách các dòng tích Z (không hoá đơn) của phiếu chưa duyệt sang chứng từ Z: cùng loại, NCC, ngày, chi nhánh,
-   * hợp đồng; số = số phiếu chính + "Z"; ô Hoá đơn = Z; gắn phiếu chính làm chứng từ cha (sổ chứng từ cha – con). Mọi dòng đều Z → chính phiếu thành phiếu Z (đóng góp)
+   * [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách các dòng không hoá đơn của phiếu chưa duyệt sang chứng từ Z: cùng loại, NCC, ngày, chi nhánh,
+   * hợp đồng; số = số phiếu chính + "Z"; ô Hoá đơn = Z; gắn phiếu chính làm chứng từ cha (sổ chứng từ cha – con). Mọi dòng đều không hoá đơn → chính phiếu thành phiếu Z (đóng góp)
+   * [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng cần tách = dòng bỏ tích Xuất VAT (thay cột Z); phiếu Z mọi dòng `xuatVat: false`;
+   *   lượt lưu tách không xét lại quyền / khoá ô Xuất VAT (người lập đã đổi ô lúc lưu phiếu chính) (đóng góp)
    */
   async tachZIn(trx: ActionTx, auth: AuthContext, id: string): Promise<{ main: StoredDoc | null; z: StoredDoc }> {
     return sameTx(trx, async (trx) => {
       const d = await getDoc(trx, auth.tenantId, id, true);
-      if (LOCKED.has(d.status)) throw Errors.conflict(d.status === 'approved' ? 'Phiếu đã duyệt: bỏ duyệt rồi mới tách dòng Z' : 'Phiếu đã huỷ');
-      if (d.kind !== 'receipt') throw Errors.validation('Chỉ phiếu Mua hàng tách dòng Z');
-      const zs = d.lines.filter((l) => l.z), con = d.lines.filter((l) => !l.z);
-      if (!zs.length) throw Errors.validation('Phiếu không có dòng nào tích Z');
+      if (LOCKED.has(d.status)) throw Errors.conflict(d.status === 'approved' ? 'Phiếu đã duyệt: bỏ duyệt rồi mới tách hàng không xuất VAT' : 'Phiếu đã huỷ');
+      if (d.kind !== 'receipt') throw Errors.validation('Chỉ phiếu Mua hàng tách hàng không xuất VAT sang phiếu số + "Z"');
+      const khongXuat = d.lines.filter((l) => l.xuatVat === false), coXuat = d.lines.filter((l) => l.xuatVat !== false);
+      if (!khongXuat.length) throw Errors.validation('Phiếu không có dòng nào bỏ tích Xuất VAT');
       const { id: _i, status: _s, ...goc } = d as StoredDoc & Record<string, unknown>;
       void _i; void _s;
-      const bo = (ls: PLine[]) => ls.map(({ z: _z, ...l }) => l);
       const soZ = `${d.docNo}Z`;
       const dauZ = { ...goc, docNo: soZ, invoicePlan: { mode: 'none' as const }, invoice: undefined, invoices: [], payNow: undefined, cktt: undefined };
-      if (!con.length) {
-        const z = await purchaseService.saveIn(trx, auth, { ...dauZ, lines: bo(zs) }, id);
+      const noiBo = { boKiemXuatVat: true };
+      if (!coXuat.length) {
+        const z = await purchaseService.saveIn(trx, auth, { ...dauZ, lines: khongXuat }, id, noiBo);
         return { main: null, z };
       }
-      const z = await purchaseService.saveIn(trx, auth, { ...dauZ, id: undefined, lines: bo(zs), refIds: [...new Set([...(d.refIds ?? []), id])],
-        note: [`Dòng không hoá đơn tách từ ${d.docNo}`, d.note].filter(Boolean).join(' — '), ...(d.kind === 'receipt' && !d.refIds?.length ? { outsideOrder: d.outsideOrder ?? { reason: `Tách Z từ ${d.docNo}` } } : {}) });
-      const main = await purchaseService.saveIn(trx, auth, { ...goc, lines: con }, id);
-      await logEvents(auth.tenantId, [{ event: 'doc_split_z', docNo: d.docNo, user: auth.actorName, data: { zDocNo: z.docNo, lines: zs.length } }]);
+      const z = await purchaseService.saveIn(trx, auth, { ...dauZ, id: undefined, lines: khongXuat, refIds: [...new Set([...(d.refIds ?? []), id])],
+        note: [`Hàng không xuất VAT tách từ ${d.docNo}`, d.note].filter(Boolean).join(' — '), ...(d.kind === 'receipt' && !d.refIds?.length ? { outsideOrder: d.outsideOrder ?? { reason: `Tách hàng không xuất VAT từ ${d.docNo}` } } : {}) }, undefined, noiBo);
+      const main = await purchaseService.saveIn(trx, auth, { ...goc, lines: coXuat }, id, noiBo);
+      await logEvents(auth.tenantId, [{ event: 'doc_split_z', docNo: d.docNo, user: auth.actorName, data: { zDocNo: z.docNo, lines: khongXuat.length } }]);
       return { main, z };
     });
   },

@@ -4,7 +4,7 @@
  *   - chiết khấu theo mã: mỗi mã hàng (ĐVT, SL tối thiểu) một dòng · bậc số lượng / thưởng doanh số / chỉ tiêu: mỗi bậc một dòng;
  *   - thưởng theo giai đoạn: mỗi giai đoạn một dòng · hạn mức / chỉ tiêu cung ứng: tổng + mỗi chi nhánh một dòng;
  *   - khuyến mại mua X tặng Y, chiết khấu đơn, CKTT, hạn thanh toán, tồn min–max, hợp đồng… : một dòng có điều kiện + mức hưởng.
- * Cột: NCC · loại · mã chính sách · mã hàng / tên / ĐVT · chi nhánh · điều kiện · mức hưởng (số + đơn vị) · hiệu lực · trạng thái ·
+ * Cột: NCC · loại · mã chính sách · mã hàng / tên / ĐVT · chi nhánh · điều kiện · mức hưởng · số + giá trị phiếu nhập mua hàng trong kỳ · hiệu lực · trạng thái ·
  * người tạo. Lọc từng cột, xuất Excel; bấm đúp một dòng mở chính sách đó (xem / sửa).
  */
 import { useMemo, useState } from 'react';
@@ -89,12 +89,12 @@ export function ChiTietChinhSachPage() {
   const exec = useQuery({ queryKey: ['mua-hang', 'policy-execution', 'mh14', tu, den], staleTime: 30_000,
     queryFn: () => api.get<{ policy: string; base: number; entitled: number; expected: number; received: number; remaining: number }[]>(`${P}/policy-execution`, { from: tu, to: den }) });
   const thucHien = useMemo(() => new Map((exec.data ?? []).map((x) => [x.policy, x])), [exec.data]);
-  /** Đơn đặt hàng (chưa huỷ, không nháp) thuộc phạm vi chính sách trong kỳ: cùng NCC, cùng hợp đồng, trong hiệu lực, đúng nhãn / mã nếu chính sách ghi. */
-  const donDat = useMemo(() => {
+  // [2026-12-15 11:50 AM Nguyễn Văn Thủy] MH14 — theo dõi phiếu nhập mua hàng (đã ghi sổ) thay đơn đặt hàng: phiếu nhập thuộc phạm vi chính sách trong kỳ — cùng NCC, cùng hợp đồng, trong hiệu lực, đúng nhãn / mã nếu chính sách ghi
+  const phieuNhap = useMemo(() => {
     const m = new Map<string, { so: number; giaTri: number }>();
     for (const p of data?.policies ?? []) {
       const a = [tu, p.validFrom ?? ''].sort()[1]!, b = [den, p.validTo || '9999-12-31'].sort()[0]!;
-      const ds = (data?.docs ?? []).filter((d) => d.kind === 'order' && d.status !== 'cancelled' && d.status !== 'draft' && d.docDate >= a && d.docDate <= b
+      const ds = (data?.docs ?? []).filter((d) => d.kind === 'receipt' && d.status === 'approved' && d.docDate >= a && d.docDate <= b
         && (!p.scope.partnerCode || d.partnerCode === p.scope.partnerCode) && (d.contractCode ?? '') === (p.scope.contractCode ?? '')
         && (!p.scope.brandCode || d.brandCode === p.scope.brandCode || d.lines.some((l) => l.brandCode === p.scope.brandCode))
         && (!p.scope.sku || d.lines.some((l) => l.sku === p.scope.sku)));
@@ -155,8 +155,8 @@ export function ChiTietChinhSachPage() {
     { key: 'branch', header: 'Chi nhánh', width: 110, value: (r) => (r.branch ? names.branchName(r.branch) : '') },
     { key: 'note', hidden: true, header: 'Ghi chú', width: 160, value: (r) => r.note ?? '' },
     // Số tổng hợp của cả chính sách: chỉ ghi ở dòng đầu của chính sách (cộng cột không bị trùng).
-    { key: 'soDon', header: 'Số đơn đặt hàng', type: 'money', width: 90, sum: true, title: 'Đơn đặt hàng đã gửi duyệt / đã duyệt trong kỳ, thuộc phạm vi chính sách (NCC, hợp đồng, nhãn / mã, hiệu lực)', value: (r) => (r.line === 1 ? donDat.get(r.p.code)?.so ?? 0 : '') },
-    { key: 'giaTriDon', header: 'Giá trị đơn đặt', type: 'money', width: 120, sum: true, title: 'Tiền hàng chưa thuế của các đơn đặt trên', value: (r) => (r.line === 1 ? donDat.get(r.p.code)?.giaTri ?? 0 : '') },
+    { key: 'soPhieu', header: 'Số phiếu nhập', type: 'money', width: 90, sum: true, title: 'Phiếu nhập mua hàng đã ghi sổ trong kỳ, thuộc phạm vi chính sách (NCC, hợp đồng, nhãn / mã, hiệu lực)', value: (r) => (r.line === 1 ? phieuNhap.get(r.p.code)?.so ?? 0 : '') },
+    { key: 'giaTriPhieu', header: 'Giá trị phiếu nhập', type: 'money', width: 120, sum: true, title: 'Tiền hàng chưa thuế của các phiếu nhập trên', value: (r) => (r.line === 1 ? phieuNhap.get(r.p.code)?.giaTri ?? 0 : '') },
     { key: 'doanhSo', header: 'Doanh số luỹ kế', type: 'money', width: 130, sum: true, title: 'Tiền hàng chưa thuế đủ điều kiện tính ưu đãi / thưởng trong kỳ (phiếu nhập đã duyệt) — cùng số MH32', value: (r) => (r.line === 1 ? thucHien.get(r.p.code)?.base ?? '' : '') },
     { key: 'duocHuong', header: 'Quyền lợi được hưởng', type: 'money', width: 130, sum: true, title: 'Chiết khấu / thưởng / quà được hưởng trong kỳ (đã chốt + tạm tính kỳ chưa lập phiếu thưởng)', value: (r) => (r.line === 1 ? thucHien.get(r.p.code)?.entitled ?? '' : '') },
     { key: 'daNhan', header: 'Đã nhận', type: 'money', width: 120, sum: true, title: 'Đã trừ trên hoá đơn / đã hạch toán phiếu thưởng', value: (r) => (r.line === 1 ? thucHien.get(r.p.code)?.received ?? '' : '') },
@@ -177,7 +177,7 @@ export function ChiTietChinhSachPage() {
   return (
     <>
       <PageHeader title="Báo cáo chi tiết chính sách mua hàng" code="MH14" helpKey="mua-hang-chi-tiet-chinh-sach"
-        subtitle="Mỗi chính sách: điều kiện, quyền lợi và số thực hiện trong kỳ (đơn đặt, doanh số, được hưởng, đã nhận, còn phải nhận)" />
+        subtitle="Mỗi chính sách: điều kiện, quyền lợi và số thực hiện trong kỳ theo phiếu nhập mua hàng (số phiếu, giá trị, doanh số, được hưởng, đã nhận, còn phải nhận)" />
       <div className="card">
         <TheDanhSach ds={KIEU_XEM} chon={chiTiet ? 'chi' : 'tong'} onChon={(k) => setChiTiet(k === 'chi')} />
         <ThanhDanhSach huongDan="mua-hang-chi-tiet-chinh-sach" lamMoi={() => void refresh()} bang={nb} inDs={false}
@@ -189,7 +189,7 @@ export function ChiTietChinhSachPage() {
             <select className="select input" style={{ width: 170 }} value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value as TrangThaiCs | '')}><option value="">Mọi trạng thái</option>{CAC_TRANG_THAI.map((s) => <option key={s} value={s}>{TEN_TRANG_THAI[s]}</option>)}</select>
           </>)} />
         {isLoading || !data ? <Loading /> : (
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v4" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
             note={<span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>}
             rows={rows} rowKey={(r) => r.key} columns={[ch.cot, ...columns]} onRowDoubleClick={moDong} groupable
             rowClassName={(r) => (r.state === 'active' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
