@@ -15,7 +15,7 @@ Mỗi bản ghi đủ sáu mục:
 ### Nhân sự – lương theo Framework-First (PHASE-044) <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — duyệt đi Workflow lõi, bản đồ năng lực (đóng góp) -->
 
 - **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
-- **Thêm:** mục nhân sự – bảo hiểm – lương ở `docs/CAPABILITY-MAP.md`; quan sát học `docs/learning/obs-0002…0004.json`.
+- **Thêm:** mục nhân sự – bảo hiểm – lương ở `docs/CAPABILITY-MAP.md`; quan sát học `docs/learning/obs-0003…0005.json`.
 - **Đổi số:** migration `0228_khoa_tai_khoan_luong` → `0246` (main đã có `0228`).
 - **Chưa xong:** ghi sổ bảng lương trên lõi 0.8.0 bị chặn — khuôn `docType: payroll` chưa vào `@bizcity/contracts` (obs-0003). · **Thay đổi định khoản:** — · **Bảo mật:** —
 

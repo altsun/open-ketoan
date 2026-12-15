@@ -1,7 +1,7 @@
 {
   "schema": "bizcity_capability_learning@1",
   "record_type": "observation",
-  "id": "open-ketoan:obs-0002",
+  "id": "open-ketoan:obs-0005",
   "observed_at": "2026-12-14T16:25:00+07:00",
   "source": {
     "repo": "open-ketoan",

@@ -5,7 +5,7 @@
 # approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).
 # paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.
 # Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1
-# do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0002.json.
+# do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json.
 type: nhan-su.bang-luong
 label: Bảng lương
 states:

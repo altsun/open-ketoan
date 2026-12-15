@@ -148,7 +148,7 @@ export async function duyetBangLuong(ctx: ActionContext, i: VersionIn) {
     // Lõi: trạng thái, quyền, số cấp (approval_levels), người tính lại lần cuối không được duyệt (sod → NS_BL_SOD).
     const { run, step } = await lockRun(ctx, tx, i, 'duyet', { sodCode: 'NS_BL_SOD' });
     const me = ctx.actor.id;
-    // D044-7 rộng hơn sod của lõi (chỉ so người lập): người gửi duyệt và người duyệt cấp 1 cũng không được duyệt tiếp — obs-0002.
+    // D044-7 rộng hơn sod của lõi (chỉ so người lập): người gửi duyệt và người duyệt cấp 1 cũng không được duyệt tiếp — obs-0005.
     if (me === run.submitted_by) throw sod('Bạn là người gửi duyệt bảng lương này — người khác phải duyệt (phân tách nhiệm vụ)');
     if (step.to === 'approved1') {
       if (!(await setRunState(tx, run.id, i.version, ['submitted'], { approved1_by: me, approved1_at: 'now' }, me))) throw stale(run);
