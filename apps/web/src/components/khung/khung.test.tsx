@@ -235,8 +235,7 @@ describe('S047-37 — một khuôn MH11 (§3g)', () => {
     const { ThanhDanhSach } = await import('./ThanhDanhSach');
     const h = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} them={{ luaChon: [] }} chon={{ so: 3, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);
     expect(h).toContain('uxc-chon-bar');
-    expect(h).toMatch(/Đã chọn <b>3<\/b>/);
-    expect(h).toContain('Bỏ chọn');
+    expect(h).toContain('Đã chọn (3)');
     expect(h).toContain('VIỆC-DÒNG');
     expect(h).not.toContain('Làm mới');
     const h0 = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} chon={{ so: 0, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);

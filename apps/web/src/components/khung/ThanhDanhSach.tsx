@@ -16,6 +16,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { FileUp, HelpCircle, Printer, RefreshCw } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { NutBang, NutBieuTuong, type useNutBang } from './HopThoaiChung';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
@@ -64,10 +65,12 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   chon?: { so: number; boChon: () => void; thaoTac: ReactNode };
 }) {
   const [moHd, setMoHd] = useState(false);
+  const { t } = useT();
   if (chon && chon.so > 0) return (
-    <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar" aria-label="Việc với các dòng đã chọn">
-      <span>Đã chọn <b>{chon.so}</b></span>
-      <button type="button" className="lk" onClick={chon.boChon}>Bỏ chọn</button>
+    <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar">
+      {/* [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: chữ qua từ điển (grid.selected_sum của lõi, ketoan:action.clear_selection) — SC-UI-5 (đóng góp) */}
+      <b>{t('grid.selected_sum', { count: chon.so })}</b>
+      <button type="button" className="lk" onClick={chon.boChon}>{t('ketoan:action.clear_selection')}</button>
       {chon.thaoTac}
     </div>
   );
