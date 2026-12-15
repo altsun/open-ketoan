@@ -3,7 +3,7 @@
  * cả handler trong một giao dịch, nên kiểm + cấp mã + nộp chứng từ sale + lưu đơn cùng thành công hoặc cùng huỷ.
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { computeOrder, couponCodes, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
+import { computeOrder, couponCodes, lenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
 import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
@@ -294,7 +294,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const warehouses: LineWarehouses | undefined = whs.gift ? { sale: whs.sale, gift: whs.gift } : undefined;
     const stockShort = await checkStock(tx, branch.code, computed.lines.map((l) => ({
       sku: l.item.sku, qty: l.draft.unitQty * l.unitRatio, ...(warehouses && l.draft.isGift ? { warehouse: lineWarehouse(l.draft, warehouses) } : {}),
-      ...(l.draft.zBill ? { z: true } : {}),
+      // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
+      ...(l.draft.zBill || !lenHoaDon(l.item) ? { z: true } : {}),
     })));
     if (stockShort.length && !draft.offlineCreatedAt) {
       const giftOnly = stockShort.every((x) => x.gift);
@@ -465,7 +466,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
                                            amount, amount_before_tax, tax_amount, discount, tax_code, send_tax)
           VALUES (${ctx.tenant.id}, ${draft.id}, ${l.draft.lineId}, ${l.item.itemId}, ${l.item.sku}, ${l.item.name}, ${l.draft.unitName},
                   ${l.draft.unitQty}, ${l.unitRatio}, ${l.money.gross}, ${l.money.net}, ${l.money.tax}, ${l.money.discountNet},
-                  ${l.item.taxCode}, ${l.item.sendTax})`.execute(tx);
+                  ${l.item.taxCode}, ${lenHoaDon(l.item) && !l.draft.zBill})`.execute(tx);
       }
     });
   } catch (err) {

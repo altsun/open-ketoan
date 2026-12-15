@@ -388,4 +388,6 @@ export const COLUMN_NOTES: Record<string, string> = {
   shelf_life_value: 'Thời hạn sử dụng: số (> 0); trống = không khai.',
   shelf_life_unit: 'Đơn vị thời hạn sử dụng: day / month (30 ngày) / year (365 ngày).',
   shelf_life_basis: 'Mốc tính hạn dùng: mfg = ngày sản xuất, receipt = ngày nhập hàng.',
+  // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế của mặt hàng (0246) (đóng góp)
+  declare_tax: 'Khai thuế: true = mặt hàng thuộc diện khai thuế (mặc định), false = không khai thuế; mã đuôi Z luôn false.',
 };

@@ -18,8 +18,9 @@ export default defineAction({
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const skus = [...new Set(i.skus.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 200);
     if (!i.branch || !skus.length) return [];
-    const prices = (await sql<{ sku: string; name: string; unit: string | null; ratio: string | null; price: string | null; price_source: string | null; tax_code: string | null }>`
-      SELECT p.sku, p.name, bp.unit, bp.ratio, bp.price, bp.price_source, p.tax_out_code AS tax_code
+    // [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: kèm ô Khai thuế (declareTax) — màn hiện mặc định Xuất VAT của dòng mới (đóng góp)
+    const prices = (await sql<{ sku: string; name: string; unit: string | null; ratio: string | null; price: string | null; price_source: string | null; tax_code: string | null; declare_tax: boolean | null }>`
+      SELECT p.sku, p.name, bp.unit, bp.ratio, bp.price, bp.price_source, p.tax_out_code AS tax_code, p.declare_tax
         FROM bizcity_read.products p
         LEFT JOIN bizcity_read.branch_prices bp ON bp.branch_code = ${i.branch} AND bp.sku = p.sku AND bp.is_default_unit
        WHERE p.sku IN (${sql.join(skus)}) AND p.is_active IS NOT FALSE AND p.no_sale IS NOT TRUE`.execute(tx)).rows;
@@ -32,7 +33,7 @@ export default defineAction({
     const stockZ = new Map(rowsZ.map((r) => [r.sku, Number(r.z)]));
     return prices.map((p) => ({
       sku: p.sku, name: p.name, unit: p.unit ?? '', ratio: p.ratio === null ? 1 : Number(p.ratio),
-      price: p.price === null ? null : Number(p.price), priceSource: p.price_source, taxCode: p.tax_code, stock: stock.get(p.sku) ?? 0, stockZ: stockZ.get(p.sku) ?? 0,
+      price: p.price === null ? null : Number(p.price), priceSource: p.price_source, taxCode: p.tax_code, declareTax: p.declare_tax !== false, stock: stock.get(p.sku) ?? 0, stockZ: stockZ.get(p.sku) ?? 0,
     }));
   }),
 });

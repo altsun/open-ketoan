@@ -22,14 +22,15 @@ export type CheckLine = {
 export type GiftEval = {
   applied?: { policyRef: { key: string } }[];
   /** NT-BH-121: `z` = quà mã đã tích Z ở chương trình (zGifts) → bill Z. */
-  gifts?: { sku: string; qty: number; z?: boolean; policyRef: { key: string } }[];
+  // [2026-12-15 12:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: quà bỏ tích Xuất VAT ở chương trình (`xuatVat: false`; dữ liệu cũ `z`) → bill Z (đóng góp)
+  gifts?: { sku: string; qty: number; z?: boolean; xuatVat?: boolean; policyRef: { key: string } }[];
   pendingChoices?: { key: string; choose: number; options: { sku: string; qty: number }[]; problem?: string }[];
 };
 
 // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình — máy chủ gắn / bỏ cờ zBill trên dòng quà theo Core, không tin máy bán (đóng góp)
 /** Khoá `<chương trình>|<mã quà>` của các quà Core đánh dấu Z. */
 export function zGiftKeysOf(ev: GiftEval): Set<string> {
-  return new Set((ev.gifts ?? []).filter((g) => g.z).map((g) => `${g.policyRef.key}|${g.sku}`));
+  return new Set((ev.gifts ?? []).filter((g) => g.xuatVat === false || g.z).map((g) => `${g.policyRef.key}|${g.sku}`));
 }
 
 type ZLine = { sku: string; isGift?: boolean | undefined; giftKey?: string | undefined; policyRef?: { key: string } | undefined; zBill?: boolean | undefined };

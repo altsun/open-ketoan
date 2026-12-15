@@ -7,7 +7,7 @@
  * Giá lấy từ bảng giá hợp đồng (giá riêng đơn vị → cấp trên → Công ty), CK theo chính sách đang áp — cùng bộ máy tính của đơn đặt.
  */
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, AlertCircle, Info, MinusCircle, Lock, ShoppingCart, RotateCcw } from 'lucide-react';
 import { computeDoc, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type KetQuaGia, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
@@ -47,13 +47,15 @@ export function BangGiaMuaPage() {
   const qc = useQueryClient();
   const names = useNames();
   const cay = useCayDonVi();
-  const [che, setChe] = useState<Che>('tong');
-  const [branch, setBranch] = useState(() => workBranch.get());
+  // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: mở từ "giá làm gốc lấy từ" (DM10 / DM14) — ?sku=&ncc=&cn= lọc sẵn: có mã thì xem Chi tiết mã đó (đóng góp)
+  const [sp] = useSearchParams();
+  const [che, setChe] = useState<Che>(() => (sp.get('sku') ? 'ct' : 'tong'));
+  const [branch, setBranch] = useState(() => sp.get('cn') || workBranch.get());
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
-  const [ncc, setNcc] = useState('');
+  const [ncc, setNcc] = useState(() => sp.get('ncc') ?? '');
   const [tim, setTim] = useState('');
-  const [sku, setSku] = useState('');
+  const [sku, setSku] = useState(() => sp.get('sku') ?? '');
   const [hd, setHd] = useState('');
   const [cot, setCot] = useState<Record<Cot, boolean>>({ ck: false, min: false, minNcc: false, diff: true });
   const [qty, setQty] = useState<Record<string, string>>({});

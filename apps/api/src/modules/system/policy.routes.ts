@@ -27,6 +27,17 @@ import './rule-contracts/recompute.js'; // đăng ký hàm tính lại cho Kerne
 import { evaluatePolicies, listPolicies, publishPolicy } from './rule-contracts/policy-service.js';
 import { policyApplications, policyLineage, policyRegistry, policyTracking } from './policy-insight.js';
 import { syncSettingsPolicies } from './policy-settings-index.js'; // cũng đăng ký bộ đọc nội dung store = settings
+// Cùng chữ với apps/api/src/phan-he/thue/xuat-vat.ts (tầng P không nhập từ phân hệ D).
+const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+
+// [2026-12-15 12:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (BR-06): chính sách bán — đổi ô Xuất VAT (noVatGifts / noVatItems; zGifts cũ cùng nghĩa)
+// so với bản đang có (chính sách mới: mặc định mọi dòng có tích) cần quyền thue:bo-tich-xuat-vat; máy chủ kiểm, màn BH18 chỉ khoá ô (đóng góp)
+const khongVatCua = (p: unknown): string => {
+  const o = (p ?? {}) as { noVatGifts?: unknown; noVatItems?: unknown; zGifts?: unknown };
+  const ds = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  return JSON.stringify({ g: [...new Set([...ds(o.noVatGifts), ...ds(o.zGifts)])].sort(), i: [...new Set(ds(o.noVatItems))].sort() });
+};
 
 const tags = ['Chính sách'];
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
@@ -113,7 +124,13 @@ const publish = defineAction({
   output: anyOut,
   expose: { http: { method: 'POST', path: '/api/v1/policies', status: 201 }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'policy', objectId: (input) => input.key },
-  handler: async (ctx, input) => publishPolicy(ctx.data.tx, { tenantId: ctx.tenant.id, actor: ctx.legacyAuth.actor }, input),
+  handler: async (ctx, input) => {
+    if (!ctx.can(XUAT_VAT_PERMISSION)) {
+      const cu = (await listPolicies(ctx.data.tx, ctx.tenant.id, { key: input.key })).items[0]?.params;
+      if (khongVatCua(cu) !== khongVatCua(input.params)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
+    }
+    return publishPolicy(ctx.data.tx, { tenantId: ctx.tenant.id, actor: ctx.legacyAuth.actor }, input);
+  },
 });
 
 const registry = defineAction({
