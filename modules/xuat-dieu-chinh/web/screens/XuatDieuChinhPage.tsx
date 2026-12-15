@@ -7,7 +7,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 trong module (đóng góp)
 import { useMemo, useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 import { PhieuXuatForm } from './PhieuXuatForm';
@@ -37,7 +37,6 @@ export function XuatDieuChinhPage() {
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<{ phieu: Phieu | null; copyFrom?: Phieu | null } | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [old, setOld] = useState<Row | null>(null);
   const [oldReason, setOldReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -69,8 +68,6 @@ export function XuatDieuChinhPage() {
   const branch = branches.split(',').filter(Boolean)[0] ?? '';
 
   const columns: GridColumn<Row>[] = [
-    { key: 'pick', header: '', noSort: true, noFilter: true, width: 32, render: (r) => r.source === 'module'
-      ? <input type="checkbox" checked={picked.has(r.id)} onChange={(e) => { const s = new Set(picked); if (e.target.checked) s.add(r.id); else s.delete(r.id); setPicked(s); }} onClick={(e) => e.stopPropagation()} /> : null },
     { key: 'docDate', header: 'Ngày', type: 'date' },
     { key: 'docNo', header: 'Số phiếu', type: 'code' },
     { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
@@ -95,7 +92,9 @@ export function XuatDieuChinhPage() {
     } catch (err) { setError(errorText(err)); }
   }
 
-  const chosen = rows.filter((r) => picked.has(r.id));
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g — ô tích riêng → cột ô tích chung (useChonDong) + thanh "Đã chọn N": In 02-VT (phiếu của module trong các dòng đã chọn) · Mở phiếu (chọn 1); bấm đúp dòng = mở (bỏ mở bằng một cú bấm) (đóng góp)
+  const ch = useChonDong(rows, (r) => `${r.source}:${r.id}`);
+  const chosen = ch.daChon.filter((r) => r.source === 'module');
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) thay FilterLayout: Chi nhánh · Kỳ bên trái, Loại / Trạng thái vào ngăn Bộ lọc,
   //   Thêm → nút Thêm, In 02-VT → nút riêng; bỏ nút ở đầu trang (đóng góp)
   const nb = useNutBang();
@@ -109,15 +108,18 @@ export function XuatDieuChinhPage() {
           chiNhanh={{ value: branches, onChange: setBranches }}
           ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
           them={can(P_LAP) ? { chinh: themPhieu, luaChon: [] } : undefined}
-          nutRieng={<button type="button" className="btn btn-sm" disabled={!chosen.length} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {ch.so === 1 && <button type="button" className="btn btn-sm" title="Mở phiếu đang chọn" onClick={() => moDong(ch.daChon[0]!)}>Mở phiếu</button>}
+            <button type="button" className="btn btn-sm" disabled={!chosen.length} title={chosen.length ? 'In mẫu 02-VT các phiếu BH06 đã chọn' : 'Phiếu cũ của cầu nối không in 02-VT ở đây'} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>
+          </> }}
           boLoc={bl.boLoc(<>
             <label>Loại <select className="input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value)}><option value="">Tất cả</option><option value="zero">0 đ</option><option value="priced">Có giá</option></select></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Tất cả</option><option value="draft">Nháp</option><option value="posted">Đã ghi sổ</option><option value="cancelled">Đã huỷ</option></select></label>
           </>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        <DataGrid<Row> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
+        <DataGrid<Row> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
           emptyText="Không có phiếu xuất điều chỉnh trong khoảng đã chọn."
-          onRowClick={moDong} />
+          onRowDoubleClick={moDong} />
       </div>
       {keToan && (
         <ChungTuKeToan docKey={keToan.source === 'module' ? `xuat-dieu-chinh:${keToan.id}` : keToan.coreDocKey ?? ''} title={`Phiếu xuất điều chỉnh ${keToan.docNo ?? ''}`} onClose={() => setKeToan(null)}

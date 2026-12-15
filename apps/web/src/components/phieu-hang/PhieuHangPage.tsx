@@ -18,7 +18,8 @@ import { defaultTo } from '@/lib/format';
 import { KIND_INFO, emptyDoc, tradeApi, type TradeDoc, type TradeKind } from '@/lib/tradeDocs';
 import { PageHeader } from '@/components/PageHeader';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn trong một thẻ), bỏ FilterLayout / CatalogToolbar (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, useNutBang, type MucTrangThai } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: Trạng thái / Tìm vào Bộ lọc, Sửa / In phiếu vào thanh "Đã chọn N" (đóng góp)
 import { Pencil } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { khoLabel, useKho } from './ChonKho';
@@ -38,7 +39,6 @@ import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
-const LOC_TT: MucTrangThai<string>[] = [{ key: '', ten: 'Mọi trạng thái' }, { key: 'draft', ten: STATUS.draft! }, { key: 'approved', ten: STATUS.approved! }];
 const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳng chế độ sửa; bấm đúp dòng để xem' };
 
 export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
@@ -49,8 +49,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   const qc = useQueryClient();
   const svc = useMemo(() => tradeApi(kind, seed), [kind, seed]);
   const [f, setF] = useState({ from: `${defaultTo().slice(0, 8)}01`, to: defaultTo(), branchCodes: '', status: '', search: '' });
-  const [search, setSearch] = useState('');
-  const [sel, setSel] = useState<TradeDoc | null>(null);
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái + ô tìm là trường của ngăn Bộ lọc (bản nháp, áp khi bấm Lọc) (đóng góp)
+  const bl = useBoLoc({ status: f.status, search: f.search }, (v) => setF((x) => ({ ...x, status: v.status, search: v.search.trim() })), { status: '', search: '' });
   const [editing, setEditing] = useState<TradeDoc | null>(null);
   useThemTuDiaChi((p) => {
     const d = emptyDoc(kind, workBranch.get() || '');
@@ -110,7 +110,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     },
     onSuccess: (d, p) => {
       if (p.s === 'approved' && svc.source === 'api') gate.acknowledge({ docType: kind, docDate: d.docDate, docNo: d.docNo });
-      setSel(d); setKhoiPhuc(undefined); setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); save.reset(); void refresh();
+      setKhoiPhuc(undefined); setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); save.reset(); void refresh();
     },
   });
   const duyet = (doc: TradeDoc, dirty: boolean) => {
@@ -131,6 +131,9 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     else void open(r);
   };
 
+  const rows = q.data?.data ?? [];
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
+  const ch = useChonDong(rows, (r) => r.id);
   const columns: Column<TradeDoc>[] = [
     { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100 },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
@@ -181,26 +184,26 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         <ThanhDanhSach huongDan={helpKey} lamMoi={() => void q.refetch()} bang={tt.xuat ? nb : undefined}
           chiNhanh={{ value: f.branchCodes, onChange: (v) => setF((x) => ({ ...x, branchCodes: v })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((x) => ({ ...x, from, to })) }}
-          trai={<>
-            <ChipTrangThai ds={LOC_TT} chon={f.status} onChon={(v) => setF((x) => ({ ...x, status: v }))} />
-            <form className="row" style={{ gap: 4 }} data-no-search onSubmit={(e) => { e.preventDefault(); setF((x) => ({ ...x, search: search.trim() })); }}>
-              <input className="input" style={{ width: 240, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" />
-              <button className="btn btn-sm" type="submit" title="Lọc bảng theo chữ vừa gõ">Tìm</button>
-            </form>
-          </>}
+          /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */
           them={tt.them ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
-          nutRieng={<>
-            {tt.sua && <button type="button" className="btn btn-sm" disabled={!sel} onClick={() => { if (!sel) return; setStartEdit(sel.status !== 'approved'); void open(sel); }} title={NUT_SUA.title}><Pencil size={14} /> {NUT_SUA.ten}</button>}
-            {/* NT-BH-099 B8 (16): "In phiếu" in phiếu đang chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định). Chưa chọn dòng → mờ, chú thích nói cách dùng.
+          boLoc={bl.boLoc(<>
+            <div className="field"><label>Trạng thái</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field"><label>Tìm</label>
+              <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : 'Chọn đúng một dòng để sửa'}><Pencil size={14} /> {NUT_SUA.ten}</button>}
+            {/* NT-BH-099 B8 (16): "In phiếu" in các phiếu đã chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định).
                 In cả danh sách / màn đang xem là nút In chung của thanh. */}
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title={sel ? `In phiếu ${sel.docNo ?? ''} theo mẫu — ▾ chọn mẫu in khác` : 'Chọn một dòng để in phiếu'} getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
-          </>}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} title="In các phiếu đã chọn theo mẫu — ▾ chọn mẫu in khác" getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
+          </>}}
         />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid gon storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.data ?? []} rowKey={(r) => r.id}
-            onSelect={setSel} onRowDoubleClick={moDong} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
-            emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={columns} />
+          <DataGrid gon storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id}
+            onRowDoubleClick={moDong} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
+            emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={[ch.cot, ...columns]} />
         )}
       </div>
       {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}

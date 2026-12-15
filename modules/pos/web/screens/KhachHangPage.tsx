@@ -7,9 +7,9 @@
 // [2026-11-29 11:57 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thẻ Theo khách thêm quà 3 loại, mới / cũ, đơn TB, lần đầu / gần nhất, số ngày chưa mua, điểm cuối kỳ,
 //   hạng, voucher 4 cột, tên cửa hàng, cửa hàng / kênh mua nhiều nhất, gộp cửa hàng; thẻ mới Khách × mặt hàng; lọc nhóm / loại khách; nối Quyết toán quà (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
-import { GoiY, M, ky, useLocThanh, useRange } from '../lib';
+import { GoiY, M, ky, kyThang, useLocThanh, useRange } from '../lib';
 import { TungLanMua } from './lich-su-mua';
 
 type Row = {
@@ -129,7 +129,8 @@ function Inp({ label, value, onChange, placeholder, title, list, type }: { label
 const THE_DS = [['khach', 'Theo khách'], ['mat-hang', 'Khách × mặt hàng']] as const;
 
 export function KhachHangPage() {
-  const r = useRange(EXTRA);
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay) (đóng góp)
+  const r = useRange({ ...kyThang(), ...EXTRA });
   const api = useApi();
   const can = useCan();
   const [tab, setTab] = useState<'khach' | 'mat-hang'>('khach');
@@ -155,6 +156,10 @@ export function KhachHangPage() {
   });
   // Gợi ý mã nhóm khách (DM08) — cần quyền xem danh mục; không có thì gõ mã.
   const groupsQ = useQuery({ queryKey: ['partner-groups'], queryFn: () => api.get<Group[]>('/api/v1/partner-groups'), enabled: can('catalog:read'), staleTime: 60_000 });
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): cột ô tích + thanh "Đã chọn N" ở thẻ Theo khách — Từng lần mua (một dòng); bấm đúp cũng mở (đóng góp)
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (x) => `${x.customerCode}|${x.branchCode}|${x.period}`);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const t = q.data?.meta?.totals;
   const meta = q.data?.meta;
   const filters: ReactNode = (
@@ -197,7 +202,10 @@ export function KhachHangPage() {
       <PageHeader helpKey="pos-bao-cao-khach" title="Báo cáo khách hàng" code="BH23" subtitle="Mỗi khách: đơn, tiền, quà (khuyến mại / đổi điểm / hàng 0đ), voucher (phát / dùng / còn / hết hạn), điểm, hạng, mới / cũ, nơi mua — gồm đơn máy bán và phiếu bán BH10. Bấm khách để xem từng lần mua." />
       <div className="card">
         <TheDanhSach ds={THE_DS} chon={tab} onChon={setTab} />
-        <ThanhDanhSach huongDan="pos-bao-cao-khach" lamMoi={() => void (tab === 'khach' ? q.refetch() : qi.refetch())} bang={nb} ky={tl.ky} chiNhanh={tl.chiNhanh} boLoc={tl.bl.boLoc(filters)} />
+        <ThanhDanhSach huongDan="pos-bao-cao-khach" lamMoi={() => void (tab === 'khach' ? q.refetch() : qi.refetch())} bang={nb} ky={tl.ky} chiNhanh={tl.chiNhanh} boLoc={tl.bl.boLoc(filters)}
+          {...(tab === 'khach' ? { chon: { so: ch.so, boChon: ch.boChon, thaoTac: (
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Từng lần mua của khách đã chọn trong kỳ (hoặc bấm đúp dòng)' : 'Chọn một dòng'} onClick={() => mot && setPickRow(mot)}>Từng lần mua</button>
+          ) } } : {})} />
         {tab === 'khach' ? (
           <>
             {t && (
@@ -211,8 +219,8 @@ export function KhachHangPage() {
             )}
             {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
               <>
-                <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.data ?? []} columns={cols} rowKey={(x) => `${x.customerCode}|${x.branchCode}|${x.period}`} storageKey="pos.khach-hang"
-                  onRowClick={setPickRow} rowClassName={(x) => (pickRow && x.customerCode === pickRow.customerCode ? 'selected' : '')} maxHeight="44vh"
+                <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => `${x.customerCode}|${x.branchCode}|${x.period}`} storageKey="pos.khach-hang"
+                  onRowClick={setPickRow} onRowDoubleClick={setPickRow} rowClassName={(x) => (pickRow && x.customerCode === pickRow.customerCode ? 'selected' : '')} maxHeight="44vh"
                   emptyText="Không có khách mua trong kỳ" exportName="bao-cao-khach-hang" exportTitle={`Báo cáo khách hàng ${ky(query.from, query.to)}`} />
                 {pickRow && <Detail row={pickRow} range={base} />}
               </>

@@ -6,19 +6,18 @@
  *     trong Thùng rác: Khôi phục hoặc Xoá vĩnh viễn. Chứng từ đã ghi với kho thuộc loại đó giữ nguyên.
  *   - Nghiệp vụ: mỗi nghiệp vụ một dòng chữ "Tự chọn: … · Dùng được thêm: …"; bấm Sửa để tích loại dùng được, chọn loại tự chọn.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMaTrung } from '@/lib/maTrung';
-import { ArchiveRestore, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
-import { DataGrid } from '@/components/DataGrid';
-import { BangNho, LineGrid } from '@/components/khung';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+import { DataGrid, type Column } from '@/components/DataGrid';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc; Nghiệp vụ dùng loại kho ở mũi tên Thêm (đóng góp)
+import { BangNho, LineGrid, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { AccountPicker, useAccountList } from '@/components/pickers';
 
 export interface WarehouseType { code: string; name: string; purpose: string; canSell: boolean; owned: boolean; trackExpiry: boolean; accountPrefix: string; accountName?: string | null; accountPosting?: boolean; isSystem: boolean; isActive: boolean; sortOrder: number; warehouses: number; activeWarehouses: number }
@@ -34,17 +33,36 @@ export function WarehouseTypesPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
   const canWrite = can('catalog:write');
+  const canPurge = can('settings:write');
   const q = useWarehouseTypes();
   const trash = useTrash();
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
   const [editing, setEditing] = useState<(Partial<WarehouseType> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<WarehouseType | null>(null);
-  const [showTrash, setShowTrash] = useState(false);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const [moNghiepVu, setMoNghiepVu] = useState(false);
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thùng rác = Bộ lọc "Đã xoá"; Sửa / Nhân bản / Xoá / Khôi phục / Xoá vĩnh viễn là việc trên dòng đã tích (đóng góp)
+  const [xem, setXem] = useState<'dung' | 'xoa'>('dung');
   const types = q.data?.types ?? [];
-  const del = useMutation({
-    mutationFn: (code: string) => api.delete(`/api/v1/warehouse-types/${encodeURIComponent(code)}`),
-    onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['warehouse-types'] }); },
-  });
+  const racRows = trash.data ?? [];
+  const ch = useChonDong(types, (t) => t.code);
+  const chRac = useChonDong(racRows, (r) => r.code);
+  const bl = useBoLoc({ xem }, (v) => { setXem(v.xem); ch.boChon(); chRac.boChon(); }, { xem: 'dung' as 'dung' | 'xoa' });
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const xong = () => { ch.boChon(); chRac.boChon(); void qc.invalidateQueries({ queryKey: ['warehouse-types'] }); };
+  const del = useMutation({ mutationFn: async (codes: string[]) => { for (const code of codes) await api.delete(`/api/v1/warehouse-types/${encodeURIComponent(code)}`); }, onSettled: xong });
+  const restore = useMutation({ mutationFn: async (codes: string[]) => { for (const code of codes) await api.post(`/api/v1/warehouse-types/${encodeURIComponent(code)}/restore`, {}); }, onSettled: xong });
+  const purge = useMutation({ mutationFn: async (codes: string[]) => { for (const code of codes) await api.delete(`/api/v1/warehouse-types/${encodeURIComponent(code)}/permanent`); }, onSettled: xong });
+  const busy = del.isPending || restore.isPending || purge.isPending;
+  const err = del.error ?? restore.error ?? purge.error;
+  const ten = (ds: { code: string; name: string }[]) => (ds.length === 1 ? `${ds[0]!.code} - ${ds[0]!.name}` : `${ds.length} loại kho đã chọn`);
+  const cotRac: Column<TrashRow>[] = [
+    chRac.cot,
+    { key: 'code', header: 'Mã', type: 'code', width: 90 },
+    { key: 'name', header: 'Tên loại kho', width: 240 },
+    { key: 'purpose', header: 'Công dụng', width: 300 },
+    { key: 'deletedAt', header: 'Xoá lúc', width: 150, value: (r) => (r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+    { key: 'deletedBy', header: 'Người xoá', width: 140 },
+  ];
   return (
     <>
       {/* [2026-11-16 kiennt] bỏ hai thẻ: màn chỉ còn danh sách loại kho; Nghiệp vụ dùng loại kho chuyển vào ngăn Hướng dẫn; nút theo bố cục danh mục (đóng góp) */}
@@ -57,34 +75,42 @@ export function WarehouseTypesPage() {
           </section>
         )} />
       <div className="card">
-        <CatalogToolbar
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          onAdd={() => setEditing({ isNew: true })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', isNew: true, isSystem: false })}
-          onEdit={() => sel && setEditing(sel)}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Nghiệp vụ dùng loại kho) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="loai-kho"
+          them={canWrite || q.data ? {
+            chinh: canWrite ? { key: 'them', label: 'Thêm loại kho', onClick: () => setEditing({ isNew: true }) } : undefined,
+            luaChon: q.data ? [{ key: 'nghiep-vu', label: 'Nghiệp vụ dùng loại kho…', onClick: () => setMoNghiepVu(true) }] : [],
+          } : undefined}
+          lamMoi={() => { void q.refetch(); void trash.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={
-            <>
-              {canWrite && <NutNhapExcel loai={nhapLoai('loai-kho')!} />}
-              <button className="btn btn-sm" disabled={!canWrite || !sel || del.isPending} title="Chuyển loại kho đang chọn vào Thùng rác — vẫn lưu trong dữ liệu, khôi phục được"
-                onClick={() => { if (sel && window.confirm(`Xoá loại kho ${sel.code} - ${sel.name}?\nLoại kho chuyển vào Thùng rác (vẫn lưu, khôi phục được). Chứng từ đã ghi giữ nguyên.`)) del.mutate(sel.code); }}><Trash2 size={14} /> Xoá</button>
-              <button className="btn btn-sm" onClick={() => setShowTrash(true)} title="Loại kho đã xoá: khôi phục hoặc xoá vĩnh viễn">
-                <ArchiveRestore size={14} /> Thùng rác{trash.data?.length ? ` (${trash.data.length})` : ''}
-              </button>
-            </>
-          }
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
-          <DataGrid
-            storageKey="dm18-v2" exportName="loai-kho" exportRef={exportRef} rows={types} rowKey={(t) => t.code}
-            onSelect={setSel} onRowDoubleClick={(t) => canWrite && setEditing(t)} footerLabel={false}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<div className="field"><label>Xem</label>
+            <select className="select input" value={bl.nhap.xem} onChange={(e) => bl.dat('xem', e.target.value as 'dung' | 'xoa')}>
+              <option value="dung">Đang dùng</option><option value="xoa">Đã xoá (thùng rác){racRows.length ? ` — ${racRows.length}` : ''}</option>
+            </select></div>)}
+          chon={xem === 'xoa' ? { so: chRac.so, boChon: chRac.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!canWrite || busy} title={!canWrite ? 'Cần quyền sửa danh mục' : 'Đưa loại kho về danh sách đang dùng'}
+              onClick={() => { if (chRac.so === 1 || window.confirm(`Khôi phục ${chRac.so} loại kho đã chọn?`)) restore.mutate(chRac.daChon.map((r) => r.code)); }}>Khôi phục</button>
+            <button type="button" className="btn btn-sm" style={{ color: '#d92d20' }} disabled={!canPurge || busy} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
+              onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${ten(chRac.daChon)}? Không khôi phục được nữa.`)) purge.mutate(chRac.daChon.map((r) => r.code)); }}>Xoá vĩnh viễn</button>
+          </> } : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isSystem: false })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" style={{ color: '#d92d20' }} disabled={!canWrite || busy} title="Chuyển loại kho đã chọn vào Thùng rác — vẫn lưu trong dữ liệu, khôi phục được"
+              onClick={() => { if (window.confirm(`Xoá loại kho ${ten(ch.daChon)}?\nLoại kho chuyển vào Thùng rác (vẫn lưu, khôi phục được). Chứng từ đã ghi giữ nguyên.`)) del.mutate(ch.daChon.map((t) => t.code)); }}>Xoá</button>
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : err ? errorText(err) : null} />
+        {xem === 'xoa' ? (trash.isLoading ? <Loading /> : (
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="dm18-thung-rac" exportName="loai-kho-thung-rac" rows={racRows} rowKey={(r) => r.code} columns={cotRac} footerLabel={false} emptyText="Thùng rác trống." />
+        )) : q.isLoading ? <Loading /> : (
+          <DataGrid gon columnsRef={nb.cot}
+            storageKey="dm18-v2" exportName="loai-kho" exportRef={nb.xuat} rows={types} rowKey={(t) => t.code}
+            onRowDoubleClick={(t) => canWrite && setEditing(t)} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã', type: 'code', width: 90 },
               { key: 'name', header: 'Tên loại kho', width: 240 },
               { key: 'purpose', header: 'Công dụng', width: 340 },
@@ -100,8 +126,14 @@ export function WarehouseTypesPage() {
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('loai-kho')!} onClose={() => setNhapExcel(false)} />}
+      {moNghiepVu && q.data && (
+        <Modal wide title="Nghiệp vụ dùng loại kho" onClose={() => setMoNghiepVu(false)} footer={<button className="btn" onClick={() => setMoNghiepVu(false)}>Đóng</button>}>
+          <p className="muted full">Nghiệp vụ nào dùng loại kho nào; loại tự chọn được điền sẵn trên chứng từ. Bấm đúp một dòng để sửa.</p>
+          <div className="full"><NghiepVu types={types} ops={q.data.ops} canWrite={canWrite} /></div>
+        </Modal>
+      )}
       {editing && <LoaiKhoForm value={editing} onClose={() => setEditing(null)} />}
-      {showTrash && <ThungRac rows={trash.data ?? []} loading={trash.isLoading} canWrite={canWrite} canPurge={can('settings:write')} onClose={() => setShowTrash(false)} />}
     </>
   );
 }
@@ -153,37 +185,6 @@ export function LoaiKhoForm({ value, onClose, onSaved }: { value: Partial<Wareho
       </Field>
       {tkLoi && <div className="alert alert-bad full">{tkLoi}</div>}
       {save.error && <div className="alert alert-bad full">{errorText(save.error)}</div>}
-    </Modal>
-  );
-}
-
-/** Thùng rác: loại kho đã xoá — Khôi phục hoặc Xoá vĩnh viễn. */
-function ThungRac({ rows, loading, canWrite, canPurge, onClose }: { rows: TrashRow[]; loading: boolean; canWrite: boolean; canPurge: boolean; onClose: () => void }) {
-  const qc = useQueryClient();
-  const done = () => void qc.invalidateQueries({ queryKey: ['warehouse-types'] });
-  const restore = useMutation({ mutationFn: (code: string) => api.post(`/api/v1/warehouse-types/${encodeURIComponent(code)}/restore`, {}), onSuccess: done });
-  const purge = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/warehouse-types/${encodeURIComponent(code)}/permanent`), onSuccess: done });
-  const err = restore.error ?? purge.error;
-  return (
-    <Modal wide title="Thùng rác — Loại kho" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
-      <div className="muted full" style={{ fontSize: 12.5 }}>Loại kho đã xoá vẫn lưu ở đây. <b>Khôi phục</b> để dùng lại; <b>Xoá vĩnh viễn</b> để bỏ hẳn (nhật ký vẫn ghi lại nội dung).</div>
-      <ErrorBox error={err ? errorText(err) : null} />
-      {loading ? <Loading /> : !rows.length ? <div className="muted full" style={{ padding: 16, textAlign: 'center' }}>Thùng rác trống.</div> : (
-        <div className="full">
-          {/* // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-          <BangNho rows={rows} rowKey={(r) => r.code} columns={[
-            { key: 'code', header: 'Mã', width: 90, className: 'mono', value: (r) => r.code },
-            { key: 'name', header: 'Tên loại kho', value: (r) => r.name, render: (r) => <>{r.name}<div className="muted" style={{ fontSize: 12 }}>{r.purpose}</div></> },
-            { key: 'deletedAt', header: 'Xoá lúc', width: 150, className: 'mono', value: (r) => (r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
-            { key: 'deletedBy', header: 'Người xoá', width: 140, value: (r) => r.deletedBy },
-            { key: 'act', header: '', width: 210, noSort: true, noFilter: true, noExport: true, render: (r) => <span style={{ whiteSpace: 'nowrap' }}>
-              <button className="btn btn-sm" disabled={!canWrite || restore.isPending} title={!canWrite ? 'Cần quyền sửa danh mục' : restore.isPending ? 'Đang khôi phục…' : 'Đưa loại kho về danh sách đang dùng'} onClick={() => restore.mutate(r.code)}>Khôi phục</button>{' '}
-              <button className="btn btn-sm" disabled={!canPurge || purge.isPending} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
-                onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${r.code} - ${r.name}? Không khôi phục được nữa.`)) purge.mutate(r.code); }}>Xoá vĩnh viễn</button>
-            </span> },
-          ]} />
-        </div>
-      )}
     </Modal>
   );
 }
