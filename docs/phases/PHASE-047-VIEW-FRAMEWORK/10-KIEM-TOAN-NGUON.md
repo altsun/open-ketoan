@@ -125,7 +125,7 @@ CSS: `apps/web/src/styles/theme.css` (2 417 dòng), `giao-dien-xanh.css` (602), 
 
 - `apps/web` có 13 tệp `*.test.ts(x)` nhưng **không có script `test`**. Gốc `npm test` chỉ chạy `@ketoan/api`; CI (`.github/workflows/ci.yml`) cũng vậy. Test web chỉ chạy khi ai đó gõ tay `npx vitest run src`.
 - Không có `jsdom`, `happy-dom`, `playwright`, `axe-core` trong `node_modules`. Test giao diện hiện có vẽ tĩnh bằng `renderToStaticMarkup` (`ui-loi.test.tsx`, `khung.test.tsx`, `ReportPanel.test.tsx`), đủ cho cấu trúc và thuộc tính ARIA, không đủ cho tương tác và hình.
-- Một rào đang đỏ sẵn: `o-ngay-goc.test.ts` bắt 4 ô ngày gốc ở `modules/nhan-su/web` (dòng PHASE-044 đang làm, nhánh của họ còn thêm ô mới).
+- Một rào đang đỏ sẵn: `o-ngay-goc.test.ts` bắt 4 ô ngày gốc ở `modules/nhan-su/web` (dòng PHASE-044 đang làm, nhánh của họ còn thêm ô mới). Rào khuôn `khung.test.tsx` đỏ ở `features/catalog/hang-shop/HangShopPage.tsx` (`nutRieng=` ở thẻ đổi hạng, vào `main` qua #1841; dòng NT-DM-023 của kiennt) — để người làm tự đổi sang `them` / `chon` theo §3g, rào không miễn.
 
 ### 10.2 Làm ở S047-6 (PR code vào `dev`)
 
