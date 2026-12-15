@@ -16,7 +16,7 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
 - **Thêm:** mục nhân sự – bảo hiểm – lương ở `docs/CAPABILITY-MAP.md`; quan sát học `docs/learning/obs-0003…0005.json`.
-- **Đổi số:** migration `0228_khoa_tai_khoan_luong` → `0248` (main đã có `0228`).
+- **Đổi số:** migration `0228_khoa_tai_khoan_luong` → `0250` (main đã có `0228`).
 - **Chưa xong:** ghi sổ bảng lương trên lõi 0.8.0 bị chặn — khuôn `docType: payroll` chưa vào `@bizcity/contracts` (obs-0003). · **Thay đổi định khoản:** — · **Bảo mật:** —
 
 ### Kernel nhận bảng lương `payroll` (PHASE-044 B3) <!-- [2026-12-09 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 -->
@@ -25,7 +25,7 @@ Mỗi bản ghi đủ sáu mục:
 - **Thêm:** 11 khoá tài khoản `payroll_*` ở Quy tắc hạch toán (nghiệp vụ "Bảng lương"); gói nền `vn-tt99-nen` 1.2.0 có sẵn.
 - **Đổi:** hệ thống tài khoản mẫu bật theo dõi nhân viên cho 334 / 3341 / 33411 (đơn vị mới) — Q044-5.
 - **Thay đổi định khoản:** K2 — loại chứng từ mới, các loại cũ không đổi. Bút toán bảng lương: chi phí theo nhóm / 334 theo nhân viên; BH, KPCĐ, TNCN, tạm ứng theo khoá; dòng Có phải nộp mang đối tượng `remitTo`.
-- **Nâng cấp cần làm:** migration `0248` chép khoá `payroll_*` cho đơn vị đang có (chỉ khi có tài khoản, không ghi đè). Đơn vị đang có muốn số dư 334 theo nhân viên thì tự bật "theo dõi nhân viên" cho 334x ở Danh mục tài khoản. · **Bảo mật:** —
+- **Nâng cấp cần làm:** migration `0250` chép khoá `payroll_*` cho đơn vị đang có (chỉ khi có tài khoản, không ghi đè). Đơn vị đang có muốn số dư 334 theo nhân viên thì tự bật "theo dõi nhân viên" cho 334x ở Danh mục tài khoản. · **Bảo mật:** —
 
 - Sửa — Yêu cầu thanh toán (CN05): mở yêu cầu đang chờ duyệt / đã duyệt là thấy ngay nút Duyệt, Từ chối, Lập phiếu chi và nhập được ngày chi, tài khoản tiền, bộ phận. Trước đây phải bấm Sửa trước dù không sửa gì. Không đổi nghiệp vụ, định khoản. <!-- [2026-12-15 11:30 AM kiennt] CN05 (đóng góp) -->
 - Bán hàng cùng bố cục với Chứng từ mua hàng (S047-35): đơn bán POS (BH13), trả hàng (BH14), sổ ca (BH15), khuyến mại (BH18, danh sách chương trình), tích điểm (BH19: thành viên, điều chỉnh, chương trình), đơn đặt hàng (BH20), voucher (BH21), kênh bán (BH22), khách hàng (BH23), cảnh báo (BH26), hoá đơn chờ (BH27), điều chuyển đơn tạm (BH28), xuất điều chỉnh (BH06): một thẻ, một thanh (Chi nhánh · Kỳ bên trái, lọc ngay; nút chính, Thêm, Làm mới, Excel, In, Bộ lọc, Cột bên phải); lọc khác vào ngăn Bộ lọc, áp khi bấm Lọc. Bộ tham số đã lưu của các màn POS cũ không còn. Báo cáo giữ bảng lọc bên trái. Không đổi nghiệp vụ, số liệu.
