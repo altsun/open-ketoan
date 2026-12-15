@@ -11,8 +11,9 @@
 
 <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
 <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
+<!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — một khuôn MH11 cho mọi màn danh sách, không ngoại lệ (đóng góp) -->
 <!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.8.0-draft · 2026-12-15 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+> **Phiên bản:** 1.9.0-draft · 2026-12-15 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -204,6 +205,35 @@ App `kind: "app"` có `ui.origin` ([Module §3a](BIZCITY-MODULE-v1.md)) hiện �
 | app → Core | `bizcity.toast` | `{ kind: 'info' \| 'ok' \| 'bad', text }` (≤ 300 ký tự) |
 | app → Core | `bizcity.resize` | `{ height }` px, kẹp 200…10000 |
 | Core → app | `bizcity.context` | `{ version: 1, ticket, expiresAt, tenant: { code, name }, branch, locale: 'vi-VN', theme }` |
+
+## 3g. Một khuôn MH11 cho mọi màn danh sách — không ngoại lệ (1.9.0-draft)
+<!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37, chữ chốt trước PR code (R-FLOW-2); chỉ đạo Võ Hoàng 15/12: "đồng bộ 100% không có vùng ngoại lệ", yêu cầu của lãnh đạo (đóng góp) -->
+
+**Vấn đề.** Sau §3f các màn đã dùng chung `ThanhDanhSach` nhưng vẫn mỗi màn một kiểu: BH10 có ô Trạng thái, ô Tìm, nút Sửa / In phiếu trên thanh; danh mục (DM14…) dùng `CatalogToolbar` (Nhân bản, Xoá, Thùng rác, Xoá hết…); tiêu đề trang lúc ẩn lúc hiện (luật ẩn ở `khung.css` trỏ lớp `man-dang-mo` đã không còn). Lãnh đạo yêu cầu một khuôn duy nhất, không giữ gì vì "người dùng quen".
+
+**Quyết định — khuôn MH11 (Chứng từ mua hàng) là khuôn duy nhất:**
+
+| Phần | Luật |
+|---|---|
+| Tiêu đề | Màn có `ThanhDanhSach` không hiện dòng tiêu đề trang (tên + mã đã có ở thẻ màn). |
+| Thẻ | Nhóm / kiểu xem = `TheDanhSach` ngay trên thanh. |
+| Thanh — trái | Chỉ `chiNhanh` · `ky`. `trai` chỉ cho cảnh báo động (như MH11 "+N hạch toán ngoài kỳ"), **không** đặt ô lọc, ô tìm. |
+| Thanh — phải | Thứ tự cố định: Thêm ▾ · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc · Cột · Hướng dẫn. Việc lập khác (nhân bản, lập theo mẫu, cập nhật giá tự động…) vào mũi tên Thêm (`them.luaChon`). `nutChinh` / `nutRieng` không dùng (để lại cho mã cũ, sẽ bỏ). |
+| Lọc | Trạng thái, đối tượng, ô tìm chữ, "hiện cả bản đã xoá" (thay Thùng rác) vào ngăn Bộ lọc (`useBoLoc`); lọc từng cột ở đầu cột của `DataGrid`. |
+| Việc trên dòng | Bấm đúp = mở (xem; Sửa / In trong phiếu). Tích chọn dòng (cột ô tích từ `useChonDong`) thì thanh đổi thành **"Đã chọn N · Bỏ chọn · việc"** (prop `chon` của `ThanhDanhSach`): Ghi sổ, Bỏ ghi, Xoá, In, Sửa (khi chọn 1)… |
+| Tải dữ liệu | Kỳ mặc định = tháng hiện tại (danh mục: không kỳ). Báo cáo: kỳ tháng này + chi nhánh làm việc; nặng thì bảng trống tới khi người dùng lọc. |
+| Danh mục, báo cáo | Cùng khuôn: `CatalogToolbar`, `FilterLayout` bỏ dần theo đợt (Bán + Kho + Danh mục trước, báo cáo sau). |
+
+**Thêm vào mặt tiền** (tương thích ngược, thêm trường tuỳ chọn):
+
+```ts
+interface ListToolbarProps { /* …§3f… */ chon?: { so: number; boChon: () => void; thaoTac: ReactNode } }
+function useChonDong<T>(rows: T[], key: (r: T) => string): { cot: Column<T>; daChon: T[]; so: number; boChon: () => void };
+```
+
+**Thi hành.** Test `khung.test.tsx` quét `phan-he/ban-hang`, `phan-he/kho`, `features/catalog`, `components/phieu-hang`, module Bán hàng: có `CatalogToolbar`, `nutRieng=`, `nutChinh=` là đỏ; `FilterLayout` chỉ còn ở danh sách báo cáo chờ đợt sau (danh sách chỉ được bớt).
+
+**Ảnh hưởng.** Mất nút / ô riêng trên thanh của từng màn (đã chuyển vào Bộ lọc, mũi tên Thêm hoặc thanh "Đã chọn"); phím tắt riêng của `CatalogToolbar` không còn. Không đổi API, dữ liệu, quyền (nút vẫn ẩn theo quyền như cũ).
 
 ## 4. Hook
 
