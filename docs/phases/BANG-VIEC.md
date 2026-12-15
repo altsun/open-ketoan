@@ -8,8 +8,8 @@
 | Đang làm | 9 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
-| Chưa ai nhận | 228 |
-| Chờ đủ tín hiệu | 94 |
+| Chưa ai nhận | 227 |
+| Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
 | Xong | 431 |
 | **Tổng** | **801** |
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 50 | 3 | 0 | 16 | 69 |
+| *(chưa gắn phân hệ)* | 50 | 4 | 0 | 15 | 69 |
 
 ## Đang làm (9)
 
@@ -89,7 +89,7 @@
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 
-## Chưa ai nhận (228)
+## Chưa ai nhận (227)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -311,7 +311,6 @@
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | — |
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
-| [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | — |
 | [S047-46](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L58) | PHASE-047 | — | SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi t… | P1 | — |
 | [S047-47](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L59) | PHASE-047 | — | SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selec… | P1 | — |
@@ -322,7 +321,7 @@
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (94)
+## Chờ đủ tín hiệu (95)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -420,6 +419,7 @@
 | [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
+| [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
 
 ## Hoãn (3)
 
