@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 9 |
+| Đang làm | 10 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
 | Chưa ai nhận | 218 |
 | Chờ đủ tín hiệu | 94 |
 | Hoãn | 3 |
 | Xong | 430 |
-| **Tổng** | **790** |
+| **Tổng** | **791** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,9 +28,9 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 49 | 3 | 0 | 6 | 58 |
+| *(chưa gắn phân hệ)* | 49 | 3 | 1 | 6 | 59 |
 
-## Đang làm (9)
+## Đang làm (10)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -43,6 +43,7 @@
 | [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S047-43](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L55) | PHASE-047 | — | DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục k… | P0 | Võ Hoàng · `feat/s047-43-sap-xep-cot` |
 
 ## Chờ merge (0)
 
