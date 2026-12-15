@@ -148,10 +148,12 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       expect(await hoaDonRa(phieuZ.docNo)).toEqual([]);
     });
 
-    it('AC7 dòng không xuất VAT vẫn ghi doanh thu 200.000 và trừ tồn 10 hộp (sổ kho cờ không hoá đơn)', async () => {
+    // [2026-12-15 12:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-125 (Hoàng chốt 15/12): phiếu Z không ghi 33311, cả tiền gồm thuế vào doanh thu (đóng góp)
+    it('AC7 dòng không xuất VAT vẫn ghi doanh thu — cả 216.000 gồm thuế, không có 33311 (NT-BH-125) — và trừ tồn 10 hộp (sổ kho cờ không hoá đơn)', async () => {
       const n = await net(`phieu-ban:${phieuZ.id}`);
       const revenue = Object.entries(n).filter(([a]) => a.startsWith('511')).reduce((s, [, v]) => s + v, 0);
-      expect(revenue).toBe(-200_000);
+      expect(revenue).toBe(-216_000);
+      expect(Object.entries(n).filter(([a, v]) => a.startsWith('3331') && v !== 0), JSON.stringify(n)).toEqual([]);
       expect(await soKho(phieuZ.docNo)).toEqual({ khong_hoa_don: -10 });
     });
 

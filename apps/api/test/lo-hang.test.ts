@@ -179,3 +179,28 @@ describe('Lô hàng xuyên suốt', () => {
     expect(docs.map((d) => [d.docNo, d.places])).toEqual([['NM-KHO-PB', ['CN03 · K3-PB']]]);
   });
 });
+
+// [2026-12-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-125: bán không tự chọn lô đã quá hạn dùng (đóng góp)
+describe('NT-BH-125 — bán bỏ qua lô quá hạn dùng', () => {
+  it('lô HH-X hết hạn trước ngày bán bị bỏ qua: bán lấy lô còn hạn; thiếu thì vào lô không số, lô quá hạn vẫn nguyên', async () => {
+    ok(await purchase('NM-HH1', D(1), [
+      { sku: 'LO-HH', name: 'Sữa hết hạn', qty: 5, lotNo: 'HH-X', expDate: D(8) },
+      { sku: 'LO-HH', name: 'Sữa còn hạn', qty: 4, lotNo: 'HH-Y', expDate: '2027-06-30' },
+    ]));
+    // Trước hạn HH-X: FEFO lấy HH-X trước như cũ.
+    ok(await sale('BL-HH0', D(5), [{ sku: 'LO-HH', qty: 1 }]));
+    expect(byNo(await lots('LO-HH'), 'HH-X').stock).toBe(4);
+    // Sau hạn HH-X (D10 > D8): bỏ HH-X, lấy HH-Y.
+    ok(await sale('BL-HH1', D(10), [{ sku: 'LO-HH', qty: 3 }]));
+    let ls = await lots('LO-HH');
+    expect(byNo(ls, 'HH-X').stock).toBe(4);
+    expect(byNo(ls, 'HH-Y').stock).toBe(1);
+    // Bán quá phần còn hạn: lấy hết HH-Y, phần thiếu vào lô không số; không đụng lô quá hạn.
+    ok(await sale('BL-HH2', D(11), [{ sku: 'LO-HH', qty: 3 }]));
+    ls = await lots('LO-HH');
+    expect(byNo(ls, 'HH-X').stock).toBe(4);
+    expect(byNo(ls, 'HH-Y').stock).toBe(0);
+    const d = (await call<{ data: { lines: { lots: { lotNo: string; qty: number }[] }[] } }>(ctx, 'GET', '/api/v1/lots/document?docKey=BL-HH2')).body.data;
+    expect(d.lines[0]!.lots.map((x) => [x.lotNo, x.qty])).toEqual([['HH-Y', 1], ['', 2]]);
+  });
+});

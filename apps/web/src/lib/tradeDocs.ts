@@ -32,6 +32,8 @@ export interface TradeLine {
   /** Xuất VAT: false = dòng không hoá đơn, không kê khai GTGT (phiếu bán: Ghi / Duyệt tách sang phiếu số + "Z"); thiếu = máy chủ điền giá trị
    *  đáng lẽ (đã lưu / kế thừa chính sách / ô Khai thuế của mặt hàng); true = có hoá đơn. */
   xuatVat?: boolean | null;
+  /** NT-BH-125: máy chủ gắn cho dòng không thuế (phiếu Z / tích Z) — đơn giá, chiết khấu đang là gồm thuế. */
+  giaGomThue?: boolean;
   /** Chuyển kho: số lô, hạn dùng, số thực nhận (in phiếu). */
   lotNo?: string;
   expDate?: string;
@@ -102,13 +104,23 @@ export const TAX_RATES: Record<string, number> = { KCT: 0, '0': 0, '5': 5, '8': 
 /** Loại thuế mặc định khi mặt hàng chưa khai (NT-DM-012: một loại cho mua và bán): 8% đến hết 31/12/2026 (NQ 204/2025/QH15), sau đó 10%. */
 export const thueMacDinh = (ngay?: string | null): string => (!ngay || ngay <= '2026-12-31' ? '8' : '10');
 
-/** Tính lại tiền dòng + tổng phiếu (làm tròn đồng như hoá đơn). */
+// [2026-12-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-125: cùng phép tính máy chủ (modules/phieu-ban computeDoc / tienDong) (đóng góp)
+/**
+ * Tính lại tiền dòng + tổng phiếu như máy chủ: gồm thuế = làm tròn(tiền chưa thuế × (1 + thuế suất)); chưa thuế = làm tròn(gồm thuế ÷ (1 + thuế
+ * suất)); thuế = gồm thuế − chưa thuế (giá 250.000 gồm thuế 8% ra đúng 250.000). Phiếu số đuôi Z / dòng tích Z: thuế 0, cả tiền vào doanh thu.
+ */
 export function recompute(doc: TradeDoc): TradeDoc {
   const transfer = KIND_INFO[doc.docType].isTransfer;
+  const laZ = Boolean(doc.docNo?.endsWith('Z'));
   const lines = doc.lines.map((l) => {
     if (transfer) return { ...l, amountBeforeTax: 0, taxAmount: 0 };
-    const before = l.isGift ? 0 : Math.round((l.qty || 0) * (l.unitPrice || 0) - (l.discount || 0));
-    return { ...l, amountBeforeTax: before, taxAmount: Math.round((before * (TAX_RATES[l.taxCode ?? ''] ?? 0)) / 100) };
+    const r = TAX_RATES[l.taxCode ?? ''] ?? 0;
+    // Dòng máy chủ đã gắn giaGomThue: đơn giá / chiết khấu đang gồm thuế — quy về chưa thuế trước (như computeDoc).
+    const net = Math.max(0, (l.qty || 0) * (l.unitPrice || 0) - (l.discount || 0)) / (l.giaGomThue ? 1 + r / 100 : 1);
+    const gom = l.isGift ? 0 : Math.round(net * (1 + r / 100));
+    if (laZ || l.xuatVat === false) return { ...l, amountBeforeTax: gom, taxAmount: 0 };
+    const before = Math.round(gom / (1 + r / 100));
+    return { ...l, amountBeforeTax: before, taxAmount: gom - before };
   });
   const beforeTax = lines.reduce((s, l) => s + l.amountBeforeTax, 0);
   const tax = lines.reduce((s, l) => s + (l.taxAmount ?? 0), 0);
