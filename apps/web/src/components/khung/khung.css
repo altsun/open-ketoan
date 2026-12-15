@@ -553,3 +553,9 @@ html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
 html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
 html .hop-toan :is(table, .bang-dong-khung, .dgrid, .vf-grid-wrap) { background: #fff; }
+
+/* [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: nút sắp xếp ở tiêu đề cột DataGrid, cùng cỡ với phễu lọc; đang sắp thì tô màu (đóng góp) */
+.dgrid-sort { display: inline-flex; margin-left: 4px; padding: 2px; border: 0; border-radius: 3px; background: none; color: #b5c0cb; cursor: pointer; vertical-align: -1px; }
+.dgrid-sort:hover { background: var(--brand-100); color: var(--brand-700); }
+.dgrid-sort.on { color: var(--brand-700); }
+@media print { .dgrid-sort { display: none !important; } }

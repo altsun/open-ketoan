@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 11
+      "count": 10
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 218
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 429
+      "count": 430
     }
   ],
   "items": [
@@ -11677,15 +11677,9 @@
       "phase": "PHASE-047",
       "title": "Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề xuất cách đo ảnh / a11y",
       "priority": "P2",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng (phiên AI)",
-        "branch": "feat/s047-6-test-web",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-6 — chạy test web: script test cho apps/web, test:web ở gốc (npm test gốc không đổ…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11931,14 +11925,8 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh",
-        "branch": "feat/s047-25-thanh-phan-chung",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-25 lát 1 — thành phần chung (components, layout): chữ trơn có khoá một nghĩa qua t…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12164,6 +12152,25 @@
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 54
+    },
+    {
+      "id": "S047-43",
+      "phase": "PHASE-047",
+      "title": "DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục kiểm toán (lọc + sắp, giữ dòng chọn, tổng không đổi)",
+      "priority": "P0",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng",
+        "branch": "feat/s047-43-sap-xep-cot",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-43 — DataGrid: nút sắp xếp riêng ở tiêu đề cột (tăng → giảm → bỏ; noSort không có …"
+      },
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 55
     }
   ]
 }
