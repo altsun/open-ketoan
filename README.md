@@ -86,7 +86,7 @@ Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gi
 >
 > [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> Nền tảng mã nguồn mở để cùng AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sổ đúng. Dữ liệu của mình.
+> **OpenSilk — Framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng.** Open Neuralese, chuẩn ngữ nghĩa mở giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ, hiện là bản nháp. Sổ đúng. Dữ liệu của mình.
 <!-- opensilk:value:end -->
 
 ## Dual Trust — giá trị khác biệt lớn nhất
@@ -597,7 +597,7 @@ Tiến độ chi tiết từng phase: [PHASES](docs/standard/PHASES.md) (máy đ
 
 ### OpenSilk là gì?
 
-OpenSilk là nền tảng TypeScript mã nguồn mở để cùng AI xây phần mềm doanh nghiệp liên thông kế toán. Anh em dùng lại nền móng, năng lực và tri thức nghiệp vụ đã có, rồi kiểm chứng kết quả theo đúng phạm vi.
+OpenSilk là framework TypeScript mã nguồn mở để AI xây phần mềm doanh nghiệp liên thông kế toán. Anh em dùng lại nền móng, năng lực và tri thức nghiệp vụ đã có, agent tìm chúng qua Open Neuralese (chuẩn bản nháp), rồi kiểm chứng kết quả theo đúng phạm vi.
 
 ### Đây có phải ERP hay phần mềm kế toán không?
 
@@ -626,6 +626,10 @@ Chưa công bố kết quả Less Rebuilding, Less Rewriting hay Less Rediscover
 ### Business Silk là gì?
 
 Một năng lực nghiệp vụ được ghi lại một lần: ý định, quy tắc, ngoại lệ và liên kết tới nguồn, test chống lưng. Nó là tri thức, không phải runtime, và chỉ chia sẻ khi chủ sở hữu đồng ý.
+
+### Open Neuralese là gì?
+
+Open Neuralese là chuẩn ngữ nghĩa mở của chúng tôi, giúp agent AI tìm, hiểu, dùng lại, kiểm chứng và phát triển tri thức, năng lực nghiệp vụ. Hiện là bản nháp (open_neuralese@1, 0.1.0-draft): phép chiếu tất định, có phiên bản, từ Business Silk, function và hợp đồng sang bản ghi có cấu trúc, mang định danh, nguồn gốc, phiên bản, trạng thái tin cậy và ngân sách token. Các loại tài sản còn lại đang ở kế hoạch. Đây không phải giao tiếp tiềm ẩn giữa các mô hình, cũng không phải một chuẩn quốc tế đã được công nhận.
 
 ### Có làm được kế toán Việt Nam không?
 
