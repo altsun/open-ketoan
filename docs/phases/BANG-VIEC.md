@@ -9,10 +9,10 @@
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 226 |
-| Chờ đủ tín hiệu | 93 |
+| Chờ đủ tín hiệu | 94 |
 | Hoãn | 3 |
 | Xong | 424 |
-| **Tổng** | **787** |
+| **Tổng** | **788** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 18 | 3 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 43 | 3 | 0 | 9 | 55 |
+| *(chưa gắn phân hệ)* | 43 | 4 | 0 | 9 | 56 |
 
 ## Đang làm (3)
 
@@ -316,7 +316,7 @@
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
 
-## Chờ đủ tín hiệu (93)
+## Chờ đủ tín hiệu (94)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -413,6 +413,7 @@
 | [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
+| [S047-40](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L52) | PHASE-047 | — | Khuôn MH11 cho các danh sách còn lại (Quỹ, Thuế, Tài sản, Kế toán, hệ thống, 7 màn Mua ô lọc trái, 7 màn khuô… | P1 | — |
 
 ## Hoãn (3)
 
