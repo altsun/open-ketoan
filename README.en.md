@@ -34,9 +34,9 @@ You get one PDF: what already exists, what is missing, the flow, mockups with th
 Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% already done. If you want. Built for ownership. Powered by reuse. Verified by evidence." width="720"></a></p>
+<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
 
-**KILL SAAS NOW. 10 minutes. 90% already done. If you want.** Built for ownership. Powered by reuse. Verified by evidence.
+**KILL SAAS NOW. 10 minutes. 90% done. If you want.**
 
 **Kill one SaaS. Own your business.**
 
@@ -355,7 +355,7 @@ Part of the OpenSilk ecosystem: [OpenSilk](https://github.com/hoanganh8389/open-
 
 ## [KILL SAAS NOW](https://github.com/hoanganh8389/open-silk)
 
-**10 minutes. 90% already done. If you want.**
+**10 minutes. 90% done. If you want.**
 
 Kill one SaaS. Own your business.
 
@@ -371,8 +371,6 @@ Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
 ⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the OpenSilk maintainers.
-
-<sub>Built for ownership. Powered by reuse. Verified by evidence.</sub>
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
