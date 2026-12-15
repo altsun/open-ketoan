@@ -38,6 +38,8 @@ export const lineInput = z.object({
   note: z.string().trim().max(500).optional(),
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: dòng không xuất hoá đơn, Ghi xong tách sang bill số + "Z" cùng khách (docs/nghiep-vu/54) (đóng góp)
   z: z.boolean().optional(),
+  /** NT-BH-125: đơn giá / chiết khấu dòng đang là gồm thuế (máy chủ gắn cho dòng không thuế). */
+  giaGomThue: z.boolean().optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -80,10 +82,27 @@ export type Line = {
   note?: string;
   /** TACHZ: dòng không xuất hoá đơn — tách sang bill Z (số + "Z"). */
   z?: boolean;
+  /** NT-BH-125: dòng không thuế (phiếu Z / tích Z) — đơn giá, chiết khấu là GỒM THUẾ (bill in đúng giá đã thu); bỏ Z thì quy lại chưa thuế. */
+  giaGomThue?: boolean;
 };
 
 /** TACHZ: phiếu bill Z (số đuôi Z) — mọi dòng là không hoá đơn. */
 export const laPhieuZ = (docNo: string | null | undefined) => Boolean(docNo && docNo.endsWith('Z'));
+
+// [2026-12-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-125: tiền dòng neo giá gồm thuế như máy bán (hết lệch 1 đồng); dòng / phiếu Z không thuế (đóng góp)
+/** Đơn giá chưa thuế giữ 4 số lẻ (giá gồm thuế ÷ (1 + thuế suất) không chia chẵn) — làm tròn đồng ở tiền dòng, không ở đơn giá. */
+export const giuLe4 = (n: number) => Math.round(n * 10_000) / 10_000;
+/**
+ * Tiền dòng từ tiền chưa thuế chưa làm tròn: gồm thuế = làm tròn đồng; chưa thuế = làm tròn(gồm thuế ÷ (1 + thuế suất)); thuế = gồm thuế − chưa thuế
+ * (như máy bán, `lineMoney`): giá 250.000 gồm thuế 8% → 231.481 + 18.519 = 250.000, không ra 249.999. Không thuế (phiếu Z, dòng tích Z — không hoá
+ * đơn, Hoàng chốt 15/12): cả tiền gồm thuế vào doanh thu, thuế 0 (không ghi 33311).
+ */
+export function tienDong(net: number, ratePct: number, khongThue: boolean): { amountBeforeTax: number; taxAmount: number } {
+  const gom = roundMoney(Math.max(0, net) * (1 + ratePct / 100));
+  if (khongThue) return { amountBeforeTax: gom, taxAmount: 0 };
+  const amountBeforeTax = roundMoney(gom / (1 + ratePct / 100));
+  return { amountBeforeTax, taxAmount: gom - amountBeforeTax };
+}
 export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
   originalDocNo?: string; dueDate?: string; lines: Line[]; payments: { methodCode: string; amount: number; reference?: string }[];
@@ -146,13 +165,15 @@ export const promoChannelMessage = (xs: readonly PromoChannelIssue[]) =>
   `Khuyến mại không áp được cho kênh bán ${xs[0]!.channel}: ${xs.map((x) => `${x.key} — ${x.why}`).join('; ')} — đổi kênh bán hoặc bấm Áp khuyến mại lại theo kênh đang chọn`;
 
 /**
- * Tính lại phiếu ở máy chủ. Tên / ĐVT / mã thuế lấy theo danh mục khi dòng để trống; tiền dòng = SL × đơn giá − chiết khấu (làm tròn
- * đồng, quà = 0), thuế = tiền × thuế suất. Trả lỗi theo dòng (câu tiếng Việt) thay vì ném, để báo một lần đủ mọi dòng.
+ * Tính lại phiếu ở máy chủ. Tên / ĐVT / mã thuế lấy theo danh mục khi dòng để trống; tiền dòng theo `tienDong` từ SL × đơn giá − chiết khấu
+ * (quà = 0; phiếu số đuôi Z / dòng tích Z: thuế 0, cả tiền vào doanh thu — NT-BH-125). Trả lỗi theo dòng (câu tiếng Việt) thay vì ném, để báo
+ * một lần đủ mọi dòng.
  */
 export function computeDoc(input: DocInput, ctx: {
   catalog: Map<string, CatalogItem>; taxRates: Map<string, number>; methods: Set<string>; partner: { code: string; name: string; taxCode: string | null } | null;
 }): { body: Body; problems: string[] } {
   const problems: string[] = [];
+  const laZ = laPhieuZ(input.docNo);
   const lines: Line[] = input.lines.map((l, i) => {
     const at = `Dòng ${i + 1} (${l.sku})`;
     const item = ctx.catalog.get(l.sku);
@@ -162,18 +183,27 @@ export function computeDoc(input: DocInput, ctx: {
     if (!taxCode) problems.push(`${at}: mặt hàng chưa khai thuế đầu ra — khai ở Danh mục mặt hàng`);
     else if (rate === undefined) problems.push(`${at}: mã thuế ${taxCode} không có / ngừng dùng`);
     const isGift = Boolean(l.isGift);
-    const unitPrice = isGift ? 0 : roundMoney(l.unitPrice ?? 0);
-    const discount = isGift ? 0 : roundMoney(l.discount ?? 0);
-    const amountBeforeTax = isGift ? 0 : roundMoney(l.qty * unitPrice - discount);
-    if (amountBeforeTax < 0) problems.push(`${at}: chiết khấu lớn hơn tiền hàng`);
+    // NT-BH-125: dòng không thuế lưu đơn giá / chiết khấu gồm thuế (cờ giaGomThue); quy về chưa thuế để tính rồi đổi lại theo trạng thái mới.
+    const khongThue = laZ || Boolean(l.z);
+    const heSo = 1 + (rate ?? 0) / 100;
+    const veChuaThue = l.giaGomThue ? heSo : 1;
+    const giaChuaThue = isGift ? 0 : (l.unitPrice ?? 0) / veChuaThue;
+    const ckChuaThue = isGift ? 0 : (l.discount ?? 0) / veChuaThue;
+    const net = l.qty * giaChuaThue - ckChuaThue;
+    if (roundMoney(net) < 0) problems.push(`${at}: chiết khấu lớn hơn tiền hàng`);
+    const tien = tienDong(net, rate ?? 0, khongThue);
+    const gomThue = khongThue && !isGift;
+    const unitPrice = giuLe4(gomThue ? giaChuaThue * heSo : giaChuaThue);
+    const discount = roundMoney(gomThue ? ckChuaThue * heSo : ckChuaThue);
     const policyRef = l.policyRef ? { key: l.policyRef.key, version: l.policyRef.version, line: l.policyRef.line ?? (isGift ? 'gift' as const : 'discount' as const) } : undefined;
     return {
       lineKey: l.lineKey, sku: l.sku, name: l.name || item?.name || '', unit: l.unit || item?.unit || '', qty: l.qty, unitPrice, discount,
-      amountBeforeTax: Math.max(0, amountBeforeTax), taxCode, taxAmount: roundMoney(Math.max(0, amountBeforeTax) * (rate ?? 0) / 100), isGift,
+      amountBeforeTax: tien.amountBeforeTax, taxCode, taxAmount: tien.taxAmount, isGift,
       ...(policyRef ? { policyRef } : {}),
       ...(l.originalLineKey ? { originalLineKey: l.originalLineKey } : {}),
       ...(l.note ? { note: l.note } : {}),
       ...(l.z ? { z: true } : {}),
+      ...(gomThue ? { giaGomThue: true } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).

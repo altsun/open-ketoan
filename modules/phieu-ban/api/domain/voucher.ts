@@ -34,7 +34,10 @@ export function stripVouchers<B extends VoucherBody>(b: B): B {
 export function applyVouchers(b: VoucherBody, vouchers: readonly QuotedVoucher[], rates: ReadonlyMap<string, number>):
   { body: VoucherBody } | { problem: { code: string; reason: 'VOUCHER_NO_ROOM' | 'VOUCHER_PAYMENT_METHOD'; message: string } } {
   const lines: VLine[] = b.lines.map((l) => ({ ...l }));
-  const rate = (l: VLine) => rates.get(l.taxCode) ?? 0;
+  // [2026-12-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-125: dòng không thuế (cờ giaGomThue — phiếu Z / tích Z, thuế 0 dù mã thuế có thuế suất) chia voucher trên cả tiền,
+  // không tách thuế lại; thuế sau voucher = gồm thuế − chưa thuế như computeDoc (đóng góp)
+  const khongThue = (l: VLine) => Boolean(l.giaGomThue);
+  const rate = (l: VLine) => (khongThue(l) ? 0 : rates.get(l.taxCode) ?? 0);
   const gross = (l: VLine) => (l.isGift ? 0 : l.amountBeforeTax + l.taxAmount);
   const applied: AppliedVoucher[] = [];
   for (const v of vouchers.filter((x) => x.issuer === 'tgs')) {
@@ -46,10 +49,11 @@ export function applyVouchers(b: VoucherBody, vouchers: readonly QuotedVoucher[]
     idx.forEach((i, k) => {
       const l = lines[i]!;
       const r = rate(l);
-      const bt = roundMoney((gross(l) - parts[k]!) / (1 + r / 100));
+      const gom = gross(l) - parts[k]!;
+      const bt = roundMoney(gom / (1 + r / 100));
       const extra = roundMoney(l.amountBeforeTax - bt);
       const beforeVoucher = l.beforeVoucher ?? { discount: l.discount, amountBeforeTax: l.amountBeforeTax, taxAmount: l.taxAmount };
-      lines[i] = { ...l, beforeVoucher, discount: roundMoney(l.discount + extra), voucherDiscount: roundMoney((l.voucherDiscount ?? 0) + extra), amountBeforeTax: bt, taxAmount: roundMoney(bt * r / 100) };
+      lines[i] = { ...l, beforeVoucher, discount: roundMoney(l.discount + extra), voucherDiscount: roundMoney((l.voucherDiscount ?? 0) + extra), amountBeforeTax: bt, taxAmount: gom - bt };
     });
     applied.push({ code: v.code, campaignId: v.campaignId, campaignName: v.campaignName, issuer: 'tgs', kind: 'discount', faceValue: v.faceValue, amount });
   }
