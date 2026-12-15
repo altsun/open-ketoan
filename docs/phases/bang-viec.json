@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 94
+      "count": 93
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 421
+      "count": 422
     }
   ],
   "items": [
@@ -12044,8 +12044,8 @@
       "phase": "PHASE-047",
       "title": "Một khuôn MH11 cho mọi màn danh sách Bán, Kho, Danh mục (BIZCITY-EXTENSION §3g): thanh chuẩn, lọc vào Bộ lọc, thanh \"Đã chọn N\", không tiêu đề trùng, test chặn…",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F2",
