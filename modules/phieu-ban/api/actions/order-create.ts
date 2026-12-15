@@ -10,7 +10,7 @@ import { createOrderWithPromo } from '../order-service.js';
 export default defineAction({
   id: 'phieu-ban.order.create', title: 'Lập đơn đặt hàng (nháp / báo giá)', tags: ['Đơn đặt hàng'],
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
-  errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
+  errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED', 'FORBIDDEN'],
   input: orderInput.extend({ onDuplicate: z.enum(['ask', 'keep', 'merge']).default('ask'), mergeInto: z.string().trim().max(64).optional() }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders' }, mcp: false, ai: 'propose' },

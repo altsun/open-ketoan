@@ -1,8 +1,9 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: màn Loại hợp đồng (DM19) — khuôn cấu hình: mã HD.., nhóm, đối tác, cờ (dòng hàng, giá & chính sách,
 // kỳ thanh toán, cọc, gia hạn, đơn vị đăng ký áp dụng, hồ sơ nội bộ), chứng từ được sinh, trường riêng. Thêm loại mới không phải viết màn mới (đóng góp)
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung danh mục CatalogToolbar (Thêm · Làm mới · Xuất · In) thay nút Thêm loại ở đầu trang (đóng góp)
+import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { CONTRACT_PARTNER_KINDS, type ContractTypeFlags } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -19,19 +20,29 @@ export function LoaiHopDongPage() {
   const canWrite = can('catalog:write');
   const { list, query } = useContractTypes();
   const [mo, setMo] = useState<Nhap | null>(null);
+  const exportRef = useRef<(() => void) | null>(null);
   return (
     <div className="page">
       <PageHeader title="Loại hợp đồng" code="DM19" helpKey="loai-hop-dong"
-        subtitle="Khuôn cấu hình của từng loại hợp đồng: trường hiện trên form, chi tiết, chứng từ được sinh, đơn vị đăng ký áp dụng"
-        actions={canWrite ? <button className="btn btn-primary" onClick={() => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true })}><Plus size={16} /> Thêm loại</button> : undefined} />
-      <ErrorBox error={query.error ? errorText(query.error) : null} />
-      {query.isLoading ? <Loading /> : (
-        <div className="card">
+        subtitle="Khuôn cấu hình của từng loại hợp đồng: trường hiện trên form, chi tiết, chứng từ được sinh, đơn vị đăng ký áp dụng" />
+      <div className="card">
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: card + CatalogToolbar + DataGrid như các danh mục khác (đóng góp) */}
+        <CatalogToolbar
+          phai
+          canWrite={canWrite}
+          hasSelection={false}
+          onAdd={canWrite ? () => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true }) : undefined}
+          onRefresh={() => query.refetch()}
+          onExport={() => exportRef.current?.()}
+        />
+        <ErrorBox error={query.error ? errorText(query.error) : null} />
+        {query.isLoading ? <Loading /> : (
           <DataGrid
             storageKey="dm19-loai-hop-dong"
             rows={list}
             rowKey={(t) => t.code}
             exportName="loai-hop-dong"
+            exportRef={exportRef}
             onRowClick={(t) => setMo(t)}
             columns={[
               { key: 'ma', header: 'Mã', title: 'Mã hiển thị của loại hợp đồng', type: 'code', width: 70, value: (t) => t.flags.ma },
@@ -43,8 +54,8 @@ export function LoaiHopDongPage() {
               { key: 'isActive', header: 'Ẩn', title: 'Loại đang ẩn (không chọn được khi thêm hợp đồng)', type: 'check', width: 50, value: (t) => !t.isActive },
             ]}
           />
-        </div>
-      )}
+        )}
+      </div>
       {mo && <LoaiForm value={mo} canWrite={canWrite} onClose={() => setMo(null)} />}
     </div>
   );

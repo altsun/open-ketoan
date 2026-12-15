@@ -257,6 +257,7 @@ export function TheHoanThanh({ d }: { d?: KhoiBanHang['hoanThanh'] }) {
 // ── Vùng ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function TheVung({ d }: { d?: KhoiBanHang['vung'] }) {
   const max = Math.max(1, ...(d?.dong.map((r) => r.doanhThu) ?? [1]));
+  // i18n: miễn — capNhan là tên cấp đơn vị do người dùng đặt (branches.level_label), không phải chữ màn
   const tieuDe = !d?.capNhan || d.capNhan === 'Miền' ? 'Top vùng địa lý' : `Top ${d.capNhan.toLowerCase()}`;
   const mauV = ['#0F766E', '#0891B2', '#7C3AED', '#DC2626'];
   return (

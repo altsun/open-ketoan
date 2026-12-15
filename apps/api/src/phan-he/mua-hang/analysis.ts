@@ -249,7 +249,9 @@ export interface Analysis { prices: SupplierProduct[]; units: Record<string, Pro
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập: SL theo các hoá đơn (MH22) từng mã, ĐVT nhỏ nhất, cộng dồn; hoá đơn chưa đối soát được (đóng góp) */
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; /** Tiền hàng trước CK, chưa thuế theo hoá đơn từng mã (đơn giá hoá đơn = tiền / SL ĐVT nhỏ nhất). */ grossBySku?: Record<string, number> };
   /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] chính sách chưa đạt điều kiện kích hoạt — không áp trên phiếu này (giao diện tính lại bỏ các mã này) (đóng góp) */
-  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[] }
+  blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (lineKey → có tích) — chỉ phân tích phiếu đang nhập trả (đóng góp) */
+  xuatVatMacDinh?: Record<string, boolean> }
 
 export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies: Policy[]; docs: StoredDoc[] }
 /** opts.full: mọi loại chính sách (báo cáo, hồ sơ NCC, đề xuất đặt hàng); mặc định bỏ loại nhân theo mã hàng (tính phiếu). */

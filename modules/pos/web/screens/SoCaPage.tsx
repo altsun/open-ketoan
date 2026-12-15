@@ -5,8 +5,8 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: cột phiếu kế toán chênh lệch két ở Sổ ca (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@ketoan/ui-kit';
-import { M, RangeLayout, time, usePage, useRange, vnd } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, type GridColumn } from '@ketoan/ui-kit';
+import { M, time, useLocThanh, usePage, useRange, vnd } from '../lib';
 
 type Row = {
   id: string; branchCode: string; status: string; openedAt: string; closedAt: string | null; cashier: string; openingCash: number; orderCount: number;
@@ -56,8 +56,11 @@ const payCols: GridColumn<{ method: string; name: string; amount: number }>[] = 
   { key: 'amount', header: 'Số tiền', type: 'money', sum: true, width: 130 },
 ];
 
+/** Ô lọc riêng của BH15 (ngăn Bộ lọc) và giá trị mặc định. */
+const LOC_MAC_DINH = { diffOnly: 'false' };
+
 export function SoCaPage() {
-  const r = useRange({ diffOnly: 'false' });
+  const r = useRange(LOC_MAC_DINH);
   const [pick, setPick] = useState<Row | null>(null);
   const [keToan, setKeToan] = useState<string | null>(null);
   const q = usePage<Row[]>('shifts', '/admin/shifts', r.applied);
@@ -70,15 +73,19 @@ export function SoCaPage() {
   const canRedo = (x: Row | null) => !!x && x.status === 'closed' && (x.difference ?? 0) !== 0 && (!x.journal || x.journal.status === 'not_created') && can('documents:write');
   const rows = q.data?.data ?? [];
   const diff = rows.reduce((s, x) => s + (x.difference ?? 0), 0);
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, "Chỉ ca có chênh lệch" ở ngăn Bộ lọc (đóng góp)
+  const t = useLocThanh(r, LOC_MAC_DINH);
+  const nb = useNutBang();
   return (
     <div>
       <PageHeader helpKey="pos-ca-ban" title="Sổ ca bán" code="BH15" subtitle="Ca bán của các cửa hàng: tiền két phải có, đếm được, chênh lệch. Ca lệch két tự lập phiếu kế toán thiếu / thừa (Cài đặt bán hàng BH17); phiếu chưa lập được thì chọn ca, bấm Lập lại phiếu." />
-      <RangeLayout r={r} id="pos-so-ca" more={(
-        <label className="rp-field">
-          <span>Chỉ ca có chênh lệch</span>
-          <input type="checkbox" checked={r.draft.diffOnly === 'true'} onChange={(e) => r.setDraft({ ...r.draft, diffOnly: e.target.checked ? 'true' : 'false' })} />
-        </label>
-      )}>
+      <div className="card">
+        <ThanhDanhSach huongDan="pos-ca-ban" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(
+          <label className="rp-field">
+            <span>Chỉ ca có chênh lệch</span>
+            <input type="checkbox" checked={t.bl.nhap.diffOnly === 'true'} onChange={(e) => t.bl.dat('diffOnly', e.target.checked ? 'true' : 'false')} />
+          </label>,
+        )} />
         <KpiCards items={[
           { key: 'n', label: 'Số ca', value: rows.length },
           { key: 'open', label: 'Đang mở', value: rows.filter((x) => x.status === 'open').length, tone: 'info' },
@@ -88,7 +95,7 @@ export function SoCaPage() {
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
             {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một ca mở phiếu kế toán chênh lệch ca — chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
-            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.so-ca" onRowClick={setPick} onRowDoubleClick={(x) => x.journal && x.journal.status !== 'not_created' && setKeToan(x.journal.docKey)}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.so-ca" onRowClick={setPick} onRowDoubleClick={(x) => x.journal && x.journal.status !== 'not_created' && setKeToan(x.journal.docKey)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có ca trong kỳ" maxHeight="46vh"
               exportName="so-ca-ban" exportTitle="Sổ ca bán" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -104,7 +111,7 @@ export function SoCaPage() {
             </div>
           </>
         )}
-      </RangeLayout>
+      </div>
       {keToan && <ChungTuKeToan docKey={keToan} title="Phiếu kế toán chênh lệch ca" onClose={() => setKeToan(null)} />}
     </div>
   );

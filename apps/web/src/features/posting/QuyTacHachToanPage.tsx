@@ -573,7 +573,7 @@ const NHAN_THEM: Record<string, string> = { 'Mua vào theo mục đích': 'Mục
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
 type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
-type Nguon = { ts: TsLoai['kind'] } | { biz: string; grp?: string } | { md: (p: Purpose) => boolean } | { lyDo: string } | { khoa: string; ten: string; side: 'debit' | 'credit' };
+type Nguon = { ts: TsLoai['kind'] } | { biz: string; grp?: string; boKhoChung?: true } | { md: (p: Purpose) => boolean } | { lyDo: string } | { khoa: string; ten: string; side: 'debit' | 'credit' };
 /** Mục đích thuộc "Điều chỉnh, kiểm kê" (thừa / thiếu đã xác định cách xử lý); mục đích nhận quà NCC thuộc nhóm Mua hàng. */
 const MD_KIEM_KE = new Set(['MAT', 'THUA-TN', 'THIEU-BT', 'THIEU-CP']);
 const MD_NHAN_QUA = new Set(['NQUA']);
@@ -584,7 +584,7 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
     //   mục đích là gợi ý, kế toán sửa được từng dòng trên phiếu (đóng góp)
     // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — một nhóm "Mua vào theo mục đích": đúng các mục đích hiện ở ô Mục đích mua của phiếu (đang dùng);
     //   mục đích ngừng dùng ẩn; thêm mục đích ở đây là phiếu mua, MH22 có ngay (đóng góp)
-    { ten: 'Mua vào theo mục đích', nguon: [{ md: (p) => p.direction === 'purchase' && p.isActive }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
+    { ten: 'Mua vào theo mục đích', nguon: [{ md: (p) => p.direction === 'purchase' && p.isActive }, { biz: 'purchase', grp: 'Hàng vào kho', boKhoChung: true }] },
     { ten: 'Nhận hàng tặng nhà cung cấp', nguon: [{ biz: 'purchase', grp: 'Nhận quà' }, { md: (p) => MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Thanh toán ngay', nguon: [{ biz: 'purchase', grp: 'Trả tiền ngay' }] },
     { ten: 'Trả hàng nhà cung cấp', nguon: [{ biz: 'purchase_return', grp: 'Hàng ra kho' }, { biz: 'purchase_return', grp: 'Chênh lệch' }] },
@@ -673,7 +673,8 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
           const nhan = TEN_BEN[g.name];
           caps.filter((c) => c.no?.source !== 'purpose' && c.co?.source !== 'purpose')
             // mua nhập kho: dòng TK kho chung trùng bản chất với từng mục đích mua nhập kho (cùng Nợ TK kho / Có phải trả) — chỉ hiện ở mục đích
-            .filter((c) => !(n.grp === 'Hàng vào kho' && b.code === 'purchase' && c.no?.source === 'warehouse'))
+            // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu boKhoChung ở dòng khai nguồn, không so tên nhóm
+            .filter((c) => !(n.boKhoChung && c.no?.source === 'warehouse'))
             .forEach((c, i) => add(capRow(`${b.code}|${g.name}|${i}`, caps.length === 1 ? (nhan ?? tieuDe) : nhan ? `${nhan}: ${c.role.toLowerCase()}` : c.role, c.no, c.co, loaiCtCua(b), c.no?.when ?? c.co?.when)));
         }
       } else if ('md' in n) {

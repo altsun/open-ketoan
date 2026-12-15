@@ -134,7 +134,8 @@ function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
     <div className="tlc-o tlc-ky">
       <CalendarDays size={14} />
       <select className="select input chon-ky" value={p} title="Chọn nhanh kỳ xem" onChange={(e) => { const x = PERIOD_PRESETS.find((k) => k.key === e.target.value); if (x) doi(...x.range()); }}>
-        <option value="">Tuỳ chọn</option>
+        {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
+        <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
         {PERIOD_PRESETS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
       </select>
       <NgayInput className="input" value={from} title={`Từ ngày ${dmy(from)}`} onChange={(e) => doi(e.target.value, to)} />

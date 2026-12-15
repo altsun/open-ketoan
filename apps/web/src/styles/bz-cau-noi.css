@@ -55,3 +55,6 @@
   --accent: var(--brand-50);
   --muted: var(--line-soft); /* lõi: --muted là NỀN nhạt; app: --muted là CHỮ phụ (nhãn) ⇒ chỉ đặt trong phần tử lõi, không đè :root */
 }
+/* [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30 — hộp thoại lõi (DialogHost: hoiXacNhan / thongBao / confirmDialog) phải nổi trên mọi hộp thoại của app:
+   lõi đặt z-index 80, app có .modal-mask 90 và 3500 (phiếu toàn màn hình, chuan.css), hộp xác nhận cũ 140. Hai lớp để thắng CSS lõi nạp sau (đóng góp) */
+.bz-overlay.bz-dlg-layer { z-index: 3600; }

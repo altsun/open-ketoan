@@ -14,7 +14,7 @@
 //   bộ lọc FilterLayout, khối card / card-body (đóng góp)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
+  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useNutBang, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
 } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/voucher';
@@ -326,17 +326,20 @@ function CampaignTab() {
     if (c) setForm({ initial: toForm(c), id: c.id }); else setDot(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi URL / dữ liệu đổi
   }, [dot, q.data]);
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit): Thêm đợt → nút Thêm, Xem / phát mã · Sửa → nút riêng, ⟳ Nạp → Làm mới (đóng góp)
+  const nb = useNutBang();
+  const themDot = { key: 'dot', label: 'Thêm đợt', onClick: () => setForm({ initial: emptyForm() }) };
   if (form) return <CampaignForm initial={form.initial} {...(form.id ? { id: form.id } : {})} onClose={() => { setForm(null); setPick(null); }} />;
   return (
     <section className="card">
-      <div className="catalog-toolbar">
-        {can('voucher:write') && <button type="button" className="btn btn-sm btn-primary" title="Lập đợt phát voucher mới" onClick={() => setForm({ initial: emptyForm() })}>+ Thêm đợt</button>}
-        <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Xem đợt đang chọn: mã đã phát, phát thêm mã (bấm đúp dòng cũng mở)' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setPick(sel)}>Xem / phát mã</button>
-        {can('voucher:write') && <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Sửa / ngừng đợt đang chọn' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setForm({ initial: toForm(sel), id: sel.id })}>Sửa</button>}
-        <button type="button" className="btn btn-sm btn-nap" disabled={q.isFetching} title="Nạp lại danh sách đợt" onClick={() => void q.refetch()}>{q.isFetching ? 'Đang nạp…' : '⟳ Nạp'}</button>
-      </div>
+      <ThanhDanhSach huongDan="voucher" lamMoi={() => void q.refetch()} bang={nb}
+        them={can('voucher:write') ? { chinh: themDot, luaChon: [] } : undefined}
+        nutRieng={<>
+          <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Xem đợt đang chọn: mã đã phát, phát thêm mã (bấm đúp dòng cũng mở)' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setPick(sel)}>Xem / phát mã</button>
+          {can('voucher:write') && <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Sửa / ngừng đợt đang chọn' : 'Chọn một đợt ở bảng dưới'} onClick={() => sel && setForm({ initial: toForm(sel), id: sel.id })}>Sửa</button>}
+        </>} />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={q.data ?? []} columns={campaignCols} rowKey={(r) => r.id} storageKey="voucher.campaigns" onRowClick={setSel} onRowDoubleClick={setPick}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data ?? []} columns={campaignCols} rowKey={(r) => r.id} storageKey="voucher.campaigns" onRowClick={setSel} onRowDoubleClick={setPick}
           exportName="dot-phat-voucher" exportTitle="Đợt phát voucher" emptyText='Chưa có đợt phát — bấm "+ Thêm đợt"' />
       )}
       {pick && !form && <CampaignDetail campaign={(q.data ?? []).find((c) => c.id === pick.id) ?? pick} onClose={() => setPick(null)} onEdit={() => setForm({ initial: toForm(pick), id: pick.id })} />}

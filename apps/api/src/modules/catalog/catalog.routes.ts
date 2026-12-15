@@ -75,6 +75,7 @@ const productSchema = z.object({
   isKct: z.boolean().optional(), trackIdentifier: z.boolean().optional(),
   parentSku: z.string().trim().max(64).nullable().optional(),
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
+  declareTax: z.boolean().optional(), // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246); không gửi = giữ nguyên, mới = Khai thuế (đóng góp)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
   saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
@@ -354,6 +355,7 @@ export const catalogBatchActions: AnyActionDef[] = [
           // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp nhóm hàng + barcode (đóng góp)
           industrySku: cell, brandSku: cell, groupSku: cell, barcode: cell,
           shelfLife: cell, shelfLifeBasis: cell, // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (đóng góp)
+          declareTax: cell, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: Khai thuế Có / Không (đóng góp)
         })).min(1).max(5000),
       }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },

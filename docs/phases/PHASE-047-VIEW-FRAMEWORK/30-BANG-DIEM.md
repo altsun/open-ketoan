@@ -47,6 +47,23 @@ PR P0 này thêm VFER, sổ component và công cụ đo — điểm "Quản tr�
 | i18n: định dạng số / ngày riêng — toàn app / Mua hàng / Bán hàng | 654 / 297 / 14 | như gốc | chỉ giảm | 🔴 |
 | i18n: mức tuân thủ (0–4) | 0 | 0 | Bán hàng 3, rồi 4 khi có người soát | 🔴 |
 
+## 2b. Đo lại 15/12 (W0, `origin/main` `1ba1dab22`) <!-- [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 — W0: đo lại trên origin/main 1ba1dab22 (đóng góp) -->
+
+Cột 14/12 giữ nguyên ở §2. Lệnh: `node scripts/view-framework/do-view-framework.mjs`, `node tests/conformance/selfcheck.mjs --only SC-UI-4`, `node ../bizcity-platform/tools/i18n-check.mjs measure --repo .`.
+
+| Chỉ số | Gốc 14/12 | 15/12 | Ghi chú |
+|---|---:|---:|---|
+| Màn không bản trùng (proxy) | 200 / 401 (49,9 %) | 328 / 402 (81,6 %) | proxy: không hộp thoại tự dựng, không `<table>` thô, không import nội bộ; **không** phải tỷ lệ tuân thủ |
+| Tệp `<table>` thô / thẻ | 215 / 427 | 87 / 180 | S047-15, 16, 29, 30 |
+| Tệp tự dựng hộp thoại / thẻ | 11 | 10 / 13 | |
+| Nợ SC-UI-4 (tệp) | 206 | 76 | chỉ giảm |
+| Tệp import web-shell (apps/web, trừ test) | 9 | 12 | + i18n, dialog-host, line-grid, scope-selector |
+| i18n: `t()` / JSX thẳng — toàn app | 0 / 21 949 | 0 / 21 930 | |
+| i18n: so bằng chữ — toàn app / Mua hàng / Bán hàng | 52 / 27 / 1 | 17 / 12 / 0 | S047-19 lát 1; 7 trong 17 là chỗ miễn có lý do |
+| i18n: định dạng riêng — toàn app / Mua hàng / Bán hàng | 654 / 297 / 14 | 654 / 297 / 14 | |
+| i18n: danh mục chữ `ketoan` | 0 | 309 khoá | |
+| Điểm tổng View | 27 / 100 | **chưa chấm lại** | chỉ chấm khi đủ bằng chứng từng mục §1; số proxy tăng không tự cộng điểm |
+
 ## 3. Bảng theo phase — 7 phase của v0.9 §16
 <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
 
@@ -60,7 +77,7 @@ Từ 14/12 PHASE-047 dùng đúng 7 phase P0–P6 của bản chuẩn ([00 §16]
 | P3 View containers | List, Grid, Kanban, Dashboard, Tracking; xem / sửa nhanh | hợp đồng view + màn mẫu + test tương tác | — | ☐ Kanban / Tracking DEFER (Q047-3); `ListScreen` / `KpiStrip` chờ lõi |
 | P4 Mua hàng baseline | Mua hàng sang bộ chung, không đổi nghiệp vụ | bảng đối chiếu, bộ hồi quy, duyệt | S047-4, S047-15 | 🟡 MH01 xong; phiếu mua 22 → 19; bảng chỉ đọc còn lại của Mua hàng ở S047-15 |
 | P5 Sales conformance | Bán hàng bằng bộ chung; lệch qua VFER / ngoại lệ | báo cáo tuân thủ 100 %, UAT, không UI trùng | S047-5, S047-15 | 🟡 `phieu-ban` hết bảng thô (1 ngoại lệ chờ VFER-005); máy bán `modules/pos` đo riêng (Q047-4) |
-| P6 Rollout | Kho, Tài sản, Thu chi, module khác | báo cáo dùng lại theo module | S047-9, S047-15 | 🟡 S047-15: lượt 1 xong — 23 bảng ở `features/` (hệ thống, danh mục, chứng từ, sổ, chính sách), 1 ngoại lệ (ConfigCenterPage, chọn dòng bằng bàn phím); lượt 2 xong — 10 tệp nhà phát triển / kế toán / kho, 2 ngoại lệ (báo cáo KQKD theo mẫu, mẫu in kiểm soát); lượt 3 xong — module phân quyền, thư viện (11 bảng, 3 ngoại lệ lưới sửa quyền chờ VFER-005); S047-15 hết phạm vi. Còn 135 nợ ngoài phạm vi (bảng nhập, bảng gộp ô, hộp thoại) — cần giữ chỗ mới <!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
+| P6 Rollout | Kho, Tài sản, Thu chi, module khác | báo cáo dùng lại theo module | S047-9, S047-15 | 🟡 S047-9 ✅ ma trận bốn phân hệ [140](140-TUAN-THU-KHO-TS-QUY-BC.md): 44 màn, tuân thủ đã kiểm 0 % (Replace 7 · Extend 33 · Configure 4) <!-- [2026-12-14 11:10 PM Võ Hoàng] PHASE-047 (đóng góp) -->; S047-15: lượt 1 xong — 23 bảng ở `features/` (hệ thống, danh mục, chứng từ, sổ, chính sách), 1 ngoại lệ (ConfigCenterPage, chọn dòng bằng bàn phím); lượt 2 xong — 10 tệp nhà phát triển / kế toán / kho, 2 ngoại lệ (báo cáo KQKD theo mẫu, mẫu in kiểm soát); lượt 3 xong — module phân quyền, thư viện (11 bảng, 3 ngoại lệ lưới sửa quyền chờ VFER-005); S047-15 hết phạm vi. Còn 135 nợ ngoài phạm vi (bảng nhập, bảng gộp ô, hộp thoại) — cần giữ chỗ mới <!-- [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 (đóng góp) --> |
 
 Ánh xạ bảng cũ → v0.9: P0 → P0 · P2 Nền / token → P1 · P1 Dọn gộp, P3 Action / Data / Filter, P4 Form / Hộp thoại → P2 · P5 View → P3 · P6 Mua hàng → P4 · P7 Bán hàng → P5 · P8–P9 → P6.
 

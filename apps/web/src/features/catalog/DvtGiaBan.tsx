@@ -7,6 +7,7 @@
  * Giá MUA không nằm ở đây: thẻ "Mua hàng" (giá mua riêng của sản phẩm + giá theo từng NCC).
  * Phép tính dùng chung ở @ketoan/contracts (dvt.ts) — không viết lại ở chỗ khác.
  */
+import { useT } from '@bizcity/web-shell/i18n';
 import { useState, type ClipboardEvent } from 'react';
 import { chainText, refOf, sortUnits, suggestPrice, unitProblems } from '@ketoan/contracts';
 import { UnitNameInput } from './UnitNameInput';
@@ -110,6 +111,7 @@ export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Prop
 // [2026-12-14 07:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): thẻ Giá bán ở DM10 chỉ XEM giá các bảng giá + dòng Giá bán cố định
 // (bảng tự động); khai / sửa giá bằng nút "Mở Bảng giá bán" (DM14 lọc sẵn mã). Form không gửi giá khi lưu. Ô Tỷ lệ lãi yêu cầu vẫn khai ở đây (đóng góp)
 export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, tyLe }: Pick<Props, 'units' | 'prices' | 'lists'> & { sku?: string; onlyCompany?: boolean; lai?: GoiYLai; tyLe?: { value: number | null; set: (n: number | null) => void } }) {
+  const { t } = useT(); // [2026-12-15 03:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const lists = listsAll.filter((l) => !l.isAuto);
   const tuDong = listsAll.find((l) => l.isAuto && l.isActive);
   const all = sortUnits(units).filter((u) => u.unit.trim());
@@ -124,8 +126,8 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
     <div className="full blk-stack">
       <section className="blk blk-green">
         <header>
-          <div><b>Giá bán theo bảng giá</b><span>Chỉ xem — giá đã gồm thuế. Khai / sửa giá ở DM14 Bảng giá bán (một đầu mối).</span></div>
-          {moDm14 ? <a className="btn btn-sm" data-view-ok href={moDm14} target="_blank" rel="noreferrer" title="Mở DM14 Bảng giá bán, lọc sẵn mã hàng này">Mở Bảng giá bán</a>
+          <div><b>Giá bán theo bảng giá</b><span>{t('ketoan:price.view_only_note')}</span></div>
+          {moDm14 ? <a className="btn btn-sm" data-view-ok href={moDm14} target="_blank" rel="noreferrer" title={t('ketoan:price.open_dm14_tip')}>Mở Bảng giá bán</a>
             : <span className="muted" style={{ fontSize: 12 }}>Lưu mặt hàng rồi khai giá ở DM14 Bảng giá bán.</span>}
         </header>
         {tyLe && (

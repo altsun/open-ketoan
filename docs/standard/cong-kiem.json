@@ -2164,6 +2164,14 @@
         "selftest": true
       },
       {
+        "id": "SC-UI-5",
+        "title": "Không thêm nợ đa ngôn ngữ: chữ màn qua t(), không so bằng chữ hiển thị, định dạng qua formatter chung (sổ nợ tools/i18n/no.json) — R-VF-4, R-VF-5, R-VF-6",
+        "enforce": "block",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/ui/i18n.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-VNC-2",
         "title": "Cổng phê duyệt rulepack fail-closed: approved chỉ khi căn cứ đã rà, đủ người duyệt, golden hash khớp; id duy nhất; căn cứ và bằng chứng trỏ nơi có thật; fixture tiền không dùng số thực",
         "enforce": "block",

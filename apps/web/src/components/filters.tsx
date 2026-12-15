@@ -31,7 +31,8 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
       <div className="field">
         <label>Kỳ</label>
         <select className="select input chon-ky" value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) change(...p.range()); }}>
-          <option value="">Tuỳ chọn</option>
+          {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
+          <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </div>

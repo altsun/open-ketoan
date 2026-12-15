@@ -47,6 +47,7 @@ interface Product {
   parentSku?: string | null;
   variantCode?: string;
   sendToTax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
+  declareTax?: boolean; // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246) (đóng góp)
 }
 
 export const useClasses = (kind: ClassKind) => useQuery({ queryKey: ['item-classes', kind], queryFn: () => api.get<ItemClass[]>(`/api/v1/item-classes/${kind}`), staleTime: 60_000 });
@@ -172,6 +173,8 @@ export function ProductsPage() {
     // [2026-11-12 Nguyễn Văn Thủy] một cột Thuế GTGT (%) thay Mã VAT ra / vào, TTĐB (đóng góp)
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế hiện "Chưa khai" để lọc theo cột (đóng góp)
     { key: 'taxOutCode', header: 'Thuế GTGT (%)', width: 100, title: 'Loại thuế GTGT (dùng chung bán và mua — NT-DM-012); "Chưa khai" = máy bán POS không bán được, chứng từ phải chọn thuế tay', value: (p) => !p.taxOutCode ? 'Chưa khai' : ({ KCT: 'KCT', '0': '0%', '5': '5%', '8': '8%', '10': '10%', KKKN: 'KKKN', R00K: 'KCT', R00: '0%', R05: '5%', R08: '8%', R10: '10%' } as Record<string, string>)[p.taxOutCode ?? ''] ?? (p.taxOutCode ?? '') },
+    // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: cột Khai thuế, ẩn sẵn; bật thì tệp Xuất có cột này (nhập Excel chưa nhận cột — đợt sau) (đóng góp)
+    { key: 'declareTax', header: 'Khai thuế', width: 90, hidden: true, title: 'Có = Khai thuế (mặc định): lên hoá đơn điện tử, kê khai GTGT; Không = bán vẫn ghi doanh thu, giá vốn, tồn nhưng không lên hoá đơn. Khai ở form mặt hàng; mã đuôi Z luôn Không', value: (p) => (p.declareTax === false ? 'Không' : 'Có') },
     // [2026-11-26 07:20 PM Nguyễn Văn Thủy] DM10 — bỏ hẳn cột 'Nhóm hạch toán (cũ)' khỏi danh sách và nút Cột (tài khoản theo Nhóm hàng / Quy tắc hạch toán ACC41), tránh bật nhầm gây khó hiểu (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] Trạng thái sản phẩm thay ô Theo dõi: Đang hoạt động / Chờ duyệt / Ngừng hoạt động (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] truy vết: người tạo, lúc tạo (0114) (đóng góp)

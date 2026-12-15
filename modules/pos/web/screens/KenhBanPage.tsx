@@ -6,7 +6,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
@@ -47,6 +47,7 @@ const reportCols: GridColumn<ReportRow>[] = [
 ];
 
 type Tab = 'danh-muc' | 'bao-cao';
+const THE_DS: readonly (readonly [Tab, string])[] = [['danh-muc', 'Danh mục kênh'], ['bao-cao', 'Bán hàng theo kênh']];
 
 export function KenhBanPage() {
   const can = useCan();
@@ -55,11 +56,11 @@ export function KenhBanPage() {
   return (
     <div>
       <PageHeader helpKey="pos-kenh-ban" title="Kênh bán hàng" subtitle="Danh mục kênh (nguồn bán) máy bán và phiếu bán BH10 chọn; báo cáo bán theo kênh. Kênh là thông tin nội bộ, không lên sổ." />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        <button type="button" role="tab" className={`tab ${tab === 'danh-muc' ? 'active' : ''}`} onClick={() => setTab('danh-muc')}>Danh mục kênh</button>
-        {report && <button type="button" role="tab" className={`tab ${tab === 'bao-cao' ? 'active' : ''}`} onClick={() => setTab('bao-cao')}>Bán hàng theo kênh</button>}
+      {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — thẻ trong khung danh sách (đóng góp) */}
+      <div className="card">
+        <TheDanhSach ds={report ? THE_DS : THE_DS.slice(0, 1)} chon={tab === 'bao-cao' && report ? 'bao-cao' : 'danh-muc'} onChon={setTab} />
+        {tab === 'bao-cao' && report ? <ChannelReport /> : <ChannelList />}
       </div>
-      {tab === 'bao-cao' && report ? <ChannelReport /> : <ChannelList />}
     </div>
   );
 }
@@ -77,19 +78,23 @@ function ChannelList() {
     mutationFn: (c: Channel) => api.post(`${M}/channels/${encodeURIComponent(c.code)}/${c.active ? 'stop' : 'resume'}`, {}),
     onSuccess: (_d, c) => refresh(c.active ? `Đã ngừng dùng kênh ${c.name} — máy bán không chọn được sau khi khởi động lại; đơn cũ vẫn giữ kênh.` : `Đã dùng lại kênh ${c.name}.`),
   });
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Thêm · Sửa · Ngừng / Dùng lại trên thanh (đóng góp)
+  const nb = useNutBang();
+  const themKenh = { key: 'kenh', label: 'Thêm kênh bán hàng', onClick: () => setForm({ edit: null }) };
   return (
     <div>
-      <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        {can('pos:kenh-ban-lap') && <button type="button" className="btn btn-primary" onClick={() => setForm({ edit: null })}>+ Thêm</button>}
-        {can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={!pick} title={pick ? undefined : "Bấm chọn một kênh ở bảng rồi Sửa"} onClick={() => setForm({ edit: pick })}>Sửa</button>}
-        {pick?.active && can('pos:kenh-ban-xoa') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Ngừng dùng</button>}
-        {pick && !pick.active && can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Dùng lại</button>}
-        <span className="muted" title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." style={{ cursor: 'help', fontSize: 12 }}>ⓘ Lưu ý</span>
-        {msg && <span className="muted">{msg}</span>}
-      </div>
+      <ThanhDanhSach huongDan="pos-kenh-ban" lamMoi={() => void q.refetch()} bang={nb}
+        {...(can('pos:kenh-ban-lap') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
+        nutRieng={<>
+          {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? undefined : "Bấm chọn một kênh ở bảng rồi Sửa"} onClick={() => setForm({ edit: pick })}>Sửa</button>}
+          {pick?.active && can('pos:kenh-ban-xoa') && <button type="button" className="btn btn-sm" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Ngừng dùng</button>}
+          {pick && !pick.active && can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Dùng lại</button>}
+          <span className="muted" title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." style={{ cursor: 'help', fontSize: 12 }}>ⓘ Lưu ý</span>
+          {msg && <span className="muted">{msg}</span>}
+        </>} />
       {toggle.error && <ErrorBox error={errorText(toggle.error)} />}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={q.data?.items ?? []} columns={cols} rowKey={(r) => r.code} storageKey="pos.kenh-ban" onRowClick={setPick}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.items ?? []} columns={cols} rowKey={(r) => r.code} storageKey="pos.kenh-ban" onRowClick={setPick}
           rowClassName={(r) => (r.code === pick?.code ? 'selected' : '')} emptyText="Chưa có kênh" exportName="kenh-ban-hang" exportTitle="Kênh bán hàng" />
       )}
       {form && <ChannelForm edit={form.edit} onClose={() => setForm(null)} onDone={(m) => { setForm(null); refresh(m); }} />}
@@ -126,44 +131,49 @@ function ChannelForm({ edit, onClose, onDone }: { edit: Channel | null; onClose:
   );
 }
 
+/** Lọc nhóm / loại khách của báo cáo theo kênh (ngăn Bộ lọc) — mặc định không lọc. */
+const LOC_KHACH = { groups: '', member: '', ctype: '', newOld: '', tiers: '' };
+
 function ChannelReport() {
   const api = useApi();
   const d = today();
   // [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lọc nhóm / loại khách (NK4) — nhóm DM08, thành viên / vãng lai, cá nhân / DN, mới / cũ, hạng lúc mua (đóng góp)
-  const [draft, setDraft] = useState({ from: `${d.slice(0, 8)}01`, to: d, branchCodes: '', groups: '', member: '', ctype: '', newOld: '', tiers: '' });
-  const [f, setF] = useState(draft);
+  const [f, setF] = useState({ from: `${d.slice(0, 8)}01`, to: d, branchCodes: '', groups: '', member: '', ctype: '', newOld: '', tiers: '' });
   const q = useQuery({
     queryKey: ['pos-kenh-ban', 'bao-cao', f],
     queryFn: () => api.getPage<ReportRow[]>(`${M}/reports/channels`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) as Promise<{ data: ReportRow[]; meta?: { byKind?: Record<'online' | 'offline' | 'all', Sums>; phieuBan?: string; customerFilter?: boolean } }>,
   });
   const k = q.data?.meta?.byKind;
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Cửa hàng trên thanh (lọc ngay), lọc khách ở ngăn Bộ lọc thay nút Xem (đóng góp)
+  const nb = useNutBang();
+  const bl = useBoLoc({ groups: f.groups, member: f.member, ctype: f.ctype, newOld: f.newOld, tiers: f.tiers }, (v) => setF((o) => ({ ...o, ...v })), LOC_KHACH);
+  const draft = bl.nhap;
   return (
     <div>
-      <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <Field label="Từ ngày"><NgayInput className="input" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
-        <Field label="Đến ngày"><NgayInput className="input" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
-        <Field label="Cửa hàng"><BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft({ ...draft, branchCodes })} /></Field>
-        <Field label="Nhóm khách (mã DM08)" hint="Cách nhau dấu phẩy; - = chưa phân nhóm">
-          <input className="input" value={draft.groups} placeholder="KLE,KBUON" onChange={(e) => setDraft({ ...draft, groups: e.target.value })} />
-        </Field>
-        <Field label="Thành viên / Vãng lai">
-          <select className="input" value={draft.member} onChange={(e) => setDraft({ ...draft, member: e.target.value })}>
-            <option value="">Tất cả</option><option value="member">Thành viên (có chọn khách)</option><option value="guest">Vãng lai (không chọn khách)</option>
-          </select>
-        </Field>
-        <Field label="Cá nhân / DN">
-          <select className="input" value={draft.ctype} onChange={(e) => setDraft({ ...draft, ctype: e.target.value })}>
-            <option value="">Tất cả</option><option value="personal">Cá nhân</option><option value="business">Doanh nghiệp</option>
-          </select>
-        </Field>
-        <Field label="Khách mới / cũ">
-          <select className="input" value={draft.newOld} onChange={(e) => setDraft({ ...draft, newOld: e.target.value })}>
-            <option value="">Tất cả</option><option value="new">Mới (mua lần đầu trong kỳ)</option><option value="old">Cũ</option>
-          </select>
-        </Field>
-        <Field label="Hạng lúc mua" hint="Tên hạng, cách nhau dấu phẩy"><input className="input" value={draft.tiers} placeholder="Vàng" onChange={(e) => setDraft({ ...draft, tiers: e.target.value })} /></Field>
-        <button type="button" className="btn btn-primary" onClick={() => setF(draft)}>Xem</button>
-      </div>
+      <ThanhDanhSach huongDan="pos-kenh-ban" lamMoi={() => void q.refetch()} bang={nb}
+        ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
+        chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
+        boLoc={bl.boLoc(<>
+          <Field label="Nhóm khách (mã DM08)" hint="Cách nhau dấu phẩy; - = chưa phân nhóm">
+            <input className="input" value={draft.groups} placeholder="KLE,KBUON" onChange={(e) => bl.dat('groups', e.target.value)} />
+          </Field>
+          <Field label="Thành viên / Vãng lai">
+            <select className="input" value={draft.member} onChange={(e) => bl.dat('member', e.target.value)}>
+              <option value="">Tất cả</option><option value="member">Thành viên (có chọn khách)</option><option value="guest">Vãng lai (không chọn khách)</option>
+            </select>
+          </Field>
+          <Field label="Cá nhân / DN">
+            <select className="input" value={draft.ctype} onChange={(e) => bl.dat('ctype', e.target.value)}>
+              <option value="">Tất cả</option><option value="personal">Cá nhân</option><option value="business">Doanh nghiệp</option>
+            </select>
+          </Field>
+          <Field label="Khách mới / cũ">
+            <select className="input" value={draft.newOld} onChange={(e) => bl.dat('newOld', e.target.value)}>
+              <option value="">Tất cả</option><option value="new">Mới (mua lần đầu trong kỳ)</option><option value="old">Cũ</option>
+            </select>
+          </Field>
+          <Field label="Hạng lúc mua" hint="Tên hạng, cách nhau dấu phẩy"><input className="input" value={draft.tiers} placeholder="Vàng" onChange={(e) => bl.dat('tiers', e.target.value)} /></Field>
+        </>)} />
       {k && (
         <KpiCards items={[
           { key: 'all', label: 'Thực thu (tất cả)', value: k.all.net, tone: 'ok' },
@@ -173,7 +183,7 @@ function ChannelReport() {
         ]} />
       )}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={q.data?.data ?? []} columns={reportCols} rowKey={(r) => `${r.channelCode}|${r.branchCode}`} storageKey="pos.kenh-ban.bao-cao"
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.data ?? []} columns={reportCols} rowKey={(r) => `${r.channelCode}|${r.branchCode}`} storageKey="pos.kenh-ban.bao-cao"
           emptyText="Không có đơn / phiếu trong kỳ" exportName="ban-hang-theo-kenh" exportTitle={`Bán hàng theo kênh ${ky(f.from, f.to)}`} />
       )}
       <p className="muted">

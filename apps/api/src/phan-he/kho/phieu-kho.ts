@@ -82,10 +82,12 @@ export type PhieuNhapInput = z.input<typeof phieuNhapSchema>;
 export const NHAP_CHO_MUA = 'NHAP-CHO-MUA';
 /** Lý do phiếu chuyển kho: hàng chưa có hoá đơn mua (nhập trước) chuyển xuống cửa hàng — đầu nhận ghi Nhận kho không hoá đơn. */
 export const CHUYEN_KHONG_HD = 'KHONG-HD';
-const MUC_HE_THONG: Record<string, { name: string; direction: 'increase' | 'decrease'; accountCode: string; doiTuong: string }> = {
-  [NHAP_CHO_MUA]: { name: 'Nhập mua chưa có chứng từ (tạm tính)', direction: 'increase', accountCode: '33888', doiTuong: 'nhà cung cấp' },
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: mã loại đối tượng đi kèm chữ, để màn không so bằng chữ
+type LoaiDoiTuong = 'supplier' | 'customer' | null;
+const MUC_HE_THONG: Record<string, { name: string; direction: 'increase' | 'decrease'; accountCode: string; doiTuong: string; loaiDoiTuong: LoaiDoiTuong }> = {
+  [NHAP_CHO_MUA]: { name: 'Nhập mua chưa có chứng từ (tạm tính)', direction: 'increase', accountCode: '33888', doiTuong: 'nhà cung cấp', loaiDoiTuong: 'supplier' },
   // [2026-12-07 Nguyễn Văn Thủy] thanh lý CCDC / tài sản = phiếu xuất kho chọn lý do này (kế toán chốt 07/12, tài liệu 44 §5 câu 9) (đóng góp)
-  'THANH-LY': { name: 'Thanh lý CCDC / tài sản', direction: 'decrease', accountCode: '8111', doiTuong: '' },
+  'THANH-LY': { name: 'Thanh lý CCDC / tài sản', direction: 'decrease', accountCode: '8111', doiTuong: '', loaiDoiTuong: null },
 };
 async function coMucHeThong(trx: Db, auth: AuthContext, code: string) {
   const m = MUC_HE_THONG[code];
@@ -502,10 +504,10 @@ export async function lyDo(trx: Db, tenantId: string, huong: 'nhap' | 'xuat') {
   const dir = huong === 'nhap' ? 'increase' : 'decrease';
   const rows = (await sql<{ code: string; name: string; account_code: string | null }>`
     SELECT code, name, account_code FROM stock_purposes WHERE tenant_id = ${tenantId} AND is_active AND direction IN (${dir}, 'both')
-     ORDER BY sort_order, code`.execute(trx)).rows.map((r) => ({ code: r.code, name: r.name, account: r.account_code, doiTuong: MUC_HE_THONG[r.code]?.doiTuong || null }));
+     ORDER BY sort_order, code`.execute(trx)).rows.map((r) => ({ code: r.code, name: r.name, account: r.account_code, doiTuong: MUC_HE_THONG[r.code]?.doiTuong || null, loaiDoiTuong: MUC_HE_THONG[r.code]?.loaiDoiTuong ?? null }));
   // Mục đích hệ thống chưa có ở đơn vị (tạo sau 0217): vẫn chọn được — lập phiếu thì tự thêm vào danh mục.
   const daCo = new Set((await sql<{ code: string }>`SELECT code FROM stock_purposes WHERE tenant_id = ${tenantId}`.execute(trx)).rows.map((r) => r.code));
-  for (const [code, m] of Object.entries(MUC_HE_THONG)) if (m.direction === dir && !daCo.has(code)) rows.push({ code, name: m.name, account: m.accountCode, doiTuong: m.doiTuong || null });
+  for (const [code, m] of Object.entries(MUC_HE_THONG)) if (m.direction === dir && !daCo.has(code)) rows.push({ code, name: m.name, account: m.accountCode, doiTuong: m.doiTuong || null, loaiDoiTuong: m.loaiDoiTuong });
   return rows;
 }
 

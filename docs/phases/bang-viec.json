@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 229
+      "count": 226
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 92
+      "count": 94
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 411
+      "count": 420
     }
   ],
   "items": [
@@ -11680,8 +11680,8 @@
       "phase": "PHASE-047",
       "title": "Nhân ra Kho, Tài sản, Quỹ, Báo cáo: ma trận mỗi phân hệ theo khuôn 60",
       "priority": "P3",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F8",
@@ -11810,8 +11810,8 @@
       "phase": "PHASE-047",
       "title": "i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
@@ -11849,8 +11849,8 @@
       "phase": "PHASE-047",
       "title": "i18n: cổng SC-UI-5 chặn nợ mới (đề xuất 110)",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F5",
@@ -11934,6 +11934,110 @@
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 40
+    },
+    {
+      "id": "S047-29",
+      "phase": "PHASE-047",
+      "title": "7 bảng chỉ đọc còn lại ở Kho / Báo cáo (WarehouseTypesPage 2, StatementPages 5) sang BangNho (140 §5)",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 41
+    },
+    {
+      "id": "S047-30",
+      "phase": "PHASE-047",
+      "title": "Nối LineGrid, ScopeSelector, DialogHost (lõi 0.8.2) vào @/components/khung, gắn một lần ở gốc app; làm thử mỗi thành phần một màn",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 42
+    },
+    {
+      "id": "S047-31",
+      "phase": "PHASE-047",
+      "title": "Mọi màn Mua hàng cùng giao diện chuẩn .uxc của MH11 (bọc ở route)",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 43
+    },
+    {
+      "id": "S047-32",
+      "phase": "PHASE-047",
+      "title": "Bố cục chung Mua hàng: màn danh sách / làm việc theo ThanhDanhSach như MH11; báo cáo giữ FilterLayout",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 44
+    },
+    {
+      "id": "S047-33",
+      "phase": "PHASE-047",
+      "title": "Bố cục chung Kho: cùng khuôn S047-32",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 45
+    },
+    {
+      "id": "S047-34",
+      "phase": "PHASE-047",
+      "title": "Mặt tiền @ketoan/ui-kit có thanh danh sách chung (BIZCITY-EXTENSION §3f); vùng .uxc bọc route Bán hàng, Kho, Danh mục, module; Mua hàng còn lại (MH38, MH29…), …",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 46
+    },
+    {
+      "id": "S047-35",
+      "phase": "PHASE-047",
+      "title": "Bán hàng 100 % khuôn chung qua @ketoan/ui-kit: màn danh sách POS, đơn đặt hàng, voucher, tích điểm, xuất điều chỉnh, đề nghị điều chuyển, hoá đơn điện tử, tra …",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 47
+    },
+    {
+      "id": "S047-36",
+      "phase": "PHASE-047",
+      "title": "Khung phiếu bán / trả bán và DocSheet của module (đơn đặt bán, voucher, hạn mức KM) toàn màn như phiếu mua (toan-trang + .uxc)",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 48
     }
   ]
 }

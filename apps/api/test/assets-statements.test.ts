@@ -204,6 +204,8 @@ describe('Tờ khai thuế GTGT và thuyết minh', () => {
     expect(tscd.rows.at(-1).values).toMatchObject({ costInc: 36000000, costClose: 36000000, depCharge: 1000000, nbvClose: 35000000 });
     const vay = r.body.data.tables.find((t: any) => t.key === 'vay');
     expect(vay.rows.at(-1).values).toMatchObject({ increase: 500000000, closing: 500000000 });
+    // [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu total chỉ ở đúng dòng "Cộng", mọi bảng
+    for (const t of r.body.data.tables) expect(t.rows.map((x: any) => x.total === true), t.key).toEqual(t.rows.map((x: any) => x.label === 'Cộng'));
   });
 });
 

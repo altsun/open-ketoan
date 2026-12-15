@@ -13,7 +13,7 @@ const khong = () => undefined;
 describe('một cửa @/components/khung', () => {
   it('tái xuất các khung chung (đổi tên / bỏ export thì đỏ)', async () => {
     const k = await import('./index');
-    for (const ten of ['BangNho', 'BangO', 'DongO', 'NutO', 'TheDem', 'DongNhom', 'ChipTrangThai', 'HopThoaiChung', 'OTimNho', 'NutBieuTuong', 'NutBang', 'useNutBang', 'BangDong', 'TieuDePhan', 'ThePhan', 'PhanPhieu', 'KhungThongTin', 'NhomThongTin', 'ThanhBang', 'hoiXacNhan', 'hoiNhap', 'thongBao']) {
+    for (const ten of ['BangNho', 'BangO', 'DongO', 'NutO', 'TheDem', 'DongNhom', 'ChipTrangThai', 'HopThoaiChung', 'OTimNho', 'NutBieuTuong', 'NutBang', 'useNutBang', 'BangDong', 'TieuDePhan', 'ThePhan', 'PhanPhieu', 'KhungThongTin', 'NhomThongTin', 'ThanhBang', 'hoiXacNhan', 'hoiNhap', 'thongBao', 'LineGrid', 'ScopeSelector', 'ScopePanel', 'ChonPhamVi', 'confirmDialog', 'alertDialog', 'promptDialog', 'KhungLoiGoc', 'cayPhamVi']) {
       expect(typeof (k as Record<string, unknown>)[ten], ten).toBe('function');
     }
   });
@@ -135,4 +135,83 @@ describe('DauPhieu — khung phiếu', () => {
   it('thanh bảng: phần phải bấm được cả khi đang xem (data-view-ok)', () => {
     expect(ve(<ThanhBang trai="+ Thêm" phai="Excel" />)).toMatch(/thanh-bang-phai" data-view-ok/);
   });
+});
+
+// [2026-12-14 11:58 PM Võ Hoàng] PHASE-047 S047-30 — test cho phần nối thành phần lõi 0.8.2 qua cửa khung (đóng góp)
+describe('S047-30 — thành phần lõi qua cửa khung', () => {
+  it('cayPhamVi: cha là cấp trên gần nhất có trong danh sách chi nhánh, đơn vị trung gian bỏ qua, vòng lặp không treo', async () => {
+    const { cayPhamVi } = await import('./index');
+    const cn = [{ code: 'CTY', name: 'Công ty', isActive: true }, { code: 'CH1', name: 'Cửa hàng 1', isActive: true }, { code: 'CH2', name: 'Cửa hàng 2', isActive: false }, { code: 'X', name: 'Vòng', isActive: true }];
+    const dv = [{ code: 'CTY', parentCode: null }, { code: 'VUNG', parentCode: 'CTY' }, { code: 'CH1', parentCode: 'VUNG' }, { code: 'CH2', parentCode: 'CH1' }, { code: 'X', parentCode: 'Y' }, { code: 'Y', parentCode: 'X' }];
+    const cay = Object.fromEntries(cayPhamVi(cn, dv).map((n) => [n.id, n]));
+    expect(cay.CTY!.parentId).toBeNull();
+    expect(cay.CH1!.parentId).toBe('CTY');
+    expect(cay.CH2!.parentId).toBe('CH1');
+    expect(cay.CH2!.active).toBe(false);
+    expect(cay.X!.parentId).toBeNull();
+    expect(cay.CH1!.kind).toBe('branch');
+  });
+  it('giá trị bộ lọc: mã cách nhau dấu phẩy ⇄ ScopeValue, rỗng = mọi chi nhánh', async () => {
+    const { phamViTuMa, maTuPhamVi } = await import('./index');
+    expect(phamViTuMa('')).toEqual({ branchIds: [], warehouseIds: [], includeInactive: false });
+    expect(phamViTuMa('A, B,')).toMatchObject({ branchIds: ['A', 'B'] });
+    expect(maTuPhamVi(phamViTuMa('A,B'))).toBe('A,B');
+  });
+  it('hoiXacNhan / thongBao mở hộp thoại lõi với đúng tiêu đề, nhãn nút, mức nguy hiểm; kết quả trả về như cũ', async () => {
+    const { hoiXacNhan, thongBao } = await import('./index');
+    const { openDialogs, settleDialog } = await import('@bizcity/web-shell/dialog-host');
+    const hoi = hoiXacNhan({ tieuDe: 'Xoá phiếu?', noiDung: 'Không lấy lại được', dongY: 'Xoá', nguyHiem: true });
+    const d = openDialogs().at(-1)!;
+    expect(d).toMatchObject({ kind: 'confirm', title: 'Xoá phiếu?', body: 'Không lấy lại được', confirmLabel: 'Xoá', cancelLabel: 'Huỷ', danger: true });
+    settleDialog(d.id, true);
+    await expect(hoi).resolves.toBe(true);
+    const tb = thongBao({ tieuDe: 'Đã ghi', noiDung: 'Xong' });
+    const a = openDialogs().at(-1)!;
+    expect(a).toMatchObject({ kind: 'alert', title: 'Đã ghi', closeLabel: 'Đóng' });
+    settleDialog(a.id, undefined);
+    await expect(tb).resolves.toBeUndefined();
+    expect(openDialogs()).toHaveLength(0);
+  });
+  it('LineGrid vẽ dòng, nhãn ô cho trình đọc màn hình, ô chỉ đọc không có ô nhập', async () => {
+    const { LineGrid } = await import('./index');
+    type L = { code: string; ten: string; dung: boolean };
+    const h = ve(<LineGrid<L> name="types" lines={[{ code: 'K1', ten: 'Kho hàng bán', dung: true }]} rowKey={(l) => l.code} onChange={khong} canRemove={false}
+      columns={[{ key: 'dung', header: 'Dùng được', type: 'check' }, { key: 'ten', header: 'Loại kho' }]} />);
+    expect(h).toContain('Kho hàng bán');
+    expect(h).toContain('data-field="types[0].dung"');
+    expect(h).toMatch(/aria-label="Dùng được[^"]*"/);
+    expect(h).not.toContain('data-field="types[0].ten" value');
+  });
+});
+
+// [2026-12-15 12:40 AM Võ Hoàng] PHASE-047 S047-31 — vùng giao diện chuẩn bọc ở route (đóng góp)
+describe('S047-31 — VungChuan', () => {
+  it('bọc màn con trong vùng .uxc, không sinh hộp bố cục', async () => {
+    const { VungChuan } = await import('./index');
+    const { MemoryRouter, Route, Routes } = await import('react-router-dom');
+    const h = ve(<MemoryRouter initialEntries={['/mua-hang/x']}><Routes><Route element={<VungChuan />}><Route path="/mua-hang/x" element={<b>MÀN-CON</b>} /></Route></Routes></MemoryRouter>);
+    expect(h).toContain('class="uxc vung-chuan"');
+    expect(h).toContain('display:contents');
+    expect(h).toContain('MÀN-CON');
+  });
+  it('mọi route Mua hàng nằm dưới VungChuan', async () => {
+    const { VungChuan } = await import('./index');
+    const { muaHangRoutes } = await import('@/phan-he/mua-hang/routes');
+    expect(muaHangRoutes.props.element.type).toBe(VungChuan);
+    expect(muaHangRoutes.props.path).toBeUndefined();
+  });
+  // [2026-12-15 04:35 AM Võ Hoàng] PHASE-047 S047-34 — Bán hàng, Kho, Danh mục, module cùng vùng .uxc; màn kế toán chưa đổi (đóng góp)
+  it('S047-34: Bán hàng, Kho, Danh mục, module nằm dưới VungChuan; Kế toán chưa', async () => {
+    const { VungChuan } = await import('./index');
+    const { createRoutesFromChildren, matchRoutes } = await import('react-router-dom');
+    const { pageRoutes } = await import('@/pages');
+    const routes = createRoutesFromChildren(pageRoutes);
+    const trongVung = (duong: string) => (matchRoutes(routes, duong) ?? []).some((m) => (m.route.element as { type?: unknown } | undefined)?.type === VungChuan);
+    for (const d of ['/ban-hang/phieu-ban', '/kho/phieu-nhap', '/danh-muc/mat-hang', '/danh-muc/loai-thue', '/mua-hang/bang-gia-mua']) expect(trongVung(d), d).toBe(true);
+    expect(trongVung('/nghiep-vu/phieu-thu')).toBe(false);
+    // Route module (/app/<key>/…) dựng từ import.meta.glob — trong vitest danh sách rỗng, nên kiểm theo cấu trúc: sdkRoutes là con của một VungChuan.
+    const { sdkRoutes } = await import('@/phan-he/sdk-routes');
+    const con = (pageRoutes.props as { children: unknown[] }).children.flat() as { props?: { element?: { type?: unknown }; children?: unknown } }[];
+    expect(con.some((r) => r?.props?.element?.type === VungChuan && ([] as unknown[]).concat(r.props.children).includes(sdkRoutes))).toBe(true);
+  }, 30_000);
 });
