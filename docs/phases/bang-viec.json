@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 95
+      "count": 94
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 426
+      "count": 427
     }
   ],
   "items": [
@@ -12145,8 +12145,8 @@
       "phase": "PHASE-047",
       "title": "Khuôn MH11 cho các màn còn thanh vf-toolbar / catalog-toolbar (chứng từ, chuyển tiền nội bộ, phiếu công nợ, đề nghị điều chuyển, cài đặt điểm, hoá đơn điện tử;…",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F2",
