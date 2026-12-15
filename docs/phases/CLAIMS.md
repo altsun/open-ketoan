@@ -32,6 +32,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-15 09:25 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-DM-027 (feat/gia-ban-theo-gia-ncc): #1814 vào dev (d39612cb); giữ chỗ #1811 (đóng góp) -->
 <!-- [2026-12-15 01:32 AM Võ Hoàng] NGHIEM-THU — giữ chỗ NT-DM-026 + NT-BH-124 (feat/xuat-vat); Hoàng giao 14/12: mượn tệp của dòng TACHZ / UXMH (cùng việc: cột Z trên dòng → trường xuatVat), Thủy gộp lại nhánh theo xuatVat (đóng góp) -->
 <!-- [2026-12-14 11:06 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-DM-025 (feat/gia-ban-co-dinh-dm14): #1767 vào dev (58a4ac27); giữ chỗ #1765 (đóng góp) -->
 <!-- [2026-12-14 10:46 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-DM-024 (feat/gia-tu-dong-ty-le-lai): #1708 + #1713 vào dev; giữ chỗ NT-DM-025 (đóng góp) -->
@@ -199,7 +200,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| NGHIEM-THU · NT-DM-027 — giá bán cố định tính từ giá mua NCC cao nhất (mọi NCC, mọi chi nhánh), chưa có thì giá vốn bình quân; DM10 / DM14 ghi nguồn giá, bấm mở MH38 / ACC49 <!-- [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — giữ chỗ theo R-FLOW-1; kế toán đề xuất, Hoàng chốt 15/12 (đóng góp) --> | — | `apps/api/src/modules/catalog/gia-ty-le-lai.ts`; `apps/api/src/modules/catalog/catalog.routes.ts`; `apps/api/src/app.ts`; `apps/api/src/phan-he/mua-hang/routes.ts`; `apps/api/src/phan-he/mua-hang/sau-gia-mua.ts`; `apps/api/test/nt-dm-027-gia-ban-theo-gia-ncc.test.ts`; `apps/api/test/nt-dm-024-gia-tu-dong-ty-le-lai.test.ts`; `apps/api/test/gia-ty-le-lai.test.ts`; `apps/web/src/features/catalog/GiaTheoTyLeLai.tsx`; `apps/web/src/features/catalog/DvtGiaBan.tsx`; `apps/web/src/phan-he/mua-hang/bang-gia-mua/BangGiaMuaPage.tsx`; `apps/web/src/i18n/ketoan.ts`; `docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/cum-tu.json`; `docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md`; `docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md`; `docs/nghiem-thu/README.md`; `docs/huong-dan/bang-gia.md`; `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.md` | Võ Hoàng | `feat/gia-ban-theo-gia-ncc` | đang làm | 2026-12-15 |
 <!-- [2026-12-15 08:52 AM Võ Hoàng] PHASE-047 — S047-37 mở rộng phạm vi: lưới chi tiết DM14 (`PriceRowsPanel.tsx`) và tệp mới `thungRacDanhSach.tsx` (Đang dùng / Đã xoá trong Bộ lọc thay Thùng rác) (đóng góp) -->
 <!-- [2026-12-15 09:10 AM Võ Hoàng] PHASE-047 — trả chỗ S047-37 (feat/s047-37-mot-khuon-mh11): #1812 vào main; chốt + giữ chỗ #1809, #1810 (đóng góp) -->
 <!-- [2026-12-15 07:25 AM Võ Hoàng] PHASE-047 — trả chỗ S047-36 (feat/s047-36-khung-phieu-toan-man): #1805 vào main; giữ chỗ #1804 (đóng góp) -->
