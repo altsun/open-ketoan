@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 95
+      "count": 94
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 422
+      "count": 423
     }
   ],
   "items": [
@@ -12070,8 +12070,8 @@
       "phase": "PHASE-047",
       "title": "Báo cáo cùng khuôn MH11: FilterLayout / RangeLayout thành thanh trên đầu + ngăn Bộ lọc, bỏ ghim bảng trái (§3g)",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F4",
