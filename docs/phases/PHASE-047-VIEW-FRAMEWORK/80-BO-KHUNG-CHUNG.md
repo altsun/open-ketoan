@@ -63,3 +63,13 @@ Phép kiểm SC-UI-4 chặn màn **mới** tự dựng hộp thoại hoặc vi�
 |---|---|---|---|
 | Đang tải · lỗi (mã lỗi, mã yêu cầu, sửa nhanh) · trống | `Loading`, `ErrorBox`, `Empty` (`@/components/ui` — đã vẽ bằng lõi, S046-9a) | `Loading`, `ErrorBox`, `Empty` | `web-shell/ui-kit` ✅ |
 | Nút bị chặn nói lý do | `BlockedHint` (R-BLOCK, SC-UI-1) | — | — |
+
+## 6. Chữ, số, ngày
+<!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: tra cứu i18n -->
+
+| Cần | Dùng | Lưu ý |
+|---|---|---|
+| Chữ của nút, trạng thái chung | `t('core:…')`, `t('shell:…')` | không khai lại trong phân hệ |
+| Chữ nghiệp vụ | `defineMessages('<phân hệ>', { vi, en })` + `useT` | có `useT` ở app / module sau S047-18; trước đó viết tiếng Việt như hiện nay |
+| Tiền, số, ngày | `Money`, `NumInput`, `NgayInput` | không gọi `toLocaleString` / `Intl` ở màn |
+| So trạng thái, loại | mã (`'posted'`) | không so với `'Đã ghi sổ'` |

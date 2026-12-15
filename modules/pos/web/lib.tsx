@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@ketoan/ui-kit';
+import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
@@ -8,6 +8,10 @@ export const M = '/api/v1/m/pos';
 export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export type Range = { from: string; to: string; branches: string };
+
+// [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định của màn danh sách = tháng hiện tại (BIZCITY-EXTENSION §3g) — `useRange({ ...kyThang(), ...ô lọc })` (đóng góp)
+/** Kỳ tháng hiện tại theo giờ Việt Nam: từ ngày 1 tới hôm nay. */
+export const kyThang = (): { from: string; to: string } => { const d = vnToday(); return { from: `${d.slice(0, 8)}01`, to: d }; };
 
 /** Tham số đang sửa (bảng bên trái) và tham số đã áp (bấm Tìm kiếm) — như màn báo cáo Core. Mặc định: hôm nay, mọi chi nhánh. */
 export function useRange(extra: Record<string, string> = {}) {
@@ -17,6 +21,22 @@ export function useRange(extra: Record<string, string> = {}) {
   // [2026-12-14 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: `go` = đổi bộ lọc và tìm ngay (nút "xem ngày này" của cảnh báo BH27) (đóng góp)
   const go = (p: Partial<Range> & Record<string, string>) => { const n = { ...draft, ...p }; setDraft(n); setApplied(n); };
   return { draft, setDraft, applied, apply: () => setApplied(draft), go };
+}
+
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — nối useRange với thanh danh sách (đóng góp)
+/**
+ * Nối `useRange` với `ThanhDanhSach`: Kỳ / Chi nhánh đổi là lọc ngay (`r.go`); ô lọc riêng của màn (`macDinh` = khoá + giá trị mặc định)
+ * nằm trong ngăn Bộ lọc, bấm Lọc mới áp. Dùng: `const t = useLocThanh(r, {...}); <ThanhDanhSach ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(<…/>)} />`.
+ */
+export function useLocThanh<T extends Record<string, string>>(r: ReturnType<typeof useRange>, macDinh: T) {
+  const a = r.applied;
+  const dangAp = Object.fromEntries(Object.keys(macDinh).map((k) => [k, a[k] ?? macDinh[k]])) as T;
+  const bl = useBoLoc(dangAp, (v) => r.go(v), macDinh);
+  return {
+    bl,
+    ky: { from: a.from, to: a.to, onChange: (from: string, to: string) => r.go({ from, to }) },
+    chiNhanh: { value: a.branches, onChange: (branches: string) => r.go({ branches }) },
+  };
 }
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */
@@ -110,7 +130,9 @@ export function SideStats({ items, title }: { items: SideStat[]; title?: string 
 }
 
 export type { MucChon } from './screens/khuyen-mai/muc-chon';
-/** Ô chọn xổ xuống ở cột trái (thay hàng ô thẻ số liệu): mục có cảnh báo tô chữ đỏ / cam. */
+/** Ô chọn xổ xuống (ngăn Bộ lọc của thanh danh sách, cột trái báo cáo): mục có cảnh báo tô chữ đỏ / cam. */
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: `ngang` — nhãn và ô chọn trên một dòng (đặt ở `trai` của ThanhDanhSach); không truyền → như cũ (đóng góp)
+// [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: bỏ `ngang`: ô chọn không đặt trên thanh nữa (§3g) — dùng trong ngăn Bộ lọc (`value` / `onChange` nối `bl.nhap` / `bl.dat`) hoặc cột trái báo cáo (đóng góp)
 export function ChonMuc({ label, value, items, onChange, title }: { label: string; value: string; items: MucChon[]; onChange: (key: string) => void; title?: string }) {
   const cur = items.find((m) => m.key === value);
   const mau = (m?: MucChon) => (m && m.count && (m.tone === 'bad' || m.tone === 'warn') ? TONE_COLOR[m.tone] : undefined);

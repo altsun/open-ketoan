@@ -19,8 +19,8 @@ html table.bang-dong tbody td > .input { min-width: 100%; box-sizing: border-box
 .ct-toolbar .btn.ct-pheu.on { border-color: var(--brand-600); color: var(--brand-700); background: var(--brand-50, #eef3fc); }
 .ct-pheu-so { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--brand-600); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 16px; }
 .ct-them { display: inline-flex; }
-.ct-toolbar .ct-them .btn.btn-sm { border-color: #1b9b5a; background: #1b9b5a; color: #fff; font-weight: 600; }
-.ct-toolbar .ct-them .btn.btn-sm:hover { border-color: #15804a; background: #15804a; }
+.ct-toolbar .ct-them .btn.btn-sm { border-color: var(--brand-600); background: var(--brand-600); color: #fff; font-weight: 600; }
+.ct-toolbar .ct-them .btn.btn-sm:hover { border-color: var(--brand-700); background: var(--brand-700); }
 .ct-toolbar .ct-them .ct-them-chinh { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px 0 0 6px; }
 .ct-toolbar .ct-them .ct-them-mui { display: inline-grid; place-items: center; width: 28px; padding: 0; border-left: 1px solid rgba(255, 255, 255, .45) !important; border-radius: 0 6px 6px 0; }
 .ct-them-menu { min-width: 240px; }
@@ -83,8 +83,8 @@ html table.bang-dong tbody td > .input { min-width: 100%; box-sizing: border-box
 .ct-ngan-than .select, .ct-ngan-than .input { width: 100%; height: 34px; }
 .ct-ngan-chan { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line, #dfe4ec); }
 .ct-ngan-chan .btn { height: 34px; padding: 0 16px; }
-.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc { min-width: 100px; border-color: #1b9b5a; background: #1b9b5a; color: #fff; font-weight: 600; }
-.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: #15804a; background: #15804a; }
+.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc { min-width: 100px; border-color: var(--brand-600); background: var(--brand-600); color: #fff; font-weight: 600; }
+.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: var(--brand-700); background: var(--brand-700); }
 @media (max-width: 900px) { .ct-ngan-loc { right: 0; } }
 /* [2026-12-02 11:46 AM kiennt] NT-MH-039 — In danh sách: chỉ in bảng (ẩn thanh nút, cột Chức năng) (đóng góp) */
 @media print { .ct-toolbar, .ct-chuc-nang, .dgrid-chan .btn { display: none !important; } }
@@ -194,7 +194,9 @@ html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="
 /* [2026-12-02 06:18 PM kiennt] NT-MH-039 — thanh nút chung có In / Hướng dẫn riêng (lớp thay-dau-trang): ẩn nút In, Hướng dẫn trùng ở đầu trang (PageHeader); Làm mới đã tự ẩn nhờ .btn-nap (đóng góp) */
 :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header :is(.nut-in-man, .btn-help) { display: none; }
 /* [2026-12-02 07:02 PM kiennt] NT-HT-005 — màn đang mở đã có tên + mã trên thanh chức năng (thẻ man-dang-mo) và dùng thanh nút chung (thay-dau-trang): ẩn dòng tiêu đề trùng trên màn hình (khi in vẫn có) (đóng góp) */
-@media screen { body:has(.gon-the a.man-dang-mo) :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header { display: none; } }
+/* [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — luật cũ trỏ lớp `man-dang-mo` đã không còn (thẻ màn giờ là `.active`) nên tiêu đề lúc ẩn lúc hiện;
+   khuôn MH11: màn có ThanhDanhSach không hiện dòng tiêu đề (tên + mã đã có ở thẻ màn / thẻ làm việc) — luôn ẩn trên màn hình, bản in giữ (đóng góp) */
+@media screen { :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header { display: none; } }
 /* [2026-12-02 07:28 PM kiennt] NT-MH-039 — nút việc chính / ô chọn trên thanh nút cùng cao 30px với các nút khác (đóng góp) */
 .ct-toolbar .btn.btn-sm.btn-primary { height: 30px; }
 .ct-toolbar .tm-parent { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
@@ -546,3 +548,8 @@ html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 .o-chon-ct > button.input { display: flex; align-items: center; gap: 6px; }
 .o-chon-ct > button.input > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .o-chon-ct > button.input > .o-chon-so { float: none; flex: none; margin-left: 0; }
+
+/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] KHO — phiếu kho toàn màn cùng nền với phiếu mua (--c-page), bảng hàng giữ nền trắng (đóng góp) */
+html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
+html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
+html .hop-toan :is(table, .bang-dong-khung, .dgrid, .vf-grid-wrap) { background: #fff; }

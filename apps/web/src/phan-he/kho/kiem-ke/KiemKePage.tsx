@@ -15,7 +15,9 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 08:00 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Trạng thái → Bộ lọc; cột tích + Sửa / Xem → thanh "Đã chọn N" (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { STATUS_CLASS, kkApi, type KkDoc, type KkStatus } from './api';
@@ -53,6 +55,10 @@ export function KiemKePage() {
   const cn = f.branchCodes && f.branchCodes !== '-' ? new Set(f.branchCodes.split(',')) : null;
   const theoCn = (q.data ?? []).filter((r) => (f.branchCodes === '-' ? false : !cn || cn.has(r.branchCode)));
   const rows = trangThai ? theoCn.filter((r) => r.status === trangThai) : theoCn;
+  // [2026-12-15 08:00 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái trong ngăn Bộ lọc; ô tích chọn dòng (đóng góp)
+  const bl = useBoLoc<{ trangThai: '' | KkStatus }>({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
   const cols: Column<KkDoc>[] = [
     { key: 'countDate', header: 'Ngày kiểm kê', type: 'date', width: 100 },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 115 },
@@ -75,12 +81,19 @@ export function KiemKePage() {
         <ThanhDanhSach huongDan="kiem-ke-kho" lamMoi={() => void q.refetch()} bang={nb}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
-          trai={<ChipTrangThai chon={trangThai} onChon={setTrangThai} ds={[{ key: '', ten: 'Tất cả', so: theoCn.length }, ...TRANG_THAI.map(([k, ten]) => ({ key: k, ten: theoCn.find((r) => r.status === k)?.statusText ?? ten, so: theoCn.filter((r) => r.status === k).length }))]} />}
-          them={tt.them ? { chinh: { key: 'moi', label: 'Biên bản kiểm kê', onClick: () => { setEditing(emptyDoc()); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined} />
+          /* [2026-12-15 08:00 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; Sửa / Xem biên bản chọn → thanh Đã chọn (đóng góp) */
+          them={tt.them ? { chinh: { key: 'moi', label: 'Biên bản kiểm kê', onClick: () => { setEditing(emptyDoc()); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
+            <select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value as '' | KkStatus)}>
+              <option value="">Tất cả ({theoCn.length})</option>
+              {TRANG_THAI.map(([k, ten]) => <option key={k} value={k}>{theoCn.find((r) => r.status === k)?.statusText ?? ten} ({theoCn.filter((r) => r.status === k).length})</option>)}
+            </select></div>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac:
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một biên bản'} onClick={() => mot && void open(mot)}>{mot?.status === 'draft' && tt.sua ? 'Sửa' : 'Xem'}</button> }} />
         <ErrorBox error={q.error ? errorText(q.error) : loiMo} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho02-kiem-ke-v2" exportName={`kiem-ke-${f.from}-${f.to}`}
-            rows={rows} rowKey={(r) => r.id} onRowDoubleClick={(r) => void open(r)} emptyText="Chưa có biên bản kiểm kê trong khoảng này" columns={cols} />
+            rows={rows} rowKey={(r) => r.id} onRowDoubleClick={(r) => void open(r)} emptyText="Chưa có biên bản kiểm kê trong khoảng này" columns={[ch.cot, ...cols]} />
         )}
       </div>
       {editing && <BienBanKiemKe key={formKey} value={editing} onClose={() => setEditing(null)} onChanged={() => void qc.invalidateQueries({ queryKey: ['kho-kiem-ke'] })} />}

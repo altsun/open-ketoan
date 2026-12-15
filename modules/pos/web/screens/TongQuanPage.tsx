@@ -285,6 +285,7 @@ function HeatMap({ rows }: { rows: ChannelRow[] }) {
   if (!shops.length || max <= 0) return null;
   return (
     <div style={{ overflowX: 'auto' }}>
+      {/* vf-ngoai-le: bản đồ nhiệt kênh × cửa hàng — tô nền từng ô theo giá trị, bảng chung chưa có ô tô nền — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
       <table className="table" style={{ fontSize: 12, minWidth: 300 }}>
         <thead><tr><th title="Kênh bán">Kênh \ Cửa hàng</th>{shops.map((s) => <th key={s} style={{ textAlign: 'right' }}>{s}</th>)}</tr></thead>
         <tbody>

@@ -127,6 +127,7 @@ export function HanMucReport({ today, dauBang }: { today: string; /** Khối đ�
       {q.isLoading ? <Loading /> : (
         <div style={{ overflowX: 'auto' }}>
           <b>Chương trình có hạn mức cửa hàng — theo cửa hàng</b>
+          {/* vf-ngoai-le: hạn mức theo cửa hàng — ô chương trình gộp dọc qua các cửa hàng (rowSpan), bảng chung chưa gộp ô dọc (đóng góp) */}
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr>
               <th>Chương trình</th><th>Cửa hàng</th><th className="num" title="Hạn mức của cửa hàng">Hạn mức</th><th className="num" title="Đã dùng từ đầu chương trình">Đã dùng</th>

@@ -16,12 +16,15 @@ verification: reported
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Hạch toán một cửa và truy vết chứng từ
+
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
 
 > Bản nháp. Trạng thái lấy theo tài liệu tại commit ghim; đợt trích này không chạy lại test.
 

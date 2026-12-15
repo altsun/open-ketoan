@@ -6,7 +6,7 @@
  * Hợp đồng có thêm: loại, hợp đồng gốc, khách hàng, nhân viên, ngày ký / kết thúc, giá trị, thuế nộp thay chủ nhà, lịch thanh toán.
  */
 import { useMaTrung } from '@/lib/maTrung';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { CONTRACT_TYPES, type DimensionKind } from '@ketoan/contracts';
@@ -17,9 +17,11 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; "Hiện cả mục đã ẩn" và Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 import { ChonSoDoToChuc } from '@/components/CayDonVi';
@@ -131,13 +133,12 @@ function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf
 export function DimensionsPage({ kind }: { kind: DimensionKind }) {
   const meta = META[kind];
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<Draft | null>(null);
-  const [sel, setSel] = useState<Row | null>(null);
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
   const [showHidden, setShowHidden] = useState(false);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
   const q = useQuery({ queryKey: ['dimensions', kind], queryFn: () => api.get<Row[]>(`/api/v1/dimensions/${kind}`) });
   const isContract = kind === 'contract';
   const employeesQ = useQuery({ queryKey: ['dimensions', 'employee'], queryFn: () => api.get<Row[]>('/api/v1/dimensions/employee'), enabled: isContract, staleTime: 60_000 });
@@ -149,52 +150,55 @@ export function DimensionsPage({ kind }: { kind: DimensionKind }) {
     return m;
   }, [branchesQ.data]);
   const columns = useMemo(() => columnsOf(kind, employees, branchOf), [kind, employees, branchOf]);
-  const del = useMutation({
-    mutationFn: (code: string) => api.delete(`/api/v1/dimensions/${kind}/${encodeURIComponent(code)}`),
-    onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['dimensions', kind] }); },
-  });
-  const remove = () => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); };
+  const rows = useMemo(() => asTree(showHidden ? q.data ?? [] : (q.data ?? []).filter((r) => r.isActive)), [q.data, showHidden]);
+  const soAn = (q.data ?? []).filter((r) => !r.isActive).length;
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Xoá thành việc trên dòng đã tích; Xoá hết = tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const ch = useChonDong(rows, (r) => r.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach(`dimensions.${kind}`, 'danh mục này');
+  const bl = useBoLoc({ xem: tr.xem, showHidden }, (v) => { tr.setXem(v.xem); setShowHidden(v.showHidden); ch.boChon(); }, { xem: 'dung' as const, showHidden: false });
   return (
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey={meta.helpKey} />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: `dimensions.${kind}`, title: 'danh mục này', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true, extra: isContract ? { type: 'rent' } : {} })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={remove}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel (nhân viên) · Xuất Excel · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan={meta.helpKey}
+          them={canWrite ? { chinh: { key: 'them', label: `Thêm ${meta.form.toLowerCase()}`, onClick: () => setEditing({ isNew: true, isActive: true, extra: isContract ? { type: 'rent' } : {} }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={canWrite && kind === 'employee' && <NutNhapExcel loai={nhapLoai('nhan-vien')!} />}
-          left={(q.data ?? []).some((r) => !r.isActive) && (
-            <label className="checkbox" style={{ marginLeft: 8, fontSize: 13 }}><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> Hiện cả mục đã ẩn ({(q.data ?? []).filter((r) => !r.isActive).length})</label>
-          )}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
+          nhapExcel={canWrite && kind === 'employee' ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<>
+            <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
+            <label className="checkbox"><input type="checkbox" checked={bl.nhap.showHidden} onChange={(e) => bl.dat('showHidden', e.target.checked)} /> Hiện cả mục đã ẩn{soAn ? ` (${soAn})` : ''}</label>
+          </>)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((r) => ({ key: r.code, label: r.name })), ch.so === (q.data ?? []).length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey={`dim2-${kind}`}
             exportName={`danh-muc-${kind}`}
             groupable
-            exportRef={exportRef}
-            rows={asTree(showHidden ? q.data ?? [] : (q.data ?? []).filter((r) => r.isActive))}
+            exportRef={nb.xuat}
+            rows={rows}
             rowKey={(r) => r.code}
-            onSelect={setSel}
             onRowDoubleClick={(r) => canWrite && setEditing(r)}
             rowClassName={(r) => (r.isActive ? '' : 'muted')}
             footerLabel={false}
             emptyText={(q.data ?? []).length ? undefined : 'Chưa có mã nào. Khi danh mục còn trống, phiếu nhập chưa bắt buộc chọn chiều này.'}
-            columns={columns}
+            columns={[ch.cot, ...columns]}
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('nhan-vien')!} onClose={() => setNhapExcel(false)} />}
       {editing && <DimensionForm kind={kind} value={editing} parents={q.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );

@@ -724,17 +724,18 @@ const TON_MAX: NhapLoai = {
 /* ------------------------------------------------------------------ Phiếu thu / chi / báo có / báo nợ / phiếu kế toán */
 type LoaiPhieu = 'receipt' | 'payment' | 'bank_receipt' | 'bank_payment' | 'manual';
 const PHIEU: Record<LoaiPhieu, { id: string; title: string; path: string; nguoi: string; no?: string; co?: string; dg: string }> = {
-  receipt: { id: 'phieu-thu', title: 'Phiếu thu', path: '/nghiep-vu/phieu-thu', nguoi: 'Người nộp', no: '1111', dg: 'Thu tiền' },
-  payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/nghiep-vu/phieu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
-  bank_receipt: { id: 'bao-co', title: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
-  bank_payment: { id: 'bao-no', title: 'Uỷ nhiệm chi', path: '/nghiep-vu/phieu-bao-no', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
+  receipt: { id: 'phieu-thu', title: 'Phiếu thu', path: '/quy/thu-chi', nguoi: 'Người nộp', no: '1111', dg: 'Thu tiền' },
+  payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/quy/thu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
+  bank_receipt: { id: 'bao-co', title: 'Thu tiền gửi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
+  bank_payment: { id: 'bao-no', title: 'Uỷ nhiệm chi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
   manual: { id: 'phieu-ke-toan', title: 'Chứng từ nghiệp vụ khác', path: '/nghiep-vu/phieu-ke-toan', nguoi: 'Người liên quan', dg: 'Hạch toán' },
 };
 const phieuTien = (docType: LoaiPhieu): NhapLoai => {
   const m = PHIEU[docType];
   return {
     id: m.id, nhom: 'Chứng từ', title: m.title, keyField: 'docNo', listPath: m.path, invalidate: ['documents', 'document'], modes: false,
-    desc: 'Mỗi số chứng từ một phiếu (nhiều dòng TK Nợ / TK Có / số tiền); vào ở trạng thái chờ duyệt, duyệt ở danh sách để ghi sổ',
+    desc: 'Mỗi số chứng từ một phiếu (nhiều dòng TK Nợ / TK Có / số tiền); vào ở Nháp (chữ cam), tích chọn ở danh sách rồi bấm Ghi sổ',
+    ghiChuNhap: 'Mỗi phiếu vào ở Nháp (chữ cam) — xem lại ở danh sách, tích chọn rồi bấm Ghi sổ. Số chứng từ trống: phần mềm tự cấp số.',
     fields: [
       { key: 'docNo', header: 'Số chứng từ', aliases: ['so phieu', 'so ct', 'so chung tu (*)'], note: 'Các dòng cùng số = một phiếu nhiều dòng. Để trống: mỗi dòng một phiếu, phần mềm tự cấp số.' },
       { key: 'docDate', header: 'Ngày chứng từ', required: true, aliases: ['ngay', 'ngay hach toan', 'ngay ct'], example: '20/10/2026', note: 'dd/mm/yyyy.' },

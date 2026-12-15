@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 
 interface Dong { sku: string; name: string; unit: string; cost: number | null; price: number | null; taxRate: number; markup: number | null }
 interface Ket { kind: string; code: string; name: string; pct: number | null; applied: { pct: number; from: string } | null; rows: Dong[] }
@@ -53,17 +54,18 @@ export function BieuDoLaiThuc({ kind, code, onClose, onPick }: { kind: string; c
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : d && <>
           <div className="lt-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginBottom: 10 }}>
-            {[
+            {/* [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ô cần tô đỏ mang dấu riêng */}
+            {([
               ['Đang khai', d.applied ? pc(d.applied.pct) : '—', d.applied && d.pct === null ? `theo ${d.applied.from}` : d.applied ? '' : 'chưa khai'],
               ['Trung vị', tv === null ? '—' : pc(tv), `${co.length} mã tính được`],
-              ['Thấp nhất', ms.length ? pc(Math.min(...ms)) : '—', lo ? `${lo} mã bán dưới giá vốn` : ''],
+              ['Thấp nhất', ms.length ? pc(Math.min(...ms)) : '—', lo ? `${lo} mã bán dưới giá vốn` : '', lo > 0],
               ['Cao nhất', ms.length ? pc(Math.max(...ms)) : '—', ''],
               ['Chưa tính được', String(thieu), 'thiếu giá vốn hoặc giá bán'],
-            ].map(([t, v, g]) => (
+            ] as [string, string, string, boolean?][]).map(([t, v, g, xau]) => (
               <div key={t} style={{ border: '1px solid var(--line-soft, #e5e7eb)', borderRadius: 6, padding: '8px 10px' }}>
                 <div className="muted" style={{ fontSize: 12 }}>{t}</div>
                 <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.3 }}>{v}</div>
-                <div className={t === 'Thấp nhất' && lo ? 'mh-bad' : 'muted'} style={{ fontSize: 11.5, minHeight: 15 }}>{g}</div>
+                <div className={xau ? 'mh-bad' : 'muted'} style={{ fontSize: 11.5, minHeight: 15 }}>{g}</div>
               </div>))}
           </div>
           {!co.length ? <div className="muted" style={{ padding: 16 }}>Chưa mã nào có đủ giá vốn và giá bảng giá công ty để tính lãi thực.</div> : <>
@@ -94,12 +96,16 @@ export function BieuDoLaiThuc({ kind, code, onClose, onPick }: { kind: string; c
               <span className="muted" style={{ fontSize: 12 }}>{dsHien.length} mã</span>
             </div>
             <div style={{ maxHeight: '32vh', overflow: 'auto' }}>
-              <table className="mh-mini" style={{ width: '100%' }}>
-                <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá vốn</th><th className="num" title="Giá bảng giá công ty, gồm thuế">Giá bán</th><th className="num">Thuế</th><th className="num">Lãi thực</th></tr></thead>
-                <tbody>{dsHien.slice(0, 500).map((r) => (
-                  <tr key={r.sku}><td className="mono">{r.sku}</td><td>{r.name}</td><td>{r.unit}</td><td className="num">{vnd(r.cost)}</td><td className="num">{vnd(r.price)}</td><td className="num">{r.taxRate}%</td>
-                    <td className={`num ${r.markup < 0 ? 'mh-bad' : ''}`}><b>{pc(r.markup)}</b></td></tr>))}</tbody>
-              </table>
+              {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={dsHien.slice(0, 500)} rowKey={(r) => r.sku} columns={[
+                { key: 'sku', header: 'Mã hàng', className: 'mono' },
+                { key: 'name', header: 'Tên hàng' },
+                { key: 'unit', header: 'ĐVT' },
+                { key: 'cost', header: 'Giá vốn', className: 'num', render: (r) => vnd(r.cost) },
+                { key: 'price', header: 'Giá bán', title: 'Giá bảng giá công ty, gồm thuế', className: 'num', render: (r) => vnd(r.price) },
+                { key: 'taxRate', header: 'Thuế', className: 'num', render: (r) => `${r.taxRate}%` },
+                { key: 'markup', header: 'Lãi thực', className: 'num', render: (r) => <b className={r.markup < 0 ? 'mh-bad' : undefined}>{pc(r.markup)}</b> },
+              ]} />
             </div>
           </>}
         </>}

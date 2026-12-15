@@ -24,6 +24,7 @@ import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { COST_TEMPLATES, ITEM_LEDGER_TEMPLATES, STOCK_TEMPLATES, type StockSheet } from './mauIn/khoHang';
 import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -416,9 +417,13 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
       </>}
       {!doi && lichSu.length > 1 && (
         <div className="field full"><label>Các lần đổi công thức</label>
-          <table className="table" style={{ fontSize: 12.5 }}><tbody>
-            {lichSu.map((f) => <tr key={f.code} title={moTaCt(f.options)}><td style={{ width: 120 }}>Từ tháng {thangVn(f.applyFrom)}</td><td>{f.name}</td><td className="muted">{f.note}</td><td className="muted">{f.updatedBy !== 'system' ? f.updatedBy : ''}</td></tr>)}
-          </tbody></table></div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={lichSu} rowKey={(f) => f.code} columns={[
+            { key: 'applyFrom', header: 'Áp dụng', width: 120, value: (f) => f.applyFrom, render: (f) => <span title={moTaCt(f.options)}>Từ tháng {thangVn(f.applyFrom)}</span> },
+            { key: 'name', header: 'Công thức', render: (f) => <span title={moTaCt(f.options)}>{f.name}</span> },
+            { key: 'note', header: 'Ghi chú', className: 'muted' },
+            { key: 'updatedBy', header: 'Người đổi', className: 'muted', value: (f) => (f.updatedBy !== 'system' ? f.updatedBy : '') },
+          ]} /></div>
       )}
     </Modal>
   );

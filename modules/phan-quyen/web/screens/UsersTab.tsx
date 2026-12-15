@@ -3,7 +3,7 @@
  * hệ thống bổ sung hoặc vai trò của đơn vị. Quyền hiệu lực do máy chủ tính cùng công thức với đường yêu cầu.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS, groupPermissions, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 import { GioiHanChiNhanh } from './GioiHanChiNhanh'; // [2026-11-14 11:00 PM kiennt] NT-HT-003 — công tắc + bảng rà (đóng góp)
@@ -60,7 +60,8 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
 
   // [2026-11-16 10:00 AM kiennt] NT-HT-003 — vai trò gán thêm toàn đơn vị hiện cạnh vai trò chính (vd "Người xem · + Chủ đơn vị") (đóng góp)
   const them = useQuery({ queryKey: ['phan-quyen', 'vai-tro-them'], queryFn: () => api.get<Record<string, { ma: string | null; ten: string }[]>>('/api/v1/quyen-chi-nhanh/vai-tro-them'), retry: false });
-  const tenThem = (id: string): string[] => (them.data?.[id] ?? []).map((x) => (x.ma ? ROLE_TEXT[x.ma] ?? x.ma : x.ten));
+  // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: nhận Chủ đơn vị theo mã vai, không theo tên
+  const tenThem = (id: string) => (them.data?.[id] ?? []).map((x) => ({ ten: x.ma ? ROLE_TEXT[x.ma] ?? x.ma : x.ten, laChu: x.ma === 'owner' }));
   const list = (users.data ?? []).filter((u) => !q.trim() || `${u.fullName} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
   const picked = users.data?.find((u) => u.id === userId);
   const activeTenantRoles = (roles.data ?? []).filter((r) => r.isActive);
@@ -86,7 +87,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
                       background: active ? 'rgba(100,116,139,.22)' : 'transparent', opacity: u.isActive ? 1 : 0.6 }}>
                     <div style={{ fontSize: FS.body, fontWeight: 600 }}>{u.fullName}</div>
                     <div className="muted" style={{ fontSize: FS.small, marginTop: 2 }}>{u.email} · {ROLE_TEXT[u.role] ?? u.role}
-                      {tenThem(u.id).map((t) => <strong key={t} title="Vai trò gán thêm toàn đơn vị (HT12) — quyền cộng vào vai trò chính" style={{ color: t === 'Chủ đơn vị' ? '#b26a00' : undefined }}> · + {t}</strong>)}
+                      {tenThem(u.id).map((t) => <strong key={t.ten} title="Vai trò gán thêm toàn đơn vị (HT12) — quyền cộng vào vai trò chính" style={{ color: t.laChu ? '#b26a00' : undefined }}> · + {t.ten}</strong>)}
                       {u.isActive ? '' : ' · đã khoá'}</div>
                   </button>
                 </li>
@@ -110,20 +111,18 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
               </div>
               {history.isLoading ? <Loading /> : history.error ? <ErrorBox error={errorText(history.error)} /> : !history.data?.assignments.length ? <Empty text="Chưa gán vai trò bổ sung." /> : (
                 <div className="table-wrap">
-                  <table className="grid" style={{ fontSize: FS.body }}>
-                    <thead><tr><th>Vai trò</th><th>Phạm vi</th><th>Từ</th><th>Đến</th><th>Lý do</th><th>Trạng thái</th><th /></tr></thead>
-                    <tbody>
-                      {history.data.assignments.map((a) => (
-                        <tr key={a.id} style={{ opacity: a.active ? 1 : 0.6 }}>
-                          <td>{roleName(a)}{a.tenantRoleId ? <> <span className="badge badge-info">đơn vị</span></> : null}</td>
-                          <td>{a.scopeType === 'branch' ? branchName(a.scopeId) : a.scopeType === 'warehouse' ? warehouseName(a.scopeId) : a.scopeType === 'org_unit' ? vungName(a.scopeId) : a.scopeType === 'tenant' ? 'Cả đơn vị' : a.scopeType}</td>
-                          <td>{a.validFrom}</td><td>{a.validTo ?? '—'}</td><td>{a.reason}</td>
-                          <td>{a.revokedAt ? <span className="badge">Đã thu hồi{a.revokeReason ? `: ${a.revokeReason}` : ''}</span> : a.active ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-warn">Chưa / hết hiệu lực</span>}</td>
-                          <td>{!a.revokedAt ? <button type="button" className="btn btn-xs" onClick={() => setRevoking(a)}>Thu hồi</button> : null}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div style={{ fontSize: FS.body }}>
+                  {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                  <DataGrid rows={history.data.assignments} rowKey={(a) => String(a.id)} footerLabel={false} maxHeight="none" rowClassName={(a) => (a.active ? '' : 'muted')} columns={[
+                    { key: 'role', header: 'Vai trò', value: (a) => roleName(a), render: (a) => <>{roleName(a)}{a.tenantRoleId ? <> <span className="badge badge-info">đơn vị</span></> : null}</> },
+                    { key: 'scope', header: 'Phạm vi', value: (a) => (a.scopeType === 'branch' ? branchName(a.scopeId) : a.scopeType === 'warehouse' ? warehouseName(a.scopeId) : a.scopeType === 'org_unit' ? vungName(a.scopeId) : a.scopeType === 'tenant' ? 'Cả đơn vị' : a.scopeType) },
+                    { key: 'validFrom', header: 'Từ' },
+                    { key: 'validTo', header: 'Đến', value: (a) => a.validTo ?? '—' },
+                    { key: 'reason', header: 'Lý do' },
+                    { key: 'status', header: 'Trạng thái', value: (a) => (a.revokedAt ? 'Đã thu hồi' : a.active ? 'Đang hiệu lực' : 'Chưa / hết hiệu lực'), render: (a) => (a.revokedAt ? <span className="badge">Đã thu hồi{a.revokeReason ? `: ${a.revokeReason}` : ''}</span> : a.active ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-warn">Chưa / hết hiệu lực</span>) },
+                    { key: 'nut', header: '', noFilter: true, noSort: true, render: (a) => (!a.revokedAt ? <button type="button" className="btn btn-xs" onClick={() => setRevoking(a)}>Thu hồi</button> : null) },
+                  ]} />
+                  </div>
                 </div>
               )}
             </div>

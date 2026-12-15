@@ -3,6 +3,7 @@
 // [2026-12-02 07:28 PM kiennt] NT-MH-039 — thêm `nutChinh`: việc chính của màn làm việc (MH16 Lưu, MH02 Lập đơn đặt, MH19 Chốt đề nghị) (đóng góp)
 // [2026-12-02 10:10 PM kiennt] NT-MH-039 — thêm `TheDanhSach`: hàng thẻ chia nhóm của màn danh sách (MH11 Tất cả · Hợp đồng · Đơn đặt hàng…, MH19 Đề xuất chuyển · Đề nghị đã chốt), đặt trên thanh nút (đóng góp)
 // [2026-12-02 09:05 PM kiennt] NT-MH-039 — thêm `chiNhanh` / `ky` / `dauTrai`: ô Chi nhánh dạng cây và ô kỳ dựng sẵn, màn chỉ truyền giá trị (đóng góp)
+// [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — khuôn MH11 duy nhất: `chon` (thanh "Đã chọn N" khi tích dòng); `trai` chỉ cảnh báo động; `nutChinh` / `nutRieng` không dùng cho màn mới (đóng góp)
 /**
  * THANH DANH SÁCH — thanh nút một hàng đặt trên bảng danh sách (DataGrid `gon`).
  *   Trái, theo thứ tự: `chiNhanh` (ô Chi nhánh dạng cây) · `ky` (một ô lịch từ – đến)
@@ -15,6 +16,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { FileUp, HelpCircle, Printer, RefreshCw } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { NutBang, NutBieuTuong, type useNutBang } from './HopThoaiChung';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
@@ -32,18 +34,18 @@ export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readon
 
 type NguonCN = NonNullable<Parameters<typeof OChiNhanh>[0]['nguon']>;
 
-export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, lamMoi, nhapExcel, bang, inDs = true, boLoc, huongDan, thayDauTrang = true }: {
+export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, lamMoi, nhapExcel, bang, inDs = true, boLoc, huongDan, thayDauTrang = true, chon }: {
   /** Ô Chi nhánh dạng cây (giá trị + đổi, có thể kèm phân kho). */
   chiNhanh?: NguonCN;
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến. */
   ky?: { from: string; to: string; onChange: (from: string, to: string) => void };
-  /** Ô lọc khác bên trái. */
+  /** Chỉ cảnh báo động (như MH11 "+N hạch toán ngoài kỳ") — §3g: không đặt ô lọc / ô tìm ở đây, để trong `boLoc`. */
   trai?: ReactNode;
-  /** Việc chính của màn (nút nổi bật, đứng đầu cụm phải), vd Lưu, Lập đơn đặt, Chốt đề nghị. */
+  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. Còn cho mã cũ chưa chuyển. */
   nutChinh?: ReactNode;
   /** Nút Thêm ▾: `chinh` = bấm phần chữ; `luaChon` = danh sách ở mũi tên (rỗng = không mũi tên). Không khai = không có nút. */
   them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[] };
-  /** Nút riêng của màn, đứng ngay sau Thêm (vd Nhân bản). */
+  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. Còn cho mã cũ chưa chuyển. */
   nutRieng?: ReactNode;
   /** Làm mới số liệu. */
   lamMoi?: () => void;
@@ -59,8 +61,19 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (PageHeader). Tắt khi thanh nằm nhúng trong màn khác. */
   thayDauTrang?: boolean;
+  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" như MH11. */
+  chon?: { so: number; boChon: () => void; thaoTac: ReactNode };
 }) {
   const [moHd, setMoHd] = useState(false);
+  const { t } = useT();
+  if (chon && chon.so > 0) return (
+    <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar">
+      {/* [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: chữ qua từ điển (grid.selected_sum của lõi, ketoan:action.clear_selection) — SC-UI-5 (đóng góp) */}
+      <b>{t('grid.selected_sum', { count: chon.so })}</b>
+      <button type="button" className="lk" onClick={chon.boChon}>{t('ketoan:action.clear_selection')}</button>
+      {chon.thaoTac}
+    </div>
+  );
   return (
     <div className={`ct-toolbar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
       {chiNhanh && <span className="ct-chi-nhanh"><OChiNhanh nguon={chiNhanh} /></span>}

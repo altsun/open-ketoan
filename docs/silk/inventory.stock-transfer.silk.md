@@ -16,6 +16,7 @@ verification: reported
 acceptance: pending
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:Thuy2k]
 requires: [catalog.item-identity, accounting.posting-traceability]
 related: [inventory.transfer-request, inventory.short-receipt-return]
 ---
@@ -25,6 +26,8 @@ related: [inventory.transfer-request, inventory.short-receipt-return]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Chuyển kho (KHO01)
+
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
 
 > Bản nháp. Trạng thái lấy theo tài liệu tại commit ghim; đợt trích này không chạy lại test.
 

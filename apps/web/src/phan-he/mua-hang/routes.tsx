@@ -3,6 +3,7 @@
  * Thêm màn: import + một <Route> ở đây, mục menu ở menu.ts cùng thư mục.
  */
 import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
+import { VungChuan } from '@/components/khung';
 import { HieuNghiepVuPage } from './HieuNghiepVuPage';
 import { TongQuanMuaPage } from './tong-quan/TongQuanMuaPage';
 import { HoaDonThayThePage } from './hoa-don/HoaDonThayThe';
@@ -37,8 +38,9 @@ import { ChiNhanhHopDongPage } from './hop-dong/ChiNhanhHopDongPage';
 import { SoSanhChinhSachPage } from './chinh-sach/SoSanhChinhSachPage'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 (đóng góp)
 import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
 
+// [2026-12-15 12:35 AM Võ Hoàng] PHASE-047 S047-31 — mọi màn Mua hàng trong vùng giao diện chuẩn .uxc (như MH11): một chỗ bọc, màn không phải sửa (đóng góp)
 export const muaHangRoutes = (
-  <>
+  <Route element={<VungChuan />}>
     {/* [2026-11-30 06:00 AM Nguyễn Văn Thủy] bỏ màn Hồ sơ nhà cung cấp (MH01) — trùng danh mục Nhà cung cấp (DM13) + báo cáo; đường dẫn cũ chuyển sang DM13 (đóng góp) */}
     <Route path="mua-hang/nha-cung-cap" element={<Navigate to="/danh-muc/nha-cung-cap" replace />} />
     <Route path="mua-hang/nha-cung-cap/:code" element={<HoSoNccCu />} />
@@ -94,7 +96,7 @@ export const muaHangRoutes = (
     {/* Đường dẫn cũ (màn nhập nhanh dữ liệu giả, đã bỏ) → màn chứng từ mua hàng */}
     <Route path="mua-hang/phieu-mua" element={<Navigate to="/mua-hang/tong-hop" replace />} />
     <Route path="mua-hang/tra-ncc" element={<Navigate to="/mua-hang/tong-hop" replace />} />
-  </>
+  </Route>
 );
 
 function VeTongHop() {

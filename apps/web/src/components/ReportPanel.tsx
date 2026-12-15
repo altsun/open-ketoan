@@ -92,9 +92,11 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
     const ctl = f.querySelector<HTMLInputElement | HTMLSelectElement>('select, input:not([type=checkbox]):not([type=radio])');
     if (!label || !ctl) return;
     if (bo.ky && NHAN_KY.has(label)) return;
+    // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: "Tuỳ chọn" của ô kỳ nhận bằng dấu trên option, không bằng chữ
+    if (ctl instanceof HTMLSelectElement && ctl.selectedOptions[0]?.dataset.khongTomTat !== undefined) return;
     let v = ctl instanceof HTMLSelectElement ? ctl.selectedOptions[0]?.text ?? '' : ctl.value;
     v = dmy(v.trim());
-    if (!v || v === 'Tuỳ chọn' || /^(—|-)/.test(v)) return;
+    if (!v || /^(—|-)/.test(v)) return;
     out.push(`${label}: ${v}`);
   });
   // [2026-11-13 Nguyễn Văn Thủy] ô tích đang bật (vd Cộng gộp các bút toán giống nhau) cũng hiện thành nhãn (đóng góp)
@@ -312,7 +314,7 @@ export function SideKy({ from, to, onChange, dangKy = true }: { from: string; to
     <>
       <SideField label="Kỳ">
         <select className="select input chon-ky" value={presetOf(from, to)} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) onChange(...p.range()); }}>
-          <option value="">Tuỳ chọn</option>
+          <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </SideField>

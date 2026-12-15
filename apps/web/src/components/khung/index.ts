@@ -14,11 +14,14 @@ export * from './BangNho';
 export * from './BangO';
 export * from './ChipTrangThai';
 export * from './ChonChungTu';
+export * from './ChonDong'; // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng + thanh "Đã chọn N" (§3g) (đóng góp)
 export * from './DauPhieu';
 export * from './HopThoaiChung';
 export * from './HopXacNhan';
 export * from './LocCot';
 export * from './LocGon';
+export * from './LoiDung'; // [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30 — LineGrid, ScopeSelector / ChonPhamVi, confirmDialog… của lõi qua một cửa (đóng góp)
 export * from './NutMenu';
 export * from './ThanhDanhSach';
 export * from './TheDem';
+export * from './VungChuan'; // [2026-12-15 12:35 AM Võ Hoàng] PHASE-047 S047-31 — vùng giao diện chuẩn .uxc bọc ở route (đóng góp)

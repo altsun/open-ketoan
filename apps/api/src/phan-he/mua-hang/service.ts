@@ -369,6 +369,13 @@ export const purchaseService = {
         await trx.deleteFrom('document_links').where('tenant_id', '=', auth.tenantId).where('from_ref', '=', me).where('role', '=', 'attachesTo').where('to_ref', 'like', 'mua-hang.document:%').execute();
         for (const r of doc.phanBoVao ?? []) if (/^[1-9][0-9]*$/.test(r) && r !== newId) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${me}, ${'mua-hang.document:' + r}, 'attachesTo', ${auth.actor})`.execute(trx);
       }
+      // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả tiền NCC (cả lúc còn nháp): sổ chứng từ HT18 thụt dưới các chứng từ mua được trả
+      //   (settles "Thanh toán cho"; chứng từ mua là cha); ghi sổ sẽ bổ sung đúng chứng từ thực trừ nợ (đóng góp)
+      if (doc.kind === 'payment') {
+        const me = 'mua-hang.document:' + newId;
+        await trx.deleteFrom('document_links').where('tenant_id', '=', auth.tenantId).where('from_ref', '=', me).where('role', '=', 'settles').where('to_ref', 'like', 'mua-hang.document:%').execute();
+        for (const r of doc.refIds ?? []) if (/^[1-9][0-9]*$/.test(r) && r !== newId) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${me}, ${'mua-hang.document:' + r}, 'settles', ${auth.actor})`.execute(trx);
+      }
       return { doc: await getDoc(trx, auth.tenantId, newId!), a, before: cur };
     }).catch((e: { code?: string; constraint?: string }) => {
       if (e?.code === '23505') throw Errors.conflict('Hoá đơn hoặc số phiếu này đã có ở chứng từ khác');

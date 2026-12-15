@@ -91,6 +91,7 @@ export function TheCuaHang({ d, chiSo, onChiSo, dangTai }: { d?: KhoiBanHang['cu
         <PhanDoan ds={CHI_SO} chon={chiSo} onChon={onChiSo} />
       </div>
       <div className={`bang-cuon${dangTai ? ' dang-tai' : ''}`}>
+        {/* vf-ngoai-le: thẻ xếp hạng cửa hàng của bảng điều khiển — nhóm "chậm" tô nền theo điều kiện, kiểu thẻ biểu đồ riêng (đóng góp) */}
         <table>
           <thead><tr><th style={{ width: 28 }}>#</th><th>Cửa hàng</th><th className="r">{cot.cot}</th><th className="r" title="So với kế hoạch kỳ (tạm = kỳ trước × 1,08)">So KH<NhanMau ly="Kế hoạch tạm = kỳ trước × 1,08" /></th><th className="r an-hep" title="So với cùng kỳ năm trước">YoY</th></tr></thead>
           <tbody>
@@ -124,6 +125,7 @@ export function TheNhanHang({ d }: { d?: KhoiBanHang['nhanHang'] }) {
     <div className="card" style={{ overflow: 'hidden' }}>
       <div style={{ padding: '18px 20px' }}><div className="tieu-de-the">Tốc độ bán theo nhãn hàng</div></div>
       <div className="bang-cuon">
+        {/* vf-ngoai-le: thẻ tỷ trọng nhãn hàng của bảng điều khiển — dòng "nhãn khác" gộp cuối, kiểu thẻ biểu đồ riêng (đóng góp) */}
         <table>
           <thead><tr><th>Nhãn hàng</th><th className="r">SP/ngày</th><th>Tỷ trọng DT</th><th className="r an-hep">YoY</th></tr></thead>
           <tbody>
@@ -255,6 +257,7 @@ export function TheHoanThanh({ d }: { d?: KhoiBanHang['hoanThanh'] }) {
 // ── Vùng ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function TheVung({ d }: { d?: KhoiBanHang['vung'] }) {
   const max = Math.max(1, ...(d?.dong.map((r) => r.doanhThu) ?? [1]));
+  // i18n: miễn — capNhan là tên cấp đơn vị do người dùng đặt (branches.level_label), không phải chữ màn
   const tieuDe = !d?.capNhan || d.capNhan === 'Miền' ? 'Top vùng địa lý' : `Top ${d.capNhan.toLowerCase()}`;
   const mauV = ['#0F766E', '#0891B2', '#7C3AED', '#DC2626'];
   return (

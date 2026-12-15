@@ -16,6 +16,7 @@ verification: none
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:Thuy2k]
 related: [inventory.fefo-picking, inventory.fifo-costing]
 ---
 
@@ -24,6 +25,8 @@ related: [inventory.fefo-picking, inventory.fifo-costing]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Chọn lô nhập trước (FIFO)
+
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
 
 > Bản nháp. Trạng thái lấy theo tài liệu tại commit ghim; đợt trích này không chạy lại test.
 

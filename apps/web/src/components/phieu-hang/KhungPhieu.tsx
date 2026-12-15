@@ -1,5 +1,6 @@
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: khung phiếu bán / trả bán cùng mẫu phiếu mua — một nút Hướng dẫn, cột Trợ lý (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: dùng chung cho module qua @bizcity/ui-kit DocSheet — tổng tiền, cột Trợ lý, chế độ xem, helpKey không bắt buộc; thêm KhoiTroLy (DocSheetPanel) (đóng góp)
+// [2026-12-15 07:15 AM Võ Hoàng] PHASE-047 — S047-36: khung toàn màn như phiếu mua (lớp `toan-trang`, hộp mang vùng chữ chuẩn `.uxc`) — phiếu bán, trả bán và mọi `DocSheet` của module cùng dáng phiếu mua (đóng góp)
 /**
  * Khung cửa sổ của một phiếu hàng (bán hàng, hàng bán trả lại) — dựng theo mẫu "Nhập mua (mới)" của phân hệ Mua hàng:
  *   Tiêu đề: tên phiếu + số + nhãn trạng thái · tổng tiền chữ lớn · MỘT nút "? Hướng dẫn" · thu nhỏ · đóng.
@@ -57,7 +58,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
 }) {
   const [help, setHelp] = useState(false);
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem(TRO_LY_AN) === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };
+  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   const locked = viewing || readOnly;
   const coTroLy = side !== undefined && side !== null && side !== false;
   const kl = useKiemLoi(locked, { lyDo });
@@ -81,8 +82,8 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
 
   return (
     <DockScope>
-      <div className={`mh-sheet kp-sheet${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="mh-sheet-box" role="dialog" aria-modal="true"
+      <div className={`mh-sheet kp-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="mh-sheet-box uxc" role="dialog" aria-modal="true"
           onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
           <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
             <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>

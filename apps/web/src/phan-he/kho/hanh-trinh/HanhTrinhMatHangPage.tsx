@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
-import { NgayInput } from '@/components/NgayInput';
+import { ThanhDanhSach, useBoLoc } from '@/components/khung';
 import { BangDong } from '@/components/khung/BangDong';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 
@@ -122,6 +122,8 @@ export function HanhTrinhMatHangPage() {
     return keys;
   }, [picked, d]);
   const go = (s: string) => setSp(s ? { sku: s } : {});
+  // [2026-12-15 07:55 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chọn / đổi mặt hàng là trường "Mặt hàng" của ngăn Bộ lọc (thay nút Đổi mặt hàng trên thanh); để trống = về ô tìm mặt hàng (đóng góp)
+  const bl = useBoLoc({ sku }, (v) => { const m = v.sku.trim(); if (m && m === sku) return; go(m); }, { sku: '' });
 
   return (
     <div>
@@ -148,16 +150,18 @@ export function HanhTrinhMatHangPage() {
 
       {d && (
         <>
-          <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+          {/* [2026-12-15 02:50 AM Võ Hoàng] PHASE-047 S047-33 — hàng mặt hàng · kỳ · nút theo thanh chung ThanhDanhSach (chip Kỳ thay hai ô ngày) (đóng góp) */}
+          {/* [2026-12-15 07:55 AM Võ Hoàng] PHASE-047 — S047-37: tên mặt hàng + lối tắt Sổ chi tiết hàng hoá ra một dòng riêng trên thanh (trai chỉ cho cảnh báo động); Đổi mặt hàng → Bộ lọc; bỏ nutRieng (đóng góp) */}
+          <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
             <b style={{ fontSize: 16 }}>{d.item.sku}</b><span>{d.item.name}</span><span className="muted">· {d.item.unit}{d.item.barcode ? ` · ${d.item.barcode}` : ''}</span>
             {d.item.isDraft && <span className="badge badge-warn">Nháp</span>}
             {!d.item.isActive && <span className="badge">Ngừng</span>}
-            <span className="spacer" />
-            <label className="muted">Từ <NgayInput className="input" value={from} onChange={(e) => setSp({ sku, ...(e.target.value ? { from: e.target.value } : {}), ...(to ? { to } : {}) })} /></label>
-            <label className="muted">Đến <NgayInput className="input" value={to} onChange={(e) => setSp({ sku, ...(from ? { from } : {}), ...(e.target.value ? { to: e.target.value } : {}) })} /></label>
-            <button className="btn btn-sm" onClick={() => go('')}>Đổi mặt hàng</button>
-            <Link className="btn btn-sm" to={`/bao-cao/so-chi-tiet-hang-hoa?sku=${encodeURIComponent(d.item.sku)}`}>Sổ chi tiết hàng hoá</Link>
+            <Link to={`/bao-cao/so-chi-tiet-hang-hoa?sku=${encodeURIComponent(d.item.sku)}`}>Sổ chi tiết hàng hoá</Link>
           </div>
+          <ThanhDanhSach inDs={false} thayDauTrang={false}
+            ky={{ from, to, onChange: (a, b) => setSp({ sku, ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) }) }}
+            boLoc={bl.boLoc(<div className="field"><label>Mặt hàng (mã)</label>
+              <input className="input" value={bl.nhap.sku} onChange={(e) => bl.dat('sku', e.target.value)} placeholder="Để trống để tìm mặt hàng khác" title="Mã mặt hàng cần truy vết; xoá trống rồi bấm Lọc để về ô tìm mặt hàng" /></div>)} />
 
           {/* [2026-11-04 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — B2b: định danh + lịch sử mã — mã cũ / mới là MỘT mặt hàng */}
           {d.item.itemId && (

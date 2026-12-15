@@ -16,6 +16,7 @@ verification: reported
 acceptance: mixed
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
+contributors: [gh:H-Joyy]
 related: [inventory.stock-transfer, catalog.item-identity]
 ---
 
@@ -24,6 +25,8 @@ related: [inventory.stock-transfer, catalog.item-identity]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Đề nghị điều chuyển hàng hoá (KHO04)
+
+> Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
 
 > Bản nháp. Trạng thái lấy theo tài liệu tại commit ghim; đợt trích này không chạy lại test.
 

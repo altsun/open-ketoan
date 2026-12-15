@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { PDoc } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { Modal } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 
 export interface PhieuNhapCho {
   docKey: string; docNo: string; docDate: string; branchCode: string; partnerCode: string; description: string;
@@ -41,17 +42,17 @@ export function ChonPhieuNhapCho({ branchCode, partnerCode, onPick, onClose }: {
     <Modal wide title="Lấy từ phiếu nhập kho đã nhập trước" onClose={onClose} footer={<button onClick={onClose}>Đóng</button>}>
       <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Phiếu nhập kho lý do "Nhập mua chưa có chứng từ" của chi nhánh {branchCode || '—'}{partnerCode ? `, nhà cung cấp ${partnerCode}` : ''}, chưa có chứng từ mua. Hàng đã vào kho — chứng từ mua chỉ ghi giá thực, hoá đơn, công nợ.</div>
       {q.error ? <div className="text-bad">{errorText(q.error)}</div> : q.isLoading ? <div className="muted">Đang tải…</div> : !rows.length ? <div className="empty" style={{ padding: 16 }}>Không có phiếu nhập kho nào đang chờ chứng từ mua.</div> : (
-        <table className="grid" style={{ width: '100%' }}>
-          <thead><tr><th>Ngày</th><th>Số phiếu</th><th>Nhà cung cấp</th><th>Hàng</th><th className="num" title="Giá trị tạm tính lúc nhập kho">Giá trị tạm tính</th><th /></tr></thead>
-          <tbody>{rows.map((r) => (
-            <tr key={r.docKey}>
-              <td>{vi(r.docDate)}</td><td className="mono">{r.docNo}</td><td className="mono">{r.partnerCode}</td>
-              <td title={r.lines.map((l) => `${l.sku} ${l.name}: ${l.qty} ${l.unit}${l.lotNo ? ` · lô ${l.lotNo}` : ''}`).join('\n')}>{r.lines.length} dòng — {r.lines.slice(0, 2).map((l) => `${l.sku} × ${l.qty}`).join(', ')}{r.lines.length > 2 ? '…' : ''}</td>
-              <td className="num">{r.lines.reduce((s, l) => s + l.amount, 0).toLocaleString('vi-VN')}</td>
-              <td><button className="btn btn-sm btn-primary" onClick={() => onPick(r)} title="Đổ dòng hàng của phiếu nhập vào chứng từ mua">Chọn</button></td>
-            </tr>))}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={rows} rowKey={(r) => r.docKey} columns={[
+          { key: 'docDate', header: 'Ngày', render: (r) => vi(r.docDate) },
+          { key: 'docNo', header: 'Số phiếu', className: 'mono' },
+          { key: 'partnerCode', header: 'Nhà cung cấp', className: 'mono' },
+          { key: 'lines', header: 'Hàng', value: (r) => r.lines.map((l) => `${l.sku} × ${l.qty}`).join(', '), render: (r) => <span title={r.lines.map((l) => `${l.sku} ${l.name}: ${l.qty} ${l.unit}${l.lotNo ? ` · lô ${l.lotNo}` : ''}`).join('\n')}>{r.lines.length} dòng — {r.lines.slice(0, 2).map((l) => `${l.sku} × ${l.qty}`).join(', ')}{r.lines.length > 2 ? '…' : ''}</span> },
+          { key: 'amount', header: 'Giá trị tạm tính', title: 'Giá trị tạm tính lúc nhập kho', className: 'num', value: (r) => r.lines.reduce((s, l) => s + l.amount, 0), render: (r) => r.lines.reduce((s, l) => s + l.amount, 0).toLocaleString('vi-VN') },
+          { key: 'chon', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => <button className="btn btn-sm btn-primary" onClick={() => onPick(r)} title="Đổ dòng hàng của phiếu nhập vào chứng từ mua">Chọn</button> },
+        ]} />
+        </>
       )}
     </Modal>
   );

@@ -115,6 +115,7 @@ function RecTable({ title, rec, label }: { title: string; rec: Rec; label: strin
     <div style={{ flex: '1 1 360px' }}>
       <b>{title}</b> <span className="muted">({rec.accounts.join(', ')})</span>
       {rec.error ? <ErrorBox error={rec.error} /> : (
+        /* vf-ngoai-le: đối chiếu sổ ↔ báo cáo — dòng cộng sổ và hai dòng so sánh gộp ô (đóng góp) */
         <table className="table" style={{ marginTop: 4 }}>
           <thead><tr><th>TK</th><th className="num" title="Phát sinh Nợ trong kỳ">PS Nợ</th><th className="num" title="Phát sinh Có trong kỳ">PS Có</th><th className="num" title="Nợ − Có">Nợ − Có</th></tr></thead>
           <tbody>

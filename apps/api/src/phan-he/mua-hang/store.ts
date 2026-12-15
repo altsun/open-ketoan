@@ -718,3 +718,58 @@ async function savePolicyRow(trx: Db, tenantId: string, actor: string, input: Po
 }
 
 export { db };
+
+// [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — chi tiết phiếu trả tiền NCC: từng chứng từ mua được trả (như lưới "Trả tiền theo hoá đơn");
+//   đã ghi sổ: số thực trừ nợ lấy từ đối trừ công nợ (debt_allocations); nháp: chia số trả theo thứ tự chứng từ, tối đa số còn nợ (đóng góp)
+export interface DongTraTien {
+  id: string; kind: string; docNo: string; docDate: string; invoiceNo: string; invoiceDate: string; dueDate: string; status: string;
+  tongNo: number; conNo: number; traLanNay: number; ckLanNay: number; trongPhieu: boolean;
+  phieuKhac: { id: string; docNo: string; status: string }[];
+}
+export async function chiTietTraTien(trx: Db, tenantId: string, id: string): Promise<{ id: string; status: string; rows: DongTraTien[] }> {
+  const pay = await getDoc(trx, tenantId, id);
+  if (pay.kind !== 'payment') throw Errors.validation('Không phải phiếu trả tiền nhà cung cấp');
+  const all = await withDebtStatus(trx, tenantId, await listDocs(trx, tenantId, { partnerCode: pay.partnerCode }));
+  const refs = pay.refIds ?? [];
+  const evToDoc = new Map<string, StoredDoc>();
+  for (const d of all) if (d.id !== pay.id) for (const l of d.links) if (l.eventId) evToDoc.set(String(l.eventId), d);
+  const tra = new Map<string, { tien: number; ck: number }>();
+  if (pay.status === 'approved' && pay.links.length) {
+    const ev = pay.links.map((l) => String(l.eventId)).filter(Boolean);
+    const ckEv = new Set(pay.links.filter((l) => l.role === 'Chiết khấu thanh toán').map((l) => String(l.eventId)));
+    const r = await sql<{ pay_ev: string; doc_ev: string; amount: string }>`
+      SELECT dd.event_id::text AS pay_ev, dc.event_id::text AS doc_ev, SUM(a.amount)::text AS amount
+        FROM debt_allocations a JOIN debt_items dd ON dd.id = a.debit_item_id JOIN debt_items dc ON dc.id = a.credit_item_id
+       WHERE dd.tenant_id = ${tenantId} AND dd.event_id::text = ANY(${ev}::text[]) GROUP BY dd.event_id, dc.event_id`.execute(trx);
+    for (const x of r.rows) {
+      const d = evToDoc.get(x.doc_ev);
+      if (!d) continue;
+      const t = tra.get(d.id) ?? { tien: 0, ck: 0 };
+      if (ckEv.has(x.pay_ev)) t.ck += toNumber(x.amount); else t.tien += toNumber(x.amount);
+      tra.set(d.id, t);
+    }
+  }
+  const ids = [...refs, ...[...tra.keys()].filter((k) => !refs.includes(k))];
+  let rest = pay.status === 'approved' ? 0 : pay.amount ?? 0;
+  let ck = pay.status === 'approved' ? 0 : pay.ckttAmount ?? 0;
+  const rows: DongTraTien[] = [];
+  for (const rid of ids) {
+    const d = all.find((x) => x.id === rid);
+    if (!d) continue;
+    const tongNo = d.debt?.owed ?? 0;
+    const conNo = Math.max(0, tongNo - (d.debt?.owedPaid ?? 0));
+    let t = tra.get(rid) ?? { tien: 0, ck: 0 };
+    if (pay.status !== 'approved') {
+      const tien = Math.min(rest, conNo); rest -= tien;
+      const c = Math.min(ck, Math.max(0, conNo - tien)); ck -= c;
+      t = { tien, ck: c };
+    }
+    const hd = d.invoices?.length ? d.invoices[0] : d.invoice;
+    rows.push({
+      id: d.id, kind: d.kind, docNo: d.docNo, docDate: d.docDate, invoiceNo: hd?.no ?? '', invoiceDate: hd?.date ?? '', dueDate: d.dueDate ?? '', status: d.status,
+      tongNo, conNo, traLanNay: Math.round(t.tien), ckLanNay: Math.round(t.ck), trongPhieu: refs.includes(rid),
+      phieuKhac: all.filter((p) => p.kind === 'payment' && p.id !== pay.id && p.status !== 'cancelled' && (p.refIds ?? []).includes(rid)).map((p) => ({ id: p.id, docNo: p.docNo, status: p.status })),
+    });
+  }
+  return { id: pay.id, status: pay.status, rows };
+}

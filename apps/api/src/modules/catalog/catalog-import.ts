@@ -41,6 +41,7 @@ const TEN_DV_HSD: Record<ShelfLifeInput['unit'], string> = { day: 'ngày', month
 const MOC_HSD: Record<string, ShelfLifeInput['basis']> = { nsx: 'mfg', 'ngày sản xuất': 'mfg', 'ngay san xuat': 'mfg', 'sản xuất': 'mfg', mfg: 'mfg', 'ngày nhập': 'receipt', 'ngay nhap': 'receipt', 'ngày nhập hàng': 'receipt', 'ngay nhap hang': 'receipt', 'nhập hàng': 'receipt', 'nhập': 'receipt', receipt: 'receipt' };
 export const docThoiHan = (v: string): { value: number; unit: ShelfLifeInput['unit'] } | 'clear' | null => {
   const t = low(v);
+  // i18n: miễn — chữ người dùng gõ trong tệp Excel, là dữ liệu nhập
   if (NO.has(t) || t === '-' || t === 'bỏ') return 'clear';
   const m = /^(\d+)\s*([\p{L}]+)$/u.exec(t);
   const unit = m ? DV_HSD[m[2]!] : undefined;
