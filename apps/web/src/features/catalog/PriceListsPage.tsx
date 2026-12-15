@@ -191,7 +191,7 @@ function PriceListForm({ value, lists, onClose }: { value: Editing; lists: Price
       footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.name?.trim() || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <fieldset className="fgroup">
         <legend>Bảng giá</legend>
-        <Field label="Mã bảng giá (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
+        <Field label="Mã bảng giá (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : 'Mã bảng giá không sửa sau khi tạo — muốn đổi mã thì Nhân bản sang mã mới rồi bỏ Đang dùng bảng cũ'} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
         <Field label="Tên bảng giá (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label=" " hint="Chỉ một bảng giá công ty; tích ở đây thì bảng giá công ty cũ thành bảng giá thường">
           <label className="checkbox"><input type="checkbox" checked={v.isCompany ?? false} onChange={(e) => set({ isCompany: e.target.checked })} /> Bảng giá công ty</label>

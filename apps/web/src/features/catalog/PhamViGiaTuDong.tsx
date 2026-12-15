@@ -36,7 +36,8 @@ export function PhamViGiaTuDong({ scope }: { scope: PhamVi }) {
       <b>Cài đặt chung · Phạm vi giá bán tự động:</b>
       {(['company', 'branch'] as const).map((s) => (
         <label key={s} style={{ display: 'flex', gap: 4, alignItems: 'center', cursor: ghi ? 'pointer' : 'default' }} title={GIAI_THICH[s]}>
-          <input type="radio" name="pham-vi-gia-tu-dong" checked={scope === s} disabled={!ghi || doi.isPending} onChange={() => chon(s)} /> {TEN[s]}
+          <input type="radio" name="pham-vi-gia-tu-dong" checked={scope === s} disabled={!ghi || doi.isPending} onChange={() => chon(s)}
+            title={!ghi ? 'Cần quyền settings:write để đổi — nhờ quản trị gán quyền ở màn phân quyền' : doi.isPending ? 'Đang ghi lại giá tự động — đợi xong rồi đổi tiếp' : GIAI_THICH[s]} /> {TEN[s]}
         </label>
       ))}
       {doi.isPending && <span className="muted">Đang ghi lại giá tự động…</span>}
