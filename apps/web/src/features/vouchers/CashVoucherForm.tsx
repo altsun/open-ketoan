@@ -303,7 +303,6 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       const acc = accountMap.get(r.account);
       if (!acc) return `${row}tài khoản không có trong danh mục`;
       if (!parseAmount(r.amount)) return `${row}chưa nhập số tiền`;
-      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hoá đơn`;
       if (parseAmount(r.taxAmount) > 0 && !r.taxCode) return `${row}bạn chưa chọn loại thuế.`;
       if ((acc.trackPartner || acc.isDebt || acc.normalSide === 'both') && !(r.partner || h.partnerCode)) return `${row}tài khoản bắt buộc phải chọn đối tượng`;
       // [2026-11-26 09:50 AM Nguyễn Văn Thủy] HT — #59 tab Test: tài khoản tiền ở đầu phiếu bật theo dõi cũng bắt buộc chiều đó trên dòng (như máy chủ) (đóng góp)
