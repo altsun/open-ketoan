@@ -139,5 +139,6 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-020](danh-muc/NT-DM-020-thoi-han-su-dung.md) | Thời hạn sử dụng của mặt hàng (ngày / tháng 30 ngày / năm 365 ngày, tính từ NSX hoặc ngày nhập): phiếu nhập tự tính hạn dùng | Chờ nghiệm thu |
 | [NT-DM-021](danh-muc/NT-DM-021-thue-gtgt-mat-hang-khong-bat-buoc.md) | Thuế suất GTGT của mặt hàng không bắt buộc; POS không bán mã chưa khai thuế, phiếu bán / mua bắt chọn thuế tay, khuyến mại / phí ship báo lỗi thay vì tính 0% | Chờ nghiệm thu |
 | [NT-DM-025](danh-muc/NT-DM-025-gia-ban-co-dinh.md) | Giá bán cố định tự tính (DM10 → DM14, bảng CO-DINH): giá vốn × tỷ lệ lãi, tròn 500 đ gần nhất, chưa thuế; còn 8 câu cần chốt | Nháp |
+| [NT-DM-027](danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md) | Giá bán cố định tính từ **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, chưa thuế, ĐVT gốc), chưa có thì giá vốn bình quân; sửa giá mua ghi lại ngay; DM10 / DM14 ghi nguồn giá, bấm mở MH38 / ACC49 | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

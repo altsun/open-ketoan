@@ -86,6 +86,9 @@ Q1–Q4 do đặc tả tự nêu, Q5–Q8 phát hiện khi đối chiếu phần
 |---|---|---|
 | Q1 | Giá cố định chưa thuế, khi bán cộng thuế thế nào | **Nhân (1 + thuế bán ra) ngay trong giá.** Bảng giá bán là giá đã gồm thuế (máy bán, `product_prices`); không nhân thì lãi thực mất phần thuế (lãi 10%, thuế 10% → lãi thực 0%) |
 | Q2 | Giá vốn chính thức | Giá vốn bình quân kỳ đã tính gần nhất (ACC49). **Không lấy giá mua NCC thay**; mặt hàng mới chưa tính giá vốn kỳ nào thì chưa có giá cố định |
+
+> **Q2 đã thay bởi [NT-DM-027](NT-DM-027-gia-ban-theo-gia-mua-ncc.md) (kế toán, chốt 15/12/2026):** giá làm gốc = **giá mua NCC cao nhất** (mọi NCC, mọi chi nhánh, quy chưa thuế, ĐVT gốc); chưa khai giá mua thì giá vốn bình quân như trên. Màn ghi rõ nguồn giá và mở MH38 / ACC49. <!-- [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp) -->
+
 | Q3 | Vị trí trong thứ tự lấy giá | **Một bảng tự động duy nhất** (giữ mã `TU-DONG`, không thêm CO-DINH), dùng thứ tự của NT-DM-024: hàng thường chi nhánh → cố định → công ty; hàng chính công ty → cố định |
 | Q4 | Một giá toàn công ty hay theo chi nhánh | Một bảng chung |
 | Q5 | Kế thừa tỷ lệ nhóm, nhãn, ngành | Có |
