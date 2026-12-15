@@ -36,7 +36,8 @@
     "db:migrate": "npm run db:migrate -w @ketoan/api",
     "db:seed": "npm run db:seed -w @ketoan/api",
     "test": "npm run test -w @ketoan/api",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint:opensilk": "node scripts/moi-truong-dev.mjs --lint"
   },
   "engines": {
     "node": ">=22.12"
