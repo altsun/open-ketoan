@@ -11,7 +11,8 @@
 
 <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
 <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
-> **Phiên bản:** 1.7.0-draft · 2026-12-14 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.8.0-draft · 2026-12-15 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -154,6 +155,39 @@ export function useT(): { t: UiKitT; locale: 'vi' | 'en' };   // UiKitImpl.useT 
 **Ảnh hưởng.** Chỉ thêm. Màn và module đang có không đổi. Chưa có nút đổi ngôn ngữ.
 
 **Kiểm bằng.** typecheck; test: không chọn gì thì ra tiếng Việt, `vi` / `en` cùng khoá và cùng tham số, module lấy được chữ qua mặt tiền, thành phần lõi vẽ giống hệt khi có và không có provider.
+
+## 3f. Thanh danh sách chung ở `@ketoan/ui-kit` (1.8.0-draft)
+<!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34, chữ chốt trước PR code (R-FLOW-2) (đóng góp) -->
+
+**Vấn đề.** Màn danh sách của app (MH11 và 26 màn khác) dùng một thanh chung `ThanhDanhSach` (khuôn NT-MH-039): ô Chi nhánh dạng cây, ô kỳ, nút chính, Thêm ▾, Làm mới, Excel, In, Bộ lọc (ngăn phải), Thiết lập cột, Hướng dẫn. Màn của module (Bán hàng: POS, voucher, tích điểm…) chỉ import `@ketoan/ui-kit` nên không dùng được thanh này: mỗi màn tự xếp nút, mỗi màn một kiểu (v0.9 §13 "Sales as conformance module").
+
+**Lựa chọn.** Thêm hàm chuyển ở mặt tiền; bản thật là chính `ThanhDanhSach` của app (`apps/web/src/components/khung`). Đã loại: (a) cho module import `@/components/khung` (nới R-BOUND); (b) chép thanh vào ui-kit (hai bản).
+
+```ts
+export interface ListToolbarProps {            // tập con props của ThanhDanhSach
+  chiNhanh?: { value: string; onChange: (v: string) => void; kho?: { value: string; onChange: (v: string) => void } };
+  ky?: { from: string; to: string; onChange: (from: string, to: string) => void };
+  trai?: ReactNode; nutChinh?: ReactNode; nutRieng?: ReactNode;
+  them?: { chinh?: { key: string; label: string; onClick: () => void }; luaChon: { key: string; label: string; onClick: () => void }[] };
+  lamMoi?: () => void; nhapExcel?: () => void; bang?: NutBang; inDs?: boolean; boLoc?: BoLocDanhSach; huongDan?: string; thayDauTrang?: boolean;
+}
+export const ThanhDanhSach: (p: ListToolbarProps) => ReactElement;
+export const TheDanhSach: <K extends string>(p: { ds: readonly (readonly [K, ReactNode])[]; chon: K; onChon: (k: K) => void }) => ReactElement | null;
+export function useNutBang(): NutBang;            // nối Xuất Excel / Thiết lập cột với DataGrid
+export function useBoLoc<T>(dangAp: T, apDung: (v: T) => void, macDinh: T): { nhap: T; dat; soLoc: number; boLoc: (children: ReactNode) => BoLocDanhSach };
+// DataGridProps thêm (tuỳ chọn): gon?: boolean; exportRef?, columnsRef? (= NutBang.xuat / .cot)
+```
+
+| Điều | Quy ước |
+|---|---|
+| Bố cục | `<div className="card">` ⟶ `TheDanhSach` (nếu chia nhóm) ⟶ `ThanhDanhSach` ⟶ `DataGrid gon`; như MH11 |
+| Báo cáo | giữ `FilterLayout` (§3b); danh mục giữ `CatalogToolbar` |
+| Khung chưa cấp | `ThanhDanhSach` vẽ hàng nút tối thiểu cùng lớp CSS; `useNutBang` / `useBoLoc` là hook thuần ở mặt tiền, không cần khung |
+| Vùng chữ | route Bán hàng, Kho, Danh mục, module bọc `VungChuan` (`.uxc`) như Mua hàng (S047-31) |
+
+**Ảnh hưởng.** Chỉ thêm (minor, VER-1). Module cũ không đổi tới khi tự chuyển. Màn đầu tiên dùng: đơn bán POS (S047-35).
+
+**Kiểm bằng.** typecheck; test: hàm chuyển vẽ đúng thành phần app khi có khung, vẽ hàng nút tối thiểu khi không có; `useBoLoc` đếm số lọc khác mặc định.
 
 ## 3a. Khung nhúng app ngoài tiến trình (ADR-0011 mức 2)
 

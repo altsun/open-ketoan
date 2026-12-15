@@ -5,7 +5,8 @@
 // TK thuế theo Quy tắc hạch toán (ACC41). Bỏ Thêm / Sửa / Xoá / Nhập Excel; mã cũ (V…, R…) chỉ xem, kèm loại thay thế (đóng góp)
 // [2026-11-20 kiennt] NT-DM-012 — bỏ dòng giải thích trên màn, chuyển vào hướng dẫn sử dụng (docs/huong-dan/loai-thue.md) (đóng góp)
 import { useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung danh mục CatalogToolbar (màn chỉ xem: Làm mới · Xuất · In) (đóng góp)
+import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -43,12 +44,15 @@ export function TaxCodesPage() {
     <>
       <PageHeader title="Loại thuế" code="ACC43" subtitle="Loại thuế GTGT theo quy định nhà nước — dùng chung cho mua và bán" helpKey="loai-thue" />
       <div className="card">
-        <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 6 }}>
-          <label className="checkbox"><input type="checkbox" checked={maCu} onChange={(e) => setMaCu(e.target.checked)} /> Xem mã cũ (trước khi cố định — chỉ để đọc chứng từ đã ghi)</label>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn btn-sm btn-nap" onClick={() => q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
-          <button type="button" className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất</button>
-        </div>
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: CatalogToolbar thay hàng nút tự dựng; ô Xem mã cũ sang lề phải như ô lọc của danh mục (đóng góp) */}
+        <CatalogToolbar
+          phai
+          canWrite={false}
+          hasSelection={false}
+          onRefresh={() => q.refetch()}
+          onExport={() => exportRef.current?.()}
+          left={<label className="checkbox"><input type="checkbox" checked={maCu} onChange={(e) => setMaCu(e.target.checked)} /> Xem mã cũ (trước khi cố định — chỉ để đọc chứng từ đã ghi)</label>}
+        />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid

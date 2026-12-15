@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 418
+      "count": 420
     }
   ],
   "items": [
@@ -11999,6 +11999,32 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 45
+    },
+    {
+      "id": "S047-34",
+      "phase": "PHASE-047",
+      "title": "Mặt tiền @ketoan/ui-kit có thanh danh sách chung (BIZCITY-EXTENSION §3f); vùng .uxc bọc route Bán hàng, Kho, Danh mục, module; Mua hàng còn lại (MH38, MH29…), …",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 46
+    },
+    {
+      "id": "S047-35",
+      "phase": "PHASE-047",
+      "title": "Bán hàng 100 % khuôn chung qua @ketoan/ui-kit: màn danh sách POS, đơn đặt hàng, voucher, tích điểm, xuất điều chỉnh, đề nghị điều chuyển, hoá đơn điện tử, tra …",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 47
     }
   ]
 }

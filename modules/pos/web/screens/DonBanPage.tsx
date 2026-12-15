@@ -3,8 +3,8 @@
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
 import { useMemo, useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, usePage, useRange, vnd } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, SideInput, useLocThanh, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — cột Nguồn = nguồn thật của đơn: POS · <tên shop> hoặc tên kênh online (đóng góp)
@@ -85,8 +85,11 @@ const lineCols: GridColumn<Line>[] = [
   { key: 'taxAmount', header: 'Tiền thuế', type: 'money', sum: true, width: 100 },
 ];
 
+/** Ô lọc riêng của BH13 (ngăn Bộ lọc) và giá trị mặc định. */
+const LOC_MAC_DINH = { q: '', cashier: '', stockShort: '0', saleSource: '', delivery: '' };
+
 export function DonBanPage() {
-  const r = useRange({ q: '', cashier: '', stockShort: '0', saleSource: '', delivery: '' });
+  const r = useRange(LOC_MAC_DINH);
   // NT-BH-073: bấm ô cảnh báo → chỉ đơn giao treo (mọi ngày bán); bấm lại → bỏ.
   const [staleOnly, setStaleOnly] = useState(false);
   const api = useApi();
@@ -104,47 +107,53 @@ export function DonBanPage() {
   // NT-BH-077: thẻ đơn mất mạng chờ duyệt — số đơn chờ (mọi ngày, mọi cửa hàng) hiện trên nhãn thẻ.
   const [tab, setTab] = useState<'orders' | 'offline'>('orders');
   const pending = (usePage<unknown[]>('offline-reviews', '/admin/offline-reviews', { status: 'pending_approval', pageSize: 1 }).data?.meta as { pending?: number } | undefined)?.pending ?? 0;
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, ô lọc khác ở ngăn Bộ lọc (đóng góp)
+  const t = useLocThanh(r, LOC_MAC_DINH);
+  const nb = useNutBang();
+  const n = t.bl.nhap;
+  const theDs = [
+    ['orders', 'Đơn bán'],
+    ['offline', <span title="Đơn bán lúc mất mạng gửi bù bị lệch (khuyến mại bản cũ / tính lại khác, giá, tổng, lượt, kênh, tồn) — đã ghi sổ theo tiền đã thu, chờ quản lý duyệt">
+      Đơn mất mạng chờ duyệt{pending ? ` (${pending})` : ''}
+    </span>],
+  ] as const;
   return (
     <div>
       <PageHeader helpKey="pos-don-ban" title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        <button type="button" role="tab" className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>Đơn bán</button>
-        <button type="button" role="tab" className={`tab ${tab === 'offline' ? 'active' : ''}`} onClick={() => setTab('offline')}
-          title="Đơn bán lúc mất mạng gửi bù bị lệch (khuyến mại bản cũ / tính lại khác, giá, tổng, lượt, kênh, tồn) — đã ghi sổ theo tiền đã thu, chờ quản lý duyệt">
-          Đơn mất mạng chờ duyệt{pending ? ` (${pending})` : ''}
-        </button>
-      </div>
+      <div className="card">
+      <TheDanhSach ds={theDs} chon={tab} onChon={setTab} />
       {tab === 'offline' ? <DonMatMangChoDuyet /> : (
-      <RangeLayout r={r} id="pos-don-ban" more={(
-        <>
-          <SideInput label="Mã phiếu / khách" value={r.draft.q ?? ''} onChange={(v) => r.setDraft({ ...r.draft, q: v })} placeholder="HD…, SĐT, tên khách" />
-          <SideInput label="Thu ngân" value={r.draft.cashier ?? ''} onChange={(v) => r.setDraft({ ...r.draft, cashier: v })} />
-          <label className="rp-field">
-            <span>Kênh bán</span>
-            <select className="input" value={r.draft.saleSource ?? ''} onChange={(e) => r.setDraft({ ...r.draft, saleSource: e.target.value })}>
-              <option value="">Tất cả</option>
-              {(channels.data?.items ?? []).map((c) => <option key={c.code} value={c.code}>{c.active ? c.name : `${c.name} (ngừng)`}</option>)}
-            </select>
-          </label>
-          <label className="row" style={{ gap: 6 }}>
-            <input type="checkbox" checked={r.draft.stockShort === '1'} onChange={(e) => r.setDraft({ ...r.draft, stockShort: e.target.checked ? '1' : '0' })} />
-            Chỉ đơn mất mạng bị lệch (tồn / giá)
-          </label>
-          <label className="rp-field" title="Đơn giao của máy bán (khách trả trước, có thông tin giao). Treo = còn Chờ lấy hàng / Đang giao quá N ngày (N ở Cài đặt bán hàng BH17) — lọc treo xét mọi ngày bán">
-            <span>Giao hàng</span>
-            <select className="input" value={r.draft.delivery ?? ''} onChange={(e) => r.setDraft({ ...r.draft, delivery: e.target.value })}>
-              <option value="">Tất cả đơn</option>
-              <option value="any">Chỉ đơn giao</option>
-              <option value="open">Chưa giao xong (Chờ lấy + Đang giao)</option>
-              <option value="waiting">Chờ lấy hàng</option>
-              <option value="shipping">Đang giao</option>
-              <option value="delivered">Đã giao</option>
-              <option value="failed">Không thành</option>
-              <option value="stale">Treo quá N ngày</option>
-            </select>
-          </label>
-        </>
-      )}>
+      <>
+        <ThanhDanhSach huongDan="pos-don-ban" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(
+          <>
+            <SideInput label="Mã phiếu / khách" value={n.q} onChange={(v) => t.bl.dat('q', v)} placeholder="HD…, SĐT, tên khách" />
+            <SideInput label="Thu ngân" value={n.cashier} onChange={(v) => t.bl.dat('cashier', v)} />
+            <label className="rp-field">
+              <span>Kênh bán</span>
+              <select className="input" value={n.saleSource} onChange={(e) => t.bl.dat('saleSource', e.target.value)}>
+                <option value="">Tất cả</option>
+                {(channels.data?.items ?? []).map((c) => <option key={c.code} value={c.code}>{c.active ? c.name : `${c.name} (ngừng)`}</option>)}
+              </select>
+            </label>
+            <label className="row" style={{ gap: 6 }}>
+              <input type="checkbox" checked={n.stockShort === '1'} onChange={(e) => t.bl.dat('stockShort', e.target.checked ? '1' : '0')} />
+              Chỉ đơn mất mạng bị lệch (tồn / giá)
+            </label>
+            <label className="rp-field" title="Đơn giao của máy bán (khách trả trước, có thông tin giao). Treo = còn Chờ lấy hàng / Đang giao quá N ngày (N ở Cài đặt bán hàng BH17) — lọc treo xét mọi ngày bán">
+              <span>Giao hàng</span>
+              <select className="input" value={n.delivery} onChange={(e) => t.bl.dat('delivery', e.target.value)}>
+                <option value="">Tất cả đơn</option>
+                <option value="any">Chỉ đơn giao</option>
+                <option value="open">Chưa giao xong (Chờ lấy + Đang giao)</option>
+                <option value="waiting">Chờ lấy hàng</option>
+                <option value="shipping">Đang giao</option>
+                <option value="delivered">Đã giao</option>
+                <option value="failed">Không thành</option>
+                <option value="stale">Treo quá N ngày</option>
+              </select>
+            </label>
+          </>,
+        )} />
         {stale && stale.count > 0 && (
           <div className="alert alert-warn" role="alert" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => setStaleOnly((v) => !v)}
             title="Đơn giao còn Chờ lấy hàng / Đang giao quá N ngày (mọi ngày bán của các chi nhánh đang lọc) — nhắc shop cập nhật hoặc đòi hãng. Bấm để lọc / bỏ lọc.">
@@ -161,7 +170,7 @@ export function DonBanPage() {
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
             {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một đơn mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
-            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có đơn trong kỳ" maxHeight="46vh"
               exportName="don-ban-may-pos" exportTitle="Đơn bán máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -171,8 +180,9 @@ export function DonBanPage() {
             </div>
           </>
         )}
-      </RangeLayout>
+      </>
       )}
+      </div>
       {keToan && <ChungTuKeToan docKey={keToan.docKey} title={`Đơn bán ${keToan.code}`} onClose={() => setKeToan(null)} />}
     </div>
   );

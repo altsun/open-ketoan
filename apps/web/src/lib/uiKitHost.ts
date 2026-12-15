@@ -11,6 +11,8 @@ import { KpiCards } from '@/components/KpiCards';
 import { BranchCheckList, CayChiNhanhLoc, FilterLayout, SideKy } from '@/components/ReportPanel';
 import { BranchPicker } from '@/components/filters';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: §3f — thanh danh sách chung (khuôn NT-MH-039) cho màn module (đóng góp)
+import { TheDanhSach, ThanhDanhSach } from '@/components/khung';
 import { ItemPicker } from '@/components/pickers';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/components/ui';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy (đóng góp)
@@ -39,6 +41,8 @@ export function installUiKit(): void {
     // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục cho module (đóng góp)
     CatalogToolbar: (p) => createElement(CatalogToolbar, p),
     BranchTreeCheck: (p) => createElement(CayChiNhanhLoc, p),
+    ThanhDanhSach: (p) => createElement(ThanhDanhSach, p),
+    TheDanhSach: (p) => createElement(TheDanhSach, p),
     Modal: (p) => createElement(Modal, { ...p, footer: p.footer ?? null }),
     // [2026-11-22 10:45 PM Võ Hoàng] NT-BH-037 — DocSheet → KhungPhieu: total { label, value } → totalLabel / total; còn lại trùng tên (đóng góp)
     DocSheet: ({ total, ...p }) => createElement(Suspense, { fallback: null },

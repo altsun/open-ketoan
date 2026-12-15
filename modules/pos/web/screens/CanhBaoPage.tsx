@@ -6,8 +6,8 @@
  */
 // [2026-11-30 03:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { GoiY, M, RangeLayout, ky, useRange, vnd } from '../lib';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { GoiY, M, ky, useLocThanh, useRange, vnd } from '../lib';
 
 type Level = 'red' | 'yellow' | 'green' | 'na';
 type Cell = { level: Level; value: number | null; text: string; count?: number };
@@ -212,27 +212,31 @@ export function CanhBaoPage() {
     })),
   ];
   const picked = pick ? rows.find((x) => x.branchCode === pick.branch) : undefined;
-  const set = (k: string, v: string) => r.setDraft({ ...r.draft, [k]: v });
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, Mức / Loại cảnh báo ở ngăn Bộ lọc (đóng góp)
+  const t = useLocThanh(r, { level: '', kind: '' });
+  const nb = useNutBang();
+  const set = (k: 'level' | 'kind', v: string) => t.bl.dat(k, v);
   const total = rows.length;
   return (
     <div>
       <PageHeader helpKey="pos-canh-bao" title="Cảnh báo cửa hàng" code="BH26" subtitle="Mỗi cửa hàng một dòng, mỗi loại cảnh báo một ô đỏ / vàng / xanh theo ngưỡng ở Cài đặt bán hàng (BH17). Điểm rủi ro = ô đỏ × 2 + ô vàng. Bấm ô để xem chi tiết." />
-      <RangeLayout r={r} id="pos-canh-bao" more={(
+      <div className="card">
+        <ThanhDanhSach huongDan="pos-canh-bao" lamMoi={() => void main.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(
         <>
           <label className="rp-field">
             <span>Mức</span>
-            <select className="input" value={r.draft.level ?? ''} onChange={(e) => set('level', e.target.value)}>
+            <select className="input" value={t.bl.nhap.level} onChange={(e) => set('level', e.target.value)}>
               <option value="">Mọi cửa hàng</option><option value="red">Có ô đỏ</option><option value="yellow">Có ô đỏ / vàng</option>
             </select>
           </label>
           <label className="rp-field">
             <span>Loại cảnh báo</span>
-            <select className="input" value={r.draft.kind ?? ''} onChange={(e) => set('kind', e.target.value)}>
+            <select className="input" value={t.bl.nhap.kind} onChange={(e) => set('kind', e.target.value)}>
               <option value="">Tất cả</option>{KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
             </select>
           </label>
-        </>
-      )}>
+        </>,
+        )} />
         {main.isLoading ? <Loading /> : main.error ? <ErrorBox error={errorText(main.error)} /> : (
           <>
             <KpiCards items={[
@@ -240,7 +244,7 @@ export function CanhBaoPage() {
               { key: 'r', label: 'Cửa hàng có ô đỏ', value: rows.filter((x) => x.red > 0).length, tone: 'bad' },
               { key: 'y', label: 'Cửa hàng chỉ có ô vàng', value: rows.filter((x) => !x.red && x.yellow > 0).length, tone: 'warn' },
             ]} />
-            <DataGrid rows={rows} columns={columns as GridColumn<(typeof rows)[number]>[]} rowKey={(x) => x.branchCode} storageKey={`pos.canh-bao.${shown.length}`}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns as GridColumn<(typeof rows)[number]>[]} rowKey={(x) => x.branchCode} storageKey={`pos.canh-bao.${shown.length}`}
               rowClassName={(x) => (pick?.branch === x.branchCode ? 'selected' : '')} maxHeight="50vh"
               emptyText="Không có cửa hàng nào phát sinh / có cảnh báo trong kỳ" exportName="canh-bao-cua-hang" exportTitle={`Cảnh báo cửa hàng ${ky(a.from, a.to)}`} />
           </>
@@ -286,7 +290,7 @@ export function CanhBaoPage() {
           {maxList === null && <b> Không đọc được tồn max (cần quyền xem Tồn kho ở Mua hàng) — ô Tồn cao chỉ xét số ngày bán đủ.</b>}
           {lotList === null && !lots.isLoading && <b> Không đọc được Tồn theo lô (cần quyền xem lô / hạn dùng ở Mua hàng) — ô cận date để "—".</b>}
         </div>
-      </RangeLayout>
+      </div>
     </div>
   );
 }
