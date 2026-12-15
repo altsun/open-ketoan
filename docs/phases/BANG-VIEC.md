@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 10 |
+| Đang làm | 11 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
-| Chưa ai nhận | 218 |
+| Chưa ai nhận | 217 |
 | Chờ đủ tín hiệu | 94 |
 | Hoãn | 3 |
 | Xong | 429 |
@@ -28,9 +28,9 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 48 | 3 | 1 | 6 | 58 |
+| *(chưa gắn phân hệ)* | 48 | 3 | 2 | 5 | 58 |
 
-## Đang làm (10)
+## Đang làm (11)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -44,6 +44,7 @@
 | [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | Võ Hoàng (phiên AI) · `feat/s047-6-test-web` |
+| [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | Johnny Chu - Chu Hoàng Anh · `feat/s047-25-thanh-phan-chung` |
 
 ## Chờ merge (0)
 
@@ -90,7 +91,7 @@
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 
-## Chưa ai nhận (218)
+## Chưa ai nhận (217)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -309,7 +310,6 @@
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
 | [S047-20](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L32) | PHASE-047 | — | i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ | P1 | — |
 | [S047-21](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L33) | PHASE-047 | — | i18n: Mua hàng VI/EN theo từng màn, đi cùng lát S047-4 / S047-15 | P2 | — |
-| [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | — |
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
 
