@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractAppliesDoc, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -291,7 +291,8 @@ const GOODS = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
 // [2026-11-21 12:00 AM Nguyễn Văn Thủy] ĐIỀU KIỆN KÍCH HOẠT (docs/nghiep-vu/29): chính sách khai rule.activation chỉ áp khi phiếu đạt điều kiện (đóng góp)
 /**
  * Xét điều kiện kích hoạt của mọi chính sách có khai điều kiện và đang áp được cho phiếu (NCC, hợp đồng xuyên suốt, chi nhánh, ngày).
- * Phạm vi số liệu theo chính sách: của hợp đồng X → phiếu thuộc X; ngoài hợp đồng → phiếu không theo hợp đồng; có nhãn → phần của nhãn.
+ * Phạm vi số liệu theo chính sách: của hợp đồng X → phiếu thuộc X; ngoài hợp đồng → mọi phiếu của NCC (chính sách ngoài hợp đồng áp cả phiếu
+ * theo hợp đồng — CSMUA 15/12); có nhãn → phần của nhãn.
  * Doanh số = phiếu nhập đã duyệt trừ phiếu trả hàng, trước thuế, trong kỳ chứa ngày phiếu (thời hạn hợp đồng: từ đầu đến ngày phiếu).
  */
 export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc[], policies: Policy[], credit: CreditStatus[], docValue: number) {
@@ -301,11 +302,12 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
   let overdueRows: { docNo: string; remaining: number }[] | null = null;
   for (const p of policies) {
     const a = activationOf(p);
-    if (!a || !p.isActive || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractApplies(p, hd)) continue;
+    // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách ngoài hợp đồng áp cả phiếu theo hợp đồng: xét điều kiện kích hoạt cả ở đó (đóng góp)
+    if (!a || !p.isActive || p.docStatus === 'draft' || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractAppliesDoc(p, hd)) continue;
     const pool = p.scope.partnerCode ? [p.scope.partnerCode, ...(p.scope.withChildren ? p.familyCodes ?? [] : [])] : null;
     if (pool && !pool.includes(doc.partnerCode)) continue;
     if (scopeBranches(p.scope).length && !scopeBranches(p.scope).includes(doc.branchCode)) continue;
-    const inScope = (d: { partnerCode: string; contractCode?: string; branchCode: string }) => (!pool || pool.includes(d.partnerCode)) && contractApplies(p, d.contractCode) && (!scopeBranches(p.scope).length || scopeBranches(p.scope).includes(d.branchCode));
+    const inScope = (d: { partnerCode: string; contractCode?: string; branchCode: string }) => (!pool || pool.includes(d.partnerCode)) && contractAppliesDoc(p, d.contractCode) && (!scopeBranches(p.scope).length || scopeBranches(p.scope).includes(d.branchCode));
     let purchased: number | undefined, periodText: string | undefined;
     if (a.minPurchase) {
       const [from, to, txt] = a.minPurchase.period === 'contract' ? [p.validFrom ?? '0000-01-01', ngayCT(doc), hd ? `hợp đồng ${hd}` : 'từ ngày áp chính sách'] : periodRange(a.minPurchase.period, ngayCT(doc));
@@ -317,7 +319,7 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
     if (a.noOverdue) {
       overdueRows ??= await overdueOf(trx, tenantId, doc.partnerCode, docs, doc.docDate);
       const byNo = new Map(docs.map((d) => [d.docNo, d]));
-      overdue = overdueRows.filter((r) => { const d = byNo.get(r.docNo); return contractApplies(p, d?.contractCode); }).reduce((t, r) => t + r.remaining, 0);
+      overdue = overdueRows.filter((r) => { const d = byNo.get(r.docNo); return contractAppliesDoc(p, d?.contractCode); }).reduce((t, r) => t + r.remaining, 0);
     }
     const creditExceeded = a.withinCreditLimit ? credit.filter((c) => !c.scope.startsWith('Nhãn ') && !c.scope.startsWith('Chi nhánh')).reduce((t, c) => t + c.exceeded, 0) : undefined;
     // Điều kiện thanh toán riêng (#49): hạn trên phiếu, không có thì điều khoản thanh toán của hợp đồng / NCC.

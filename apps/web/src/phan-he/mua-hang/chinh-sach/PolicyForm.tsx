@@ -21,12 +21,14 @@ import { PhienBan } from './PhienBan';
 import { useThaoTac } from '@/lib/manHinh';
 import { NgayInput } from '@/components/NgayInput';
 import { useCayDonVi } from '@/lib/cayDonVi';
+import { TepDinhKem } from '../dinh-kem/TepDinhKem';
+import { TEN_TRANG_THAI, badgeTrangThai, trangThaiCs } from './trang-thai';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
 
 /** Chính sách mới (điền sẵn loại, NCC, hiệu lực từ đầu tháng, nội dung theo mẫu đầu tiên). */
-export const newPolicy = (kind: PolicyKind, scope: Policy['scope'] = {}): Policy => ({ id: `new-${Date.now()}`, code: '', kind, name: '', scope, isActive: true, validFrom: monthStart(), rule: TEMPLATES[kind]?.[0]?.rule ? { ...TEMPLATES[kind][0]!.rule } : defaultRule(kind) });
+export const newPolicy = (kind: PolicyKind, scope: Policy['scope'] = {}): Policy => ({ id: `new-${Date.now()}`, code: '', kind, name: '', scope, isActive: true, docStatus: 'draft', validFrom: monthStart(), rule: TEMPLATES[kind]?.[0]?.rule ? { ...TEMPLATES[kind][0]!.rule } : defaultRule(kind) });
 
 /**
  * Mua X tặng Y kiểu cũ (một dòng: buy / get / giftSku, mã ở phạm vi) → dạng bảng nhiều dòng: mã chuyển vào dòng, ĐVT trống
@@ -37,7 +39,7 @@ function toGiftTable(v: Policy): Policy {
   return { ...v, scope: { ...v.scope, sku: undefined }, rule: { splitIntoCost: Boolean(v.rule.splitIntoCost), items: giftItemsOf(v) } };
 }
 
-export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "ngoài hợp đồng"). */ lockContract?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
+export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, ngoaiHopDong, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "ngoài hợp đồng"). */ lockContract?: boolean; /** Lập từ danh mục Chính sách mua hàng (ngoài hợp đồng): không tự chọn hợp đồng đang hiệu lực của NCC. */ ngoaiHopDong?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
   const isNew = value.id.startsWith('new-');
   const tt = useThaoTac('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút Ghi theo thao tác "them" / "sua" của màn MH04 (đóng góp)
   const names = useNames();
@@ -71,7 +73,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   const hdTouched = useRef(false);
   const [themHd, setThemHd] = useState(false);
   useEffect(() => {
-    if (!isNew || lockContract || hdTouched.current || p.scope.contractCode || !contracts.length) return;
+    if (!isNew || lockContract || ngoaiHopDong || hdTouched.current || p.scope.contractCode || !contracts.length) return;
     const c = contractFor(contracts, today(), scopeBranches(p.scope)[0] ?? '');
     if (c) upd({ ...p, scope: { ...p.scope, contractCode: c.code } });
   }, [contracts]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,28 +93,54 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   };
   const programKinds = useQuery({ queryKey: ['program-kinds'], queryFn: () => api.get<{ code: string; name: string; side: string; isActive: boolean }[]>('/api/v1/program-kinds'), staleTime: 60_000 });
   // Sửa chính sách đã có rồi Ghi: ở lại hộp thoại, quay về chế độ xem (stay = bên gọi chỉ nạp lại, không đóng).
-  const save = async () => {
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách là chứng từ có vòng đời: mới lập = Nháp (chưa áp vào đơn / phiếu nào); Ghi và duyệt = lập xong duyệt luôn (đóng góp)
+  const save = async (duyetLuon = false) => {
     const x = { ...p, code: p.code || autoCode(p), name: p.name || autoName(p) };
     setBusy(true); setErr('');
     const { versions: _versions, ...body } = x;
-    const version = isNew ? {} : { effectiveFrom: effectiveFrom || undefined, reason: reason.trim() || undefined };
-    try { await purchaseApi.savePolicy({ ...body, validFrom: x.validFrom || undefined, validTo: x.validTo || undefined, ...version } as Policy); onSaved(x.code, !isNew); if (!isNew) { setReason(''); viewAgain[1](); } } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+    const version = isNew ? { docStatus: duyetLuon ? 'approved' : 'draft' } : { effectiveFrom: effectiveFrom || undefined, reason: reason.trim() || undefined };
+    try { await purchaseApi.savePolicy({ ...body, isActive: isNew ? true : x.isActive, validFrom: x.validFrom || undefined, validTo: x.validTo || undefined, ...version } as Policy); onSaved(x.code, !isNew); if (!isNew) { setReason(''); viewAgain[1](); } } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
+  const nhap = p.docStatus === 'draft';
+  const trangThai = trangThaiCs(p, today());
+  /** Duyệt / Bỏ duyệt / Ngừng áp dụng / Áp dụng lại — đổi trạng thái chứng từ, không sửa nội dung; ghi nhật ký. */
+  const doiTrangThai = async (action: 'approve' | 'unapprove' | 'stop' | 'resume') => {
+    const hoi = { approve: `Duyệt chính sách ${p.code}? Sau khi duyệt, đơn đặt / phiếu nhập trong phạm vi sẽ áp chính sách này.`,
+      unapprove: `Bỏ duyệt chính sách ${p.code}, đưa về Nháp? (Chỉ được khi chưa áp vào đơn / phiếu nào.)`,
+      stop: `Ngừng áp dụng chính sách ${p.code} từ hôm nay? Đơn / phiếu lập trước hôm nay vẫn giữ cách tính cũ.`,
+      resume: `Áp dụng lại chính sách ${p.code} từ hôm nay?` }[action];
+    if (!window.confirm(hoi)) return;
+    setBusy(true); setErr('');
+    try { const out = await purchaseApi.policyLifecycle(p.id, action); setP((x) => ({ ...x, docStatus: out.docStatus, isActive: out.isActive, approvedBy: out.approvedBy, approvedAt: out.approvedAt })); onSaved(p.code, true); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  const nutTrangThai = isNew ? null : <>
+    {nhap && tt.duyet && <button className="btn btn-primary" data-view-ok disabled={busy} onClick={() => void doiTrangThai('approve')} title="Duyệt: chính sách bắt đầu áp vào đơn đặt / phiếu nhập trong phạm vi">Duyệt</button>}
+    {nhap && tt.huy && <button className="btn" data-view-ok disabled={busy} onClick={() => void remove()} title="Xoá chính sách nháp (chưa duyệt, chưa áp vào phiếu nào)">Xoá nháp</button>}
+    {!nhap && tt.duyet && <button className="btn" data-view-ok disabled={busy} onClick={() => void doiTrangThai('unapprove')} title="Đưa về Nháp để sửa lại — chỉ khi chính sách chưa áp vào đơn / phiếu nào">Bỏ duyệt</button>}
+    {!nhap && tt.duyet && (p.isActive
+      ? <button className="btn" data-view-ok disabled={busy} onClick={() => void doiTrangThai('stop')} title="Thôi áp cho đơn / phiếu từ hôm nay; phiếu cũ giữ nguyên cách tính">Ngừng áp dụng</button>
+      : <button className="btn" data-view-ok disabled={busy} onClick={() => void doiTrangThai('resume')} title="Áp lại cho đơn / phiếu từ hôm nay">Áp dụng lại</button>)}
+  </>;
   const setScope = (k: keyof Policy['scope'], v: string) => upd({ ...p, scope: { ...p.scope, [k]: v || undefined } });
   const templates = TEMPLATES[p.kind] ?? [];
   const remove = async () => {
-    if (!window.confirm(`Xoá chính sách ${p.code}? (Đã áp vào phiếu thì không xoá được — chỉ tắt.)`)) return;
+    if (!window.confirm(`Xoá chính sách nháp ${p.code}? Xoá hẳn, không khôi phục được.`)) return;
     setBusy(true); setErr('');
     try { await purchaseApi.deletePolicy(p.id); onSaved(p.code); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal viewAgain={viewAgain} viewFirst={!isNew} wide={p.kind === 'item_discount' || p.kind === 'promo_gift'} title={`${POLICY_LABEL[p.kind]} ${isNew ? '(mới)' : p.code}`} onClose={onClose}
-      footer={<>{(isNew ? tt.them : tt.sua) && <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Ghi</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal viewAgain={viewAgain} viewFirst={!isNew} wide={p.kind === 'item_discount' || p.kind === 'promo_gift'} title={<>{POLICY_LABEL[p.kind]} {isNew ? '(mới)' : p.code} <span className={`badge ${badgeTrangThai(isNew ? 'draft' : trangThai)}`} style={{ marginLeft: 6 }}>{TEN_TRANG_THAI[isNew ? 'draft' : trangThai]}</span></>} onClose={onClose}
+      viewActions={nutTrangThai}
+      footer={<>{isNew && tt.them && <button className="btn btn-primary" disabled={busy} onClick={() => void save(false)} title="Lưu ở trạng thái Nháp — chưa áp vào đơn / phiếu; duyệt sau">Ghi nháp</button>}
+        {isNew && tt.them && tt.duyet && <button className="btn" disabled={busy} onClick={() => void save(true)} title="Lưu và duyệt luôn — áp ngay cho đơn đặt / phiếu nhập trong phạm vi">Ghi và duyệt</button>}
+        {!isNew && tt.sua && <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Ghi</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
+      {/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — nói rõ chính sách thuộc hợp đồng hay ngoài hợp đồng, áp vào phiếu thế nào (đóng góp) */}
+      <ThuocHopDong p={p} />
       <Field label={REBATE_KINDS.includes(p.kind) ? 'Ký với nhà cung cấp (trống = mọi NCC)' : 'Nhà cung cấp (trống = áp cho mọi NCC)'} full>
         {lockPartner ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}><b className="mono">{p.scope.partnerCode}</b> {names.partnerName(p.scope.partnerCode ?? '')}</div> : <PartnerPicker kind="supplier" activeOnly value={p.scope.partnerCode ?? ''} onChange={(c) => setScope('partnerCode', c)} />}
       </Field>
       {p.scope.partnerCode && lockContract && <Field full label="Thuộc hợp đồng"><div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{p.scope.contractCode ? <b className="mono">{p.scope.contractCode}</b> : 'Giao dịch ngoài hợp đồng'}</div></Field>}
-      {p.scope.partnerCode && !lockContract && <Field full label="Thuộc hợp đồng" tip="Chính sách ghi trong hợp đồng mua nào (để xem cùng hợp đồng, đối chiếu, thanh lý). Trống = chính sách chung của NCC. Cách áp vào phiếu không đổi">
+      {p.scope.partnerCode && !lockContract && <Field full label="Thuộc hợp đồng" tip="Chính sách ghi trong hợp đồng mua nào. Có hợp đồng: áp cho đơn / phiếu thuộc hợp đồng đó, và xem được ngay trong hợp đồng. Ngoài hợp đồng: áp cho mọi đơn / phiếu của NCC (kể cả đơn theo hợp đồng); cùng thứ tự áp thì chính sách của hợp đồng được ưu tiên">
         <select className="select input" value={p.scope.contractCode ?? ''} onChange={(e) => { hdTouched.current = true; const c = contracts.find((x) => x.code === e.target.value); upd({ ...p, scope: { ...p.scope, contractCode: e.target.value || undefined }, ...(c && isNew ? { validFrom: c.startDate ?? p.validFrom, validTo: c.endDate ?? p.validTo } : {}) }); }}>
           <option value="">— ngoài hợp đồng —</option>
           {contracts.filter((c) => c.status !== 'liquidated' || c.code === p.scope.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}</option>)}
@@ -162,15 +190,34 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
         <option value="">— không —</option>
         {(programKinds.data ?? []).filter((k) => k.side !== 'sale' && k.isActive).map((k) => <option key={k.code} value={k.code}>{k.code} — {k.name}</option>)}
       </select></Field>}
-      <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp dụng</option><option value="0">Tắt</option></select></Field>
-      {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><NgayInput className="input" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
-      {!isNew && <Field label={`Lý do đổi${effectiveFrom && effectiveFrom < today() ? ' (bắt buộc khi áp lùi về trước hôm nay)' : ''}`}><input className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>}
-      {!isNew && <PhienBan id={value.id} />}
+      {!isNew && !nhap && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><NgayInput className="input" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
+      {!isNew && !nhap && <Field label={`Lý do đổi${effectiveFrom && effectiveFrom < today() ? ' (bắt buộc khi áp lùi về trước hôm nay)' : ''}`}><input className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>}
+      {!isNew && <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}><b style={{ fontSize: 13 }}>Tệp đính kèm</b> <span className="muted" style={{ fontSize: 12 }}>(công văn, thông báo chương trình của NCC, phụ lục…)</span><div style={{ marginTop: 4 }}><TepDinhKem ownerType="policy" ownerId={value.id} compact /></div></div>}
+      {!isNew && !nhap && <PhienBan id={value.id} />}
       {!isNew && <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}><LichSu docNo={value.code} title="Lịch sử thay đổi của chính sách (ai, lúc nào, đổi gì)" empty="Chưa có lần sửa nào được ghi (chính sách nạp từ dữ liệu cũ)." /></div>}
-      {!isNew && <div className="muted full" style={{ fontSize: 12 }}>Tạo bởi {p.createdBy || '—'} lúc {p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN') : '—'} · Sửa gần nhất {p.updatedBy || '—'} lúc {p.updatedAt ? new Date(p.updatedAt).toLocaleString('vi-VN') : '—'}</div>}
+      {!isNew && <div className="muted full" style={{ fontSize: 12 }}>Tạo bởi {p.createdBy || '—'} lúc {p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN') : '—'} · Sửa gần nhất {p.updatedBy || '—'} lúc {p.updatedAt ? new Date(p.updatedAt).toLocaleString('vi-VN') : '—'}{p.approvedBy ? <> · Duyệt {p.approvedBy} lúc {p.approvedAt ? new Date(p.approvedAt).toLocaleString('vi-VN') : '—'}</> : nhap ? ' · Chưa duyệt' : ''}</div>}
       {err && <div className="alert alert-bad full">{err}</div>}
     </Modal>
   );
+}
+
+/**
+ * Dải đầu form: chính sách thuộc hợp đồng nào, hay ngoài hợp đồng — và nghĩa là gì khi lên đơn đặt / phiếu nhập.
+ * Ngoài hợp đồng: cảnh báo vàng để người khai hiểu chính sách này không nằm trong hợp đồng ký với NCC.
+ */
+function ThuocHopDong({ p }: { p: Policy }) {
+  if (p.scope.contractCode) return (
+    <div className="alert alert-info full" style={{ fontSize: 12.5 }}>
+      Chính sách thuộc <b>hợp đồng <Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(p.scope.contractCode)}&the=gia`}>{p.scope.contractCode}</Link></b> — áp cho đơn đặt / phiếu nhập chọn hợp đồng này; xem cùng các điều khoản khác trong hợp đồng.
+    </div>);
+  if (!p.scope.partnerCode) return (
+    <div className="alert alert-warn full" style={{ fontSize: 12.5 }}>
+      <b>Chính sách chung, không theo hợp đồng, không gắn NCC</b> — áp cho đơn / phiếu của mọi nhà cung cấp trong phạm vi khai ở dưới.
+    </div>);
+  return (
+    <div className="alert alert-warn full" style={{ fontSize: 12.5 }}>
+      <b>Chính sách ngoài hợp đồng</b> — không thuộc hợp đồng mua nào. Áp cho mọi đơn / phiếu của NCC, kể cả đơn theo hợp đồng; cùng thứ tự áp thì chính sách của hợp đồng được ưu tiên. <Hoi text="Chương trình NCC báo riêng, thoả thuận bổ sung… Riêng thưởng doanh số theo kỳ, hạn mức công nợ, điều khoản thanh toán chỉ tính trên phiếu không theo hợp đồng. Trợ lý trên phiếu nhập nêu rõ phiếu đang hưởng chính sách ngoài hợp đồng." />
+    </div>);
 }
 
 // [2026-11-13 Nguyễn Văn Thủy] thưởng theo cha – con: tính trên cả nhóm, bên trả, chi nhánh mình nhận (đóng góp)
@@ -286,7 +333,7 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
   // Giữ đúng ô người dùng đã tích (kể cả chưa nhập số); bỏ hết tích thì xoá điều kiện. Số tiền 0 lúc tính không xét.
   const set = (x: Partial<Activation>) => { const nx = { ...a, ...x }; onChange(Object.values(nx).some((v) => v !== undefined && v !== false) ? nx : undefined); };
   const co = Boolean(activationOf(p));
-  const pham = p.scope.contractCode ? `các phiếu thuộc hợp đồng ${p.scope.contractCode}` : p.scope.partnerCode ? 'các phiếu KHÔNG theo hợp đồng của NCC' : 'các phiếu trong phạm vi chính sách';
+  const pham = p.scope.contractCode ? `các phiếu thuộc hợp đồng ${p.scope.contractCode}` : p.scope.partnerCode ? 'mọi phiếu của NCC (có hoặc không theo hợp đồng)' : 'các phiếu trong phạm vi chính sách';
   return (
     <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
       <b style={{ fontSize: 13 }}>Điều kiện kích hoạt</b> <span className="muted" style={{ fontSize: 12 }}>(không bắt buộc — đạt hết mới áp chương trình; tính trên {pham})</span>

@@ -779,6 +779,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:chinh-sach-duyet",
+      "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
+      "risk": "high",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:chinh-sach-sua",
       "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
       "risk": "low",
@@ -1852,6 +1858,7 @@
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
         "mua-hang:cai-dat-xem",
+        "mua-hang:chinh-sach-duyet",
         "mua-hang:chinh-sach-lap",
         "mua-hang:chinh-sach-sua",
         "mua-hang:chinh-sach-xem",
@@ -2207,6 +2214,7 @@
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
         "mua-hang:cai-dat-xem",
+        "mua-hang:chinh-sach-duyet",
         "mua-hang:chinh-sach-lap",
         "mua-hang:chinh-sach-sua",
         "mua-hang:chinh-sach-xem",
@@ -2639,6 +2647,7 @@
       "mua-hang:bien-the-xem",
       "mua-hang:cai-dat-sua",
       "mua-hang:cai-dat-xem",
+      "mua-hang:chinh-sach-duyet",
       "mua-hang:chinh-sach-lap",
       "mua-hang:chinh-sach-sua",
       "mua-hang:chinh-sach-xem",

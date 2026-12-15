@@ -9,7 +9,7 @@ import { documentNumbers } from '../../kernel/public.js';
 import { z } from 'zod';
 import { unitsOf } from './gia-mua.js';
 import { checkContractItems } from './pham-vi-hop-dong.js';
-import { phieuNhapZ, ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
+import { phieuNhapZ, ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicyDocStatus, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
 import { contentHash } from '@bizcity/platform/core/documents';
 import { listPolicyVersions, registerPolicyVersion, retirePolicy } from '@bizcity/platform/core/policies';
 import { settingsToday } from '@bizcity/platform/core/settings';
@@ -523,6 +523,9 @@ export const policyInputSchema = z.object({
   // [2026-11-10 03:30 PM Nguyễn Văn Thủy] PHASE-026 — loại chương trình (program_kinds, 0096) để quy tắc định khoản phân biệt hàng tặng / giảm giá theo chương trình (đóng góp)
   /** Loại chương trình (KM-NCC…): quy tắc định khoản đặt điều kiện theo loại. Không thuộc nội dung chính sách (không sinh bản mới). */
   programKind: z.string().trim().max(32).nullish(),
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách mới lập ở trạng thái nào: 'draft' = nháp (giao diện gửi), trống = đã duyệt (dữ liệu nạp, API cũ).
+  //   Chỉ đọc khi THÊM; sửa giữ trạng thái đang có — đổi trạng thái qua lệnh vòng đời (đóng góp)
+  docStatus: z.enum(['draft', 'approved']).optional(),
 }).superRefine((p, ctx) => {
   const r = RULE_SCHEMAS[p.kind].safeParse(p.rule);
   if (!r.success) ctx.addIssue({ code: 'custom', path: ['rule'], message: `Nội dung chính sách chưa đúng: ${r.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}` });
@@ -564,6 +567,10 @@ export async function listPolicies(trx: Db, tenantId: string, opts: { exclude?: 
       id: String(r.id), code: r.code, kind: r.kind as PolicyKind, name: r.name, scope: (r.scope ?? {}) as Policy['scope'],
       validFrom: r.valid_from ? String(r.valid_from).slice(0, 10) : undefined, validTo: r.valid_to ? String(r.valid_to).slice(0, 10) : undefined,
       priority: r.priority, isActive: r.is_active, rule: (r.rule ?? {}) as Record<string, unknown>, programKind: (r as { program_kind?: string | null }).program_kind ?? null,
+      // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ (0249) (đóng góp)
+      docStatus: (r.doc_status === 'draft' ? 'draft' : 'approved') as PolicyDocStatus,
+      approvedBy: r.approved_by ?? null,
+      approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
       createdBy: r.created_by, createdAt: new Date(r.created_at as unknown as string).toISOString(), updatedBy: r.updated_by, updatedAt: new Date(r.updated_at as unknown as string).toISOString(),
       ...(vs.length ? { version: vs.at(-1)!.version, contentHash: vs.at(-1)!.hash, versions: vs } : {}),
       ...((r.scope as Policy['scope'] | null)?.withChildren && fam.get((r.scope as Policy['scope']).partnerCode ?? '') ? { familyCodes: fam.get((r.scope as Policy['scope']).partnerCode!) } : {}),
@@ -656,13 +663,8 @@ export interface PolicyVersionOpts { effectiveFrom?: string | null; reason?: str
 export async function deletePolicy(trx: Db, tenantId: string, id: string): Promise<Policy> {
   const p = (await listPolicies(trx, tenantId)).find((x) => x.id === id);
   if (!p) throw Errors.notFound(`chính sách #${id}`);
-  const used = await trx.selectFrom('purchase_documents').select(['doc_no']).where('tenant_id', '=', tenantId).where('status', '<>', 'cancelled')
-    .where((eb) => eb.or([
-      sql<boolean>`data->'policyTrace' @> ${JSON.stringify([{ policy: p.code }])}::jsonb`,
-      sql<boolean>`data->'lines' @> ${JSON.stringify([{ program: p.code }])}::jsonb`,
-      sql<boolean>`data->'rebate'->>'policyCode' = ${p.code}`,
-    ])).limit(5).execute();
-  if (used.length) throw Errors.conflict(`Chính sách ${p.code} đã áp vào phiếu ${used.map((u) => u.doc_no).join(', ')}${used.length === 5 ? '…' : ''} — không xoá được (phiếu cũ cần tra lại cách tính). Bỏ tích "Áp dụng" để ngừng.`);
+  const used = await phieuDaAp(trx, tenantId, p.code);
+  if (used.length) throw Errors.conflict(`Chính sách ${p.code} đã áp vào phiếu ${used.join(', ')}${used.length === 5 ? '…' : ''} — không xoá được (phiếu cũ cần tra lại cách tính). Dùng "Ngừng áp dụng" để thôi áp cho phiếu mới.`);
   await trx.deleteFrom('purchase_policies').where('tenant_id', '=', tenantId).where('id', '=', id).execute();
   await retirePolicy(trx, tenantId, purchasePolicyRef(id)); // các bản giữ trong sổ đăng ký + document_versions (PHASE-031 W1, 0158)
   return p;
@@ -692,14 +694,66 @@ async function withGiftRatios(trx: Db, tenantId: string, p: PolicyInput): Promis
 }
 
 export async function savePolicy(trx: Db, tenantId: string, actor: string, input: PolicyInput, id?: string, isDemo = false, opts: PolicyVersionOpts = {}): Promise<string> {
-  const saved = await savePolicyRow(trx, tenantId, actor, input, id, isDemo);
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — nháp: chưa áp vào phiếu nào (is_active = false), chưa phát hành bản (bản 1 ghi lúc duyệt) (đóng góp)
+  const cur = id ? (await sql<{ doc_status: string }>`SELECT doc_status FROM purchase_policies WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx)).rows[0] : undefined;
+  if (id && !cur) throw Errors.notFound('chính sách');
+  const status: PolicyDocStatus = (cur?.doc_status ?? input.docStatus ?? 'approved') === 'draft' ? 'draft' : 'approved';
+  const nhap = status === 'draft';
+  const saved = await savePolicyRow(trx, tenantId, actor, nhap ? { ...input, isActive: false } : input, id, isDemo);
+  if (!id) await sql`UPDATE purchase_policies SET doc_status = ${status}, approved_by = ${nhap ? null : actor}, approved_at = ${nhap ? null : new Date()} WHERE tenant_id = ${tenantId} AND id = ${saved.id}`.execute(trx);
   if (input.programKind !== undefined) {
     const kind = input.programKind?.trim() || null;
     if (kind && !(await sql<{ code: string }>`SELECT code FROM program_kinds WHERE tenant_id = ${tenantId} AND code = ${kind}`.execute(trx)).rows.length) throw Errors.validation(`Loại chương trình ${kind} chưa có`);
     await sql`UPDATE purchase_policies SET program_kind = ${kind} WHERE tenant_id = ${tenantId} AND id = ${saved.id}`.execute(trx);
   }
-  await recordPolicyVersion(trx, tenantId, actor, saved.id, saved.p, opts);
+  if (!nhap) await recordPolicyVersion(trx, tenantId, actor, saved.id, saved.p, opts);
   return saved.id;
+}
+
+/* ------------------------------------------------------------------ vòng đời chứng từ của chính sách */
+// [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách là chứng từ (sổ chứng từ pricing.policy), không có sự kiện kinh tế, không ghi sổ:
+//   Nháp —Duyệt→ Đã duyệt (đang áp) —Ngừng áp dụng⇄Áp dụng lại—; Bỏ duyệt về Nháp khi chưa áp vào chứng từ nào; Xoá nháp = deletePolicy (đóng góp)
+export type PolicyLifecycleAction = 'approve' | 'unapprove' | 'stop' | 'resume';
+
+/** Phiếu (chưa huỷ) đã áp chính sách: vết tính, chương trình trên dòng hàng, phiếu thưởng — tối đa 5 số phiếu. */
+async function phieuDaAp(trx: Db, tenantId: string, code: string): Promise<string[]> {
+  const used = await trx.selectFrom('purchase_documents').select(['doc_no']).where('tenant_id', '=', tenantId).where('status', '<>', 'cancelled')
+    .where((eb) => eb.or([
+      sql<boolean>`data->'policyTrace' @> ${JSON.stringify([{ policy: code }])}::jsonb`,
+      sql<boolean>`data->'lines' @> ${JSON.stringify([{ program: code }])}::jsonb`,
+      sql<boolean>`data->'rebate'->>'policyCode' = ${code}`,
+    ])).limit(5).execute();
+  return used.map((u) => u.doc_no || '(nháp)');
+}
+
+/**
+ * Đổi trạng thái chính sách: approve (Nháp → Đã duyệt, áp từ nay — bản 1 áp từ đầu), unapprove (Đã duyệt → Nháp, chỉ khi chưa áp
+ * vào phiếu nào), stop / resume (ngừng / áp lại — ghi thành bản mới áp cho chứng từ từ `effectiveFrom`, phiếu trước ngày đó giữ như cũ).
+ */
+export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: string, id: string, action: PolicyLifecycleAction, opts: PolicyVersionOpts = {}): Promise<{ before: Policy; after: Policy }> {
+  const before = (await listPolicies(trx, tenantId)).find((x) => x.id === id);
+  if (!before) throw Errors.notFound(`chính sách #${id}`);
+  const nhap = before.docStatus === 'draft';
+  const input = (isActive: boolean): PolicyInput => ({ code: before.code, kind: before.kind, name: before.name, scope: before.scope, validFrom: before.validFrom ?? null, validTo: before.validTo ?? null,
+    priority: before.priority ?? 0, isActive, rule: before.rule });
+  if (action === 'approve') {
+    if (!nhap) throw Errors.conflict(`Chính sách ${before.code} đã duyệt`);
+    await sql`UPDATE purchase_policies SET doc_status = 'approved', is_active = true, approved_by = ${actor}, approved_at = now(), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+    await recordPolicyVersion(trx, tenantId, actor, id, input(true), opts);
+  } else if (action === 'unapprove') {
+    if (nhap) throw Errors.conflict(`Chính sách ${before.code} đang là nháp`);
+    const used = await phieuDaAp(trx, tenantId, before.code);
+    if (used.length) throw Errors.conflict(`Chính sách ${before.code} đã áp vào phiếu ${used.join(', ')}${used.length === 5 ? '…' : ''} — không bỏ duyệt được (phiếu cũ cần tra lại cách tính). Dùng "Ngừng áp dụng" để thôi áp cho phiếu mới.`);
+    await sql`UPDATE purchase_policies SET doc_status = 'draft', is_active = false, approved_by = NULL, approved_at = NULL, updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+  } else {
+    if (nhap) throw Errors.conflict(`Chính sách ${before.code} còn là nháp — bấm Duyệt để áp dụng`);
+    const on = action === 'resume';
+    if (before.isActive === on) throw Errors.conflict(`Chính sách ${before.code} ${on ? 'đang áp dụng' : 'đã ngừng áp dụng'}`);
+    await sql`UPDATE purchase_policies SET is_active = ${on}, updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+    await recordPolicyVersion(trx, tenantId, actor, id, input(on), opts);
+  }
+  const after = (await listPolicies(trx, tenantId)).find((x) => x.id === id)!;
+  return { before, after };
 }
 
 async function savePolicyRow(trx: Db, tenantId: string, actor: string, input: PolicyInput, id: string | undefined, isDemo: boolean): Promise<{ id: string; p: PolicyInput }> {

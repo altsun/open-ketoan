@@ -91,7 +91,9 @@ dangKyManHinh({
     them: { quyen: 'mua-hang:chinh-sach-lap', nhan: 'Thêm', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies')] },
     sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa', loai: 'ghi',
       lenh: [L('PUT', '/api/v1/purchase/policies/:id')] }, // HMTUAN: điều chuyển hạn mức chuyển sang quyền Điều chỉnh hạn mức (MH05)
-    huy: { quyen: 'mua-hang:chinh-sach-xoa', nhan: 'Xoá', loai: 'huy', lenh: [L('DELETE', '/api/v1/purchase/policies/:id')] },
+    huy: { quyen: 'mua-hang:chinh-sach-xoa', nhan: 'Xoá nháp', loai: 'huy', lenh: [L('DELETE', '/api/v1/purchase/policies/:id')] },
+    // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ chính sách: Duyệt / Bỏ duyệt / Ngừng áp dụng / Áp dụng lại (đóng góp)
+    duyet: { quyen: 'mua-hang:chinh-sach-duyet', nhan: 'Duyệt', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/:id/lifecycle')] },
   },
 });
 // [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (MH29) + Công nợ theo hợp đồng (MH30) (đóng góp)

@@ -198,7 +198,8 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-25 12:00 AM Nguyễn Văn Thủy] khai báo của Mua hàng ở Danh mục: hợp đồng mua, chính sách mua, cài đặt mua hàng (NCC, mặt hàng ở nhóm Đối tượng / Mặt hàng) (đóng góp)
       // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
       // [2026-12-11 Nguyễn Văn Thủy] MENU — Cài đặt mua hàng (MH12) không hiện ở Danh mục / phân hệ: chuyển vào Thiết lập › Cấu hình (đóng góp)
-      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong'] },
+      // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — thêm Chính sách mua hàng (MH04) cạnh Hợp đồng mua (đóng góp)
+      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong', '/mua-hang/chinh-sach'] },
     ],
   },
   {

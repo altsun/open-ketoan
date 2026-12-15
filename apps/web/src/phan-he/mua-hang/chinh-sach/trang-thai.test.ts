@@ -7,8 +7,8 @@ const now = '2026-12-14';
 const NGAY = [undefined, '', '2026-12-13', now, '2026-12-15'];
 const MAU = [true, false].flatMap((isActive) => NGAY.flatMap((validFrom) => NGAY.map((validTo) => ({ isActive, validFrom, validTo }) as P)));
 // Bản trước khi sửa, chép nguyên từ ChinhSachPage / ChiTietChinhSachPage và PolicyBlock / BaoCaoHopDong.
-const cu = (p: P) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp dụng');
-const cuGon = (p: P) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp dụng');
+const cu = (p: P) => (!p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp dụng');
+const cuGon = (p: P) => (!p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp dụng');
 const cuBadge = (s: string) => (s === 'Đang áp dụng' ? 'badge-ok' : s === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray');
 const cuCo = (n: number, rows: number, all: string, none: string) => (!rows ? '' : n === rows ? all : !n ? none : 'Theo dòng');
 
@@ -21,8 +21,12 @@ describe('trạng thái chính sách mua', () => {
       expect(TEN_TRANG_THAI[trangThaiGon(p, now)], JSON.stringify(p)).toBe(cuGon(p));
     }
   });
-  it('ô lọc đủ bốn trạng thái, đúng thứ tự cũ', () => {
-    expect(CAC_TRANG_THAI.map((s) => TEN_TRANG_THAI[s])).toEqual(['Đang áp dụng', 'Hết hiệu lực', 'Chưa tới hiệu lực', 'Tắt']);
+  it('ô lọc đủ năm trạng thái: Nháp trước, Ngừng áp dụng cuối', () => {
+    expect(CAC_TRANG_THAI.map((s) => TEN_TRANG_THAI[s])).toEqual(['Nháp', 'Đang áp dụng', 'Chưa tới hiệu lực', 'Hết hiệu lực', 'Ngừng áp dụng']);
+  });
+  it('nháp thắng mọi ngày hiệu lực (chưa duyệt thì chưa áp)', () => {
+    for (const p of MAU) expect(trangThaiCs({ ...p, docStatus: 'draft' }, now)).toBe('draft');
+    expect(badgeTrangThai('draft')).toBe('ct-tt-nhap');
   });
   it('áp riêng / cộng dồn: chữ giống hệt trước', () => {
     for (const [n, rows] of [[0, 0], [0, 3], [1, 3], [3, 3]] as const) {

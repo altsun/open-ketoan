@@ -275,7 +275,14 @@ export interface Policy {
   contentHash?: string;
   /** Mọi bản, cũ trước — máy chủ điền khi đọc; engine đổi nội dung về bản của ngày chứng từ (policyAt). */
   versions?: PolicyVersion[];
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ của chính sách (không có sự kiện kinh tế, không ghi sổ): Nháp → Đã duyệt.
+  //   Nháp chưa áp vào đơn / phiếu nào (máy chủ giữ isActive = false); Đã duyệt + isActive = đang áp, Đã duyệt + !isActive = ngừng áp dụng (đóng góp)
+  /** Trạng thái chứng từ: 'draft' = nháp (chưa áp), 'approved' = đã duyệt. Trống = đã duyệt (dữ liệu cũ, bộ máy ở client). */
+  docStatus?: PolicyDocStatus;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
 }
+export type PolicyDocStatus = 'draft' | 'approved';
 /** Nội dung một bản chính sách (ảnh chụp lúc lưu). */
 export type PolicySnapshot = Pick<Policy, 'code' | 'kind' | 'name' | 'scope' | 'rule' | 'isActive'> & { validFrom: string | null; validTo: string | null; priority: number };
 export interface PolicyVersion { version: number; effectiveFrom: string | null; hash: string; snapshot: PolicySnapshot }
@@ -285,7 +292,8 @@ export interface PolicyVersion { version: number; effectiveFrom: string | null; 
  * Nhờ đó phiếu ngày cũ tính lại vẫn ra số cũ sau khi chính sách đổi (ADR-0031 D-POL-0, xuyên suốt; T031-MH-1).
  */
 export function policyAt(p: Policy, date: string | undefined): Policy {
-  if (!p.versions?.length || !date) return p;
+  // Nháp: không lấy lại bản cũ đã duyệt (bản cũ có thể còn "đang áp") — nháp không áp cho ngày nào.
+  if (p.docStatus === 'draft' || !p.versions?.length || !date) return p;
   const v = [...p.versions].reverse().find((x) => x.effectiveFrom === null || x.effectiveFrom <= date) ?? p.versions[0]!;
   if (v.version === p.version) return p;
   const s = v.snapshot;
@@ -520,9 +528,32 @@ export function contractApplies(p: Pick<Policy, 'scope'>, docContract?: string |
   if (p.scope.partnerCode) return !docContract;
   return true;
 }
+// [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách NGOÀI hợp đồng áp cả đơn / phiếu theo hợp đồng (ưu tiên sau chính sách của hợp đồng);
+//   điều khoản hợp đồng (hạn mức, hạn thanh toán) và thưởng tính theo kỳ giữ tách bạch như cũ (contractApplies) (đóng góp)
+/** Loại vẫn tách bạch theo hợp đồng trên từng phiếu: điều khoản hợp đồng + thưởng / chỉ tiêu tính theo kỳ (cộng doanh số riêng từng hợp đồng). */
+export const CONTRACT_STRICT_KINDS: PolicyKind[] = [...CONTRACT_BOUND_KINDS, 'period_rebate', 'target_rebate', 'stage_rebate', 'supply_target', 'gift_budget'];
+/**
+ * Chính sách có xét cho đơn / phiếu (theo hợp đồng `docContract` hay không) không:
+ *   - chính sách của hợp đồng X: chỉ phiếu theo X;
+ *   - chính sách ngoài hợp đồng (chiết khấu, khuyến mại, CKTT, lô / hạn dùng): mọi phiếu — phiếu theo hợp đồng xét sau chính sách của
+ *     hợp đồng (cùng thứ tự áp thì hợp đồng thắng: `soUuTien`);
+ *   - điều khoản hợp đồng, thưởng theo kỳ: như `contractApplies` (ngoài hợp đồng chỉ phiếu không theo hợp đồng).
+ */
+export function contractAppliesDoc(p: Pick<Policy, 'scope' | 'kind'>, docContract?: string | null): boolean {
+  if (p.scope.contractCode || CONTRACT_STRICT_KINDS.includes(p.kind)) return contractApplies(p, docContract);
+  return true;
+}
+/**
+ * Thứ tự xét khi nhiều chính sách cùng khớp (đứng trước = thắng): thứ tự áp (priority, số lớn trước; không xếp = 0, sau cùng)
+ * → cùng thứ tự thì chính sách thuộc hợp đồng trước chính sách ngoài hợp đồng → phạm vi hẹp hơn trước.
+ * Phiếu không theo hợp đồng không gặp chính sách hợp đồng nên chỉ còn thứ tự áp + phạm vi.
+ */
+export function soUuTien(a: Pick<Policy, 'scope' | 'priority'>, b: Pick<Policy, 'scope' | 'priority'>, partnerCode?: string): number {
+  return (b.priority ?? 0) - (a.priority ?? 0) || Number(Boolean(b.scope.contractCode)) - Number(Boolean(a.scope.contractCode)) || scopeRank(b, partnerCode) - scopeRank(a, partnerCode);
+}
 export function policyApplies(p: Policy, ctx: { date: string; partnerCode?: string; brandCode?: string; sku?: string; branchCode?: string; contractCode?: string }) {
-  if (!p.isActive) return false;
-  if (!contractApplies(p, ctx.contractCode)) return false;
+  if (!p.isActive || p.docStatus === 'draft') return false;
+  if (!contractAppliesDoc(p, ctx.contractCode)) return false;
   if (p.validFrom && ctx.date < p.validFrom) return false;
   if (p.validTo && ctx.date > p.validTo) return false;
   const s = p.scope;
@@ -539,8 +570,7 @@ export function scopeRank(p: Pick<Policy, 'scope'>, partnerCode?: string): numbe
 }
 /** Chính sách khớp nhất (phạm vi hẹp hơn, ưu tiên cao hơn đứng trước). */
 export function findPolicy(policies: Policy[], kind: PolicyKind, ctx: Parameters<typeof policyApplies>[1]): Policy | undefined {
-  const spec = (p: Policy) => scopeRank(p, ctx.partnerCode) + (p.scope.contractCode ? 2 : 0);
-  return policies.filter((p) => p.kind === kind && policyApplies(p, ctx)).sort((a, b) => spec(b) - spec(a) || (b.priority ?? 0) - (a.priority ?? 0))[0];
+  return policies.filter((p) => p.kind === kind && policyApplies(p, ctx)).sort((a, b) => soUuTien(a, b, ctx.partnerCode))[0];
 }
 /**
  * Bảng chiết khấu theo mã hàng (item_discount): một chính sách chứa nhiều mã — mỗi dòng { sku, pct | amount, unit?, minQty? }.
@@ -567,8 +597,7 @@ export const hasExclusive = (p: Pick<Policy, 'kind' | 'rule' | 'scope'>) => isEx
  * SL tối thiểu so sau khi quy về cùng ĐVT. Dòng đúng ĐVT được ưu tiên.
  */
 export function itemDiscountFor(policies: Policy[], ctx: Parameters<typeof policyApplies>[1] & { sku: string; unit?: string; qty: number; units?: ProductUnit[] }): { policy: Policy; item: ItemDiscount; factor: number } | undefined {
-  const spec = (p: Policy) => scopeRank(p, ctx.partnerCode);
-  const cands = policies.filter((p) => p.kind === 'item_discount' && policyApplies(p, { ...ctx, sku: undefined })).sort((a, b) => spec(b) - spec(a) || (b.priority ?? 0) - (a.priority ?? 0));
+  const cands = policies.filter((p) => p.kind === 'item_discount' && policyApplies(p, { ...ctx, sku: undefined })).sort((a, b) => soUuTien(a, b, ctx.partnerCode));
   const same = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
   const us = ctx.units ?? [];
   // [2026-10-31 04:53 PM Johnny Chu - Chu Hoàng Anh] R-REV — sửa lỗi chặn (REVIEW-2026-10-31-THUY §7): ĐVT bảng CK chưa khai ở mặt hàng → 0 (không quy đổi), không lấy tỉ lệ 1 của ratioOf.
@@ -595,9 +624,8 @@ export function xuatVatTheoChinhSach(policies: Policy[], ctx: Parameters<typeof 
   if (!ctx.sku) return undefined;
   const hang = (p: Policy): { sku: string; xuatVat?: boolean }[] => (p.kind === 'item_discount' ? ((p.rule.items as ItemDiscount[] | undefined) ?? []) : p.kind === 'promo_gift' ? giftItemsOf(p) : [])
     .filter((i) => i.sku === ctx.sku);
-  const spec = (p: Policy) => scopeRank(p, ctx.partnerCode) + (p.scope.contractCode ? 2 : 0);
   const p = policies.filter((x) => (x.kind === 'item_discount' || x.kind === 'promo_gift') && policyApplies(x, ctx) && hang(x).length)
-    .sort((a, b) => spec(b) - spec(a) || (b.priority ?? 0) - (a.priority ?? 0))[0];
+    .sort((a, b) => soUuTien(a, b, ctx.partnerCode))[0];
   return p ? { xuatVat: !hang(p).some((i) => i.xuatVat === false), policy: p.code } : undefined;
 }
 
@@ -659,7 +687,9 @@ export function exclusiveBySku(doc: PDoc, policies: Policy[]): Map<string, Exclu
       }
     }
     const pri = (c: (typeof cands)[number]) => c.priority ?? c.p.priority ?? 0;
-    const ex = cands.filter((c) => c.exclusive ?? isExclusive(c.p)).sort((a, b) => pri(b) - pri(a) || b.value - a.value || a.p.code.localeCompare(b.p.code));
+    // Cùng thứ tự áp: chương trình của hợp đồng trước chương trình ngoài hợp đồng, rồi cái lợi hơn.
+    const hd = (c: (typeof cands)[number]) => Number(Boolean(c.p.scope.contractCode));
+    const ex = cands.filter((c) => c.exclusive ?? isExclusive(c.p)).sort((a, b) => pri(b) - pri(a) || hd(b) - hd(a) || b.value - a.value || a.p.code.localeCompare(b.p.code));
     if (ex.length) {
       const w = ex[0]!;
       // Dòng quà áp riêng thắng: các dòng khác của CÙNG chính sách cho mã này cũng không áp (winnerRow), chính sách khác bị chặn.
@@ -764,7 +794,7 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
     // — không cộng trùng). CK trên đơn không ghi mã vẫn áp cả đơn ở bước 2. Ghi vết là item_discount để không lẫn với CK đơn.
     if (pct === undefined && amt === undefined && l.lineType === 'buy' && (doc.kind === 'receipt' || doc.kind === 'order')) {
       const own = policies.filter((p) => p.kind === 'trade_discount' && p.scope.sku === l.sku && policyApplies(p, { ...ctxBase, brandCode: l.brandCode ?? doc.brandCode, sku: l.sku }))
-        .sort((a, b) => scopeRank(b, doc.partnerCode) - scopeRank(a, doc.partnerCode) || (b.priority ?? 0) - (a.priority ?? 0))[0];
+        .sort((a, b) => soUuTien(a, b, doc.partnerCode))[0];
       if (own) {
         if (num(own.rule.pct)) pct = num(own.rule.pct); else if (num(own.rule.amount)) amt = num(own.rule.amount);
         if (pct !== undefined || amt !== undefined) trace.push({ policy: own.code, kind: 'item_discount', text: `${l.sku}: ${pct ? `CK ${Number(pct).toLocaleString('vi-VN')}%` : `giảm ${num(own.rule.amount).toLocaleString('vi-VN')}đ`} trên đơn (riêng mã) — ${own.name}` });

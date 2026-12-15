@@ -158,6 +158,8 @@ export const purchaseApi = {
   deletePolicy: (id: string) => api.delete(`${P}/policies/${id}`),
   deleteSupplierProduct: (id: string) => api.delete(`${P}/supplier-products/${id}`),
   savePolicy: (p: Policy) => (p.id && !p.id.startsWith('new-') ? api.put<{ id: string }>(`${P}/policies/${p.id}`, p) : api.post<{ id: string }>(`${P}/policies`, p)),
+  // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chính sách: duyệt / bỏ duyệt / ngừng / áp lại (đóng góp)
+  policyLifecycle: (id: string, action: 'approve' | 'unapprove' | 'stop' | 'resume', o: { effectiveFrom?: string; reason?: string } = {}) => api.post<Policy>(`${P}/policies/${id}/lifecycle`, { action, ...o }),
   transferLimit: (id: string, b: { from: string; to: string; amount: number }) => api.post(`${P}/policies/${id}/transfer-limit`, b),
   seedDemo: (password: string, reset = false) => api.post<{ documents: number; errors: { docNo: string; error?: string }[]; skipped?: { docNo: string; error?: string }[]; report: { docNo: string; status: string; error?: string }[] }>(`${P}/demo/seed`, { password, reset }),
   demoWarehouses: (password: string) => api.post<{ created: string[]; branches: string[] }>(`${P}/demo/warehouses`, { password }),
