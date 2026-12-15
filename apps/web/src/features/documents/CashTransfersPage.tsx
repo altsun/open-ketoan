@@ -9,18 +9,18 @@
  * Tổng tiền thẻ Chờ xác nhận = tiền đang trên đường (số dư 11319) của các phiếu trong kỳ.
  * In: tích các phiếu (thẻ nào cũng được), bấm In — phiếu chuyển tiền A5, uỷ nhiệm chi (CashTransferPrint.tsx).
  */
+// [2026-12-15 11:47 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 (§3g) — bỏ bảng lọc trái + thanh nút tự dựng; thẻ TheDanhSach + một ThanhDanhSach: Kỳ · Chi nhánh (áp ngay) ‖ Làm mới · Xuất · In · Cột · Hướng dẫn;
+//   Xác nhận đã nhận tiền / In phiếu trên thanh "Đã chọn N" (useChonDong); kỳ mặc định tháng này (đóng góp)
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dateTime, defaultFrom, defaultTo } from '@/lib/format';
+import { dateTime, defaultTo, periodFrom } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect, DateRange } from '@/components/filters';
-import { FormTabs } from '@/components/FormBlocks';
-import { Empty, ErrorBox, Loading, StatusBadge } from '@/components/ui';
+import { ErrorBox, Loading, StatusBadge } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 import { DocumentDetail } from './DocumentDetail';
 import { PrintButton } from '@/components/print';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
@@ -48,11 +48,10 @@ export function CashTransfersPage() {
   const canWrite = can('documents:write');
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('waiting');
-  const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '' });
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const set = (patch: Partial<typeof f>) => { setF((x) => ({ ...x, ...patch })); setSelected(new Set()); };
+  const nb = useNutBang();
 
   const q = useQuery({
     queryKey: ['cash-transfers', f, tab],
@@ -60,8 +59,10 @@ export function CashTransfersPage() {
     placeholderData: keepPreviousData,
   });
   const rows = q.data ?? [];
-  const picked = rows.filter((r) => selected.has(r.id) && (r.receipt === 'waiting' || r.receipt === 'invalid'));
-  const toPrint = rows.filter((r) => selected.has(r.id));
+  const ch = useChonDong(rows, (r) => r.id);
+  const set = (patch: Partial<typeof f>) => { setF((x) => ({ ...x, ...patch })); ch.boChon(); };
+  const picked = ch.daChon.filter((r) => r.receipt === 'waiting' || r.receipt === 'invalid');
+  const toPrint = ch.daChon;
   const banks = useBankAccounts().data ?? [];
   const sheetOf = (r: Row): CashTransferSheet => ({
     ...r, fromBank: r.fromBankCode ? banks.find((b) => b.code === r.fromBankCode) : undefined, toBank: r.toBankCode ? banks.find((b) => b.code === r.toBankCode) : undefined,
@@ -70,7 +71,7 @@ export function CashTransfersPage() {
   const confirm = useMutation({
     mutationFn: (ids: string[]) => api.post<{ confirmed: number; errors: { id: string; message: string }[] }>('/api/v1/documents/confirm-receipts', { ids }),
     onSuccess: (r) => {
-      setSelected(new Set());
+      ch.boChon();
       const bad = r.errors.map((e) => `${rows.find((x) => x.id === e.id)?.docNo ?? e.id}: ${e.message}`);
       setNotice(`Đã xác nhận ${r.confirmed} phiếu.${bad.length ? ` Không xác nhận được ${bad.length} phiếu — ${bad.join('; ')}` : ''}`);
     },
@@ -85,14 +86,9 @@ export function CashTransfersPage() {
   };
 
   const bank = (code: string, method: string) => (code ? `NH ${code}` : method === 'TM' ? 'Tiền mặt' : method);
+  // Cột tích (ch.cot): tích để xác nhận (chỉ phiếu chờ / cần xác nhận lại được xác nhận) hoặc để in (phiếu nào cũng được).
   const columns: Column<Row>[] = [
-    {
-      key: 'pick', noFilter: true, noSort: true, width: 46,
-      // Tích để xác nhận (chỉ phiếu chờ / cần xác nhận lại được xác nhận) hoặc để in (phiếu nào cũng được).
-      header: <label className="checkbox" title="Chọn tất cả"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.id))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /> Chọn</label>,
-      value: () => '',
-      render: (r) => <input type="checkbox" checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />,
-    },
+    ch.cot,
     { key: 'docDate', header: 'Ngày chuyển', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
     { key: 'from', header: 'Chuyển từ', value: (r) => `${r.fromBranchCode} ${r.fromBranchName}` },
@@ -116,36 +112,33 @@ export function CashTransfersPage() {
         title="Chuyển tiền nội bộ" code="Q2" helpKey="phieu-chuyen-tien"
         subtitle="Chuyển tiền giữa chi nhánh lập ở hệ thống bán hàng; kế toán đối chiếu quỹ / sao kê rồi xác nhận nơi nhận đã nhận tiền"
       />
-      <FilterLayout
-        filters={
-          <>
-            <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
-            <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />
-            <div className="muted" style={{ fontSize: 12 }}>Chi nhánh: lọc theo nơi chuyển hoặc nơi nhận.</div>
-          </>
-        }
-      >
-        <div className="card">
-          <FormTabs<Tab>
-            tabs={[['waiting', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['all', 'Tất cả']]}
-            value={tab} onChange={(t) => { setTab(t); setSelected(new Set()); setNotice(null); }}
-          />
-          <div className="vf-toolbar" style={{ marginTop: 6 }}>
-            {tab !== 'confirmed' && (
-              <button disabled={!canWrite || confirm.isPending || !picked.length} onClick={doConfirm} title="Ghi bút toán nơi nhận (Nợ tiền / Có 11319) cho các phiếu đã tích (chờ xác nhận)">
-                <CheckCheck size={15} className="text-ok" /> Xác nhận đã nhận tiền {picked.length ? `${picked.length} phiếu (${picked.reduce((s, r) => s + r.total, 0).toLocaleString('vi-VN')} đ)` : 'các phiếu đã chọn'}
+      <TheDanhSach<Tab>
+        ds={[['waiting', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['all', 'Tất cả']]}
+        chon={tab} onChon={(t) => { setTab(t); ch.boChon(); setNotice(null); }}
+      />
+      <div className="card" style={{ padding: 0 }}>
+        <ThanhDanhSach huongDan="phieu-chuyen-tien"
+          ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }) }}
+          lamMoi={() => void q.refetch()}
+          bang={nb}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && tab !== 'confirmed' && picked.length > 0 && (
+              <button type="button" className="btn btn-sm" disabled={confirm.isPending} onClick={doConfirm} title="Ghi bút toán nơi nhận (Nợ tiền / Có 11319) cho các phiếu đã tích (chờ xác nhận)">
+                <CheckCheck size={15} className="text-ok" /> Xác nhận đã nhận tiền {`${picked.length} phiếu (${picked.reduce((s, r) => s + r.total, 0).toLocaleString('vi-VN')} đ)`}
               </button>
             )}
-            <PrintButton bare screen="Q2" templates={CASH_TRANSFER_TEMPLATES} disabled={!toPrint.length} title="In các phiếu đã tích" getDocs={() => toPrint.map(sheetOf)} />
+            <PrintButton small screen="Q2" templates={CASH_TRANSFER_TEMPLATES} title="In các phiếu đã tích" getDocs={() => toPrint.map(sheetOf)} />
             {confirm.isPending && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>Đang xác nhận…</span>}
-          </div>
-          {notice && <div className={notice.includes('Không xác nhận') ? 'alert alert-warn' : 'alert alert-ok'} style={{ margin: '6px 0' }}>{notice}</div>}
-          <ErrorBox error={q.error ? errorText(q.error) : confirm.error ? errorText(confirm.error) : null} />
-          {q.isLoading ? <Loading /> : !rows.length ? <Empty text={tab === 'waiting' ? 'Không có phiếu chuyển tiền nào chờ xác nhận trong kỳ' : 'Không có phiếu chuyển tiền trong kỳ'} /> : (
-            <DataGrid storageKey="q2-cash-transfers" rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`Q2-phieu-chuyen-tien-${f.from}-${f.to}`} />
-          )}
-        </div>
-      </FilterLayout>
+          </> }} />
+        {notice && <div className={notice.includes('Không xác nhận') ? 'alert alert-warn' : 'alert alert-ok'} style={{ margin: 8 }}>{notice}</div>}
+        <ErrorBox error={q.error ? errorText(q.error) : confirm.error ? errorText(confirm.error) : null} />
+        {q.isLoading ? <Loading /> : (
+          <DataGrid gon storageKey="q2-cash-transfers" rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`Q2-phieu-chuyen-tien-${f.from}-${f.to}`}
+            exportRef={nb.xuat} columnsRef={nb.cot}
+            emptyText={tab === 'waiting' ? 'Không có phiếu chuyển tiền nào chờ xác nhận trong kỳ' : 'Không có phiếu chuyển tiền trong kỳ'} />
+        )}
+      </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}
     </>
   );

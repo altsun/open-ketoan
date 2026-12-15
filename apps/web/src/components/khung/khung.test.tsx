@@ -254,7 +254,9 @@ describe('S047-37 — một khuôn MH11 (§3g)', () => {
     const duyet = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) duyet(p); else if (/\.tsx$/.test(e.name) && !/\.test\.tsx$/.test(e.name)) tep.push(p); } };
     for (const d of thuMuc) { const p = path.join(goc, d); if (fs.existsSync(p)) duyet(p); }
     expect(tep.length).toBeGreaterThan(200);
-    const sai = tep.flatMap((p) => { const s = fs.readFileSync(p, 'utf8'); return [/<CatalogToolbar\b/, /\bnutRieng=/, /\bnutChinh=/].filter((re) => re.test(s)).map((re) => `${path.relative(goc, p)} ${re.source}`); });
+    // [2026-12-15 11:45 AM Võ Hoàng] PHASE-047 — S047-42: thêm thanh tự dựng `vf-toolbar` / `catalog-toolbar`; miễn: thanh trong form phiếu (không phải danh sách) và modules/nhan-su (dòng PHASE-044 đang làm, tự theo §3g) (đóng góp)
+    const mien = /(VoucherModal|ManualVoucherForm)\.tsx$|[\\/]modules[\\/]nhan-su[\\/]/;
+    const sai = tep.flatMap((p) => { const s = fs.readFileSync(p, 'utf8'); return [/<CatalogToolbar\b/, /\bnutRieng=/, /\bnutChinh=/, ...(mien.test(p) ? [] : [/className="(vf-toolbar|catalog-toolbar)/])].filter((re) => re.test(s)).map((re) => `${path.relative(goc, p)} ${re.source}`); });
     expect(sai).toEqual([]);
   });
 });

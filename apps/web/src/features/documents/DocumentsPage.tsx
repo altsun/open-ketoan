@@ -16,19 +16,23 @@
  * Định khoản lại không sửa, không xoá bút toán cũ: bút toán cũ được đảo bằng ghi số âm (có liên kết), rồi ghi bút toán mới.
  * Nút "Chế độ định khoản": loại chứng từ nào chờ định khoản (mặc định), loại nào định khoản ngay khi tới.
  */
+// [2026-12-15 11:47 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 (§3g) — bỏ bảng lọc trái, nút đầu trang và thanh nút tự dựng; thẻ TheDanhSach + một ThanhDanhSach: Kỳ · Chi nhánh (áp ngay)
+//   ‖ Thêm ▾ (Kéo chứng từ; ▾ Định khoản tất cả đang hiện · Kết nối · Chế độ định khoản) · Làm mới · Xuất · In · Bộ lọc (Loại chứng từ, Nguồn, Tìm) · Cột · Hướng dẫn;
+//   Định khoản / Định khoản lại / Huỷ chứng từ trên thanh "Đã chọn N" (useChonDong); kỳ mặc định tháng này (đóng góp)
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, CloudDownload, Plug, RefreshCcw, Settings2, X } from 'lucide-react';
+import { CheckCheck, RefreshCcw, X } from 'lucide-react';
 import { APPROVABLE_DOC_TYPES, DOC_TYPE_LABELS, type DocType, type PostingModes } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { defaultFrom, defaultTo } from '@/lib/format';
+import { defaultTo, periodFrom } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { FilterLayout, BRANCH_NONE } from '@/components/ReportPanel';
-import { BranchSelect, DateRange } from '@/components/filters';
-import { FormTabs } from '@/components/FormBlocks';
-import { Empty, ErrorBox, Loading, Modal, StatusBadge } from '@/components/ui';
+import { BRANCH_NONE } from '@/components/ReportPanel';
+import { ErrorBox, Loading, Modal, StatusBadge } from '@/components/ui';
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import type { LuaChonThem } from '@/components/khung/NutMenu';
+import { useT } from '@bizcity/web-shell/i18n';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
 import { DocumentDetail } from './DocumentDetail';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -61,12 +65,12 @@ export const statusText = (r: { status: string; version: number; postedVersion: 
 
 export function DocumentsPage() {
   const [params] = useSearchParams();
+  const { t } = useT();
   const { can } = useAuth();
   const [tab, setTab] = useState<Tab>((params.get('status') as Tab | null) ?? 'pending');
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: mở từ Hành trình mặt hàng: /chung-tu?status=&search=<số chứng từ>&from=&to= (lọc đúng chứng từ đó)
-  const [f, setF] = useState({ from: params.get('from') || defaultFrom(), to: params.get('to') || defaultTo(), branchCodes: '', docType: '', sourceSystem: '', search: params.get('search') ?? '', page: 1 });
+  const [f, setF] = useState({ from: params.get('from') || periodFrom(), to: params.get('to') || defaultTo(), branchCodes: '', docType: '', sourceSystem: '', search: params.get('search') ?? '', page: 1 });
   const [openId, setOpenId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [modes, setModes] = useState(false);
   const [connOpen, setConnOpen] = useState(false);
   const [pullOpen, setPullOpen] = useState(false);
@@ -74,7 +78,6 @@ export function DocumentsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch, page: patch.page ?? 1 }));
-  const changeTab = (t: Tab) => { setTab(t); setSelected(new Set()); setNotice(null); };
   const qc = useQueryClient();
   const intakeTab = INTAKE_TABS.includes(tab);
   /** Thẻ đọc accounting_events (không phải Nhật ký, không phải bể chờ). */
@@ -96,7 +99,11 @@ export function DocumentsPage() {
   const inboxCount = useQuery({ queryKey: ['intake', 'count'], queryFn: async () => Number((await api.getPage<unknown[]>('/api/v1/intake', { status: 'open', limit: 1 })).meta?.total ?? 0) }).data ?? 0;
   const errorCount = useQuery({ queryKey: ['documents', 'count', 'error', f], queryFn: async () => Number((await api.getPage<DocRow[]>('/api/v1/documents', { ...f, ...typeParams(f.docType), status: 'error', pageSize: 1 })).meta?.total ?? 0) }).data ?? 0;
   const rows = q.data?.data ?? [];
-  const picked = rows.filter((r) => selected.has(r.id));
+  const ch = useChonDong(rows, (r) => r.id);
+  const picked = ch.daChon;
+  const changeTab = (t: Tab) => { setTab(t); ch.boChon(); setNotice(null); };
+  const nb = useNutBang();
+  const bl = useBoLoc({ docType: f.docType, sourceSystem: f.sourceSystem, search: f.search }, (v) => set(v), { docType: '', sourceSystem: '', search: '' });
   const canPost = can('documents:write');
   const gate = useBatchGate(picked);
 
@@ -127,7 +134,7 @@ export function DocumentsPage() {
       gate.acknowledge(vars.list.filter((d) => !notPosted.has(d.docNo)));
       const few = (xs: { docNo: string; message: string }[]) => xs.slice(0, 5).map((x) => `${x.docNo} (${x.message})`).join('; ') + (xs.length > 5 ? '…' : '');
       setNotice(`Đã ${r.repost ? 'định khoản lại' : 'định khoản'} ${r.posted.toLocaleString('vi-VN')} chứng từ.${r.unchanged ? ` Không có thay đổi (giữ nguyên bút toán): ${r.unchanged.toLocaleString('vi-VN')}.` : ''}${r.skipped.length ? ` Bỏ qua ${r.skipped.length}: ${few(r.skipped)}.` : ''}${r.errors.length ? ` Lỗi ${r.errors.length}: ${few(r.errors)}.` : ''}`);
-      setSelected(new Set());
+      ch.boChon();
     },
     onSettled: () => { setProgress(null); void qc.invalidateQueries(); },
   });
@@ -139,7 +146,7 @@ export function DocumentsPage() {
   };
   const remove = useMutation({
     mutationFn: async ({ list, reason }: { list: DocRow[]; reason: string }) => { for (const r of list) await api.post('/api/v1/documents/cancel', { docKey: r.docKey, reason }); return list.length; },
-    onSuccess: (n) => { setNotice(`Đã huỷ ${n} chứng từ.`); setSelected(new Set()); void qc.invalidateQueries({ queryKey: ['documents'] }); },
+    onSuccess: (n) => { setNotice(`Đã huỷ ${n} chứng từ.`); ch.boChon(); void qc.invalidateQueries({ queryKey: ['documents'] }); },
   });
   const doRemove = () => {
     if (!picked.length) return setNotice('Chưa tích ô Chọn ở chứng từ nào.');
@@ -147,14 +154,8 @@ export function DocumentsPage() {
     if (reason) remove.mutate({ list: picked, reason });
   };
 
-  const pickCol: Column<DocRow> = {
-    key: 'pick', noFilter: true, noSort: true, width: 46,
-    header: <label className="checkbox" title="Chọn tất cả"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.id))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /> Chọn</label>,
-    value: () => '',
-    render: (r) => <input type="checkbox" checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />,
-  };
   const columns: Column<DocRow>[] = [
-    pickCol,
+    ch.cot,
     { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
     { key: 'docType', header: 'Loại', value: typeLabel },
@@ -182,25 +183,41 @@ export function DocumentsPage() {
   ];
 
   const busy = post.isPending || remove.isPending;
+  // Thêm ▾: Kéo chứng từ (phần chính) · Định khoản tất cả đang hiện · Kết nối · Chế độ định khoản (trước là nút đầu trang / thanh nút tự dựng).
+  const keo: LuaChonThem | undefined = canPost ? { key: 'keo', label: 'Kéo chứng từ', onClick: () => setPullOpen(true) } : undefined;
+  const luaChon: LuaChonThem[] = [
+    ...(keo ? [keo] : []),
+    ...(canPost && docTab && tab !== 'posted' && tab !== 'auto' && !busy && rows.length ? [{ key: 'dk-tat-ca', label: 'Định khoản tất cả đang hiện', onClick: () => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false) }] : []),
+    { key: 'ket-noi', label: t('ketoan:field.connection'), onClick: () => setConnOpen(true) },
+    { key: 'che-do', label: 'Chế độ định khoản', onClick: () => setModes(true) },
+  ];
   return (
     <>
       <PageHeader
         title="Chứng từ chờ vào sổ" code="ACC14" helpKey="chung-tu"
         subtitle="Cổng chờ chung: chứng từ nghiệp vụ đã duyệt từ mọi nguồn (máy POS, website, Mua hàng, Kho) dừng ở đây trước khi vào sổ — chờ định khoản, lỗi, đã ghi, đã đảo. Đơn đặt hàng không phát sinh kế toán nên không vào đây"
-        actions={<>
-          <button className="btn" disabled={!canPost} onClick={() => setPullOpen(true)} title="Kéo các phiếu đang chờ đẩy sang từ hệ thống kết nối"><CloudDownload size={15} /> Kéo chứng từ</button>
-          <button className="btn" onClick={() => setConnOpen(true)}><Plug size={15} /> Kết nối</button>
-          <button className="btn" onClick={() => setModes(true)}><Settings2 size={15} /> Chế độ định khoản</button>
-        </>}
       />
-      <FilterLayout
-        filters={
-          <>
-            <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
-            <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />
+      <TheDanhSach<Tab>
+        ds={[
+          ['inbox', `Cần sửa${inboxCount ? ` (${inboxCount.toLocaleString('vi-VN')})` : ''}`],
+          ['pending', `Chờ định khoản${pendingCount ? ` (${pendingCount.toLocaleString('vi-VN')})` : ''}`],
+          ['error', `Lỗi định khoản${errorCount ? ` (${errorCount.toLocaleString('vi-VN')})` : ''}`],
+          ['auto', 'Tự động định khoản'], ['posted', 'Đã định khoản'], ['', 'Tất cả chứng từ'], ['log', 'Nhật ký định khoản'],
+          ['resolved', 'Đã xử lý'], ['trial', 'Thử của tôi'],
+        ]}
+        chon={tab} onChon={changeTab}
+      />
+      <div className="card" style={{ padding: 0 }}>
+        <ThanhDanhSach huongDan="chung-tu"
+          ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }) }}
+          them={{ chinh: keo, luaChon: keo ? luaChon.slice(1) : luaChon }}
+          lamMoi={() => void qc.invalidateQueries()}
+          bang={intakeTab ? undefined : nb}
+          boLoc={bl.boLoc(<>
             <div className="field">
               <label>Loại chứng từ</label>
-              <select className="select input w-md" value={f.docType} onChange={(e) => set({ docType: e.target.value })}>
+              <select className="select input w-md" value={bl.nhap.docType} onChange={(e) => bl.dat('docType', e.target.value)}>
                 <option value="">Tất cả</option>
                 {(Object.keys(DOC_TYPE_LABELS) as DocType[]).map((t) => <option key={t} value={t}>{DOC_TYPE_LABELS[t]}</option>)}
                 <option value={EXPORT_ADJUST}>Phiếu xuất điều chỉnh</option>
@@ -209,7 +226,7 @@ export function DocumentsPage() {
             {docTab && (
               <div className="field">
                 <label>Nguồn</label>
-                <select className="select input w-md" value={f.sourceSystem} onChange={(e) => set({ sourceSystem: e.target.value })}>
+                <select className="select input w-md" value={bl.nhap.sourceSystem} onChange={(e) => bl.dat('sourceSystem', e.target.value)}>
                   <option value="">Tất cả</option>
                   {connections.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                   <option value="manual">Lập tay</option>
@@ -219,53 +236,35 @@ export function DocumentsPage() {
             {docTab && (
               <div className="field">
                 <label>Tìm số chứng từ, số hoá đơn, khách</label>
-                <input className="input w-lg" value={f.search} onChange={(e) => set({ search: e.target.value })} placeholder="Gõ để tìm…" />
+                <input className="input w-lg" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Gõ để tìm…" />
               </div>
             )}
-          </>
-        }
-      >
-        <div className="card">
-          <FormTabs<Tab>
-            tabs={[
-              ['inbox', `Cần sửa${inboxCount ? ` (${inboxCount.toLocaleString('vi-VN')})` : ''}`],
-              ['pending', `Chờ định khoản${pendingCount ? ` (${pendingCount.toLocaleString('vi-VN')})` : ''}`],
-              ['error', `Lỗi định khoản${errorCount ? ` (${errorCount.toLocaleString('vi-VN')})` : ''}`],
-              ['auto', 'Tự động định khoản'], ['posted', 'Đã định khoản'], ['', 'Tất cả chứng từ'], ['log', 'Nhật ký định khoản'],
-              ['resolved', 'Đã xử lý'], ['trial', 'Thử của tôi'],
-            ]}
-            value={tab} onChange={changeTab}
-          />
-          {docTab && (
-            <div className="vf-toolbar" style={{ marginTop: 6 }}>
-              {tab !== 'posted' && tab !== 'auto' && (
-                <>
-                  <button disabled={!canPost || busy || !picked.length} onClick={() => doPost(picked, false)} title="Định khoản các chứng từ đã tích vào sổ nhật ký chung"><CheckCheck size={15} className="text-ok" /> Định khoản {picked.length ? `${picked.length} chứng từ đã chọn` : 'các chứng từ đã chọn'}</button>
-                  <button disabled={!canPost || busy || !rows.length} onClick={() => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false)}><CheckCheck size={15} className="text-ok" /> Định khoản tất cả đang hiện</button>
-                </>
-              )}
-              {tab !== 'pending' && (
-                <button disabled={!canPost || busy || !picked.length} onClick={() => doPost(picked, true)} title="Đảo bút toán cũ (ghi số âm), ghi lại theo cấu hình hạch toán hiện tại"><RefreshCcw size={15} /> Định khoản lại {picked.length ? `${picked.length} chứng từ` : 'các chứng từ đã chọn'}</button>
-              )}
-              <button disabled={!canPost || busy || !picked.length} onClick={doRemove}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
-              {progress && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>Đang định khoản {progress.done.toLocaleString('vi-VN')} / {progress.total.toLocaleString('vi-VN')}…</span>}
-            </div>
-          )}
-          {notice && <div className="alert alert-ok" style={{ margin: '6px 0' }}>{notice}</div>}
-          {canPost && picked.length > 0 && <DocumentGateBanner advisories={gate.advisories} subject={`${picked.length} chứng từ đang chọn`} />}
-          {tab === 'auto' && <div className="muted" style={{ margin: '4px 0', fontSize: 12 }}>Phiếu hệ thống nguồn đẩy vào ngay khi lưu / sửa và tự ghi sổ theo Chế độ định khoản "Tự động". Bấm một dòng để xem chứng từ và thẻ Bút toán.</div>}
-          <ErrorBox error={(tab === 'log' ? logQ.error : q.error) ? errorText(tab === 'log' ? logQ.error : q.error) : post.error ? errorText(post.error) : remove.error ? errorText(remove.error) : null} />
-          {intakeTab ? <IntakeList tab={tab as IntakeTab} /> : tab === 'log' ? (
-            logQ.isLoading ? <Loading /> : !(logQ.data ?? []).length ? <Empty text="Chưa có lần định khoản nào trong khoảng này" /> : (
-              <DataGrid storageKey="acc14-log" rows={logQ.data!} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.eventId)} columns={logColumns} exportName={`ACC14-nhat-ky-${f.from}-${f.to}`} />
-            )
-          ) : q.isLoading ? <Loading /> : rows.length === 0 ? (
-            <Empty text={tab === 'pending' ? 'Không có chứng từ nào chờ định khoản' : tab === 'error' ? 'Không có chứng từ lỗi định khoản' : tab === 'auto' ? 'Chưa có chứng từ tự động định khoản trong khoảng này' : undefined} />
-          ) : (
-            <DataGrid storageKey={`acc14-${tab || 'all'}`} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`ACC14-${f.from}-${f.to}`} />
-          )}
-        </div>
-      </FilterLayout>
+          </>)}
+          chon={docTab ? { so: ch.so, boChon: ch.boChon, thaoTac: canPost && <>
+            {tab !== 'posted' && tab !== 'auto' && (
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => doPost(picked, false)} title="Định khoản các chứng từ đã tích vào sổ nhật ký chung"><CheckCheck size={15} className="text-ok" /> Định khoản {`${picked.length} chứng từ đã chọn`}</button>
+            )}
+            {tab !== 'pending' && (
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => doPost(picked, true)} title="Đảo bút toán cũ (ghi số âm), ghi lại theo cấu hình hạch toán hiện tại"><RefreshCcw size={15} /> Định khoản lại {`${picked.length} chứng từ`}</button>
+            )}
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={doRemove}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
+          </> } : undefined} />
+        {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {progress.done.toLocaleString('vi-VN')} / {progress.total.toLocaleString('vi-VN')}…</div>}
+        {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
+        {canPost && picked.length > 0 && <DocumentGateBanner advisories={gate.advisories} subject={`${picked.length} chứng từ đang chọn`} />}
+        {tab === 'auto' && <div className="muted" style={{ margin: '4px 8px', fontSize: 12 }}>Phiếu hệ thống nguồn đẩy vào ngay khi lưu / sửa và tự ghi sổ theo Chế độ định khoản "Tự động". Bấm một dòng để xem chứng từ và thẻ Bút toán.</div>}
+        <ErrorBox error={(tab === 'log' ? logQ.error : q.error) ? errorText(tab === 'log' ? logQ.error : q.error) : post.error ? errorText(post.error) : remove.error ? errorText(remove.error) : null} />
+        {intakeTab ? <IntakeList tab={tab as IntakeTab} /> : tab === 'log' ? (
+          logQ.isLoading ? <Loading /> : (
+            <DataGrid gon storageKey="acc14-log" rows={logQ.data ?? []} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.eventId)} columns={logColumns} exportName={`ACC14-nhat-ky-${f.from}-${f.to}`}
+              exportRef={nb.xuat} columnsRef={nb.cot} emptyText="Chưa có lần định khoản nào trong khoảng này" />
+          )
+        ) : q.isLoading ? <Loading /> : (
+          <DataGrid gon storageKey={`acc14-${tab || 'all'}`} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`ACC14-${f.from}-${f.to}`}
+            exportRef={nb.xuat} columnsRef={nb.cot}
+            emptyText={tab === 'pending' ? 'Không có chứng từ nào chờ định khoản' : tab === 'error' ? 'Không có chứng từ lỗi định khoản' : tab === 'auto' ? 'Chưa có chứng từ tự động định khoản trong khoảng này' : undefined} />
+        )}
+      </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}
       {connOpen && <ConnectionsModal onClose={() => setConnOpen(false)} canEdit={can('settings:write')} />}
       {pullOpen && <PullModal from={f.from} to={f.to} branchCodes={pickedBranches} onClose={() => setPullOpen(false)} />}

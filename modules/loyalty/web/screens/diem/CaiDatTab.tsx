@@ -5,7 +5,9 @@
  * phát hành ngay (tự lập tự duyệt — Hoàng 28/11).
  */
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-15 11:46 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 §3g — bảng "Cửa hàng đang dùng" có ThanhDanhSach (Làm mới · Xuất · In · Cột · Hướng dẫn);
+//   ô "Lấy mẫu từ" là ô của form cài đặt, bỏ catalog-toolbar, giữ trong card-body (đóng góp)
+import { DataGrid, ErrorBox, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ApDungCho } from './ApDungCho';
 import { CaiDatHangForm } from './CaiDatHangForm';
 import { M, PERM, STATUS_LABEL, fieldErrorsOf, useLeaveGuard, type BranchConfig, type Content, type FieldErrors, type Overview, type SaveMode, type Settings, type Target, type Tier } from './model';
@@ -49,6 +51,7 @@ export function CaiDatTab({ ov, onNext }: { ov: Overview; onNext?: () => void })
     },
     onError: (e) => setErrs(fieldErrorsOf(e)),
   });
+  const nb = useNutBang();
   const content: Content = { settings: cfg.settings, tiers: cfg.tiers, policies: [] };
   const nameOf = (c: string) => ov.branches.find((b) => b.code === c)?.name ?? '';
   const cols: GridColumn<BranchConfig>[] = [
@@ -65,7 +68,7 @@ export function CaiDatTab({ ov, onNext }: { ov: Overview; onNext?: () => void })
   return (
     <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <section className="card">
-        <div className="catalog-toolbar canh-phai" style={{ alignItems: 'center' }}>
+        <div className="card-body row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="muted" title="Nạp cài đặt + hạng của cửa hàng này làm mẫu để sửa">Lấy mẫu từ</span>
           <select className="input" style={{ width: 240 }} value={src} onChange={(e) => { if (dirty && !window.confirm('Còn thay đổi chưa lưu — bỏ và nạp mẫu khác?')) return; setSrc(e.target.value); }}>
             {!withCfg.length && <option value="">(mặc định — chưa cửa hàng nào có)</option>}
@@ -96,7 +99,8 @@ export function CaiDatTab({ ov, onNext }: { ov: Overview; onNext?: () => void })
       {save.error && !Object.keys(errs).length ? <ErrorBox error={errorText(save.error)} /> : null}
       <section className="card">
         <div className="card-body" style={{ paddingBottom: 0 }}><b>Cửa hàng đang dùng</b> <span className="muted">· bản máy bán đang tính, hoặc nháp đang mở</span></div>
-        <DataGrid rows={ov.settings} columns={cols} rowKey={(s) => s.branchCode} storageKey="loyalty.cai-dat" footerLabel={false} emptyText="Chưa cửa hàng nào có cài đặt tích điểm — khai ở trên rồi áp cho Tất cả cửa hàng." />
+        <ThanhDanhSach huongDan="loyalty-diem" lamMoi={() => void qc.invalidateQueries({ queryKey: ['loyalty'] })} bang={nb} />
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={ov.settings} columns={cols} rowKey={(s) => s.branchCode} storageKey="loyalty.cai-dat" footerLabel={false} emptyText="Chưa cửa hàng nào có cài đặt tích điểm — khai ở trên rồi áp cho Tất cả cửa hàng." />
       </section>
     </div>
   );
