@@ -36,6 +36,7 @@
     "db:migrate": "npm run db:migrate -w @ketoan/api",
     "db:seed": "npm run db:seed -w @ketoan/api",
     "test": "npm run test -w @ketoan/api",
+    "test:web": "npm run test -w @ketoan/web",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {
