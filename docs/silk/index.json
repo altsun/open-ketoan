@@ -24,7 +24,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/accounting.debt-reconciliation.silk.md",
       "relations": {
         "requires": [
@@ -60,14 +60,14 @@
         "lineage",
         "chứng từ"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "decided",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/accounting.posting-traceability.silk.md",
       "relations": {
         "requires": [],
@@ -109,7 +109,7 @@
         "catalog.item-identity"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/catalog.combo-identity.silk.md",
       "relations": {
         "requires": [
@@ -145,14 +145,14 @@
         "item identity",
         "gộp mã"
       ],
-      "version": "0.1.1",
+      "version": "0.1.2",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/catalog.item-identity.silk.md",
       "relations": {
         "requires": [],
@@ -236,7 +236,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b7dc4a392ae2634b507cd06c23b002ef04f4609f",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/inventory.fifo-costing.silk.md",
       "relations": {
         "requires": [],
@@ -272,14 +272,14 @@
         "picking",
         "lot"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/inventory.fifo-picking.silk.md",
       "relations": {
         "requires": [],
@@ -324,7 +324,7 @@
         "inventory.stock-transfer"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/inventory.short-receipt-return.silk.md",
       "relations": {
         "requires": [
@@ -358,7 +358,7 @@
         "stock transfer",
         "nhận hàng"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "reported",
@@ -368,7 +368,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/inventory.stock-transfer.silk.md",
       "relations": {
         "requires": [
@@ -416,7 +416,7 @@
       "acceptance": "mixed",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
       "path": "docs/silk/inventory.transfer-request.silk.md",
       "relations": {
         "requires": [],
