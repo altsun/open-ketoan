@@ -62,6 +62,7 @@ import { BALANCE_DIAGNOSTICS, CLOSE_CONDITIONS, CONFORMANCE_DIAGNOSTICS, INTAKE_
 import { registerItemsActivatedHook } from './modules/products/item.hints.js';
 import { registerAfterCostingHook } from './kernel/public.js'; // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024 (đóng góp)
 import { capNhatGiaTuDong } from './modules/catalog/gia-ty-le-lai.js'; // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024 (đóng góp)
+import { registerAfterSupplierPriceHook } from './phan-he/mua-hang/sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { connectionService } from './modules/connections/connection.service.js';
 import { unknownActionPermissions } from './core/actions.js'; // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: bỏ registerLedger* (lõi 0.8.0-beta.7 xoá)
 import { provideLedgerPort } from '@ketoan/ledger-port'; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
@@ -167,6 +168,8 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   registerItemsActivatedHook((trx, auth, skus) => recheckInboxForSkus(trx, auth, skus));
   // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: tính giá vốn kỳ mới xong thì ghi lại bảng giá tự động (lỗi không làm hỏng lượt tính) (đóng góp)
   registerAfterCostingHook((trx, auth) => capNhatGiaTuDong(trx, auth.tenantId, auth.actor));
+  // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá bán cố định tính từ giá mua NCC — lưu / xoá giá mua thì ghi lại bảng giá tự động các mã đó (đóng góp)
+  registerAfterSupplierPriceHook((trx, tenantId, actor, skus) => capNhatGiaTuDong(trx, tenantId, actor, skus));
   // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 1: cổng LEDGER của kế toán (@ketoan/ledger-port) — cùng các hàm trên; lõi chuyển mọi ctx.ledger.* sang cổng này.
   // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: ba lời đăng ký registerLedger* (no-op từ lõi beta.5) đã bỏ — sổ chỉ đi qua cổng này (ctx.port(LEDGER)).
   provideLedgerPort({

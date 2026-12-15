@@ -59,20 +59,69 @@ export async function vonBinhQuan(trx: Db, tenantId: string, sku?: string) {
      GROUP BY c.sku`.execute(trx)).rows.map((x) => [x.sku, { cost: toNumber(x.cost), ky: `${String(x.m).padStart(2, '0')}/${x.y}` }]));
 }
 
-// [2026-12-14 10:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 chốt Q2 (14/12): giá vốn chính thức = giá vốn bình quân kỳ đã tính gần nhất (ACC49); KHÔNG lấy
-// giá mua NCC thay (bỏ phần NT-DM-024) — chưa có giá vốn thì cảnh báo, giữ giá cũ; mã mới chưa nhập kho chưa có giá bán cố định (đóng góp)
-/** Giá vốn dùng cho giá bán cố định: giá vốn bình quân kỳ đã tính gần nhất. from = nguồn để hiện cho người dùng. */
+// [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (kế toán 15/12, thay NT-DM-025 chốt Q2): giá làm gốc cho giá bán cố định = GIÁ MUA NCC —
+// cao nhất trong mọi dòng giá mua còn hiệu lực của mã (mọi NCC, mọi chi nhánh, cả giá chung), quy về ĐVT gốc, chưa thuế; mã chưa có giá mua NCC thì
+// giá vốn bình quân kỳ đã tính gần nhất; không có cả hai thì cảnh báo, giữ giá cũ. Nguồn trả kèm để màn ghi rõ "lấy từ đâu" và mở MH38 (đóng góp)
+/** Nguồn của giá làm gốc: giá mua NCC (dòng giá cao nhất) hoặc giá vốn bình quân. */
+export type NguonGia =
+  | { kind: 'ncc'; partnerCode: string | null; partnerName: string; branchCode: string; unit: string; price: number; incVat: boolean; rows: number }
+  | { kind: 'von'; period: string };
+export interface GiaGoc { cost: number; ky: string; from: string; source: NguonGia }
+const vnd = (n: number) => Math.round(n).toLocaleString('vi-VN'); // i18n: miễn — số trong câu nguồn giá máy chủ trả (API tiếng Việt cố định)
+
+/** Giá mua NCC cao nhất của từng mã (ĐVT gốc, chưa thuế): mọi NCC, mọi chi nhánh, dòng đang dùng, có giá > 0, còn hiệu lực hôm nay. */
+export async function giaMuaNccCaoNhat(trx: Db, tenantId: string, skus?: string[]) {
+  const chiMa = skus ? sql`AND s.sku IN (${sql.join(skus)})` : sql``;
+  const r = await sql<{ sku: string; partner_code: string | null; partner_name: string | null; branch_code: string; unit: string; price: string; inc: boolean; ratio: string; rate: string | null }>`
+    SELECT s.sku, s.partner_code, pa.name AS partner_name, s.branch_code, s.unit, s.price::text, s.price_includes_vat AS inc, u.ratio::text,
+           COALESCE(ts.rate, ti.rate, tp.rate)::text AS rate
+      FROM supplier_products s
+      JOIN product_units u ON u.tenant_id = s.tenant_id AND u.sku = s.sku AND u.unit = s.unit
+      JOIN products p ON p.tenant_id = s.tenant_id AND p.sku = s.sku
+      LEFT JOIN partners pa ON pa.tenant_id = s.tenant_id AND pa.code = s.partner_code
+      LEFT JOIN tax_codes ts ON ts.tenant_id = s.tenant_id AND ts.code = NULLIF(s.tax_code, '')
+      LEFT JOIN tax_codes ti ON ti.tenant_id = s.tenant_id AND ti.code = p.tax_in_code
+      LEFT JOIN tax_codes tp ON tp.tenant_id = s.tenant_id AND tp.code = p.tax_out_code
+     WHERE s.tenant_id = ${tenantId} AND s.is_active AND s.price IS NOT NULL AND s.price > 0
+       AND (s.valid_from IS NULL OR s.valid_from <= current_date) AND (s.valid_to IS NULL OR s.valid_to >= current_date) ${chiMa}`.execute(trx);
+  const out = new Map<string, { cost: number; source: Extract<NguonGia, { kind: 'ncc' }> }>();
+  const dem = new Map<string, number>();
+  for (const x of r.rows) {
+    const thue = toNumber(x.rate ?? '0'), gia = toNumber(x.price), ratio = toNumber(x.ratio) || 1;
+    const cost = (x.inc ? gia / (1 + thue / 100) : gia) / ratio;
+    dem.set(x.sku, (dem.get(x.sku) ?? 0) + 1);
+    const cu = out.get(x.sku);
+    if (!cu || cost > cu.cost) out.set(x.sku, { cost, source: { kind: 'ncc', partnerCode: x.partner_code, partnerName: x.partner_name ?? '', branchCode: x.branch_code ?? '', unit: x.unit, price: gia, incVat: x.inc, rows: 0 } });
+  }
+  for (const [sku, v] of out) v.source.rows = dem.get(sku) ?? 1;
+  return out;
+}
+
+/** Câu nguồn hiện cho người dùng, vd "giá mua NCC NCC01 Vinamilk · CN CN02: 300.000 / Thùng (gồm thuế) — cao nhất trong 3 giá mua". */
+export function tenNguon(s: NguonGia): string {
+  if (s.kind === 'von') return `giá vốn bình quân kỳ ${s.period}`;
+  const ncc = s.partnerCode ? `NCC ${s.partnerCode}${s.partnerName ? ` ${s.partnerName}` : ''}` : 'giá mua chung (mọi NCC)';
+  return `giá mua ${ncc} · ${s.branchCode ? `CN ${s.branchCode}` : 'mọi chi nhánh'}: ${vnd(s.price)} / ${s.unit}${s.incVat ? ' (gồm thuế)' : ''}${s.rows > 1 ? ` — cao nhất trong ${s.rows} giá mua` : ''}`;
+}
+
+/** Giá làm gốc cho giá bán cố định: giá mua NCC cao nhất, chưa có thì giá vốn bình quân. from = câu nguồn, source = nguồn để mở màn gốc. */
 export async function giaVonApGia(trx: Db, tenantId: string, skus?: string[]) {
+  const out = new Map<string, GiaGoc>();
+  for (const [sku, m] of await giaMuaNccCaoNhat(trx, tenantId, skus)) out.set(sku, { cost: m.cost, ky: '', from: tenNguon(m.source), source: m.source });
+  if (skus && skus.every((s) => out.has(s))) return out;
   const von = await vonBinhQuan(trx, tenantId, skus?.length === 1 ? skus[0] : undefined);
-  const out = new Map<string, { cost: number; ky: string; from: string }>();
-  for (const [sku, v] of von) if (!skus || skus.includes(sku)) out.set(sku, { ...v, from: `giá vốn bình quân kỳ ${v.ky}` });
+  for (const [sku, v] of von) {
+    if (out.has(sku) || (skus && !skus.includes(sku))) continue;
+    const source: NguonGia = { kind: 'von', period: v.ky };
+    out.set(sku, { ...v, from: tenNguon(source), source });
+  }
   return out;
 }
 
 export interface DongDeXuat {
   sku: string; name: string; unit: string; ratio: number; isDefault: boolean;
   /** Giá vốn bình quân của ĐVT này (đã nhân tỷ lệ quy đổi), kỳ lấy giá vốn MM/YYYY. */
-  cost: number | null; costPeriod: string; /** Nguồn giá vốn: giá vốn bình quân kỳ … / giá mua NCC … (NT-DM-024). */ costFrom: string; pct: number | null; pctFrom: string; taxRate: number;
+  cost: number | null; costPeriod: string; /** Nguồn giá làm gốc: giá mua NCC … / giá vốn bình quân kỳ … (NT-DM-027). */ costFrom: string; costSource: NguonGia | null; pct: number | null; pctFrom: string; taxRate: number;
   suggested: number | null; price: number | null; companyPrice: number | null; preselect: boolean; reason: string;
 }
 
@@ -110,9 +159,9 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
     const cost = v ? Math.round(v.cost * ratio) : null;
     const price = x.price === null ? null : toNumber(x.price), companyPrice = x.company_price === null ? null : toNumber(x.company_price);
     const suggested = v && lay ? giaCoDinh(v.cost, ratio, lay.pct, tax) : null; // [2026-12-14 10:30 PM Võ Hoàng] NT-DM-025 — × (1 + thuế), tròn 500 đ (đóng góp)
-    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa có giá vốn bình quân (chưa tính giá vốn kỳ nào)'
+    const reason = !lay ? 'Chưa khai tỷ lệ lãi cho mặt hàng / nhóm / nhãn / ngành của mã' : cost === null ? 'Chưa khai giá mua NCC và chưa có giá vốn bình quân'
       : price !== null ? 'Đã có giá cố định — chỉ ghi đè khi chọn' : !list.is_company && companyPrice !== null ? 'Đang lấy giá bảng giá công ty — chỉ ghi khi chọn' : '';
-    return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', costFrom: v?.from ?? '', pct: lay?.pct ?? null,
+    return { sku: x.sku, name: x.name, unit: x.unit, ratio, isDefault: x.is_default, cost, costPeriod: v?.ky ?? '', costFrom: v?.from ?? '', costSource: v?.source ?? null, pct: lay?.pct ?? null,
       pctFrom: lay?.from ?? '', taxRate: tax, suggested, price, companyPrice,
       preselect: suggested !== null && price === null && (list.is_company || companyPrice === null) && suggested !== price, reason };
   });
@@ -173,7 +222,7 @@ export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> 
 // (2) mã thiếu giá vốn / giá vốn 0 / thiếu % lãi / hệ số quy đổi không hợp lệ → GIỮ giá hợp lệ cũ + cảnh báo (trước đây xoá dòng); chỉ bỏ dòng khi mặt hàng
 // ngừng theo dõi / không bán hoặc ĐVT đã gỡ; (3) lịch sử từng ô: giá cũ, giá mới, giá vốn, % lãi, thời điểm, trạng thái (nhật ký catalog.price_list.auto) (đóng góp)
 export interface CanhBaoGia { sku: string; unit: string; reason: string; keptPrice: number | null }
-export interface DoiGia { sku: string; unit: string; old: number | null; new: number; cost: number; pct: number; tax: number; costFrom: string }
+export interface DoiGia { sku: string; unit: string; old: number | null; new: number; cost: number; pct: number; tax: number; costFrom: string; costSource: NguonGia }
 /** Thuế suất đầu ra (%) của mã thuế mặt hàng; mã là số ("10") thì dùng luôn; không khai = 0. */
 const thueCua = (thue: Map<string, number>, code: string | null) => (code ? (thue.get(code) ?? (Number.isFinite(Number(code)) ? Number(code) : 0)) : 0);
 
@@ -200,12 +249,12 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
     const k = `${x.sku}|${x.unit}`;
     conBan.add(k);
     const lay = layLai(pct, x), v = von.get(x.sku), ratio = toNumber(x.ratio);
-    const reason = !v ? 'Thiếu giá vốn (chưa tính giá vốn kỳ nào)' : !(v.cost > 0) ? 'Giá vốn bằng 0'
+    const reason = !v ? 'Thiếu giá mua NCC và giá vốn bình quân (chưa khai giá mua, chưa tính giá vốn kỳ nào)' : !(v.cost > 0) ? 'Giá làm gốc bằng 0'
       : !lay ? 'Chưa khai tỷ lệ lãi yêu cầu (mặt hàng / nhóm / nhãn / ngành)' : lay.pct < 0 ? 'Tỷ lệ lãi âm' : !(ratio > 0) ? 'Hệ số quy đổi ĐVT không hợp lệ' : '';
     if (reason) { warnings.push({ sku: x.sku, unit: x.unit, reason, keptPrice: cu.get(k) ?? null }); continue; }
     const tax = thueCua(thue, x.tax_out_code);
     const gia = giaCoDinh(v!.cost, ratio, lay!.pct, tax);
-    if (cu.get(k) !== gia) doi.push({ sku: x.sku, unit: x.unit, old: cu.get(k) ?? null, new: gia, cost: Math.round(v!.cost * ratio), pct: lay!.pct, tax, costFrom: v!.from });
+    if (cu.get(k) !== gia) doi.push({ sku: x.sku, unit: x.unit, old: cu.get(k) ?? null, new: gia, cost: Math.round(v!.cost * ratio), pct: lay!.pct, tax, costFrom: v!.from, costSource: v!.source });
   }
   const now = new Date();
   for (const d of doi) {

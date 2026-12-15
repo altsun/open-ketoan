@@ -1,8 +1,8 @@
 /** BH14 Phiếu trả hàng máy POS (NT-BH-008 §5 dòng 5): phiếu trả nối đơn gốc, hình thức hoàn, lý do, người duyệt quá hạn; dưới: dòng trả. */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024: cột Tình trạng / Kho nhận của dòng trả, cột Hàng lỗi của phiếu (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useNutBang, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, DOC_STATUS, SideInput, useLocThanh, usePage, useRange } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useChonDong, useNutBang, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, DOC_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: thẻ Yêu cầu trả quá hạn (duyệt / từ chối); cột cửa hàng bán của đơn gốc (trả khác shop cùng MST) (đóng góp)
 import { YeuCauTraQuaHan } from './YeuCauTraQuaHan';
 
@@ -81,7 +81,8 @@ export function TraHangPage() {
 }
 
 function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
-  const r = useRange(LOC_MAC_DINH);
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay) (đóng góp)
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   const [pick, setPick] = useState<Row | null>(null);
   const [keToan, setKeToan] = useState<Row | null>(null);
   const q = usePage<Row[]>('returns', '/admin/returns', { ...r.applied, pageSize: 500 });
@@ -90,6 +91,10 @@ function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh trên thanh, ô lọc khác ở ngăn Bộ lọc (đóng góp)
   const t = useLocThanh(r, LOC_MAC_DINH);
   const nb = useNutBang();
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): cột ô tích + thanh "Đã chọn N" (Chứng từ kế toán khi chọn một phiếu) ở thẻ Phiếu trả (đóng góp)
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (x) => x.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const n = t.bl.nhap;
   // NT-BH-070 T4: lọc theo shop bán gốc (mã, cách nhau dấu phẩy) và chỉ phiếu trả khác shop.
   const more = (
@@ -104,7 +109,11 @@ function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
   );
   return (
     <div>
-      <ThanhDanhSach huongDan="pos-tra-hang" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(more)} />
+      <ThanhDanhSach huongDan="pos-tra-hang" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(more)}
+        {...(byOrigin ? {} : { chon: { so: ch.so, boChon: ch.boChon, thaoTac: (
+          <button type="button" className="btn btn-sm" disabled={!mot?.docKey} title={mot ? (mot.docKey ? 'Chứng từ · Bút toán · Nhật ký định khoản của phiếu (hoặc bấm đúp dòng)' : 'Phiếu chưa có chứng từ sổ') : 'Chọn một phiếu'}
+            onClick={() => mot?.docKey && setKeToan(mot)}>Chứng từ kế toán</button>
+        ) } })} />
       <KpiCards items={[
         { key: 'n', label: 'Số phiếu trả', value: sums.returns }, { key: 't', label: 'Tiền hoàn', value: sums.refundTotal, tone: 'warn' },
         { key: 'x', label: 'Trả khác shop', value: sums.crossShop, tone: 'info' },
@@ -115,7 +124,7 @@ function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
       ) : (
         <>
           {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-hang" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.id} storageKey="pos.tra-hang" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
             rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có phiếu trả trong kỳ" maxHeight="46vh"
             exportName="phieu-tra-may-pos" exportTitle="Phiếu trả hàng máy POS" />
           <div className="card" style={{ marginTop: 8, padding: 8 }}>

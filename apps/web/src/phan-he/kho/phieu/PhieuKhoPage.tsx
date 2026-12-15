@@ -28,7 +28,9 @@ import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
 import { ChiTiet as ChiTietChungTu } from '@/features/documents/SoChungTuPage';
 import { NgayInput } from '@/components/NgayInput';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 08:02 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Trạng thái → Bộ lọc; cột tích + Xem phiếu → thanh "Đã chọn N" (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
 import { HopThoaiChung, useNutBang } from '@/components/khung/HopThoaiChung';
 import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
@@ -98,6 +100,9 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
     if (p) setSel(p); else setXemCt(ref);
   }, [sp, q.data]);
   const dem = (s: string) => all.filter((r) => r.status === s).length;
+  // [2026-12-15 08:02 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái trong ngăn Bộ lọc; ô tích chọn dòng (đóng góp)
+  const bl = useBoLoc({ tt }, (v) => setTt(v.tt), { tt: '' });
+  const ch = useChonDong(rows, (r) => r.ref);
   const title = nhap ? 'Phiếu nhập kho' : 'Phiếu xuất kho';
   const cols: Column<Phieu>[] = [
     { key: 'docDate', header: 'Ngày hạch toán', type: 'date', width: 100 },
@@ -125,14 +130,23 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
         <ThanhDanhSach huongDan={nhap ? 'phieu-nhap-kho' : 'phieu-xuat-kho'} lamMoi={() => void q.refetch()} bang={nb}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
-          trai={<ChipTrangThai chon={tt} onChon={setTt} ds={[{ key: '', ten: 'Tất cả', so: all.length }, { key: 'pending', ten: 'Nháp', so: dem('pending') }, { key: 'done', ten: 'Đã ghi sổ', so: dem('done') }, { key: 'cancelled', ten: 'Đã huỷ', so: dem('cancelled') }]} />}
+          // [2026-12-15 08:02 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; Xem phiếu chọn → thanh Đã chọn (đóng góp)
+          boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
+            <select className="select input" value={bl.nhap.tt} onChange={(e) => bl.dat('tt', e.target.value)}>
+              <option value="">Tất cả ({all.length})</option>
+              <option value="pending">Nháp ({dem('pending')})</option>
+              <option value="done">Đã ghi sổ ({dem('done')})</option>
+              <option value="cancelled">Đã huỷ ({dem('cancelled')})</option>
+            </select></div>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac:
+            <button type="button" className="btn btn-sm" disabled={ch.so !== 1} title={ch.so === 1 ? undefined : 'Chọn đúng một phiếu'} onClick={() => { const r = ch.daChon[0]; if (r) setSel(r); }}>Xem</button> }}
           // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tạm bỏ lập phiếu nhập kho riêng (KHO08): hàng nhập đi qua Nhập mua; nút Thêm mở Mua hàng nhập kho (đóng góp)
           them={{ chinh: nhap ? luaChon[0] : coLap ? lapKhac : undefined, luaChon: coLap && !nhap ? [lapKhac, ...luaChon] : luaChon }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (<>
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`kho-phieu-${huong}-v2`} exportName={`${nhap ? 'phieu-nhap' : 'phieu-xuat'}-${f.from}-${f.to}`}
             rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)} maxHeight={xemNhanh.maxHeight}
-            emptyText={`Chưa có ${title.toLowerCase()} trong khoảng này`} columns={cols} />
+            emptyText={`Chưa có ${title.toLowerCase()} trong khoảng này`} columns={[ch.cot, ...cols]} />
           {xemNhanh.vach}
           <XemNhanhPhieuKho phieu={xem && rows.some((r) => r.ref === xem.ref) ? xem : null} />
         </>)}

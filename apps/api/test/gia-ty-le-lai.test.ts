@@ -107,7 +107,7 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     // 10.000 × 1,3 × 1,1 = 14.300 → 14.500
     expect(dong(d.rows, 'TL-P3')).toMatchObject({ pct: 30, suggested: 14500, price: 20000, preselect: false });
     expect(dong(d.rows, 'TL-P4')).toMatchObject({ suggested: null, pct: null });
-    expect(dong(d.rows, 'TL-P5').reason).toContain('Chưa có giá vốn');
+    expect(dong(d.rows, 'TL-P5').reason).toContain('chưa có giá vốn bình quân'); // [2026-12-15 10:00 AM Võ Hoàng] NT-DM-027 — câu mới: thiếu cả giá mua NCC và giá vốn (đóng góp)
   });
 
   it('TN4: bảng giá chi nhánh — mã đã có giá công ty (đang lấy giá công ty) không chọn sẵn; mã chưa có giá ở đâu → chọn sẵn', async () => {
@@ -131,7 +131,7 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
   it('TN7: form khai mặt hàng — giá vốn một mã: P1 lấy kỳ 11 (10.000); P5 chưa có giá vốn → null', async () => {
     const p1 = await call<{ data: { cost: number; period: string } | null }>(t, 'GET', '/api/v1/catalog/sale-markups/cost?sku=TL-P1');
     expect(p1.status).toBe(200);
-    expect(p1.body.data).toEqual({ cost: 10000, period: '11/2026' });
+    expect(p1.body.data).toMatchObject({ cost: 10000, period: '11/2026', source: { kind: 'von', period: '11/2026' } });
     expect((await call<{ data: unknown }>(t, 'GET', '/api/v1/catalog/sale-markups/cost?sku=TL-P5')).body.data).toBeNull();
   });
 

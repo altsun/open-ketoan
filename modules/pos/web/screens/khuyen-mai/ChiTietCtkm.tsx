@@ -5,7 +5,7 @@
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: chi tiết chương trình ở chế độ xem (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { CatalogToolbar, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, ngay, vnd } from '../../lib';
 import { phamViCuaHang, phamViHang, thongTinChung, type DongXem } from './chi-tiet';
 import { HanMucSoLuong } from './HanMucForm';
@@ -98,12 +98,13 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       {/* NT-BH-099 B8 (11): thanh nút danh mục của Core — cùng cỡ nút với danh sách CTKM */}
-      <CatalogToolbar phai canWrite={false} hasSelection extra={<>
+      {/* [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: bỏ CatalogToolbar (§3g) — thanh nút của màn chi tiết là một hàng ct-toolbar: ← Danh sách · mã — tên · nút chương trình (đóng góp) */}
+      <div className="ct-toolbar" role="toolbar" aria-label="Việc với chương trình đang xem">
         {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: nút về danh sách nổi rõ (btn-dieu-huong) (đóng góp) */}
         <button type="button" className="btn btn-sm btn-dieu-huong" onClick={onBack} title="Về danh sách chương trình">← Danh sách</button>
         <b style={{ marginRight: 8, alignSelf: 'center' }}>{policyKey}{form?.name ? ` — ${form.name}` : ''}</b>
         {actions}
-      </>} />
+      </div>
       <div className="tabs" role="tablist">
         {THE.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={the === k} className={`tab ${the === k ? 'active' : ''}`} onClick={() => setThe(k)}>{l}</button>)}
       </div>

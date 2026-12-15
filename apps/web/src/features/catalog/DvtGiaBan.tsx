@@ -15,7 +15,8 @@ import { useUnitNames } from './UnitNamesPage';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { Field, Modal, NumInput } from '@/components/ui';
-import { giaTheoLai, type GoiYLai } from './GiaTheoTyLeLai';
+import { giaTheoLai, NguonGiaLink, type GoiYLai } from './GiaTheoTyLeLai';
+import { money } from '@/lib/format';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { BarChart3 } from 'lucide-react';
 import { useBranches } from '@/components/filters';
@@ -132,17 +133,20 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
         </header>
         {tyLe && (
           <div className="dvt-lai" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5, padding: '6px 10px' }}>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Giá bán cố định = giá vốn × hệ số quy đổi × (1 + tỷ lệ lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ. Để trống: lấy % của nhóm / nhãn / ngành. Lưu mặt hàng là ghi.">
-              Tỷ lệ lãi yêu cầu <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
+            {/* [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá làm gốc = giá mua NCC cao nhất (chưa có thì giá vốn); dòng "lấy từ" + link mở MH38 / ACC49 (đóng góp) */}
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title={t('ketoan:price.markup_tip')}>
+              {t('ketoan:price.markup_label')} <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
             </label>
-            {lai?.ok && all.length > 0 ? <span title={`Giá vốn ${fmt(Math.round(lai.cost))}/ĐVT gốc (${lai.costFrom}) × quy đổi × (1 + ${lai.pct}%) × (1 + thuế ${lai.tax}%), làm tròn gần nhất 500 đ — giá đã gồm thuế. Ghi vào ${tuDong?.name ?? 'bảng giá tự động'} khi lưu; giá vốn kỳ mới tự ghi lại`}>
-                {/* [2026-12-14 10:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: hiện giá vốn + phép tính để người xem thấy giá bán cố định tính từ giá vốn, không từ giá công ty (đóng góp) */}
-                Giá bán cố định ({lai.pct}% — {lai.from}){onlyCompany && <span className="muted"> — hàng chính: chỉ dùng khi chưa có giá công ty</span>}:
+            {lai?.ok && all.length > 0 ? <span title={t('ketoan:price.fixed_tip', { base: money(Math.round(lai.cost)), list: tuDong?.name ?? t('ketoan:price.auto_list') })}>
+                {t('ketoan:price.fixed_head', { pct: lai.pct, from: lai.from })}{onlyCompany && <span className="muted"> {t('ketoan:price.main_item_note')}</span>}:
+                <span className="muted" style={{ display: 'block', marginLeft: 12 }}>{t('ketoan:price.base_from')} <NguonGiaLink sku={sku ?? ''} source={lai.costSource} /></span>
                 {all.map((u) => { const r = Number(u.ratio) || 1; const von = lai.cost * r; return (
                   <span key={u.unit} style={{ display: 'block', marginLeft: 12 }}>
-                    {u.unit}: <b>{fmt(giaTheoLai(lai, r))}</b> <span className="muted">= giá vốn {fmt(Math.round(von))}{r !== 1 && <> (= {fmt(Math.round(lai.cost))} × {r})</>} ({lai.costFrom}) × (1 + {lai.pct}%) × (1 + thuế {lai.tax}%) = {fmt(Math.round(von * (100 + lai.pct) * (100 + lai.tax) / 10000))} → làm tròn gần nhất 500 đ</span>
+                    {u.unit}: <b>{fmt(giaTheoLai(lai, r))}</b> <span className="muted">{t(lai.costSource.kind === 'ncc' ? 'ketoan:price.calc_supplier' : 'ketoan:price.calc_cost', {
+                      base: money(Math.round(von)),
+                      conv: r !== 1 ? ` (= ${money(Math.round(lai.cost))} × ${r})` : '', pct: lai.pct, tax: lai.tax, raw: money(Math.round(von * (100 + lai.pct) * (100 + lai.tax) / 10000)) })}</span>
                   </span>); })}</span>
-              : <span className="muted">{lai && !lai.ok && lai.why ? lai.why : 'Chưa đủ giá vốn bình quân / tỷ lệ lãi'} — giữ giá bán cố định cũ (nếu có), {onlyCompany ? 'bán theo giá công ty' : 'bán theo giá chi nhánh / công ty'}.</span>}
+              : <span className="muted">{lai && !lai.ok && lai.why ? lai.why : t('ketoan:price.missing_base')} — {onlyCompany ? t('ketoan:price.keep_old_company') : t('ketoan:price.keep_old_branch')}</span>}
             {nutLai}
           </div>
         )}

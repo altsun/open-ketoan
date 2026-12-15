@@ -5,8 +5,8 @@
  */
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, useLocThanh, usePage, useRange, vnToday, vnd } from '../lib';
+import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, M, kyThang, useLocThanh, usePage, useRange, vnToday, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
 // [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ máy bán (tên công ty, SĐT), cảnh báo ô thiếu trước khi phát hành (đóng góp)
@@ -24,13 +24,15 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
   waiting: { label: 'Chờ phát hành', tone: 'warn' }, issuing: { label: 'Đang phát hành', tone: 'info' }, issued: { label: 'Đã phát hành', tone: 'ok' }, error: { label: 'Lỗi', tone: 'bad' },
 };
 const FILTER: [string, string][] = [['open', 'Chờ + Lỗi'], ['waiting', 'Chờ phát hành'], ['issuing', 'Đang phát hành'], ['issued', 'Đã phát hành'], ['error', 'Lỗi'], ['any', 'Tất cả']];
+/** Ô lọc của ngăn Bộ lọc và giá trị mặc định (Trạng thái mặc định Chờ + Lỗi). */
+const LOC_MAC_DINH = { status: 'open', q: '' };
 const METHODS: [string, string][] = [['TM', 'Tiền mặt'], ['CK', 'Chuyển khoản'], ['POS', 'Quẹt thẻ']];
 
 export function HoaDonChoPage() {
   const api = useApi();
   const qc = useQueryClient();
-  const r = useRange({ status: 'open', q: '' });
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay); Trạng thái vào ngăn Bộ lọc; ô tích riêng thành cột ô tích chung (useChonDong) (đóng góp)
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   const [cur, setCur] = useState<Row | null>(null);
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState('');
@@ -45,14 +47,14 @@ export function HoaDonChoPage() {
     onSuccess: (res) => {
       const bad = res.filter((x) => !x.ok);
       setMsg(`Đã gửi phát hành ${res.length - bad.length} đơn${bad.length ? ` · không gửi được: ${bad.map((x) => `${x.code} (${x.message})`).join('; ')}` : ''}.`);
-      setPicked(new Set());
+      ch.boChon();
       refresh();
     },
   });
   const issuable = (x: Row) => (x.status === 'waiting' || x.status === 'error') && x.orderStatus === 'completed';
-  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const ch = useChonDong(rows, (x) => x.orderId);
+  const phatHanh = ch.daChon.filter(issuable);
   const cols: GridColumn<Row>[] = useMemo(() => [
-    { key: 'pick', header: '', width: 34, value: () => '', render: (x) => <input type="checkbox" title="Chọn để phát hành" disabled={!issuable(x)} checked={picked.has(x.orderId)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(x.orderId)} /> },
     { key: 'status', header: 'Trạng thái', width: 120, value: (x) => STATUS[x.status].label, render: (x) => <Badge map={STATUS} value={x.status} /> },
     { key: 'code', header: 'Mã phiếu', type: 'code', width: 130 },
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 90 },
@@ -67,36 +69,39 @@ export function HoaDonChoPage() {
     { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code', width: 140 },
     { key: 'error', header: 'Lỗi phát hành', width: 220 },
     { key: 'kindLabel', header: 'Loại', width: 90, value: (x) => (x.kind === 'exchange' ? 'Đổi hàng' : 'Bán') },
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [picked]);
+  ], []);
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Kỳ / Chi nhánh / Trạng thái trên thanh (lọc ngay), ô Tìm ở ngăn Bộ lọc (đóng góp)
-  const t = useLocThanh(r, { q: '' });
+  const t = useLocThanh(r, LOC_MAC_DINH);
   const nb = useNutBang();
-  const trangThai = (
-    <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Chờ + Lỗi = đơn còn phải phát hành">
-      <span>Trạng thái</span>
-      <select className="input" value={r.applied.status ?? 'open'} onChange={(e) => r.go({ status: e.target.value })}>
-        {FILTER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-      </select>
-    </label>
-  );
   const filters = (
-    <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={t.bl.nhap.q} onChange={(e) => t.bl.dat('q', e.target.value)} /></label>
+    <>
+      <label className="rp-field" title="Chờ + Lỗi = đơn còn phải phát hành">
+        <span>Trạng thái</span>
+        <select className="input" value={t.bl.nhap.status} onChange={(e) => t.bl.dat('status', e.target.value)}>
+          {FILTER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      <label className="rp-field"><span>Tìm</span><input className="input" placeholder="Mã phiếu, tên / SĐT khách" value={t.bl.nhap.q} onChange={(e) => t.bl.dat('q', e.target.value)} /></label>
+    </>
   );
-  const all = rows.filter(issuable);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const xemSua = (x: Row) => { setCur(x); setEditing(true); };
+  const moTre = (from: string, to: string) => { r.go({ from, to, status: 'open' }); ch.boChon(); setCur(null); };
   return (
     <>
       <PageHeader helpKey="pos-hoa-don-cho" title="Hoá đơn chờ phát hành" code="BH27"
         subtitle="Đơn máy bán chờ kế toán phát hành hoá đơn (công tắc ở BH17). Xem, sửa nếu sai (sổ sửa theo), chọn đơn rồi bấm Phát hành — website phát hành và báo số hoá đơn về." />
       <div className="card">
-        <ThanhDanhSach huongDan="pos-hoa-don-cho" lamMoi={refresh} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} trai={trangThai} boLoc={t.bl.boLoc(filters)}
-          nutChinh={<button type="button" className="btn btn-sm btn-primary" disabled={!picked.size || issue.isPending} onClick={() => issue.mutate([...picked])}
-            title="Gửi các đơn đã chọn sang website phát hành hoá đơn">Phát hành ({picked.size})</button>}
-          nutRieng={<>
-            <button type="button" className="btn btn-sm" disabled={!all.length} onClick={() => setPicked(new Set(all.map((x) => x.orderId)))}>Chọn mọi đơn còn chờ ({all.length})</button>
-            <button type="button" className="btn btn-sm" disabled={!cur} onClick={() => setEditing(true)} title="Xem / sửa đơn đang chọn">Xem / sửa</button>
-          </>} />
-        {late > 0 && <LateBanner late={late} days={lateDays} onPick={(from, to) => { r.go({ from, to, status: 'open' }); setPicked(new Set()); setCur(null); }} />}
+        {/* [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g): Phát hành / Xem – sửa vào thanh "Đã chọn N"; cảnh báo đơn ngày trước thành nút cảnh báo ở `trai` (bấm = xem mọi đơn còn chờ, danh sách ngày ở chú thích) (đóng góp) */}
+        <ThanhDanhSach huongDan="pos-hoa-don-cho" lamMoi={refresh} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(filters)}
+          trai={late > 0 ? <NutTre late={late} days={lateDays} onPick={moTre} /> : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+            <>
+              <button type="button" className="btn btn-sm" disabled={!phatHanh.length || issue.isPending} onClick={() => issue.mutate(phatHanh.map((x) => x.orderId))}
+                title="Gửi các đơn đã chọn còn Chờ phát hành / Lỗi (đơn đã thu tiền) sang website phát hành hoá đơn">Phát hành ({phatHanh.length})</button>
+              <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => mot && xemSua(mot)} title="Xem / sửa đơn đã chọn (hoặc bấm đúp dòng)">Xem / sửa</button>
+            </>
+          ) }} />
         {(msg || issue.error) && (
           <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {msg && <span className="muted">{msg}</span>}
@@ -104,7 +109,7 @@ export function HoaDonChoPage() {
           </div>
         )}
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.orderId} storageKey="pos.hoa-don-cho" onRowClick={setCur} onRowDoubleClick={xemSua}
             rowClassName={(x) => (x.orderId === cur?.orderId ? 'selected' : '')} emptyText="Không có đơn chờ phát hành trong kỳ" maxHeight="60vh"
             exportName="hoa-don-cho-phat-hanh" exportTitle="Hoá đơn chờ phát hành" />
         )}
@@ -118,28 +123,18 @@ type LateDay = { date: string; count: number; branches: { code: string; count: n
 const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 /**
- * NT-BH-123: cảnh báo đơn ngày trước còn chờ / lỗi — ghi rõ từng ngày (cũ nhất trước) + cửa hàng; bấm một ngày = lọc đúng ngày đó,
- * "Xem tất cả" = từ ngày cũ nhất tới hôm nay. Cả hai chỉ lọc Chờ + Lỗi nên không lẫn đơn đã phát hành.
+ * NT-BH-123: cảnh báo đơn ngày trước còn chờ / lỗi — nút cảnh báo ở `trai` của thanh (§3g). Chú thích ghi từng ngày (cũ nhất trước) + cửa hàng;
+ * bấm = từ ngày cũ nhất tới hôm nay, chỉ Chờ + Lỗi nên không lẫn đơn đã phát hành.
  */
-function LateBanner({ late, days, onPick }: { late: number; days: LateDay[]; onPick: (from: string, to: string) => void }) {
+// [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: cảnh báo dạng khối (nút từng ngày) thành một nút cảnh báo trên thanh như MH11 "+N hạch toán ngoài kỳ" (đóng góp)
+function NutTre({ late, days, onPick }: { late: number; days: LateDay[]; onPick: (from: string, to: string) => void }) {
   const shown = days.slice(0, 10);
+  const ds = shown.map((d) => `${dmy(d.date)}: ${d.branches.map((b) => `${b.code} (${b.count})`).join(', ')}`).join('\n');
   return (
-    <div className="card" style={{ padding: 8, marginBottom: 8, borderColor: 'var(--bad)', color: 'var(--bad)' }} title="Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán">
-      <div>⚠ Còn {late} đơn của ngày trước chưa phát hành hoá đơn{days.length ? ' — bấm ngày để xem và phát hành:' : '.'}</div>
-      {days.length > 0 && (
-        <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          {shown.map((d) => (
-            <button key={d.date} type="button" className="btn btn-sm" onClick={() => onPick(d.date, d.date)}
-              title={`Lọc ngày ${dmy(d.date)}, trạng thái Chờ + Lỗi`}>
-              <b>{dmy(d.date)}</b> · {d.branches.map((b) => `${b.code} (${b.count})`).join(', ')}
-            </button>
-          ))}
-          {days.length > shown.length && <span className="muted">… và {days.length - shown.length} ngày khác</span>}
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => onPick(days[0]!.date, vnToday())}
-            title={`Lọc từ ${dmy(days[0]!.date)} tới hôm nay, trạng thái Chờ + Lỗi`}>Xem tất cả đơn còn chờ ({late})</button>
-        </div>
-      )}
-    </div>
+    <button type="button" className="btn btn-sm" style={{ color: 'var(--bad)' }} disabled={!days.length} onClick={() => days[0] && onPick(days[0].date, vnToday())}
+      title={`Đơn của các ngày trước hôm nay còn Chờ phát hành / Lỗi — hoá đơn phải lập trong ngày bán.${ds ? `\n${ds}` : ''}${days.length > shown.length ? `\n… và ${days.length - shown.length} ngày khác` : ''}${days.length ? `\nBấm để lọc từ ${dmy(days[0]!.date)} tới hôm nay, trạng thái Chờ + Lỗi.` : ''}`}>
+      ⚠ {late} đơn ngày trước chưa phát hành
+    </button>
   );
 }
 
