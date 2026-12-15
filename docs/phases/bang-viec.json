@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 228
+      "count": 227
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 94
+      "count": 95
     },
     {
       "key": "paused",
@@ -12171,8 +12171,8 @@
       "phase": "PHASE-047",
       "title": "SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal / Field / NumInput, NgayInput.tsx, lib/format.ts,…",
       "priority": "P0",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
