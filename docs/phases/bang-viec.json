@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 219
+      "count": 218
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 428
+      "count": 429
     }
   ],
   "items": [
@@ -11917,8 +11917,8 @@
       "phase": "PHASE-047",
       "title": "i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6)",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F2",
