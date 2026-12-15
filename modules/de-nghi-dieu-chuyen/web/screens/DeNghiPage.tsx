@@ -1,11 +1,13 @@
 /**
  * KHO04 Đề nghị điều chuyển (NT-BH-056) — danh sách + form. Đề nghị lập từ máy bán (thay bảng wp_global_po_adjustment của website) hoặc ở đây;
  * người có quyền duyệt bấm Duyệt → lập phiếu chuyển kho KHO01 (xuất luôn, chờ chi nhánh nhận xác nhận) hoặc Từ chối.
- * Bố cục theo lớp chung Core: FilterLayout (kỳ, chi nhánh, trạng thái), thanh nút catalog-toolbar trong card, DataGrid sát mép.
+ * Bố cục theo khuôn MH11 (BIZCITY-EXTENSION §3g): một ThanhDanhSach (kỳ, chi nhánh; trạng thái trong Bộ lọc), DataGrid sát mép.
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: màn KHO04 đề nghị điều chuyển (đóng góp)
+// [2026-12-15 11:46 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 §3g — ThanhDanhSach thay FilterLayout + catalog-toolbar: Kỳ (tháng hiện tại) / Chi nhánh trên thanh,
+//   Trạng thái vào Bộ lọc, + Thêm → nút Thêm, Xem / Duyệt / Sửa → thanh "Đã chọn N" (useChonDong), ⟳ Nạp → Làm mới (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, PeriodField, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_DUYET, P_LAP, STATUS, monthStart, qtyText, today, type Phieu, type Status } from '../lib';
 import { DeNghiForm } from './DeNghiForm';
 
@@ -16,7 +18,6 @@ export function DeNghiPage() {
   const [to, setTo] = useState(today());
   const [branches, setBranches] = useState('');
   const [status, setStatus] = useState<Status | ''>('');
-  const [sel, setSel] = useState<Phieu | null>(null);
   const [open, setOpen] = useState<{ phieu: Phieu | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -26,6 +27,12 @@ export function DeNghiPage() {
   });
   const rows = q.data?.items ?? [];
   const firstBranch = branches.split(',').filter(Boolean)[0] ?? '';
+  const header = { title: 'Đề nghị điều chuyển', code: 'KHO04',
+    subtitle: 'Cửa hàng đề nghị chuyển hàng của mình sang chi nhánh khác; duyệt thì lập phiếu chuyển kho KHO01 (xuất luôn, chi nhánh nhận xác nhận ở Chuyển kho).' };
+  const nb = useNutBang();
+  const ch = useChonDong(rows, (r) => r.id);
+  const sel = ch.so === 1 ? ch.daChon[0]! : null;
+  const bl = useBoLoc({ status }, (v) => setStatus(v.status), { status: '' as Status | '' });
 
   const columns: GridColumn<Phieu>[] = [
     { key: 'docDate', header: <span title="Ngày lập đề nghị">Ngày</span>, type: 'date', width: 95 },
@@ -45,33 +52,31 @@ export function DeNghiPage() {
 
   return (
     <div>
-      <PageHeader title="Đề nghị điều chuyển" code="KHO04"
-        subtitle="Cửa hàng đề nghị chuyển hàng của mình sang chi nhánh khác; duyệt thì lập phiếu chuyển kho KHO01 (xuất luôn, chi nhánh nhận xác nhận ở Chuyển kho)." />
+      <PageHeader {...header} />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => q.refetch()} filters={<>
-        <PeriodField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value as Status | '')} title="Lọc theo trạng thái">
-          <option value="">Tất cả</option>
-          {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
-        </select></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar">
-            {can(P_LAP) && <button type="button" className="btn btn-sm btn-primary" title="Lập đề nghị điều chuyển mới" onClick={() => { setNotice(null); setOpen({ phieu: null }); }}>+ Thêm</button>}
+      <div className="card">
+        <ThanhDanhSach huongDan="de-nghi-dieu-chuyen" lamMoi={() => void q.refetch()} bang={nb}
+          ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          them={can(P_LAP) ? { chinh: { key: 'them', label: header.title, onClick: () => { setNotice(null); setOpen({ phieu: null }); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Status | '')} title="Lọc theo trạng thái">
+              <option value="">Tất cả</option>
+              {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
+            </select></label>,
+          )}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở đề nghị đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setOpen({ phieu: sel })}>
               {sel && sel.status === 'pending' && (can(P_LAP) || can(P_DUYET)) ? (can(P_DUYET) ? 'Xem / Duyệt' : 'Sửa') : 'Xem'}
             </button>
-            <button type="button" className="btn btn-sm btn-nap" title="Nạp lại danh sách" onClick={() => void q.refetch()}>⟳ Nạp</button>
-          </div>
-          <DataGrid<Phieu> rows={rows} columns={columns} rowKey={(r) => r.id} storageKey="dndc-list" exportName="de-nghi-dieu-chuyen"
-            emptyText="Không có đề nghị điều chuyển trong khoảng đã chọn." onRowClick={(r) => setSel(r)} onRowDoubleClick={(r) => setOpen({ phieu: r })} />
-        </div>
-      </FilterLayout>
+          ) }} />
+        <DataGrid<Phieu> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => r.id} storageKey="dndc-list" exportName="de-nghi-dieu-chuyen"
+          emptyText="Không có đề nghị điều chuyển trong khoảng đã chọn." onRowDoubleClick={(r) => setOpen({ phieu: r })} />
+      </div>
       {open && (
         <DeNghiForm phieu={open.phieu} branchCode={open.phieu?.branchCode ?? firstBranch} onClose={() => setOpen(null)}
-          onSaved={(p, m) => { setNotice(m ?? null); setSel(p); setOpen(p.status === 'pending' ? { phieu: p } : null); }} />
+          onSaved={(p, m) => { setNotice(m ?? null); setOpen(p.status === 'pending' ? { phieu: p } : null); }} />
       )}
     </div>
   );

@@ -8,7 +8,9 @@
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: màn THUE03 (đóng góp)
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.4: ô Ký hiệu bán buôn ở sổ và chi nhánh, cột ký hiệu bán buôn hiệu lực (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-15 11:46 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 §3g — hai bảng thành TheDanhSach (Theo chi nhánh · Nhật ký) trong một card, mỗi thẻ một ThanhDanhSach;
+//   Thử kết nối Viettel (actions đầu trang) dời vào hàng tiêu đề thẻ người bán; nút Sửa trên dòng → thanh "Đã chọn N" (useChonDong) (đóng góp)
+import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/hoa-don-dien-tu';
 const P_SUA = 'hoa-don-dien-tu:cai-dat-sua';
@@ -29,6 +31,11 @@ type CaiDat = { canEdit: boolean; so: So; secrets: { password: SecretInfo; token
 type NhatKy = { id: string; at: string; actorName: string; doiTuong: string; hanhDong: string; chiTiet: { oDaDoi?: string[]; biMat?: string[]; httpCode?: number | null; ok?: boolean; loi?: string } };
 
 const TRANG_THAI: Record<So['trangThai'], string> = { nhap: 'Đang khai (website chưa dùng)', 'dang-dung': 'Đang dùng', ngung: 'Tạm ngừng phát hành' };
+type Bang = 'cn' | 'nk';
+const BANG: readonly (readonly [Bang, ReactNode])[] = [
+  ['cn', <span title="Mẫu số / ký hiệu riêng và portal gửi mail theo từng chi nhánh">Theo chi nhánh</span>],
+  ['nk', <span title="Ai, lúc nào, sửa ô nào, thử kết nối — không ghi giá trị mật khẩu">Nhật ký</span>],
+];
 const vn = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '');
 const secretText = (s: SecretInfo) => (s.set ? `Đã đặt lúc ${vn(s.updatedAt)}${s.updatedBy ? ` bởi ${s.updatedBy}` : ''}` : 'Chưa đặt');
 /** Lỗi máy chủ → { ô: câu báo } (details.findings). */
@@ -45,6 +52,11 @@ export function HoaDonDienTuPage() {
   const nk = useQuery({ queryKey: ['hddt', 'nhat-ky'], queryFn: () => api.get<{ items: NhatKy[] }>(`${M}/nhat-ky`, { limit: 50 }) });
   const [suaSo, setSuaSo] = useState(false);
   const [suaCn, setSuaCn] = useState<Cn | null>(null);
+  const [bang, setBang] = useState<Bang>('cn');
+  const nbCn = useNutBang();
+  const nbNk = useNutBang();
+  const ch = useChonDong(q.data?.chiNhanh ?? [], (r) => r.branchCode);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const reload = () => { void qc.invalidateQueries({ queryKey: ['hddt'] }); };
   const thu = useMutation({ mutationFn: () => api.post<{ ok: boolean; message: string }>(`${M}/ket-noi/thu`, {}), onSettled: reload });
   const sua = can(P_SUA) && Boolean(q.data?.canEdit);
@@ -72,8 +84,6 @@ export function HoaDonDienTuPage() {
     { key: 'portalPassword', header: <span title="Mật khẩu portal lưu mã hoá — không hiện lại">Mật khẩu portal</span>, width: 190,
       value: (r) => secretText(r.portalPassword), render: (r) => <span className={r.portalPassword.set ? '' : 'muted'}>{secretText(r.portalPassword)}</span> },
     { key: 'active', header: <span title="Bỏ tích = chi nhánh không phát hành hoá đơn điện tử">Phát hành</span>, type: 'check', width: 80 },
-    { key: 'sua', header: '', width: 70, noFilter: true, noSort: true,
-      render: (r) => sua ? <button className="btn btn-xs" title={`Sửa cài đặt hoá đơn của ${r.branchCode}`} onClick={() => setSuaCn(r)}>Sửa</button> : null },
   ];
 
   const nkCols: GridColumn<NhatKy>[] = [
@@ -89,9 +99,7 @@ export function HoaDonDienTuPage() {
 
   return (
     <>
-      <PageHeader {...header} actions={sua ? (
-        <button className="btn" disabled={thu.isPending || !s.apiBaseUrl} title={s.apiBaseUrl ? 'Máy chủ gọi thử địa chỉ API Viettel bằng tài khoản đã khai — không phát hành hoá đơn' : 'Khai API base URL trước'}
-          onClick={() => thu.mutate()}>{thu.isPending ? 'Đang thử…' : 'Thử kết nối Viettel'}</button>) : undefined} />
+      <PageHeader {...header} />
       {thu.data && <div className={`alert ${thu.data.ok ? 'alert-ok' : 'alert-warn'}`} role="status">{thu.data.message}</div>}
       <ErrorBox error={thu.error ? errorText(thu.error) : null} />
 
@@ -102,6 +110,10 @@ export function HoaDonDienTuPage() {
           <span className="muted" title="Trạng thái cài đặt">· {s.configured ? TRANG_THAI[s.trangThai] : 'Chưa khai'}</span>
           {s.updatedAt && <span className="muted" title="Lần sửa cuối">· sửa lúc {vn(s.updatedAt)}{s.updatedByName ? ` bởi ${s.updatedByName}` : ''}</span>}
           <span style={{ flex: 1 }} />
+          {sua && (
+            <button className="btn btn-sm" disabled={thu.isPending || !s.apiBaseUrl} title={s.apiBaseUrl ? 'Máy chủ gọi thử địa chỉ API Viettel bằng tài khoản đã khai — không phát hành hoá đơn' : 'Khai API base URL trước'}
+              onClick={() => thu.mutate()}>{thu.isPending ? 'Đang thử…' : 'Thử kết nối Viettel'}</button>
+          )}
           {sua && <button className="btn btn-primary btn-sm" onClick={() => setSuaSo(true)} title="Sửa thông tin người bán, tài khoản Viettel, mặc định">Sửa</button>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px 24px', marginTop: 12 }}>
@@ -121,22 +133,24 @@ export function HoaDonDienTuPage() {
       </section>
 
       <section className="card">
-        <div className="card-body" style={{ paddingBottom: 0 }}>
-          <b title="Mẫu số / ký hiệu riêng và portal gửi mail theo từng chi nhánh">Theo chi nhánh</b>
-          <span className="muted"> · trống = theo sổ; bấm đúp một dòng để sửa</span>
-        </div>
-        <DataGrid rows={d.chiNhanh} columns={cols} rowKey={(r) => r.branchCode} storageKey="hoa-don-dien-tu.chi-nhanh" exportName="hoa-don-dien-tu-chi-nhanh"
-          emptyText="Chưa có chi nhánh đang dùng." onRowDoubleClick={sua ? (r) => setSuaCn(r) : undefined} />
-      </section>
-
-      <section className="card">
-        <div className="card-body" style={{ paddingBottom: 0 }}>
-          <b title="Ai, lúc nào, sửa ô nào, thử kết nối — không ghi giá trị mật khẩu">Nhật ký</b>
-          <span className="muted"> · không ghi giá trị mật khẩu</span>
-        </div>
-        {nk.isLoading ? <Loading /> : (
-          <DataGrid rows={nk.data?.items ?? []} rowKey={(x) => x.id} storageKey="hoa-don-dien-tu.nhat-ky" exportName="hoa-don-dien-tu-nhat-ky"
-            emptyText="Chưa có thay đổi nào." columns={nkCols} />
+        <TheDanhSach ds={BANG} chon={bang} onChon={setBang} />
+        {bang === 'cn' ? (
+          <>
+            <ThanhDanhSach huongDan="hoa-don-dien-tu" lamMoi={reload} bang={nbCn}
+              chon={{ so: ch.so, boChon: ch.boChon, thaoTac: sua && mot
+                ? <button type="button" className="btn btn-sm" title={`Sửa cài đặt hoá đơn của ${mot.branchCode}`} onClick={() => setSuaCn(mot)}>Sửa</button>
+                : null }} />
+            <DataGrid gon exportRef={nbCn.xuat} columnsRef={nbCn.cot} rows={d.chiNhanh} columns={[ch.cot, ...cols]} rowKey={(r) => r.branchCode} storageKey="hoa-don-dien-tu.chi-nhanh" exportName="hoa-don-dien-tu-chi-nhanh"
+              emptyText="Chưa có chi nhánh đang dùng." onRowDoubleClick={sua ? (r) => setSuaCn(r) : undefined} />
+          </>
+        ) : (
+          <>
+            <ThanhDanhSach huongDan="hoa-don-dien-tu" lamMoi={() => void nk.refetch()} bang={nbNk} />
+            {nk.isLoading ? <Loading /> : (
+              <DataGrid gon exportRef={nbNk.xuat} columnsRef={nbNk.cot} rows={nk.data?.items ?? []} rowKey={(x) => x.id} storageKey="hoa-don-dien-tu.nhat-ky" exportName="hoa-don-dien-tu-nhat-ky"
+                emptyText="Chưa có thay đổi nào." columns={nkCols} />
+            )}
+          </>
         )}
       </section>
 
