@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 226
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 93
+      "count": 94
     },
     {
       "key": "paused",
@@ -12031,8 +12031,8 @@
       "phase": "PHASE-047",
       "title": "Khung phiếu bán / trả bán và DocSheet của module (đơn đặt bán, voucher, hạn mức KM) toàn màn như phiếu mua (toan-trang + .uxc)",
       "priority": "P1",
-      "status": "unknown",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F8",
