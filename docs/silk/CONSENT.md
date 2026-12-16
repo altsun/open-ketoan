@@ -35,7 +35,7 @@ Ngày 16/12/2026, chủ dự án xác nhận công bố thêm sợi `sales.pos-l
 <!-- [2026-12-14 04:57 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — tài khoản GitHub của người được ghi công -->
 Tài khoản GitHub (chủ dự án xác nhận 14/12/2026), để sợi có `contributors: [gh:…]` hiện ở portfolio: Johnny Chu `hoanganh8389`, Nguyễn Văn Thủy `Thuy2k`, Võ Hoàng `H-Joyy`. Người chưa được xác nhận tài khoản chỉ hiện tên trong mục "Ghi công".
 
-<!-- [2026-12-16 08:15 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — chủ dự án đồng ý công bố tri thức lỗi -->
+<!-- [2026-12-16 08:15 PM Johnny Chu - Chu Hoàng Anh] MAT-14/ON-11 — chủ dự án đồng ý công bố tri thức lỗi -->
 ## Tri thức lỗi (bản đồ lỗi)
 
 Ngày 16/12/2026, chủ dự án (Johnny Chu) đồng ý đưa **tri thức lỗi** của open-ketoan vào Bizcity Open Library: các tệp `*.failure-map.json` (bản đồ lỗi của từng màn: trường, thao tác, lỗi có thể gặp, câu hỏi còn mở), loại `failure-knowledge` của Open Neuralese. Đây là lời chủ dự án ghi lại, không phải chữ ký riêng của từng người viết bản đồ lỗi.
