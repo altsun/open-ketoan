@@ -266,6 +266,8 @@ export const voucherInputSchema = z.object({
   settle: z.array(z.object({ debtItemId: z.string().regex(/^[1-9][0-9]*$/), amount: z.number().finite().positive() })).max(500).optional(),
   /** [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do nghiệp vụ tự sinh (mua hàng, tài sản…): chứng từ gốc để mở thẳng; không hiện ở Phiếu điều chỉnh kế toán (đóng góp) */
   sourceRef: z.object({ type: z.string().trim().min(1).max(64), label: z.string().trim().max(255).optional(), url: z.string().trim().max(500).optional() }).optional(),
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: phiếu được điều chỉnh (id), phiếu gốc của chuỗi, lý do; máy chủ điền lại số / gốc (đóng góp) */
+  adjustOf: z.object({ id: z.string().regex(/^[1-9][0-9]*$/), docNo: z.string().max(64).default(''), rootId: z.string().max(32).default(''), rootDocNo: z.string().max(64).default(''), reason: z.string().trim().max(500).default('') }).optional(),
   lines: z.array(voucherLineSchema).min(1, 'Phiếu phải có ít nhất một dòng').max(500),
 });
 export type VoucherInput = z.infer<typeof voucherInputSchema>;

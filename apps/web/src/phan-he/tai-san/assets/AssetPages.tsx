@@ -1230,7 +1230,7 @@ export function DepreciationPage() {
           {daGhi
             ? <>
               {theMoi.length > 0 && <button type="button" className="btn" style={{ marginBottom: 2 }} disabled={!quyen || run.isPending} title={!quyen ? khongQuyen : `Thêm ${theMoi.length} thẻ chưa có vào chứng từ tháng (bút toán cũ tự đảo)`} onClick={() => setXacNhan('ghi')}>Ghi sổ lại</button>}
-              <button type="button" className="btn" style={{ marginBottom: 2 }} disabled={!quyen || bo.isPending} title={!quyen ? khongQuyen : 'Đảo bút toán của tháng; chứng từ chuyển Huỷ — muốn sửa số thì bỏ ghi sổ, sửa, rồi Ghi sổ'} onClick={() => setXacNhan('bo')}>{bo.isPending ? 'Đang bỏ ghi…' : 'Bỏ ghi sổ'}</button>
+              <button type="button" className="btn" style={{ marginBottom: 2 }} disabled={!quyen || bo.isPending} title={!quyen ? khongQuyen : 'Huỷ: đảo bút toán của tháng, chứng từ chuyển Đã huỷ (giữ để tham chiếu) — muốn sửa số thì Huỷ, sửa, rồi Ghi sổ lại'} onClick={() => setXacNhan('bo')}>{bo.isPending ? 'Đang huỷ…' : 'Huỷ'}</button>
             </>
             : <>
               <button type="button" className="btn" style={{ marginBottom: 2 }} onClick={() => { void xem.refetch(); setBaoTin(''); }} title="Tính lại số của tháng như lúc ghi sổ, chưa ghi gì">Xem trước tháng {mm}</button>
@@ -1239,8 +1239,8 @@ export function DepreciationPage() {
         </div>
         <div className="card-body" style={{ paddingTop: 4, paddingBottom: 6 }}>
           <div className="muted">
-            {daGhi ? 'Muốn sửa số: Bỏ ghi sổ → bấm dòng để sửa tay → Ghi sổ.' : 'Kiểm số trích từng thẻ (bấm dòng để sửa tay) → Ghi sổ.'}
-            <Hoi text="Đường thẳng: mức tháng = giá trị ÷ số tháng; tháng đầu, tháng ghi giảm theo số ngày; tháng cuối trích nốt phần còn lại. Ghi sổ ngày cuối tháng, mỗi chi nhánh một chứng từ: Nợ TK chi phí / Có 214x (TSCĐ) hoặc 242x (CCDC, chờ phân bổ). Thứ tự cuối tháng: tính giá vốn → khấu hao, phân bổ → kết chuyển → khoá sổ. Tháng sau đã ghi sổ thì phải bỏ ghi tháng sau trước." />
+            {daGhi ? 'Muốn sửa số: Huỷ (đảo bút toán tháng) → bấm dòng để sửa tay → Ghi sổ lại.' : 'Kiểm số trích từng thẻ (bấm dòng để sửa tay) → Ghi sổ.'}
+            <Hoi text="Đường thẳng: mức tháng = giá trị ÷ số tháng; tháng đầu, tháng ghi giảm theo số ngày; tháng cuối trích nốt phần còn lại. Ghi sổ ngày cuối tháng, mỗi chi nhánh một chứng từ: Nợ TK chi phí / Có 214x (TSCĐ) hoặc 242x (CCDC, chờ phân bổ). Thứ tự cuối tháng: tính giá vốn → khấu hao, phân bổ → kết chuyển → khoá sổ. Tháng sau đã ghi sổ thì phải huỷ tháng sau trước." />
           </div>
           {baoTin && <div style={{ marginTop: 6, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>{baoTin}</div>}
           {/* [2026-12-15 09:00 AM Nguyễn Văn Thủy] CPTT — tình huống 05: nguồn Nợ 242 của thẻ theo hợp đồng đã huỷ → thẻ không ghi tháng này, báo để xử lý (đóng góp) */}
@@ -1265,8 +1265,8 @@ export function DepreciationPage() {
         )}
       </div>
       {xacNhan && (
-        <Modal small title={xacNhan === 'ghi' ? `Ghi sổ tháng ${mm}` : `Bỏ ghi sổ tháng ${mm}`} onClose={() => setXacNhan(null)}
-          footer={<><button className="btn" onClick={() => setXacNhan(null)}>Không</button><button className="btn btn-primary" onClick={() => { const v = xacNhan; setXacNhan(null); if (v === 'ghi') run.mutate(); else bo.mutate(); }}>{xacNhan === 'ghi' ? 'Ghi sổ' : 'Bỏ ghi sổ'}</button></>}>
+        <Modal small title={xacNhan === 'ghi' ? `Ghi sổ tháng ${mm}` : `Huỷ chứng từ khấu hao tháng ${mm}`} onClose={() => setXacNhan(null)}
+          footer={<><button className="btn" onClick={() => setXacNhan(null)}>Không</button><button className="btn btn-primary" onClick={() => { const v = xacNhan; setXacNhan(null); if (v === 'ghi') run.mutate(); else bo.mutate(); }}>{xacNhan === 'ghi' ? 'Ghi sổ' : 'Huỷ'}</button></>}>
           {xacNhan === 'ghi'
             ? <p style={{ margin: 0 }}>Ghi sổ {rows.length} thẻ, tổng <b>{money(xem.data?.total ?? tong)}</b>{catchUp && (xem.data?.catchUpTotal ?? 0) > 0 ? <> (trong đó tháng trước {money(xem.data!.catchUpTotal)})</> : null}, ngày cuối tháng {mm}; mỗi chi nhánh một chứng từ.</p>
             : <p style={{ margin: 0 }}>Đảo bút toán tháng {mm}{chungTu.length ? <> ({chungTu.join(', ')})</> : null}; chứng từ chuyển Huỷ. Số trích sửa tay được giữ.</p>}

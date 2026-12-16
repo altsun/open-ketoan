@@ -26,6 +26,10 @@ export interface StoredDoc extends PDoc {
   boGhiSo?: { reason: string; by: string; at: string; revision: number; docNos: string[]; ban: { docNo: string; docDate: string; totals: { beforeTax: number; tax: number; total: number }; invoices: unknown[]; lines: Record<string, unknown>[] } }[];
   /** [2026-12-13 Nguyễn Văn Thủy] UXMH — đã xoá (mềm): người, giờ (đóng góp) */
   daXoa?: { by: string; at: string };
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: phiếu trước + phiếu gốc; phiếu bị điều chỉnh: phiếu sau (posted = đã ghi sổ); huỷ (đóng góp) */
+  adjustOf?: DieuChinhTruoc;
+  adjustedBy?: { id: string; docNo: string; by: string; at: string; posted: boolean; postedAt?: string; docNos?: string[] };
+  huy?: { by: string; at: string; reason: string; docNos?: string[] };
   dueDate?: string;
   isDemo: boolean;
   createdByName: string;
@@ -34,6 +38,13 @@ export interface StoredDoc extends PDoc {
   updatedAt?: string;
   /** Người tạo / duyệt: mã tài khoản + nhãn "email đăng nhập (Họ tên)" (danh sách chứng từ). */
   createdBy?: string; createdAt?: string; approvedActor?: string; createdByLabel?: string; approvedByLabel?: string;
+}
+export interface DieuChinhTruoc { id: string; docNo: string; rootId?: string; rootDocNo?: string; reason: string }
+/** Một phiếu trong chuỗi điều chỉnh (phiếu gốc → phiếu cuối). */
+export interface DongLichSuDc {
+  id: string; docNo: string; docDate: string; kind: string; status: string; trangThai: 'draft' | 'pending_approval' | 'approved' | 'adjusting' | 'adjusted' | 'cancelled'; total: number;
+  createdByName: string; createdAt: string; approvedBy: string | null; approvedAt: string | null; truoc?: { id: string; docNo: string }; reason?: string; huy?: { by: string; at: string; reason: string };
+  hoaDon: { no: string; serial?: string; date?: string; total?: number; note?: string }[]; soTep: number;
 }
 export interface Analysis {
   prices: SupplierProduct[];
@@ -154,7 +165,10 @@ export const purchaseApi = {
   adjustCancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust-cancel`),
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn phiếu nhập (Z ↔ đã nhận hoá đơn / bảng kê): số cấp lại đúng dải (đóng góp)
   markInvoice: (id: string, mode: 'with_goods' | 'later' | 'list' | 'none', receivedDate?: string) => api.post<StoredDoc>(`${P}/documents/${id}/mark-invoice`, { mode, ...(receivedDate ? { receivedDate } : {}) }),
-  cancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/cancel`),
+  /** Huỷ: phiếu đã ghi sổ thì đảo bút toán rồi khoá. */
+  cancel: (id: string, reason?: string) => api.post<StoredDoc>(`${P}/documents/${id}/cancel`, reason ? { reason } : {}),
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh (phiếu gốc → phiếu cuối) (đóng góp) */
+  lichSuDieuChinh: (id: string) => api.get<{ rootId: string; rows: DongLichSuDc[] }>(`${P}/documents/${id}/lich-su-dieu-chinh`),
   deletePolicy: (id: string) => api.delete(`${P}/policies/${id}`),
   deleteSupplierProduct: (id: string) => api.delete(`${P}/supplier-products/${id}`),
   savePolicy: (p: Policy) => (p.id && !p.id.startsWith('new-') ? api.put<{ id: string }>(`${P}/policies/${p.id}`, p) : api.post<{ id: string }>(`${P}/policies`, p)),

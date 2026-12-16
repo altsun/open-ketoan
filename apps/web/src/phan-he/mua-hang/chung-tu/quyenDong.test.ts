@@ -28,21 +28,25 @@ describe('MH-12 — nút chính theo quyền', () => {
 });
 
 describe('MH-12 — nút phụ và hàng loạt theo quyền', () => {
-  it('đủ quyền: giữ điều kiện trạng thái cũ', () => {
-    expect(nutPhu(nhap, du)).toEqual({ nhanBan: true, ghiSo: true, boGhi: false, xoa: true });
-    expect(nutPhu({ kind: 'receipt', status: 'approved' }, du)).toEqual({ nhanBan: true, ghiSo: false, boGhi: true, xoa: true });
-    expect(nutPhu({ kind: 'order', status: 'approved' }, du).boGhi).toBe(false);
+  it('đủ quyền: nháp Ghi sổ / Huỷ; đã ghi sổ Lập điều chỉnh / Huỷ (không còn Bỏ ghi sổ / Xoá)', () => {
+    expect(nutPhu(nhap, du)).toEqual({ nhanBan: true, ghiSo: true, dieuChinh: false, huy: true });
+    expect(nutPhu({ kind: 'receipt', status: 'approved' }, du)).toEqual({ nhanBan: true, ghiSo: false, dieuChinh: true, huy: true });
+    expect(nutPhu({ kind: 'order', status: 'approved' }, du).dieuChinh).toBe(false);
     expect(nutPhu({ kind: 'payment', status: 'draft' }, du).nhanBan).toBe(false);
-    expect(nutPhu({ kind: 'receipt', status: 'cancelled' }, du).xoa).toBe(false);
+    expect(nutPhu({ kind: 'receipt', status: 'cancelled' }, du).huy).toBe(false);
+  });
+  it('phiếu đang / đã được điều chỉnh', () => {
+    expect(nutPhu({ kind: 'receipt', status: 'approved', adjustedBy: { posted: false } }, du)).toEqual({ nhanBan: true, ghiSo: false, dieuChinh: false, huy: false });
+    expect(nutPhu({ kind: 'receipt', status: 'cancelled', adjustedBy: { posted: true } }, du).dieuChinh).toBe(false);
   });
   it('chỉ quyền xem: không nút ghi nào', () => {
-    expect(nutPhu(nhap, xem)).toEqual({ nhanBan: false, ghiSo: false, boGhi: false, xoa: false });
-    expect(nutPhu({ kind: 'receipt', status: 'approved' }, xem)).toEqual({ nhanBan: false, ghiSo: false, boGhi: false, xoa: false });
+    expect(nutPhu(nhap, xem)).toEqual({ nhanBan: false, ghiSo: false, dieuChinh: false, huy: false });
+    expect(nutPhu({ kind: 'receipt', status: 'approved' }, xem)).toEqual({ nhanBan: false, ghiSo: false, dieuChinh: false, huy: false });
   });
   it('mỗi quyền gác đúng một nút', () => {
-    expect(nutPhu(nhap, { ...du, duyet: false })).toEqual({ nhanBan: true, ghiSo: false, boGhi: false, xoa: true });
-    expect(nutPhu(nhap, { ...du, huy: false }).xoa).toBe(false);
+    expect(nutPhu(nhap, { ...du, duyet: false })).toEqual({ nhanBan: true, ghiSo: false, dieuChinh: false, huy: true });
+    expect(nutPhu(nhap, { ...du, huy: false }).huy).toBe(false);
     expect(nutPhu(nhap, { ...du, them: false }).nhanBan).toBe(false);
-    expect(nutPhu({ kind: 'receipt', status: 'approved' }, { ...du, boDuyet: false }).boGhi).toBe(false);
+    expect(nutPhu({ kind: 'receipt', status: 'approved' }, { ...du, sua: false }).dieuChinh).toBe(false);
   });
 });

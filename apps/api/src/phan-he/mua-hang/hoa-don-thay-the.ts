@@ -69,11 +69,11 @@ export async function goiYThayDoi(trx: Db, tenantId: string, invoiceId: string, 
  * deps: hàm bỏ ghi sổ và lưu phiếu của service (tránh vòng phụ thuộc).
  */
 export async function xuLyThayThe(trx: Db, auth: AuthContext, invoiceId: string, receiptId: string,
-  deps: { boGhiSo: (id: string, reason: string) => Promise<StoredDoc>; luu: (doc: StoredDoc, id: string) => Promise<StoredDoc> }): Promise<{ doc: StoredDoc; goiY: ReconcileResult | null; quanHe: QuanHe; goc: string }> {
+  deps: { dieuChinh: (goc: StoredDoc, doc: StoredDoc, reason: string) => Promise<StoredDoc>; luu: (doc: StoredDoc, id: string) => Promise<StoredDoc> }): Promise<{ doc: StoredDoc; goiY: ReconcileResult | null; quanHe: QuanHe; goc: string }> {
   const row = (await dsHoaDonThayThe(trx, auth.tenantId)).find((x) => x.id === invoiceId);
   if (!row) throw Errors.notFound('hoá đơn thay thế / điều chỉnh');
   const inv = (await loadInvoices(trx, auth.tenantId, { id: invoiceId }))[0]!;
-  let d = await getDoc(trx, auth.tenantId, receiptId);
+  const d = await getDoc(trx, auth.tenantId, receiptId);
   if (d.kind !== 'receipt' || d.status === 'cancelled') throw Errors.conflict('Chỉ xử lý vào phiếu nhập mua chưa huỷ');
   const hds = invoicesOf(d);
   const gocTren = hds.find((h) => row.goc.no && sameInvoice({ no: h.no, series: h.serial }, { no: row.goc.no, series: row.goc.series }));
@@ -81,14 +81,15 @@ export async function xuLyThayThe(trx: Db, auth: AuthContext, invoiceId: string,
   if (hds.some((h) => sameInvoice({ no: h.no, series: h.serial }, inv))) throw Errors.conflict(`Hoá đơn ${row.label} đã có trên phiếu ${d.docNo}`);
   const ten = row.quanHe === 'thay_the' ? 'thay thế' : 'điều chỉnh';
   const lyDo = `Hoá đơn ${ten} ${row.label} (ngày ${row.date.split('-').reverse().join('/')}) cho hoá đơn ${row.goc.label}`;
-  if (d.status === 'approved') d = await deps.boGhiSo(receiptId, lyDo);
+  if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — xử lý hoá đơn vào phiếu đó`);
   const moi: DocInvoice = { no: inv.no, ...(inv.series ? { serial: inv.series } : {}), date: inv.date, total: inv.total, supplierInvoiceId: String(inv.id),
     note: `${row.quanHe === 'thay_the' ? 'Thay thế' : 'Điều chỉnh'} cho HĐ ${invoiceKey(gocTren)}`, by: auth.actorName, at: new Date().toISOString(),
     ...(row.quanHe === 'dieu_chinh' ? { adjusts: invoiceKey(gocTren) } : {}) };
   // Thay thế: hoá đơn mới đứng chỗ hoá đơn gốc (hoá đơn gốc còn trong lịch sử bỏ ghi sổ / lịch sử hoá đơn). Điều chỉnh: giữ gốc, thêm hoá đơn điều chỉnh.
   const invoices = row.quanHe === 'thay_the' ? hds.map((h) => (h === gocTren ? moi : h)) : [...hds, moi];
   // Ngày hạch toán giữ nguyên (docDate của phiếu); ngày hoá đơn theo hoá đơn mới.
-  const saved = await deps.luu({ ...d, invoices, invoice: undefined } as StoredDoc, receiptId);
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ: không bỏ ghi sổ — lập phiếu điều chỉnh (nháp, số mới) mang hoá đơn mới, kế toán kiểm rồi ghi sổ (đóng góp)
+  const saved = d.status === 'approved' ? await deps.dieuChinh(d, { ...d, invoices, invoice: undefined } as StoredDoc, lyDo) : await deps.luu({ ...d, invoices, invoice: undefined } as StoredDoc, receiptId);
   await logEvents(auth.tenantId, [{ event: 'invoice_replaced', docNo: saved.docNo, user: auth.actorName, data: { quanHe: row.quanHe, invoice: row.label, invoiceDate: row.date, goc: row.goc.label, docDate: saved.docDate } }]);
-  return { doc: saved, goiY: await goiYThayDoi(trx, auth.tenantId, invoiceId, receiptId).catch(() => null), quanHe: row.quanHe, goc: row.goc.label }; // nuot-loi: gợi ý chỉ tham khảo, đối soát lỗi vẫn trả phiếu đã xử lý
+  return { doc: saved, goiY: await goiYThayDoi(trx, auth.tenantId, invoiceId, saved.id).catch(() => null), quanHe: row.quanHe, goc: row.goc.label }; // nuot-loi: gợi ý chỉ tham khảo, đối soát lỗi vẫn trả phiếu đã xử lý
 }

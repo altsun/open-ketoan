@@ -90,7 +90,7 @@ export function AccountingVouchersPage({ mode = 'all' }: { mode?: VoucherMode })
     const skip = picked.filter((r) => !r.canUnpost).length;
     const reason = window.prompt(
       `Bỏ định khoản ${picked.length - skip} chứng từ đã chọn: đảo bút toán, chứng từ về "Chờ định khoản" ở ACC14 để định khoản lại.`
-      + (skip ? `\n${skip} chứng từ lập tay / kết chuyển / giá vốn sẽ được bỏ qua (sửa ở màn của chúng).` : '')
+      + (skip ? `\n${skip} chứng từ lập trong phần mềm (phân hệ, lập tay, kết chuyển, giá vốn) sẽ được bỏ qua — mở chứng từ gốc, bấm Lập điều chỉnh hoặc Huỷ.` : '')
       + '\n\nLý do:',
     );
     if (reason?.trim()) unpost.mutate({ entryIds: picked.flatMap((r) => r.entryIds), reason: reason.trim() });
