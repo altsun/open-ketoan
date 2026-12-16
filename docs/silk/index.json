@@ -198,13 +198,13 @@
       "version": "0.1.0",
       "spec": "mixed",
       "implementation": "partial",
-      "verification": "none",
+      "verification": "run",
       "acceptance": "pending",
       "requires": [
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "8739a02bb6c1faf0c79ec5f3050dd1a2c1d5c472",
+      "commit": "57ff065943806718dfe48515de432c23bebd8bed",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
