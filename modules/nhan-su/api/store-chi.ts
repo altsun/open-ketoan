@@ -6,21 +6,23 @@ import { sql } from '@bizcity/module-sdk';
 import type { Tx } from './store.js';
 
 export type PaymentKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'pit';
+// [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: cách chi (chuyển khoản / tiền mặt) lưu trên phiếu (đóng góp)
+export type PayMethod = 'bank' | 'cash';
 
 export type PaymentRow = {
   id: string; kind: PaymentKind; period: string; branch_code: string; run_id: string | null; employee_id: string | null; employee_code: string | null;
   employee_name: string | null; partner_code: string | null; reason_code: string; pay_date: string; amount: string; note: string;
-  doc_key: string; doc_no: string; ledger_status: string; status: 'active' | 'cancelled'; cancelled_reason: string | null; created_by: string; created_at: Date;
+  doc_key: string; doc_no: string; ledger_status: string; status: 'active' | 'cancelled'; cancelled_reason: string | null; created_by: string; created_at: Date; method: PayMethod;
 };
 const COLS = sql`p.id::text, p.kind, p.period, p.branch_code, p.run_id::text, p.employee_id::text, e.code AS employee_code, e.full_name AS employee_name,
   p.partner_code, p.reason_code, p.pay_date::text, p.amount::text, p.note, p.doc_key, p.doc_no, p.ledger_status, p.status, p.cancelled_reason,
-  p.created_by, p.created_at`;
+  p.created_by, p.created_at, p.method`;
 
 export const toPayment = (r: PaymentRow) => ({
   id: r.id, kind: r.kind, period: r.period, branchCode: r.branch_code, runId: r.run_id, employeeId: r.employee_id, employeeCode: r.employee_code,
   employeeName: r.employee_name, partnerCode: r.partner_code, reasonCode: r.reason_code, payDate: r.pay_date,
   amount: Number(r.amount), note: r.note, docKey: r.doc_key, docNo: r.doc_no, ledgerStatus: r.ledger_status, status: r.status,
-  cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(),
+  cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), method: r.method,
 });
 
 export async function listPayments(tx: Tx, f: { runId?: string; period?: string; kind?: PaymentKind; branches: readonly string[] | null; employeeId?: string; all?: boolean }) {
@@ -44,16 +46,16 @@ export async function getPayment(tx: Tx, id: string, lock = false): Promise<Paym
 
 export type PaymentValues = {
   kind: PaymentKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; partnerCode: string | null;
-  reasonCode: string; payDate: string; amount: number; note: string; docNo: string;
+  reasonCode: string; payDate: string; amount: number; note: string; docNo: string; method?: PayMethod;
 };
 
 /** Thêm phiếu, trả id + docKey (nhan-su:pay:<loại>:<id>). Trạng thái sổ ghi sau khi Kernel nhận (setLedgerStatus). */
 export async function insertPayment(tx: Tx, tenantId: string, v: PaymentValues, actor: string): Promise<{ id: string; docKey: string }> {
   const id = (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.payroll_payments (tenant_id, kind, period, branch_code, run_id, employee_id, partner_code, reason_code, pay_date,
-      amount, note, doc_key, doc_no, ledger_status, created_by, updated_by)
+      amount, note, doc_key, doc_no, ledger_status, created_by, updated_by, method)
     VALUES (${tenantId}, ${v.kind}, ${v.period}, ${v.branchCode}, ${v.runId}::bigint, ${v.employeeId}::bigint, ${v.partnerCode}, ${v.reasonCode},
-      ${v.payDate}::date, ${v.amount}, ${v.note}, ${`nhan-su:pay:new:${tenantId}:${v.kind}:${Date.now()}:${Math.random().toString(36).slice(2)}`}, ${v.docNo}, 'new', ${actor}, ${actor})
+      ${v.payDate}::date, ${v.amount}, ${v.note}, ${`nhan-su:pay:new:${tenantId}:${v.kind}:${Date.now()}:${Math.random().toString(36).slice(2)}`}, ${v.docNo}, 'new', ${actor}, ${actor}, ${v.method ?? 'bank'})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
   const docKey = `nhan-su:pay:${v.kind}:${id}`;
   await sql`UPDATE mod_nhan_su.payroll_payments SET doc_key = ${docKey}, doc_no = ${`${v.docNo}-${id}`.slice(0, 64)} WHERE id = ${id}::bigint`.execute(tx);
@@ -100,4 +102,28 @@ export async function partnerExists(tx: Tx, code: string): Promise<boolean> {
 /** Chi nhánh của phiếu cho `branchOf`. */
 export async function branchOfPayment(tx: Tx, id: string): Promise<string | undefined> {
   return (await getPayment(tx, id))?.branch_code;
+}
+
+// [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (S044-20): hợp đồng hiệu lực ở ngày chi, hồ sơ nghỉ việc đã duyệt (đóng góp)
+/** Lương HĐ + phụ cấp tính BHXH của hợp đồng đang hiệu lực ở ngày `day` (hợp đồng bắt đầu muộn nhất); null = không có hợp đồng. */
+export async function contractPayOn(tx: Tx, employeeId: string, day: string): Promise<{ baseSalary: number; insAllowance: number } | null> {
+  const r = (await sql<{ base_salary: string; ins_allowance: string }>`
+    SELECT base_salary::text, ins_allowance::text FROM mod_nhan_su.contracts
+     WHERE employee_id = ${employeeId}::bigint AND status = 'running' AND start_date <= ${day}::date
+       AND COALESCE(ended_on, end_date, '9999-12-31'::date) >= ${day}::date
+     ORDER BY start_date DESC LIMIT 1`.execute(tx)).rows[0];
+  return r ? { baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance) } : null;
+}
+
+/** Nhân viên có hồ sơ nghỉ việc đã duyệt / đã đóng (không được tạm ứng thêm). */
+export async function hasApprovedTermination(tx: Tx, employeeId: string): Promise<boolean> {
+  return !!(await sql`
+    SELECT 1 FROM mod_nhan_su.terminations WHERE employee_id = ${employeeId}::bigint AND status IN ('approved', 'closed') LIMIT 1`.execute(tx)).rows[0];
+}
+
+/** Tổng tạm ứng còn hiệu lực của một người trong kỳ (mọi chi nhánh). */
+export async function advanceOfEmployee(tx: Tx, employeeId: string, period: string): Promise<number> {
+  return Number((await sql<{ total: string }>`
+    SELECT COALESCE(sum(amount), 0)::text AS total FROM mod_nhan_su.payroll_payments
+     WHERE kind = 'advance' AND status = 'active' AND employee_id = ${employeeId}::bigint AND period = ${period}`.execute(tx)).rows[0]!.total);
 }

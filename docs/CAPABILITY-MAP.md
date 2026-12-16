@@ -62,6 +62,9 @@ Phần lõi có mà app chưa dùng đã được phân tích riêng ở [PHASE-
 | Màn danh sách / form | — | "bảng dữ liệu" / "data grid" | — | NOT_APPLICABLE | `@ketoan/ui-kit` (main, S046-17) | REUSE | | | |
 | Bảng trong màn nhân sự (lưới chấm công, chi lương, phép năm, thưởng, năng suất, nghỉ việc) | SC-UI-4 (R-VF-2) | "lưới dữ liệu" / "data grid" | — | NOT_APPLICABLE | `DataGrid`, `GridColumn` · `@ketoan/ui-kit` (`packages/ui-kit/src/grid.tsx`) | REUSE | 10 bảng HTML thô ở 8 màn chuyển sang DataGrid (commit `e72768ae3`); giữ bấm ô, tô lỗi, `data-field` cho `focusFirst`. Còn `BangLuongForm`, `NhanVienForm` là nợ có sẵn trên main, chưa chạm | | `20261215T030429232Z-4c12d6660b22555a` |
 | Sự kiện, outbox, đồng bộ sang app khác | — | "outbox" | — | NOT_APPLICABLE | — | — | Chưa có app nào nghe sự kiện nhân sự; thêm khi có yêu cầu | | |
+| Duyệt đổi số tài khoản nhận lương (người gửi không tự duyệt) <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G01–G07 đợt 1: tra tại lõi 0.9.0 (đóng góp) --> | G03 (S044-16) | "duyệt thay đổi dữ liệu nhạy cảm hai người" / "maker-checker approval workflow" | v0.9.0 | INDEX_STALE | `loadWorkflow`, `Workflow.plan` (`sod: true`, `requires: [reason]`) — `packages/platform/src/core/workflow.ts@v0.9.0` dòng 54; khai ở `modules/nhan-su/api/documents/doi-stk.workflow.yaml` | REUSE | Cùng cầu nối `api/quy-trinh.ts` (`planStep`, gắn mã NS_STK_SOD); bảng `employee_bank_changes` chỉ giữ dữ liệu và lịch sử | | `20261216T024725317Z-595bafb8abbceb86` |
+| Chặn chi chuyển khoản khi thiếu / vừa đổi số tài khoản; trần tạm ứng theo công đã làm; tạm ứng nhiều người | G03, G07 (S044-16, S044-20) | "tạm ứng lương theo công" / "salary advance cap" | v0.9.0 | INDEX_STALE | — (nghiệp vụ lương Việt Nam) | C | Hàm thuần `modules/nhan-su/api/domain/tam-ung.ts`; số ngày chặn là cài đặt `bizcity.nhan_su.bank_change_hold_days` (`ctx.settings`, REUSE) | | `20261216T024717152Z-78454db062690d2c` |
+| Một ủy nhiệm chi gộp cả bảng lương, mỗi dòng Nợ 33411 giữ chiều nhân viên | G01 (S044-14), Q4 | "chiều nhân viên theo dòng bút toán" / "per-line employee dimension manual journal" | v0.9.0 | INDEX_STALE | `manualJournalLineSchema` — `packages/contracts/src/documents.ts@v0.9.0` dòng 407: dòng chỉ có `lineKey`, `reasonCode`, `amount`, `partnerCode`, `description` (`strict`), **không** có nhân viên theo dòng; nhân viên chỉ ở đầu phiếu | A | Cần đề xuất lõi (khuôn dòng thêm `employeeCode` tuỳ chọn + luật định khoản journal ghi `dims.employee` theo dòng) — chưa sửa lõi; trong lúc chờ: mỗi người một phiếu như hiện có | | — (BLOCKED tới khi lõi duyệt) |
 
 ### Bằng chứng (PHASE-044)
 
@@ -69,6 +72,10 @@ Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL
 
 | Lệnh | Kết quả | run_id |
 |---|---|---|
+| 2026-12-16, G03 / G07 (nhánh `feat/phase-044-b4-b11`), lõi **0.9.0**, CSDL `ketoan_test_nl090`: `npx vitest run modules/nhan-su/test` | PASS 114 / 114 | `20261216T024717152Z-78454db062690d2c` |
+| 2026-12-16, như trên: `cd apps/api && npx vitest run test/nhan-su- test/payroll-kernel test/sdk-modules.contract test/settings` | PASS 159 / 159 | `20261216T024725317Z-595bafb8abbceb86` |
+| 2026-12-16, như trên: `cd apps/api && npx vitest run test/phan-quyen` | PASS 102 / 102 | `20261216T024934883Z-1653cc0588dd50e0` |
+| 2026-12-16, đột biến `bankHoldBlocks` `>=` → `>` | test đỏ 2 ca (biên ngày 10 / 13) — test bắt đúng luật | — |
 | `npx vitest run modules/nhan-su/test` | PASS 104 / 104 | `20261214T091743158Z-520d24226424359b` |
 | `tsc -p modules/nhan-su/tsconfig.json --noEmit` + `web/tsconfig.json` | PASS | `20261214T091750382Z-6a83ae9d6d44735a`, `20261214T091757771Z-a0dbda82835494f5` |
 | Lượt lại 2026-12-15, commit `e72768ae3`, lõi **0.8.2**: `npx vitest run modules/nhan-su/test` | PASS 104 / 104 | `20261215T030423037Z-3b47540b55b7ae62` |

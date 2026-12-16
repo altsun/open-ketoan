@@ -6,8 +6,10 @@
 // [2026-12-14 04:00 PM khanhtd] PHASE-044 — B10: nhãn bảng quyết toán nghỉ việc trong danh sách bảng đã ghi sổ (đóng góp)
 import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Payment, type RemitKind, type Run } from '../lib';
+import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Order, type Payment, type RemitKind, type Run } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
+import { LenhChiForm } from './LenhChiForm';
+// [2026-12-16 02:01 PM khanhtd] PHASE-044 — G02: nút Lập lệnh chi thay Chi lương trực tiếp; hiện lệnh đang mở của bảng (đóng góp)
 
 type Recon = Due & { ledger: Record<string, number> | null; account?: string; matched?: boolean };
 
@@ -19,6 +21,7 @@ export function ChiLuongPage() {
   const [period, setPeriod] = useState('');
   const [runId, setRunId] = useState<string | null>(null);
   const [mode, setMode] = useState<ChiMode | null>(null);
+  const [lenh, setLenh] = useState(false);
   const [selPay, setSelPay] = useState<Payment | null>(null);
   const [account, setAccount] = useState('');
   const [recon, setRecon] = useState<Recon | null>(null);
@@ -32,6 +35,8 @@ export function ChiLuongPage() {
   const posted = (runs.data?.items ?? []).filter((r) => r.status === 'posted' || r.status === 'paid');
   const due = useQuery({ queryKey: ['nhan-su', 'con-phai-chi', runId], enabled: !!runId, queryFn: () => api.get<Due>(`${M}/bang-luong/${runId}/con-phai-chi`) });
   const d = due.data;
+  const orders = useQuery({ queryKey: ['nhan-su', 'lenh-chi', 'bang', runId], enabled: !!runId, queryFn: () => api.get<{ items: Order[] }>(`${M}/lenh-chi`, { runId: runId ?? undefined }) });
+  const openOrder = (orders.data?.items ?? []).find((o) => o.status === 'draft' || o.status === 'submitted' || o.status === 'approved');
   const sel = posted.find((r) => r.id === runId);
 
   async function huy() {
@@ -89,11 +94,13 @@ export function ChiLuongPage() {
             emptyText="Chưa có bảng lương đã ghi sổ." onRowClick={(r) => { setRunId(r.id); setRecon(null); setSelPay(null); }} />
         </div>
       </FilterLayout>
-      {d && <div className="card" style={{ marginTop: 12 }}>
+      {d && <div className="card card-body" style={{ marginTop: 12 }}>
         <h3 style={{ marginTop: 0 }}>Bảng {d.period} — {d.branchCode} · {RUN_STATUS[d.status]}</h3>
         <div className="catalog-toolbar">
-          {can(P.chiLap) && <button type="button" className="btn btn-sm btn-primary" disabled={!d.salary.some((s) => s.due > 0)} title="Chi lương cho người còn phải chi"
-            onClick={() => setMode({ kind: 'salary', due: d })}>Chi lương</button>}
+          {can(P.chiLap) && <button type="button" className="btn btn-sm btn-primary" disabled={!d.salary.some((s) => s.due > 0) || !!openOrder}
+            title={openOrder ? `Bảng đang có lệnh chi ${openOrder.docNo} — xử lý ở Duyệt lệnh chi lương (NSU16)` : 'Lập lệnh chi lương (kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2)'}
+            onClick={() => setLenh(true)}>Lập lệnh chi</button>}
+          {openOrder && <a className="btn btn-sm" href="/app/nhan-su/lenh-chi" title="Mở màn duyệt lệnh chi">Lệnh {openOrder.docNo}: {openOrder.stateLabel.toLowerCase()} — {money(openOrder.total)} đ</a>}
           {can(P.chiLap) && d.remit.map((r) => (
             <button key={r.kind} type="button" className="btn btn-sm" disabled={!(r.due > 0)} title={`${r.label}: còn phải nộp ${money(r.due)}`}
               onClick={() => setMode({ kind: 'remit', due: d, remit: r.kind as RemitKind })}>{r.label}</button>
@@ -131,6 +138,7 @@ export function ChiLuongPage() {
         <DataGrid<Payment> rows={d.payments} columns={payCols} rowKey={(p) => p.id} storageKey="nhan-su-chi-luong-phieu" exportName="phieu-chi-luong"
           emptyText="Chưa có phiếu." onRowClick={(p) => setSelPay(p)} />
       </div>}
+      {lenh && runId && <LenhChiForm runId={runId} onClose={() => setLenh(false)} onDone={(m) => setNotice(m)} />}
       {mode && <ChiLuongForm mode={mode} onClose={() => setMode(null)} onDone={(m) => setNotice(m)} />}
     </div>
   );

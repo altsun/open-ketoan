@@ -1,0 +1,53 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0006",
+  "observed_at": "2026-12-16T10:05:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "ae758bf2d",
+    "work_item": "PHASE-044 G01 (S044-14)",
+    "author": "khanhtd (phiên làm việc nhan-su-luong)"
+  },
+  "capability_key": "ledger.intake.manual_journal",
+  "trigger": "extension_gap",
+  "problem": "Kế toán chốt Q4 (15/12/2026): chi lương chuyển khoản ghi MỘT chứng từ gộp cho cả bảng lương, mỗi dòng Nợ 33411 giữ chiều nhân viên. Module chỉ gửi được manual_journal; khuôn dòng manualJournalLineSchema (strict) không có nhân viên theo dòng, nhân viên chỉ ở đầu phiếu nên Kernel ghi một nhân viên cho mọi dòng. Hiện phải lập mỗi người một phiếu.",
+  "context": "modules/nhan-su/api/chi-luong.ts (chiLuong: mỗi người một manual_journal có employee ở đầu phiếu). Phiếu kế toán của chính Kernel (vouchers) đã có nhân viên theo dòng theo cờ track_employee của tài khoản, nhưng module không dùng được vouchers (cửa nạp, không số tài khoản trong module).",
+  "discovery": {
+    "searched": [
+      "node ../bizcity-platform/tools/library-agent.mjs search \"chiều nhân viên theo dòng bút toán / per-line employee dimension manual journal\" --release 0.9.0 --receipt → INDEX_STALE",
+      "open-silk git show v0.9.0:packages/contracts/src/documents.ts (manualJournalLineSchema, dòng 407: lineKey, reasonCode, amount, partnerCode, description — strict)",
+      "open-ketoan packages/kernel/src/modules/posting/rules/journal.rule.ts (partnerId theo dòng; dims.employee lấy từ đầu phiếu ở posting.service.ts)"
+    ],
+    "existing_assets": [
+      "manual_journal: partnerCode theo dòng, employee ở đầu phiếu",
+      "vouchers của Kernel: nhân viên theo dòng khi tài khoản bật track_employee (không mở cho module)"
+    ],
+    "result": "not_found",
+    "why_not_reuse": "Không có đường công khai cho module gửi nhiều nhân viên trong một chứng từ."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "A",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-kiot",
+      "open-cake"
+    ]
+  },
+  "alternatives": [
+    "Giữ mỗi người một phiếu (hiện tại) — sổ đúng theo nhân viên nhưng không phải một ủy nhiệm chi như Q4",
+    "Lõi thêm employeeCode tuỳ chọn ở dòng manual_journal (mã DM04, kiểm như employee đầu phiếu) và luật journal ghi dims.employee theo dòng, rơi về đầu phiếu khi dòng không có"
+  ],
+  "impact": {
+    "core_change": "unknown",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}

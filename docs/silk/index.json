@@ -80,6 +80,7 @@
       "inbound": {
         "required_by": [
           "accounting.debt-reconciliation",
+          "hr.payroll",
           "inventory.stock-transfer"
         ],
         "extended_by": [],
@@ -172,6 +173,53 @@
           "inventory.transfer-request",
           "pricing.fixed-selling-price"
         ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "hr.payroll",
+      "title": "Tính, duyệt, chi lương và nộp các khoản trích theo lương",
+      "intent": "Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.",
+      "keywords": [
+        "lương",
+        "bảng lương",
+        "chi lương",
+        "tạm ứng lương",
+        "số tài khoản",
+        "ủy nhiệm chi",
+        "BHXH",
+        "TNCN",
+        "payroll",
+        "salary payment",
+        "salary advance"
+      ],
+      "version": "0.1.0",
+      "spec": "mixed",
+      "implementation": "partial",
+      "verification": "run",
+      "acceptance": "pending",
+      "requires": [
+        "accounting.posting-traceability"
+      ],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "793b63343457e24439c82461cf2c5f09b88d6842",
+      "path": "docs/silk/hr.payroll.silk.md",
+      "relations": {
+        "requires": [
+          "accounting.posting-traceability"
+        ],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []

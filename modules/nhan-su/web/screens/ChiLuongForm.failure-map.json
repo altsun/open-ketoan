@@ -2,7 +2,7 @@
   "schema": "bizcity_failure_map@1",
   "screen": {
     "code": "NSU05",
-    "label": "NSU05 — Phiếu tạm ứng lương, chi lương, nộp BH / KPCĐ / thuế TNCN",
+    "label": "NSU05 — Phiếu tạm ứng lương, nộp BH / KPCĐ / thuế TNCN (chi lương: lệnh chi, LenhChiForm)",
     "file": "modules/nhan-su/web/screens/ChiLuongForm.tsx",
     "route": "/app/nhan-su/chi-luong",
     "entities": [
@@ -65,6 +65,11 @@
       "id": "Q-NSU05-02",
       "ask": "Đoàn phí trừ lương nộp chung phiếu KPCĐ hay tách riêng?",
       "answer": "Hiện gộp vào số phải nộp KPCĐ (cùng cơ quan remit_union, cùng tài khoản 3382). Q044-10 chờ kế toán trưởng: nếu đoàn phí giữ lại công đoàn cơ sở thì tách phiếu nộp riêng."
+    },
+    {
+      "id": "Q-NSU05-G03",
+      "ask": "Chi chuyển khoản khi nhân viên chưa có / vừa đổi số tài khoản thì sao? Tạm ứng được tối đa bao nhiêu, ai không được tạm ứng?",
+      "answer": "Tài liệu nghiệp vụ lương bản 15/12/2026 §5.1 bước 1–2 (khanhtd chuyển, 16/12/2026): chuyển khoản là mặc định, cần số tài khoản đã duyệt; ngày đổi số nằm trong 3 ngày trước ngày chi thì chặn (cài đặt NSU09); tiền mặt là ngoại lệ không kiểm. Tạm ứng không vượt công đã làm tới ngày chi × (lương HĐ + phụ cấp tính BH) / công chuẩn của bảng công kỳ đó; người có hồ sơ nghỉ việc đã duyệt không tạm ứng. Tạm ứng nhiều người: một dòng sai thì không lập phiếu nào."
     }
   ],
   "rows": [
@@ -170,6 +175,91 @@
       "hint": "Nhờ kế toán trưởng huỷ phiếu",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#huy",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU05-G01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi chuyển khoản cho người chưa có số tài khoản đã duyệt (NS_CHI_BANK_MISSING)",
+      "target": {
+        "kind": "field",
+        "path": "items"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Thêm số tài khoản ở hồ sơ (chờ duyệt) hoặc chọn tiền mặt",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_BANK_MISSING",
+      "basis": "Q-NSU05-G03"
+    },
+    {
+      "id": "NSU05-G03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạm ứng vượt công đã làm × lương ngày (NS_CHI_ADV_OVER_WORKED)",
+      "target": {
+        "kind": "field",
+        "path": "items"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Giảm số tạm ứng về không quá số còn tạm ứng được trong lời nhắc",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_OVER_WORKED",
+      "basis": "Q-NSU05-G03"
+    },
+    {
+      "id": "NSU05-G04",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạm ứng cho người có hồ sơ nghỉ việc đã duyệt (NS_CHI_TERMINATED)",
+      "target": {
+        "kind": "field",
+        "path": "items"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bỏ người đó khỏi bảng tạm ứng; tiền còn lại trả ở bảng quyết toán nghỉ việc",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_TERMINATED",
+      "basis": "Q-NSU05-G03"
+    },
+    {
+      "id": "NSU05-G05",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạm ứng khi kỳ chưa có bảng công (NS_CHI_ADV_NO_TIMESHEET)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Lập bảng công kỳ đó ở NSU06 rồi tạm ứng",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_NO_TIMESHEET",
+      "basis": "Q-NSU05-G03"
+    },
+    {
+      "id": "NSU05-G06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bảng tạm ứng có người khác chi nhánh hoặc hai dòng cùng người (NS_CHI_ADV_BRANCH, NS_CHI_ADV_DUP)",
+      "target": {
+        "kind": "field",
+        "path": "items"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bỏ dòng sai / gộp hai dòng",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_DUP",
+      "basis": "Q-NSU05-G03"
     }
   ]
 }

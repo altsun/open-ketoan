@@ -34,6 +34,7 @@ export function CaiDatForm() {
     for (const g of SETTING_GROUPS) for (const it of g.items) {
       const v = (vals[it.name] ?? '').trim();
       if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
+      if (it.kind === 'days') { if (v && !(/^\d{1,2}$/.test(v) && Number(v) <= 30)) e[it.name] = 'Số nguyên từ 0 đến 30'; continue; }
       if (it.kind === 'otExempt') { if (v && !['premium', 'library'].includes(v)) e[it.name] = 'Chọn một trong hai cách'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
     }
@@ -51,7 +52,8 @@ export function CaiDatForm() {
     try {
       for (const [name, v] of changed) {
         const raw = (vals[name] ?? '').trim();
-        const value = name === 'approvalLevels' ? Number(raw || 1) : raw;
+        // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn lưu dạng số (đóng góp)
+        const value = name === 'approvalLevels' ? Number(raw || 1) : name === 'bankHoldDays' && raw ? Number(raw) : raw;
         try {
           await api.put(`/api/v1/settings/values/${v.key}`, { value, ...(reason.trim() ? { reason: reason.trim() } : {}) });
           done++;
@@ -77,10 +79,10 @@ export function CaiDatForm() {
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       {!writable && <div className="alert alert-warn" role="note">Bạn chỉ xem được: ghi cài đặt cần quyền settings:write (chủ đơn vị, kế toán trưởng).</div>}
       {q.data && SETTING_GROUPS.map((g) => (
-        <div className="card" key={g.title} style={{ marginBottom: 12 }}>
+        <div className="card card-body" key={g.title} style={{ marginBottom: 12 }}>
           <h3 style={{ marginTop: 0 }}>{g.title}</h3>
           <div className="muted" style={{ marginBottom: 8 }}>{g.note}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
+          <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
                 <Field label={it.label}>
@@ -94,7 +96,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? '3' : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>
@@ -104,7 +106,7 @@ export function CaiDatForm() {
           </div>
         </div>
       ))}
-      {q.data && writable && <div className="card">
+      {q.data && writable && <div className="card card-body">
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
           <div style={{ flex: 1, maxWidth: 480 }}><Field label="Lý do đổi (ghi vào lịch sử cấu hình)">
             <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do đổi cài đặt — bắt buộc khi đổi khoá ảnh hưởng sổ có hiệu lực lùi" />

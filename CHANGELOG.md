@@ -14,6 +14,19 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
+### Nhân sự – lương: lệnh chi lương duyệt hai cấp (PHASE-044 G02) <!-- [2026-12-16 02:09 PM khanhtd] PHASE-044 — G02 (đóng góp) -->
+
+- **Thêm:** lệnh chi lương (NSU05 Lập lệnh chi, NSU16 Duyệt lệnh chi lương): kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2, người lập không duyệt, một người không duyệt cả hai cấp (Workflow lõi, quyền `nhan-su:lenh-chi-duyet`, `nhan-su:lenh-chi-duyet-2`). Dòng tiền mặt bắt buộc lý do. Ghi sổ khi bấm Ghi đã chuyển, tạm mỗi người một chứng từ.
+- **Bỏ:** chi lương trực tiếp (`nhan-su.chi-luong.chi`): lương chỉ chi qua lệnh chi.
+- **Nâng cấp cần làm:** migration nhan-su `0012`; gán quyền duyệt cấp 2 cho chủ đơn vị nếu vai trò đã tuỳ biến.
+
+### Nhân sự – lương: duyệt đổi số tài khoản, tạm ứng nhiều người (PHASE-044 G03, G07) <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07 (đóng góp) -->
+
+- **Thêm:** yêu cầu đổi số tài khoản nhận lương (NSU02): sửa số ở hồ sơ đã có thành yêu cầu chờ duyệt, người gửi không tự duyệt (Workflow lõi, quyền `nhan-su:so-tai-khoan-duyet`); action `nhan-su.so-tai-khoan.{list,duyet,tu-choi,huy}`; bảng `mod_nhan_su.employee_bank_changes` (migration module `0011`).
+- **Thêm:** tạm ứng nhiều người một lần (`nhan-su.chi-luong.tam-ung-nhieu`); một dòng sai thì không lập phiếu nào.
+- **Đổi:** tạm ứng bị chặn khi vượt công đã làm tới ngày chi × lương ngày (cần bảng công kỳ đó), khi người có hồ sơ nghỉ việc đã duyệt. Tạm ứng / chi lương có cách chi (`method`: chuyển khoản mặc định, tiền mặt); chuyển khoản cần số tài khoản trên hồ sơ và bị chặn trong số ngày sau khi đổi số (cài đặt `bizcity.nhan_su.bank_change_hold_days`, mặc định 3).
+- **Nâng cấp cần làm:** đơn vị tạm ứng qua phần mềm phải lập bảng công kỳ đó (NSU06). Nhân viên chưa có số tài khoản: nhập số (chờ duyệt) hoặc chi tiền mặt. Phiếu cũ ghi `method = bank`.
+
 ### Nhân sự – lương: miễn thuế tiền làm thêm chỉ phần chênh (PHASE-044 Q044-6) <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 (đóng góp) -->
 
 - **Đổi:** bảng lương, đợt thưởng, quyết toán nghỉ việc mặc định chỉ miễn thuế TNCN phần tiền làm thêm trả cao hơn giờ thường (kế toán trưởng chốt 2026-12-16), không theo cờ `TNCN_MIEN_LAM_THEM_BAN_DEM = 1` của thư viện nữa. Ví dụ §8: thuế 274.260 (trước 236.260).
