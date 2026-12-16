@@ -493,7 +493,7 @@
     {
       "id": "pricing.fixed-selling-price",
       "title": "Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG)",
-      "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động.",
+      "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động; một giá toàn quốc hoặc mỗi chi nhánh một bảng.",
       "keywords": [
         "giá bán",
         "giá bán cố định",
@@ -509,16 +509,19 @@
         "markup",
         "price list",
         "giá mua NCC",
-        "MH38"
+        "MH38",
+        "theo chi nhánh",
+        "TU-DONG-<chi nhánh>",
+        "NT-DM-028"
       ],
-      "version": "0.2.1",
+      "version": "0.3.0",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "pending",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb",
+      "commit": "de439d59d7e9e9eccca094a0076262223c00f668",
       "path": "docs/silk/pricing.fixed-selling-price.silk.md",
       "relations": {
         "requires": [],
@@ -597,14 +600,14 @@
         "line money",
         "refund rounding"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "decided",
       "implementation": "implemented",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "a39d303895414355ed354bead43f9859a1d8e531",
+      "commit": "de439d59d7e9e9eccca094a0076262223c00f668",
       "path": "docs/silk/sales.pos-line-money.silk.md",
       "relations": {
         "requires": [],
