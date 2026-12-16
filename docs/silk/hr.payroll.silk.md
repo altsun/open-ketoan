@@ -52,6 +52,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 - Q044-6 (16/12/2026): miễn thuế làm thêm chỉ phần chênh.
 - Q1–Q4 (15/12/2026): chỉ tiêu tờ khai theo mẫu mới; nhiều mã đơn vị BHXH, mỗi tỉnh một mã; ngân hàng chọn sau; chi chuyển khoản một chứng từ gộp.
 - 16/12/2026 (G02, khanhtd): lệnh chi duyệt hai cấp — kế toán trưởng rồi chủ đơn vị; bỏ chi lương trực tiếp, chi lương còn lại chỉ qua lệnh chi; tiền mặt là dòng trong lệnh chi, bắt buộc lý do; trong lúc chờ lõi (G01) ghi mỗi người một chứng từ.
+- 16/12/2026 (G04, G05, khanhtd): đơn vị BHXH khai ở NSU09 (mã đơn vị, tỉnh, cơ quan nhận, các chi nhánh; một chi nhánh một đơn vị); một phiếu nộp gộp các quỹ mỗi đơn vị × tháng (ghi sổ mỗi chi nhánh một chứng từ trong lúc lõi chưa có chi nhánh theo dòng); hạn nộp = cuối tháng của kỳ lương, nhắc trước 5 ngày; D02-LT: tăng = HĐ có đóng BH bắt đầu trong tháng, giảm = nghỉ việc / hết HĐ / nghỉ RO-Ô-TS ≥ 14 ngày làm việc, điều chỉnh = mức đóng đổi; tệp đúng mẫu QĐ 366 làm khi có mẫu.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
