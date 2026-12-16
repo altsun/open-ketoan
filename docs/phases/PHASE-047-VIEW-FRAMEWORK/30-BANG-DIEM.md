@@ -228,7 +228,37 @@ Việc để lên PASS, theo thứ tự:
 1. Test giao diện vẽ `ChungTuPage` (MH-01…09, 11, 13, 14, 16), sau khi `test:web` vào CI.
 2. Nhận sắp và chỗ cắm khi trống từ lõi (S047-45).
 3. ~~Sửa trạng thái lỗi (MH-16).~~ Đã vào `dev` (#1880); còn test vẽ màn khi lỗi tải (bước 1).
-4. Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).
+4. ~~Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).~~ Xem §4.9.
 5. Đổi thứ tự cột (MH-10) và phân trang phía máy chủ (MH-15): cần năng lực lõi (VFER), chưa tự làm.
 
 Các lỗi ở mã của người khác ghi để giao việc, chưa sửa (R-REV-5).
+
+### 4.9 P0 tái lập baseline (16/12) và MH-12
+
+<!-- [2026-12-16 09:12 AM Võ Hoàng] PHASE-047 — §4.9: P0 đo lại main 3e2312257 / dev sau #1890, phân loại đỏ CI, MH-12 (đóng góp) -->
+
+Kết quả máy dev, **LOCAL_ONLY**. CI trên GitHub vẫn khoá vì billing (BLOCKED_EXTERNAL); không ghi CI đạt.
+
+| Cổng | `main` 3e2312257 | `dev` sau #1890 | Ghi chú |
+|---|---|---|---|
+| `npm run typecheck` | 0 lỗi | 0 lỗi | |
+| test web (`apps/web` vitest) | 120 / 122 | **128 / 128** | `main` đỏ `o-ngay-goc`, `khung.test` (HangShopPage `nutRieng`): bản sửa đã ở `dev`, xanh khi `dev` lên `main` |
+| `selfcheck --strict` | 3 đỏ | 3 đỏ | SC-DOC-4, SC-SIG-1, SC-UI-5 (41): như §4.8, không đỏ mới |
+| `npm run test:web` | chưa có lệnh | có (S047-6) | chưa nối vào `ci.yml`: nối vào là phép kiểm chặn mới, cần PR chốt thiết kế (RULE-FLOW §3) |
+
+**Lỗi đã sửa ở P0.** `chu.test.tsx` đỏ trên `dev` sau c0647fc91 (NT-BH-126 thêm 24 khoá `bot.*`, `cong-cu/cum-tu.json` thiếu cụm): #1890 thêm cụm. `dev` đứng sau `main` 11 commit: đã gộp `main` vào `dev` (#1889, không xung đột).
+
+**CI — job "Lệnh kế toán trên bản dựng thật" (`ci.yml` dòng 39–40) đỏ, ngoài PHASE-047, chưa sửa:**
+
+| Mã | Dấu hiệu | Nguyên nhân | Người nhận đề xuất |
+|---|---|---|---|
+| P0-CI-1 | `npm run build -w @bizcity/platform` → `No workspaces found` | gói Platform nay lấy từ open-silk (`node_modules/@bizcity/platform`), không còn ở `packages/` | PHASE-046 (S046-7 / S046-17), Nhóm Lõi: bỏ bước build hoặc trỏ bản phát hành |
+| P0-CI-2 | `npm run build -w @ketoan/kernel` → 1659 lỗi TS (vd `seed.ts` tên bảng ngoài kiểu, `@ketoan/legacy/catalog-warn` không có) | `tsconfig.build.json` của kernel không còn khớp mã | Nhóm Lõi (Kernel, bậc 5) |
+| P0-CI-3 | 4 tệp test CLI (`packages/cli/test/*`): 57 / 63, 6 đỏ (L1 + L2 cửa nạp trên bản dựng, IN-SUM-001, script đo bằng chứng, README số đo) | phụ thuộc hai bước trên và số đo README | Nhóm Lõi (CLI) |
+
+**MH-12 — quyền thao tác dòng (nhánh `feat/mh12-quyen-dong`):**
+
+- `chung-tu/quyenDong.ts`: hàm thuần `nutChinh` / `nutPhu`. Thiếu quyền làm việc chính thì nút chính lùi về Xem. Nhân bản cần `them`, Ghi sổ cần `duyet`, Bỏ ghi cần `boDuyet`, Xoá cần `huy`, Trả tiền cần `them` của `quy.phieu-chi` hoặc `quy.bao-no`. Thanh hàng loạt và mũi tên Thêm cũng theo các quyền đó.
+- Test: `quyenDong.test.ts` 6 ca (đủ quyền giữ hành vi cũ; chỉ xem; thiếu từng quyền). `apps/api/test/mh12-quyen-xem.test.ts` 2 ca: Cấm `mua-hang:chung-tu-xem` thì GET danh sách và GET một phiếu 403; chỉ có Thêm / Sửa thì `xoa` và `unapprove` 403. Cả bộ `test/phan-quyen*` đạt trên CSDL test riêng.
+- Còn thiếu: test vẽ màn MH11 với người chỉ có quyền xem (bước 1 §4.8); form phiếu mở bằng Xem chưa khoá ô theo quyền (máy chủ vẫn chặn lưu).
+- **Đề xuất điểm MH-12: 3 → 4** (có test đã chạy cho logic và máy chủ, chưa test giao diện). Điểm do người kiểm độc lập chấm lại; bảng §4.8 giữ nguyên.
