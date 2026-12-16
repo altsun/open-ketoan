@@ -127,7 +127,9 @@ test('tóm tắt OpenSilk Lint cho hook', () => {
 // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca ở hook: chọn tệp, lệnh giống hệt ở nền và nhánh, đọc kết quả gate
 test('tệp mã nhánh đổi: chỉ mã nguồn, bỏ docs / dist, tính từ apps/api, không trùng', () => {
   assert.deepEqual(tepMaDoi(['apps/api/src/a.ts', 'docs/x.md', 'packages/accounting-contracts/src/b.ts', 'apps/api/src/a.ts', 'apps/web/dist/c.js', 'README.md', 'scripts\\d.mjs', '']),
-    ['src/a.ts', '../../packages/accounting-contracts/src/b.ts', '../../scripts/d.mjs']);
+    ['src/a.ts', '../../packages/accounting-contracts/src/b.ts']);
+  assert.deepEqual(tepMaDoi(['scripts/moi-truong-dev.mjs', 'tools/x.mjs', 'apps/web/src/y.tsx']), [], 'test API không với tới ⇒ không có tệp để so');
+  assert.deepEqual(tepMaDoi(['modules/mua-hang/domain/src/z.ts']), ['../../modules/mua-hang/domain/src/z.ts']);
   assert.ok(HOI_QUY_MAX_TEP >= 50);
 });
 test('lệnh hồi quy: related theo tệp (không có test liên quan vẫn chạy được) hoặc cả bộ; JUnit trong .bizcity/junit', () => {

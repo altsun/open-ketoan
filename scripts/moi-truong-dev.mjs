@@ -152,9 +152,11 @@ export function aiSkipRequested(env = process.env) {
 //   vitest ở điểm rẽ khỏi main (worktree tách, dùng lại lượt nền nếu đã có) và ở nhánh, so ca hỏng: MỚI ⇒ chặn; hỏng sẵn vẫn liệt kê, không chặn; UNKNOWN chỉ báo.
 export const HOI_QUY_MAX_TEP = 100;
 const MA_NGUON = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
-/** Tệp mã nhánh đổi (đường dẫn repo, dạng posix) ⇒ đường dẫn tính từ apps/api — giống hệt ở worktree nền và ở nhánh, để hai lượt cùng lệnh. */
+// [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — chỉ tệp test API với tới được (apps/api, packages, modules); scripts/ tools/ apps/web… không có ca nào ⇒ lượt nền 0 ca, gate UNKNOWN (gặp khi đẩy chính nhánh UIU-06b)
+const TOI_DUOC = /^(apps\/api|packages|modules)\//;
+/** Tệp mã nhánh đổi (đường dẫn repo, dạng posix) mà test API với tới ⇒ đường dẫn tính từ apps/api — giống hệt ở worktree nền và ở nhánh, để hai lượt cùng lệnh. */
 export function tepMaDoi(names) {
-  return [...new Set(names.map((n) => n.trim().replace(/\\/g, '/')).filter((n) => MA_NGUON.test(n) && !/(^|\/)(docs|node_modules|dist)\//.test(n)))]
+  return [...new Set(names.map((n) => n.trim().replace(/\\/g, '/')).filter((n) => MA_NGUON.test(n) && TOI_DUOC.test(n) && !/(^|\/)(docs|node_modules|dist)\//.test(n)))]
     .sort().map((n) => path.posix.relative('apps/api', n));
 }
 /** Lệnh vitest của bước hồi quy: `related` theo tệp đổi, hoặc cả bộ (files = null). JUnit ghi vào .bizcity/junit/ (gitignore). */
@@ -237,7 +239,7 @@ function kiemHoiQuy(base, full = false) {
   if (!existsSync(ev)) return { status: 'skip', message: 'chưa có @bizcity/testing ≥ 0.9.4 (npm ci)', lines: [] };
   const mb = run('git', ['merge-base', 'HEAD', base]);
   const files = full ? null : tepMaDoi(mb.ok ? run('git', ['diff', '--name-only', '--diff-filter=d', mb.out]).out.split('\n') : []);
-  if (files && !files.length) return { status: 'skip', message: `nhánh không đổi tệp mã so với ${base} — không có ca nào để so`, lines: [] };
+  if (files && !files.length) return { status: 'skip', message: `nhánh không đổi tệp mã mà test API với tới (apps/api, packages, modules) so với ${base} — không có ca nào để so`, lines: [] };
   if (files && files.length > HOI_QUY_MAX_TEP) return { status: 'skip', message: `${files.length} tệp mã đổi (> ${HOI_QUY_MAX_TEP}) — chạy tay: npm run kiem:hoi-quy`, lines: [] };
   const cmd = lenhHoiQuy(files);
   // Lượt nhánh chạy ngay trong repo ⇒ dựng gói ở đây; lượt nền dựng trong worktree tách qua --setup.
@@ -247,14 +249,21 @@ function kiemHoiQuy(base, full = false) {
   const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', setup, '--json', '--', ...cmd.argv],
     { cwd: ROOT, encoding: 'utf8', timeout: full ? undefined : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
   const hq = tomTatHoiQuy(r.stdout ?? '');
-  return hq.status === 'pass' && soCaLuotMoi(r.stdout) === 0 ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
+  return hq.status !== 'fail' && khongCoCa(r.stdout) ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
 }
-/** Số ca của lượt mới (manifest trong sổ .bizcity/evidence) — CLEAR mà 0 ca thì không phải đạt. Không đọc được ⇒ null. */
-function soCaLuotMoi(json) {
+// [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — lượt nền 0 ca (gate báo UNKNOWN) cũng là "không có gì để so", không phải đạt
+/** Lượt mới hoặc lượt nền (sổ .bizcity/evidence) có 0 ca ⇒ không có gì để so. Không đọc được ⇒ false (giữ kết luận của gate). */
+function khongCoCa(json) {
+  let g; try { g = JSON.parse(jsonCuoi(json)); } catch { return false; } // nuot-loi: không đọc được ⇒ giữ kết luận của gate
+  const nen = (g.reasons ?? []).join(' ').match(/baseline run (\S+) is UNKNOWN/)?.[1];
+  return [g.candidate, nen].filter(Boolean).some((id) => soCa(id) === 0);
+}
+/** Số ca của một lượt; lệnh thoát 0 mà không có báo cáo ca ⇒ 0; không đọc được ⇒ null. */
+function soCa(id) {
   try {
-    const id = JSON.parse(jsonCuoi(json)).candidate;
-    return JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8')).counts?.total ?? null;
-  } catch { return null; } // nuot-loi: không đọc được số ca ⇒ giữ kết luận của gate
+    const m = JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8'));
+    return m.counts?.total ?? (m.exit_code === 0 ? 0 : null);
+  } catch { return null; } // nuot-loi: thiếu manifest ⇒ không kết luận
 }
 const inHoiQuy = (hq) => {
   console.log(`${{ pass: '✔', fail: '✘', warn: '!', skip: '·' }[hq.status]} hồi quy theo ca (vitest, bizcity-evidence gate): ${hq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${hq.message}`);
