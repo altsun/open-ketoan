@@ -22,6 +22,8 @@ export const KEY = {
   reasonPitSettleDue: 'bizcity.nhan_su.reason_pit_settle_due', reasonPitSettleRefund: 'bizcity.nhan_su.reason_pit_settle_refund',
   // [2026-12-14 11:30 AM khanhtd] PHASE-044 — B10: lý do tiền phép khi nghỉ việc, trợ cấp thôi việc, bồi thường do nghỉ trái luật (đóng góp)
   reasonTermLeave: 'bizcity.nhan_su.reason_term_leave', reasonSeverance: 'bizcity.nhan_su.reason_severance', reasonTermComp: 'bizcity.nhan_su.reason_term_comp',
+  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; khoá chọn lại theo thư viện khi chính sách đổi (đóng góp)
+  pitOtExempt: 'bizcity.nhan_su.pit_ot_exempt',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -34,6 +36,12 @@ export async function settingText(ctx: ActionContext, name: SettingName): Promis
 
 export async function approvalLevels(ctx: ActionContext): Promise<1 | 2> {
   return Number(await ctx.settings.get<unknown>(KEY.approvalLevels)) === 2 ? 2 : 1;
+}
+
+/** Cách miễn thuế tiền làm thêm (Q044-6): 'premium' = chỉ phần trả cao hơn giờ thường (mặc định); 'library' = theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. */
+export type OtExemptMode = 'premium' | 'library';
+export async function otExemptMode(ctx: ActionContext): Promise<OtExemptMode> {
+  return (await ctx.settings.get<unknown>(KEY.pitOtExempt)) === 'library' ? 'library' : 'premium';
 }
 
 export async function postingSettings(ctx: ActionContext): Promise<PostingSettings> {

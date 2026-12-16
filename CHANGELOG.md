@@ -14,6 +14,12 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
+### Nhân sự – lương: miễn thuế tiền làm thêm chỉ phần chênh (PHASE-044 Q044-6) <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 (đóng góp) -->
+
+- **Đổi:** bảng lương, đợt thưởng, quyết toán nghỉ việc mặc định chỉ miễn thuế TNCN phần tiền làm thêm trả cao hơn giờ thường (kế toán trưởng chốt 2026-12-16), không theo cờ `TNCN_MIEN_LAM_THEM_BAN_DEM = 1` của thư viện nữa. Ví dụ §8: thuế 274.260 (trước 236.260).
+- **Thêm:** cài đặt `bizcity.nhan_su.pit_ot_exempt` (`premium` mặc định · `library`) ở NSU09; bảng lưu cách đã dùng ở `params.otExempt`.
+- **Nâng cấp cần làm:** bảng lương nháp đã tính trước bản này giữ cách cũ tới khi bấm Tính lại; bảng đã ghi sổ không đổi.
+
 ### Nhân sự – lương theo Framework-First (PHASE-044) <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — duyệt đi Workflow lõi, bản đồ năng lực (đóng góp) -->
 
 - **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
