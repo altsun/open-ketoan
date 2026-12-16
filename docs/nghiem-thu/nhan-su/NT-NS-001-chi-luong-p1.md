@@ -1,5 +1,5 @@
 # NT-NS-001 · Chi lương kỳ 01/2027 — tạm ứng, số tài khoản, lệnh chi gộp, nộp BH theo tỉnh, 02-LĐTL
-<!-- [2026-12-16 09:45 AM khanhtd] NGHIEM-THU — tạo phiếu từ tài liệu nghiệp vụ lương (bản 15/12/2026), mục G01–G07 (đóng góp) -->
+<!-- [2026-12-16 09:30 AM khanhtd] NGHIEM-THU — tạo phiếu từ tài liệu nghiệp vụ lương (bản 15/12/2026), mục G01–G07 (đóng góp) -->
 
 | | |
 |---|---|
