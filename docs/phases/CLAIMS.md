@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-16 11:04 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — trả chỗ (feat/uiu-06b-hoi-quy): #1975 đã merge vào main (f3509ebd) — lõi open-silk 0.9.4, hồi quy theo ca ở hook trước khi đẩy, npm run kiem:hoi-quy -->
 <!-- [2026-12-13 09:00 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-122 (feat/nt-bh-122-ton-theo-loai): #1635 vào dev (8366b6ac) — máy bán kiểm tồn theo loại hoá đơn, hàng bán trừ tồn có hoá đơn, quà Z trừ tồn tổng; tgs_pos #142 / #143 (đóng góp) -->
 <!-- [2026-12-12 09:30 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-121 + NT-BH-120 + NT-BH-053 (feat/nt-bh-121-qua-z-chuong-trinh): #1521 vào dev (ea876138) — quà Z theo chương trình BH18 + công tắc BH17, lưu chứng từ bán khi chuyển Z, thẻ kho POS 0239 (đóng góp) -->
 <!-- [2026-12-12 06:00 PM Võ Hoàng] NGHIEM-THU — dòng NT-BH-053 gộp vào dòng NT-BH-121 + NT-BH-120 (nhánh feat/nt-bh-121-qua-z-chuong-trinh); nhánh feat/nt-bh-053-the-kho-pos không đẩy (đóng góp) -->
@@ -204,7 +205,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| open-silk PHASE-009 · UIU-06b — lên lõi open-silk 0.9.4; hook trước khi đẩy thêm so hồi quy theo từng ca (`bizcity-evidence gate` trên `vitest related` tệp nhánh đổi; ca MỚI hỏng ⇒ chặn, chủ chốt 16/12) <!-- [2026-12-16 09:57 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — giữ chỗ theo R-FLOW-1 --> | — | `package.json`; `package-lock.json`; `apps/api/package.json`; `apps/web/package.json`; `scripts/moi-truong-dev.mjs`; `scripts/moi-truong-dev.test.mjs`; `.gitignore`; `CHANGELOG.md` | hoanganh8389 (phiên Claude, uiu-06b-hoi-quy) | `feat/uiu-06b-hoi-quy` | đang làm | 2026-12-16 |
 <!-- [2026-12-15 02:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-25 lát 1 (feat/s047-25-thanh-phan-chung); giữ chỗ #1847. Checklist S047-25 chờ S047-6 trả thư mục tài liệu PHASE-047 -->
 <!-- [2026-12-15 02:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-24 (docs/s047-24-cong-cu-chuyen); giữ chỗ #1844 -->
 <!-- [2026-12-16 11:55 PM Nguyễn Văn Thủy] DIEUCHINH — PHASE-044 B3–B11 nhường tạm `packages/kernel/src/modules/documents/document.service.ts` cho DIEUCHINH theo chỉ đạo chủ dự án 16/12 (chỉ thêm chặn bỏ ghi sổ chứng từ phieu-ban / pos); trả lại khi DIEUCHINH lên main (đóng góp) -->
