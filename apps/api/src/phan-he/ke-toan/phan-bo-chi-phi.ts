@@ -305,7 +305,7 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
       VALUES ${sql.join(part.map((d) => sql`(${id}, ${auth.tenantId}, ${d.source}, ${d.chiaTai}, ${d.shop}, ${d.account}, ${d.costItem}, ${d.tierCode}, ${d.weight}, ${d.weightEff}, ${d.totalWeight}, ${d.groupTotal}, ${d.standard}, ${d.amount}, ${d.rounding})`))}`.execute(trx);
   }
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cost_allocation.run', objectType: 'allocation_run', objectId: code, after: { period: k.ky, lines: kq.dong.length, total: tron2(kq.dong.reduce((s, d) => s + d.amount, 0)) } });
-  return chiTiet(trx, auth.tenantId, id, auth.actor);
+  return chiTiet(trx, auth.tenantId, id, auth);
 }
 
 export async function giaiTrinh(trx: Db, auth: AuthContext, input: { id: string; shop: string; text: string }) {
@@ -329,10 +329,13 @@ export async function guiDuyet(trx: Db, auth: AuthContext, id: string) {
   return { code: r.code, status: 'pending' };
 }
 
+// [2026-12-16 11:00 AM kiennt] NT-KT-001 — chủ sở hữu (vai trò owner) được tự duyệt lần chạy của mình; vai trò khác vẫn phải người khác duyệt (đóng góp)
+const laChuSoHuu = (auth: AuthContext): boolean => [auth.role, ...(auth.roles ?? [])].includes('owner');
+
 export async function duyet(trx: Db, auth: AuthContext, id: string) {
   const r = await canRun(trx, auth.tenantId, id);
   if (r.status !== 'pending') throw Errors.conflict(`${r.code} không ở trạng thái Chờ duyệt`);
-  if (r.run_by === auth.actor) throw Errors.forbidden('Người chạy không tự duyệt lần chạy của mình');
+  if (r.run_by === auth.actor && !laChuSoHuu(auth)) throw Errors.forbidden('Người chạy không tự duyệt lần chạy của mình (trừ chủ sở hữu)');
   if (await nguonDaDoi(trx, auth.tenantId, r)) throw Errors.conflict(`Chi phí chung kỳ ${nhanKy(kyCua(r.period))} đã đổi sau khi chạy ${r.code} — trả lại để chạy thử lại`);
   await sql`UPDATE allocation_runs SET status = 'approved', approved_by = ${auth.actorName || auth.actor}, approved_at = now(), updated_at = now() WHERE id = ${r.id}`.execute(trx);
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cost_allocation.approve', objectType: 'allocation_run', objectId: r.code });
@@ -458,8 +461,35 @@ function chiNhanhCua(code: string, byCode: Map<string, { parentCode: string | nu
   return c;
 }
 
-/** actor: người đang xem — trả laNguoiChay để màn khoá nút Duyệt trước khi bấm (người chạy không tự duyệt). */
-export async function chiTiet(trx: Db, tenantId: string, id: string, actor?: string) {
+// [2026-12-16 11:00 AM kiennt] NT-KT-001 — nguồn của chi phí đem chia: từng chứng từ đang ghi sổ (không gồm bút toán đảo) tạo nên số nguồn của lần chạy,
+//   kèm đã chia ở đâu hoặc vì sao không chia — để kế toán biết 15.000.000 của một đơn vị đến từ chứng từ nào (đóng góp)
+async function chungTuNguon(trx: Db, tenantId: string, r: RunRow, ls: { source_code: string; alloc_at_code: string; account_code: string; cost_item: string | null }[]) {
+  const khoa = (u: string, a: string, c: string | null) => `${u}\u0000${a}\u0000${c ?? ''}`;
+  const trongNguon = new Set(r.sources.map((n) => khoa(n.unit, n.account, n.costItem)));
+  if (!trongNguon.size) return [];
+  const chiaTai = new Map(ls.map((l) => [khoa(l.source_code, l.account_code, l.cost_item), l.alloc_at_code]));
+  const boQua = new Map((r.skipped as { unit: string; account: string; costItem: string | null; lyDo: string }[]).map((b) => [khoa(b.unit, b.account, b.costItem), b.lyDo]));
+  const k = kyCua(r.period);
+  const rows = (await sql<{ entry_id: string; entry_no: string; doc_no: string; doc_type: string; posting_date: string; unit: string; unit_name: string; account_code: string; cost_item: string | null; description: string; amount: string }>`
+    SELECT e.id::text AS entry_id, e.entry_no, e.doc_no, e.doc_type, to_char(l.posting_date, 'YYYY-MM-DD') AS posting_date, b.code AS unit, b.name AS unit_name,
+           l.account_code, NULLIF(l.dims->>'costItem', '') AS cost_item, COALESCE(NULLIF(l.description, ''), e.description, '') AS description, SUM(l.debit - l.credit) AS amount
+      FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = l.branch_id
+     WHERE l.tenant_id = ${tenantId} AND l.posting_date BETWEEN ${k.from}::date AND ${k.to}::date AND ${LA_CP} AND e.doc_type <> ${DOC_TYPE}
+       AND e.status = 'posted' AND NOT e.is_reversal
+     GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 HAVING SUM(l.debit - l.credit) <> 0
+     ORDER BY b.code, l.account_code, 9, 5, e.entry_no`.execute(trx)).rows;
+  return rows.filter((x) => trongNguon.has(khoa(x.unit, x.account_code, x.cost_item))).map((x) => {
+    const kh = khoa(x.unit, x.account_code, x.cost_item);
+    return {
+      entryId: x.entry_id, entryNo: x.entry_no, docNo: x.doc_no, docType: x.doc_type, postingDate: x.posting_date, unit: x.unit, unitName: x.unit_name,
+      account: x.account_code, costItem: x.cost_item, description: x.description, amount: tron2(num(x.amount)),
+      chiaTai: chiaTai.get(kh) ?? null, khongChia: chiaTai.has(kh) ? null : boQua.get(kh) ?? null,
+    };
+  });
+}
+
+/** nguoiXem: người đang xem — trả laNguoiChay / chuSoHuu để màn khoá nút Duyệt trước khi bấm (người chạy không tự duyệt, trừ chủ sở hữu). */
+export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: AuthContext) {
   const r = (await sql<RunRow & { total: string }>`SELECT r.*, COALESCE((SELECT SUM(l.amount) FROM allocation_run_lines l WHERE l.run_id = r.id), 0) AS total
     FROM allocation_runs r WHERE r.tenant_id = ${tenantId} AND r.id = ${id}`.execute(trx)).rows[0];
   if (!r) throw Errors.notFound(`lần chạy phân bổ ${id}`);
@@ -479,8 +509,9 @@ export async function chiTiet(trx: Db, tenantId: string, id: string, actor?: str
     if (lech.length) canhBao.push(`Chứng từ phân bổ đã bị huỷ ngoài màn này: ${lech.map((x) => x.doc_no).join(', ')} — huỷ lần chạy rồi chạy lại`);
   }
   return {
-    ...tomTat(r), laNguoiChay: actor !== undefined && r.run_by === actor, nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
+    ...tomTat(r), laNguoiChay: nguoiXem !== undefined && r.run_by === nguoiXem.actor, chuSoHuu: nguoiXem !== undefined && laChuSoHuu(nguoiXem), nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
     nguon: r.sources,
+    chungTuNguon: nguoiXem ? await chungTuNguon(trx, tenantId, r, ls) : [],
     donVi: r.snapshot.map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode })),
     shop: r.snapshot.filter((u) => u.laShop).map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName, weight: u.weight, soNgay: u.soNgay ?? null })),
     dong: ls.map((l) => ({
@@ -588,6 +619,6 @@ export async function phanBoChiPhiRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/bao-cao', { preHandler: xem, schema: { tags, summary: 'P&L shop / chi nhánh trước – sau phân bổ, chi phí theo hạng', querystring: kyQ.extend({ run: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => ok(await baoCao(db, authOf(req).tenantId, req.query.ky, req.query.run)) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/:id', { preHandler: xem, schema: { tags, summary: 'Chi tiết lần chạy phân bổ (bảng kê)', params: idIn },
-    handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id, a.actor)); } });
+    handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id, a)); } });
   mountActions(app, phanBoActions);
 }
