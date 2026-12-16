@@ -260,3 +260,4 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | 15/12/2026 | Khớp tài liệu với bản đã làm (lời từ chối ACC31, tình huống D, mục 7 #6, #11); thêm kết quả test giao diện và các sửa trong lúc test |
 | 15/12/2026 | Test thao tác thực tế: mục 7 #5, #12 bổ sung giới hạn số ngày, cảnh báo số nguồn đổi trước khi ghi sổ, nút Chạy thử lại |
 | 16/12/2026 | Đổi số migration 0251 → 0252 và mã phiếu khoản mục NT-DM-028 → NT-DM-029 (trùng với phần giá bán tự động đã vào dev) |
+| 16/12/2026 | Test dữ liệu lớn (38 shop, 967 chứng từ, 3 kỳ): đối chiếu độc lập khớp; sửa 3 lỗi nhỏ — thứ tự shop ở DM21, tên thẻ khi đổi tài khoản, lỗi hiện lặp trong hộp thoại |

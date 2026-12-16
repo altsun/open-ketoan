@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useT } from '@bizcity/web-shell/i18n';
-import { api, errorText } from '@/lib/api';
+import { api, ApiError, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateTime, money, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
@@ -17,6 +17,8 @@ export const Q_CHAY = 'ke-toan:phan-bo-chay';
 export const Q_DUYET = 'ke-toan:phan-bo-duyet';
 const P = '/api/v1/ke-toan/phan-bo-chi-phi';
 const V = '/api/v1/ke-toan/chi-phi-chua-gan-don-vi';
+// [2026-12-16 10:00 AM kiennt] NT-KT-001 — lỗi ghi 4xx đã hiện ở chân hộp thoại kèm mã tra cứu (useKiemLoi): không hiện lặp trong thân; chỉ còn lỗi chân không bắt (403, 5xx, mất kết nối) (đóng góp)
+const loiNgoaiChan = (e: unknown) => (!e || (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403) ? null : errorText(e));
 
 type TrangThai = 'draft' | 'pending' | 'approved' | 'posted' | 'reversed';
 interface LanChay {
@@ -147,7 +149,7 @@ function HopChayThu({ ky, onClose, onDone }: { ky: string; onClose: () => void; 
           <button type="button" className="btn btn-sm" onClick={() => setNgay((xs) => [...xs, { shop: '', days: '' }])}>{t('ketoan:action.add_line_plus')}</button>
         </div>
       </Field>
-      {run.error && <div className="alert alert-bad full">{errorText(run.error)}</div>}
+      {loiNgoaiChan(run.error) && <div className="alert alert-bad full">{loiNgoaiChan(run.error)}</div>}
     </Modal>
   );
 }
@@ -160,7 +162,7 @@ function HopNguong({ nguong, onClose, onDone }: { nguong: number; onClose: () =>
     <Modal small title={t('ketoan:cost_alloc.threshold_title')} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={luu.isPending} onClick={() => luu.mutate()}>{t('ketoan:action.save')}</button></>}>
       <Field label={t('ketoan:cost_alloc.threshold_label')} tip={t('ketoan:cost_alloc.threshold_tip')}><input className="input num" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^0-9.,]/g, ''))} /></Field>
-      {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}
+      {loiNgoaiChan(luu.error) && <div className="alert alert-bad full">{loiNgoaiChan(luu.error)}</div>}
     </Modal>
   );
 }
@@ -235,7 +237,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
               ))}
             </div>
           )}
-          <ErrorBox error={viec.error ? errorText(viec.error) : luuGt.error ? errorText(luuGt.error) : null} />
+          <ErrorBox error={loiNgoaiChan(viec.error) ?? loiNgoaiChan(luuGt.error)} />
           <ThanhDanhSach bang={nb} inDs thayDauTrang={false} />
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-bang-ke" exportName={`bang-ke-${r.code}`} rows={r.dong} rowKey={(x) => `${x.source}|${x.account}|${x.costItem ?? ''}|${x.shop}`} columns={cols} />
         </div>
@@ -245,7 +247,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
           footer={<><button className="btn" onClick={() => setHoi(null)}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={!lyDo.trim() || viec.isPending} title={!lyDo.trim() ? t('ketoan:cost_alloc.tip_enter_reason') : undefined} onClick={() => viec.mutate({ path: hoi, body: { id, reason: lyDo.trim() } })}>{t('ui.confirm')}</button></>}>
           <Field label={t('doc.reason_dialog')} full><input className="input" autoFocus value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></Field>
           {hoi === 'huy' && r?.status === 'posted' && <div className="muted full">{t('ketoan:cost_alloc.reverse_note')}</div>}
-          {viec.error && <div className="alert alert-bad full">{errorText(viec.error)}</div>}
+          {loiNgoaiChan(viec.error) && <div className="alert alert-bad full">{loiNgoaiChan(viec.error)}</div>}
         </Modal>
       )}
     </Modal>
@@ -297,7 +299,7 @@ function TheChuaGan({ ky }: { ky: string }) {
           footer={<><button className="btn" onClick={() => setHoi(false)}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={!lyDo.trim() || chapNhan.isPending} title={!lyDo.trim() ? t('ketoan:cost_alloc.tip_enter_reason') : undefined} onClick={() => chapNhan.mutate({})}>{t('ui.confirm')}</button></>}>
           <div className="muted full">{t('ketoan:cost_alloc.accept_note', { n: ch.so })}</div>
           <Field label={t('doc.reason_dialog')} full><input className="input" autoFocus value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></Field>
-          {chapNhan.error && <div className="alert alert-bad full">{errorText(chapNhan.error)}</div>}
+          {loiNgoaiChan(chapNhan.error) && <div className="alert alert-bad full">{loiNgoaiChan(chapNhan.error)}</div>}
         </Modal>
       )}
       {mo && <EntryOpen id={mo} onClose={() => setMo(null)} />}

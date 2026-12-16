@@ -141,8 +141,10 @@ function TheShop({ sua }: { sua: boolean }) {
   const [chon, setChon] = useState<Set<string>>(new Set());
   const [doi, setDoi] = useState(false);
   const xem = useRef<DonVi[]>([]);
+  // [2026-12-16 10:00 AM kiennt] NT-DM-023 — danh sách cửa hàng xếp theo mã (cây đơn vị đẩy shop của khu vực cấp giữa lên trước shop thuộc thẳng chi nhánh) (đóng góp)
   const shops = useMemo(() => cc.units.filter((u) => laCuaHang(u.levelLabel) && !ngung(u))
-    .filter((u) => !loc || (loc === KHONG_HANG ? !u.shopTierCode : loc === 'loaiTru' ? u.noCostAllocation : u.shopTierCode === loc)), [cc.units, loc]);
+    .filter((u) => !loc || (loc === KHONG_HANG ? !u.shopTierCode : loc === 'loaiTru' ? u.noCostAllocation : u.shopTierCode === loc))
+    .sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true })), [cc.units, loc]);
   const bat = (code: string) => setChon((s) => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const tatCa = () => setChon((s) => { const v = xem.current.length ? xem.current : shops; return v.every((u) => s.has(u.code)) ? new Set() : new Set(v.map((u) => u.code)); });
   const cols: Column<DonVi>[] = [
