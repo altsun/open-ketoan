@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Banknote, BarChart3, Building2, ChartLine, ChevronRight, Hammer, Landmark, List, ListEnd, Network, PanelLeftClose, PanelLeftOpen, Percent, PiggyBank, Pin, PinOff, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Warehouse, type LucideIcon } from 'lucide-react';
+import { Banknote, BarChart3, Building2, ChartLine, ChevronRight, Hammer, Landmark, List, ListEnd, Network, PanelLeftClose, PanelLeftOpen, Percent, PiggyBank, Pin, PinOff, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { usePins } from './pins';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
 import type { MenuItem } from '@ketoan/contracts';
@@ -23,8 +23,9 @@ const read = <T,>(key: string, fallback: T): T => {
 };
 const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
+// [2026-12-16 10:29 AM khanhtd] PHASE-044 — biểu tượng Users cho nhóm Nhân sự (đóng góp)
 // [2026-11-20 khanhtd] TRA-CUU — biểu tượng kính lúp cho nhóm Tra cứu (đóng góp)
-const ICONS: Record<string, LucideIcon> = { Banknote, Building2, ChartLine, Hammer, Landmark, List, ListEnd, Network, Percent, PiggyBank, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Warehouse };
+const ICONS: Record<string, LucideIcon> = { Banknote, Building2, ChartLine, Hammer, Landmark, List, ListEnd, Network, Percent, PiggyBank, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Users, Warehouse };
 
 /** Biểu tượng của nhóm, dùng chung cho menu trái và trang Tổng quan. */
 export function GonIcon({ name, size, color }: { name: string; size?: number; color?: string }) {

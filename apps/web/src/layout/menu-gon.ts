@@ -143,6 +143,17 @@ export const GON_DEFS: GonDef[] = [
     sections: [{ paths: ['/tai-san/tscd', '/tai-san/khau-hao', '/tai-san/danh-gia-lai', '/tai-san/dieu-chuyen', '/tai-san/ghi-giam', '/tai-san/kiem-ke'] }],
     reports: [{ label: 'Tài sản cố định', paths: ['/bao-cao/so-tai-san', '/bao-cao/tai-san', '/bao-cao/theo-doi-tscd-ccdc'] }],
   },
+  // [2026-12-16 10:29 AM khanhtd] PHASE-044 — nhóm Nhân sự ở menu trái (trước đây màn module nhan-su rơi vào Thiết lập → Khác) (đóng góp)
+  {
+    key: 'nhan-su', label: 'Nhân sự', icon: 'Users', description: 'Hồ sơ nhân viên, hợp đồng, bảng công, bảng lương, tạm ứng, chi lương, thuế TNCN', color: '#6a1b9a',
+    the: ['/app/nhan-su', '/app/nhan-su/cham-cong', '/app/nhan-su/bang-luong', '/app/nhan-su/chi-luong'],
+    sections: [
+      { label: 'Nhân viên', paths: ['/app/nhan-su', '/app/nhan-su/so-tai-khoan', '/app/nhan-su/hop-dong', '/app/nhan-su/nghi-viec'] },
+      { label: 'Chấm công', paths: ['/app/nhan-su/cham-cong', '/app/nhan-su/don-tu', '/app/nhan-su/phep-nam'] },
+      { label: 'Lương', paths: ['/app/nhan-su/bang-luong', '/app/nhan-su/nang-suat', '/app/nhan-su/thuong', '/app/nhan-su/tam-ung', '/app/nhan-su/chi-luong', '/app/nhan-su/thue-tncn'] },
+      { label: 'Cài đặt', paths: ['/app/nhan-su/cai-dat'] },
+    ],
+  },
   {
     key: 'thue', label: 'Thuế', icon: 'Percent', description: 'Khai thuế GTGT, quyết toán TNDN, bảng kê hoá đơn', color: '#5d4037', module: 'thue',
     the: ['/thue/to-khai-gtgt', '/thue/quyet-toan-tndn', '/thue/hoa-don-rui-ro'],
