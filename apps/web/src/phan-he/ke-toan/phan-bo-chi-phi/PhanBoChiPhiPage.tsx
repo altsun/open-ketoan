@@ -26,9 +26,14 @@ interface LanChay {
   returnedReason: string; postedBy: string; postedAt: string | null; reversedBy: string; reversedAt: string | null; reverseReason: string;
 }
 interface DongBangKe { source: string; sourceName: string; chiaTai: string; tuHo: boolean; shop: string; shopName: string; chiNhanh: string; account: string; costItem: string | null; tierCode: string | null; tierName: string | null; weight: number; weightEff: number; totalWeight: number; groupTotal: number; standard: number; amount: number; rounding: number }
+// [2026-12-16 11:00 AM kiennt] NT-KT-001 — chứng từ tạo nên số nguồn của lần chạy, đã chia ở đâu / vì sao không chia (đóng góp)
+interface ChungTuNguon {
+  entryId: string; entryNo: string; docNo: string; docType: string; postingDate: string; unit: string; unitName: string; account: string; costItem: string | null;
+  description: string; amount: number; chiaTai: string | null; khongChia: string | null;
+}
 interface ChiTiet extends LanChay {
   canhBao: string[]; boQua: { unit: string; account: string; costItem: string | null; amount: number; lyDo: string }[];
-  bienDong: { shop: string; truoc: number; nay: number; pct: number; giaiTrinh: string }[]; soNgay: Record<string, number>; laNguoiChay?: boolean; nguonDoi?: boolean; dong: DongBangKe[];
+  bienDong: { shop: string; truoc: number; nay: number; pct: number; giaiTrinh: string }[]; soNgay: Record<string, number>; laNguoiChay?: boolean; chuSoHuu?: boolean; nguonDoi?: boolean; dong: DongBangKe[]; chungTuNguon: ChungTuNguon[];
   shop: { code: string; name: string; nhanPhanBo: boolean }[];
 }
 interface DongViPham { lineId: string; entryId: string; entryNo: string; docNo: string; postingDate: string; unit: string; unitName: string; account: string; costItem: string | null; costItemAccount: string | null; amount: number; description: string; lyDo: string[]; chapNhan: { reason: string; by: string; at: string } | null }
@@ -176,6 +181,8 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
   const [hoi, setHoi] = useState<'tra-lai' | 'huy' | null>(null);
   const [lyDo, setLyDo] = useState('');
   const [gt, setGt] = useState<Record<string, string>>({});
+  const [xem, setXem] = useState<'bang-ke' | 'nguon'>('bang-ke');
+  const [mo, setMo] = useState<string | null>(null);
   // [2026-12-15 05:45 PM kiennt] NT-KT-001 — Gửi duyệt lưu nốt giải trình đang gõ trước (bấm ngay khi con trỏ còn ở ô thì lưu và gửi không tranh nhau) (đóng góp)
   const viec = useMutation({
     mutationFn: async (v: { path: string; body: object; giaiTrinh?: [string, string][] }) => {
@@ -202,12 +209,23 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
     { key: 'amount', header: t('ketoan:amount'), type: 'money', width: 130, sum: true },
     { key: 'rounding', header: t('ketoan:cost_alloc.col_rounding'), type: 'money', width: 90, render: (x) => (x.rounding ? so(x.rounding) : '') },
   ];
+  const colsNguon: Column<ChungTuNguon>[] = [
+    { key: 'unit', header: t('ketoan:cost_alloc.col_source'), type: 'code', width: 100 },
+    { key: 'unitName', header: t('ketoan:cost_alloc.col_unit_name'), width: 160 },
+    { key: 'postingDate', header: t('doc.date'), type: 'date', width: 95 },
+    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 140 },
+    { key: 'description', header: t('ketoan:voucher.description'), width: 240 },
+    { key: 'account', header: t('ketoan:account.short'), type: 'code', width: 80 },
+    { key: 'costItem', header: t('ketoan:ledger.cost_item'), type: 'code', width: 110, value: (x) => x.costItem ?? '' },
+    { key: 'amount', header: t('ketoan:amount'), type: 'money', width: 130, sum: true },
+    { key: 'chiaTai', header: t('ketoan:cost_alloc.col_alloc_state'), width: 240, value: (x) => (x.chiaTai ? t('ketoan:cost_alloc.alloc_at', { unit: x.chiaTai }) : x.khongChia ?? '') },
+  ];
   const nut = r && (
     <>
       {/* [2026-12-15 06:00 PM kiennt] NT-KT-001 — chạy thử lại ngay trong hộp, giữ kỳ và số ngày hoạt động của lần trước (đóng góp) */}
       {r.status === 'draft' && can(Q_CHAY) && <button className={r.nguonDoi ? 'btn btn-primary' : 'btn'} disabled={viec.isPending} title={t('ketoan:cost_alloc.tip_rerun')} onClick={() => viec.mutate({ path: 'chay-thu', body: { ky: r.period, soNgay: r.soNgay } })}>{t('ketoan:cost_alloc.btn_rerun')}</button>}
       {r.status === 'draft' && can(Q_CHAY) && <button className="btn btn-primary" disabled={viec.isPending || r.nguonDoi} title={r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'gui-duyet', body: { id }, giaiTrinh: gtChuaLuu() })}>{t('ketoan:cost_alloc.btn_submit')}</button>}
-      {r.status === 'pending' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || r.laNguoiChay || r.nguonDoi} title={r.laNguoiChay ? t('ketoan:cost_alloc.tip_self_approve') : r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'duyet', body: { id } })}>{t('ketoan:action.approve')}</button>}
+      {r.status === 'pending' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || (r.laNguoiChay && !r.chuSoHuu) || r.nguonDoi} title={r.laNguoiChay && !r.chuSoHuu ? t('ketoan:cost_alloc.tip_self_approve') : r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'duyet', body: { id } })}>{t('ketoan:action.approve')}</button>}
       {(r.status === 'pending' || r.status === 'approved') && can(Q_DUYET) && <button className="btn" onClick={() => { viec.reset(); setHoi('tra-lai'); }}>{t('ketoan:cost_alloc.btn_return')}</button>}
       {r.status === 'approved' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || r.nguonDoi} title={r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'ghi-so', body: { id } })}>{t('ketoan:action.post')}</button>}
       {r.status !== 'reversed' && can(Q_CHAY) && <button className="btn" onClick={() => { viec.reset(); setHoi('huy'); }}>{r.status === 'posted' ? t('ketoan:cost_alloc.btn_reverse') : t('ketoan:cost_alloc.btn_cancel_run')}</button>}
@@ -238,10 +256,16 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
             </div>
           )}
           <ErrorBox error={loiNgoaiChan(viec.error) ?? loiNgoaiChan(luuGt.error)} />
+          <TheDanhSach ds={[['bang-ke', t('ketoan:cost_alloc.tab_breakdown')], ['nguon', t('ketoan:cost_alloc.tab_sources')]] as const} chon={xem} onChon={setXem} />
           <ThanhDanhSach bang={nb} inDs thayDauTrang={false} />
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-bang-ke" exportName={`bang-ke-${r.code}`} rows={r.dong} rowKey={(x) => `${x.source}|${x.account}|${x.costItem ?? ''}|${x.shop}`} columns={cols} />
+          {xem === 'nguon' && r.chungTuNguon.length > 0 && <div className="muted">{t('ketoan:cost_alloc.tip_open_entry')}</div>}
+          {xem === 'bang-ke'
+            ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-bang-ke" exportName={`bang-ke-${r.code}`} rows={r.dong} rowKey={(x) => `${x.source}|${x.account}|${x.costItem ?? ''}|${x.shop}`} columns={cols} />
+            : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-nguon" exportName={`nguon-chi-phi-${r.code}`} rows={r.chungTuNguon} rowKey={(x) => `${x.entryId}|${x.unit}|${x.account}|${x.costItem ?? ''}|${x.description}`}
+                onRowDoubleClick={(x) => setMo(x.entryId)} rowClassName={(x) => (x.chiaTai ? '' : 'muted')} columns={colsNguon} emptyText={t('ketoan:cost_alloc.empty_sources')} />}
         </div>
       )}
+      {mo && <EntryOpen id={mo} onClose={() => setMo(null)} />}
       {hoi && (
         <Modal small title={hoi === 'huy' ? t('ketoan:cost_alloc.btn_reverse') : t('ketoan:cost_alloc.btn_return')} onClose={() => setHoi(null)}
           footer={<><button className="btn" onClick={() => setHoi(null)}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={!lyDo.trim() || viec.isPending} title={!lyDo.trim() ? t('ketoan:cost_alloc.tip_enter_reason') : undefined} onClick={() => viec.mutate({ path: hoi, body: { id, reason: lyDo.trim() } })}>{t('ui.confirm')}</button></>}>

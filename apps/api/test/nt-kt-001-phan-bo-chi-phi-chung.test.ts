@@ -203,7 +203,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 
-interface ChiTiet { id: string; code: string; status: string; total: number; canhBao: string[]; bienDong: { shop: string; pct: number; giaiTrinh: string }[]; dong: { source: string; shop: string; account: string; amount: number; tuHo: boolean; chiNhanh: string }[] }
+interface ChiTiet { id: string; code: string; status: string; total: number; canhBao: string[]; chungTuNguon: { entryId: string; docNo: string; postingDate: string; unit: string; account: string; costItem: string | null; amount: number; chiaTai: string | null; khongChia: string | null }[]; bienDong: { shop: string; pct: number; giaiTrinh: string }[]; dong: { source: string; shop: string; account: string; amount: number; tuHo: boolean; chiNhanh: string }[] }
 
 describe('NT-KT-001 chạy phân bổ trên sổ', () => {
   let a: ChiTiet;
@@ -216,6 +216,12 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
     expect(so('CN-NAM', '64183', 'NAM-05')).toBe(16_000_000);
     expect(a.dong.some((d) => d.shop === 'ONLINE')).toBe(false);
     expect(await soDu('HO', '642')).toBe(350_000_000);
+    // [2026-12-16 11:00 AM kiennt] NT-KT-001 — thẻ Nguồn chi phí: từng chứng từ tạo nên số nguồn, chia ở đâu / vì sao không chia (đóng góp)
+    expect(a.chungTuNguon.map((c) => [c.unit, c.account, c.costItem, c.amount, c.chiaTai, c.khongChia])).toEqual([
+      ['CN-BAC', '64183', 'KM-MKT', 90_000_000, 'CN-BAC', null], ['CN-NAM', '64183', 'KM-MKT', 68_000_000, 'CN-NAM', null],
+      ['HO', '64211', 'KM-LUONG-QL', 300_000_000, 'HO', null], ['HO', '64278', 'KM-QL-KHAC', 50_000_000, 'HO', null],
+    ]);
+    expect(a.chungTuNguon.every((c) => /^\d+$/.test(c.entryId) && c.docNo && c.postingDate === '2026-11-20')).toBe(true);
   });
 
   it('A2. gửi duyệt; người chạy không duyệt được; KTT duyệt, ghi sổ: chi phí CN / HO về 0, shop nhận đủ', async () => {
@@ -285,6 +291,17 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
     await loi(ktt, `${P}/chay-thu`, { ky: '2026-11' }, 409, /đang chờ duyệt/);
     await ok(ktt, 'POST', `${P}/tra-lai`, { id: r.id, reason: 'Người khác chạy' });
     await ok(ktt, 'POST', `${P}/huy`, { id: r.id, reason: 'Bỏ lần thử' });
+  });
+
+  // [2026-12-16 11:00 AM kiennt] NT-KT-001 — chủ sở hữu tự chạy thì tự duyệt được (đóng góp)
+  it('chủ sở hữu tự chạy thì được tự duyệt', async () => {
+    const r: ChiTiet = await ok(ctx, 'POST', `${P}/chay-thu`, { ky: '2026-11' });
+    await ok(ctx, 'POST', `${P}/gui-duyet`, { id: r.id });
+    expect(await ok(ctx, 'GET', `${P}/${r.id}`)).toMatchObject({ laNguoiChay: true, chuSoHuu: true });
+    expect((await ok(ktt, 'GET', `${P}/${r.id}`)).chuSoHuu).toBe(false);
+    expect(await ok(ctx, 'POST', `${P}/duyet`, { id: r.id })).toMatchObject({ status: 'approved' });
+    await ok(ctx, 'POST', `${P}/tra-lai`, { id: r.id, reason: 'Thử' });
+    await ok(ctx, 'POST', `${P}/huy`, { id: r.id, reason: 'Bỏ lần thử' });
   });
 
   // [2026-12-15 05:30 PM kiennt] NT-KT-001 — lỗi tìm thấy khi thao tác thực tế trên màn (đóng góp)

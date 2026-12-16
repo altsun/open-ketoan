@@ -1,6 +1,7 @@
 # Phân bổ chi phí chung (ACC11)
 
 <!-- [2026-12-15 06:30 PM kiennt] NT-KT-001 + NT-DM-029 — hướng dẫn màn Phân bổ chi phí chung và ô khoản mục ACC24 (đóng góp) -->
+<!-- [2026-12-16 11:00 AM kiennt] NT-KT-001 — chủ sở hữu tự duyệt được; thẻ Nguồn chi phí trong hộp lần chạy (đóng góp) -->
 <!-- [2026-12-15 06:10 PM kiennt] NT-KT-001 — số ngày theo kỳ, cảnh báo số nguồn đổi ở mọi trạng thái, nút Chạy thử lại (đóng góp) -->
 <!-- [2026-12-15 03:25 PM kiennt] NT-KT-001 — khớp với bản đã làm: cách nhập đơn vị / khoản mục trên phiếu chi, nút Duyệt khoá với người chạy (đóng góp) -->
 
@@ -59,11 +60,12 @@ Mỗi đơn vị có ba cột: tổng chi phí **trực tiếp shop**, **chi ph�
   - Mỗi lần chạy có mã `PB-YYYY-MM-NN`.
   - Phần mềm lưu lại shop, hạng, trọng số và đơn vị cha lúc chạy. Sau này đổi hạng thì xem lại lần chạy cũ vẫn thấy đúng số đã dùng.
 - **Bảng kê**: đơn vị nguồn, shop nhận, hạng, trọng số, tổng trọng số, chi phí chuẩn, số tiền, phần làm tròn. Xuất Excel ở nút Excel.
+- **Nguồn chi phí** (thẻ thứ hai trong hộp lần chạy): từng chứng từ tạo nên số đem chia — đơn vị nguồn, ngày, số chứng từ, diễn giải, tài khoản, khoản mục, số tiền — và đã chia tại đâu hoặc vì sao không chia. Bấm đúp một dòng để mở bút toán.
 - **Làm tròn**: mỗi tài khoản × khoản mục làm tròn đến đồng. Phần chênh dồn vào shop trọng số lớn nhất, cùng trọng số thì mã nhỏ nhất. Tổng chia luôn đúng bằng chi phí chung.
 - **Chi nhánh không còn shop** trong kỳ: chi phí chung của chi nhánh đó chia ở cấp trên (HO) cho toàn chuỗi, có cảnh báo trên lần chạy.
 - **Giải trình**: shop có chi phí nhận phân bổ thay đổi quá ngưỡng so với kỳ trước phải có lời giải trình trước khi gửi duyệt.
   - Ngưỡng mặc định 20%. Kế toán trưởng đổi ở **Thêm ▾ › Ngưỡng biến động**; 0 là tắt.
-- **Duyệt**: kế toán trưởng duyệt hoặc trả lại có lý do. Người chạy không tự duyệt lần chạy của mình: nút Duyệt bị khoá, cần một người khác có quyền duyệt.
+- **Duyệt**: kế toán trưởng duyệt hoặc trả lại có lý do. Người chạy không tự duyệt lần chạy của mình: nút Duyệt bị khoá, cần một người khác có quyền duyệt. Riêng chủ sở hữu tự chạy thì tự duyệt được.
 - **Ghi sổ**: mỗi đơn vị nguồn một chứng từ "Phân bổ chi phí chung", diễn giải mang mã lần chạy.
   - Dòng Nợ là từng shop, dòng Có là đơn vị nguồn, giữ nguyên tài khoản và khoản mục.
   - Chi phí chung chưa đổi so với lúc chạy mới gửi duyệt, duyệt, ghi sổ được. Nhập thêm chứng từ sau khi chạy thì hộp lần chạy báo "Số nguồn đã đổi…" và các nút đó bị khoá: lần chạy thử thì bấm Chạy thử lại; đang chờ duyệt / đã duyệt thì kế toán trưởng trả lại rồi chạy thử lại.
