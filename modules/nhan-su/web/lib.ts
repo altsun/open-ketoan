@@ -96,7 +96,7 @@ export type Run = {
   timesheetId?: string | null; timesheetClosedAt?: string | null;
   kind?: 'salary' | 'bonus' | 'termination'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
-  params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number> };
+  params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number>; otExempt?: 'premium' | 'library' };
   lines?: PayLine[];
 };
 export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' | 'cancelled';
@@ -130,7 +130,11 @@ export type Due = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' }[] }[] = [
+  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường (đóng góp)
+  { title: 'Thuế TNCN', note: 'Miễn thuế tiền làm thêm giờ, làm đêm chỉ cho giờ trong giới hạn của Bộ luật Lao động. Đổi cài đặt chỉ áp cho lần tính sau; bảng đã tính giữ cách cũ (ghi trên bảng).', items: [
+    { name: 'pitOtExempt', label: 'Miễn thuế tiền làm thêm', hint: 'Mặc định: chỉ phần trả cao hơn giờ thường (kế toán trưởng chốt 16/12/2026)', kind: 'otExempt' },
+  ] },
   // [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: nhóm phép năm (hạn phép tồn) (đóng góp)
   { title: 'Phép năm', note: 'Phép tồn năm trước chuyển sang khi chốt phép năm (NSU08); nghỉ trước hạn trừ phép tồn trước, quá hạn phần tồn mất.', items: [
     { name: 'leaveCarryExpiry', label: 'Hạn dùng phép tồn', hint: 'Dạng MM-DD của năm sau; trống = 03-31 (hết quý I)', kind: 'mmdd' },
