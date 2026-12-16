@@ -90,9 +90,10 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
     if (!phieu) return;
     setDang(true); setLoi(null);
     try {
-      await thayTheApi.xuLy(dong.id, phieu);
+      // DIEUCHINH: mở đúng phiếu vừa lập (phiếu điều chỉnh số mới khi phiếu trước đã ghi sổ), không mở lại phiếu cũ
+      const kq = await thayTheApi.xuLy(dong.id, phieu);
       await qc.invalidateQueries({ queryKey: ['mua-hang'] });
-      nav(`/mua-hang/tong-hop?loai=receipt&mo=${phieu}`);
+      nav(`/mua-hang/tong-hop?loai=receipt&mo=${kq.doc.id ?? phieu}`);
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
   };
   const lech = (goiY.data?.rows ?? []).filter((r) => !r.states.every((s) => s === 'khop'));

@@ -1,8 +1,10 @@
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — nút "Lập chứng từ ▾" của một hoá đơn: việc chính theo phân loại (mua hàng / dịch vụ), đã lập thì "Xem" (đóng góp)
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { NutMenu, type MucMenu } from '@/components/NutMenu';
 import { api } from '@/lib/api';
 import { LOAI_CHUNG_TU, type InvoiceRow } from './api';
+import { useHoaDonThayThe, XuLyThayThe } from './HoaDonThayThe';
 
 export type ViecHoaDon = 'lap' | 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-dau' | 'bo-danh-dau' | 'doi-dich-vu' | 'doi-hang' | 'xem' | 'xem-chung-tu' | 'lien-quan' | 'sua' | 'nhan-hoa-don';
 
@@ -13,6 +15,8 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   const go = (v: ViecHoaDon) => () => onViec(v, row);
   const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<MdMua[]>('/api/v1/posting/purposes') });
   const cls = `btn btn-sm${primary ? ' btn-primary' : ''}`;
+  const tt = useHoaDonThayThe();
+  const [moDc, setMoDc] = useState(false);
   if (khongDung(row)) return <button type="button" className="btn btn-sm" onClick={go('lien-quan')} title="Hoá đơn bị thay thế / huỷ: không hạch toán. Xem chuỗi hoá đơn thay thế">Xem HĐ liên quan</button>;
   // [2026-12-04 06:40 PM Nguyễn Văn Thủy] MH22 — một việc chính "Lập chứng từ" (hộp chọn mục đích); bỏ phiếu chi / UNC / đổi loại ở đây — thanh toán lập ở Tiền mặt, Tiền gửi (đóng góp)
   const items: MucMenu[] = [
@@ -39,5 +43,18 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   const theoMd: MucMenu[] = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive)
     .map((m, i) => ({ key: `md-${m.code}`, tach: i === 0, onClick: () => onViec('lap', row, m.code), label: `Lập chứng từ mua ${m.name.replace(/^mua\s+/i, '').toLowerCase()}` }));
   const dichVu = row.phanLoai === 'dich_vu';
+  // [2026-12-17 01:40 AM Nguyễn Văn Thủy] DIEUCHINH — hoá đơn thay thế / điều chỉnh mà hoá đơn gốc đã có phiếu nhập: việc chính = Lập điều chỉnh phiếu nhập trước
+  //   (phiếu mới số mới mang hoá đơn mới, ghi sổ thì đảo phiếu trước, cảnh báo tồn âm); vẫn chọn được tạo phiếu mới hoàn toàn (đóng góp)
+  const dong = (tt.data ?? []).find((x) => x.id === String(row.id) && x.trangThai === 'chua_xu_ly');
+  if (dong) {
+    const p = dong.phieuGoc[0]!;
+    return <>
+      <NutMenu className={cls} label={`Lập điều chỉnh phiếu nhập ${p.docNo}`} onClick={() => setMoDc(true)}
+        title={`Hoá đơn ${dong.quanHe === 'thay_the' ? 'thay thế' : 'điều chỉnh'} cho ${dong.goc.label} — đã có phiếu nhập ${dong.phieuGoc.map((x) => x.docNo).join(', ')}: lập phiếu điều chỉnh (số mới) mang hoá đơn này · mũi tên: tạo phiếu mới hoàn toàn`}
+        items={[{ key: 'dc', label: `Lập điều chỉnh phiếu nhập ${p.docNo}`, onClick: () => setMoDc(true) },
+          { key: 'moi', label: 'Tạo phiếu nhập mới (không điều chỉnh phiếu trước)', onClick: go('lap'), title: 'Hoá đơn mới vào một phiếu nhập mới hoàn toàn; phiếu nhập trước giữ nguyên' }, ...items.map((m, k) => (k === 0 ? { ...m, tach: true } : m))]} />
+      {moDc && <XuLyThayThe dong={dong} onClose={() => setMoDc(false)} />}
+    </>;
+  }
   return <NutMenu className={cls} label={dichVu ? 'Lập chứng từ mua dịch vụ' : 'Lập chứng từ mua hàng'} onClick={go('lap')} title={`Bấm: lập ${dichVu ? 'chứng từ mua dịch vụ (hoá đơn nhận diện là dịch vụ)' : 'chứng từ mua hàng'} theo mục đích gợi ý · mũi tên: chọn loại chứng từ khác`} items={[...theoMd, ...items.map((m, k) => (k === 0 && theoMd.length ? { ...m, tach: true } : m))]} />;
 }
