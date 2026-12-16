@@ -21,8 +21,7 @@ import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { KIEM_LABEL, PHAN_LOAI_LABEL, invoiceApi, type InvoiceFileRef, type InvoiceRow, type KetQuaKiem } from './api';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { quanHeVoi, useHoaDonLienQuan } from './HoaDonLienQuan';
-import { BanTheHienTheoId } from './KhungHoaDonGoc';
-import { MauMacDinh } from './MauMacDinh';
+import { BaMauHoaDon } from './BaMauHoaDon';
 import { BangNho } from '@/components/khung';
 
 const ICON: Record<KetQuaKiem, ReactNode> = {
@@ -98,17 +97,6 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
       kiemTra: v.kiemTra.trangThai, loiKiem: v.kiemTra.loi, phanLoai: v.phanLoai.phanLoai, chungTu: v.chungTu, hachToan, daLap: v.receipts.length > 0 || v.chungTu.length > 0 || Boolean(hachToan) } as InvoiceRow;
   })() : undefined);
   const lq = useHoaDonLienQuan(id);
-  // Tệp của hoá đơn: có PDF người bán / bản xem cổng thuế không (cho hai thẻ mẫu).
-  const att = useQuery({ queryKey: ['mua-hang', 'att', 'invoice', id], queryFn: () => purchaseApi.attachments('invoice', id) });
-  const tepHd = att.data?.files ?? [];
-  const coPdf = tepHd.some((x) => x.fileName.toLowerCase().endsWith('.pdf') || x.mime.includes('pdf'));
-  const coHtml = tepHd.some((x) => /\.html?$/i.test(x.fileName));
-  // [2026-12-03 05:50 PM Nguyễn Văn Thủy] MH22 — có XML gốc (đã ký số) mà chưa có bản xem của cổng thuế: dựng bản xem từ chính XML,
-  // như cổng thuế dựng từ XML; chỉ khi không có cả PDF lẫn XML mới là bản tạm có cảnh báo (đóng góp)
-  const coXml = tepHd.some((x) => /\.xml$/i.test(x.fileName));
-  const coThue = coHtml || coXml;
-  const [chonXem, setLoaiXem] = useState<'pdf' | 'html'>('pdf');
-  const loaiXem: 'pdf' | 'html' = chonXem === 'pdf' ? (coPdf || !coThue ? 'pdf' : 'html') : (coThue || !coPdf ? 'html' : 'pdf');
   const lienQuan = (lq.data?.nodes ?? []).filter((n) => n.id !== id);
   const [the, setThe] = useState<The>('kiem');
   // Khung bản thể hiện: kéo vạch giữa để giãn / thu; 0 = thu gọn còn dải mỏng. Nhớ theo máy.
@@ -178,15 +166,8 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
             : <div className="hd-ct-trai">
               {/* [2026-12-04 06:40 PM Nguyễn Văn Thủy] MH22 — bỏ chọn mẫu: hiện thẳng bản có sẵn (PDF → bản xem cổng thuế); chỉ khi không có bản nào mới tự dựng từ dữ liệu (đóng góp) */}
               {/* [2026-12-04 08:00 PM Nguyễn Văn Thủy] MH22 — hai thẻ: Mẫu người bán (PDF, mở trước) · Mẫu cơ quan thuế (bản xem cổng thuế); thiếu bản nào thẻ đó mờ; không có cả hai mới hiện bản tạm (đóng góp) */}
-              {(coPdf || coThue) && <div className="hd-ct-mau" role="tablist">
-                <button type="button" role="tab" aria-selected={loaiXem === 'pdf'} className={loaiXem === 'pdf' ? 'dang' : ''} disabled={!coPdf} title={coPdf ? 'Bản gốc bên bán phát hành (PDF, có chữ ký số)' : 'Hoá đơn chưa có PDF của người bán'} onClick={() => setLoaiXem('pdf')}>Mẫu người bán</button>
-                <button type="button" role="tab" aria-selected={loaiXem === 'html'} className={loaiXem === 'html' ? 'dang' : ''} disabled={!coThue} title={coHtml ? 'Bản xem hoá đơn trên cổng của cơ quan thuế' : coXml ? 'Bản xem dựng từ tệp XML gốc (có chữ ký số)' : 'Chưa có XML / bản xem của cổng thuế'} onClick={() => setLoaiXem('html')}>Mẫu cơ quan thuế</button>
-              </div>}
-              <div className="hd-ct-mau-than">
-                {att.isLoading ? <div className="hd-ct-trong"><Loading /></div>
-                  : (loaiXem === 'pdf' && coPdf) || (loaiXem === 'html' && coHtml) ? <BanTheHienTheoId key={`${id}-${loaiXem}`} id={id} loai={loaiXem} />
-                    : inv ? <MauMacDinh inv={inv} tuXml={coXml} lienQuan={lienQuan.length ? <>{lienQuan.map((n) => moHd(n, false))}</> : undefined} /> : <div className="hd-ct-trong"><Loading /></div>}
-              </div>
+              {/* [2026-12-17 01:10 AM Nguyễn Văn Thủy] MH22 — ba thẻ: Mẫu người bán · Mẫu cơ quan thuế (bản của cổng thuế) · Mẫu chuẩn (dựng từ XML) (đóng góp) */}
+              <BaMauHoaDon id={id} inv={inv} lienQuan={lienQuan.length ? <>{lienQuan.map((n) => moHd(n, false))}</> : undefined} />
               <button type="button" className="hd-ct-thu-trai" title="Thu gọn bản hoá đơn — dành chỗ cho phần thông tin" onClick={() => luuTrai(0)}><PanelLeftClose size={15} /></button></div>}
           <div className="hd-ct-vach" title="Kéo để giãn / thu khung bản hoá đơn" onMouseDown={(e) => { const w = than.current?.querySelector('.hd-ct-trai, .hd-ct-mo-trai')?.getBoundingClientRect().width ?? 0; keo.current = { x: e.clientX, w }; document.body.style.userSelect = 'none'; document.body.classList.add('dang-keo-khung'); e.preventDefault(); }}
             onDoubleClick={() => luuTrai(-1)} />

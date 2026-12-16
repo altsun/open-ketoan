@@ -15,7 +15,7 @@ import { errorText } from '@/lib/api';
 import { purchaseApi, vnd, type Attachment } from '../du-lieu';
 import { dmy } from '../chung';
 import { invoiceApi } from './api';
-import { MauMacDinh } from './MauMacDinh';
+import { BaMauHoaDon } from './BaMauHoaDon';
 import './xu-ly-hoa-don.css';
 import { BangNho } from '@/components/khung';
 
@@ -88,7 +88,7 @@ export function KhungHoaDonGoc({ id, onClose }: { id: string; onClose: () => voi
         <button type="button" className={`tab ${the === 'dong' ? 'active' : ''}`} onClick={() => setThe('dong')}>Dòng hàng ({inv?.lines.length ?? 0})</button>
       </div>
       <div className="hdg-than">
-        {the === 'ban' ? <BanTheHienTheoId id={id} khiTrong={inv ? <MauMacDinh inv={inv} /> : undefined} /> : q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
+        {the === 'ban' ? <div className="hdg-ba-mau"><BaMauHoaDon id={id} inv={inv} /></div> : q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
           <div style={{ overflow: 'auto', height: '100%' }}>
             {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
             <BangNho rows={inv?.lines ?? []} rowKey={(l) => String(l.lineNo)} footerLabel={false} columns={[
