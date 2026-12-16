@@ -716,12 +716,12 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 14 |
+| Silk ID đã lập chỉ mục | 13 |
 | Đã hiện thực (khai theo nguồn) | 5 |
-| Hiện thực một phần | 7 |
+| Hiện thực một phần | 6 |
 | Mới có đặc tả | 2 |
 | Có báo cáo kiểm thử (tài liệu ghi) | 4 |
-| Kiểm chứng bằng run_id | 1 |
+| Kiểm chứng bằng run_id | 0 |
 | Đã nghiệm thu | 0 |
 | Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
 
@@ -731,7 +731,6 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 | [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
 | [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
 | [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
-| [hr.payroll](docs/silk/hr.payroll.silk.md) | Tính, duyệt, chi lương và nộp các khoản trích theo lương | partial | run | pending |
 | [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
 | [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
 | [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
