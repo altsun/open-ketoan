@@ -204,7 +204,7 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
           <button type="button" className="btn btn-primary" disabled={!soDon} title={soDon ? `Tạo ${soDon} đơn` : 'Chọn tiêu chí trong ma trận để tạo đơn mua'} onClick={() => setMoDon(true)}>Tạo đơn mua ({soDon})</button></div>
       </div>
       <div className="ss-cuon">
-        <table className="ss-mx" style={{ minWidth: 340 + cots.length * 170 }}>
+        <table /* vf-ngoai-le: ma trận NCC × mặt hàng theo mẫu MH39 */ className="ss-mx" style={{ minWidth: 340 + cots.length * 170 }}>
           <thead><tr><th style={{ width: '30%' }}>Nhà cung cấp / tiêu chí</th>{cots.map((c) => <th key={c.code}>{c.ten}{c.cua ? <small> · của bạn</small> : null}</th>)}</tr></thead>
           <tbody>{nhomNcc.map((g) => [
             <tr key={g.ncc} className="grp"><th><div className="ss-grp">
@@ -219,7 +219,7 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
                   <button type="button" className={`ss-cell${o.best ? ' best' : ''}${chon[k] ? ' pk' : ''}`} disabled={!o.has} aria-pressed={Boolean(chon[k])} title={`${d.nhan}, ${c.ten}: ${o.has ? o.text : 'Chưa có'}${o.best ? ', tốt nhất' : ''}${o.has ? '. Bấm để chọn tạo đơn mua' : ''}`}
                     onClick={() => { const x = { ...chon }; if (x[k]) delete x[k]; else x[k] = true; setChon(x); }}>{o.has ? o.text : <i>Chưa có</i>}</button>
                   {o.dk && <><button type="button" className="ss-cond" aria-expanded={dk === kdk} aria-label={`Xem điều kiện: ${d.nhan} tại ${c.ten}`} onClick={() => setDk(dk === kdk ? null : kdk)}>!</button>
-                    {dk === kdk && <div role="dialog" className="ss-cpop"><b>Điều kiện áp dụng</b><span>{o.dk}</span>{o.p && <small className="muted">{o.p.code}{o.contract ? ` · hợp đồng ${o.contract}` : ' · ngoài hợp đồng'}</small>}</div>}</>}
+                    {dk === kdk && <div /* vf-ngoai-le: ô nổi điều kiện áp dụng cạnh ô giá, không phải hộp thoại */ role="dialog" className="ss-cpop"><b>Điều kiện áp dụng</b><span>{o.dk}</span>{o.p && <small className="muted">{o.p.code}{o.contract ? ` · hợp đồng ${o.contract}` : ' · ngoài hợp đồng'}</small>}</div>}</>}
                 </div></td>; })}</tr>),
           ])}</tbody>
         </table>
@@ -286,7 +286,7 @@ function TaoDon({ chon, toanBo, cots, docs, cua, tenCua, onBo, onClose }: { chon
   const tenCot = (c: string) => cots.find((x) => x.code === c)?.ten ?? c;
   return <Modal wide title={xong ? 'Đã tạo đơn mua hàng' : 'Xác nhận tạo đơn mua hàng'} onClose={() => onClose(Boolean(xong))}
     footer={xong ? <button type="button" className="btn btn-primary" onClick={() => onClose(true)}>Xong</button> : <>{chan && <span className="cstm-do" style={{ marginRight: 'auto', fontSize: 13 }}>{chan}</span>}
-      <button type="button" className="btn btn-primary" disabled={Boolean(chan) || busy} onClick={() => void tao()}>{busy ? 'Đang tạo…' : `Tạo ${coSo.length} đơn nháp`}</button><button type="button" className="btn" onClick={() => onClose(false)}>Thoát</button></>}>
+      <button type="button" className="btn btn-primary" disabled={Boolean(chan) || busy} title={busy ? "Đang tạo đơn…" : chan || undefined} onClick={() => void tao()}>{busy ? 'Đang tạo…' : `Tạo ${coSo.length} đơn nháp`}</button><button type="button" className="btn" onClick={() => onClose(false)}>Thoát</button></>}>
     <div className="full ss-don">
       <div className="muted">{tenCua || 'Công ty'} · {now.split('-').reverse().join('/')}</div>
       {loi && <div className="alert alert-bad">{loi}</div>}
@@ -301,7 +301,7 @@ function TaoDon({ chon, toanBo, cots, docs, cua, tenCua, onBo, onClose }: { chon
               {g.vuot !== null && <span className="ss-chip do">Vượt hạn mức công nợ {tr(g.vuot)} (đã gồm thuế GTGT)</span>}</div>
             <div className="ss-og-tong"><b>{vn(g.tong)} ₫</b><small>Trước thuế {vn(g.truoc)}</small><button type="button" className="btn btn-sm" title="Bỏ khỏi đơn" onClick={() => onBo(g.ncc, g.cot)}>Bỏ</button></div>
           </div>
-          {g.ls.length ? <table className="ss-ot"><thead><tr><th>Mã hàng</th><th>Mặt hàng</th><th className="r">Số lượng</th><th>ĐVT</th><th className="r">Đơn giá sau CK</th><th className="r">Thành tiền trước thuế</th><th className="r">Thuế suất</th><th className="r">Thành tiền sau thuế</th></tr></thead>
+          {g.ls.length ? <table /* vf-ngoai-le: ma trận NCC × mặt hàng theo mẫu MH39 */ className="ss-ot"><thead><tr><th>Mã hàng</th><th>Mặt hàng</th><th className="r">Số lượng</th><th>ĐVT</th><th className="r">Đơn giá sau CK</th><th className="r">Thành tiền trước thuế</th><th className="r">Thuế suất</th><th className="r">Thành tiền sau thuế</th></tr></thead>
             <tbody>{g.ls.map((l, i) => <tr key={l.sku}><td className="mono">{l.sku}</td><td>{tenHang(l)}</td>
               <td className="r"><input className={`ss-qn${l.ok ? '' : ' err'}`} inputMode="decimal" value={l.qty} aria-label={`Số lượng ${l.name}`} onChange={(e) => { const k = `${g.ncc}|${g.cot}`; setSl({ ...sl, [k]: (sl[k] ?? []).map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)) }); }} /></td>
               <td>{l.unit}</td><td className="r">{vn(l.gia)}</td><td className="r">{vn(l.truoc)}</td><td className="r">{l.vat}%</td><td className="r"><b>{vn(l.sau)}</b></td></tr>)}</tbody></table>

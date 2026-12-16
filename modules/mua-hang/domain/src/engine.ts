@@ -1327,7 +1327,7 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
   } else if (doc.kind === 'rebate' && doc.rebateAs === 'service') {
     const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
     e.push({ debit: A.payable, credit: A.serviceRevenue, amount: num(doc.amount), text: 'Dịch vụ cung cấp cho NCC (trưng bày, quảng cáo) — doanh thu, cấn trừ công nợ' });
-    if (rate) e.push({ debit: A.payable, credit: A.vatOut, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu ra của dịch vụ cho NCC' });
+    if (rate) e.push({ debit: A.payable, credit: A.vatOut, amount: roundMoney((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu ra của dịch vụ cho NCC' });
   } else if (doc.kind === 'rebate' && doc.rebateAs === 'expense_offset') {
     e.push({ debit: A.payable, credit: A.sellingExpense, amount: num(doc.amount), text: 'NCC hỗ trợ chi phí bán hàng — giảm chi phí, trừ vào công nợ' });
   } else if (doc.kind === 'rebate') {

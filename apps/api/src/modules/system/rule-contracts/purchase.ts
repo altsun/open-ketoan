@@ -82,7 +82,7 @@ const RULES = {
   supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/, 'YYYY-MM'), branches: branchMoney }).passthrough(),
   lot_tracking: z.object({ required: z.boolean().nullish() }).passthrough(),
   gift_budget: z.object({ program: z.string().min(1).max(64), amount: z.number().finite().positive() }).passthrough(),
-  // [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC (trưng bày, tiếp thị, vận chuyển…): tham số, theo dõi ở MH41 (đóng góp)
+  // [2026-12-15 08:30 PM Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC (trưng bày, tiếp thị, vận chuyển…): tham số, theo dõi ở MH41 (đóng góp)
   trade_support: z.object({ cs: z.string().regex(/^CS\d{2}$/), kt: z.string().regex(/^KT0\d$/).nullish() }).passthrough(),
 } satisfies Record<PolicyKind, z.ZodTypeAny>;
 

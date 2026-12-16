@@ -66,7 +66,7 @@ export function DieuKhoanBoSung({ ds, onChange, goc, daKiem }: { ds: DieuKhoan[]
     <div className="field full dk-vung">
       <div className="dk-dau">
         <button type="button" className="btn btn-sm" disabled={day} title={day ? `Tối đa ${DK_MAX.dong} điều khoản` : 'Thêm một điều khoản nhập tay'} onClick={() => onChange([...ds, { title: '', content: '' }])}><Plus size={13} /> Thêm điều khoản</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={day} onClick={() => setChonMau(true)}>Chọn từ danh mục</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={day} title={day ? "Đã đủ số điều khoản tối đa" : undefined} onClick={() => setChonMau(true)}>Chọn từ danh mục</button>
         <span className="dk-goi">{GOI_Y.filter((t) => !ds.some((o) => o.title === t)).map((t) => <button key={t} type="button" className="dk-chip" disabled={day} title={`Thêm dòng "${t}"`} onClick={() => onChange([...ds, { title: t, content: '' }])}>+ {t}</button>)}</span>
       </div>
       {ds.map((t, i) => {
@@ -104,7 +104,7 @@ function ChonMauDk({ daCo, onClose, onChen, toiDa }: { daCo: DieuKhoan[]; onClos
   return <Modal wide title="Chọn mẫu điều khoản bổ sung" onClose={onClose}
     footer={<>{can('settings:write') && <button type="button" className="btn btn-link" style={{ marginRight: 'auto' }} onClick={() => setQuanLy(true)}>Quản lý mẫu</button>}
       {vuot && <span className="dk-loi" style={{ marginRight: 8 }}>Chỉ còn chèn được {toiDa} điều khoản</span>}
-      <button type="button" className="btn btn-primary" disabled={!chon.length || vuot} onClick={() => onChen(chon.map((c) => (q.data ?? []).find((m) => m.code === c)!).filter(Boolean).map((m) => ({ title: m.title, content: m.content })))}>Chèn vào hợp đồng{chon.length ? ` (${chon.length})` : ''}</button>
+      <button type="button" className="btn btn-primary" disabled={!chon.length || vuot} title={!chon.length ? "Tích ít nhất một mẫu để chèn" : vuot ? "Chèn thêm sẽ vượt số điều khoản tối đa — bỏ bớt" : undefined} onClick={() => onChen(chon.map((c) => (q.data ?? []).find((m) => m.code === c)!).filter(Boolean).map((m) => ({ title: m.title, content: m.content })))}>Chèn vào hợp đồng{chon.length ? ` (${chon.length})` : ''}</button>
       <button type="button" className="btn" onClick={onClose}>Thoát</button></>}>
     <div className="full dk-mau">
       <input type="search" className="input" autoFocus value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo mã, tiêu đề, nội dung" />
@@ -155,7 +155,7 @@ export function DanhMucMauDk({ onClose }: { onClose: () => void }) {
         {duocSua && <button type="button" className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => { setLoi({}); setLoiChung(''); setSua({ code: '', title: '', content: '', isActive: true }); }}><Plus size={13} /> Thêm mẫu</button>}
       </div>
       {bao && <div className="alert alert-ok">{bao}</div>}
-      <table className="dk-bang"><thead><tr><th style={{ width: 150 }}>Mã mẫu</th><th style={{ width: 220 }}>Tiêu đề</th><th>Nội dung mặc định</th><th style={{ width: 120 }}>Trạng thái</th>{duocSua && <th style={{ width: 150 }} />}</tr></thead>
+      <table /* vf-ngoai-le: bảng chọn mẫu điều khoản có tích chọn */ className="dk-bang"><thead><tr><th style={{ width: 150 }}>Mã mẫu</th><th style={{ width: 220 }}>Tiêu đề</th><th>Nội dung mặc định</th><th style={{ width: 120 }}>Trạng thái</th>{duocSua && <th style={{ width: 150 }} />}</tr></thead>
         <tbody>{ds.map((m) => <tr key={m.code} className={sua?.goc === m.code ? 'on' : ''}>
           <td className="mono">{m.code}</td><td><b>{m.title}</b></td><td className="dk-cat" title={m.content}>{m.content}</td>
           <td><span className={`dk-tt ${m.isActive ? 'on' : 'off'}`}>{m.isActive ? 'Đang dùng' : 'Ngừng dùng'}</span></td>
@@ -167,7 +167,7 @@ export function DanhMucMauDk({ onClose }: { onClose: () => void }) {
         <b>{sua.goc ? `Sửa mẫu ${sua.goc}` : 'Thêm mẫu'}</b>
         {loiChung && <div className="alert alert-bad">{loiChung}</div>}
         <div className="dk-sua-o">
-          <div className={`dk-o${loi.code ? ' o-loi' : ''}`} style={{ width: 140 }}><label>Mã mẫu (*)</label><input className="input mono" value={sua.code} disabled={Boolean(sua.goc)} placeholder="BT-01" onChange={(e) => setSua({ ...sua, code: e.target.value.toUpperCase() })} />{loi.code && <small className="dk-loi">{loi.code}</small>}</div>
+          <div className={`dk-o${loi.code ? ' o-loi' : ''}`} style={{ width: 140 }}><label>Mã mẫu (*)</label><input className="input mono" value={sua.code} disabled={Boolean(sua.goc)} title={sua.goc ? "Mã đã dùng, không đổi được" : undefined} placeholder="BT-01" onChange={(e) => setSua({ ...sua, code: e.target.value.toUpperCase() })} />{loi.code && <small className="dk-loi">{loi.code}</small>}</div>
           <div className={`dk-o${loi.title ? ' o-loi' : ''}`} style={{ flex: '0 0 260px' }}><label>Tiêu đề (*)</label><input className="input" value={sua.title} placeholder="Bảo trì phát sinh" onChange={(e) => setSua({ ...sua, title: e.target.value })} />{loi.title && <small className="dk-loi">{loi.title}</small>}</div>
           <div className={`dk-o${loi.content ? ' o-loi' : ''}`} style={{ flex: 1 }}><label>Nội dung mặc định (*)</label><ONoiDung value={sua.content} placeholder="Nội dung chèn vào hợp đồng" onChange={(s) => setSua({ ...sua, content: s })} />{loi.content && <small className="dk-loi">{loi.content}</small>}</div>
         </div>

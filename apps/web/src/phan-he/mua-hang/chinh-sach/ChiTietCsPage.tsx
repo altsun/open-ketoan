@@ -131,21 +131,21 @@ export function ChiTietCsPage() {
 
           {cs === 'CS12' && <Card title="Khai trương và đặt hàng tặng">
             {quyenLoiCua(p).length > 0 && <div className="cs-ct-ql">NCC cam kết: {quyenLoiCua(p).map((x, i) => <span key={i} className="cs-loc-chip">{x.name}{x.sku && x.qty ? ` · ${x.qty} ${x.unit ?? ''}` : x.promised ? ` · ${x.promised}` : ''}</span>)}</div>}
-            {lich.length ? <table className="cstm-mini"><thead><tr><th>Cửa hàng</th><th>Ngày khai trương</th><th>Đơn đặt hàng</th><th /></tr></thead>
+            {lich.length ? <table /* vf-ngoai-le: bảng nhỏ chỉ đọc trong thẻ chi tiết chính sách */ className="cstm-mini"><thead><tr><th>Cửa hàng</th><th>Ngày khai trương</th><th>Đơn đặt hàng</th><th /></tr></thead>
               <tbody>{lich.map((o, i) => { const don = donCuaChinhSach(p, data.docs, o.branch)[0]; return <tr key={i}><td>{tenChiNhanh.get(o.branch) ?? o.branch}</td><td>{dmy(o.date)}</td>
                 <td>{don ? <><Link to={`/mua-hang/tong-hop?mo=${don.don.id}`}>{don.don.docNo || 'Đơn nháp'}</Link> · {don.daNhan ? 'đã nhận hàng' : 'chờ nhận hàng'}</> : <span className="muted">Chưa đặt</span>}</td>
                 <td className="r">{!don && taoDonDuoc(p) && <Link className="btn btn-sm btn-primary" to={duongTaoDon(p, o.branch)}>Tạo đơn đặt hàng</Link>}</td></tr>; })}</tbody></table> : <div className="muted">Chưa có lịch khai trương.</div>}
           </Card>}
 
           <Card title={`Chứng từ đã áp${gt?.chungTu.length ? ` (${gt.chungTu.length})` : ''}`} phai={<Link to="/mua-hang/chinh-sach?the=thuc-hien">Nhập kết quả, đối chiếu NCC</Link>}>
-            {gt?.chungTu.length ? <table className="cstm-mini"><thead><tr><th>Số chứng từ</th><th>Ngày</th><th>Loại</th><th className="r">Số tiền (₫)</th><th>Trạng thái</th></tr></thead>
+            {gt?.chungTu.length ? <table /* vf-ngoai-le: bảng nhỏ chỉ đọc trong thẻ chi tiết chính sách */ className="cstm-mini"><thead><tr><th>Số chứng từ</th><th>Ngày</th><th>Loại</th><th className="r">Số tiền (₫)</th><th>Trạng thái</th></tr></thead>
               <tbody>{gt.chungTu.slice(0, 30).map((c) => <tr key={c.id + c.docNo}><td><Link to={`/mua-hang/tong-hop?mo=${c.id}`}>{c.docNo || 'Nháp'}</Link></td><td>{dmy(c.docDate)}</td><td>{c.kind === 'rebate' ? 'Thưởng, hỗ trợ' : c.kind === 'receipt' ? 'Phiếu nhập' : c.kind === 'order' ? 'Đơn đặt hàng' : 'Khác'}</td><td className="r">{vnd(c.amount)}</td><td>{c.posted ? <span className="cstm-tt badge-ok">{c.kind === 'order' ? 'Đã duyệt' : 'Đã ghi sổ'}</span> : <span className="cstm-tt">Nháp</span>}</td></tr>)}</tbody></table>
               : <div className="muted">Chưa có chứng từ nào.</div>}
           </Card>
 
           <Card title="Hạch toán">
             <Dong l="Cách hạch toán">{KT_NAME[kt]} <span className={`cstm-kt ${kt === 'KT00' ? 'kt00' : ''}`}>{kt}</span></Dong>
-            {deXuat.length ? <table className="cstm-mini"><thead><tr><th>Diễn giải</th><th>Nợ</th><th>Có</th><th className="r">Dự kiến (₫)</th></tr></thead>
+            {deXuat.length ? <table /* vf-ngoai-le: bảng nhỏ chỉ đọc trong thẻ chi tiết chính sách */ className="cstm-mini"><thead><tr><th>Diễn giải</th><th>Nợ</th><th>Có</th><th className="r">Dự kiến (₫)</th></tr></thead>
               <tbody>{deXuat.map((x, i) => <tr key={i}><td>{x.label}</td><td>{x.debit}</td><td>{x.credit}</td><td className="r">{gt?.duKien != null ? vnd(x.amount) : '—'}</td></tr>)}</tbody></table>
               : <div className={kt === 'KT00' ? 'alert alert-bad' : 'muted'}>{kt === 'KT00' ? 'Chưa chọn cách hạch toán, không ghi sổ được. Bấm Sửa để chọn.' : 'Không sinh bút toán, chỉ theo dõi.'}</div>}
           </Card>
@@ -188,7 +188,7 @@ function CachTinh({ p }: { p: Policy }) {
   else if (arr('shops').length) { dau = ['Cửa hàng đăng ký', 'Mức', 'Tiền mỗi kỳ (₫)']; dong = arr('shops').map((x) => [tenChiNhanh.get(x.branch) ?? x.branch, x.level ?? '', vnd(x.amount ?? r.amount)]); }
   if (!dong.length) return null;
   return <Card title={arr('shops').length ? `Cửa hàng tham gia (${dong.length})` : 'Cách tính'}>
-    <table className="cstm-mini"><thead><tr>{dau.map((h, i) => <th key={h} className={i && i === dau.length - 1 && p.kind !== 'promo_gift' ? 'r' : ''}>{h}</th>)}</tr></thead>
+    <table /* vf-ngoai-le: bảng nhỏ chỉ đọc trong thẻ chi tiết chính sách */ className="cstm-mini"><thead><tr>{dau.map((h, i) => <th key={h} className={i && i === dau.length - 1 && p.kind !== 'promo_gift' ? 'r' : ''}>{h}</th>)}</tr></thead>
       <tbody>{dong.map((d, i) => <tr key={i}>{d.map((c, j) => <td key={j} className={j && j === dau.length - 1 && p.kind !== 'promo_gift' ? 'r' : ''}>{c}</td>)}</tr>)}</tbody></table>
   </Card>;
 }
@@ -218,14 +218,14 @@ function TraoDoi({ id, list, onSent }: { id: string; list: Log[]; onSent: () => 
   return <Card title="Trao đổi">
     {list.map((l, i) => <div key={i} className="cs-bl"><b>{l.user}</b> <small>{gio(l.ts)}</small><div>{String((l.data as { text?: string }).text ?? '')}</div></div>)}
     <div className="cstm-bl-nhap"><textarea className="input" rows={1} placeholder="Viết trao đổi…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void gui(); }} />
-      <button className="btn" disabled={busy || !text.trim()} onClick={() => void gui()}>Gửi</button></div>
+      <button className="btn" disabled={busy || !text.trim()} title={busy ? "Đang gửi…" : !text.trim() ? "Gõ nội dung trao đổi rồi bấm Gửi" : undefined} onClick={() => void gui()}>Gửi</button></div>
     {loi && <div className="alert alert-bad">{loi}</div>}
   </Card>;
 }
 
 function TuChoi({ busy, onClose, onOk }: { busy: boolean; onClose: () => void; onOk: (ly: string) => void }) {
   const [ly, setLy] = useState('');
-  return <Modal small title="Từ chối chính sách" onClose={onClose} footer={<><button className="btn btn-bad-o" disabled={busy || !ly.trim()} onClick={() => onOk(ly.trim())}>Từ chối</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+  return <Modal small title="Từ chối chính sách" onClose={onClose} footer={<><button className="btn btn-bad-o" disabled={busy || !ly.trim()} title={busy ? "Đang ghi…" : !ly.trim() ? "Ghi lý do từ chối rồi bấm Từ chối" : undefined} onClick={() => onOk(ly.trim())}>Từ chối</button><button className="btn" onClick={onClose}>Thoát</button></>}>
     <div className="field full"><label>Lý do <span style={{ color: '#d93025' }}>*</span></label><textarea className="input" rows={3} maxLength={500} autoFocus value={ly} onChange={(e) => setLy(e.target.value)} placeholder="Cần bổ sung, sửa gì" /></div>
   </Modal>;
 }

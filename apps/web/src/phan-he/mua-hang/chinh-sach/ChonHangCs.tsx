@@ -20,7 +20,7 @@ export function ChonHangCs({ v, onChange, brands }: { v: HangCs; onChange: (x: H
     <ItemPicker value={v.sku ?? ''} brands={brands} placeholder="hoặc một mã hàng" onChange={(sku) => {
       if (!sku) { onChange({ ...v, sku: undefined, label: v.nhom ? tenNhom(v.nhom) : v.label }); return; }
       onChange({ ...v, sku });
-      void purchaseApi.lookupProducts([sku]).then((r) => { const it = r[0]; if (it) onChange({ ...v, sku, label: it.name, unit: v.unit || it.unit }); }).catch(() => undefined);
+      void purchaseApi.lookupProducts([sku]).then((r) => { const it = r[0]; if (it) onChange({ ...v, sku, label: it.name, unit: v.unit || it.unit }); }).catch(() => undefined); // nuot-loi: chỉ để điền sẵn tên / ĐVT, không thấy mã thì giữ nguyên
     }} />
   </div>;
 }

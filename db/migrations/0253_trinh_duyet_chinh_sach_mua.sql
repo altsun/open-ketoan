@@ -1,5 +1,5 @@
--- [2026-12-15 Johnny Chu - Chu Hoàng Anh] CSTM — duyệt migration 0253 (trước là 0250) trình duyệt / từ chối chính sách mua (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
--- [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC theo mockup đặc tả V1.1: Nháp → Chờ duyệt → Đã duyệt / Từ chối (đóng góp)
+-- [2026-12-15 09:00 PM Johnny Chu - Chu Hoàng Anh] CSTM — duyệt migration 0253 (trước là 0250) trình duyệt / từ chối chính sách mua (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+-- [2026-12-15 08:30 PM Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC theo mockup đặc tả V1.1: Nháp → Chờ duyệt → Đã duyệt / Từ chối (đóng góp)
 -- =============================================================================
 -- 0253 Trình duyệt / từ chối chính sách mua hàng (MH04). KHÔNG thêm bảng, chỉ nới ràng buộc trạng thái:
 --   purchase_policies.doc_status   'draft' (nháp) · 'pending' (chờ duyệt — đã trình, khoá sửa) · 'rejected' (từ chối — sửa rồi trình lại)

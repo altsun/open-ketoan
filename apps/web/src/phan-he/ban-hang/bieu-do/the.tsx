@@ -224,7 +224,7 @@ export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
             <ThanhTyLe pt={(k.don / tong) * 100} mau={MAU[i % MAU.length]} />
           </div>)}
         </div>
-        <table className="bd-kenh" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <table /* vf-ngoai-le: bảng kênh trong thẻ biểu đồ, cỡ chữ 12 theo mẫu */ className="bd-kenh" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
           <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Cửa hàng</th>{kenhCot.map((k) => <th key={k.ma} title={k.ten} style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.ten}</th>)}<th style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Tổng</th></tr></thead>
           <tbody>{hien.map((x) => <tr key={x.c} style={{ borderTop: '1px solid #F1F5F9' }}><td style={{ padding: '5px 6px', maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${x.c} · ${tenCn(x.c)}`}>{tenCn(x.c)}</td>{kenhCot.map((k) => <td key={k.ma} className="mono" style={{ textAlign: 'right', padding: '5px 6px' }}>{so(o(x.c, k.ma)) || '·'}</td>)}<td className="mono" style={{ textAlign: 'right', padding: '5px 6px', fontWeight: 600 }}>{so(x.don)}</td></tr>)}</tbody>
         </table>

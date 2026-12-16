@@ -2807,7 +2807,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               </div>
             )}
             {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu nhập: bỏ khối Danh sách hoá đơn, đối soát (rối) — thêm / thay / điều chỉnh qua nút Sửa hoá đơn, đối chiếu hoá đơn ở Trợ lý mua hàng (đóng góp) */}
-            {tab === 'hoa-don' && (v.kind === 'receipt' || v.kind === 'cost') && dangDieuChinhHd && <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
+            {tab === 'hoa-don' && (v.kind === 'receipt' || v.kind === 'cost') && dangDieuChinhHd && <fieldset disabled={readOnly} title={readOnly ? "Bấm Sửa để chỉnh" : undefined} style={{ border: 0, padding: 0, margin: 0 }}>
                 {<div className="mh-head">
                   <div className="field"><label title="Hoá đơn sai phải điều chỉnh: hạn thanh toán lùi đúng số ngày NCC sửa hoá đơn">HĐ sai — ngày báo NCC</label><NgayInput className="input" value={v.invoiceFix?.from ?? ''} onChange={(e) => set({ invoiceFix: e.target.value ? { from: e.target.value, to: v.invoiceFix?.to ?? e.target.value } : undefined })} /></div>
                   <div className="field"><label>Ngày nhận HĐ điều chỉnh</label><NgayInput className="input" value={v.invoiceFix?.to ?? ''} disabled={!v.invoiceFix} onChange={(e) => v.invoiceFix && set({ invoiceFix: { ...v.invoiceFix, to: e.target.value || v.invoiceFix.from } })} /></div>

@@ -168,7 +168,7 @@ function Menu({ label, items }: { label: string; items: { label: string; onClick
 function TraLoai({ onClose }: { onClose: () => void }) {
   const nhom = [...new Set(CS_LIST.map((c) => c.group))]; const kt = new Map(KT_LIST.map((k) => [k.code, k]));
   return <Modal title="Bảng tra cách hạch toán chính sách" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
-    <table className="cstm-mini cs-tra full"><colgroup><col style={{ width: '30%' }} /><col /><col style={{ width: '20%' }} /></colgroup>
+    <table /* vf-ngoai-le: bảng tra cứu hai cột của thẻ hướng dẫn */ className="cstm-mini cs-tra full"><colgroup><col style={{ width: '30%' }} /><col /><col style={{ width: '20%' }} /></colgroup>
       <thead><tr><th>Loại chính sách</th><th>Cách hạch toán</th><th>Tài khoản</th></tr></thead>
       <tbody>{nhom.map((n) => [<tr key={n} className="nhom"><td colSpan={3}>{n}</td></tr>, ...CS_LIST.filter((c) => c.group === n).map((c) => <tr key={c.code}><td>{c.name}</td><td>{kt.get(c.kt)?.name}</td><td>{kt.get(c.kt)?.posting}</td></tr>)])}</tbody></table>
     <div className="muted full">Mỗi chính sách tự chọn sẵn theo bảng này, đổi được khi khai báo.</div>

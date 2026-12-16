@@ -6,6 +6,7 @@
  *    vận chuyển, PG, bảo vệ giá…) là kind 'trade_support' — bộ máy áp phiếu nhập BỎ QUA, chỉ theo dõi thực hiện → đối soát.
  *  - Chấm trưng bày theo điểm, đếm thùng tính cước (trừ hàng khuyến mại), tính dự kiến; thiếu dữ liệu = null, KHÔNG BAO GIỜ 0.
  */
+import { roundMoney } from '@ketoan/contracts';
 import type { Policy, PolicyKind, RebateAs } from './engine.js';
 import type { ProductUnit } from './gia-mua.js';
 
@@ -135,7 +136,7 @@ export function displayResult(rule: Pick<TradeRule, 'amount' | 'scoring' | 'tier
   if (!photosComplete(x.photos)) return { status: 'missing', pct: null, expected: null };
   const pct = rule.scoring ? payoutPct(x.score, rule.tiers?.length ? rule.tiers : DEFAULT_TIERS) : 100;
   if (pct === null) return { status: 'pending', pct: null, expected: null };
-  const expected = rule.amount ? Math.round(rule.amount * pct / 100) : null;
+  const expected = rule.amount ? roundMoney(rule.amount * pct / 100) : null;
   if (!x.approved) return { status: 'pending', pct, expected };
   return { status: pct > 0 ? 'passed' : 'failed', pct, expected };
 }
@@ -157,7 +158,7 @@ export function countCartons(lines: { sku: string; unit: string; qty: number; li
     total += n;
     if (l.lineType !== 'buy') promo += n;
   }
-  const r = (v: number) => Math.round(v * 100) / 100;
+  const r = (v: number) => roundMoney(v * 100) / 100;
   return { total: r(total), promo: r(promo), counted: r(opts.excludePromo === false ? total : total - promo), unknown };
 }
 
@@ -165,7 +166,8 @@ export function countCartons(lines: { sku: string; unit: string; qty: number; li
 export function freightResult(rule: Pick<TradeRule, 'threshold' | 'freightRate'>, counted: number): { reached: boolean; missing: number; support: number | null } {
   const th = rule.threshold ?? 0;
   const reached = th > 0 ? counted >= th : true;
-  return { reached, missing: reached ? 0 : Math.ceil(th - counted), support: reached ? (rule.freightRate ? Math.round(rule.freightRate * counted) : null) : 0 };
+  const thieu = reached ? 0 : Math.ceil(th - counted); // số lượng còn thiếu, không phải tiền
+  return { reached, missing: reached ? 0 : thieu, support: reached ? (rule.freightRate ? roundMoney(rule.freightRate * counted) : null) : 0 };
 }
 
 /** Dự kiến theo sản lượng: Σ SL × mức; thiếu SL dòng nào thì null. */
@@ -173,7 +175,7 @@ export function rateTotal(rates: { rate: number }[], qty: (number | null | undef
   if (!rates.length) return null;
   let s = 0;
   for (let i = 0; i < rates.length; i++) { const q = qty[i]; if (q === null || q === undefined || !Number.isFinite(q)) return null; s += q * rates[i]!.rate; }
-  return Math.round(s);
+  return roundMoney(s);
 }
 
 /** Ngày dự kiến NCC cấn trừ: hoá đơn tới NCC trước ngày cutoff → ngày offset cùng tháng; trễ → ngày offset tháng sau. */
@@ -187,18 +189,18 @@ export function offsetDate(invoiceDate: string, cutoffDay = 13, offsetDay = 16):
 
 /** Chênh lệch đối soát: null khi một trong hai số chưa có. */
 export const diffOf = (expected: number | null | undefined, supplier: number | null | undefined) =>
-  expected === null || expected === undefined || supplier === null || supplier === undefined ? null : Math.round(expected - supplier);
+  expected === null || expected === undefined || supplier === null || supplier === undefined ? null : roundMoney(expected - supplier);
 
 /** Định khoản đề xuất của một khoản ghi nhận (tài khoản tham khảo — quy tắc hạch toán quyết cuối). */
 export function proposeEntries(kt: KtCode, amount: number, opts: { vatRate?: number; soldRatio?: number } = {}): { debit: string; credit: string; label: string; amount: number }[] {
-  const a = Math.round(amount);
+  const a = roundMoney(amount);
   switch (kt) {
     case 'KT01': {
-      const sold = Math.round(a * Math.min(1, Math.max(0, opts.soldRatio ?? 0)));
+      const sold = roundMoney(a * Math.min(1, Math.max(0, opts.soldRatio ?? 0)));
       return [{ debit: '331', credit: '156', label: 'Hàng còn tồn', amount: a - sold }, ...(sold ? [{ debit: '331', credit: '632', label: 'Hàng đã bán', amount: sold }] : [])].filter((e) => e.amount);
     }
     case 'KT02': return [{ debit: '331', credit: '515', label: 'Doanh thu tài chính', amount: a }];
-    case 'KT03': { const vat = Math.round(a * (opts.vatRate ?? 0) / 100); return [{ debit: '131', credit: '511', label: 'Doanh thu dịch vụ', amount: a }, ...(vat ? [{ debit: '131', credit: '3331', label: 'Thuế GTGT', amount: vat }] : [])]; }
+    case 'KT03': { const vat = roundMoney(a * (opts.vatRate ?? 0) / 100); return [{ debit: '131', credit: '511', label: 'Doanh thu dịch vụ', amount: a }, ...(vat ? [{ debit: '131', credit: '3331', label: 'Thuế GTGT', amount: vat }] : [])]; }
     case 'KT04': return [{ debit: '1388', credit: '641', label: 'Giảm chi phí bán hàng', amount: a }];
     case 'KT05': return [{ debit: '1388', credit: '711', label: 'Thu nhập khác', amount: a }];
     case 'KT06': return [{ debit: '156', credit: '711', label: 'Hàng nhận (qua phiếu nhập)', amount: a }];
@@ -224,7 +226,7 @@ export function lyDoKhongLapPhieu(kt: KtCode): string {
   return '';
 }
 /** Chênh lệch đối soát: dự kiến − NCC xác nhận (đặc tả V1.1). Thiếu một trong hai → null (không coi là 0). */
-export const chenhDoiSoat = (expected?: number | null, confirmed?: number | null) => (expected === undefined || expected === null || confirmed === undefined || confirmed === null ? null : Math.round(expected - confirmed));
+export const chenhDoiSoat = (expected?: number | null, confirmed?: number | null) => (expected === undefined || expected === null || confirmed === undefined || confirmed === null ? null : roundMoney(expected - confirmed));
 
 // [2026-12-16 Nguyễn Văn Thủy] CSTM — phê duyệt nhiều cấp (mockup trang 4): Trưởng phòng mua hàng → Kế toán trưởng → (Giám đốc khi giá trị dự kiến từ 100 triệu).
 //   Bước đang ở lưu rule.duyet.buoc (0 = chờ bước đầu); duyệt bước cuối mới thành Đã duyệt và áp vào chứng từ (đóng góp)

@@ -207,7 +207,7 @@ function NhapKetQua({ d, che, ky, onClose, onDone }: { d: Dong; che: 'nhap' | 'd
   const so = (k: string, w = 90, max?: number) => <input className="input num" style={{ width: w }} value={th[k] ?? ''} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')) || 0; setTh({ ...th, [k]: max ? Math.min(max, n) : n }); }} />;
   const kt0 = info.basis === 'opening';
   const hang = (nhan: string, o: React.ReactNode, sau?: React.ReactNode) => <div className="cs-nh"><span>{nhan}</span><div>{o}{sau && <em>{sau}</em>}</div></div>;
-  const tich = (k: string, nhan: React.ReactNode, san = false) => <label key={k} className="cs-tich"><input type="checkbox" disabled={san} checked={san || Boolean(th[k])} onChange={(e) => setTh({ ...th, [k]: e.target.checked })} /><span>{nhan}</span></label>;
+  const tich = (k: string, nhan: React.ReactNode, san = false) => <label key={k} className="cs-tich"><input type="checkbox" disabled={san} title={san ? "Tự đánh dấu theo dữ liệu có sẵn" : undefined} checked={san || Boolean(th[k])} onChange={(e) => setTh({ ...th, [k]: e.target.checked })} /><span>{nhan}</span></label>;
   return <Modal small title={che === 'doi-chieu' ? 'Đối chiếu với nhà cung cấp' : kt0 ? 'Nhà cung cấp đã thực hiện' : 'Kết quả thực hiện'} onClose={onClose}
     footer={<><button className="btn btn-primary" disabled={busy} onClick={() => void ghi()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
     <div className="cs-nkq full">
@@ -216,7 +216,7 @@ function NhapKetQua({ d, che, ky, onClose, onDone }: { d: Dong; che: 'nhap' | 'd
         {info.basis === 'shop' && (r.scoring ? <>{hang('Điểm trưng bày', so('diem', 90, 100), '/ 100')}{hang('Số lượng so đăng ký', so('tyLeSl', 90, 200), '%')}</> : tich('dat', 'Đạt điều kiện'))}
         {info.basis === 'shop' && hang('Ảnh đã nộp NCC', so('anh', 90, 3), `/ 3, hạn ngày ${r.photoDueDay ?? 20}`)}
         {info.basis !== 'shop' && rates.length > 0 && <>{rates.map((x, i) => <div key={i}>{hang(x.label || `Mức ${i + 1}`, so(`sl${i}`, 110), `${x.unit ?? ''} × ${vnd(x.rate)} ₫`)}</div>)}
-          <div className="cstm-lay"><button className="btn btn-sm" disabled={layDang} onClick={() => void layBan()}>{layDang ? 'Đang lấy…' : 'Lấy số bán ra trong kỳ'}</button>{layGhi && <span className="muted">{layGhi}</span>}</div></>}
+          <div className="cstm-lay"><button className="btn btn-sm" disabled={layDang} title={layDang ? "Đang lấy số bán ra…" : undefined} onClick={() => void layBan()}>{layDang ? 'Đang lấy…' : 'Lấy số bán ra trong kỳ'}</button>{layGhi && <span className="muted">{layGhi}</span>}</div></>}
         {kt0 && (items.length ? items.map((x, i) => { const tuNhan = Boolean(x.sku && d.don?.skuNhan.has(x.sku)); return tich(`q${i}`, <>{x.name}{x.sku && x.qty ? ` · ${x.qty} ${x.unit ?? ''}` : x.promised ? ` · ${x.promised}` : ''}{tuNhan && <em> đã nhận theo đơn đặt</em>}</>, tuNhan); }) : <div className="muted">Chính sách chưa khai quyền lợi. Mở chính sách, bấm Sửa để thêm.</div>)}
         {info.basis !== 'shop' && !kt0 && !rates.length && hang('Số tiền được hưởng', <OTien value={tien} onChange={(v) => setTien(v ?? 0)} />)}
         {hang('Ghi chú', <input className="input" value={th.ghiChu ?? ''} onChange={(e) => setTh({ ...th, ghiChu: e.target.value })} />)}
@@ -280,10 +280,10 @@ function PhanBoCuoc({ d, ky, onClose, onDone }: { d: Dong; ky: string; onClose: 
   };
   const dmy = (x: string) => x.split('-').reverse().join('/');
   return <Modal title={`Phân bổ cước vận chuyển — ${p.code} · ${names.partnerName(p.scope.partnerCode ?? '')} · kỳ ${ky}`} onClose={onClose}
-    footer={<>{!moiLap && <button className="btn btn-primary" disabled={dang} onClick={() => void lap()}>Lập chứng từ chi phí cước</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
+    footer={<>{!moiLap && <button className="btn btn-primary" disabled={dang} title={dang ? "Đang lập chứng từ…" : undefined} onClick={() => void lap()}>Lập chứng từ chi phí cước</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
     <div className="cstm-nkq">
       <div className="muted">Điều kiện: đơn ≥ <b>{r.threshold ?? 0} {r.unit ?? 'Thùng'}</b> thì NCC chịu cước. Phiếu dưới ngưỡng mình chịu — cước cộng vào giá nhập các phiếu đó.</div>
-      <table className="cstm-luoi cstm-gon" style={{ width: '100%' }}>
+      <table /* vf-ngoai-le: lưới theo dõi nhiều tầng tiêu đề theo mẫu */ className="cstm-luoi cstm-gon" style={{ width: '100%' }}>
         <thead><tr><th className="c" style={{ width: 34 }} /><th>Phiếu nhập</th><th>Ngày</th><th>Chi nhánh</th><th className="r">Số lượng</th><th>Cước</th></tr></thead>
         <tbody>{ds.map((x) => { const ghi = x.doc.status === 'approved'; return <tr key={x.doc.id}>
           <td className="c"><input type="checkbox" disabled={!ghi || Boolean(moiLap)} title={ghi ? '' : 'Ghi sổ phiếu nhập trước rồi mới phân bổ chi phí'} checked={tich.includes(x.doc.id)} onChange={(e) => setTich(e.target.checked ? [...tich, x.doc.id] : tich.filter((i) => i !== x.doc.id))} /></td>

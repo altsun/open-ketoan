@@ -230,7 +230,7 @@ function BangTinhHoTro({ policies, docs, onDone }: { policies: Policy[]; docs: M
           const kt = ktOf(p); const khong = lyDoKhongLapPhieu(kt);
           if (khong) return <span className="muted" title={khong} style={{ fontSize: 12 }}>{kt === 'KT00' ? '⛔ chặn ghi sổ' : kt === 'KT06' ? 'nhận qua phiếu nhập' : 'chỉ theo dõi'}</span>;
           if (kt === 'KT01') return <Link to="/mua-hang/tong-hop" title="Giảm giá hàng mua: lập phiếu Chi phí / thưởng ở MH11 và chọn phiếu nhập được giảm" style={{ fontSize: 12 }}>lập ở MH11 →</Link>;
-          return <button className="btn btn-primary btn-xs" disabled={busy === p.code} onClick={() => void lap(p)}>Lập phiếu hỗ trợ</button>;
+          return <button className="btn btn-primary btn-xs" disabled={busy === p.code} title={busy === p.code ? "Đang lập phiếu…" : undefined} onClick={() => void lap(p)}>Lập phiếu hỗ trợ</button>;
         } },
       ]} />
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: 8 }}>{msg.text}</div>}

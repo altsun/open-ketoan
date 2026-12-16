@@ -83,14 +83,14 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
       if (onDien) onDien(p, tep); else { setXem(null); setMo({ i: chi, p }); }
     };
     return <Modal title="Xem lại kết quả đọc được" onClose={onClose} footer={<>
-      <button type="button" className="btn btn-primary" disabled={!chonDc.length} onClick={dien}>Điền {chonDc.length} mục vào form</button>
+      <button type="button" className="btn btn-primary" disabled={!chonDc.length} title={!chonDc.length ? "Tích ít nhất một mục để điền" : undefined} onClick={dien}>Điền {chonDc.length} mục vào form</button>
       {ds.length > 1 && <button type="button" className="btn" onClick={() => { setXem(null); setBo([]); }}>Quay lại</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full cs-quet">
         {!partnerCode && !hienCo?.scope.partnerCode && <div className="cs-quet-ncc"><span>Nhà cung cấp</span><PartnerPicker kind="supplier" value={ncc} onChange={setNcc} placeholder={s(o(a(kq.cac_ben).find((b) => s(b.phia) === 'doi_tac')).ten) || 'Chọn nhà cung cấp'} /></div>}
-        <table className="cstm-mini cs-tra cs-soat"><thead><tr><th style={{ width: 34 }} /><th style={{ width: 150 }}>Mục</th>{hienCo && <th style={{ width: '32%' }}>Đang có trên form</th>}<th>Đọc từ tệp</th></tr></thead>
+        <table /* vf-ngoai-le: bảng rà soát tích chọn từng mục AI đọc ra */ className="cstm-mini cs-tra cs-soat"><thead><tr><th style={{ width: 34 }} /><th style={{ width: 150 }}>Mục</th>{hienCo && <th style={{ width: '32%' }}>Đang có trên form</th>}<th>Đọc từ tệp</th></tr></thead>
           <tbody>{tr.map((t) => { const giong = t.cu === t.moi; return <tr key={t.key} className={giong ? 'giong' : ''}>
-            <td><input type="checkbox" disabled={giong} checked={!giong && !bo.includes(t.key)} onChange={(e) => setBo(e.target.checked ? bo.filter((k) => k !== t.key) : [...bo, t.key])} aria-label={t.ten} /></td>
+            <td><input type="checkbox" disabled={giong} title={giong ? "Giống giá trị đang có trên form — không cần điền" : undefined} checked={!giong && !bo.includes(t.key)} onChange={(e) => setBo(e.target.checked ? bo.filter((k) => k !== t.key) : [...bo, t.key])} aria-label={t.ten} /></td>
             <td>{t.ten}</td>{hienCo && <td className="muted">{t.cu || 'Trống'}</td>}<td>{giong ? <span className="muted">Giống trên form</span> : <b>{t.moi}</b>}</td></tr>; })}</tbody></table>
         {s(x.pham_vi_hang) && <div className="muted">Hàng áp dụng ghi trong tệp: {s(x.pham_vi_hang)}. Chọn nhãn, mặt hàng tương ứng trên form.</div>}
         {d(o(kq.hieu_luc).tu) && !d(x.tu) && <div className="muted">Ngày hiệu lực lấy theo văn bản ({dmy(d(o(kq.hieu_luc).tu)!)}).</div>}
@@ -99,7 +99,7 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
     </Modal>;
   }
   return <Modal title="Đọc chính sách từ bản scan" onClose={onClose} footer={<>
-    {!kq && <button type="button" className="btn btn-primary" disabled={!tep.length || !sanSang || run.isPending} onClick={() => run.mutate()}>{run.isPending ? `Đang đọc… ${giay}s` : 'Đọc tệp'}</button>}
+    {!kq && <button type="button" className="btn btn-primary" disabled={!tep.length || !sanSang || run.isPending} title={run.isPending ? "Đang đọc tệp…" : !tep.length ? "Chọn tệp scan / ảnh / PDF trước" : !sanSang ? "Chưa cấu hình AI đọc tài liệu — vào Hệ thống › AI để bật" : undefined} onClick={() => run.mutate()}>{run.isPending ? `Đang đọc… ${giay}s` : 'Đọc tệp'}</button>}
     {kq && <button type="button" className="btn" onClick={() => { run.reset(); setTep([]); setXong({}); }}>Đọc tệp khác</button>}
     <button type="button" className="btn" onClick={onClose}>{Object.keys(xong).length ? 'Xong' : 'Thoát'}</button></>}>
     <div className="full cs-quet">
@@ -118,7 +118,7 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
         <b>Đọc được {ds.length} chính sách{onDien ? ', chọn một để điền' : ''}</b>
         {ds.map((x, i) => { const p = tuScan(x, kq, ncc, contractCode); return <div key={i} className={`cs-quet-o ${xong[i] ? 'xong' : ''}`}>
           <div><b>{s(x.ten) || (p ? loaiText(p) : 'Chính sách')}</b><small>{p ? `${loaiText(p)} · ${ruleText(p)}` : ''}</small><small className="muted">{[s(x.pham_vi_hang), s(x.dieu_kien) || s(x.mo_ta)].filter(Boolean).join(' · ')}</small></div>
-          {xong[i] ? <span className="cstm-tt badge-ok">Đã ghi {xong[i]}</span> : <button type="button" className="btn btn-sm btn-primary" disabled={!p} onClick={() => { setBo([]); setXem(i); }}>Xem và điền</button>}
+          {xong[i] ? <span className="cstm-tt badge-ok">Đã ghi {xong[i]}</span> : <button type="button" className="btn btn-sm btn-primary" disabled={!p} title={!p ? "Mục này không đọc ra chính sách nào" : undefined} onClick={() => { setBo([]); setXem(i); }}>Xem và điền</button>}
         </div>; })}
         {!ds.length && <div className="muted">Không thấy chính sách nào trong tệp. Thử ảnh rõ hơn hoặc khai tay.</div>}
         {loiTep && <div className="alert alert-warn">{loiTep}</div>}

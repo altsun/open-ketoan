@@ -242,7 +242,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
           <div className="cstm-cot rong">
             <Hang l="Hình thức hạch toán"><b>{ktOf(p)} - {KT_NAME[ktOf(p)]}</b> <span className="muted">· TK tham chiếu {KT_LIST.find((k) => k.code === ktOf(p))?.posting}</span><div className="muted" style={{ fontSize: 11.5 }}>{HINH_THUC[ktOf(p)]}</div></Hang>
             <Hang l="Định khoản mặc định" hoi="Bút toán mẫu theo nhóm bản chất — số thực tế lấy từ chứng từ phát sinh (phiếu nhập, phiếu thưởng / hỗ trợ). Đổi định khoản ở Quy tắc hạch toán (ACC41).">
-              {dinhKhoan.length ? <table className="cstm-mini"><thead><tr><th>Diễn giải</th><th>Nợ</th><th>Có</th><th className="r">Số tiền (mẫu)</th></tr></thead>
+              {dinhKhoan.length ? <table /* vf-ngoai-le: bảng định khoản đề xuất chỉ đọc */ className="cstm-mini"><thead><tr><th>Diễn giải</th><th>Nợ</th><th>Có</th><th className="r">Số tiền (mẫu)</th></tr></thead>
                 <tbody>{dinhKhoan.map((x, i) => <tr key={i}><td style={{ minWidth: 140 }}>{x.label}</td>
                   {i === 0 && TK_SUA.includes(ktOf(p)) ? <>
                     <td style={{ minWidth: 150 }}><AccountPicker value={tk.no ?? ''} placeholder={`${x.debit} (theo nhóm KT)`} onChange={(v) => setTk({ no: v || undefined })} /></td>

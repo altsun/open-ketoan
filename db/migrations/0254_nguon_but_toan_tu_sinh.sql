@@ -1,5 +1,5 @@
--- [2026-12-16 Johnny Chu - Chu Hoàng Anh] PDCKT — duyệt migration 0254 gắn chứng từ gốc cho bút toán tự sinh cũ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
--- [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do chứng từ mua / tài sản tự sinh (doc_type manual, số PK cũ) gắn payload.sourceRef → mở thẳng chứng từ gốc,
+-- [2026-12-16 10:00 AM Johnny Chu - Chu Hoàng Anh] PDCKT — duyệt migration 0254 gắn chứng từ gốc cho bút toán tự sinh cũ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+-- [2026-12-16 09:30 AM Nguyễn Văn Thủy] PDCKT — bút toán do chứng từ mua / tài sản tự sinh (doc_type manual, số PK cũ) gắn payload.sourceRef → mở thẳng chứng từ gốc,
 --   không lẫn vào màn Phiếu điều chỉnh kế toán (ACC16) (đóng góp)
 -- =============================================================================
 -- 0254 KHÔNG thêm bảng / cột. Chỉ bổ sung khoá payload.sourceRef = {type, label, url} cho sự việc kế toán loại 'manual' chưa có sourceRef:

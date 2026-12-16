@@ -100,7 +100,7 @@ export function BanHangKm({ capCongTy, xuatRef }: { capCongTy: boolean; xuatRef:
           <div className="ss-seg-nhom">{[[true, 'Top 5'], [false, `Tất cả (${units.length})`]].map(([v, l]) => <button key={String(v)} type="button" className={`ss-seg nho${top === v ? ' on' : ''}`} onClick={() => setTop(v as boolean)}>{l as string}</button>)}</div>
         </div>
         {!units.length ? <div className="ss-trong-nho">Chưa chọn {dv} nào để so sánh.</div> : <>
-          <table className="ss-xh"><thead><tr><th className="c">#</th><th>{capCongTy ? 'Chi nhánh' : 'Cửa hàng'}</th><th className="r">Doanh thu kỳ KM</th><th className="r">Chi phí KM</th><th className="r">Lãi gộp tăng thêm</th></tr></thead>
+          <table /* vf-ngoai-le: bảng xếp hạng theo mẫu MH39 */ className="ss-xh"><thead><tr><th className="c">#</th><th>{capCongTy ? 'Chi nhánh' : 'Cửa hàng'}</th><th className="r">Doanh thu kỳ KM</th><th className="r">Chi phí KM</th><th className="r">Lãi gộp tăng thêm</th></tr></thead>
             <tbody>{hien.map((u, i) => <tr key={u.code} className={i === 0 ? 'nhat' : ''}>
               <td className="c">{i + 1}</td><td><b>{u.name}</b><small className="muted"> {pt(u.growthPct)}</small></td>
               <td className="r" title={`Kỳ gốc quy đổi ${vn(u.baseScaled)} ₫`}>{vn(u.revenueKm)}</td><td className="r">{vn(u.cost)}</td>

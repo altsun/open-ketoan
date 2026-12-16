@@ -318,6 +318,7 @@ function TradeEditor({ rule, onChange }: { rule: R; onChange: (r: R) => void }) 
     </>}
     {info.basis === 'opening' && <Rows<R> rows={rule.items ?? []} empty={{ name: '', promised: '' }} onChange={(items) => set({ items })} cols={[
       { head: 'Quyền lợi', cell: (r, s) => <input className="input" style={{ width: 200 }} value={r.name ?? ''} onChange={(e) => s({ name: e.target.value })} /> },
+      // nuot-loi: tra tên / ĐVT hàng tặng chỉ để điền sẵn, lỗi thì để người dùng tự gõ
       { head: 'Mã hàng tặng (nếu là hàng)', cell: (r, s) => <div style={{ width: 210 }}><ItemPicker value={r.sku ?? ''} placeholder="Chọn để tự lên đơn đặt" onChange={(sku) => { if (!sku) { s({ sku: undefined, qty: undefined, unit: undefined }); return; } s({ sku, qty: r.qty || 1 }); void purchaseApi.lookupProducts([sku]).then((x) => { const h = x[0]; if (h) s({ sku, qty: r.qty || 1, unit: h.unit, name: r.name && !/^Hàng tặng|^Quà/.test(r.name) ? r.name : h.name }); }).catch(() => undefined); }} /></div> },
       { head: 'Số lượng', cell: (r, s) => (r.sku ? <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Num width={60} value={r.qty} onChange={(n) => s({ qty: n })} /><span className="muted">{r.unit}</span></span> : null) },
       { head: 'Cam kết khác', cell: (r, s) => <input className="input" style={{ width: 150 }} value={r.promised ?? ''} placeholder="vd 3 PG, 3 triệu" onChange={(e) => s({ promised: e.target.value })} /> },
