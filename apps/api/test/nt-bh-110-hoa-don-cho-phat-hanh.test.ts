@@ -103,7 +103,8 @@ describe.skipIf(!HAS)('NT-BH-110 — hoá đơn POS chờ kế toán phát hành
     expect(reason(noMethod), noMethod.body).toBe('POS_SPLIT_MISMATCH');
     const r = await post(`/einvoice-holds/${ID(2)}/edit`, { lines: [{ ...d.lines[0], unitPrice: 270_000 }], reason: 'Sai giá bán', methodCode: 'TM' });
     expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().data).toMatchObject({ status: 'waiting', total: 540_000, paidTotal: 540_000, ledgerVersion: 2, editCount: 1 });
+    // NT-BH-132: sửa = chứng từ điều chỉnh mới (…-DC1) → phiên bản 1 của chứng từ mới
+    expect(r.json().data).toMatchObject({ status: 'waiting', total: 540_000, paidTotal: 540_000, ledgerVersion: 1, editCount: 1 });
     expect(r.json().data.edits[0]).toMatchObject({ reason: 'Sai giá bán', before: { total: 600_000 }, after: { total: 540_000 }, settle: { kind: 'refund', methodCode: 'TM', amount: 60_000, status: 'posted' } });
     expect(await rev() - before.rev).toBe(60_000);
     expect(await acc('111') - before.tm).toBe(-60_000);
