@@ -34,18 +34,48 @@ export function zGiftKeysOf(ev: GiftEval): Set<string> {
 }
 
 type ZLine = { sku: string; isGift?: boolean | undefined; giftKey?: string | undefined; policyRef?: { key: string } | undefined; zBill?: boolean | undefined };
+// [2026-12-16 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-127 (chốt 16/12): bỏ công tắc BH17 — quà bỏ tích Xuất VAT ở BH18 luôn sang bill Z (đóng góp)
 /**
- * Gắn cờ bill Z cho dòng quà theo chương trình mà Core đánh dấu Z (công tắc BH17 bật). Chỉ THÊM cờ: không bỏ cờ máy bán gửi (quà tay /
- * "Tặng quà Z" của tài liệu 54 vẫn như cũ); không đụng quà tay `tay:`, quà đổi điểm `lp:`. Tắt / Core không trả lời → giữ nguyên.
+ * Gắn cờ bill Z cho dòng quà theo chương trình mà Core đánh dấu bỏ tích Xuất VAT (`xuatVat: false`, dữ liệu cũ `z`). Chỉ THÊM cờ: không bỏ cờ
+ * máy bán gửi (quà tay / "Tặng quà Z" của tài liệu 54 vẫn như cũ); không đụng quà tay `tay:`, quà đổi điểm `lp:`. Core không trả lời → giữ nguyên.
  */
-export function retagZ<L extends ZLine>(lines: readonly L[], zKeys: ReadonlySet<string> | null, on: boolean): { lines: L[]; changed: boolean } {
-  if (!on || !zKeys?.size) return { lines: [...lines], changed: false };
+export function retagZ<L extends ZLine>(lines: readonly L[], zKeys: ReadonlySet<string> | null): { lines: L[]; changed: boolean } {
+  if (!zKeys?.size) return { lines: [...lines], changed: false };
   let changed = false;
   const out = lines.map((l) => {
     if (l.zBill || !l.isGift || !l.policyRef || l.giftKey?.startsWith('tay:') || l.giftKey?.startsWith('lp:')) return l;
     if (!zKeys.has(`${l.policyRef.key}|${l.sku}`)) return l;
     changed = true;
     return { ...l, zBill: true };
+  });
+  return { lines: out, changed };
+}
+
+// [2026-12-16 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-127 (chốt 16/12): ô Xuất VAT của dòng hàng ở BH18 (`noVatItems`) có hiệu lực ở máy bán như phiếu bán
+//   BH10 / đơn BH20 (modules/phieu-ban/api/domain/xuat-vat.ts macDinhXuatVat — module không import chéo được, chép luật) (đóng góp)
+/** Mã hàng bỏ tích Xuất VAT của một chương trình bán: `noVatGifts` (+ `zGifts` cũ) cho quà, `noVatItems` cho hàng mua / được giảm. */
+export type ChinhSachKhongVat = { qua: ReadonlySet<string>; hang: ReadonlySet<string> };
+const skus = (x: unknown): string[] => (Array.isArray(x) ? x.map((s) => String(s).trim()).filter(Boolean) : []);
+export function khongVatCuaChinhSach(params: unknown): ChinhSachKhongVat {
+  const p = (params && typeof params === 'object' ? params : {}) as { noVatGifts?: unknown; noVatItems?: unknown; zGifts?: unknown };
+  return { qua: new Set([...skus(p.noVatGifts), ...skus(p.zGifts)]), hang: new Set(skus(p.noVatItems)) };
+}
+
+type HangLine = ZLine & { xuatVat?: unknown };
+/**
+ * Dòng hàng (không phải quà) bỏ tích Xuất VAT → `xuatVat: false` (không lên hoá đơn, sổ kho cờ không hoá đơn; vẫn thu tiền, doanh thu, giá vốn,
+ * tồn — như mặt hàng Không khai thuế NT-DM-026). Dòng mang chương trình → theo chương trình đó; dòng không mang chương trình (vd hàng mua của
+ * Mua X tặng Y) → theo các chương trình của đơn. Máy chủ quyết, không tin máy bán: ô `xuatVat` máy gửi bị bỏ trước khi gắn.
+ */
+export function ganKhongVatHang<L extends HangLine>(lines: readonly L[], chinhSach: ReadonlyMap<string, ChinhSachKhongVat>, maDon: readonly string[]): { lines: L[]; changed: boolean } {
+  let changed = false;
+  const out = lines.map((l) => {
+    const { xuatVat: gui, ...rest } = l;
+    if (gui !== undefined) changed = true;
+    const keys = l.policyRef?.key ? [l.policyRef.key] : maDon;
+    const bo = !l.isGift && keys.some((k) => chinhSach.get(k)?.hang.has(l.sku));
+    if (bo) changed = true;
+    return (bo ? { ...rest, xuatVat: false } : rest) as L;
   });
   return { lines: out, changed };
 }

@@ -493,7 +493,7 @@
     "hàng có hoá đơn": ["ketoan:vat.line_with_invoice"],
     "xuất vat — tích (mặc định): mã có hoá đơn, kê khai gtgt. bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã này mặc định không xuất vat (sửa chính sách không đổi phiếu đã lưu)": ["ketoan:vat.policy_item_tip"],
     "xuất vat của mã hàng mua — tích (mặc định): có hoá đơn, kê khai gtgt. bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã mua mặc định không xuất vat": ["ketoan:vat.policy_gift_tip"],
-    "quà bỏ tích: máy bán tách sang bill z khi bật công tắc bh17": ["ketoan:vat.gift_z_note"],
+    "quà bỏ tích: tách sang bill z, không lên hoá đơn ở mọi kênh (máy bán, phiếu bán, đơn đặt hàng)": ["ketoan:vat.gift_z_note"],
     "quà {code} xuất vat": ["ketoan:vat.gift_row_aria"],
     "mặt hàng {code} xuất vat": ["ketoan:vat.item_row_aria"],
     "tách hàng không xuất vat (phiếu số + z)": ["ketoan:vat.split_title"],

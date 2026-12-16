@@ -8,6 +8,8 @@
  *   4. Chuyển quà 0đ (chương trình không tích Z) sang bill Z sau bán → chứng từ phiên bản 2 có extra.zLines, sổ kho dòng quà khong_hoa_don,
  *      số phát sinh không đổi; trả ledgerSynced = true.
  *   5. Đơn trước NT-BH-120 (không có sale_doc) → chỉ đổi bản chụp, ledgerSynced = false, sổ kho giữ nguyên.
+ * [2026-12-16 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-127 (chốt 16/12): bỏ công tắc — §1 không bật gì vẫn tách; §2 thay bằng dòng hàng bỏ tích Xuất VAT
+ *   (noVatItems) không lên hoá đơn; §2b ô xuatVat máy bán tự gửi bị bỏ (đóng góp)
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -42,7 +44,6 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
   let k = 0;
   const post = (url: string, payload: unknown) =>
     app.inject({ method: 'POST', url: `${M}${url}`, payload: payload as never, headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `nt-bh-120-${++k}-${Date.now()}` } });
-  const giftZ = async (on: boolean) => expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.pos.feature_gift_z', { value: on, reason: 'NT-BH-121' })).status).toBeLessThan(300);
   const hoaDon = async (id: string) => (await sql<{ hoa_don: string }>`SELECT m.hoa_don FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
       WHERE e.tenant_id = ${tenantId} AND e.doc_key = ${`pos:CN01:sale:${id}`} ORDER BY m.line_no`.execute(db)).rows.map((r) => r.hoa_don);
   const byAccount = async (id: string) => {
@@ -54,20 +55,20 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     return Object.fromEntries(rows.map((r) => [r.account, [Number(r.d), Number(r.c)]]));
   };
   /** Đơn "mua 1 SUA tặng 1 BINH" theo chương trình `key` (bản đang hiệu lực); máy bán không gửi zBill. */
-  const sell = async (key: string, id = newId()) => {
+  const sell = async (key: string, id = newId(), l1: Record<string, unknown> = {}) => {
     const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: SUA, qty: 1, price: 325_000 }], policies: [{ key }] });
     expect(ev.status, JSON.stringify(ev.body)).toBe(200);
     const policyRefs = ev.body.data.policyRefs.map(({ key: kk, version, hash }: { key: string; version: number; hash: string }) => ({ key: kk, version, hash }));
     const r = await post('/orders', {
       id, branchCode: 'CN01', businessDate: TODAY, shiftId: `ngay-${TODAY}`, exportReasonCode: 'XBA', customer: { retail: true }, policyRefs,
       lines: [
-        { lineId: 'l1', sku: SUA, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000 },
+        { lineId: 'l1', sku: SUA, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000, ...l1 },
         { lineId: 'l2', sku: BINH, unitName: 'Cái', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key, version: policyRefs[0].version, line: 'gift' } },
       ],
       promotionSelections: [], payment: { mode: 'cash', cashGiven: 325_000 }, clientTotal: 325_000, coreVersion: '0.1.0', promotionsVersion: '',
     });
     expect(r.statusCode, r.body).toBe(201);
-    return { id, order: r.json().data.order as { code: string; lines: { lineId: string }[]; zBill?: { code: string; lines: { lineId: string }[] } } };
+    return { id, order: r.json().data.order as { code: string; lines: { lineId: string; sendTax?: boolean }[]; zBill?: { code: string; lines: { lineId: string }[] } } };
   };
 
   beforeAll(async () => {
@@ -81,7 +82,7 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     await nhapTon(ctx, 'CN01', [[SUA, 100, 'Lon'], [BINH, 100, 'Cái']]);
     await khaiGia(tenantId, [[SUA, 'Lon', 325_000]]);
     const params = { buy: { items: [{ sku: SUA, qty: 1 }], mode: 'each' }, get: { options: [{ sku: BINH, qty: 1 }], choose: 1 }, repeat: true };
-    for (const [key, p] of [['CT120-Z', { ...params, zGifts: [BINH] }], ['CT120-THUONG', params]] as const) {
+    for (const [key, p] of [['CT120-Z', { ...params, zGifts: [BINH] }], ['CT120-THUONG', params], ['CT127-HANG', { ...params, noVatItems: [SUA] }]] as const) {
       const r = await call(ctx, 'POST', '/api/v1/policies', { key, ruleContract: 'sale.promo.buy_x_get_y@2', params: p, effectiveFrom: vnDate(-1), reason: 'NT-BH-120' });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
     }
@@ -91,19 +92,23 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     await ctx?.app.close();
   });
 
-  it('§1 công tắc bật: máy bán không gửi zBill → máy chủ tách quà Z sang bill Z; sổ kho quà khong_hoa_don', async () => {
-    await giftZ(true);
+  it('§1 (NT-BH-127: không còn công tắc) máy bán không gửi zBill → máy chủ tách quà bỏ tích sang bill Z; sổ kho quà khong_hoa_don', async () => {
     const { id, order } = await sell('CT120-Z');
     expect(order.lines.map((l) => l.lineId)).toEqual(['l1']);
     expect(order.zBill).toEqual({ code: `${order.code}Z`, lines: [expect.objectContaining({ lineId: 'l2', sendTax: false, amount: 0 })] });
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'khong_hoa_don']);
   });
 
-  it('§2 công tắc tắt (Ớt Chuông): cùng chương trình → quà ở bill chính, sổ kho có hoá đơn', async () => {
-    await giftZ(false);
-    const { id, order } = await sell('CT120-Z');
+  it('§2 (NT-BH-127) hàng bỏ tích Xuất VAT ở chương trình → dòng hàng không lên hoá đơn (vẫn thu tiền), sổ kho khong_hoa_don; quà có tích lên hoá đơn', async () => {
+    const { id, order } = await sell('CT127-HANG');
     expect(order.zBill).toBeUndefined();
-    expect(order.lines.map((l) => l.lineId)).toEqual(['l1', 'l2']);
+    expect(order.lines.map((l) => [l.lineId, l.sendTax])).toEqual([['l1', false], ['l2', true]]);
+    expect(await hoaDon(id)).toEqual(['khong_hoa_don', 'co_hoa_don']);
+  });
+
+  it('§2b (NT-BH-127) máy bán tự gửi xuatVat: false trên dòng chương trình không bỏ tích → máy chủ bỏ, dòng lên hoá đơn', async () => {
+    const { id, order } = await sell('CT120-THUONG', newId(), { xuatVat: false });
+    expect(order.lines.map((l) => [l.lineId, l.sendTax])).toEqual([['l1', true], ['l2', true]]);
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'co_hoa_don']);
   });
 
