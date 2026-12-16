@@ -7,12 +7,12 @@
 |---|---|
 | Đang làm | 9 |
 | Chờ merge | 0 |
-| Bị chặn | 38 |
-| Chưa ai nhận | 219 |
-| Chờ đủ tín hiệu | 94 |
+| Bị chặn | 36 |
+| Chưa ai nhận | 227 |
+| Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
-| Xong | 427 |
-| **Tổng** | **790** |
+| Xong | 431 |
+| **Tổng** | **801** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -28,7 +28,7 @@
 | tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 46 | 3 | 0 | 9 | 58 |
+| *(chưa gắn phân hệ)* | 50 | 4 | 0 | 15 | 69 |
 
 ## Đang làm (9)
 
@@ -48,7 +48,7 @@
 
 —
 
-## Bị chặn (38)
+## Bị chặn (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -88,10 +88,8 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
-| [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (219)
+## Chưa ai nhận (227)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -310,12 +308,20 @@
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
 | [S047-20](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L32) | PHASE-047 | — | i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ | P1 | — |
 | [S047-21](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L33) | PHASE-047 | — | i18n: Mua hàng VI/EN theo từng màn, đi cùng lát S047-4 / S047-15 | P2 | — |
-| [S047-24](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L36) | PHASE-047 | — | i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6) | P2 | — |
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | — |
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
+| [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | — |
+| [S047-46](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L58) | PHASE-047 | — | SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi t… | P1 | — |
+| [S047-47](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L59) | PHASE-047 | — | SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selec… | P1 | — |
+| [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | — |
+| [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | — |
+| [S047-50](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L62) | PHASE-047 | — | SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/… | P2 | — |
+| [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
+| [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
+| [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (94)
+## Chờ đủ tín hiệu (95)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -413,6 +419,7 @@
 | [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
+| [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
 
 ## Hoãn (3)
 
@@ -422,6 +429,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (427)
+## Xong (431)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

@@ -24,10 +24,11 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree, type OrgNode, type OrgTree } from '@/lib/orgUnits';
 import { PriceRowsPanel } from './PriceRowsPanel';
+import { PhamViGiaTuDong } from './PhamViGiaTuDong'; // [2026-12-15 03:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-028 (đóng góp)
 import { PrintButton } from '@/components/print';
 import { PRICE_LIST_TEMPLATES, loadQuote } from './priceListPrint';
 
-interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number }
+interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number; autoBranchCode?: string; autoScope?: 'company' | 'branch' }
 type Editing = Partial<PriceList> & { isNew?: boolean };
 /** Nút ảo gom chi nhánh chưa gắn sơ đồ tổ chức vào cùng cây chọn chi nhánh. */
 const CHUA_GAN = '__chua_gan__';
@@ -89,6 +90,7 @@ export function PriceListsPage() {
     <>
       <PageHeader title="Bảng giá bán" code="DM14" subtitle="Bảng giá công ty, bảng giá chi nhánh và giá từng mặt hàng" helpKey="bang-gia" />
       <div className="card">
+        <PhamViGiaTuDong scope={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoScope ?? 'company'} />
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Cập nhật giá tự động) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="bang-gia"
           them={canWrite ? {
@@ -189,7 +191,7 @@ function PriceListForm({ value, lists, onClose }: { value: Editing; lists: Price
       footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.name?.trim() || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <fieldset className="fgroup">
         <legend>Bảng giá</legend>
-        <Field label="Mã bảng giá (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
+        <Field label="Mã bảng giá (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : 'Mã bảng giá không sửa sau khi tạo — muốn đổi mã thì Nhân bản sang mã mới rồi bỏ Đang dùng bảng cũ'} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
         <Field label="Tên bảng giá (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label=" " hint="Chỉ một bảng giá công ty; tích ở đây thì bảng giá công ty cũ thành bảng giá thường">
           <label className="checkbox"><input type="checkbox" checked={v.isCompany ?? false} onChange={(e) => set({ isCompany: e.target.checked })} /> Bảng giá công ty</label>

@@ -36,6 +36,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { api, errorText } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
+import { trangThaiVung } from './trangThaiVung';
 import { GOODS_KINDS, KIND_LABEL, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
@@ -168,6 +169,8 @@ const VIEWS: Record<'' | Report, [View, string][]> = {
 
 export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOnly, theoMa }: ChungTuEmbed = {}) {
   const { data, isLoading, error, refresh } = useMuaHang();
+  // [2026-12-16 12:28 AM Võ Hoàng] PHASE-047 MH-16 — lỗi khi chưa có dữ liệu: chỉ hộp lỗi, không vòng tải quay mãi (đóng góp)
+  const vung = trangThaiVung({ isLoading, coDuLieu: !!data, loi: error });
   const tt = useThaoTac('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
   const names = useNames();
   const [urlParams] = useSearchParams();
@@ -686,7 +689,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         : !isLoading && data && view !== 'phieu' ? (
           <XemTheoMaHang docs={rows} data={data} mode={view} partnerName={names.partnerName} onOpen={(d) => setEditing(d)} locDong={ln.coLoc ? ln.loc : undefined}
             khoText={(d) => { const k = d.kind === 'order' ? khoOf(d.branchCode, d.deliveryWarehouse) : khoOf(d.branchCode, d.warehouseCode); return k; }} />
-        ) : isLoading || !data ? <Loading /> : (<>
+        ) : vung === 'loi' ? null : vung === 'tai' || !data ? <Loading /> : (<>
           <DataGrid storageKey={embedded ? "mh-chung-tu-ncc" : report === 'bao-cao' ? 'mh-bao-cao-phieu' : gon ? `mh-ct-gon-${group}` : `mh-ct-v5-${group}`} exportName="chung-tu-mua-hang" rows={rows} rowKey={(r) => r.id} onSelect={setSel} onRowClick={setSel} onRowDoubleClick={(r) => setEditing(r)}
             maxHeight={xemNhanh.maxHeight}
             viewRef={xemRef} rowClassName={(r) => `${dongChungTu(r.status)}${chon.has(r.id) ? ' uxc-chon' : ''}`} columns={embedded ? columns.filter((c) => !NCC_COLS.includes(c.key)) : report === 'bao-cao' ? columns : gon ? cotGon(columns, group) : cotTheoLoai(columns, group)} footerLabel="Cộng"

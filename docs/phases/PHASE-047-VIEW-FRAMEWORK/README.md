@@ -2,7 +2,7 @@
 <!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
 <!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — W0: mở phase View Framework; P0 kiểm toán nguồn, đối chiếu chuẩn v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán (đóng góp) -->
 
-> **Việc lộ trình:** — (dòng ở [phases/README](../README.md) thêm sau khi dòng PHASE-044 nhả tệp đó)
+> **Việc lộ trình:** — (dòng ở [phases/README](../README.md)) <!-- [2026-12-15 02:01 PM Võ Hoàng] PHASE-047 — S047-10: đã có dòng ở phases/README (đóng góp) -->
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong (giao diện) · mua-hang (mẫu) · ban-hang (tuân thủ đầu tiên)
 > **Phase:** 7 phase P0–P6 theo v0.9 §16 ([30 §3](30-BANG-DIEM.md)). <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->
@@ -14,6 +14,8 @@
 > **Quyền quyết (D047-1, 14/12):** Võ Hoàng được giao toàn quyền phạm vi View Framework — tự quyết thiết kế và thực thi trong phạm vi giao diện (chuẩn, component, màn, công cụ đo, phép kiểm giao diện, VFER). Quyền này không vượt: dòng giữ chỗ của người khác (R-FLOW-3), Core Admission của open-silk, bốn câu không thương lượng, quyết định ngoài giao diện. <!-- [2026-12-14 11:47 AM Võ Hoàng] PHASE-047 — D047-1 quyền quyết (đóng góp) -->
 
 > **Phạm vi giao bổ sung (bàn giao v2, 14–15/12):** theo tài liệu bàn giao, chủ dự án giao Võ Hoàng thêm trách nhiệm đầu cuối về nợ kỹ thuật, Lean Code và tối ưu hiệu năng của View Framework / Web Shell, ở cả lõi (`open-silk/packages/web-shell`) lẫn app (`apps/web`, `@ketoan/ui-kit`, adapter, màn thuộc PHASE-047); cùng i18n, phát hành lõi và nâng lõi. Không gồm Accounting Kernel, CSDL, hạ tầng bảo mật, phần người khác đang giữ. Ghi ở đây để làm căn cứ giữ chỗ; **chờ chủ dự án xác nhận trên `main`** (dấu của chủ dự án), trước đó các quyết định ngoài D047-1 vẫn hỏi chủ dự án. <!-- [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 — W0: ghi phạm vi giao bổ sung theo bàn giao v2, chờ chủ dự án xác nhận (đóng góp) -->
+
+> **Hợp nhất lõi (2026-12-15):** <!-- [2026-12-15 02:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chủ duyệt open-silk PHASE-008 (Q008-1…7), gộp SUC-01…09 vào PHASE-047 thành S047-44…53, giao Võ Hoàng làm tiếp --> chủ dự án duyệt open-silk [PHASE-008 Silk UI Consolidation](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) và gộp vào phase này: mỗi năng lực giao diện chung chỉ một bản ở `@bizcity/web-shell`, app còn adapter. Việc S047-44…53 ([40](40-MASTER-CHECKLIST.md)) chạy kế hoạch đó, gồm S046-9b…9g; kiểm kê và số gốc ở [10](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/10-CAPABILITY-MAP.md), [20](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/20-BASELINE.md). Tiến độ đánh dấu ở 40, kế hoạch gốc giữ ở open-silk.
 
 | Tệp | Một câu |
 |---|---|

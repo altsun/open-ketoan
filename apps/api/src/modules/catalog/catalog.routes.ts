@@ -37,7 +37,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
-import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
+import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong, datPhamViGia } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -276,6 +276,16 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/catalog/price-lists/auto-refresh' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list' },
     handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.skus)),
+  }),
+  // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: cài đặt chung phạm vi giá bán tự động — một giá toàn quốc / theo chi nhánh (ô chọn ở DM14);
+  // đổi xong ghi lại giá tự động ngay trong cùng giao dịch (đóng góp)
+  defineAction({
+    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo chi nhánh', tags,
+    permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ scope: z.enum(['company', 'branch']) }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/auto-scope' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'price_list' },
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope)),
   }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,

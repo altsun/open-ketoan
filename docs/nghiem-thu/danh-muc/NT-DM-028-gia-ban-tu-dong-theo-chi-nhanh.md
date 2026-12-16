@@ -1,0 +1,62 @@
+# NT-DM-028 · Giá bán tự động theo chi nhánh: cài đặt chung một giá toàn quốc / theo chi nhánh
+<!-- [2026-12-15 03:50 PM Võ Hoàng] NGHIEM-THU — tạo phiếu theo yêu cầu 15/12, chốt cùng ngày (đóng góp) -->
+
+| | |
+|---|---|
+| Phân hệ | Danh mục (bảng giá bán) · Mua hàng (bảng giá mua) · Kho (giá vốn) · Bán hàng (máy bán, BH10 đọc giá) |
+| Màn hình | DM14 Bảng giá bán (ô chọn phạm vi, bảng giá tự động từng chi nhánh, xem trước); DM10 thẻ Giá bán; MH38 Bảng giá mua |
+| Bộ phận yêu cầu | Phòng kế toán |
+| Ngày tạo | 15/12/2026 |
+| Trạng thái | Chờ nghiệm thu (chốt 15/12/2026) |
+
+## 1. Yêu cầu
+
+NT-DM-027 tính giá bán cố định từ **giá nhập NCC cao nhất mọi nơi**, ra **một giá cho cả nước**. TGS có 11 chi nhánh lớn, giá nhập mỗi chi nhánh một khác, các shop cùng chi nhánh bán chung giá. Lấy giá cao nhất toàn quốc làm shop ở chi nhánh nhập rẻ bán đắt hơn mức cần.
+
+Cần một **cài đặt chung** chọn: một giá toàn quốc (như hiện nay, cho đơn vị khác dùng) hoặc **giá theo chi nhánh** (TGS bật).
+
+## 2. Chốt (15/12/2026)
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| 1 | Các lựa chọn | **Một giá toàn quốc** (mặc định, giữ như NT-DM-027) · **Giá theo chi nhánh** |
+| 2 | "Chi nhánh" là gì | Đơn vị có **tên cấp "Chi nhánh"** ở sơ đồ tổ chức. Shop dùng giá của **chi nhánh gần nhất phía trên**; mọi shop cùng chi nhánh chung giá. Không phụ thuộc cách cài nhóm tính giá vốn |
+| 3 | Giá làm gốc của một chi nhánh | Theo thứ tự: (1) giá nhập NCC khai cho **chính chi nhánh** (hoặc đơn vị bên dưới) → (2) khai ở **cấp trên** gần nhất (vd Miền) → (3) khai ở **Công ty** (ô đơn vị khai giá để trống) → (4) **giá vốn bình quân của chi nhánh** (các nhóm tính giá của shop trong chi nhánh, kỳ đã tính gần nhất) → không có thì cảnh báo, giữ giá cũ. Trong một mức có nhiều giá NCC thì lấy **cao nhất** |
+| 4 | Giá vốn | Giữ tính **theo chi nhánh** như đang cài (phạm vi tính giá vốn, 0153) — không đổi |
+| 5 | Cảnh báo chênh giá | Trong mức được dùng của một chi nhánh, giá NCC cao nhất **chênh trên 15%** so với thấp nhất → cảnh báo (vẫn ghi theo giá cao nhất) để kiểm lại dòng giá ở MH38 |
+
+Công thức giữ như NT-DM-025 / 027: **làm tròn (giá làm gốc × hệ số quy đổi × (1 + tỷ lệ lãi / 100) × (1 + thuế bán ra / 100)) đến 500 đ gần nhất.**
+
+## 3. Thay đổi
+
+| # | Chỗ | Trước | Sau |
+|---|---|---|---|
+| 1 | DM14 Bảng giá bán | Không có lựa chọn | Đầu màn: **Cài đặt chung · Phạm vi giá bán tự động**: ○ Một giá toàn quốc ○ Giá theo chi nhánh (quyền `settings:write`, hỏi lại trước khi đổi). Đổi là ghi lại giá tự động ngay, báo số ô đổi + cảnh báo |
+| 2 | Bảng giá tự động | Một bảng `TU-DONG` cho cả đơn vị | Giữ `TU-DONG` (toàn công ty). Theo chi nhánh: thêm mỗi chi nhánh một bảng **`TU-DONG-<mã chi nhánh>`** ("Bảng giá tự động — <tên chi nhánh>"), phần mềm tự ghi, chỉ xem |
+| 3 | Máy bán / BH10 lấy giá (khung nhìn `branch_prices`) | Tự động = bảng `TU-DONG` | Theo chi nhánh: tự động = bảng của **chi nhánh gần nhất phía trên shop** → thiếu thì `TU-DONG`. Thứ tự với bảng giá công ty / bảng giá chi nhánh khai tay **giữ nguyên** (NT-DM-024: hàng chính công ty → tự động; hàng thường chi nhánh khai tay → tự động → công ty) |
+| 4 | Đổi về một giá toàn quốc | — | Các bảng chi nhánh tắt **Đang dùng** (giữ dữ liệu); máy bán dùng lại `TU-DONG` ngay. Bật lại thì dùng lại các bảng cũ |
+| 5 | Ghi lại giá tự động (bấm Cập nhật giá tự động, tính giá vốn, sửa giá mua, lưu mặt hàng, đổi tỷ lệ lãi) | Chỉ `TU-DONG` | Ghi cả bảng các chi nhánh khi đang theo chi nhánh. Đơn vị thôi là chi nhánh (đổi tên cấp / ngừng dùng) → bảng của nó tắt Đang dùng |
+| 6 | Cảnh báo | Thiếu giá gốc / % lãi | Thêm: *"CN HN01: giá nhập NCC (chi nhánh) chênh 20% — thấp nhất 250.000, cao nhất 300.000 / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38"*. Cảnh báo của bảng chi nhánh có tiền tố "CN …" |
+| 7 | DM14 xem trước theo tỷ lệ lãi | Gốc toàn quốc | Xem trước **bảng của một chi nhánh** dùng giá gốc của chi nhánh đó; nguồn giá vốn ghi *"giá vốn bình quân kỳ MM/YYYY · CN …"* |
+| 8 | DM10 thẻ Giá bán | Dòng "Giá bán cố định" | Thêm mỗi chi nhánh một dòng **"Giá bán cố định · CN …"** khi đang theo chi nhánh |
+
+Lưu ở đâu: cờ phạm vi nằm trên bảng tự động toàn công ty (cột `price_lists.auto_scope`, migration **0251**), không ở HT13 — khung nhìn giá đọc thẳng cờ này nên đổi có hiệu lực ngay ở máy bán.
+
+Không đổi: sổ cái, định khoản, công thức giá vốn, phạm vi tính giá vốn, tỷ lệ lãi (mặt hàng → nhóm → nhãn → ngành), làm tròn 500 đ, bảng giá công ty / bảng giá chi nhánh khai tay, giá mua NCC (MH38).
+
+## 4. Cách kiểm tra
+
+Test tự động: `apps/api/test/nt-dm-028-gia-tu-dong-theo-chi-nhanh.test.ts` (T0–T6).
+
+Ví dụ: Sữa X, ĐVT Hộp, lãi 20%, thuế bán ra 8%. Cây: Công ty → Miền Bắc → CN Hà Nội, CN Hải Phòng; Công ty → CN TP.HCM, CN Cần Thơ; shop Online thẳng dưới Công ty. MH38: NCC-A 300.000 khai cho CN Hà Nội; NCC-B 280.000 cho CN TP.HCM; NCC-M 310.000 cho Miền Bắc; NCC-C 290.000 cấp Công ty.
+
+| # | Bước | Kết quả mong đợi |
+|---|---|---|
+| 1 | Sơ đồ tổ chức chưa có đơn vị tên cấp "Chi nhánh" → DM14 chọn **Giá theo chi nhánh** | Báo *"Chưa có đơn vị nào đặt tên cấp "Chi nhánh"…"*, giữ Một giá toàn quốc |
+| 2 | Để **Một giá toàn quốc**, bấm Cập nhật giá tự động | Mọi shop **402.000** (gốc 310.000 cao nhất mọi nơi); không có bảng `TU-DONG-…` |
+| 3 | Chọn **Giá theo chi nhánh** | Có 4 bảng `TU-DONG-<chi nhánh>`. Shop Hà Nội **389.000** (giá chi nhánh thắng giá Miền), shop Hải Phòng **402.000** (chưa khai → Miền), shop TP.HCM **363.000**, shop Cần Thơ **376.000** (→ Công ty), shop Online **402.000** (không thuộc chi nhánh → toàn công ty) |
+| 4 | Mã không khai giá mua; giá vốn kỳ 11/2026: nhóm Hà Nội 100.000, nhóm TP.HCM 80.000 | Hà Nội **129.500**, TP.HCM **103.500**, Online 116.500 (bình quân cả công ty 90.000) |
+| 5 | MH38 thêm NCC-E 250.000 cho CN Hà Nội, bấm Cập nhật giá tự động | Giá Hà Nội vẫn 389.000; cảnh báo *"CN HN…: giá nhập NCC (chi nhánh) chênh 20%…"* |
+| 6 | DM14 chọn dòng `TU-DONG-<TP.HCM>` → xem trước | Giá làm gốc 280.000 (NCC-B · CN TP.HCM); mã chỉ có giá vốn ghi *"giá vốn bình quân kỳ 11/2026 · CN …"* |
+| 7 | DM10 mở mã Sữa X → thẻ Giá bán | Có dòng "Giá bán cố định" và mỗi chi nhánh một dòng "Giá bán cố định · CN …" |
+| 8 | Chọn lại **Một giá toàn quốc** | Các bảng chi nhánh hết Đang dùng; mọi shop về **402.000** ngay. Chọn lại Theo chi nhánh: dùng lại đúng 4 bảng cũ |

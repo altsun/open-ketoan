@@ -12,6 +12,22 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
+
+### Nhân sự – lương theo Framework-First (PHASE-044) <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — duyệt đi Workflow lõi, bản đồ năng lực (đóng góp) -->
+
+- **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
+- **Thêm:** mục nhân sự – bảo hiểm – lương ở `docs/CAPABILITY-MAP.md`; quan sát học `docs/learning/obs-0003…0005.json`.
+- **Đổi số:** migration `0228_khoa_tai_khoan_luong` → `0250` (main đã có `0228`).
+- **Chưa xong:** ghi sổ bảng lương trên lõi 0.8.0 bị chặn — khuôn `docType: payroll` chưa vào `@bizcity/contracts` (obs-0003). · **Thay đổi định khoản:** — · **Bảo mật:** —
+
+### Kernel nhận bảng lương `payroll` (PHASE-044 B3) <!-- [2026-12-09 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 -->
+
+- **Thêm:** `docType` `payroll` ở cửa nạp (`bizcity_ledger_intake@1` 1.7.0): bảng lương một chi nhánh × một kỳ, khuôn đóng; mã `IN-SUM-007` (thực lĩnh dòng sai); một bảng lương còn hiệu lực mỗi chi nhánh × kỳ (`CONFLICT`). Hướng dẫn `docs/api/18-bang-luong.md`.
+- **Thêm:** 11 khoá tài khoản `payroll_*` ở Quy tắc hạch toán (nghiệp vụ "Bảng lương"); gói nền `vn-tt99-nen` 1.2.0 có sẵn.
+- **Đổi:** hệ thống tài khoản mẫu bật theo dõi nhân viên cho 334 / 3341 / 33411 (đơn vị mới) — Q044-5.
+- **Thay đổi định khoản:** K2 — loại chứng từ mới, các loại cũ không đổi. Bút toán bảng lương: chi phí theo nhóm / 334 theo nhân viên; BH, KPCĐ, TNCN, tạm ứng theo khoá; dòng Có phải nộp mang đối tượng `remitTo`.
+- **Nâng cấp cần làm:** migration `0250` chép khoá `payroll_*` cho đơn vị đang có (chỉ khi có tài khoản, không ghi đè). Đơn vị đang có muốn số dư 334 theo nhân viên thì tự bật "theo dõi nhân viên" cho 334x ở Danh mục tài khoản. · **Bảo mật:** —
 <!-- [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (đóng góp) -->
 - **Hạng shop (DM21, NT-DM-023):** màn mới Danh mục › Tổ chức › Hạng shop.
   - Tự khai hạng (không tạo sẵn) và **trọng số phân bổ chi phí chung**. Shop không chọn hạng có trọng số 1 (chia đều).
@@ -32,6 +48,7 @@ Mỗi bản ghi đủ sáu mục:
 - Hộp xác nhận và thông báo chung (`hoiXacNhan`, `thongBao`) vẽ bằng hộp thoại của lõi: con trỏ ở lại trong hộp và quay về nút đã bấm khi đóng; hộp nổi trên mọi phiếu đang mở. Thao tác nguy hiểm (Xoá, Huỷ…) không còn chạy khi lỡ bấm Enter, phải bấm nút. Bảng chọn loại kho của nghiệp vụ (DM18) dùng lưới dòng của lõi; khung "Tiền từ chứng từ khác" dưới ACC51 / ACC54 lọc chi nhánh bằng cây chi nhánh, chỉ lọc khi bấm Áp dụng (S047-30). <!-- [2026-12-15 12:05 AM Võ Hoàng] PHASE-047 — S047-30 (đóng góp) -->
 - Danh mục Loại kho (DM18) và màn thuế / thuyết minh (B09, B01D, bảng kê thuế GTGT): 7 bảng chỉ đọc đổi sang bảng chung (S047-29): Thùng rác và Nghiệp vụ của loại kho; bảng kê hoá đơn theo nhóm (dòng nhóm, dòng Tổng nhóm, tiêu đề hai tầng "Hoá đơn, chứng từ"), giải trình khai bổ sung, bảng số liệu thuyết minh, bảng tài khoản khai được của phần dài hạn. Bảng có ô nhập trong hai màn giữ nguyên, chờ lưới dòng của lõi. <!-- [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 
+- LINT-14: OpenSilk Lint tự chạy ở hook pre-push (quét tệp đổi so với `origin/main`, hoặc `origin/dev` khi chỉ đẩy dev); chỉ báo, không chặn đẩy. Quét cả repo: `npm run lint:opensilk`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 -->
 - LINT-07: thêm OpenSilk Lint (`bizcity.lint.json`, sổ nợ `tools/lint/no.json`), năm luật chỉ cảnh báo. Chạy trước PR: `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Không đổi mã sản phẩm, không định khoản, không cần làm gì khi nâng cấp. <!-- [2026-12-14 10:31 PM Johnny Chu - Chu Hoàng Anh] LINT-07 -->
 - PHASE-047 S047-28: `DataGrid` của `@ketoan/ui-kit` có dòng nhóm (`rowKind`, `groupLabel` tuỳ chọn, kiểu `GridRowKind`) như `DataGrid` của app — hợp đồng BIZCITY-EXTENSION §3b "Dòng nhóm". Màn Phân quyền → Vai trò về lại một bảng hai nhóm. <!-- [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 (đóng góp) -->
 
