@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run src --root . --testTimeout=30000"
   },
   "dependencies": {
     "@bizcity/mua-hang-domain": "0.1.0",

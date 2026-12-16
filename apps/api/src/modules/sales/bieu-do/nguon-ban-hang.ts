@@ -5,21 +5,25 @@ import { sql, type RawBuilder } from 'kysely';
 import { db } from '../../../db/client.js';
 import { dieuKien, GIA_VON, LOAI_DIEU_CHINH, so, trongKy, TU_DONG_BAN, type PhamVi } from './khung.js';
 
-export type TongBan = { doanhThu: number; soSp: number; giaVon: number; soDon: number; soKhach: number; khachQuayLai: number; tienTra: number; tienBan: number };
+// [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi (kế toán gửi 16/12): khách có số điện thoại, khách mua > 2 đơn, số SP bán ra (UPT) (đóng góp)
+export type TongBan = { doanhThu: number; soSp: number; giaVon: number; soDon: number; soKhach: number; khachQuayLai: number; tienTra: number; tienBan: number; khachSdt: number; quayLaiSdt: number; spBan: number };
 
 /** Tổng của kỳ [tu, den]: doanh thu thuần (sau CK, trước thuế, trừ trả lại), số SP, giá vốn, số đơn bán, khách. */
 export async function tongBan(pv: PhamVi, tu: string, den: string): Promise<TongBan> {
   const r = (await sql<Record<string, string> & { ma: string }>`
-    WITH x AS (SELECT l.*, d.partner_id AS kh, ${GIA_VON} AS gv ${TU_DONG_BAN}
+    WITH x AS (SELECT l.*, d.partner_id AS kh, NULLIF(btrim(COALESCE((SELECT p.phone FROM partners p WHERE p.id = d.partner_id), '')), '') AS sdt, ${GIA_VON} AS gv ${TU_DONG_BAN}
                 WHERE ${dieuKien(pv)} AND ${trongKy(tu, den)} AND ${LOAI_DIEU_CHINH})
     SELECT COALESCE(SUM(amount_before_tax * sign), 0) AS dt, COALESCE(SUM(qty * sign), 0) AS sp, COALESCE(SUM(gv * sign), 0) AS gv,
            COUNT(DISTINCT event_id) FILTER (WHERE sign = 1) AS don,
            COUNT(DISTINCT kh) FILTER (WHERE sign = 1) AS khach,
            (SELECT COUNT(*) FROM (SELECT kh FROM x WHERE sign = 1 AND kh IS NOT NULL GROUP BY kh HAVING COUNT(DISTINCT event_id) > 1) q) AS quay_lai,
            COALESCE(SUM(amount_before_tax) FILTER (WHERE sign = -1), 0) AS tra,
-           COALESCE(SUM(amount_before_tax) FILTER (WHERE sign = 1), 0) AS ban
+           COALESCE(SUM(amount_before_tax) FILTER (WHERE sign = 1), 0) AS ban,
+           COUNT(DISTINCT sdt) FILTER (WHERE sign = 1) AS khach_sdt,
+           (SELECT COUNT(*) FROM (SELECT sdt FROM x WHERE sign = 1 AND sdt IS NOT NULL GROUP BY sdt HAVING COUNT(DISTINCT event_id) > 2) q2) AS quay_lai_sdt,
+           COALESCE(SUM(qty) FILTER (WHERE sign = 1 AND NOT is_gift), 0) AS sp_ban
       FROM x`.execute(db)).rows[0] ?? ({} as Record<string, string>);
-  return { doanhThu: so(r.dt), soSp: so(r.sp), giaVon: so(r.gv), soDon: so(r.don), soKhach: so(r.khach), khachQuayLai: so(r.quay_lai), tienTra: so(r.tra), tienBan: so(r.ban) };
+  return { doanhThu: so(r.dt), soSp: so(r.sp), giaVon: so(r.gv), soDon: so(r.don), soKhach: so(r.khach), khachQuayLai: so(r.quay_lai), tienTra: so(r.tra), tienBan: so(r.ban), khachSdt: so(r.khach_sdt), quayLaiSdt: so(r.quay_lai_sdt), spBan: so(r.sp_ban) };
 }
 
 /** Số SP và doanh thu theo từng ngày (hoặc từng giờ ghi sổ khi `theoGio`). */

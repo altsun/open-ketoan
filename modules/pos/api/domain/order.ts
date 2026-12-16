@@ -113,6 +113,10 @@ export type PricedLine = {
 export const isBillZLine = (l: PricedLine) => (!l.item.sendTax || Boolean(l.draft.zBill)) && l.money.gross === 0;
 /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng đi bill Z: mã không gửi thuế 0đ (cũ) hoặc dòng quà gắn cờ zBill (tặng quà Z / chương trình tách bill Z) (đóng góp) */
 export const laDongZ = (l: PricedLine) => isBillZLine(l);
+// [2026-12-16 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-127: dòng lên hoá đơn thuế = mặt hàng lên hoá đơn (sendTax + Khai thuế) VÀ dòng không gắn bill Z
+//   VÀ dòng không bỏ tích Xuất VAT theo chương trình (máy chủ gắn) — một chỗ cho bản chụp đơn, sổ kho, dòng đơn (đóng góp)
+export const dongLenHoaDon = (l: { item: { sendTax: boolean; declareTax?: boolean }; draft: { zBill?: boolean | undefined; xuatVat?: false | undefined } }) =>
+  lenHoaDon(l.item) && !l.draft.zBill && l.draft.xuatVat !== false;
 
 export type OrderCustomer = { code: string; name: string; phone: string } | null;
 
@@ -549,7 +553,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     ...(o.offsets.length ? { offsets: o.offsets } : {}),
     // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng bill Z: sổ kho ghi cờ không hoá đơn theo từng dòng (0232 đọc extra.zLines) (đóng góp)
     // [2026-12-14 11:25 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: dòng mặt hàng Không khai thuế (có thu tiền) cũng ghi sổ kho cờ không hoá đơn (đóng góp)
-    ...(o.lines.some((l) => laDongZ(l) || !lenHoaDon(l.item)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l) || !lenHoaDon(l.item)).map((l) => l.draft.lineId) } } : {}),
+    // NT-BH-127: dòng hàng bỏ tích Xuất VAT theo chương trình cũng vậy (dongLenHoaDon)
+    ...(o.lines.some((l) => laDongZ(l) || !dongLenHoaDon(l)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l) || !dongLenHoaDon(l)).map((l) => l.draft.lineId) } } : {}),
     totals: { beforeTax: o.subtotal, tax: o.taxTotal, total: o.total },
   };
 }
@@ -599,7 +604,7 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
       promotions: [] as { promotionId: number; amount: number }[],
       ...(l.item.itemId ? { itemId: l.item.itemId } : {}),
       // false = không lên hoá đơn thuế (máy bán và hoá đơn điện tử đọc cờ này).
-      sendTax: lenHoaDon(l.item) && !l.draft.zBill,
+      sendTax: dongLenHoaDon(l), // NT-BH-127: + dòng bỏ tích Xuất VAT theo chương trình
       ...(l.voucherDiscount ? { voucherDiscount: l.voucherDiscount } : {}),
       ...(l.pointVoucherNet ? { pointVoucherNet: l.pointVoucherNet } : {}),
       // NT-BH-028: kho của dòng — bản sao đơn về website ghi phân kho theo trường này. Trả hàng nguyên vẹn vẫn về kho bán (luật kho: khách trả nhận KHH / KTL, không nhận KKM).

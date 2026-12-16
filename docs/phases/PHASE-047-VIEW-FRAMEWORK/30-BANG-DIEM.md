@@ -228,7 +228,70 @@ Việc để lên PASS, theo thứ tự:
 1. Test giao diện vẽ `ChungTuPage` (MH-01…09, 11, 13, 14, 16), sau khi `test:web` vào CI.
 2. Nhận sắp và chỗ cắm khi trống từ lõi (S047-45).
 3. ~~Sửa trạng thái lỗi (MH-16).~~ Đã vào `dev` (#1880); còn test vẽ màn khi lỗi tải (bước 1).
-4. Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).
+4. ~~Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).~~ Xem §4.9.
 5. Đổi thứ tự cột (MH-10) và phân trang phía máy chủ (MH-15): cần năng lực lõi (VFER), chưa tự làm.
 
 Các lỗi ở mã của người khác ghi để giao việc, chưa sửa (R-REV-5).
+
+### 4.9 P0 tái lập baseline (16/12) và MH-12
+
+<!-- [2026-12-16 09:12 AM Võ Hoàng] PHASE-047 — §4.9: P0 đo lại main 3e2312257 / dev sau #1890, phân loại đỏ CI, MH-12 (đóng góp) -->
+
+Kết quả máy dev, **LOCAL_ONLY**. CI trên GitHub vẫn khoá vì billing (BLOCKED_EXTERNAL); không ghi CI đạt.
+
+| Cổng | `main` 3e2312257 | `dev` sau #1890 | Ghi chú |
+|---|---|---|---|
+| `npm run typecheck` | 0 lỗi | 0 lỗi | |
+| test web (`apps/web` vitest) | 120 / 122 | **128 / 128** | `main` đỏ `o-ngay-goc`, `khung.test` (HangShopPage `nutRieng`): bản sửa đã ở `dev`, xanh khi `dev` lên `main` |
+| `selfcheck --strict` | 3 đỏ | 3 đỏ | SC-DOC-4, SC-SIG-1, SC-UI-5 (41): như §4.8, không đỏ mới |
+| `npm run test:web` | chưa có lệnh | có (S047-6) | chưa nối vào `ci.yml`: nối vào là phép kiểm chặn mới, cần PR chốt thiết kế (RULE-FLOW §3) |
+
+**Lỗi đã sửa ở P0.** `chu.test.tsx` đỏ trên `dev` sau c0647fc91 (NT-BH-126 thêm 24 khoá `bot.*`, `cong-cu/cum-tu.json` thiếu cụm): #1890 thêm cụm. `dev` đứng sau `main` 11 commit: đã gộp `main` vào `dev` (#1889, không xung đột).
+
+**CI — job "Lệnh kế toán trên bản dựng thật" (`ci.yml` dòng 39–40) đỏ, ngoài PHASE-047, chưa sửa:**
+
+| Mã | Dấu hiệu | Nguyên nhân | Người nhận đề xuất |
+|---|---|---|---|
+| P0-CI-1 | `npm run build -w @bizcity/platform` → `No workspaces found` | gói Platform nay lấy từ open-silk (`node_modules/@bizcity/platform`), không còn ở `packages/` | PHASE-046 (S046-7 / S046-17), Nhóm Lõi: bỏ bước build hoặc trỏ bản phát hành |
+| P0-CI-2 | `npm run build -w @ketoan/kernel` → 1659 lỗi TS (vd `seed.ts` tên bảng ngoài kiểu, `@ketoan/legacy/catalog-warn` không có) | `tsconfig.build.json` của kernel không còn khớp mã | Nhóm Lõi (Kernel, bậc 5) |
+| P0-CI-3 | 4 tệp test CLI (`packages/cli/test/*`): 57 / 63, 6 đỏ (L1 + L2 cửa nạp trên bản dựng, IN-SUM-001, script đo bằng chứng, README số đo) | phụ thuộc hai bước trên và số đo README | Nhóm Lõi (CLI) |
+
+**MH-12 — quyền thao tác dòng (nhánh `feat/mh12-quyen-dong`):**
+
+- `chung-tu/quyenDong.ts`: hàm thuần `nutChinh` / `nutPhu`. Thiếu quyền làm việc chính thì nút chính lùi về Xem. Nhân bản cần `them`, Ghi sổ cần `duyet`, Bỏ ghi cần `boDuyet`, Xoá cần `huy`, Trả tiền cần `them` của `quy.phieu-chi` hoặc `quy.bao-no`. Thanh hàng loạt và mũi tên Thêm cũng theo các quyền đó.
+- Test: `quyenDong.test.ts` 6 ca (đủ quyền giữ hành vi cũ; chỉ xem; thiếu từng quyền). `apps/api/test/mh12-quyen-xem.test.ts` 2 ca: Cấm `mua-hang:chung-tu-xem` thì GET danh sách và GET một phiếu 403; chỉ có Thêm / Sửa thì `xoa` và `unapprove` 403. Cả bộ `test/phan-quyen*` đạt trên CSDL test riêng.
+- Còn thiếu: test vẽ màn MH11 với người chỉ có quyền xem (bước 1 §4.8); form phiếu mở bằng Xem chưa khoá ô theo quyền (máy chủ vẫn chặn lưu).
+- **Đề xuất điểm MH-12: 3 → 4** (có test đã chạy cho logic và máy chủ, chưa test giao diện). Điểm do người kiểm độc lập chấm lại; bảng §4.8 giữ nguyên.
+
+### 4.10 MH-17 lưu bộ lọc, MH-18 màn nhỏ
+
+<!-- [2026-12-16 10:24 AM Võ Hoàng] PHASE-047 — §4.10: MH-17 bộ lọc MH11 trên URL + Bộ lọc của tôi (SavedViews lõi), MH-18 CSS ≤ 640px; đề xuất điểm (đóng góp) -->
+
+Kết quả máy dev, **LOCAL_ONLY** (CI khoá vì billing).
+
+**Tra trước khi viết.** Lõi `@bizcity/web-shell` 0.9.0 đã có: `parseListUrl` / `listUrl` (trạng thái danh sách trên URL `?q=&f.<trường>.<phép>=`), `SavedViews` + `saved-views-model` (bộ lọc của tôi, trùng tên thì thay, trần 20), bố cục thẻ của lưới ≤ 640px (`data-grid`). Dùng lại, không viết bản thứ hai.
+
+**MH-17 — đã làm:**
+
+- `chung-tu/mh11Url.ts`: `MH11_META` (chỉ `list.filters`: `doc_date` gte / lte, `branch` in, `wh` in, `status` eq, `partner` eq), `boLocTuUrl`, `chuoiBoLoc`, `ganBoLoc`. Liên kết cũ `?trang-thai`, `?ncc` vẫn nhận; khi ghi khoá lõi thì bỏ hai tham số đó để F5 không quay về giá trị cũ.
+- `ChungTuPage.tsx` (MH11 gọn): mở màn đọc bộ lọc từ URL; đổi bộ lọc ghi lại URL bằng `navigate(…, { replace: true })` — TabWorkspace giữ khoá thẻ khi cùng đường dẫn, nên lệnh `?mo` / `?moi` không chạy lại; thẻ lưu `search` nên F5 khôi phục đủ.
+- `components/khung/BoLocCuaToi.tsx`: `SavedViews` của lõi qua cửa khung, nút "Bộ lọc của tôi ▾" cạnh phễu (`ThanhDanhSach` thêm `boLocDaLuu`). Bộ chuyển `boLocCall` nhận `core.me.meta.list` / `set` và lưu ở bộ nhớ trình duyệt theo đơn vị × người dùng. Bộ lọc dùng chung của đơn vị (`core.views.shared.*`) chưa có máy chủ ⇒ lõi tự ẩn phần đó.
+- Test: `mh11Url.test.ts` 6 ca; `BoLocCuaToi.test.tsx` 5 ca chạy cùng `withView` / `savedViewsOf` / `currentView` / `sharedViewsOff` của lõi.
+
+**MH-17 — còn thiếu:** máy chủ chưa có `core.me.meta` (bộ lọc chỉ ở trình duyệt đang dùng, không theo người sang máy khác); sắp xếp cột và cỡ trang chưa lên URL (DataGrid của app tự giữ, đi cùng S047-45); chưa test vẽ màn (web không có DOM giả — thêm jsdom / testing-library là thêm phụ thuộc, cần PR chốt thiết kế).
+
+**MH-18 — đã làm:** `khung.css` khối `@media (max-width: 640px)` (mốc của lõi) cho thanh nút, ngăn Bộ lọc, hộp chọn kỳ (danh sách kỳ nằm trên lịch), mũi tên Chức năng, thanh "Đã chọn N": ô bấm ≥ 40px, hộp bật chiếm bề ngang màn.
+
+**MH-18 — còn thiếu:** bảng dữ liệu vẫn cuộn ngang; dạng thẻ là của lưới lõi, đến khi MH11 dùng lưới lõi (S047-45). Repo không có công cụ test trình duyệt (Playwright), nên **chưa có bằng chứng chạy** cho bố cục — chỉ build đạt.
+
+**Đề xuất điểm** (người kiểm độc lập chấm lại, bảng §4.8 giữ nguyên): MH-17 2 → 4 (có test đã chạy cho URL và bộ lọc đã lưu, chưa test giao diện, chưa lưu máy chủ); MH-09 3 → 4 (bộ lọc còn sau F5, cùng test `mh11Url`); MH-18 2 → 3 (có mã, chưa test).
+
+| Cổng | Kết quả |
+|---|---|
+| typecheck | 0 lỗi |
+| test web | 148 / 148 |
+| `vite build` | đạt |
+| `kiem-chuan.sh` | ĐẠT |
+| i18n-check | 1452 mới, bằng `dev` gốc (không tăng) |
+| lint `--changed origin/dev` | 0 phát hiện |
+

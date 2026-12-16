@@ -17,7 +17,7 @@ import type { MenuItem } from '@ketoan/contracts';
 import { pageRoutes } from '../pages';
 import { LoiManHinh } from '../components/LoiManHinh'; // [2026-11-22 05:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: khung lỗi theo màn
 import { inFrame } from '@/lib/auth';
-import { MODULES } from './menu';
+import { CORE_MENU, MODULES } from './menu';
 import { baoDongThe } from './WindowDock';
 import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
 
@@ -85,6 +85,8 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const titles = useMemo(() => {
     const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...GON_DEFS.map((g) => [groupHome(g.key), { label: g.label }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: x.label }] as [string, { label: string }])]);
     for (const g of menu) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
+    // [2026-12-16 10:00 AM kiennt] NT-KT-001 — thẻ còn nhớ của màn người đang đăng nhập không có quyền (vd đổi tài khoản cùng máy): vẫn lấy tên từ menu gốc, không hiện đường dẫn (đóng góp)
+    for (const g of CORE_MENU) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     return m;
   }, [menu]);
 

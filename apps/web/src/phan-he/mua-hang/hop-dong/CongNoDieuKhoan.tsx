@@ -4,6 +4,8 @@
  * Hai dòng cố định: Điều khoản thanh toán · Hạn mức công nợ — khai / sửa bằng form chính sách có sẵn (loại payment_term, credit_limit,
  * khoá NCC + hợp đồng). Hạn mức hiện luôn đang dùng / còn lại. Hợp đồng chưa thiết lập thì phiếu của hợp đồng dùng bản chung của NCC.
  */
+import { Link } from 'react-router-dom';
+import { duongChiTietCs } from '../chinh-sach/NutThemCs';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { POLICY_LABEL, termFromRule, termText, type CreditStatus, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
@@ -84,7 +86,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
             <div key={p.id} className={dangAp(p) ? '' : 'muted'} style={{ fontSize: 12.5 }}>
               {k === 'payment_term' ? termText(termFromRule(p.rule)) : ruleText(p)}
               <span className="muted" style={{ fontSize: 11 }}> · {dmy(p.validFrom) || '—'} → {dmy(p.validTo) || '…'}{dangAp(p) ? '' : ' · không áp'}</span>
-              {!readOnly && <button type="button" className="btn btn-xs" style={{ marginLeft: 6 }} onClick={() => setPol(p)}>Sửa</button>}
+              <Link className="btn btn-xs" style={{ marginLeft: 6 }} to={duongChiTietCs(p)} title="Xem chi tiết, trình duyệt / duyệt">Chi tiết</Link>{!readOnly && p.docStatus !== 'pending' && <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => setPol(p)}>Sửa</button>}
             </div>
           )) : <span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập{chung ? <> — phiếu {contractCode ? 'của hợp đồng' : ''} đang tạm lấy điều khoản cũ khai ngoài hợp đồng: <b>{k === 'payment_term' ? termText(termFromRule(chung.rule)) : ruleText(chung)}</b></> : k === 'credit_limit' ? ' — không giới hạn' : contractCode ? ' — NCC cũng chưa có điều khoản chung, phiếu của hợp đồng không có hạn thanh toán' : ' — phiếu mua của NCC không có hạn thanh toán'}</span>}
           {k === 'credit_limit' && dung && <div style={{ maxWidth: 520, marginTop: 4 }}><UsageBar s={{ ...dung, scope: `Đang dùng ${vnd(dung.current + dung.openOrders)} · còn ${vnd(dung.remaining)}` }} /></div>}

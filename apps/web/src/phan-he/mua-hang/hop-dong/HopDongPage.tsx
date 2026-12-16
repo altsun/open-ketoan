@@ -25,6 +25,8 @@ import { ChiTietNhanDien } from './ChiTietNhanDien';
 import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
 import { hopDongTrong } from './mau';
+import { DanhMucMauDk, DieuKhoanBoSung, loiDieuKhoan } from './DieuKhoanBoSung';
+import { useAuth } from '@/lib/auth';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useCayDonVi } from '@/lib/cayDonVi';
@@ -139,6 +141,8 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   const ch = useChonDong(rows, (r) => r.code);
   const mot = ch.so === 1 ? ch.daChon[0] : undefined;
   const [moNhap, setMoNhap] = useState(false);
+  const [moMauDk, setMoMauDk] = useState(false); // [2026-12-16 Nguyễn Văn Thủy] HD-DK — danh mục mẫu điều khoản (đóng góp)
+  const { can } = useAuth();
   const loaiNhap = base !== DM_BASE ? nhapLoai('hop-dong-mua') : undefined;
   const nb = useNutBang();
   const dsThe: MucTrangThai<typeof the>[] = ([['', 'Tất cả', 'Mọi hợp đồng'], ['draft', 'Nháp', 'Đang soạn, chưa gửi duyệt'], ['pending', 'Chờ duyệt', 'Đã gửi, chờ người có quyền duyệt'], ['active', 'Đang hiệu lực', 'Đã duyệt, còn hạn trên 30 ngày'], ['soon', 'Sắp hết hiệu lực', 'Hết hiệu lực trong 30 ngày tới hoặc đã hết hạn mà chưa thanh lý']] as [typeof the, string, string][])
@@ -149,7 +153,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
       <div className={embedded ? '' : 'card'}>
         <ThanhDanhSach huongDan={allTypes ? 'hop-dong' : 'mua-hang-hop-dong'} thayDauTrang={!embedded} inDs={false} bang={nb}
           lamMoi={() => { void q.refetch(); if (theoDv) void qDv.refetch(); }}
-          them={tt.sua ? { chinh: themHd, luaChon: [] } : undefined}
+          them={tt.sua ? { chinh: themHd, luaChon: can('settings:write') ? [{ key: 'mau-dk', label: 'Mẫu điều khoản bổ sung', onClick: () => setMoMauDk(true) }] : [] } : undefined}
           /* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel (đóng góp) */
           nhapExcel={tt.sua && loaiNhap ? () => setMoNhap(true) : undefined}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: tt.sua ? <>
@@ -167,6 +171,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
             <div className="field"><label>{allTypes ? 'Đối tác' : 'Nhà cung cấp'}</label>
               <PartnerPicker value={bl.nhap.ncc} onChange={(c) => bl.dat('ncc', c)} kind={allTypes ? undefined : 'supplier'} placeholder={allTypes ? 'Chọn đối tác' : 'Chọn nhà cung cấp'} /></div>
           </>)} />
+        {moMauDk && <DanhMucMauDk onClose={() => setMoMauDk(false)} />}
         {moNhap && loaiNhap && <NhapExcelWizard loai={loaiNhap} onClose={() => setMoNhap(false)} />}
         {theoDv && <GoiY style={{ margin: '0 12px 8px' }}>Đang xem theo đơn vị <b>{donVi} — {cay.index.get(donVi)?.name ?? ''}</b>: <b>{all.length}</b> hợp đồng đang hiệu lực áp dụng cho đơn vị{tongHd > all.length ? <> (ẩn {tongHd - all.length} hợp đồng chưa duyệt hoặc không có đơn vị này trong phạm vi áp dụng)</> : null}. Chọn một dòng để xem đăng ký, chính sách và điều kiện lập đơn mua. Bấm <b>Toàn công ty</b> để xem mọi hợp đồng.</GoiY>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -315,7 +320,10 @@ function ChiTietHopDong() {
   const phatLoi = (v.penaltyPct ?? 0) > 8 ? 'Phạt vi phạm tối đa 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 Luật Thương mại)' : null;
   const lechNhan = v.brandCodes.length > 0 && (skuInfo.data ?? []).some((i) => v.skus.includes(i.sku) && !v.brandCodes.includes(i.brandCode ?? ''));
   const loiO = loiHopDong(v, doiTac !== 'any' ? tenDoiTac : null);
-  const loiBuoc: [Buoc, string][] = [...Object.values(loiO).map((x) => ['thong-tin', x] as [Buoc, string]),
+  // [2026-12-16 Nguyễn Văn Thủy] HD-DK — điều khoản bổ sung: dòng mới / sửa thiếu tiêu đề, nội dung hoặc quá giới hạn — báo cạnh ô, không ghi (đóng góp)
+  const gocDk = c ? fromRow(c).otherTerms : [];
+  const loiDk = loiDieuKhoan(v.otherTerms, gocDk).list;
+  const loiBuoc: [Buoc, string][] = [...Object.values(loiO).map((x) => ['thong-tin', x] as [Buoc, string]), ...loiDk.map((x) => ['dieu-khoan', x] as [Buoc, string]),
     ...(phatLoi ? [['dieu-khoan', phatLoi] as [Buoc, string]] : []), ...(lechNhan ? [['hang-hoa', 'Có mặt hàng không thuộc nhãn đã chọn — bỏ mã đó hoặc thêm nhãn'] as [Buoc, string]] : [])];
   const save = async () => {
     if (loiBuoc.length) {
@@ -420,7 +428,7 @@ function ChiTietHopDong() {
         </details>
         <details className="hd-nhom" open={v.otherTerms.length > 0}>
           <summary className="mh-h4" title="Nội dung đặc thù chưa có ô riêng (giao hàng, vận chuyển, phạt, lãi chậm trả, livestream, trưng bày…) — văn bản ghi trên hợp đồng, phần mềm không tự tính">Điều khoản bổ sung <span className="muted" style={{ fontWeight: 400 }}>({v.otherTerms.length})</span></summary>
-          <div className="hd-grid"><DieuKhoanKhac v={v} set={set} /></div>
+          <div className="hd-grid"><DieuKhoanBoSung ds={v.otherTerms} onChange={(x) => set({ otherTerms: x })} goc={gocDk} daKiem={daKiem} /></div>
         </details>
       </>, { marginTop: 14 })}
       {!xem && !isNew && <div style={{ marginTop: 14 }}><h4 className="mh-h4">Hồ sơ đính kèm</h4><TepDinhKem ownerType="contract" ownerId={code} defaultKind="hop_dong" simple /></div>}
@@ -586,7 +594,7 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
   const cs = (mh?.policies ?? []).filter((p) => p.scope.contractCode === c.code && p.isActive && !scopeBranches(p.scope).length);
   const tt = cs.find((p) => p.kind === 'payment_term');
   const hm = cs.find((p) => p.kind === 'credit_limit');
-  const dk = v.otherTerms.filter((t) => t.title.trim() && t.content.trim());
+  const dk = v.otherTerms.filter((t) => t.title.trim() || t.content.trim()); // dòng cũ thiếu nội dung vẫn hiện
   const chuan = dk.filter((t) => DK_CHUAN.includes(t.title));
   const bs = dk.filter((t) => !DK_CHUAN.includes(t.title));
   const rieng = Object.entries(c.returnBrandPct ?? {});
@@ -845,27 +853,6 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
   );
 }
 
-/** Điều khoản khác ngoài điều khoản chuẩn: mỗi dòng một tiêu đề + nội dung (hợp tác truyền thông, Ecom, livestream, trưng bày…). */
-function DieuKhoanKhac({ v, set }: { v: ContractInput; set: (p: Partial<ContractInput>) => void }) {
-  const sua = (i: number, p: Partial<{ title: string; content: string }>) => set({ otherTerms: v.otherTerms.map((t, k) => (k === i ? { ...t, ...p } : t)) });
-  return (
-    <div className="field full">
-      {v.otherTerms.map((t, i) => (
-        <div key={i} className="row" style={{ gap: 6, marginBottom: 4 }}>
-          <input className="input" style={{ width: 240 }} value={t.title} placeholder="Tiêu đề, vd Hợp tác livestream" onChange={(e) => sua(i, { title: e.target.value })} />
-          <input className="input" style={{ flex: 1 }} value={t.content} placeholder="Nội dung điều khoản" onChange={(e) => sua(i, { content: e.target.value })} />
-          <button type="button" className="btn btn-xs btn-ghost" title="Bỏ điều khoản này" onClick={() => set({ otherTerms: v.otherTerms.filter((_, k) => k !== i) })}><X size={11} /></button>
-        </div>))}
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" className="btn btn-sm" onClick={() => set({ otherTerms: [...v.otherTerms, { title: '', content: '' }] })}><Plus size={13} /> Thêm điều khoản bổ sung</button>
-        {/* [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: điều khoản hay gặp (theo biên bản họp) — bấm là thêm dòng có sẵn tiêu đề (đóng góp) */}
-        {['Địa điểm giao hàng', 'Chi phí vận chuyển', 'Lãi chậm thanh toán', 'Phạt vi phạm', 'Hợp tác truyền thông', 'Livestream', 'Trưng bày'].filter((t) => !v.otherTerms.some((o) => o.title === t)).map((t) => (
-          <button key={t} type="button" className="btn btn-xs btn-ghost" title={`Thêm dòng "${t}"`} onClick={() => set({ otherTerms: [...v.otherTerms, { title: t, content: '' }] })}>+ {t}</button>))}
-      </div>
-    </div>
-  );
-}
-
 export type LoiHopDong = Partial<Record<'code' | 'partnerCode' | 'signedDate' | 'startDate' | 'endDate', string>>;
 /** Lỗi từng ô bước Thông tin hợp đồng. tenDoiTac = null: loại hợp đồng không bắt buộc đối tác. */
 export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: string | null): LoiHopDong {
@@ -882,6 +869,14 @@ export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: strin
 const hienGiaTri = (k: string, x: unknown, ten: (c: string) => string = (c) => c): string => (x && typeof x === 'object' && !Array.isArray(x) ? (Object.entries(x as Record<string, number>).map(([b, n]) => `${ten(b)} ${n}%`).join(', ') || '—') : Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
 const loaiDieuChinh = (fs: string[]) => (fs.every((f) => f === 'otherTerms') ? 'dieu-khoan' : fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'returnDateMin', 'returnDateMax', 'returnBrandPct', 'returnQtyPct', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');
 /** Hợp đồng đã duyệt bấm Điều chỉnh → Ghi: bảng Trước / Sau + hiệu lực từ + lý do → lập phụ lục (nháp hoặc gửi duyệt). */
+/** [2026-12-16 Nguyễn Văn Thủy] HD-DK — điều khoản bổ sung trước / sau: chỉ dòng thêm, sửa, bỏ (theo tiêu đề) (đóng góp) */
+function doiDieuKhoan(truoc: unknown, sau: unknown) {
+  const a = (Array.isArray(truoc) ? truoc : []) as { title: string; content: string }[]; const b = (Array.isArray(sau) ? sau : []) as { title: string; content: string }[];
+  const ds = b.filter((t) => t.title.trim() || t.content.trim()).map((t) => ({ ten: t.title.trim() || '(chưa có tiêu đề)', truoc: a.find((x) => x.title.trim() === t.title.trim())?.content.trim() ?? '', sau: t.content.trim() })).filter((x) => x.truoc !== x.sau);
+  for (const x of a) if (!b.some((t) => t.title.trim() === x.title.trim())) ds.push({ ten: x.title.trim(), truoc: x.content.trim(), sau: '' });
+  return ds.length ? ds : [{ ten: 'Điều khoản bổ sung', truoc: 'Thứ tự', sau: 'Đổi thứ tự' }];
+}
+
 function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: { field: string; label: string; truoc: unknown; sau: unknown }[]; onClose: () => void; onDone: (appendixNo: string, gui: boolean) => Promise<void> }) {
   const [ngay, setNgay] = useState(today());
   const [lyDo, setLyDo] = useState('');
@@ -905,7 +900,8 @@ function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: {
       footer={<><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : 'Lập điều chỉnh và gửi người có quyền duyệt'} onClick={() => void ghi(true)}>Gửi duyệt</button><button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Lập điều chỉnh, chưa gửi duyệt'} onClick={() => void ghi(false)}>Lưu nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <ErrorBox error={err || null} />
       <table className="mh-mini full" style={{ width: '100%' }}><thead><tr><th>Nội dung</th><th>Trước</th><th>Sau</th></tr></thead>
-        <tbody>{doi.map((d) => <tr key={d.field}><td>{d.label}</td><td className="muted">{hienGiaTri(d.field, d.truoc, tenNhan)}</td><td><b>{hienGiaTri(d.field, d.sau, tenNhan)}</b></td></tr>)}</tbody></table>
+        <tbody>{doi.flatMap((d) => d.field === 'otherTerms' ? doiDieuKhoan(d.truoc, d.sau).map((x) => <tr key={`dk-${x.ten}`}><td>{x.ten}</td><td className="muted" style={{ whiteSpace: 'pre-wrap' }}>{x.truoc || '—'}</td><td style={{ whiteSpace: 'pre-wrap' }}><b>{x.sau || 'Bỏ điều khoản'}</b></td></tr>)
+          : [<tr key={d.field}><td>{d.label}</td><td className="muted">{hienGiaTri(d.field, d.truoc, tenNhan)}</td><td><b>{hienGiaTri(d.field, d.sau, tenNhan)}</b></td></tr>])}</tbody></table>
       <Field label="Hiệu lực từ (*)" tip="Phiếu lập từ ngày này theo nội dung mới; phiếu trước đó giữ nội dung cũ" error={daBam && !ngay ? 'Chọn ngày hiệu lực' : null}><NgayInput className="input" value={ngay} onChange={(e) => setNgay(e.target.value)} /></Field>
       <Field label="Lý do điều chỉnh (*)" full error={daBam && !lyDo.trim() ? 'Nhập lý do điều chỉnh' : null}><input className="input" value={lyDo} autoFocus placeholder="vd Theo thoả thuận bổ sung với nhà cung cấp ngày …" onChange={(e) => setLyDo(e.target.value)} /></Field>
       <div className="muted full" style={{ fontSize: 12 }}>Duyệt xong mới áp vào hợp đồng. Bản phụ lục đã ký đính kèm ở Hồ sơ đính kèm.</div>

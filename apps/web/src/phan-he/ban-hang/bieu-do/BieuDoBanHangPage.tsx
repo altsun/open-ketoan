@@ -11,14 +11,13 @@ import { BoLocCoCau, donViChon, LOC_TRONG, type ChonLocCoCau } from '@/component
 import { DuongXuHuong } from '@/components/bieu-do/DuongXuHuong';
 import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
-import { manThuGon } from '@/layout/thuGonMenu';
 import { NgayInput } from '@/components/NgayInput';
 import { TheCuaHang, TheHoanThanh, TheKenhBan, TheLuanChuyen, TheNhanHang, TheTomTat, TheVung } from './the';
 
 const KHOI_CHINH: (keyof KhoiBanHang)[] = ['kpi', 'xuHuong', 'tomTat', 'nhanHang', 'kenhBan', 'hoanThanh', 'vung'];
 const KHOA = 'ketoan.bieu-do.ban-hang';
-// Đang xem màn này thì menu trái tự thu gọn cho rộng chỗ.
-manThuGon.them('/ban-hang/bieu-do');
+
+// [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — bỏ tự thu gọn menu trái khi mở màn (người dùng muốn giữ menu mở) (đóng góp)
 
 export function BieuDoBanHangPage() {
   const [ky, setKy] = useState<KyMa>(() => (sessionStorage.getItem(`${KHOA}.ky`) as KyMa | null) ?? '28-ngay');
@@ -89,7 +88,7 @@ export function BieuDoBanHangPage() {
         <TheSo nhan="Doanh thu / ngày" so={k ? tien(k.kpi.doanhThuNgay.giaTri) : '—'} title="Doanh thu thuần (sau chiết khấu, trước thuế, đã trừ trả lại) chia số ngày của kỳ"
           duoi={k && <><ChipSoSanh v={k.kpi.doanhThuNgay.tangGiam} /><span className="muted">so với kỳ trước</span></>} />
         <TheSo nhan="SP bán / ngày" so={k ? so(k.kpi.spNgay.giaTri, k.kpi.spNgay.giaTri < 100 ? 1 : 0) : '—'} title="Số lượng bán trừ trả lại, chia số ngày" duoi={k && <ChipSoSanh v={k.kpi.spNgay.tangGiam} />} />
-        <TheSo nhan="Vòng quay tồn kho" so={k ? so(k.kpi.vongQuay.giaTri, 1) : '—'} donVi={k?.kpi.vongQuay.giaTri !== null ? '×/năm' : undefined} title="Giá vốn hàng bán quy năm ÷ giá trị tồn cuối kỳ"
+        <TheSo nhan="Vòng quay tồn kho" so={k ? so(k.kpi.vongQuay.giaTri, 1) : '—'} donVi={k?.kpi.vongQuay.giaTri !== null ? '×/năm' : undefined} title="(Giá vốn hàng bán trong kỳ × 365) ÷ (số ngày kỳ × tồn kho trung bình); tồn TB = (tồn đầu kỳ + tồn cuối kỳ) ÷ 2, theo giá trị"
           duoi={k && <ChipSoSanh v={k.kpi.vongQuay.chenh} donVi="×" />} />
         <TheSo nhan="Ngày tồn kho TB" so={k ? ngayTon(k.kpi.ngayTon.giaTri) : '—'} donVi={k?.kpi.ngayTon.giaTri !== null ? ' ngày' : undefined} title="365 ÷ vòng quay tồn kho"
           duoi={k && <ChipSoSanh v={k.kpi.ngayTon.giaTri !== null && k.kpi.ngayTon.giaTri > 999 ? null : k.kpi.ngayTon.chenh} donVi=" ngày" d={0} xauKhiTang />} />
@@ -145,7 +144,6 @@ async function xuatExcel(k: Partial<KhoiBanHang> | undefined, ch: KhoiBanHang['c
   if (k.nhanHang) sheets.push({ name: 'Nhãn hàng', rows: [...dau('TỐC ĐỘ BÁN THEO NHÃN HÀNG'), ['Mã nhãn', 'Nhãn hàng', 'Số mã hàng', 'SP / ngày', 'Tỷ trọng DT (%)', 'YoY (%)'], ...k.nhanHang.dong.map((r) => [r.ma, r.ten, r.soMa, r.spNgay, r.tyTrong, r.yoy]),
     ...(k.nhanHang.khac ? [['', `${k.nhanHang.khac.soNhan} nhãn khác`, k.nhanHang.khac.soMa, k.nhanHang.khac.spNgay, k.nhanHang.khac.tyTrong, null]] : [])] as O[][] });
   if (lc) sheets.push({ name: 'Luân chuyển', rows: [...dau('TỐC ĐỘ LUÂN CHUYỂN HÀNG HOÁ'), ['Mã', 'Tên', 'Vòng quay / năm', 'Ngày tồn', 'Giá trị tồn', 'Số mã'], ...lc.o.map((o) => [o.ma, o.ten, o.vongQuay, o.ngayTon, o.tonGiaTri, o.soMa])] as O[][] });
-  if (k.kenhBan) sheets.push({ name: 'Kênh bán', rows: [...dau('TỐC ĐỘ THEO KÊNH BÁN'), ['Kênh', 'SP / ngày', 'Tỷ trọng (%)', 'Ghi chú'], ...k.kenhBan.dong.map((r) => [r.ten, r.spNgay, r.tyTrong, r.mau ? 'Số tạm' : ''])] as O[][] });
   if (k.vung) sheets.push({ name: 'Vùng', rows: [...dau('TOP VÙNG'), ['Mã', 'Vùng', 'Doanh thu', 'Số cửa hàng', 'YoY (%)'], ...k.vung.dong.map((r) => [r.ma, r.ten, r.doanhThu, r.soCuaHang, r.yoy])] as O[][] });
   await luuExcel(`bieu-do-ban-hang-${ky.tu}-${ky.den}.xlsx`, sheets);
 }

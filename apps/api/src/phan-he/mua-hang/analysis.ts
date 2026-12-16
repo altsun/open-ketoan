@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractAppliesDoc, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  TAX_RATE, ngayCT, coDongDichVu, activationOf, activationResult, activationText, contractAppliesDoc, periodRange, scopeBranches, layHanMucTuan, chuaDuyet, khongGanHang, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -100,6 +100,10 @@ export async function resolveAccounts(trx: Db, tenantId: string, _s?: PurchaseSe
     giftExpense: def('promotion_expense') ?? pick('64184', '64188', '6418', '6428'),
     finIncome: def('payment_discount_income') ?? pick('5152', '5158', '515'),
     otherIncome: def('other_income') ?? pick('7118', '711'),
+    // [2026-12-15 Nguyễn Văn Thủy] CSTM — hỗ trợ NCC theo nhóm KT03 / KT04 (đóng góp)
+    serviceRevenue: def('service_revenue') ?? pick('5113', '511'),
+    vatOut: def('tax_output') ?? pick('33311', '3331'),
+    sellingExpense: def('selling_expense') ?? pick('6418', '6417', '641'),
   };
 }
 
@@ -303,7 +307,7 @@ export async function activationGate(trx: Db, tenantId: string, doc: PDoc, docs:
   for (const p of policies) {
     const a = activationOf(p);
     // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách ngoài hợp đồng áp cả phiếu theo hợp đồng: xét điều kiện kích hoạt cả ở đó (đóng góp)
-    if (!a || !p.isActive || p.docStatus === 'draft' || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractAppliesDoc(p, hd)) continue;
+    if (!a || !p.isActive || chuaDuyet(p) || (p.validFrom && ngayCT(doc) < p.validFrom) || (p.validTo && ngayCT(doc) > p.validTo) || !contractAppliesDoc(p, hd)) continue;
     const pool = p.scope.partnerCode ? [p.scope.partnerCode, ...(p.scope.withChildren ? p.familyCodes ?? [] : [])] : null;
     if (pool && !pool.includes(doc.partnerCode)) continue;
     if (scopeBranches(p.scope).length && !scopeBranches(p.scope).includes(doc.branchCode)) continue;
@@ -621,7 +625,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (!ci) checks.push({ level: 'error', code: 'cost_item_unknown', blocking: true, text: `Khoản mục ${doc.costItem} không có trong Danh mục khoản mục` });
     else if (!ci.is_active && doc.status !== 'approved') checks.push({ level: 'error', code: 'cost_item_inactive', blocking: true, text: `Khoản mục ${doc.costItem} đã ngừng theo dõi — chọn khoản mục khác` });
   }
-  if (doc.kind === 'rebate' && doc.rebateAs !== 'other_income' && !doc.rebate && !doc.allocation?.length && !refRcpt.length) checks.push({ level: 'error', code: 'rebate_unassigned', blocking: true, text: 'Chiết khấu bổ sung chưa gắn phiếu nhập — chọn phiếu nhập được giảm giá để phân bổ giảm giá vốn' });
+  if (doc.kind === 'rebate' && !khongGanHang(doc) && !doc.rebate && !doc.allocation?.length && !refRcpt.length) checks.push({ level: 'error', code: 'rebate_unassigned', blocking: true, text: 'Chiết khấu bổ sung chưa gắn phiếu nhập — chọn phiếu nhập được giảm giá để phân bổ giảm giá vốn' });
   checks.push(...orderChecks);
   checks.push(...(await extraChecks(trx, tenantId, doc, docs, settings)));
   for (const b of blockedOut) { const p = policies.find((x) => x.code === b.code); checks.push(b.wouldApply

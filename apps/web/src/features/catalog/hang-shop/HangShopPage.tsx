@@ -95,12 +95,14 @@ function HangForm({ value, onClose, onSaved }: { value: HangShop | null; onClose
   const [f, setF] = useState({ code: value?.code ?? '', name: value?.name ?? '', weight: value ? String(value.weight).replace('.', ',') : '', sortOrder: String(value?.sortOrder ?? 0), isActive: value?.isActive ?? true, note: value?.note ?? '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const [daBam, setDaBam] = useState(false);
-  const ts = Number(f.weight.trim().replace(/\./g, '').replace(',', '.'));
+  // [2026-12-15 03:40 PM kiennt] NT-DM-023 — trọng số là số nhỏ, không có phân cách hàng nghìn: "1,5" và "1.5" đều là một rưỡi (trước đây bỏ dấu chấm → 1.5 thành 15) (đóng góp)
+  const tsGo = f.weight.trim().replace(',', '.');
+  const ts = /^\d+(\.\d+)?$/.test(tsGo) ? Number(tsGo) : NaN;
   const loi: Record<string, string> = {};
   if (daBam) {
     if (!/^[A-Za-z0-9_.-]{1,32}$/.test(f.code.trim())) loi.code = 'Mã gồm chữ, số, dấu _ . - (tối đa 32 ký tự)';
     if (!f.name.trim()) loi.name = 'Nhập tên hạng';
-    if (!f.weight.trim() || !Number.isFinite(ts) || ts <= 0) loi.weight = 'Trọng số phải lớn hơn 0';
+    if (!f.weight.trim() || !Number.isFinite(ts) || ts <= 0) loi.weight = 'Trọng số là số lớn hơn 0, phần lẻ gõ dấu phẩy hoặc chấm (vd 1,5)';
   }
   const luu = useMutation({
     mutationFn: () => api.put(`/api/v1/hang-shop/${encodeURIComponent(f.code.trim())}`, { name: f.name.trim(), weight: ts, sortOrder: Math.max(0, Math.trunc(Number(f.sortOrder) || 0)), isActive: f.isActive, note: f.note.trim() }),
@@ -139,8 +141,10 @@ function TheShop({ sua }: { sua: boolean }) {
   const [chon, setChon] = useState<Set<string>>(new Set());
   const [doi, setDoi] = useState(false);
   const xem = useRef<DonVi[]>([]);
+  // [2026-12-16 10:00 AM kiennt] NT-DM-023 — danh sách cửa hàng xếp theo mã (cây đơn vị đẩy shop của khu vực cấp giữa lên trước shop thuộc thẳng chi nhánh) (đóng góp)
   const shops = useMemo(() => cc.units.filter((u) => laCuaHang(u.levelLabel) && !ngung(u))
-    .filter((u) => !loc || (loc === KHONG_HANG ? !u.shopTierCode : loc === 'loaiTru' ? u.noCostAllocation : u.shopTierCode === loc)), [cc.units, loc]);
+    .filter((u) => !loc || (loc === KHONG_HANG ? !u.shopTierCode : loc === 'loaiTru' ? u.noCostAllocation : u.shopTierCode === loc))
+    .sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true })), [cc.units, loc]);
   const bat = (code: string) => setChon((s) => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const tatCa = () => setChon((s) => { const v = xem.current.length ? xem.current : shops; return v.every((u) => s.has(u.code)) ? new Set() : new Set(v.map((u) => u.code)); });
   const cols: Column<DonVi>[] = [
@@ -161,7 +165,8 @@ function TheShop({ sua }: { sua: boolean }) {
           {(hang.data ?? []).map((h) => <option key={h.code} value={h.code}>{h.name} ({h.code})</option>)}
           <option value="loaiTru">Không nhận phân bổ</option>
         </select>}
-        nutRieng={sua ? <button className="btn btn-primary" disabled={!chon.size} title={chon.size ? undefined : 'Tích chọn các cửa hàng cần đổi hạng trước'} onClick={() => setDoi(true)}>Đổi hạng{chon.size ? ` (${chon.size})` : ''}</button> : undefined} />
+        // [2026-12-15 07:30 PM kiennt] NT-DM-023 — khuôn MH11 §3g: Đổi hạng nằm ở thanh "Đã chọn N" khi tích cửa hàng (bỏ nutRieng) (đóng góp)
+        chon={sua ? { so: chon.size, boChon: () => setChon(new Set()), thaoTac: <button type="button" className="btn btn-primary btn-sm" onClick={() => setDoi(true)}>Đổi hạng</button> } : undefined} />
       <ErrorBox error={cc.error ? errorText(cc.error) : null} />
       {cc.loading ? <Loading /> : (
         <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} viewRef={xem} storageKey="dm21-hang-cua-shop" exportName="hang-cua-shop" rows={shops} rowKey={(u) => u.code}

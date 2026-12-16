@@ -6,8 +6,9 @@
  * Luồng đơn vị (màn này): chọn đơn vị (người bị giới hạn chỉ chọn đơn vị của mình) → danh sách hợp đồng trong phạm vi → chọn dòng: sơ đồ thực hiện.
  * Không thấy đăng ký, hạn mức, công nợ của đơn vị khác; đăng ký cấp trên đã duyệt thì đơn vị con thừa hưởng.
  */
+import { duongChiTietCs } from '../chinh-sach/NutThemCs';
 import { useState, type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { POLICY_LABEL, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
@@ -169,6 +170,7 @@ type Nguon = 'chung' | 'capTren' | 'cuaToi' | 'khac';
 const NGUON: [Nguon, string, string][] = [['cuaToi', 'Riêng', 'badge-info'], ['capTren', 'Cấp trên', 'badge-ok'], ['chung', 'Chung', 'badge-gray'], ['khac', 'Đơn vị khác', 'badge-warn']];
 function ChinhSachDonVi({ row, cn, coSua, onClose, onChanged }: { row: Row; cn: string; coSua: boolean; onClose: () => void; onChanged: () => void }) {
   const { data: mh, refresh } = useMuaHang();
+  const navigate = useNavigate();
   const [pol, setPol] = useState<Policy | null>(null);
   const [bao, setBao] = useState('');
   const [loc, setLoc] = useState<Nguon | ''>('');
@@ -178,7 +180,7 @@ function ChinhSachDonVi({ row, cn, coSua, onClose, onChanged }: { row: Row; cn: 
     onError: (e) => setBao(errorText(e)),
   });
   const themCs = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode: row.partnerCode, contractCode: row.code, branchCodes: [cn] }), ...(row.startDate ? { validFrom: row.startDate } : {}), ...(row.endDate ? { validTo: row.endDate } : {}) });
-  const moCs = (c: Cs) => { const p = mh?.policies.find((x) => x.id === c.id); if (p) setPol(p); };
+  const moCs = (c: Cs) => navigate(duongChiTietCs({ id: c.id }));
   const tatCa = NGUON.flatMap(([n]) => row.policies[n].map((c) => ({ c, n })));
   const ds = tatCa.filter((x) => !loc || x.n === loc);
   const nhan = (n: Nguon) => NGUON.find((x) => x[0] === n)!;
