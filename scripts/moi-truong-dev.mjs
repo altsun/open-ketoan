@@ -163,9 +163,17 @@ export function lenhHoiQuy(files) {
   return { junit, name: files ? 'vitest-related' : 'vitest-full',
     argv: ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', ...sub, '--reporter=default', '--reporter=junit', `--outputFile.junit=../../${junit}`, ...(files ?? [])] };
 }
+/** Gói workspace mà test API cần bản dựng (exports không có điều kiện 'development') — giống job test của CI. */
+export const HOI_QUY_DUNG_GOI = 'npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain';
+/** Khối JSON cuối của stdout gate (từ dòng cuối chỉ có `{`) — @bizcity/testing 0.9.4 để đầu ra của --setup lẫn vào stdout. */
+export function jsonCuoi(out) {
+  const lines = String(out ?? '').split(/\r?\n/);
+  const i = lines.map((l) => l.trim()).lastIndexOf('{');
+  return i < 0 ? String(out ?? '') : lines.slice(i).join('\n');
+}
 /** Kết quả JSON của gate ⇒ { status: pass | fail | warn, message, lines }. Không đọc được ⇒ warn (không phải đạt). */
 export function tomTatHoiQuy(json) {
-  let r; try { r = JSON.parse(json); } catch { return { status: 'warn', message: 'không đọc được kết quả gate (UNKNOWN)', lines: [] }; }
+  let r; try { r = JSON.parse(jsonCuoi(json)); } catch { return { status: 'warn', message: 'không đọc được kết quả gate (UNKNOWN)', lines: [] }; }
   const c = r.comparison ?? { new: [], existing: [], fixed: [] };
   const lines = [...c.new.map((x) => `MỚI hỏng   ${x}`), ...c.existing.map((x) => `hỏng sẵn   ${x}`), ...c.fixed.map((x) => `hết hỏng   ${x}`), ...(r.reasons ?? []).map((x) => `? ${x}`)];
   const nen = `nền ${r.baseline_reused ? 'dùng lại' : 'chạy mới'} @ ${String(r.base_commit ?? '?').slice(0, 8)}`;
@@ -222,7 +230,7 @@ function nhacSilk(base) {
   return r.ok ? r.out.trimEnd().split('\n') : ['· BỎ QUA — bizcity-platform là bản cũ, chưa có lệnh gate (kéo main)'];
 }
 
-// [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — chạy gate; thiếu @bizcity/testing / không có tệp mã đổi / quá nhiều tệp ⇒ BỎ QUA (không phải đạt).
+// [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — dựng gói test như CI (nhánh + nền); chạy gate; thiếu @bizcity/testing / không có tệp mã đổi / quá nhiều tệp ⇒ BỎ QUA (không phải đạt).
 function kiemHoiQuy(base, full = false) {
   const ev = path.join(ROOT, 'node_modules', '@bizcity', 'testing', 'bin', 'bizcity-evidence.mjs');
   if (!existsSync(ev)) return { status: 'skip', message: 'chưa có @bizcity/testing ≥ 0.9.4 (npm ci)', lines: [] };
@@ -231,7 +239,11 @@ function kiemHoiQuy(base, full = false) {
   if (files && !files.length) return { status: 'skip', message: `nhánh không đổi tệp mã so với ${base} — không có ca nào để so`, lines: [] };
   if (files && files.length > HOI_QUY_MAX_TEP) return { status: 'skip', message: `${files.length} tệp mã đổi (> ${HOI_QUY_MAX_TEP}) — chạy tay: npm run kiem:hoi-quy`, lines: [] };
   const cmd = lenhHoiQuy(files);
-  const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', 'npm ci --prefer-offline --no-audit --no-fund', '--json', '--', ...cmd.argv],
+  // Lượt nhánh chạy ngay trong repo ⇒ dựng gói ở đây; lượt nền dựng trong worktree tách qua --setup.
+  const dung = spawnSync(HOI_QUY_DUNG_GOI, { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 600_000, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (dung.status !== 0) return { status: 'warn', message: `dựng gói test lỗi (${HOI_QUY_DUNG_GOI}) — UNKNOWN, CHƯA ĐẠT`, lines: `${dung.stdout ?? ''}${dung.stderr ?? ''}`.trim().split('\n').slice(-5) };
+  const setup = `npm ci --prefer-offline --no-audit --no-fund && ${HOI_QUY_DUNG_GOI}`;
+  const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', setup, '--json', '--', ...cmd.argv],
     { cwd: ROOT, encoding: 'utf8', timeout: full ? 7_200_000 : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
   const hq = tomTatHoiQuy(r.stdout ?? '');
   return hq.status === 'pass' && soCaLuotMoi(r.stdout) === 0 ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
@@ -239,7 +251,7 @@ function kiemHoiQuy(base, full = false) {
 /** Số ca của lượt mới (manifest trong sổ .bizcity/evidence) — CLEAR mà 0 ca thì không phải đạt. Không đọc được ⇒ null. */
 function soCaLuotMoi(json) {
   try {
-    const id = JSON.parse(json).candidate;
+    const id = JSON.parse(jsonCuoi(json)).candidate;
     return JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8')).counts?.total ?? null;
   } catch { return null; } // nuot-loi: không đọc được số ca ⇒ giữ kết luận của gate
 }

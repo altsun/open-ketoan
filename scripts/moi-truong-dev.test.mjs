@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, lenhHoiQuy, tepMaDoi, tomTatHoiQuy } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -146,4 +146,12 @@ test('kết quả gate: REGRESSION chặn và nêu ca MỚI; CLEAR đạt nhưng
   assert.equal(clear.status, 'pass'); assert.match(clear.message, /hỏng sẵn 1/); assert.deepEqual(clear.lines, ['hỏng sẵn   x › cũ']);
   assert.equal(tomTatHoiQuy(g('UNKNOWN', { comparison: null, reasons: ['no merge-base'] })).status, 'warn');
   assert.equal(tomTatHoiQuy('không phải JSON').status, 'warn');
+});
+test('kết quả gate lẫn đầu ra của --setup (npm) trên stdout: đọc khối JSON cuối', () => {
+  const json = JSON.stringify({ status: 'CLEAR', base_commit: 'abc', comparison: { new: [], existing: [], fixed: [] } }, null, 2);
+  const out = `added 812 packages {\n> tsc -p tsconfig.json\n${json}\n`;
+  assert.deepEqual(JSON.parse(jsonCuoi(out)).status, 'CLEAR');
+  assert.equal(tomTatHoiQuy(out).status, 'pass');
+  assert.equal(tomTatHoiQuy(out.replace(/\r?\n/g, '\r\n')).status, 'pass');
+  assert.equal(jsonCuoi('{"a":1}'), '{"a":1}');
 });
