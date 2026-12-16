@@ -1,47 +1,54 @@
 // [2026-12-15 03:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-028 (chốt 15/12): cài đặt chung "Phạm vi giá bán tự động" ở đầu DM14 — một giá toàn quốc (mặc định)
 // hoặc giá theo chi nhánh (mỗi chi nhánh một bảng giá tự động; shop cùng chi nhánh chung giá). Đổi là ghi lại giá tự động ngay (đóng góp)
+// [2026-12-16 09:30 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): bỏ window.confirm / window.alert — hỏi bằng hoiXacNhan, kết quả bằng hộp KetQuaGiaTuDong;
+//   chữ qua t() (từ điển ketoan, khoá price.scope.*) (đóng góp)
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useT } from '@bizcity/web-shell/i18n';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-
-type PhamVi = 'company' | 'branch';
-interface KetQua { saved: number; scope: PhamVi; lists?: { code: string; branchCode: string; saved: number }[]; warnings?: { sku: string; unit: string; reason: string }[] }
-
-const TEN: Record<PhamVi, string> = { company: 'Một giá toàn quốc', branch: 'Giá theo chi nhánh' };
-const GIAI_THICH: Record<PhamVi, string> = {
-  company: 'Một bảng giá tự động cho mọi shop: giá nhập NCC cao nhất mọi nơi (chưa có thì giá vốn bình quân cả công ty) × (1 + % lãi) × (1 + thuế).',
-  branch: 'Mỗi chi nhánh (tên cấp "Chi nhánh" ở sơ đồ tổ chức) một bảng giá tự động, shop cùng chi nhánh chung giá. Giá làm gốc: giá nhập NCC khai cho chi nhánh → cấp trên → Công ty → giá vốn của chi nhánh. Giá NCC chênh trên 15% thì cảnh báo.',
-};
+import { hoiXacNhan } from '@/components/khung';
+import { KetQuaGiaTuDong, type KetQuaGia, type PhamViGia } from './KetQuaGiaTuDong';
 
 /** Ô chọn phạm vi giá bán tự động (cài đặt chung). scope = giá trị đang lưu (đọc từ bảng tự động toàn công ty). */
-export function PhamViGiaTuDong({ scope }: { scope: PhamVi }) {
+export function PhamViGiaTuDong({ scope }: { scope: PhamViGia }) {
+  const { t } = useT();
   const { can } = useAuth();
   const qc = useQueryClient();
+  const [ketQua, setKetQua] = useState<KetQuaGia | null>(null);
   const doi = useMutation({
-    mutationFn: (s: PhamVi) => api.put<KetQua>('/api/v1/catalog/price-lists/auto-scope', { scope: s }),
+    mutationFn: (s: PhamViGia) => api.put<KetQuaGia>('/api/v1/catalog/price-lists/auto-scope', { scope: s }),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['price-lists'] }); void qc.invalidateQueries({ queryKey: ['price-rows'] });
-      const cn = r.lists?.length ? `\nBảng giá tự động của ${r.lists.length} chi nhánh: ${r.lists.map((l) => `${l.branchCode} (${l.saved} ô đổi)`).join(', ')}.` : '';
-      const cb = r.warnings?.length ? `\n${r.warnings.length} cảnh báo: ${r.warnings.slice(0, 8).map((w) => `${w.sku}/${w.unit} — ${w.reason}`).join('; ')}` : '';
-      window.alert(`Đã chọn: ${TEN[r.scope]}. ${r.saved} ô giá đổi.${cn}${cb}`);
+      setKetQua(r);
     },
   });
   const ghi = can('settings:write');
-  const chon = (s: PhamVi) => {
+  const ten = (s: PhamViGia) => t(`ketoan:price.scope.${s}`);
+  const giai = (s: PhamViGia) => t(`ketoan:price.scope.${s}_help`);
+  const chon = async (s: PhamViGia) => {
     if (s === scope || doi.isPending) return;
-    if (window.confirm(`Đổi phạm vi giá bán tự động sang "${TEN[s]}"?\n\n${GIAI_THICH[s]}\n\nMáy bán dùng giá mới ngay sau khi đổi.`)) doi.mutate(s);
+    const ok = await hoiXacNhan({
+      tieuDe: t('ketoan:price.scope.confirm_title'),
+      noiDung: <><p style={{ marginTop: 0 }}>{t('ketoan:price.scope.confirm_body', { scope: ten(s) })}</p><p className="muted" style={{ marginBottom: 0 }}>{giai(s)}</p></>,
+      dongY: t('ketoan:price.scope.confirm_btn'),
+    });
+    if (ok) doi.mutate(s);
   };
   return (
-    <div className="alert alert-info" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }} title={ghi ? GIAI_THICH[scope] : 'Cần quyền settings:write để đổi'}>
-      <b>Cài đặt chung · Phạm vi giá bán tự động:</b>
-      {(['company', 'branch'] as const).map((s) => (
-        <label key={s} style={{ display: 'flex', gap: 4, alignItems: 'center', cursor: ghi ? 'pointer' : 'default' }} title={GIAI_THICH[s]}>
-          <input type="radio" name="pham-vi-gia-tu-dong" checked={scope === s} disabled={!ghi || doi.isPending} onChange={() => chon(s)}
-            title={!ghi ? 'Cần quyền settings:write để đổi — nhờ quản trị gán quyền ở màn phân quyền' : doi.isPending ? 'Đang ghi lại giá tự động — đợi xong rồi đổi tiếp' : GIAI_THICH[s]} /> {TEN[s]}
-        </label>
-      ))}
-      {doi.isPending && <span className="muted">Đang ghi lại giá tự động…</span>}
-      {doi.error && <span className="text-danger">{errorText(doi.error)}</span>}
-    </div>
+    <>
+      <div className="alert alert-info" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }} title={ghi ? giai(scope) : t('ketoan:price.scope.need_perm')}>
+        <b>{t('ketoan:price.scope.label')}</b>
+        {(['company', 'branch'] as const).map((s) => (
+          <label key={s} style={{ display: 'flex', gap: 4, alignItems: 'center', cursor: ghi ? 'pointer' : 'default' }} title={giai(s)}>
+            <input type="radio" name="pham-vi-gia-tu-dong" checked={scope === s} disabled={!ghi || doi.isPending} onChange={() => void chon(s)}
+              title={!ghi ? t('ketoan:price.scope.need_perm') : doi.isPending ? t('ketoan:price.scope.pending') : giai(s)} /> {ten(s)}
+          </label>
+        ))}
+        {doi.isPending && <span className="muted">{t('ketoan:price.scope.saving')}</span>}
+        {doi.error && <span className="text-danger">{errorText(doi.error)}</span>}
+      </div>
+      {ketQua && <KetQuaGiaTuDong ketQua={ketQua} tieuDe={t('ketoan:price.result.title_scope')} onClose={() => setKetQua(null)} />}
+    </>
   );
 }

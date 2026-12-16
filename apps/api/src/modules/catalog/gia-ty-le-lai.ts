@@ -326,17 +326,22 @@ async function bangGiaTuDongChiNhanh(trx: Db, tenantId: string, cn: ChiNhanh): P
 // [2026-12-14 06:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (đặc tả giá bán cố định 14/12): (1) công thức giaCoDinh — không nhân thuế, tròn gần nhất 500 đ;
 // (2) mã thiếu giá vốn / giá vốn 0 / thiếu % lãi / hệ số quy đổi không hợp lệ → GIỮ giá hợp lệ cũ + cảnh báo (trước đây xoá dòng); chỉ bỏ dòng khi mặt hàng
 // ngừng theo dõi / không bán hoặc ĐVT đã gỡ; (3) lịch sử từng ô: giá cũ, giá mới, giá vốn, % lãi, thời điểm, trạng thái (nhật ký catalog.price_list.auto) (đóng góp)
-export interface CanhBaoGia { sku: string; unit: string; reason: string; keptPrice: number | null; /** NT-DM-028: bảng tự động của chi nhánh có cảnh báo. */ list?: string }
+// [2026-12-16 09:10 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): mã lý do ổn định để màn gom nhóm / dịch (không so bằng chữ), kèm tên hàng, chi nhánh, số chênh (đóng góp)
+/** Mã lý do cảnh báo của bảng tự động: thiếu giá gốc · giá gốc 0 · thiếu % lãi · % lãi âm · hệ số ĐVT sai · giá NCC chênh quá ngưỡng. */
+export type MaCanhBaoGia = 'thieu-goc' | 'goc-0' | 'thieu-lai' | 'lai-am' | 'he-so' | 'chenh-ncc';
+export interface CanhBaoGia { sku: string; unit: string; reason: string; keptPrice: number | null; code: MaCanhBaoGia; name?: string;
+  /** NT-DM-028: bảng tự động của chi nhánh có cảnh báo (trống = bảng toàn công ty). */ list?: string; branchCode?: string;
+  /** Cảnh báo chênh giá NCC: % chênh, giá thấp / cao nhất (ĐVT gốc, chưa thuế), mức giá được dùng. */ spread?: { pct: number; min: number; max: number; level: string } }
 export interface DoiGia { sku: string; unit: string; old: number | null; new: number; cost: number; pct: number; tax: number; costFrom: string; costSource: NguonGia }
 /** Thuế suất đầu ra (%) của mã thuế mặt hàng; mã là số ("10") thì dùng luôn; không khai = 0. */
 const thueCua = (thue: Map<string, number>, code: string | null) => (code ? (thue.get(code) ?? (Number.isFinite(Number(code)) ? Number(code) : 0)) : 0);
 
 /** Mã + ĐVT của các mặt hàng đang bán (để ghi bảng tự động). */
-type DongMa = MaLai & { sku: string; unit: string; ratio: string; tax_out_code: string | null; is_default: boolean };
+type DongMa = MaLai & { sku: string; name: string; unit: string; ratio: string; tax_out_code: string | null; is_default: boolean };
 
-/** Ghi một bảng tự động từ giá làm gốc cho trước. Không đổi thì không ghi. nhan = "CN …: " đứng trước lý do cảnh báo của bảng chi nhánh. */
+/** Ghi một bảng tự động từ giá làm gốc cho trước. Không đổi thì không ghi. cn = mã chi nhánh của bảng (trống = bảng toàn công ty). */
 async function ghiBangTuDong(trx: Db, tenantId: string, actor: string, code: string, ctx: { rows: DongMa[]; pct: Map<string, { pct: number; name: string }>; thue: Map<string, number> },
-  von: Map<string, GiaGoc>, skus: string[] | undefined, nhan = '', them: CanhBaoGia[] = []) {
+  von: Map<string, GiaGoc>, skus: string[] | undefined, cn = '', them: CanhBaoGia[] = []) {
   const chiMa = (cot: string) => (skus ? sql`AND ${sql.ref(cot)} IN (${sql.join(skus)})` : sql``);
   const cu = new Map((await sql<{ sku: string; unit: string; price: string | null }>`
     SELECT sku, unit, price::text FROM product_prices WHERE tenant_id = ${tenantId} AND price_list_code = ${code} ${chiMa('sku')}`.execute(trx)).rows
@@ -348,9 +353,9 @@ async function ghiBangTuDong(trx: Db, tenantId: string, actor: string, code: str
     const k = `${x.sku}|${x.unit}`;
     conBan.add(k);
     const lay = layLai(ctx.pct, x), v = von.get(x.sku), ratio = toNumber(x.ratio);
-    const reason = !v ? 'Thiếu giá mua NCC và giá vốn bình quân (chưa khai giá mua, chưa tính giá vốn kỳ nào)' : !(v.cost > 0) ? 'Giá làm gốc bằng 0'
-      : !lay ? 'Chưa khai tỷ lệ lãi yêu cầu (mặt hàng / nhóm / nhãn / ngành)' : lay.pct < 0 ? 'Tỷ lệ lãi âm' : !(ratio > 0) ? 'Hệ số quy đổi ĐVT không hợp lệ' : '';
-    if (reason) { warnings.push({ sku: x.sku, unit: x.unit, reason: nhan + reason, keptPrice: cu.get(k) ?? null, ...(nhan ? { list: code } : {}) }); continue; }
+    const [ma, reason]: [MaCanhBaoGia | '', string] = !v ? ['thieu-goc', 'Thiếu giá mua NCC và giá vốn bình quân (chưa khai giá mua, chưa tính giá vốn kỳ nào)'] : !(v.cost > 0) ? ['goc-0', 'Giá làm gốc bằng 0']
+      : !lay ? ['thieu-lai', 'Chưa khai tỷ lệ lãi yêu cầu (mặt hàng / nhóm / nhãn / ngành)'] : lay.pct < 0 ? ['lai-am', 'Tỷ lệ lãi âm'] : !(ratio > 0) ? ['he-so', 'Hệ số quy đổi ĐVT không hợp lệ'] : ['', ''];
+    if (ma) { warnings.push({ sku: x.sku, name: x.name, unit: x.unit, code: ma, reason: (cn ? `CN ${cn}: ` : '') + reason, keptPrice: cu.get(k) ?? null, ...(cn ? { list: code, branchCode: cn } : {}) }); continue; }
     const tax = thueCua(ctx.thue, x.tax_out_code);
     const gia = giaCoDinh(v!.cost, ratio, lay!.pct, tax);
     if (cu.get(k) !== gia) doi.push({ sku: x.sku, unit: x.unit, old: cu.get(k) ?? null, new: gia, cost: Math.round(v!.cost * ratio), pct: lay!.pct, tax, costFrom: v!.from, costSource: v!.source });
@@ -380,13 +385,13 @@ async function ghiBangTuDong(trx: Db, tenantId: string, actor: string, code: str
 /** Ghi lại bảng giá tự động (bảng giá bán cố định); skus có thì chỉ các mã đó (lưu mặt hàng), không thì toàn bộ. Chạy lại bao nhiêu lần cũng ra cùng kết quả.
  *  NT-DM-028: phạm vi theo chi nhánh thì ghi thêm bảng của từng chi nhánh; bảng chi nhánh không còn dùng thì tắt Đang dùng. */
 export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string, skus?: string[]) {
-  if (skus && !skus.length) return { code: '', saved: 0, removed: 0, warnings: [] as CanhBaoGia[], scope: 'company' as PhamViGiaTuDong, lists: [] as { code: string; branchCode: string; saved: number; removed: number }[] };
+  if (skus && !skus.length) return { code: '', saved: 0, removed: 0, warnings: [] as CanhBaoGia[], scope: 'company' as PhamViGiaTuDong, lists: [] as { code: string; branchCode: string; name: string; saved: number; removed: number }[], national: { code: '', saved: 0, removed: 0 } };
   const code = await bangGiaTuDong(trx, tenantId);
   const pct = new Map((await listMarkups(trx, tenantId)).filter((x) => x.pct !== null).map((x) => [`${x.kind}|${x.code}`, { pct: x.pct!, name: x.name }]));
   const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
   const chiMa = (cot: string) => (skus ? sql`AND ${sql.ref(cot)} IN (${sql.join(skus)})` : sql``);
   const rows = (await sql<DongMa>`
-    SELECT u.sku, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text, u.is_default
+    SELECT u.sku, p.name, p.sale_markup_pct::text AS own_pct, p.group_code, p.brand_code, p.industry_code, p.tax_out_code, u.unit, u.ratio::text, u.is_default
       FROM product_units u
       JOIN products p ON p.tenant_id = u.tenant_id AND p.sku = u.sku AND p.is_active AND NOT p.no_sale
      WHERE u.tenant_id = ${tenantId} ${chiMa('u.sku')}`.execute(trx)).rows;
@@ -394,19 +399,19 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   const toanQuoc = await ghiBangTuDong(trx, tenantId, actor, code, ctx, await giaVonApGia(trx, tenantId, skus), skus);
   const scope = await docPhamViGia(trx, tenantId);
   const cns = scope === 'branch' ? await chiNhanhCuaDonVi(trx, tenantId) : [];
-  const lists: { code: string; branchCode: string; saved: number; removed: number }[] = [];
+  const lists: { code: string; branchCode: string; name: string; saved: number; removed: number }[] = [];
   const warnings = [...toanQuoc.warnings];
   if (cns.length) {
     const dong = await dongGiaMua(trx, tenantId, skus);
-    const donVi = new Map(rows.filter((x) => x.is_default).map((x) => [x.sku, x.unit]));
+    const donVi = new Map(rows.filter((x) => x.is_default).map((x) => [x.sku, x]));
     for (const cn of cns) {
       const bang = await bangGiaTuDongChiNhanh(trx, tenantId, cn);
       const { von, spread } = await giaGocChiNhanh(trx, tenantId, cn, skus, dong);
-      const nhan = `CN ${cn.code}: `;
-      const chenh: CanhBaoGia[] = spread.filter((s) => donVi.has(s.sku)).map((s) => ({ sku: s.sku, unit: donVi.get(s.sku)!, keptPrice: null, list: bang,
-        reason: `${nhan}giá nhập NCC (${s.level}) chênh ${s.pct}% — thấp nhất ${vnd(s.min)}, cao nhất ${vnd(s.max)} / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38` }));
-      const kq = await ghiBangTuDong(trx, tenantId, actor, bang, ctx, von, skus, nhan, chenh);
-      lists.push({ code: bang, branchCode: cn.code, saved: kq.saved, removed: kq.removed });
+      const chenh: CanhBaoGia[] = spread.filter((s) => donVi.has(s.sku)).map((s) => ({ sku: s.sku, name: donVi.get(s.sku)!.name, unit: donVi.get(s.sku)!.unit, keptPrice: null, code: 'chenh-ncc', list: bang, branchCode: cn.code,
+        spread: { pct: s.pct, min: Math.round(s.min), max: Math.round(s.max), level: s.level },
+        reason: `CN ${cn.code}: giá nhập NCC (${s.level}) chênh ${s.pct}% — thấp nhất ${vnd(s.min)}, cao nhất ${vnd(s.max)} / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38` }));
+      const kq = await ghiBangTuDong(trx, tenantId, actor, bang, ctx, von, skus, cn.code, chenh);
+      lists.push({ code: bang, branchCode: cn.code, name: cn.name, saved: kq.saved, removed: kq.removed });
       warnings.push(...kq.warnings);
     }
   }
@@ -415,7 +420,8 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   await sql`UPDATE price_lists SET is_active = false, updated_at = now()
      WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code <> '' AND is_active
        AND NOT (auto_branch_code IN (${sql.join(dangDung.length ? dangDung : [''])}))`.execute(trx);
-  return { code, saved: toanQuoc.saved + lists.reduce((s, l) => s + l.saved, 0), removed: toanQuoc.removed + lists.reduce((s, l) => s + l.removed, 0), warnings, scope, lists };
+  return { code, saved: toanQuoc.saved + lists.reduce((s, l) => s + l.saved, 0), removed: toanQuoc.removed + lists.reduce((s, l) => s + l.removed, 0), warnings, scope, lists,
+    national: { code, saved: toanQuoc.saved, removed: toanQuoc.removed } };
 }
 
 // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: đổi cài đặt chung phạm vi giá bán tự động (ô chọn ở DM14) — ghi cờ ở bảng toàn công ty,

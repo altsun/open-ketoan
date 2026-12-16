@@ -39,6 +39,7 @@ Công thức giữ như NT-DM-025 / 027: **làm tròn (giá làm gốc × hệ s
 | 6 | Cảnh báo | Thiếu giá gốc / % lãi | Thêm: *"CN HN01: giá nhập NCC (chi nhánh) chênh 20% — thấp nhất 250.000, cao nhất 300.000 / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38"*. Cảnh báo của bảng chi nhánh có tiền tố "CN …" |
 | 7 | DM14 xem trước theo tỷ lệ lãi | Gốc toàn quốc | Xem trước **bảng của một chi nhánh** dùng giá gốc của chi nhánh đó; nguồn giá vốn ghi *"giá vốn bình quân kỳ MM/YYYY · CN …"* |
 | 8 | DM10 thẻ Giá bán | Dòng "Giá bán cố định" | Thêm mỗi chi nhánh một dòng **"Giá bán cố định · CN …"** khi đang theo chi nhánh |
+| 9 | Báo kết quả (đổi phạm vi, bấm Cập nhật giá tự động) — góp ý 16/12 | Hộp `window.alert` một đoạn chữ dài, cắt 8 cảnh báo | **Hộp kết quả** (khung Modal chung): tóm tắt *phạm vi · ô giá đổi · ô bỏ · số cảnh báo*; bảng **từng bảng giá tự động đã ghi** (toàn công ty + từng chi nhánh: ô đổi, ô bỏ, số cảnh báo); cảnh báo **gom theo loại** (Thiếu giá mua NCC và giá vốn / Giá làm gốc bằng 0 / Chưa khai tỷ lệ lãi / Tỷ lệ lãi âm / Hệ số quy đổi ĐVT sai / Giá nhập NCC chênh trên 15%), bấm loại để lọc; bảng chi tiết *mã, tên, ĐVT, chi nhánh, cảnh báo, cách xử lý, giá đang giữ* — đủ mọi dòng, **Xuất Excel**. Hỏi đổi phạm vi bằng hộp xác nhận chung thay `window.confirm`. Máy chủ trả **mã cảnh báo ổn định** (`code`), màn hiện chữ theo mã |
 
 Lưu ở đâu: cờ phạm vi nằm trên bảng tự động toàn công ty (cột `price_lists.auto_scope`, migration **0251**), không ở HT13 — khung nhìn giá đọc thẳng cờ này nên đổi có hiệu lực ngay ở máy bán.
 
@@ -46,7 +47,7 @@ Không đổi: sổ cái, định khoản, công thức giá vốn, phạm vi t�
 
 ## 4. Cách kiểm tra
 
-Test tự động: `apps/api/test/nt-dm-028-gia-tu-dong-theo-chi-nhanh.test.ts` (T0–T6).
+Test tự động: `apps/api/test/nt-dm-028-gia-tu-dong-theo-chi-nhanh.test.ts` (T0–T6; T4 kiểm mã cảnh báo `chenh-ncc` + chi nhánh + mức chênh), `apps/web/src/features/catalog/KetQuaGiaTuDong.test.tsx` (hộp kết quả).
 
 Ví dụ: Sữa X, ĐVT Hộp, lãi 20%, thuế bán ra 8%. Cây: Công ty → Miền Bắc → CN Hà Nội, CN Hải Phòng; Công ty → CN TP.HCM, CN Cần Thơ; shop Online thẳng dưới Công ty. MH38: NCC-A 300.000 khai cho CN Hà Nội; NCC-B 280.000 cho CN TP.HCM; NCC-M 310.000 cho Miền Bắc; NCC-C 290.000 cấp Công ty.
 
@@ -60,3 +61,4 @@ Ví dụ: Sữa X, ĐVT Hộp, lãi 20%, thuế bán ra 8%. Cây: Công ty → M
 | 6 | DM14 chọn dòng `TU-DONG-<TP.HCM>` → xem trước | Giá làm gốc 280.000 (NCC-B · CN TP.HCM); mã chỉ có giá vốn ghi *"giá vốn bình quân kỳ 11/2026 · CN …"* |
 | 7 | DM10 mở mã Sữa X → thẻ Giá bán | Có dòng "Giá bán cố định" và mỗi chi nhánh một dòng "Giá bán cố định · CN …" |
 | 8 | Chọn lại **Một giá toàn quốc** | Các bảng chi nhánh hết Đang dùng; mọi shop về **402.000** ngay. Chọn lại Theo chi nhánh: dùng lại đúng 4 bảng cũ |
+| 9 | Đổi phạm vi / bấm Cập nhật giá tự động khi có mã thiếu giá mua NCC | Hiện **hộp kết quả** (không phải hộp chữ của trình duyệt): tóm tắt số ô; bảng từng bảng giá; nhóm "Thiếu giá mua NCC và giá vốn (n)" … bấm để lọc; cột Cách xử lý chỉ chỗ sửa (MH38 / ACC49 / DM10); Xuất Excel ra đủ mọi dòng cảnh báo. Không có cảnh báo → báo xanh "Không có cảnh báo" |
