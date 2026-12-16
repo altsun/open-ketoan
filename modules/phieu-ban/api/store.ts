@@ -10,7 +10,7 @@ import { DEFAULT_CHANNEL, formatNo, periodOf, type Body, type CatalogItem, type 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
 export type DocRow = {
-  doc_id: string; kind: Kind; branch_code: string; warehouse_code: string | null; doc_no: string; doc_date: string; status: 'draft' | 'approved';
+  doc_id: string; kind: Kind; branch_code: string; warehouse_code: string | null; doc_no: string; doc_date: string; status: 'draft' | 'approved' | 'cancelled';
   partner_code: string | null; original_doc_id: string | null; body: Body; total: string; ledger_version: number; ledger_status: string | null;
   created_by: string; created_at: Date; updated_by: string; updated_at: Date; approved_by: string | null; approved_at: Date | null;
 };
@@ -89,10 +89,11 @@ export async function saveDoc(tx: Tx, d: {
   }
 }
 
-export async function setStatus(tx: Tx, id: string, s: { status: 'draft' | 'approved'; ledgerVersion?: number; ledgerStatus: string | null; actor: string }): Promise<void> {
+// [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — trạng thái cancelled (huỷ / được điều chỉnh) giữ người, giờ duyệt (đóng góp)
+export async function setStatus(tx: Tx, id: string, s: { status: 'draft' | 'approved' | 'cancelled'; ledgerVersion?: number; ledgerStatus: string | null; actor: string }): Promise<void> {
   await sql`UPDATE mod_phieu_ban.docs SET status = ${s.status}, ledger_status = ${s.ledgerStatus},
       ${s.ledgerVersion !== undefined ? sql`ledger_version = ${s.ledgerVersion},` : sql``}
-      approved_by = ${s.status === 'approved' ? s.actor : null}, approved_at = ${s.status === 'approved' ? sql`now()` : null},
+      ${s.status === 'cancelled' ? sql`` : sql`approved_by = ${s.status === 'approved' ? s.actor : null}, approved_at = ${s.status === 'approved' ? sql`now()` : null},`}
       updated_by = ${s.actor}, updated_at = now() WHERE doc_id = ${id}::uuid`.execute(tx);
 }
 

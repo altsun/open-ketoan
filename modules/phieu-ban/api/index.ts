@@ -12,6 +12,8 @@ import docReturnable from './actions/doc-returnable.js';
 // [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu gốc cho BH11 (đóng góp)
 import docReturnSources from './actions/doc-return-sources.js';
 import docUnapprove from './actions/doc-unapprove.js';
+import docCancel from './actions/doc-cancel.js';
+import docAdjustHistory from './actions/doc-lich-su-dieu-chinh.js';
 import docUpdate from './actions/doc-update.js';
 import quoteGet from './actions/quote-get.js';
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: action đơn đặt hàng (đóng góp)
@@ -45,6 +47,6 @@ import orderHold from './actions/order-hold.js';
 // [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lần mua đầu / gần nhất theo khách cho báo cáo khách hàng (đóng góp)
 import customerFirstLast from './actions/customer-first-last.js';
 
-export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docSplitZ, docUnapprove, docReturnable, docReturnSources, quoteGet,
+export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docSplitZ, docUnapprove, docCancel, docAdjustHistory, docReturnable, docReturnSources, quoteGet,
   orderList, orderGet, orderHistory, orderSettings, orderCreate, orderUpdate, orderImport, orderSend, orderApprove, orderReject, orderDeliver, orderClose, orderCancel, channelSummary, customerDocs,
   shipmentCreate, shipmentStatus, orderCopy, voucherCheck, orderTransferSources, orderTransferCreate, orderHold, customerFirstLast], subscribers: [] });

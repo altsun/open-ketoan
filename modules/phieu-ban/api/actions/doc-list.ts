@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none',
   input: z.object({
     docType: z.enum(KINDS).default('sale'), from: day.optional().or(z.literal('').transform(() => undefined)), to: day.optional().or(z.literal('').transform(() => undefined)),
-    branchCodes: z.string().trim().max(2000).optional(), status: z.enum(['draft', 'approved']).optional().or(z.literal('').transform(() => undefined)),
+    branchCodes: z.string().trim().max(2000).optional(), status: z.enum(['draft', 'approved', 'cancelled']).optional().or(z.literal('').transform(() => undefined)),
     search: z.string().trim().max(100).optional(),
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc theo mã kênh bán (phiếu không chọn kênh = kênh mặc định GAN_SHOP) (đóng góp)
     saleChannel: z.string().trim().max(32).optional(),

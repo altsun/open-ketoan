@@ -394,6 +394,8 @@ export const purchaseService = {
         const sau = { id: newId!, docNo: doc.docNo, by: auth.actorName, at: new Date().toISOString(), posted: false };
         await sql`UPDATE purchase_documents SET data = data || jsonb_build_object('adjustedBy', ${JSON.stringify(sau)}::jsonb), updated_at = now()
           WHERE tenant_id = ${auth.tenantId} AND id = ${dcGoc.id}`.execute(trx);
+        // Sổ chứng từ chung: phiếu điều chỉnh nối phiếu được điều chỉnh (adjusts) — vết chuỗi đủ ở document_links.
+        await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${'mua-hang.document:' + newId}, ${'mua-hang.document:' + dcGoc.id}, 'adjusts', ${auth.actor})`.execute(trx);
       }
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
       // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)

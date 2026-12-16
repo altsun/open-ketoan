@@ -153,6 +153,7 @@ export async function lapPhieuNhap(trx: Db, auth: AuthContext, input: PhieuNhapI
   // NT-KHO-010: chờ duyệt — lõi giữ chứng từ, chưa bút toán, chưa sổ kho; duyệt ở duyetPhieu.
   await postDocumentIn(trx, auth, parsed.data as IngestDocument, { hold: true });
   await ghiPhieuCho(trx, auth, docKey);
+  if (dc) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.nhap:${docKey}`}, ${`kho.nhap:${dc.docKey}`}, 'adjusts', ${auth.actor})`.execute(trx);
   return { docKey, docNo, ref: `kho.nhap:${docKey}`, duplicate: false, status: 'pending' };
 }
 
@@ -260,6 +261,7 @@ export async function lapPhieuXuat(trx: Db, auth: AuthContext, input: PhieuXuatI
   await postDocumentIn(trx, auth, parsed.data as IngestDocument, { hold: true });
   await ghiPhieuCho(trx, auth, docKey);
   if (d.parentRef) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.xuat:${docKey}`}, ${d.parentRef}, 'source', ${auth.actor})`.execute(trx);
+  if (dc) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.xuat:${docKey}`}, ${`kho.xuat:${dc.docKey}`}, 'adjusts', ${auth.actor})`.execute(trx);
   return { docKey, docNo, ref: `kho.xuat:${docKey}`, duplicate: false, status: 'pending' };
 }
 

@@ -4,7 +4,7 @@ import { defineAction, z } from '@bizcity/module-sdk';
 import { unapprove } from '../service.js';
 
 export default defineAction({
-  id: 'phieu-ban.doc.unapprove', title: 'Bỏ duyệt phiếu bán / trả nhập tay (đảo bút toán)', tags: ['Phiếu bán nhập tay'],
+  id: 'phieu-ban.doc.unapprove', title: '(Đã bỏ) Bỏ duyệt phiếu bán — luôn từ chối: dùng Lập điều chỉnh hoặc Huỷ', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: z.object({ id: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).optional() }),

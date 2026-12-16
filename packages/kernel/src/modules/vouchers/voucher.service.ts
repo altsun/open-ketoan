@@ -437,7 +437,12 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
 //   unpost: Bỏ ghi sổ — đảo bút toán đang hiệu lực (công nợ đã đối trừ đi theo bút toán), gỡ sổ hoá đơn, trả chứng từ nguồn về "open",
 //   phiếu về nháp (pending, posted_version = null) để sửa rồi Ghi sổ lại (approve), hoặc Xoá (documents/cancel khi còn nháp).
 async function saveDraftIn(trx: Db, auth: AuthContext, id: string | undefined, input: VoucherInput) {
-  if (!id) return draftManualIn(trx, auth, fromVoucher(await chuanBiDieuChinh(trx, auth, input)));
+  if (!id) {
+    const x = await chuanBiDieuChinh(trx, auth, input);
+    const r = await draftManualIn(trx, auth, fromVoucher(x));
+    await noiDieuChinh(trx, auth, x.docType, String(r.id), x.adjustOf);
+    return r;
+  }
   {
     // DIEUCHINH — sửa nháp giữ nguyên phiếu trước / phiếu gốc (không đổi được từ phía người dùng)
     const cu = await documentRepository.findById(trx, auth.tenantId, id);
@@ -528,13 +533,22 @@ async function daoPhieuTruoc(trx: Db, auth: AuthContext, adj: NonNullable<Vouche
   await trx.updateTable('reference_documents').set({ status: 'open', used_event_id: null, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('used_event_id', '=', found.id).execute();
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${found.doc_type}.adjusted`, objectType: 'source_document', objectId: found.doc_key, after: { by: moiNo, reason: adj.reason } });
 }
+/** Mã phiếu ở sổ chứng từ chung: phiếu thu / chi / báo nợ / báo có = quy.<loại>:<id>, phiếu kế toán = ke-toan.journal:<id>. */
+const refPhieu = (docType: string, id: string) => (docType === 'manual' ? `ke-toan.journal:${id}` : `quy.${docType}:${id}`);
+/** Sổ chứng từ chung: phiếu điều chỉnh nối phiếu được điều chỉnh (vai adjusts) — vết chuỗi đủ ở document_links. */
+async function noiDieuChinh(trx: Db, auth: AuthContext, docType: string, moiId: string, adj: { id: string } | undefined) {
+  if (!adj) return;
+  await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${refPhieu(docType, moiId)}, ${refPhieu(docType, adj.id)}, 'adjusts', ${auth.actor})`.execute(trx);
+}
 /** Tạo phiếu (ghi sổ luôn); phiếu điều chỉnh thì đảo phiếu trước rồi mới ghi. */
 async function createVoucherIn(trx: Db, auth: AuthContext, input: VoucherInput) {
   const x = await chuanBiDieuChinh(trx, auth, input);
   if (!x.adjustOf) return createManualIn(trx, auth, fromVoucher(x));
   // Đảo phiếu trước TRƯỚC khi ghi phiếu mới: khoản công nợ phiếu cũ đã trừ được mở lại để phiếu mới trừ đúng.
   await daoPhieuTruoc(trx, auth, x.adjustOf, '', 'phiếu điều chỉnh');
-  return createManualIn(trx, auth, fromVoucher(x));
+  const r = await createManualIn(trx, auth, fromVoucher(x));
+  await noiDieuChinh(trx, auth, x.docType, String(r.id), x.adjustOf);
+  return r;
 }
 /** Huỷ phiếu: đã ghi sổ thì đảo bút toán rồi khoá; đang có phiếu điều chỉnh nháp thì chặn. */
 async function cancelVoucherIn(trx: Db, auth: AuthContext, id: string, reason: string) {
