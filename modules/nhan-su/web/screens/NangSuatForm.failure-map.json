@@ -58,12 +58,12 @@
       "answer": "Cửa hàng: chi nhánh trong phạm vi người dùng. Dòng gợi ý: nhân viên của cửa hàng có hợp đồng trong kỳ, công thực tế từ bảng công đã chốt (bảng công còn mở → NS_NSU_TIMESHEET_OPEN). Nhân viên hỗ trợ: mọi hồ sơ đang dùng (NS_NSU_EMP_UNKNOWN khi không có / ngừng dùng). Không thêm hồ sơ tại chỗ — lập ở NSU02."
     },
     {
-      "id": "Q-NSU13-01",
+      "id": "Q-NSUM-01",
       "ask": "Quỹ năng suất tính và chia thế nào?",
       "answer": "Bản mô tả §4.3: quỹ = tỷ lệ % × doanh thu thuần POS (tính tối đa trần 150% chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ 90% chỉ tiêu. Chia theo hệ số chức danh (CHT 2,0; phó 1,5; thu ngân / bán hàng 1,0; part-time 0,6) × công thực tế; hỗ trợ theo giờ / giờ làm việc ngày. Ví dụ §8: 27.000.000 × 48 / 144 = 9.000.000. Cách hiểu 'vượt chỉ tiêu' và trần chưa có trả lời của kế toán trưởng — ghi ở hướng dẫn mục Còn chờ."
     },
     {
-      "id": "Q-NSU13-02",
+      "id": "Q-NSUM-02",
       "ask": "Doanh thu lấy từ đâu?",
       "answer": "§4.3 muốn lấy tự động từ POS và kho; Core chưa có cửa đọc doanh số theo cửa hàng / nhân viên cho module (đề xuất năng lực Core). Tạm thời người lập nhập theo báo cáo và bắt buộc ghi nguồn (NS_NSU_SOURCE); người duyệt đối chiếu trước khi duyệt."
     }
@@ -111,13 +111,13 @@
       "when": "Nhân viên cửa hàng khác được nhập công (NS_NSU_SUPPORT_DAYS)",
       "target": {
         "kind": "field",
-        "path": "lines[].workDays"
+        "path": "lines.*.workDays"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Nhập giờ hỗ trợ tại cửa hàng này, để công = 0",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_SUPPORT_DAYS"
     },
     {
@@ -134,7 +134,7 @@
         "module"
       ],
       "hint": "Nhập công thực tế (hoặc chốt bảng công rồi lập lại quỹ), Lưu rồi duyệt",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_NO_WEIGHT"
     },
     {
@@ -151,7 +151,7 @@
         "module"
       ],
       "hint": "Nhờ người khác có quyền duyệt",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_SOD"
     },
     {
@@ -168,7 +168,7 @@
         "module"
       ],
       "hint": "Trả lại / bỏ ghi sổ bảng lương tháng về nháp rồi bỏ duyệt / duyệt quỹ",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_RUN_LOCKED"
     },
     {
@@ -185,7 +185,7 @@
         "module"
       ],
       "hint": "Duyệt hoặc huỷ quỹ ở NSU13 rồi tính lại bảng lương",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_BL_PROD_DRAFT"
     },
     {
@@ -202,7 +202,7 @@
         "module"
       ],
       "hint": "Bấm Tính lại ở bảng lương tháng (NSU04)",
-      "basis": "Q-NSU13-01",
+      "basis": "Q-NSUM-01",
       "test": "apps/api/test/nhan-su-b11.test.ts#NS_BL_PROD_STALE"
     }
   ]

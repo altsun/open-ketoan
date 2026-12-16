@@ -57,7 +57,7 @@
       "answer": "Chỉ người trong bảng lương đã ghi sổ còn phải chi. Lý do: mã lý do loại journal khai ở ACC18 (không thêm tại chỗ). Số tài khoản lấy bản đã duyệt trên hồ sơ (NSU14)."
     },
     {
-      "id": "Q-NSU16-G02",
+      "id": "Q-NSUP-02",
       "ask": "Ai duyệt lệnh chi, bao nhiêu cấp? Chi tiền mặt thế nào? Khi nào ghi sổ?",
       "answer": "Tài liệu nghiệp vụ lương bản 15/12/2026 §5.1 và mockup Lập / Duyệt lệnh chi (khanhtd chốt 16/12/2026): kế toán trưởng duyệt cấp 1 rồi chủ đơn vị duyệt cấp 2; bỏ chi lương trực tiếp, chỉ qua lệnh chi; tiền mặt là một dòng trong lệnh, bắt buộc lý do; ghi sổ khi bấm Ghi đã chuyển, tạm mỗi người một chứng từ (G01 chờ lõi)."
     }
@@ -79,7 +79,7 @@
       ],
       "hint": "Ghi lý do chi tiền mặt ở dòng đó",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_CASH_NOTE",
-      "basis": "Q-NSU16-G02"
+      "basis": "Q-NSUP-02"
     },
     {
       "id": "NSU16-02",
@@ -97,7 +97,7 @@
       ],
       "hint": "Chọn mã lý do chi tiền mặt (Nợ 334 / Có 111)",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_CASH_REASON",
-      "basis": "Q-NSU16-G02"
+      "basis": "Q-NSUP-02"
     },
     {
       "id": "NSU16-03",
@@ -141,7 +141,7 @@
       "level": "block",
       "when": "Bảng lương đã có lệnh chi đang mở (NS_LC_OPEN)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -165,7 +165,7 @@
       ],
       "hint": "Bấm Chuyển sang chi tiền mặt (ghi lý do) hoặc đợi tới ngày được chi",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_BANK_HOLD",
-      "basis": "Q-NSU16-G02"
+      "basis": "Q-NSUP-02"
     },
     {
       "id": "NSU16-07",
@@ -174,7 +174,7 @@
       "level": "block",
       "when": "Người lập tự duyệt, hoặc một người duyệt cả hai cấp (NS_LC_SOD)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -190,14 +190,14 @@
       "level": "block",
       "when": "Ghi đã chuyển khi số tài khoản đổi sau lúc lập lệnh (NS_LC_BANK_CHANGED)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Trả lại người lập, lập lại dòng đó với số tài khoản mới",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_BANK_CHANGED",
-      "basis": "Q-NSU16-G02"
+      "basis": "Q-NSUP-02"
     }
   ]
 }

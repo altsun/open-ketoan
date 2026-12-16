@@ -14,7 +14,7 @@
     "them",
     "sua",
     "ghi-so",
-    "bo-ghi-so",
+    "x-bo-ghi-so",
     "huy"
   ],
   "questions": [
@@ -59,7 +59,7 @@
       "answer": "Không có danh sách chọn; kỳ / ngày nhập tay."
     },
     {
-      "id": "Q-NSU11-03",
+      "id": "Q-NSUK-03",
       "ask": "Tính thuế năm thế nào? Thiếu / thừa xử lý ra sao?",
       "answer": "Bản mô tả §6.4 bước 8, ví dụ §10.3: thu nhập chịu thuế cả năm = Σ bảng đã ghi sổ có kỳ chi trong năm; giảm trừ bản thân 12 tháng, người phụ thuộc theo tháng, BH bắt buộc; bậc năm = bậc tháng × 12. Thiếu: Nợ 33411 / Có 3335 (§6.5 dòng 4), thu qua kỳ lương bù trừ; thừa: Nợ 3335 / Có 33411 (§6.5 dòng 5), hoàn qua kỳ lương đó."
     }
@@ -135,7 +135,7 @@
     },
     {
       "id": "NSU11-15",
-      "action": "bo-ghi-so",
+      "action": "x-bo-ghi-so",
       "code": "CONFLICT",
       "level": "block",
       "when": "Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế (NS_QT_APPLIED)",
