@@ -28,7 +28,9 @@ const order = (id: string, extra: Record<string, unknown> = {}) => ({
   lines: [{ lineId: 'l1', sku: 'SUA300', unitName: 'Hộp', unitQty: 1, clientUnitPrice: A }], promotionSelections: [],
   payment: { mode: 'cash', cashGiven: A }, clientTotal: A, coreVersion: '0.1.0', promotionsVersion: '', ...extra,
 });
-const ID = (n: number) => `0193a1b2-0000-7000-8000-00000132${String(n).padStart(4, '0')}`;
+// Mã đơn đổi theo lượt chạy: CSDL test dùng lại giữa các lần chạy, đơn cùng mã đã sửa ở lần trước sẽ thành DC2.
+const RUN = String(Date.now() % 100_000_000).padStart(8, '0');
+const ID = (n: number) => `0193a1b2-0000-7000-8000-${RUN}${String(n).padStart(4, '0')}`;
 const KEY = 'bizcity.pos.feature_invoice_hold';
 type Hold = { orderId: string; buyer: Record<string, string> | null; buyerProblem: { field: string; message: string } | null };
 
