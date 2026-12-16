@@ -19,6 +19,7 @@ import { purchaseApi, today, useNames, type StoredDoc } from '../../du-lieu';
 import { ruleText } from '../quyTac';
 import { docStatusOf } from '../trang-thai';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
+import { PartnerPicker } from '@/components/pickers';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Nhom = 'ck' | 'gia' | 'cn';
@@ -190,7 +191,8 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
   const presets: [string, string, string][] = [['Tháng này', thangNay[0], thangNay[1]], ['30 ngày', congNgay(now, -29), now], ['Quý này', `${now.slice(0, 5)}${String(Math.floor((Number(now.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`, now]];
   return <>
     <div className="ss-loc">
-      <ChonNhieu nhan="NCC" ds={tatCaNcc} chon={nccs} onChon={setNccChon} />
+      {/* [2026-12-16 08:30 PM Nguyễn Văn Thủy] SSCS2 — ô NCC cùng kiểu các bộ lọc khác: gõ tìm, trống = mọi NCC (đóng góp) */}
+      <span className="ss-ncc"><PartnerPicker kind="supplier" value={nccChon?.[0] ?? ""} onChange={(v) => setNccChon(v ? [v] : null)} placeholder="Mọi nhà cung cấp" /></span>
       {/* [2026-12-16 07:15 PM Nguyễn Văn Thủy] SSCS2 — ô chi nhánh dạng cây chung như mọi màn; cột so sánh = chi nhánh có cửa hàng con đã tích (đóng góp) */}
       <OChiNhanh nguon={{ value: cotChon === null ? cotCodes.join(',') : cotChon.length ? cotChon.join(',') : '-', onChange: (v) => setCotChon(v === '' ? tatCaCot.map((c) => c.code) : v === '-' ? [] : v.split(',')) }} />
       <button type="button" className={`ss-seg nho${cotChon === null ? ' on' : ''}`} onClick={() => setCotChon(null)} title="4 chi nhánh được mức tốt nhất nhiều lần nhất (luôn gồm chi nhánh của bạn)">4 tốt nhất</button>

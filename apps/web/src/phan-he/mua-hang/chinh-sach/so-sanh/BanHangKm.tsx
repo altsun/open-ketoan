@@ -11,7 +11,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { luuExcel } from '@/lib/excelChuan';
 import { today } from '../../du-lieu';
-import { ChonNhieu } from './MaTranMua';
+import { OChiNhanh } from '@/components/ThanhLocChuan';
 
 interface Unit { code: string; name: string; revenueKm: number; revenueBase: number; baseScaled: number; cost: number; margin: number; noCost: boolean; grossUplift: number; growthPct: number | null; orders: number }
 interface Pol { policyKey: string; name: string; type: string; validFrom: string | null; validTo: string | null; nUnits: number; lowData: boolean; revenueKm: number; revenueBase: number; cost: number; grossUplift: number; growthPct: number | null; units: Unit[] }
@@ -96,7 +96,8 @@ export function BanHangKm({ capCongTy, xuatRef }: { capCongTy: boolean; xuatRef:
           <div><small>Lãi gộp tăng thêm</small><b className={tong.lg >= 0 ? 'xanh' : 'do'}>{tong.lg > 0 ? '+' : ''}{tr(tong.lg)}</b><span className="muted">{units.some((u) => u.noCost) ? 'có đơn vị chưa có giá vốn, tạm biên 25%' : 'theo biên lãi gộp kỳ gốc'}</span></div>
         </div>
         <div className="ss-km-loc">
-          <ChonNhieu nhan="Đối tượng" ds={p.units.map((u) => ({ code: u.code, ten: u.name }))} chon={dtChon} onChon={setDt} rong={230} />
+          {/* [2026-12-16 08:30 PM Nguyễn Văn Thủy] SSCS2 — ô đơn vị dạng cây chung như mọi bộ lọc chi nhánh (đóng góp) */}
+          <OChiNhanh nguon={{ value: dt === null ? "" : dt.length ? dt.join(",") : "-", onChange: (v) => setDt(v === "" ? null : v === "-" ? [] : v.split(",")) }} />
           <div className="ss-seg-nhom">{[[true, 'Top 5'], [false, `Tất cả (${units.length})`]].map(([v, l]) => <button key={String(v)} type="button" className={`ss-seg nho${top === v ? ' on' : ''}`} onClick={() => setTop(v as boolean)}>{l as string}</button>)}</div>
         </div>
         {!units.length ? <div className="ss-trong-nho">Chưa chọn {dv} nào để so sánh.</div> : <>
