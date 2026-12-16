@@ -21,8 +21,33 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S044-11 | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không cư trú 20%, lương net → gross | W8 | P2 | có | ☐ |
 | S044-12 | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ngày làm việc | W8 | P3 | có | ☐ |
 | S044-13 | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | W9 | P3 | có | ☐ |
+| S044-14 | G01 — một ủy nhiệm chi gộp cho cả bảng lương, kèm bảng kê từng người (Q4); giữ chiều nhân viên trên 33411 từng dòng (cần lõi: nhân viên theo dòng của `manual_journal` — đề xuất A) <!-- [2026-12-16 09:26 AM khanhtd] PHASE-044 — G01–G24 từ tài liệu nghiệp vụ lương, ưu tiên theo mốc chạy 01/01/2027 (đóng góp) --> | W10 | P1 | có | ☐ |
+| S044-15 | G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi) | W10 | P1 | có | ☐ |
+| S044-16 | G03 — kiểm số tài khoản: thiếu STK chặn chi chuyển khoản; đổi STK phải được duyệt, chặn chi 3 ngày sau khi đổi | W10 | P1 | có | ☐ |
+| S044-17 | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔) | W10 | P1 | có | ☐ |
+| S044-18 | G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung) | W10 | P1 | có | ☐ |
+| S044-19 | G06 — in 02-LĐTL có cột ký nhận, phiếu lương từng người (in / PDF, HR gửi) | W10 | P1 | có | ☐ |
+| S044-20 | G07 — tạm ứng nhiều người một lần; chặn vượt công đã làm × lương ngày, chặn người có quyết định nghỉ việc | W10 | P1 | có | ☐ |
+| S044-21 | G08 — tờ khai 05/KK-TNCN theo chỉ tiêu (Q1), lưu lần nộp; XML chờ XSD TT 89/2026 ⛔ | W11 | P2 | có | ☐ |
+| S044-22 | G09 — phân bổ thuế chi nhánh khác tỉnh, PL 05-1/PBT-KK-TNCN | W11 | P2 | có | ☐ |
+| S044-23 | G10 — khoá kỳ đã kê khai, khai bổ sung 01/KHBS; đối chiếu 3335 trước khoá sổ | W11 | P2 | có | ☐ |
+| S044-24 | G11 — đối chiếu C12-TS với số dư 3383x / 3384 / 3386 | W11 | P2 | có | ☐ |
+| S044-25 | G12 — ốm đau, thai sản: BHXH trả thay lương (Nợ 3383 / Có 334) | W11 | P2 | có | ☐ |
+| S044-26 | G13 — trạng thái chuyển khoản, giao dịch bị trả về, danh sách lương treo | W11 | P2 | có | ☐ |
+| S044-27 | G14 — nhắc hạn nộp BH, thuế; cảnh báo trả lương chậm (thông báo lõi) | W11 | P2 | có | ☐ |
+| S044-28 | G15 — báo cáo quỹ lương, biến động lương, bảng trích bảo hiểm, danh sách NPT | W11 | P2 | có | ☐ |
+| S044-29 | G16 — chứng từ khấu trừ thuế điện tử (chờ mẫu ⛔) | W11 | P2 | có | ☐ |
+| S044-30 | G17 — dòng truy lĩnh / truy thu kỳ sau cho bảng đã khoá | W11 | P2 | có | ☐ |
+| S044-31 | G18 — 05/QTT-TNCN + phụ lục 05-1, 05-2, 05-3/BK; XML chờ XSD ⛔ | W12 | P3 | có | ☐ |
+| S044-32 | G19 — chia lương nhân viên luân chuyển theo giờ công từng cửa hàng | W12 | P3 | có | ☐ |
+| S044-33 | G20 — lương net → gross | W12 | P3 | có | ☐ |
+| S044-34 | G21 — khấu trừ 10% chi ngoài bảng lương (cộng tác viên, thuê ngoài) | W12 | P3 | có | ☐ |
+| S044-35 | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | W12 | P3 | có | ☐ |
+| S044-36 | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | W12 | P3 | có | ⛔ chọn ngân hàng |
+| S044-37 | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | W12 | P3 | có | ☐ |
 
 ## Nhật ký
 
+- 2026-12-16 — Tài liệu nghiệp vụ lương (bản 15/12) liệt kê G01–G24; thêm S044-14..37. Q1–Q4 đã chốt 15/12; xuất tệp theo mẫu nhà nước chờ mẫu / XSD. <!-- [2026-12-16 09:26 AM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-09 — Nhận bản mô tả nghiệp vụ chuỗi bán lẻ (khanhtd); đối chiếu ở [00 §8](00-MASTER-PLAN.md), thêm S044-8..13, Q044-6..8. <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-05 — W0: chủ dự án chốt Q030-1 (một module `nhan-su`, khanhtd chuyển lời). Mở phase, viết chữ chốt khuôn `payroll`.

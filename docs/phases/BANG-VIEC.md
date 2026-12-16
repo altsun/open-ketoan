@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 9 |
+| Đang làm | 33 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
 | Chưa ai nhận | 227 |
 | Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
 | Xong | 431 |
-| **Tổng** | **801** |
+| **Tổng** | **825** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -24,13 +24,13 @@
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 74 | 5 | 0 | 29 | 108 |
-| cong-no | 0 | 1 | 9 | 3 | 13 |
-| tong-hop | 54 | 19 | 9 | 41 | 123 |
+| cong-no | 0 | 1 | 33 | 3 | 37 |
+| tong-hop | 54 | 19 | 33 | 41 | 147 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
 | *(chưa gắn phân hệ)* | 50 | 4 | 0 | 15 | 69 |
 
-## Đang làm (9)
+## Đang làm (33)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -43,6 +43,30 @@
 | [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-14](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L24) | PHASE-044 | tong-hop · cong-no | G01 — một ủy nhiệm chi gộp cho cả bảng lương, kèm bảng kê từng người (Q4); giữ chiều nhân viên trên 33411 từn… | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-15](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L25) | PHASE-044 | tong-hop · cong-no | G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-16](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L26) | PHASE-044 | tong-hop · cong-no | G03 — kiểm số tài khoản: thiếu STK chặn chi chuyển khoản; đổi STK phải được duyệt, chặn chi 3 ngày sau khi đổi | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-17](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L27) | PHASE-044 | tong-hop · cong-no | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-18](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L28) | PHASE-044 | tong-hop · cong-no | G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-19](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L29) | PHASE-044 | tong-hop · cong-no | G06 — in 02-LĐTL có cột ký nhận, phiếu lương từng người (in / PDF, HR gửi) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-20](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L30) | PHASE-044 | tong-hop · cong-no | G07 — tạm ứng nhiều người một lần; chặn vượt công đã làm × lương ngày, chặn người có quyết định nghỉ việc | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-21](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L31) | PHASE-044 | tong-hop · cong-no | G08 — tờ khai 05/KK-TNCN theo chỉ tiêu (Q1), lưu lần nộp; XML chờ XSD TT 89/2026 ⛔ | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-22](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L32) | PHASE-044 | tong-hop · cong-no | G09 — phân bổ thuế chi nhánh khác tỉnh, PL 05-1/PBT-KK-TNCN | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-23](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L33) | PHASE-044 | tong-hop · cong-no | G10 — khoá kỳ đã kê khai, khai bổ sung 01/KHBS; đối chiếu 3335 trước khoá sổ | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-24](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L34) | PHASE-044 | tong-hop · cong-no | G11 — đối chiếu C12-TS với số dư 3383x / 3384 / 3386 | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-25](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L35) | PHASE-044 | tong-hop · cong-no | G12 — ốm đau, thai sản: BHXH trả thay lương (Nợ 3383 / Có 334) | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-26](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L36) | PHASE-044 | tong-hop · cong-no | G13 — trạng thái chuyển khoản, giao dịch bị trả về, danh sách lương treo | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-27](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L37) | PHASE-044 | tong-hop · cong-no | G14 — nhắc hạn nộp BH, thuế; cảnh báo trả lương chậm (thông báo lõi) | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-28](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L38) | PHASE-044 | tong-hop · cong-no | G15 — báo cáo quỹ lương, biến động lương, bảng trích bảo hiểm, danh sách NPT | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-29](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L39) | PHASE-044 | tong-hop · cong-no | G16 — chứng từ khấu trừ thuế điện tử (chờ mẫu ⛔) | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-30](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L40) | PHASE-044 | tong-hop · cong-no | G17 — dòng truy lĩnh / truy thu kỳ sau cho bảng đã khoá | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-31](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L41) | PHASE-044 | tong-hop · cong-no | G18 — 05/QTT-TNCN + phụ lục 05-1, 05-2, 05-3/BK; XML chờ XSD ⛔ | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-32](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L42) | PHASE-044 | tong-hop · cong-no | G19 — chia lương nhân viên luân chuyển theo giờ công từng cửa hàng | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-33](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L43) | PHASE-044 | tong-hop · cong-no | G20 — lương net → gross | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-34](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L44) | PHASE-044 | tong-hop · cong-no | G21 — khấu trừ 10% chi ngoài bảng lương (cộng tác viên, thuê ngoài) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-35](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L45) | PHASE-044 | tong-hop · cong-no | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 
 ## Chờ merge (0)
 
