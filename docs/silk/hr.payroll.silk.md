@@ -50,6 +50,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 
 - Q044-6 (16/12/2026): miễn thuế làm thêm chỉ phần chênh.
 - Q1–Q4 (15/12/2026): chỉ tiêu tờ khai theo mẫu mới; nhiều mã đơn vị BHXH, mỗi tỉnh một mã; ngân hàng chọn sau; chi chuyển khoản một chứng từ gộp.
+- 16/12/2026 (G02, khanhtd): lệnh chi duyệt hai cấp — kế toán trưởng rồi chủ đơn vị; bỏ chi lương trực tiếp, chi lương còn lại chỉ qua lệnh chi; tiền mặt là dòng trong lệnh chi, bắt buộc lý do; trong lúc chờ lõi (G01) ghi mỗi người một chứng từ.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
@@ -57,7 +58,6 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 - Q044-10: tách phiếu nộp đoàn phí.
 - Chặn 3 ngày tính theo ngày duyệt đổi số tài khoản (phiếu NT-NS-001 dòng ví dụ) — chờ kế toán xác nhận.
 - Kỳ không lập bảng công (nhập công tay ở bảng lương) thì không tạm ứng qua phần mềm được — chờ kế toán xác nhận, hoặc chọn cách tính công khác cho trường hợp này.
-- Tiền mặt (ngoại lệ) chưa có bước duyệt riêng — làm cùng G02.
 
 ## Test
 

@@ -26,7 +26,10 @@ Chạy kỳ lương đầu tiên (01/2027) mà không chi nhầm: tạm ứng kh
 1. HR lập tạm ứng nhiều người cho kỳ (G07).
 2. HR sửa số tài khoản của một nhân viên → hệ thống tạo yêu cầu đổi, người khác duyệt (G03).
 3. Kế toán thanh toán lập lệnh chi từ bảng lương đã ghi sổ (G01).
-4. Kế toán trưởng và giám đốc tài chính duyệt lệnh chi; người lập không duyệt (G02).
+4. Kế toán trưởng duyệt cấp 1, chủ đơn vị / giám đốc tài chính duyệt cấp 2; người lập không duyệt, một người không duyệt cả hai cấp (G02). <!-- [2026-12-16 01:36 PM khanhtd] NGHIEM-THU — G02 chốt 16/12: hai cấp KTT → chủ đơn vị; bỏ chi lương trực tiếp; tiền mặt là dòng trong lệnh chi có lý do; G01 tạm mỗi người một chứng từ (đóng góp) -->
+   - Chi lương còn lại của bảng **chỉ** qua lệnh chi đã duyệt; tạm ứng giữa kỳ (G07) vẫn lập phiếu trực tiếp.
+   - Người không chi chuyển khoản được (thiếu / vừa đổi số tài khoản) bị loại khỏi lệnh chi, hoặc chuyển dòng đó sang tiền mặt; dòng tiền mặt bắt buộc ghi lý do, hai người duyệt lệnh là duyệt luôn ngoại lệ (Nợ 334 / Có 111).
+   - Trong lúc lõi chưa có chiều nhân viên theo dòng (G01, obs-0006), bấm "đã chuyển" sinh mỗi người một chứng từ; lệnh chi vẫn gộp ở màn hình và bảng kê.
 5. Kế toán đánh dấu ngân hàng đã chuyển → ghi sổ (quyết định 16/12/2026: ghi sổ lúc bấm "đã chuyển").
 6. In 02-LĐTL có cột ký nhận và phiếu lương từng người (G06).
 7. Lập số phải nộp BH theo mã đơn vị BHXH × tháng, dữ liệu D02-LT (G04, G05).
@@ -74,7 +77,11 @@ Dữ liệu giả.
 | 2 | Tạm ứng khi kỳ chưa có bảng công | chặn `NS_CHI_ADV_NO_TIMESHEET` |
 | 3 | Người gửi đổi số tài khoản tự duyệt | chặn `NS_STK_SOD` |
 | 4 | Gửi đổi số tài khoản khi còn một yêu cầu chờ duyệt | chặn `NS_STK_PENDING` |
-| 5 | Chi tiền mặt (ngoại lệ) | không kiểm số tài khoản |
+| 5 | Chi tiền mặt (ngoại lệ) | không kiểm số tài khoản; thiếu lý do ngoại lệ thì chặn `NS_LC_CASH_NOTE` |
+| 6 | Người lập lệnh chi tự duyệt, hoặc người đã duyệt cấp 1 duyệt tiếp cấp 2 | chặn `NS_LC_SOD` |
+| 7 | Lập lệnh chi thứ hai khi bảng còn một lệnh chưa chuyển | chặn `NS_LC_OPEN` |
+| 8 | Bấm "đã chuyển" khi lệnh chưa đủ hai cấp duyệt | chặn (trạng thái) |
+| 9 | Số tài khoản trên lệnh khác hồ sơ lúc bấm "đã chuyển" (vừa duyệt đổi) | chặn `NS_LC_BANK_CHANGED`, trả lại lệnh để lập lại |
 
 ## 7. Kết quả chạy
 | | |
