@@ -363,7 +363,7 @@ export const CHU_KETOAN = {
     'vat.line_with_invoice': 'Hàng có hoá đơn',
     'vat.policy_item_tip': 'Xuất VAT — tích (mặc định): mã có hoá đơn, kê khai GTGT. Bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã này mặc định không xuất VAT (sửa chính sách không đổi phiếu đã lưu)',
     'vat.policy_gift_tip': 'Xuất VAT của mã hàng mua — tích (mặc định): có hoá đơn, kê khai GTGT. Bỏ tích: đơn đặt / phiếu mua áp chính sách này lập dòng mã mua mặc định không xuất VAT',
-    'vat.gift_z_note': 'Quà bỏ tích: máy bán tách sang bill Z khi bật công tắc BH17.',
+    'vat.gift_z_note': 'Quà bỏ tích: tách sang bill Z, không lên hoá đơn ở mọi kênh (máy bán, phiếu bán, đơn đặt hàng).', // [2026-12-16 12:05 PM Võ Hoàng] NT-BH-127: bỏ công tắc BH17 (đóng góp)
     'vat.gift_row_aria': 'Quà {code} xuất VAT',
     'vat.item_row_aria': 'Mặt hàng {code} xuất VAT',
     'vat.split_title': 'Tách hàng không xuất VAT (phiếu số + Z)',
@@ -935,7 +935,7 @@ export const CHU_KETOAN = {
     'vat.line_with_invoice': 'Invoiced goods',
     'vat.policy_item_tip': 'VAT invoice — ticked (default): the code is invoiced and declared. Unticked: orders / purchase slips using this policy create this code\'s lines without VAT invoice by default (editing the policy does not change saved slips)',
     'vat.policy_gift_tip': 'VAT invoice of the purchased code — ticked (default): invoiced and declared. Unticked: orders / purchase slips using this policy create the purchased code\'s lines without VAT invoice by default',
-    'vat.gift_z_note': 'Unticked gift: the POS moves it to a Z bill when the BH17 switch is on.',
+    'vat.gift_z_note': 'Unticked gift: moved to a Z bill, never invoiced in any channel (POS, sales voucher, sales order).',
     'vat.gift_row_aria': 'Gift {code} VAT invoice',
     'vat.item_row_aria': 'Item {code} VAT invoice',
     'vat.split_title': 'Split goods without VAT invoice (slip number + Z)',

@@ -3,7 +3,7 @@
  * cả handler trong một giao dịch, nên kiểm + cấp mã + nộp chứng từ sale + lưu đơn cùng thành công hoặc cùng huỷ.
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { computeOrder, couponCodes, lenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
+import { computeOrder, couponCodes, dongLenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
 import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
@@ -44,7 +44,7 @@ import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
 import type { AlertCandidate } from './domain/promo-alerts.js';
 import { receiveAlerts, recordAlerts } from './promo-alerts.js';
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D1, D3): tặng thừa → đơn có mạng không nhận; đơn mất mạng nhận + cảnh báo; dòng giá 0 không có chương trình → cảnh báo (đóng góp)
-import { giftOverMessage, retagZ } from './domain/gift-check.js';
+import { ganKhongVatHang, giftOverMessage, khongVatCuaChinhSach, retagZ, type ChinhSachKhongVat } from './domain/gift-check.js';
 import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
@@ -210,14 +210,27 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
   return out;
 }
 
+// [2026-12-16 12:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-127: mã hàng bỏ tích Xuất VAT của các chương trình trên đơn — core.policy.list tại ngày bán (bản hiệu lực,
+//   cùng cách phiếu bán BH10 chinhSachKhongVatOf). Core không trả lời → rỗng: dòng hàng lên hoá đơn như thường, không chặn bán (đóng góp)
+async function chinhSachKhongVatOf(ctx: Pick<ActionContext, 'actions'>, date: string, keys: readonly string[]): Promise<Map<string, ChinhSachKhongVat>> {
+  if (!keys.length) return new Map();
+  let items: { policyKey: string; params: unknown }[];
+  try {
+    items = (await ctx.actions.call<{ items: typeof items }>('core.policy.list', { domain: 'sale', at: date })).items;
+  } catch { return new Map(); } // nuot-loi: Core không trả lời — dòng hàng lên hoá đơn như thường, không chặn bán
+  return new Map(items.filter((i) => keys.includes(i.policyKey)).map((i) => [i.policyKey, khongVatCuaChinhSach(i.params)] as const));
+}
+
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect, featureInvoiceHold, billZMode, featureGiftZ } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect, featureInvoiceHold, billZMode } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
   const ship = draft.delivery ? await deliverySettings(ctx) : null;
+  // [2026-12-16 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-127: ô Xuất VAT của các chương trình trên đơn (BH18), đọc ngoài giao dịch module (đóng góp)
+  const khongVat = await chinhSachKhongVatOf(ctx, draft.businessDate, [...new Set([...(draft.policyRefs ?? []).map((r) => r.key), ...draft.lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k))])]);
   const prepared = await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:order:${draft.id}`);
     const old = (await sql<{ snapshot: Record<string, unknown>; same: boolean }>`
@@ -295,7 +308,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const stockShort = await checkStock(tx, branch.code, computed.lines.map((l) => ({
       sku: l.item.sku, qty: l.draft.unitQty * l.unitRatio, ...(warehouses && l.draft.isGift ? { warehouse: lineWarehouse(l.draft, warehouses) } : {}),
       // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
-      ...(l.draft.zBill || !lenHoaDon(l.item) ? { z: true } : {}),
+      ...(!dongLenHoaDon(l) ? { z: true } : {}), // NT-BH-127: dongLenHoaDon gồm zBill, Khai thuế, Xuất VAT theo chương trình
     })));
     if (stockShort.length && !draft.offlineCreatedAt) {
       const giftOnly = stockShort.every((x) => x.gift);
@@ -348,11 +361,14 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     if (giftCheck.giftOver?.length && !draft.offlineCreatedAt) {
       throw Errors.validation(giftOverMessage(giftCheck.giftOver), { field: 'giftQty', items: giftCheck.giftOver });
     }
-    // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình (BH17 "Tách quà Z theo chương trình" bật) — máy chủ tự gắn zBill cho quà
-    // Core đánh dấu Z (máy bán cũ / thiếu cờ vẫn tách đúng). Chỉ đổi phân bill Z (tiền, tồn không đổi) → tính lại đơn (đóng góp)
-    const z = retagZ(work.lines, giftCheck.zGifts, featureGiftZ);
-    if (z.changed) {
-      work = { ...work, lines: z.lines };
+    // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình — máy chủ tự gắn zBill cho quà Core đánh dấu Z (máy bán cũ / thiếu cờ
+    // vẫn tách đúng). Chỉ đổi phân bill Z (tiền, tồn không đổi) → tính lại đơn (đóng góp)
+    // [2026-12-16 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-127 (chốt 16/12): bỏ công tắc BH17 — luôn gắn; thêm dòng hàng bỏ tích Xuất VAT theo chương trình
+    //   → xuatVat: false (không lên hoá đơn, như BH10 / BH20) (đóng góp)
+    const z = retagZ(work.lines, giftCheck.zGifts);
+    const kv = ganKhongVatHang(z.lines, khongVat, (work.policyRefs ?? []).map((r) => r.key));
+    if (z.changed || kv.changed) {
+      work = { ...work, lines: kv.lines };
       const again = full();
       if ('problem' in again) raise(again.problem);
       computed = again;
@@ -466,7 +482,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
                                            amount, amount_before_tax, tax_amount, discount, tax_code, send_tax)
           VALUES (${ctx.tenant.id}, ${draft.id}, ${l.draft.lineId}, ${l.item.itemId}, ${l.item.sku}, ${l.item.name}, ${l.draft.unitName},
                   ${l.draft.unitQty}, ${l.unitRatio}, ${l.money.gross}, ${l.money.net}, ${l.money.tax}, ${l.money.discountNet},
-                  ${l.item.taxCode}, ${lenHoaDon(l.item) && !l.draft.zBill})`.execute(tx);
+                  ${l.item.taxCode}, ${dongLenHoaDon(l)})`.execute(tx); // NT-BH-127
       }
     });
   } catch (err) {
