@@ -5,8 +5,10 @@
  * ghi đã chuyển (ghi sổ), trả lại. Máy chủ chặn người lập tự duyệt và một người duyệt cả hai cấp (NS_LC_SOD).
  */
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): màn duyệt lệnh chi lương theo mockup (đóng góp)
+// [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ, Trạng thái vào Bộ lọc,
+//   Nạp thành Làm mới; chi tiết theo dòng tích (useChonDong) hoặc bấm đúp, nút duyệt giữ trong khung chi tiết (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, money, type Order, type OrderLine, type OrderStatus } from '../lib';
 import { LenhChiForm } from './LenhChiForm';
 
@@ -37,7 +39,7 @@ export function LenhChiPage() {
   const [branches, setBranches] = useState('');
   const [period, setPeriod] = useState('');
   const [status, setStatus] = useState<StatusFilter>('submitted');
-  const [selId, setSelId] = useState<string | null>(null);
+  const [mo, setMo] = useState<string | null>(null);
   const [edit, setEdit] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,13 @@ export function LenhChiPage() {
     queryKey: ['nhan-su', 'lenh-chi', branches, period, status],
     queryFn: () => api.get<{ items: Order[] }>(`${M}/lenh-chi`, { branchCodes: branches || undefined, period: period || undefined, status: status === 'all' ? undefined : status }),
   });
+  const rows = list.data?.items ?? [];
+  const nb = useNutBang();
+  const ch = useChonDong(rows, (r) => r.id);
+  // Chi tiết theo đúng một dòng tích; không tích thì theo dòng bấm đúp / lệnh vừa xử lý.
+  const selId = ch.so === 1 ? ch.daChon[0]!.id : ch.so === 0 ? mo : null;
+  const boChon = () => { ch.boChon(); setMo(null); };
+  const bl = useBoLoc({ period, status }, (v) => { setPeriod(v.period); setStatus(v.status); boChon(); }, { period: '', status: 'submitted' as StatusFilter });
   const one = useQuery({ queryKey: ['nhan-su', 'lenh-chi', 'xem', selId], enabled: !!selId, queryFn: () => api.get<Order>(`${M}/lenh-chi/${selId}`) });
   const o = one.data;
 
@@ -61,6 +70,7 @@ export function LenhChiPage() {
     try {
       const r = await api.post<Order>(`${M}/lenh-chi/${o.id}/${verb}`, { version: o.version, ...(reason ? { reason } : {}) });
       setNotice(`Lệnh chi ${r.docNo}: ${r.stateLabel.toLowerCase()}`);
+      setMo(o.id); // lệnh đổi trạng thái có thể rời bộ lọc — vẫn giữ khung chi tiết như trước
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
@@ -72,30 +82,31 @@ export function LenhChiPage() {
         subtitle="Lệnh chi lập ở Chi lương (NSU05) từ bảng lương đã ghi sổ. Kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2; người lập không duyệt. Ngân hàng chuyển xong thì bấm Ghi đã chuyển để ghi sổ." />
       <ErrorBox error={error ?? (list.error ? errorText(list.error) : one.error ? errorText(one.error) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => list.refetch()} filters={<>
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Kỳ <input className="input" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Lọc theo kỳ lương" /></label>
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => { setStatus(e.target.value as StatusFilter); setSelId(null); }} title="Lọc theo trạng thái lệnh">
-          <option value="submitted">Chờ duyệt</option><option value="approved">Đã duyệt — chờ chuyển</option><option value="draft">Nháp / bị trả lại</option>
-          <option value="transferred">Đã chuyển</option><option value="cancelled">Đã huỷ</option><option value="all">Tất cả</option>
-        </select></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar"><button type="button" className="btn btn-sm btn-nap" title="Nạp lại danh sách" onClick={() => void list.refetch()}>⟳ Nạp</button></div>
-          <DataGrid<Order> rows={list.data?.items ?? []} rowKey={(r) => r.id} storageKey="nhan-su-lenh-chi" exportName="lenh-chi-luong"
-            emptyText="Không có lệnh chi." onRowClick={(r) => setSelId(r.id)}
-            columns={[
-              { key: 'docNo', header: 'Số lệnh', type: 'code', width: 170 },
-              { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
-              { key: 'period', header: 'Kỳ', type: 'code', width: 90 },
-              { key: 'lineCount', header: 'Số người', type: 'number', width: 90 },
-              { key: 'total', header: 'Tổng chi', type: 'money', sum: true, width: 140 },
-              { key: 'payDate', header: 'Ngày chi', type: 'date', width: 100 },
-              { key: 'stateLabel', header: 'Trạng thái', width: 170 },
-              { key: 'createdBy', header: 'Người lập', width: 140 },
-            ]} />
-        </div>
-      </FilterLayout>
+      <div className="card">
+        <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          boLoc={bl.boLoc(<>
+            <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as StatusFilter)} title="Lọc theo trạng thái lệnh">
+              <option value="submitted">Chờ duyệt</option><option value="approved">Đã duyệt — chờ chuyển</option><option value="draft">Nháp / bị trả lại</option>
+              <option value="transferred">Đã chuyển</option><option value="cancelled">Đã huỷ</option><option value="all">Tất cả</option>
+            </select></label>
+          </>)}
+          chon={{ so: ch.so, boChon, thaoTac: null }} />
+        <DataGrid<Order> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id} storageKey="nhan-su-lenh-chi" exportName="lenh-chi-luong"
+          emptyText="Không có lệnh chi." onRowDoubleClick={(r) => { ch.boChon(); setMo(r.id); }}
+          columns={[
+            ch.cot,
+            { key: 'docNo', header: 'Số lệnh', type: 'code', width: 170 },
+            { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
+            { key: 'period', header: 'Kỳ', type: 'code', width: 90 },
+            { key: 'lineCount', header: 'Số người', type: 'number', width: 90 },
+            { key: 'total', header: 'Tổng chi', type: 'money', sum: true, width: 140 },
+            { key: 'payDate', header: 'Ngày chi', type: 'date', width: 100 },
+            { key: 'stateLabel', header: 'Trạng thái', width: 170 },
+            { key: 'createdBy', header: 'Người lập', width: 140 },
+          ]} />
+      </div>
       {o && <div className="card card-body" style={{ marginTop: 12, display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <div>
@@ -118,7 +129,7 @@ export function LenhChiPage() {
             { key: 'amount', header: 'Số chi', type: 'money', sum: true, bold: true, width: 140 },
           ]} />
         <div className="muted">Tổng lệnh chi = tổng số chi các dòng, không sửa ở bước duyệt — trả lại người lập để sửa. Bảng kê xuất ở nút Xuất của bảng.</div>
-        <div className="catalog-toolbar" style={{ justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {st === 'draft' && can(P.chiLap) && <>
             <button type="button" className="btn btn-sm" disabled={busy} title="Huỷ lệnh nháp (ghi lý do)" onClick={() => void act('huy')}>Huỷ lệnh</button>
             <button type="button" className="btn btn-sm" disabled={busy} title="Sửa bảng kê, ngày chi, lý do" onClick={() => setEdit(o)}>Sửa</button>

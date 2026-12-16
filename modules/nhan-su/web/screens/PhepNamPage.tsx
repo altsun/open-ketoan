@@ -4,8 +4,10 @@
  * Sổ phép không nhập tay: cộng / trừ sinh khi chốt công (NSU06), điều chỉnh qua phiếu có người duyệt.
  */
 // [2026-12-12 06:35 PM khanhtd] PHASE-044 — B7: màn sổ phép năm, phiếu điều chỉnh, chốt năm (đóng góp)
+// [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Năm / Tính tới ngày vào Bộ lọc,
+//   + Phiếu điều chỉnh vào nút Thêm, Chốt phép năm… vào mũi tên Thêm; bảng phiếu có thanh riêng (Trạng thái vào Bộ lọc); bấm đúp mở; bảng gọn (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { ENTRY_KIND, ENTRY_STATUS, M, P, type DanhMuc, type EntryStatus, type LeaveBookRow, type LeaveDetail, type LeaveEntry } from '../lib';
 
 /** Dòng sổ phép đã huỷ: mờ + gạch ngang (như bảng cũ). */
@@ -19,7 +21,8 @@ export function PhepNamPage() {
   const api = useApi();
   const can = useCan();
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
-  const [year, setYear] = useState(() => Number((dm.data?.today ?? new Date().toISOString()).slice(0, 4)));
+  const [year0] = useState(() => Number((dm.data?.today ?? new Date().toISOString()).slice(0, 4)));
+  const [year, setYear] = useState(year0);
   const [branches, setBranches] = useState('');
   const [asOf, setAsOf] = useState('');
   const [status, setStatus] = useState<EntryStatus | ''>('submitted');
@@ -36,6 +39,14 @@ export function PhepNamPage() {
     queryKey: ['nhan-su', 'phieu-phep', year, branches, status],
     queryFn: () => api.get<{ items: LeaveEntry[] }>(`${M}/phieu-phep`, { year, branchCodes: branches || undefined, status: status || undefined }),
   });
+  const nb = useNutBang();
+  const nbPhieu = useNutBang();
+  const bl = useBoLoc({ year, asOf }, (v) => { setYear(v.year); setAsOf(v.asOf); }, { year: year0, asOf: '' });
+  const blPhieu = useBoLoc({ status }, (v) => setStatus(v.status), { status: 'submitted' as EntryStatus | '' });
+  const them = [
+    ...(can(P.pnDuyet) ? [{ key: 'chot', label: 'Chốt phép năm…', onClick: () => { setNotice(null); setClosing(true); } }] : []),
+  ];
+  const lapPhieu = can(P.pnLap) ? { key: 'phieu', label: 'Phiếu điều chỉnh phép', onClick: () => { setNotice(null); setAdjust(null); } } : undefined;
   const cols: GridColumn<LeaveBookRow>[] = [
     { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 90 },
     { key: 'employeeName', header: 'Họ tên', width: 160 },
@@ -67,32 +78,29 @@ export function PhepNamPage() {
         subtitle="Sổ phép tự cộng sau mỗi tháng đủ điều kiện và trừ số công P khi chốt công (NSU06). Không nhập tay số dư: số dư đầu, sửa sai lập phiếu điều chỉnh, người khác duyệt. Cuối năm chốt phép: số dư chuyển thành phép tồn, hết hạn sau quý I (cài đặt)." />
       <ErrorBox error={book.error ? errorText(book.error) : adjusts.error ? errorText(adjusts.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => { void book.refetch(); void adjusts.refetch(); }} filters={<>
-        <label>Năm <input className="input" type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(Number(e.target.value))} title="Năm phép" style={{ width: 90 }} /></label>
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Tính tới ngày <input className="input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} title="Để trống = hôm nay (hoặc cuối năm đã qua); phép tồn quá hạn tại ngày này thì mất" /></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar">
-            {can(P.pnLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập phiếu điều chỉnh phép (số dư đầu, sửa sai) — chờ người khác duyệt" onClick={() => { setNotice(null); setAdjust(null); }}>+ Phiếu điều chỉnh</button>}
-            {can(P.pnDuyet) && <button type="button" className="btn btn-sm" title="Chốt phép năm của một chi nhánh (chuyển phép tồn), hoặc mở lại" onClick={() => { setNotice(null); setClosing(true); }}>Chốt phép năm…</button>}
-            <button type="button" className="btn btn-sm btn-nap" title="Nạp lại" onClick={() => { void book.refetch(); void adjusts.refetch(); }}>⟳ Nạp</button>
-          </div>
-          <DataGrid<LeaveBookRow> rows={book.data?.items ?? []} columns={cols} rowKey={(r) => r.employeeId} storageKey="nhan-su-phep-nam" exportName={`so-phep-${year}`}
-            emptyText="Không có nhân viên." onRowClick={(r) => setDetail(r)} onRowDoubleClick={(r) => setDetail(r)} />
-        </div>
-        <div className="card">
-          <div className="catalog-toolbar">
-            <b>Phiếu điều chỉnh phép năm {year}</b>
-            <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value as EntryStatus | '')} title="Lọc phiếu theo trạng thái">
+      <div className="card">
+        <ThanhDanhSach lamMoi={() => { void book.refetch(); void adjusts.refetch(); }} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          them={lapPhieu || them.length ? { chinh: lapPhieu, luaChon: them } : undefined}
+          boLoc={bl.boLoc(<>
+            <label>Năm <input className="input" type="number" min={2000} max={2100} value={bl.nhap.year} onChange={(e) => bl.dat('year', Number(e.target.value))} title="Năm phép" style={{ width: 90 }} /></label>
+            <label>Tính tới ngày <input className="input" type="date" value={bl.nhap.asOf} onChange={(e) => bl.dat('asOf', e.target.value)} title="Để trống = hôm nay (hoặc cuối năm đã qua); phép tồn quá hạn tại ngày này thì mất" /></label>
+          </>)} />
+        <DataGrid<LeaveBookRow> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={book.data?.items ?? []} columns={cols} rowKey={(r) => r.employeeId} storageKey="nhan-su-phep-nam" exportName={`so-phep-${year}`}
+          emptyText="Không có nhân viên." onRowDoubleClick={(r) => setDetail(r)} />
+      </div>
+      <div className="card">
+        <div className="card-body" style={{ paddingBottom: 0 }}><b>Phiếu điều chỉnh phép năm {year}</b></div>
+        <ThanhDanhSach thayDauTrang={false} lamMoi={() => void adjusts.refetch()} bang={nbPhieu}
+          boLoc={blPhieu.boLoc(
+            <label>Trạng thái <select className="input" value={blPhieu.nhap.status} onChange={(e) => blPhieu.dat('status', e.target.value as EntryStatus | '')} title="Lọc phiếu theo trạng thái">
               <option value="">Tất cả</option>
               {(Object.keys(ENTRY_STATUS) as EntryStatus[]).map((s) => <option key={s} value={s}>{ENTRY_STATUS[s]}</option>)}
-            </select></label>
-          </div>
-          <DataGrid<LeaveEntry> rows={adjusts.data?.items ?? []} columns={adjCols} rowKey={(r) => r.id} storageKey="nhan-su-phieu-phep" exportName={`phieu-phep-${year}`}
-            emptyText="Không có phiếu." onRowClick={(r) => setAdjust(r)} onRowDoubleClick={(r) => setAdjust(r)} />
-        </div>
-      </FilterLayout>
+            </select></label>,
+          )} />
+        <DataGrid<LeaveEntry> gon exportRef={nbPhieu.xuat} columnsRef={nbPhieu.cot} rows={adjusts.data?.items ?? []} columns={adjCols} rowKey={(r) => r.id} storageKey="nhan-su-phieu-phep" exportName={`phieu-phep-${year}`}
+          emptyText="Không có phiếu." onRowDoubleClick={(r) => setAdjust(r)} />
+      </div>
       {detail && <SoPhepNhanVien row={detail} year={year} onClose={() => setDetail(null)} />}
       {adjust !== undefined && <PhieuPhepForm key={adjust?.id ?? 'new'} entry={adjust} year={year} dm={dm.data} onClose={() => setAdjust(undefined)} onDone={(m) => setNotice(m)} />}
       {closing && <ChotNamPhepForm year={year} dm={dm.data} onClose={() => setClosing(false)} onDone={(m) => setNotice(m)} />}
