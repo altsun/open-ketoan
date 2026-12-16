@@ -62,7 +62,7 @@ export function ChamCongPage() {
           <DataGrid<Timesheet> rows={list.data?.items ?? []} columns={columns} rowKey={(t) => t.id} storageKey="nhan-su-bang-cong" exportName="bang-cong"
             emptyText="Chưa có bảng công — kỳ không có bảng công thì bảng lương nhập công tay." onRowClick={(t) => setSel(t)} onRowDoubleClick={(t) => setMode({ kind: 'open', id: t.id })} />
         </div>
-        <div className="card" style={{ marginTop: 12 }}>
+        <div className="card card-body" style={{ marginTop: 12 }}>
           <h3 style={{ marginTop: 0 }}>Ca làm việc</h3>
           <div className="catalog-toolbar">
             {can(P.ccLap) && <button type="button" className="btn btn-sm" title="Thêm ca làm việc" onClick={() => setShift(null)}>+ Ca</button>}

@@ -100,7 +100,7 @@ export function ThueTncnPage() {
         <div className="card">
           <DataGrid<TaxYear> rows={years.data?.items ?? []} columns={yearCols} rowKey={(r) => r.employeeId} storageKey="nhan-su-thue-nam" exportName={`thue-nam-${year}`}
             emptyText="Không có nhân viên có hợp đồng trong năm." onRowDoubleClick={(r) => { if (can(P.tncnLap)) { setNotice(null); setEditing(r); } }} />
-          {can(P.tncnLap) && <div className="muted">Bấm đúp một dòng để sửa cam kết / uỷ quyền.</div>}
+          {can(P.tncnLap) && <div className="muted" style={{ padding: '6px 10px' }}>Bấm đúp một dòng để sửa cam kết / uỷ quyền.</div>}
         </div>
       </FilterLayout>}
       {tab === 'quyet-toan' && <div className="card">

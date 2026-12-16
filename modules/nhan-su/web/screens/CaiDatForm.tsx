@@ -79,10 +79,10 @@ export function CaiDatForm() {
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       {!writable && <div className="alert alert-warn" role="note">Bạn chỉ xem được: ghi cài đặt cần quyền settings:write (chủ đơn vị, kế toán trưởng).</div>}
       {q.data && SETTING_GROUPS.map((g) => (
-        <div className="card" key={g.title} style={{ marginBottom: 12 }}>
+        <div className="card card-body" key={g.title} style={{ marginBottom: 12 }}>
           <h3 style={{ marginTop: 0 }}>{g.title}</h3>
           <div className="muted" style={{ marginBottom: 8 }}>{g.note}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
+          <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
                 <Field label={it.label}>
@@ -106,7 +106,7 @@ export function CaiDatForm() {
           </div>
         </div>
       ))}
-      {q.data && writable && <div className="card">
+      {q.data && writable && <div className="card card-body">
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
           <div style={{ flex: 1, maxWidth: 480 }}><Field label="Lý do đổi (ghi vào lịch sử cấu hình)">
             <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do đổi cài đặt — bắt buộc khi đổi khoá ảnh hưởng sổ có hiệu lực lùi" />
