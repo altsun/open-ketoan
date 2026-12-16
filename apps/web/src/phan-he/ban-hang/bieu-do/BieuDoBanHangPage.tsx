@@ -7,7 +7,8 @@ import { BlockedHint } from '@/components/BlockedHint';
 import { errorText } from '@/lib/api';
 import { luuExcel, type O } from '@/lib/excelChuan';
 import { KY, useBoLoc, useKhoiBanHang, type ChiSo, type KhoiBanHang, type KyMa, type Loc, type TheoLuanChuyen } from './api';
-import { BoLocCoCau, donViChon, LOC_TRONG, type ChonLocCoCau } from '@/components/bieu-do/bo-loc';
+import { BoLocCoCau, LOC_TRONG, type ChonLocCoCau } from '@/components/bieu-do/bo-loc';
+import { OChiNhanh } from '@/components/ThanhLocChuan';
 import { DuongXuHuong } from '@/components/bieu-do/DuongXuHuong';
 import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
@@ -24,13 +25,13 @@ export function BieuDoBanHangPage() {
   // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — bộ lọc khoảng thời gian: kỳ 'Khoảng ngày' + hai ô từ ngày / đến ngày (mặc định 30 ngày gần nhất)
   const [khoang, setKhoang] = useState(() => { const den = new Date(Date.now() + 7 * 3_600_000); const tu = new Date(den); tu.setUTCDate(tu.getUTCDate() - 29); return { tu: tu.toISOString().slice(0, 10), den: den.toISOString().slice(0, 10) }; });
   const [chon, setChon] = useState<ChonLocCoCau>(LOC_TRONG);
+  const [cn, setCn] = useState(''); // ô chi nhánh dạng cây chung: '' = tất cả
   const [chiSo, setChiSo] = useState<ChiSo>('doanh-thu');
   const [theo, setTheo] = useState<TheoLuanChuyen>('nhom');
   const [hienLoc, setHienLoc] = useState(() => window.innerWidth > 760);
   const [huongDan, setHuongDan] = useState(false);
   const bl = useBoLoc();
-  const dv = donViChon(bl.data, chon);
-  const loc: Loc = { ky, tu: khoang.tu, den: khoang.den, donVi: dv?.ma, nhan: chon.nhan || undefined, nhom: chon.nhom || undefined };
+  const loc: Loc = { ky, tu: khoang.tu, den: khoang.den, chiNhanh: cn || undefined, nhan: chon.nhan || undefined, nhom: chon.nhom || undefined };
   const saiKhoang = ky === 'khoang' && (!khoang.tu || !khoang.den || khoang.tu > khoang.den);
   const chinh = useKhoiBanHang(loc, KHOI_CHINH);
   const ch = useKhoiBanHang(loc, ['cuaHang'], { chiSo });
@@ -42,11 +43,11 @@ export function BieuDoBanHangPage() {
   // Dải phạm vi (như "● Scope" của mẫu): Công ty › Chi nhánh › Cửa hàng › Nhãn › Nhóm.
   const phamVi = useMemo(() => {
     if (!bl.data) return [];
-    const p = bl.data.cap.map((c) => chon.cap[c]).filter(Boolean).map((m) => bl.data!.donVi.find((d) => d.ma === m)?.ten ?? m!);
+    const p: string[] = !cn ? [] : cn === '-' ? ['Chưa chọn chi nhánh'] : cn.includes(',') ? [`${cn.split(',').length} chi nhánh`] : [bl.data.donVi.find((d) => d.ma === cn)?.ten ?? cn];
     if (chon.nhan) p.push(`Nhãn ${bl.data.nhan.find((n) => n.ma === chon.nhan)?.ten ?? chon.nhan}`);
     if (chon.nhom) p.push(bl.data.nhom.find((n) => n.ma === chon.nhom)?.ten ?? chon.nhom);
     return p;
-  }, [bl.data, chon]);
+  }, [bl.data, chon, cn]);
 
   const xuat = () => void xuatExcel(chinh.data?.khoi, ch.data?.khoi.cuaHang, lc.data?.khoi.luanChuyen, chinh.data?.ky, phamVi.join(' › ') || 'Toàn hệ thống');
   const loi = chinh.error ?? bl.error;
@@ -74,7 +75,7 @@ export function BieuDoBanHangPage() {
         </div>
       </div>
 
-      {hienLoc && bl.data && <BoLocCoCau bl={bl.data} chon={chon} onDoi={setChon} />}
+      {hienLoc && bl.data && <BoLocCoCau bl={bl.data} chon={chon} onDoi={setChon} coCau={<OChiNhanh nguon={{ value: cn, onChange: setCn }} />} />}
       {phamVi.length > 0 && (
         <div className="scope-banner"><span style={{ fontWeight: 600 }}>● Phạm vi:</span><span>{phamVi.join(' › ')}</span>
           {chinh.data?.phamVi.soDonVi !== null && chinh.data?.phamVi.soDonVi !== undefined && <span style={{ color: '#64748B' }}>· {so(chinh.data.phamVi.soDonVi)} đơn vị trong nhánh</span>}
@@ -140,7 +141,7 @@ async function xuatExcel(k: Partial<KhoiBanHang> | undefined, ch: KhoiBanHang['c
     ['Giá trị TB / đơn', k.kpi.aov.giaTri, k.kpi.aov.tangGiam === null ? '' : `${k.kpi.aov.tangGiam}%`],
     ['Tổng doanh thu', k.tomTat.doanhThu, k.tomTat.tangGiam === null ? '' : `${k.tomTat.tangGiam}%`], ['Lợi nhuận gộp', k.tomTat.loiNhuan, ''], ['Biên lợi nhuận (%)', k.tomTat.bien, k.tomTat.chenhBien ?? ''], ['Giá vốn', k.tomTat.giaVon, '']] as O[][] });
   if (k.xuHuong) sheets.push({ name: 'Xu hướng', rows: [...dau('XU HƯỚNG TỐC ĐỘ BÁN (SỐ SẢN PHẨM)'), ['Mốc', 'Kỳ này', 'Kỳ trước', 'Mục tiêu (tạm)'], ...k.xuHuong.diem.map((d) => [d.nhan, d.nay, d.truoc, k.xuHuong!.mucTieu.giaTri])] as O[][] });
-  if (ch) sheets.push({ name: 'Cửa hàng', rows: [...dau('TỐC ĐỘ BÁN THEO CỬA HÀNG'), ['Hạng', 'Mã', 'Cửa hàng', 'Thuộc', 'Giá trị / ngày', 'So KH (%) (tạm)', 'YoY (%)'], ...[...ch.dau, ...ch.cham].map((r) => [r.hang, r.ma, r.ten, r.phu, r.giaTri, r.soKeHoach, r.yoy])] as O[][] });
+  if (ch) sheets.push({ name: 'Cửa hàng', rows: [...dau('TỐC ĐỘ BÁN THEO CỬA HÀNG'), ['Hạng', 'Mã', 'Cửa hàng', 'Thuộc', 'Doanh thu / ngày', 'Số lượng / ngày', 'YoY (%)'], ...[...ch.dau, ...ch.cham].map((r) => [r.hang, r.ma, r.ten, r.phu, r.dtNgay ?? r.giaTri, r.spNgay ?? null, r.yoy])] as O[][] });
   if (k.nhanHang) sheets.push({ name: 'Nhãn hàng', rows: [...dau('TỐC ĐỘ BÁN THEO NHÃN HÀNG'), ['Mã nhãn', 'Nhãn hàng', 'Số mã hàng', 'SP / ngày', 'Tỷ trọng DT (%)', 'YoY (%)'], ...k.nhanHang.dong.map((r) => [r.ma, r.ten, r.soMa, r.spNgay, r.tyTrong, r.yoy]),
     ...(k.nhanHang.khac ? [['', `${k.nhanHang.khac.soNhan} nhãn khác`, k.nhanHang.khac.soMa, k.nhanHang.khac.spNgay, k.nhanHang.khac.tyTrong, null]] : [])] as O[][] });
   if (lc) sheets.push({ name: 'Luân chuyển', rows: [...dau('TỐC ĐỘ LUÂN CHUYỂN HÀNG HOÁ'), ['Mã', 'Tên', 'Vòng quay / năm', 'Ngày tồn', 'Giá trị tồn', 'Số mã'], ...lc.o.map((o) => [o.ma, o.ten, o.vongQuay, o.ngayTon, o.tonGiaTri, o.soMa])] as O[][] });

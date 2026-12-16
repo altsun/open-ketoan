@@ -19,12 +19,12 @@ export function useBoLoc() {
 // ── Gọi khối ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Ky = { ma: KyMa; nhan: string; tu: string; den: string; soNgay: number; truocTu: string; truocDen: string };
 export type TangGiam = number | null;
-export type Loc = { ky: KyMa; tu?: string; den?: string; donVi?: string; nhan?: string; nhom?: string };
+export type Loc = { ky: KyMa; tu?: string; den?: string; donVi?: string; chiNhanh?: string; nhan?: string; nhom?: string };
 export type KetQuaKhoi<T> = { ky: Ky; phamVi: { soDonVi: number | null }; khoi: T };
 
 /** Gọi một nhóm khối của một màn biểu đồ (`man` = 'ban-hang', sau này 'mua-hang'…); đổi tuỳ chọn một thẻ chỉ gọi lại khối của thẻ đó. */
 export function useKhoi<T>(man: string, loc: Loc, khoi: string[], them: Record<string, string> = {}) {
-  const q = { ky: loc.ky, ...(loc.ky === 'khoang' ? { tu: loc.tu, den: loc.den } : {}), donVi: loc.donVi, nhan: loc.nhan, nhom: loc.nhom, khoi: khoi.join(','), ...them };
+  const q = { ky: loc.ky, ...(loc.ky === 'khoang' ? { tu: loc.tu, den: loc.den } : {}), donVi: loc.donVi, chiNhanh: loc.chiNhanh || undefined, nhan: loc.nhan, nhom: loc.nhom, khoi: khoi.join(','), ...them };
   const du = loc.ky !== 'khoang' || Boolean(loc.tu && loc.den && loc.tu <= loc.den);
   return useQuery({
     queryKey: ['bieu-do', man, q],

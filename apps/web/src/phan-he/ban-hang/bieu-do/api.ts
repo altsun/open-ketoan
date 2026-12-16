@@ -26,7 +26,7 @@ export type KhoiBanHang = {
 };
 export type ChiSo = 'doanh-thu' | 'so-sp' | 'lai-gop';
 export type TheoLuanChuyen = 'nhom' | 'nhan' | 'cua-hang';
-export type DongCuaHang = { hang: number; ma: string; ten: string; phu: string; giaTri: number; soKeHoach: number | null; yoy: TangGiam };
+export type DongCuaHang = { hang: number; ma: string; ten: string; phu: string; giaTri: number; dtNgay?: number; spNgay?: number; soKeHoach: number | null; yoy: TangGiam };
 export type DongNhan = { ma: string; ten: string; soMa: number; spNgay: number; tyTrong: number; yoy: TangGiam };
 export type OLuanChuyen = { ma: string; ten: string; vongQuay: number; ngayTon: number | null; tonGiaTri: number; tonTb?: number; soMa: number; loai: 'nhanh' | 'on' | 'cham' | 'ton-dong'; muc: 'tot' | 'binh-thuong' | 'theo-doi' | 'nguy-cap' | 'ton-dong' };
 

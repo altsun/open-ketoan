@@ -53,7 +53,7 @@ export type PhamVi = {
   nhom: { code: string; name: string } | null;
 };
 
-export type HoiBieuDo = { donVi?: string; nhan?: string; nhom?: string };
+export type HoiBieuDo = { donVi?: string; chiNhanh?: string; nhan?: string; nhom?: string };
 
 /** Tra mã đơn vị (một nút bất kỳ của cây cơ cấu) → id mọi đơn vị thuộc nhánh đó; mã nhãn / nhóm hàng → tên để hiện. */
 export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi> {
@@ -67,6 +67,11 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
     pv.branchIds = (await sql<{ id: string }>`
       SELECT id FROM branches WHERE tenant_id = ${auth.tenantId}
          AND (code = ${n.code} OR unit_path = ${path} OR unit_path LIKE ${`${path}/%`})`.execute(db)).rows.map((r) => r.id);
+  }
+  // [2026-12-16 07:00 PM Nguyễn Văn Thủy] BIEU-DO — lọc nhiều chi nhánh theo ô chi nhánh dạng cây chung (mã cách dấu phẩy; '-' = không chi nhánh nào) (đóng góp)
+  if (q.chiNhanh && !q.donVi) {
+    const ma = q.chiNhanh === '-' ? [] : q.chiNhanh.split(',').map((s) => s.trim()).filter(Boolean);
+    pv.branchIds = ma.length ? (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ANY(${ma})`.execute(db)).rows.map((r) => r.id) : [];
   }
   const lop = async (kind: 'brand' | 'group', code?: string) => {
     if (!code) return null;

@@ -80,7 +80,7 @@ function BangTung({ rows, g, st }: { rows: Policy[]; g: Gi; st: St }) {
     onRowDoubleClick={(p) => navigate(duongChiTietCs(p))} emptyText="Không có chính sách khớp điều kiện." maxHeight={CAO} />;
 }
 
-const KHAC: [string, string][] = [['/mua-hang/chi-tiet-chinh-sach', 'Từng dòng ưu đãi'], ['/mua-hang/chinh-sach-theo-hop-dong', 'Theo hợp đồng'], ['/mua-hang/thuc-hien-chinh-sach', 'Tình hình thực hiện'], ['/mua-hang/so-sanh-chinh-sach', 'So sánh chi nhánh']];
+const KHAC: [string, string][] = [['/mua-hang/chi-tiet-chinh-sach', 'Từng dòng ưu đãi'], ['/mua-hang/chinh-sach-theo-hop-dong', 'Theo hợp đồng'], ['/mua-hang/thuc-hien-chinh-sach', 'Tình hình thực hiện'], ['/mua-hang/so-sanh-chinh-sach', 'So sánh chính sách']];
 export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon, onPick }: { rows: Policy[]; g: Gi; st: St; kieu: KieuBc; setKieu: (k: KieuBc) => void; nguon: Nguon; setNguon: (n: Nguon) => void; onPick: (kieu: KieuBc, k: string) => void }) {
   const ds = useMemo(() => rows.filter((p) => dungNguon(p, nguon) && !['draft', 'pending', 'rejected'].includes(st(p))), [rows, nguon]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
