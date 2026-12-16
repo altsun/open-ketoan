@@ -13,7 +13,8 @@
 <!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
 <!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — một khuôn MH11 cho mọi màn danh sách, không ngoại lệ (đóng góp) -->
 <!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.9.0-draft · 2026-12-15 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-16 10:19 PM khanhtd] PHASE-044 — 1.10.0-draft: §3h trình nhập Excel 4 bước dùng chung cho màn module (NhapExcel ở @ketoan/ui-kit) (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.10.0-draft · 2026-12-16 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -236,6 +237,41 @@ function useChonDong<T>(rows: T[], key: (r: T) => string): { cot: Column<T>; daC
 **Thi hành.** Test `khung.test.tsx` quét `phan-he/ban-hang`, `phan-he/kho`, `features/catalog`, `components/phieu-hang`, module Bán hàng: có `CatalogToolbar`, `nutRieng=`, `nutChinh=` là đỏ; `FilterLayout` chỉ còn ở danh sách báo cáo chờ đợt sau (danh sách chỉ được bớt).
 
 **Ảnh hưởng.** Mất nút / ô riêng trên thanh của từng màn (đã chuyển vào Bộ lọc, mũi tên Thêm hoặc thanh "Đã chọn"); phím tắt riêng của `CatalogToolbar` không còn. Không đổi API, dữ liệu, quyền (nút vẫn ẩn theo quyền như cũ).
+
+## 3h. Trình nhập Excel 4 bước ở `@ketoan/ui-kit` (1.10.0-draft)
+<!-- [2026-12-16 10:19 PM khanhtd] PHASE-044 — chữ chốt trước PR code (R-FLOW-2) (đóng góp) -->
+
+**Vấn đề.** Danh mục của Core (DM04, mặt hàng, đối tượng…) nhập Excel bằng trình 4 bước `NhapExcelWizard` (`apps/web/src/components/NhapExcelWizard.tsx`): tệp mẫu có sheet Hướng dẫn, ghép cột, kiểm tra không ghi, tệp lỗi, kết quả. Màn của module chỉ import `@ketoan/ui-kit`; `ThanhDanhSach` (§3f) đã có nút `nhapExcel` nhưng không có trình nhập, nên module phải tự dán bảng (loyalty, phiếu bán) — mỗi nơi một kiểu, thiếu tệp mẫu và tệp lỗi. Màn đầu tiên cần: nhân sự (hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động, chấm công).
+
+**Lựa chọn.** Thêm hàm chuyển ở mặt tiền; bản thật là chính `NhapExcelWizard` của app (nạp lười). Đã loại: (a) cho module import thẳng trình nhập của app (nới R-BOUND); (b) chép trình nhập vào ui-kit hoặc vào module (hai bản, module phải kéo thư viện xlsx).
+
+```ts
+export interface ImportField {                 // = NhapTruong của app
+  key: string; header: string; required?: boolean | 'moi'; aliases?: string[]; note?: string; example?: string; defaultValue?: string;
+}
+export type ImportMode = 'create' | 'update' | 'both';
+export interface ImportRowResult { row: number; key: string; action: 'create' | 'update' | 'error'; errors: string[]; values: Record<string, string | undefined> }
+export interface ImportResult { created: number; updated: number; failed: number; rows: ImportRowResult[] }
+export interface ImportKind {                  // tập con NhapLoai của app
+  id: string; title: string; desc: string; keyField: string; fields: ImportField[];
+  modes?: boolean; cheDoMacDinh?: ImportMode; ghiChuNhap?: string; dich?: string;
+  listPath?: string;                           // trống = không hiện nút "Mở danh sách"
+  invalidate: string[];                        // khoá query tải lại sau khi ghi (vd 'nhan-su')
+  run(rows: Record<string, string>[], opt: { dryRun: boolean; mode: ImportMode }): Promise<ImportResult>;
+}
+export const NhapExcel: (p: { loai: ImportKind; onClose: () => void }) => ReactElement;
+```
+
+| Điều | Quy ước |
+|---|---|
+| Kiểm và ghi | `run` gọi action của module: `dryRun = true` chỉ kiểm từng dòng, không ghi; `false` ghi các dòng hợp lệ. Máy chủ kiểm lại như khi lưu tay (quyền, chi nhánh, luật nghiệp vụ) — trình nhập không thay chặn ở máy chủ |
+| Số dòng (`row`) | dòng Excel thật (trình nhập gửi `_row`), để tệp lỗi khớp tệp gốc |
+| Nút | `ThanhDanhSach` nhận `nhapExcel` mở trình nhập; chỉ hiện khi người dùng có quyền ghi của loại đó |
+| Khung chưa cấp | `NhapExcel` vẽ `Modal` báo "Khung giao diện chưa hỗ trợ nhập Excel" |
+
+**Ảnh hưởng (đề xuất, tệp mới `packages/ui-kit/src/nhap-excel.ts`).** Chỉ thêm (minor, VER-1): kiểu + hàm chuyển ở tệp mới, tái xuất ở `packages/ui-kit/src/index.tsx`, ô tuỳ chọn `NhapExcel?` ở `UiKitImpl`; `apps/web/src/lib/uiKitHost.ts` cấp bản thật. `NhapExcelWizard` và `apps/web/src/lib/nhapExcel.ts` không đổi. Module cũ không đổi.
+
+**Kiểm bằng.** typecheck; test: hàm chuyển vẽ trình nhập của app khi có khung, vẽ Modal báo chưa hỗ trợ khi không có.
 
 ## 4. Hook
 
