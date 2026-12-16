@@ -125,11 +125,17 @@ describe('NT-DM-028 — giá bán tự động theo chi nhánh (API)', () => {
   it('T4: giá NCC trong cùng chi nhánh chênh trên 15% → cảnh báo (vẫn ghi theo giá cao nhất)', async () => {
     await giaMua([{ partnerCode: 'NCC-E', sku: 'D28-A', unit: 'Hộp', price: 250000, branchCode: 'HN28' }]);
     expect(await giaShop('HN-01')).toBe(gia(300000));
-    const r = await ok('POST', '/api/v1/catalog/price-lists/auto-refresh', {}) as { warnings: { sku: string; reason: string; list?: string }[] };
+    const r = await ok('POST', '/api/v1/catalog/price-lists/auto-refresh', {}) as { warnings: { sku: string; name?: string; reason: string; code: string; list?: string; branchCode?: string; spread?: unknown }[]; national: { code: string }; lists: { branchCode: string; name: string }[] };
     const w = r.warnings.filter((x) => x.sku === 'D28-A' && x.list === 'TU-DONG-HN28');
     expect(w.length, JSON.stringify(r.warnings)).toBe(1);
+    // Mã lý do ổn định + số chênh để màn gom nhóm (không so bằng chữ) — góp ý 16/12
+    expect(w[0]).toMatchObject({ code: 'chenh-ncc', branchCode: 'HN28', name: 'Hàng D28-A', spread: { pct: 20, min: 250000, max: 300000, level: 'chi nhánh' } });
     expect(w[0]!.reason).toContain('CN HN28');
     expect(w[0]!.reason).toContain('chênh 20%');
+    expect(r.national.code).toBe('TU-DONG');
+    expect(r.lists.find((l) => l.branchCode === 'HN28')?.name).toBe('Đơn vị HN28');
+    // Mọi cảnh báo đều có mã lý do
+    expect(r.warnings.every((x) => ['thieu-goc', 'goc-0', 'thieu-lai', 'lai-am', 'he-so', 'chenh-ncc'].includes(x.code))).toBe(true);
     // 15% đúng ngưỡng thì không báo: HCM thêm 280.000 / 1,15 ≈ 243.479 → chênh 15,0%
     await giaMua([{ partnerCode: 'NCC-F', sku: 'D28-A', unit: 'Hộp', price: 243479, branchCode: 'HCM28' }]);
     const r2 = await ok('POST', '/api/v1/catalog/price-lists/auto-refresh', {}) as { warnings: { sku: string; list?: string }[] };

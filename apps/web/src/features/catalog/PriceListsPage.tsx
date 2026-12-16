@@ -25,6 +25,8 @@ import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree, type OrgNode, type OrgTree } from '@/lib/orgUnits';
 import { PriceRowsPanel } from './PriceRowsPanel';
 import { PhamViGiaTuDong } from './PhamViGiaTuDong'; // [2026-12-15 03:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-028 (đóng góp)
+import { KetQuaGiaTuDong, type KetQuaGia } from './KetQuaGiaTuDong'; // [2026-12-16 09:30 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { PrintButton } from '@/components/print';
 import { PRICE_LIST_TEMPLATES, loadQuote } from './priceListPrint';
 
@@ -60,11 +62,14 @@ export function PriceListsPage() {
   const shown = sel ?? (q.data ?? []).find((l) => l.isCompany && l.isActive) ?? q.data?.[0] ?? null;
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Cập nhật giá tự động chạy cho mọi bảng giá tự động (API không theo dòng) nên ở mũi tên Thêm; kết quả báo bằng hộp thông báo
   //   (trước: chữ trên nút) (đóng góp)
+  const { t } = useT();
+  const [ketQuaTuDong, setKetQuaTuDong] = useState<KetQuaGia | null>(null);
   const tuDong = useMutation({
-    mutationFn: () => api.post<{ saved: number; removed: number; warnings?: { sku: string; unit: string; reason: string }[] }>('/api/v1/catalog/price-lists/auto-refresh', {}),
+    // [2026-12-16 09:30 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): kết quả hiện ở hộp KetQuaGiaTuDong (bảng từng bảng giá + cảnh báo gom theo mã, xuất Excel) thay window.alert (đóng góp)
+    mutationFn: () => api.post<KetQuaGia>('/api/v1/catalog/price-lists/auto-refresh', {}),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['price-lists'] }); void qc.invalidateQueries({ queryKey: ['price-rows'] });
-      window.alert(`Đã cập nhật giá tự động: ${r.saved} ô đổi.${r.warnings?.length ? `\n${r.warnings.length} ô giữ giá cũ: ${r.warnings.slice(0, 8).map((w) => `${w.sku}/${w.unit} — ${w.reason}`).join('; ')}` : ''}`);
+      setKetQuaTuDong(r);
     },
   });
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / In bảng giá / Xoá là việc trên dòng đã tích; bấm một dòng vẫn mở lưới giá phía dưới (đóng góp)
@@ -111,6 +116,7 @@ export function PriceListsPage() {
             {tr.nutXoa(ch.daChon.map((l) => ({ key: l.code, label: l.name })), ch.so === lists.length, () => { ch.boChon(); setSel(null); })}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : tuDong.error ? errorText(tuDong.error) : null} />
+        {ketQuaTuDong && <KetQuaGiaTuDong ketQua={ketQuaTuDong} tieuDe={t('ketoan:price.result.title_refresh')} onClose={() => setKetQuaTuDong(null)} />}
         {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
           <DataGrid gon columnsRef={nb.cot} storageKey="dm14-v1" exportName="bang-gia" exportRef={nb.xuat} rows={lists} rowKey={(l) => l.code} maxHeight="240px"
             onSelect={setSel} onRowDoubleClick={(l) => canWrite && setEditing(l)} rowClassName={(l) => (l.isActive ? '' : 'muted')} footerLabel={false}
