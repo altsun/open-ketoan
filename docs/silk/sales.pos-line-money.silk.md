@@ -14,15 +14,17 @@ spec: decided
 implementation: implemented
 verification: none
 acceptance: not-recorded
-sharing: repo
+sharing: library
+consent_ref: [docs/silk/CONSENT.md]
 contributors: [gh:H-Joyy]
 ---
 
 <!-- [2026-12-16 09:22 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — sợi trích từ mã module pos để làm mốc cho open-kiot dẫn sang (Cross-repo Composition); chưa được người nghiệp vụ duyệt. -->
+<!-- [2026-12-16 09:36 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 
 # Silk — Tiền một dòng bán tại quầy và tiền hoàn
 
-> Bản nháp trích từ mã tại commit ghim; đợt trích này không chạy lại test. Chưa đưa vào Open Library: cần chủ dự án ghi đồng ý trong `docs/silk/CONSENT.md`.
+> Bản nháp trích từ mã tại commit ghim; đợt trích này không chạy lại test.
 
 ## Ý định
 
@@ -52,6 +54,7 @@ open-kiot (hoanganh8389/open-kiot, gói retail-kernel, tệp money.ts) dùng cù
 ## Lịch sử
 
 - 16/12/2026: 0.1.0, trích từ mã tại `a39d30389`.
+- 16/12/2026: chủ dự án đồng ý công bố cả nội dung (`docs/silk/CONSENT.md`); quy tắc không đổi.
 
 ## Ghi công
 

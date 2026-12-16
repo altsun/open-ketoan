@@ -27,6 +27,10 @@ silk-scope: content
 | `inventory.stock-transfer` |
 | `inventory.transfer-request` |
 | `pricing.fixed-selling-price` |
+| `sales.pos-line-money` |
+
+<!-- [2026-12-16 09:36 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — thêm một sợi -->
+Ngày 16/12/2026, chủ dự án xác nhận công bố thêm sợi `sales.pos-line-money`, cả thẻ lẫn nội dung. Đây là lời chủ dự án ghi lại, không phải chữ ký riêng của người được ghi công (Võ Hoàng); rút lại được theo mục dưới.
 
 <!-- [2026-12-14 04:57 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — tài khoản GitHub của người được ghi công -->
 Tài khoản GitHub (chủ dự án xác nhận 14/12/2026), để sợi có `contributors: [gh:…]` hiện ở portfolio: Johnny Chu `hoanganh8389`, Nguyễn Văn Thủy `Thuy2k`, Võ Hoàng `H-Joyy`. Người chưa được xác nhận tài khoản chỉ hiện tên trong mục "Ghi công".
