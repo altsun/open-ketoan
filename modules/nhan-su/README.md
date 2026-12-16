@@ -45,7 +45,7 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
   - Tạm ứng lương: chỉ khi bảng kỳ đó còn nháp (`NS_CHI_RUN_LOCKED`); phiếu mang `employee` nên 334 theo dõi từng người; bảng lương trừ tạm ứng đã chi khi tính.
   - <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07 (đóng góp) --> Tạm ứng nhiều người (G07, `nhan-su.chi-luong.tam-ung-nhieu`): kiểm hết rồi mới ghi, một dòng sai thì không lập phiếu nào. Trần trong kỳ = công hưởng lương tới ngày chi (bảng công kỳ đó, [api/cham-cong.ts](api/cham-cong.ts) `workedUntil`) × (lương HĐ + phụ cấp tính BHXH) / công chuẩn — [api/domain/tam-ung.ts](api/domain/tam-ung.ts) (`NS_CHI_ADV_OVER_WORKED`, `NS_CHI_ADV_NO_TIMESHEET`, `NS_CHI_ADV_NO_CONTRACT`); hồ sơ nghỉ việc đã duyệt → `NS_CHI_TERMINATED`.
   - Số tài khoản (G03, [api/so-tai-khoan.ts](api/so-tai-khoan.ts), bảng `employee_bank_changes`): sửa số ở hồ sơ đã có = yêu cầu chờ duyệt (Workflow `doi-stk.workflow.yaml`, quyền `nhan-su:so-tai-khoan-duyet`, người gửi không tự duyệt `NS_STK_SOD`, một yêu cầu chờ `NS_STK_PENDING`); duyệt mới ghi số vào hồ sơ và `bank_changed_on`. Phiếu tạm ứng / chi lương có `method` (`bank` mặc định / `cash`): chuyển khoản cần số tài khoản (`NS_CHI_BANK_MISSING`) và ngày đổi số không nằm trong số ngày chặn trước ngày chi (`NS_CHI_BANK_HOLD`, cài đặt `bizcity.nhan_su.bank_change_hold_days`, mặc định 3).
-  - Chi lương: mỗi người một phiếu đúng số còn phải chi = thực lĩnh − tạm ứng; chi vượt → `NS_CHI_OVERPAID`; chi đủ mọi người → bảng "đã chi lương".
+  - <!-- [2026-12-16 02:39 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp (đóng góp) --> Chi lương chỉ qua **lệnh chi** (G02, [api/lenh-chi.ts](api/lenh-chi.ts), [api/store-lenh-chi.ts](api/store-lenh-chi.ts), bảng `payroll_orders` / `payroll_order_lines`, migration `0012`): lập từ bảng đã ghi sổ (số chi mỗi dòng ≤ còn phải chi = thực lĩnh − tạm ứng − đã chi, `NS_CHI_OVERPAID`; một bảng một lệnh đang mở `NS_LC_OPEN`; một người một dòng `NS_LC_DUP`); số tài khoản chép vào dòng lúc lập; dòng tiền mặt bắt buộc lý do (`NS_LC_CASH_NOTE`, `NS_LC_CASH_REASON`). Duyệt hai cấp qua Workflow lõi `lenh-chi.workflow.yaml` (`levels`: kế toán trưởng `nhan-su:lenh-chi-duyet` → chủ đơn vị `nhan-su:lenh-chi-duyet-2`, `sod`; module chặn thêm một người duyệt cả hai cấp — `NS_LC_SOD`). "Ghi đã chuyển" kiểm lại còn phải chi và số tài khoản (`NS_LC_BANK_CHANGED`), rồi ghi mỗi người một phiếu `payroll_payments` (G01 — một chứng từ gộp có chiều nhân viên trên dòng — chờ lõi, obs-0006); chi đủ mọi người → bảng "đã chi lương". Bảng có lệnh đang mở thì không bỏ ghi sổ (`NS_LC_OPEN`).
   - Nộp BHXH / BHYT / BHTN / KPCĐ (gồm đoàn phí) / thuế TNCN theo số còn phải nộp của bảng, nộp từng phần được; đối tượng nhận lấy ở cài đặt và phải có sẵn ở danh mục đối tượng.
   - Huỷ phiếu = huỷ chứng từ trong sổ (đảo bút toán), giữ bản ghi. Đối chiếu 334: so số còn phải chi với số dư sổ theo chiều nhân viên của tài khoản người xem nhập.
   - Gọi sổ đứng ngoài `ctx.data.module` (vai trò CSDL của module không đọc được bảng nhân) nhưng cùng giao dịch của runtime: sổ từ chối thì cả action huỷ.
@@ -118,7 +118,16 @@ Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lư
 | `nhan-su.chi-luong.con-phai-chi` | `GET /api/v1/m/nhan-su/bang-luong/:id/con-phai-chi` | `nhan-su:chi-luong-xem` |
 | `nhan-su.chi-luong.doi-chieu` | `GET /api/v1/m/nhan-su/bang-luong/:id/doi-chieu` | `nhan-su:chi-luong-xem` |
 | `nhan-su.chi-luong.tam-ung` | `POST /api/v1/m/nhan-su/tam-ung` | `nhan-su:chi-luong-lap` |
-| `nhan-su.chi-luong.chi` | `POST /api/v1/m/nhan-su/bang-luong/:id/chi-luong` | `nhan-su:chi-luong-lap` |
+| `nhan-su.lenh-chi.goi-y` | `GET /api/v1/m/nhan-su/bang-luong/:id/lenh-chi-goi-y` | `nhan-su:chi-luong-xem` |
+| `nhan-su.lenh-chi.lap` | `POST /api/v1/m/nhan-su/bang-luong/:id/lenh-chi` | `nhan-su:chi-luong-lap` |
+| `nhan-su.lenh-chi.list` | `GET /api/v1/m/nhan-su/lenh-chi` | `nhan-su:chi-luong-xem` |
+| `nhan-su.lenh-chi.xem` | `GET /api/v1/m/nhan-su/lenh-chi/:id` | `nhan-su:chi-luong-xem` |
+| `nhan-su.lenh-chi.sua` | `PUT /api/v1/m/nhan-su/lenh-chi/:id` | `nhan-su:chi-luong-lap` |
+| `nhan-su.lenh-chi.gui-duyet` | `POST /api/v1/m/nhan-su/lenh-chi/:id/gui-duyet` | `nhan-su:chi-luong-lap` |
+| `nhan-su.lenh-chi.duyet` | `POST /api/v1/m/nhan-su/lenh-chi/:id/duyet` | `nhan-su:lenh-chi-duyet` (cấp 2 cần thêm `nhan-su:lenh-chi-duyet-2`) |
+| `nhan-su.lenh-chi.tra-lai` | `POST /api/v1/m/nhan-su/lenh-chi/:id/tra-lai` | `nhan-su:lenh-chi-duyet` |
+| `nhan-su.lenh-chi.huy` | `POST /api/v1/m/nhan-su/lenh-chi/:id/huy` | `nhan-su:chi-luong-lap` |
+| `nhan-su.lenh-chi.da-chuyen` | `POST /api/v1/m/nhan-su/lenh-chi/:id/da-chuyen` | `nhan-su:chi-luong-lap` |
 | `nhan-su.chi-luong.nop` | `POST /api/v1/m/nhan-su/bang-luong/:id/nop` | `nhan-su:chi-luong-lap` |
 | `nhan-su.chi-luong.huy` | `POST /api/v1/m/nhan-su/chi-luong/:id/huy` | `nhan-su:chi-luong-huy` |
 | `nhan-su.cai-dat.get` | `GET /api/v1/m/nhan-su/cai-dat` | `nhan-su:bang-luong-xem` |
@@ -203,10 +212,13 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 
 | Mã | Đường dẫn | Màn |
 |---|---|---|
-| NSU02 | `/app/nhan-su` | Hồ sơ nhân viên ([bản đồ lỗi](web/screens/NhanVienForm.failure-map.json)) |
+| NSU02 | `/app/nhan-su/nhan-vien` (đường cũ `/app/nhan-su`) | Hồ sơ nhân viên ([bản đồ lỗi](web/screens/NhanVienForm.failure-map.json)) |
 | NSU03 | `/app/nhan-su/hop-dong` | Hợp đồng lao động ([bản đồ lỗi](web/screens/HopDongForm.failure-map.json)) |
 | NSU04 | `/app/nhan-su/bang-luong` | Bảng lương tính thử ([bản đồ lỗi lập bảng](web/screens/BangLuongLapForm.failure-map.json), [bản đồ lỗi nhập công / tính lại](web/screens/BangLuongForm.failure-map.json)) |
-| NSU05 | `/app/nhan-su/chi-luong` | Chi lương, nộp BH / thuế ([bản đồ lỗi](web/screens/ChiLuongForm.failure-map.json)) |
+| NSU05 | `/app/nhan-su/chi-luong` | Chi lương, nộp BH / thuế ([bản đồ lỗi phiếu](web/screens/ChiLuongForm.failure-map.json), [bản đồ lỗi lệnh chi](web/screens/LenhChiForm.failure-map.json)) |
+| NSU14 | `/app/nhan-su/so-tai-khoan` | Đổi số tài khoản nhận lương |
+| NSU15 | `/app/nhan-su/tam-ung` | Tạm ứng lương |
+| NSU16 | `/app/nhan-su/lenh-chi` | Duyệt lệnh chi lương |
 | NSU06 | `/app/nhan-su/cham-cong` | Bảng công, ca làm việc ([bản đồ lỗi bảng công](web/screens/ChamCongForm.failure-map.json), [bản đồ lỗi ca](web/screens/CaForm.failure-map.json)) |
 | NSU07 | `/app/nhan-su/don-tu` | Đơn từ ([bản đồ lỗi](web/screens/DonTuForm.failure-map.json)) |
 | NSU08 | `/app/nhan-su/phep-nam` | Phép năm ([bản đồ lỗi phiếu điều chỉnh](web/screens/PhieuPhepForm.failure-map.json), [bản đồ lỗi chốt năm](web/screens/ChotNamPhepForm.failure-map.json)) |

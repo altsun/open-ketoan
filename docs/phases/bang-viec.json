@@ -10963,7 +10963,7 @@
       "phase": "PHASE-044",
       "title": "G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi)",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",

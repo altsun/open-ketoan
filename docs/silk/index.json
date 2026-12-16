@@ -204,7 +204,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "793b63343457e24439c82461cf2c5f09b88d6842",
+      "commit": "d02750b51b82886ad6be2e487c178c65acc8473b",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -234,9 +234,11 @@
         "hạn dùng",
         "cận date",
         "xuất lô",
-        "expiry"
+        "expiry",
+        "first expired first out",
+        "expiry date picking"
       ],
-      "version": "0.3.0",
+      "version": "0.3.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
