@@ -358,8 +358,10 @@ export const purchaseService = {
         if (receipts.length) extra.allocation = spreadOverMany(receipts, doc.amount ?? 0, doc.basis ?? 'value').rows.map((p) => ({ sku: p.sku, name: p.name, amount: p.amount }));
       }
       if (doc.kind === 'rebate' && doc.rebate) {
-        const dup = docs.find((d) => d.id !== id && d.kind === 'rebate' && d.status !== 'cancelled' && d.rebate?.policyCode === doc.rebate!.policyCode && d.rebate?.period === doc.rebate!.period);
-        if (dup) throw Errors.conflict(`Chính sách ${doc.rebate.policyCode} kỳ ${doc.rebate.period} đã tính thưởng ở phiếu ${dup.docNo} — huỷ phiếu đó nếu cần tính lại`);
+        const dup = docs.find((d) => d.id !== id && d.kind === 'rebate' && d.status !== 'cancelled' && d.rebate?.policyCode === doc.rebate!.policyCode && d.rebate?.period === doc.rebate!.period
+          // [2026-12-16] CSTM — trưng bày / mặt kệ / khai trương: mỗi cửa hàng một phiếu trong kỳ (một chính sách + kỳ + chi nhánh)
+          && (!doc.rebate!.thucHien || d.branchCode === doc.branchCode));
+        if (dup) throw Errors.conflict(`Chính sách ${doc.rebate.policyCode} kỳ ${doc.rebate.period}${doc.rebate.thucHien ? ` (${doc.branchCode})` : ''} đã có phiếu ${dup.docNo} — sửa phiếu đó hoặc huỷ nếu cần tính lại`);
       }
       // Đang điều chỉnh: giữ thông tin điều chỉnh (lý do, bản chụp) và lịch sử điều chỉnh khi ghi nháp.
       if (cur?.adjust) extra.adjust = cur.adjust;

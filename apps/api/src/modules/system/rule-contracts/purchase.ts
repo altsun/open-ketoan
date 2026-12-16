@@ -82,6 +82,8 @@ const RULES = {
   supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/, 'YYYY-MM'), branches: branchMoney }).passthrough(),
   lot_tracking: z.object({ required: z.boolean().nullish() }).passthrough(),
   gift_budget: z.object({ program: z.string().min(1).max(64), amount: z.number().finite().positive() }).passthrough(),
+  // [2026-12-15 08:30 PM Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC (trưng bày, tiếp thị, vận chuyển…): tham số, theo dõi ở MH41 (đóng góp)
+  trade_support: z.object({ cs: z.string().regex(/^CS\d{2}$/), kt: z.string().regex(/^KT0\d$/).nullish() }).passthrough(),
 } satisfies Record<PolicyKind, z.ZodTypeAny>;
 
 const paramsOf = <K extends PolicyKind>(kind: K) => z.object({
@@ -230,6 +232,14 @@ const RULE_DOCS: Record<PolicyKind, FieldDoc[]> = {
   gift_budget: [
     f('rule.program', 'string', true, 'Mã chương trình quà'),
     f('rule.amount', 'number > 0', true, 'Ngân sách quà của chương trình'),
+  ],
+  trade_support: [
+    f('rule.cs', 'CS01..CS21', true, 'Loại chính sách thương mại'),
+    f('rule.kt', 'KT00..KT07 | null', false, 'Bản chất kế toán; trống = theo loại'),
+    f('rule.amount', 'number ≥ 0 | null', false, 'Mức tiền mỗi cửa hàng / kỳ (chưa VAT)'),
+    f('rule.rates', 'array<{ label, unit, rate }> | null', false, 'Mức theo sản lượng'),
+    f('rule.threshold', 'number | null', false, 'Ngưỡng vận chuyển (thùng / đơn)'),
+    f('rule.items', 'array<{ name, promised, kt? }> | null', false, 'Quyền lợi khai trương'),
   ],
 };
 
@@ -443,7 +453,7 @@ export const purchasePaymentTerm = make<'payment_term', TermInput, TermOutput>('
     vec('Công nợ cố định: không có hạn từng phiếu', P('payment_term', { basis: 'fixed', days: 0 }), { doc: { docDate: '2026-10-01' } }),
   ]);
 
-const describeContract = (kind: 'supply_target' | 'lot_tracking' | 'gift_budget', vectors: Vector<PurchaseParams, Record<string, never>, DescribeOutput>[]) =>
+const describeContract = (kind: 'supply_target' | 'lot_tracking' | 'gift_budget' | 'trade_support', vectors: Vector<PurchaseParams, Record<string, never>, DescribeOutput>[]) =>
   make<typeof kind, Record<string, never>, DescribeOutput>(kind, 'describe', [],
     { input: '{} (không dùng)', output: '{ mode: "describe", kind, rule }', steps: ['Trả lại rule đã kiểm khuôn — không tính'] },
     (p) => ({ mode: 'describe', kind: p.kind, rule: p.rule as Record<string, unknown> }),
@@ -451,12 +461,13 @@ const describeContract = (kind: 'supply_target' | 'lot_tracking' | 'gift_budget'
     vectors);
 export const purchaseSupplyTarget = describeContract('supply_target', [vec('Chỉ tiêu tháng 10 hai chi nhánh', P('supply_target', { period: '2026-10', branches: { 'CN-ND': 600_000_000, 'CN-PT': 700_000_000 } }), {})]);
 export const purchaseLotTracking = describeContract('lot_tracking', [vec('Bắt nhập lô / hạn dùng', P('lot_tracking', { required: true }), {})]);
+export const purchaseTradeSupport = describeContract('trade_support', [vec('Trưng bày 900.000 / cửa hàng / tháng', P('trade_support', { cs: 'CS09', amount: 900_000 }), {})]);
 export const purchaseGiftBudget = describeContract('gift_budget', [vec('Ngân sách quà TGS-TRI-AN 10 triệu', P('gift_budget', { program: 'TGS-TRI-AN', amount: 10_000_000 }), {})]);
 
 export const PURCHASE_CONTRACTS = [
   purchaseTradeDiscount, purchaseItemDiscount, purchaseQtyTier, purchasePaymentDiscount, purchasePromoGift,
   purchasePeriodRebate, purchaseTargetRebate, purchaseStageRebate,
-  purchaseCreditLimit, purchasePaymentTerm, purchaseSupplyTarget, purchaseLotTracking, purchaseGiftBudget,
+  purchaseCreditLimit, purchasePaymentTerm, purchaseSupplyTarget, purchaseLotTracking, purchaseGiftBudget, purchaseTradeSupport,
 ] as const;
 
 /**

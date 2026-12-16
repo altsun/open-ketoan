@@ -34,7 +34,7 @@ export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readon
 
 type NguonCN = NonNullable<Parameters<typeof OChiNhanh>[0]['nguon']>;
 
-export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, lamMoi, nhapExcel, bang, inDs = true, boLoc, huongDan, thayDauTrang = true, chon }: {
+export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, lamMoi, nhapExcel, bang, inDs = true, boLoc, boLocDaLuu, huongDan, thayDauTrang = true, chon }: {
   /** Ô Chi nhánh dạng cây (giá trị + đổi, có thể kèm phân kho). */
   chiNhanh?: NguonCN;
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến. */
@@ -57,6 +57,9 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   inDs?: boolean;
   /** Nút phễu mở ngăn Bộ lọc bên phải (các ô lọc là `children`). */
   boLoc?: BoLocDanhSach;
+  // [2026-12-16 10:18 AM Võ Hoàng] PHASE-047 MH-17 — chỗ cắm "Bộ lọc của tôi" (BoLocCuaToi = SavedViews của lõi), đứng ngay trước phễu (đóng góp)
+  /** "Bộ lọc của tôi ▾" (`<BoLocCuaToi …/>`): lưu / áp bộ lọc đang xem. */
+  boLocDaLuu?: ReactNode;
   /** Mã hướng dẫn của màn (nút Hướng dẫn mở ngăn hướng dẫn). */
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (PageHeader). Tắt khi thanh nằm nhúng trong màn khác. */
@@ -87,6 +90,7 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
         {nhapExcel && <NutBieuTuong ten="Nhập từ Excel" onClick={nhapExcel}><FileUp size={16} /></NutBieuTuong>}
         {bang && <NutBang b={bang} cot={false} />}
         {inDs && <NutBieuTuong ten="In danh sách" onClick={() => window.print()}><Printer size={16} /></NutBieuTuong>}
+        {boLocDaLuu}
         {boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>}
         {bang && <NutBang b={bang} xuat={false} />}
         {huongDan && <NutBieuTuong ten="Hướng dẫn" onClick={() => setMoHd(true)}><HelpCircle size={16} /></NutBieuTuong>}

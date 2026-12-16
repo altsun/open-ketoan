@@ -66,10 +66,12 @@ interface Row {
   /** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dòng từ chứng từ khác (bán, mua, trả hàng…) có tiền: mang số gốc, mở chứng từ gốc (đóng góp) */
   nguon?: 'khac';
   loaiCt?: string;
+  /** [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do nghiệp vụ tự sinh (mua hàng, tài sản…) mang chứng từ gốc: không hiện ở Phiếu điều chỉnh kế toán (đóng góp) */
+  sourceType?: string | null;
 }
 type CashType = VoucherType;
 const SUBTITLE: Record<CashType, string> = {
-  manual: 'Bút toán tổng hợp: trích trước, phân bổ, điều chỉnh, kết chuyển thủ công',
+  manual: 'Điều chỉnh số dư tài khoản, trích trước, phân bổ, kết chuyển thủ công',
   receipt: 'Thu tiền mặt vào quỹ, ngoài tiền bán hàng đã ghi tự động',
   payment: 'Chi tiền mặt từ quỹ: trả nhà cung cấp, chi phí, nộp tiền vào ngân hàng…',
   bank_receipt: 'Tiền về tài khoản ngân hàng: khách chuyển khoản trả nợ, lãi tiền gửi, nộp tiền mặt…',
@@ -116,7 +118,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     queryKey: ['documents', 'voucher', types.join('+'), f],
     // Đã ghi sổ + nháp chờ duyệt (chữ cam, tích rồi bấm Ghi sổ).
     queryFn: async () => {
-      const get = (t: CashType, status: string) => api.getPage<Row[]>('/api/v1/documents', { from: f.from, to: f.to, branchCodes: f.branchCodes || undefined, docType: t, status, voucherInfo: true, pageSize: ALL_ROWS }).then((r) => r.data.map((x) => ({ ...x, docType: t })));
+      const get = (t: CashType, status: string) => api.getPage<Row[]>('/api/v1/documents', { from: f.from, to: f.to, branchCodes: f.branchCodes || undefined, docType: t, status, voucherInfo: true, pageSize: ALL_ROWS }).then((r) => r.data.filter((x) => t !== 'manual' || !x.sourceType).map((x) => ({ ...x, docType: t })));
       const all = await Promise.all(types.flatMap((t) => [get(t, 'pending'), get(t, 'posted')]));
       // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — một bảng chứa hết như mẫu (tài liệu 57 mục 2): chứng từ bán, mua, trả hàng… có dòng tiền 111 / 112
       // nằm chung với phiếu tự lập, mang số của chính chứng từ đó (không lập phiếu thứ hai) — thay khối "Thu, chi từ chứng từ khác" (đóng góp)

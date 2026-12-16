@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const CHO_PHEP = new Set(['apps/web/src/components/NgayInput.tsx']);
+// [2026-12-15 02:06 PM Võ Hoàng] PHASE-047 — S047-6: miễn modules/nhan-su (dòng PHASE-044 đang làm, tự đổi sang NgayInput của @ketoan/ui-kit rồi bỏ miễn) — như rào khuôn S047-42 (đóng góp)
+const MIEN = /^modules\/nhan-su\//;
 
 function walk(d: string, out: string[] = []): string[] {
   for (const n of readdirSync(d)) {
@@ -42,7 +44,7 @@ describe('O-NGAY — rào ô gốc ngày / giờ', () => {
     const vi: string[] = [];
     for (const f of tep) {
       const rel = relative(ROOT, f).split('\\').join('/');
-      if (CHO_PHEP.has(rel)) continue;
+      if (CHO_PHEP.has(rel) || MIEN.test(rel)) continue;
       readFileSync(f, 'utf8').split('\n').forEach((dong, i) => { if (O_GOC.test(dong)) vi.push(`${rel}:${i + 1}: ${dong.trim().slice(0, 120)}`); });
     }
     expect(vi, `Dùng NgayInput / GioInput / NgayGioInput thay ô gốc:\n${vi.join('\n')}`).toEqual([]);

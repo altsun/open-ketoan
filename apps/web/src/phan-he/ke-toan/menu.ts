@@ -18,7 +18,7 @@ export const keToanMenu: MenuItem[] = [
       { key: 'but-toan', label: 'Bút toán sổ cái', path: '/so-cai/but-toan', code: 'SC01' },
       // [2026-11-10 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-16 (D004-16): màn theo dõi sửa đầu bút toán
       { key: 'sua-dau-but-toan', label: 'Sửa đầu bút toán', path: '/so-cai/sua-dau-but-toan', code: 'SC02', permission: 'ledger:read' },
-      { key: 'phieu-ke-toan', label: 'Phiếu kế toán', path: '/nghiep-vu/phieu-ke-toan', code: 'ACC16' },
+      { key: 'phieu-ke-toan', label: 'Phiếu điều chỉnh kế toán', path: '/nghiep-vu/phieu-ke-toan', code: 'ACC16' },
       { key: 'but-toan-mau', label: 'Bút toán mẫu', path: '/nghiep-vu/but-toan-mau', code: 'BT01' },
       { key: 'but-toan-lap', label: 'Bút toán lặp', path: '/nghiep-vu/but-toan-lap', code: 'BT02' },
       sec('thu-chi', 'Thu chi tiền'),
@@ -29,6 +29,8 @@ export const keToanMenu: MenuItem[] = [
       sec('cuoi-ky', 'Cuối kỳ'),
       { key: 'gia-von', label: 'Tính giá vốn', path: '/nghiep-vu/tinh-gia-von', code: 'ACC49' },
       { key: 'cong-thuc-gia-von', label: 'Công thức giá vốn', path: '/nghiep-vu/cong-thuc-gia-von', code: 'ACC49A' },
+      // [2026-12-15 06:00 PM kiennt] NT-KT-001 — chia chi phí chung HO / chi nhánh xuống shop, sau phân bổ TK 242, trước kết chuyển (đóng góp)
+      { key: 'phan-bo-chi-phi-chung', label: 'Phân bổ chi phí chung', path: '/nghiep-vu/phan-bo-chi-phi-chung', code: 'ACC11', permission: 'ke-toan:phan-bo-xem' },
       { key: 'ket-chuyen', label: 'Kết chuyển lãi/lỗ', path: '/nghiep-vu/ket-chuyen', code: 'ACC6' },
       // [2026-11-11 12:00 AM Nguyễn Văn Thủy] lập BCTC theo kỳ: lưu bộ đã lập, người ký (đóng góp)
       { key: 'lap-bctc', label: 'Lập báo cáo tài chính', path: '/tong-hop/lap-bctc', code: 'ACC99' },

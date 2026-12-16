@@ -12,6 +12,14 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
+
+### Nhân sự – lương: lệnh chi lương duyệt hai cấp (PHASE-044 G02) <!-- [2026-12-16 02:09 PM khanhtd] PHASE-044 — G02 (đóng góp) -->
+
+- **Thêm:** lệnh chi lương (NSU05 Lập lệnh chi, NSU16 Duyệt lệnh chi lương): kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2, người lập không duyệt, một người không duyệt cả hai cấp (Workflow lõi, quyền `nhan-su:lenh-chi-duyet`, `nhan-su:lenh-chi-duyet-2`). Dòng tiền mặt bắt buộc lý do. Ghi sổ khi bấm Ghi đã chuyển, tạm mỗi người một chứng từ.
+- **Bỏ:** chi lương trực tiếp (`nhan-su.chi-luong.chi`): lương chỉ chi qua lệnh chi.
+- **Nâng cấp cần làm:** migration nhan-su `0012`; gán quyền duyệt cấp 2 cho chủ đơn vị nếu vai trò đã tuỳ biến.
+
 ### Nhân sự – lương: duyệt đổi số tài khoản, tạm ứng nhiều người (PHASE-044 G03, G07) <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07 (đóng góp) -->
 
 - **Thêm:** yêu cầu đổi số tài khoản nhận lương (NSU02): sửa số ở hồ sơ đã có thành yêu cầu chờ duyệt, người gửi không tự duyệt (Workflow lõi, quyền `nhan-su:so-tai-khoan-duyet`); action `nhan-su.so-tai-khoan.{list,duyet,tu-choi,huy}`; bảng `mod_nhan_su.employee_bank_changes` (migration module `0011`).

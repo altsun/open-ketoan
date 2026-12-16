@@ -71,6 +71,23 @@
       "hint": "Nhờ kế toán trưởng đổi; nút Ghi / Đổi đã ẩn với người không quyền",
       "test": "apps/api/test/nt-bh-042-lech-ket-quy-tac.test.ts#FORBIDDEN",
       "basis": "Q-CHUNG-01 chốt 25/11"
+    },
+    {
+      "id": "BH17-02",
+      "action": "sua",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có users:write xem / tạo / thu hồi khoá kết nối bot",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "kernel"
+      ],
+      "hint": "Nhờ chủ đơn vị tạo khoá; khối Kết nối bot ẩn bảng khoá và nút Tạo khoá",
+      "test": "apps/api/test/nt-bh-126-khoa-ket-noi-bot.test.ts#FORBIDDEN",
+      "basis": "NT-BH-126 chốt 16/12"
     }
   ]
 }

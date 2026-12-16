@@ -20,6 +20,7 @@ export * from './HopThoaiChung';
 export * from './HopXacNhan';
 export * from './LocCot';
 export * from './LocGon';
+export * from './BoLocCuaToi'; // [2026-12-16 10:16 AM Võ Hoàng] PHASE-047 MH-17 — SavedViews + parseListUrl / listUrl của lõi (đóng góp)
 export * from './LoiDung'; // [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30 — LineGrid, ScopeSelector / ChonPhamVi, confirmDialog… của lõi qua một cửa (đóng góp)
 export * from './NutMenu';
 export * from './ThanhDanhSach';

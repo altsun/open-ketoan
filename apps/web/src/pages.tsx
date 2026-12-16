@@ -61,6 +61,7 @@ import { CashVouchersPage } from './features/vouchers/CashVouchersPage';
 import { TienTuChungTu } from './features/vouchers/TienTuChungTu';
 import { DimensionsPage } from './features/catalog/DimensionsPage';
 import { HangShopPage } from './features/catalog/hang-shop/HangShopPage'; // [2026-12-11 08:00 AM kiennt] NT-DM-023 — DM21 Hạng shop (đóng góp)
+import { PhanBoChiPhiPage } from './phan-he/ke-toan/phan-bo-chi-phi/PhanBoChiPhiPage'; // [2026-12-15 06:00 PM kiennt] NT-KT-001 — ACC11 Phân bổ chi phí chung (đóng góp)
 import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './phan-he/mua-hang/hop-dong/HopDongPage';
 import { UsersPage } from './features/access/UsersPage';
@@ -132,6 +133,7 @@ export const pageRoutes = (
       <Route path="danh-muc/loai-kho" element={<WarehouseTypesPage />} />
       <Route path="danh-muc/so-do-to-chuc" element={<CoCauToChucPage />} />
       <Route path="danh-muc/hang-shop" element={<HangShopPage />} />
+      <Route path="nghiep-vu/phan-bo-chi-phi-chung" element={<PhanBoChiPhiPage />} />
       <Route path="danh-muc/don-vi-tinh" element={<UnitNamesPage />} />
       <Route path="danh-muc/doi-tuong" element={<Navigate to="/danh-muc/khach-hang" replace />} />
       <Route path="danh-muc/khach-hang" element={<PartnersPage key="customer" fixedKind="customer" />} />

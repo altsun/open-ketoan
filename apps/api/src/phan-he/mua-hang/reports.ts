@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus, invoicesOf,
   type LotStock, type Policy,
-  scopeBranches, ngayCT, deliveryBranches, contractApplies, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  scopeBranches, ngayCT, deliveryBranches, contractApplies, layHanMucTuan, chuaDuyet, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { apBalance, contractUsage, looseDebt, openOf, soleContract, openOfBrand, pendingOf, type Ctx } from './analysis.js';
@@ -687,7 +687,7 @@ export async function docScope(trx: Db, tenantId: string, f: KyBc): Promise<((d:
 export async function policyExecution(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<PolicyExecRow[]> {
   const inRange = (d: StoredDoc) => d.docDate >= f.from && d.docDate <= f.to;
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách nháp chưa áp vào phiếu nào: không đưa vào tình hình thực hiện (đóng góp)
-  const pols = ctx.policies.filter((p) => p.docStatus !== 'draft' && (DOC_KINDS.includes(p.kind) || REBATE_KINDS.includes(p.kind))
+  const pols = ctx.policies.filter((p) => !chuaDuyet(p) && (DOC_KINDS.includes(p.kind) || REBATE_KINDS.includes(p.kind))
     && (!f.partnerCode || p.scope.partnerCode === f.partnerCode) && (f.contractCode === undefined || (p.scope.contractCode ?? '') === f.contractCode)
     && (!p.validFrom || p.validFrom <= f.to) && (!p.validTo || p.validTo >= f.from));
   const pham = await docScope(trx, tenantId, f);
