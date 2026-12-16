@@ -86,40 +86,39 @@ const nextDay = (d: string) => new Date((dayNo(d) + 1) * 86_400_000).toISOString
 export function d02Changes(period: string, list: readonly Coverage[], lastDay: string | null, leaveDays: number): D02Row[] {
   const from = firstDayOf(period);
   const to = lastDayOf(period);
-  const prev = shiftPeriod(period, -1);
-  const pFrom = firstDayOf(prev);
-  const pTo = lastDayOf(prev);
+  const pTo = lastDayOf(shiftPeriod(period, -1));
+  if (!touches(list, from, to)) return [];
+  const before = touches(list, firstDayOf(shiftPeriod(period, -1)), pTo);
   const out: D02Row[] = [];
-  const inMonth = touches(list, from, to);
-  if (!inMonth) return out;
-  const before = touches(list, pFrom, pTo);
-  if (!before) {
-    const first = list.filter((c) => c.start >= from && c.start <= to).sort((a, b) => a.start.localeCompare(b.start))[0];
-    if (first) out.push({ kind: 'tang', reason: 'Hợp đồng có đóng BH bắt đầu trong tháng', from: first.start, oldWage: null, newWage: wageOf(first), contractNo: first.contractNo });
-  }
-  if (lastDay && lastDay >= from && lastDay <= to) {
-    const c = coverOn(list, lastDay);
-    out.push({ kind: 'giam', reason: 'Nghỉ việc', from: nextDay(lastDay), oldWage: c ? wageOf(c) : null, newWage: null, contractNo: c?.contractNo ?? '' });
-  } else {
-    const ending = list.filter((c) => c.end !== null && c.end >= from && c.end <= to);
-    for (const c of ending) {
-      const after = nextDay(c.end!);
-      if (!coverOn(list, after)) {
-        out.push({ kind: 'giam', reason: 'Hết hợp đồng không nối tiếp', from: after, oldWage: wageOf(c), newWage: null, contractNo: c.contractNo });
-        break;
-      }
-    }
-  }
-  if (leaveDays >= 14 && !out.some((r) => r.kind === 'giam')) {
-    const c = coverOn(list, to) ?? coverOn(list, from);
-    out.push({ kind: 'giam', reason: `Nghỉ không lương / ốm / thai sản ${leaveDays} ngày trong tháng`, from, oldWage: c ? wageOf(c) : null, newWage: null, contractNo: c?.contractNo ?? '' });
-  }
-  if (before && !out.length) {
-    const now = coverOn(list, to);
-    const was = coverOn(list, pTo);
-    if (now && was && wageOf(now) !== wageOf(was)) {
-      out.push({ kind: 'dieu-chinh', reason: 'Đổi mức đóng (lương hợp đồng + phụ cấp tính BH)', from: now.start > pTo ? now.start : from, oldWage: wageOf(was), newWage: wageOf(now), contractNo: now.contractNo });
-    }
-  }
+  const up = before ? null : increase(list, from, to);
+  if (up) out.push(up);
+  const down = decrease(list, from, to, lastDay, leaveDays);
+  if (down) out.push(down);
+  const adj = before && !out.length ? adjust(list, from, to, pTo) : null;
+  if (adj) out.push(adj);
   return out;
+}
+
+/** Tăng: hợp đồng đóng BH bắt đầu sớm nhất trong tháng (gọi khi tháng trước chưa đóng). */
+function increase(list: readonly Coverage[], from: string, to: string): D02Row | null {
+  const first = list.filter((c) => c.start >= from && c.start <= to).sort((a, b) => a.start.localeCompare(b.start))[0];
+  return first ? { kind: 'tang', reason: 'Hợp đồng có đóng BH bắt đầu trong tháng', from: first.start, oldWage: null, newWage: wageOf(first), contractNo: first.contractNo } : null;
+}
+
+/** Giảm: nghỉ việc trong tháng; không thì hết hợp đồng không nối tiếp; không thì RO / Ô / TS ≥ 14 ngày. */
+function decrease(list: readonly Coverage[], from: string, to: string, lastDay: string | null, leaveDays: number): D02Row | null {
+  const row = (reason: string, at: string, c: Coverage | null): D02Row => ({ kind: 'giam', reason, from: at, oldWage: c ? wageOf(c) : null, newWage: null, contractNo: c?.contractNo ?? '' });
+  if (lastDay && lastDay >= from && lastDay <= to) return row('Nghỉ việc', nextDay(lastDay), coverOn(list, lastDay));
+  const ended = list.find((c) => c.end !== null && c.end >= from && c.end <= to && !coverOn(list, nextDay(c.end)));
+  if (ended) return row('Hết hợp đồng không nối tiếp', nextDay(ended.end!), ended);
+  if (leaveDays >= 14) return row(`Nghỉ không lương / ốm / thai sản ${leaveDays} ngày trong tháng`, from, coverOn(list, to) ?? coverOn(list, from));
+  return null;
+}
+
+/** Điều chỉnh: mức đóng cuối tháng khác cuối tháng trước. */
+function adjust(list: readonly Coverage[], from: string, to: string, pTo: string): D02Row | null {
+  const now = coverOn(list, to);
+  const was = coverOn(list, pTo);
+  if (!now || !was || wageOf(now) === wageOf(was)) return null;
+  return { kind: 'dieu-chinh', reason: 'Đổi mức đóng (lương hợp đồng + phụ cấp tính BH)', from: now.start > pTo ? now.start : from, oldWage: wageOf(was), newWage: wageOf(now), contractNo: now.contractNo };
 }

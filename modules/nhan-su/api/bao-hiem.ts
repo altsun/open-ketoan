@@ -47,48 +47,60 @@ export type UnitInput = {
   id?: string; rowVersion?: number; code: string; name: string; province: string; partnerCode: string; isActive?: boolean; note?: string; branchCodes: string[];
 };
 
+/** Kiểm chi nhánh có trong danh mục, cơ quan nhận có ở danh mục đối tượng. */
+async function checkRefs(tx: Tx, list: readonly string[], partnerCode: string) {
+  const known = new Set((await branches(tx)).map((b) => b.code));
+  const unknown = list.filter((b) => !known.has(b));
+  if (unknown.length) throw oneBlock('branchCodes', 'NS_BH_BRANCH_UNKNOWN', `Chi nhánh ${unknown.join(', ')} không có (hoặc ngừng dùng) ở danh mục chi nhánh`);
+  if (!(await partnerExists(tx, partnerCode))) {
+    throw oneBlock('partnerCode', 'NS_CHI_REMIT_UNKNOWN', `Mã đối tượng ${partnerCode} chưa có (hoặc ngừng dùng) ở danh mục đối tượng — thêm cơ quan BHXH ở danh mục trước`);
+  }
+}
+
+/** Mã mới không trùng; mã đã lập không đổi. */
+async function checkCode(tx: Tx, old: UnitRow | null, code: string) {
+  if (old) {
+    if (old.code !== code) throw oneBlock('code', 'NS_BH_UNIT_CODE_FIXED', `Mã đơn vị ${old.code} không đổi được sau khi lập — ngừng dùng và lập đơn vị mới`);
+    return;
+  }
+  if (await unitByCode(tx, code)) throw oneBlock('code', 'NS_BH_UNIT_DUP', `Mã đơn vị BHXH ${code} đã có — mỗi đơn vị một mã`);
+}
+
+/** Chi nhánh không thuộc đơn vị khác; bỏ chi nhánh khỏi đơn vị khi còn dòng nộp gộp hiệu lực → chặn (phải nộp sai đơn vị). */
+async function checkBranches(tx: Tx, old: UnitRow | null, list: readonly string[]) {
+  const taken = await branchesTaken(tx, old?.id ?? null, list);
+  if (taken.length) {
+    throw Errors.validation(taken.length === 1 ? `Chi nhánh ${taken[0]!.branch_code} đã thuộc đơn vị BHXH ${taken[0]!.unit_code}` : `Có ${taken.length} chi nhánh đã thuộc đơn vị BHXH khác`, {
+      findings: taken.map((t) => ({ field: 'branchCodes', code: 'NS_BH_BRANCH_TAKEN', title: `Chi nhánh ${t.branch_code} đã thuộc đơn vị BHXH ${t.unit_code} — bỏ khỏi đơn vị đó trước`, level: 'block' })),
+    });
+  }
+  const removed = (old?.branches ?? []).filter((b) => !list.includes(b));
+  if (old && removed.length && !(await unitPaymentsFree(tx, old.id, removed))) {
+    throw oneBlock('branchCodes', 'NS_BH_BRANCH_IN_USE', `Chi nhánh ${removed.join(', ')} đã có phiếu nộp BH theo đơn vị ${old.code} còn hiệu lực — huỷ phiếu trước khi bỏ chi nhánh`);
+  }
+}
+
 export async function luuDonVi(ctx: ActionContext, i: UnitInput) {
   const list = [...new Set(i.branchCodes.map((b) => b.trim()).filter(Boolean))].sort();
   for (const b of list) assertBranch(ctx, b);
   return ctx.data.module(async (tx) => {
-    const known = new Set((await branches(tx)).map((b) => b.code));
-    const unknown = list.filter((b) => !known.has(b));
-    if (unknown.length) throw oneBlock('branchCodes', 'NS_BH_BRANCH_UNKNOWN', `Chi nhánh ${unknown.join(', ')} không có (hoặc ngừng dùng) ở danh mục chi nhánh`);
-    if (!(await partnerExists(tx, i.partnerCode))) {
-      throw oneBlock('partnerCode', 'NS_CHI_REMIT_UNKNOWN', `Mã đối tượng ${i.partnerCode} chưa có (hoặc ngừng dùng) ở danh mục đối tượng — thêm cơ quan BHXH ở danh mục trước`);
-    }
+    await checkRefs(tx, list, i.partnerCode);
     const old = i.id ? await getUnit(tx, i.id, true) : null;
     if (i.id && !old) throw Errors.notFound(`đơn vị BHXH ${i.id}`);
     for (const b of old?.branches ?? []) assertBranch(ctx, b);
-    if (!old) {
-      const dup = await unitByCode(tx, i.code);
-      if (dup) throw oneBlock('code', 'NS_BH_UNIT_DUP', `Mã đơn vị BHXH ${i.code} đã có — mỗi đơn vị một mã`);
-    } else if (old.code !== i.code) {
-      throw oneBlock('code', 'NS_BH_UNIT_CODE_FIXED', `Mã đơn vị ${old.code} không đổi được sau khi lập — ngừng dùng và lập đơn vị mới`);
-    }
-    const taken = await branchesTaken(tx, old?.id ?? null, list);
-    if (taken.length) {
-      throw Errors.validation(taken.length === 1 ? `Chi nhánh ${taken[0]!.branch_code} đã thuộc đơn vị BHXH ${taken[0]!.unit_code}` : `Có ${taken.length} chi nhánh đã thuộc đơn vị BHXH khác`, {
-        findings: taken.map((t) => ({ field: 'branchCodes', code: 'NS_BH_BRANCH_TAKEN', title: `Chi nhánh ${t.branch_code} đã thuộc đơn vị BHXH ${t.unit_code} — bỏ khỏi đơn vị đó trước`, level: 'block' })),
-      });
-    }
-    // Bỏ chi nhánh khỏi đơn vị khi chi nhánh đó còn dòng nộp gộp hiệu lực của đơn vị → phải nộp sai đơn vị; chặn.
-    const removed = (old?.branches ?? []).filter((b) => !list.includes(b));
-    if (old && removed.length && !(await unitPaymentsFree(tx, old.id, removed))) {
-      throw oneBlock('branchCodes', 'NS_BH_BRANCH_IN_USE', `Chi nhánh ${removed.join(', ')} đã có phiếu nộp BH theo đơn vị ${old.code} còn hiệu lực — huỷ phiếu trước khi bỏ chi nhánh`);
-    }
+    await checkCode(tx, old, i.code);
+    await checkBranches(tx, old, list);
     const values = { code: i.code, name: i.name.trim(), province: i.province.trim(), partnerCode: i.partnerCode, isActive: i.isActive ?? true, note: (i.note ?? '').trim() };
-    let id: string;
-    if (old) {
-      if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
-      if (!(await updateUnit(tx, old.id, i.rowVersion, values, ctx.actor.id))) throw Errors.conflict('Đơn vị BHXH vừa được người khác sửa — tải lại', { cause: 'version' });
-      id = old.id;
-    } else {
-      id = await insertUnit(tx, ctx.tenant.id, values, ctx.actor.id);
-    }
+    const id = old ? await saveOld(ctx, tx, old, i.rowVersion, values) : await insertUnit(tx, ctx.tenant.id, values, ctx.actor.id);
     await replaceUnitBranches(tx, ctx.tenant.id, id, list);
     return toUnit((await getUnit(tx, id))!);
   });
+}
+
+async function saveOld(ctx: ActionContext, tx: Tx, old: UnitRow, rowVersion: number | undefined, values: Omit<UnitInput, 'branchCodes' | 'id' | 'rowVersion'> & { isActive: boolean; note: string }) {
+  if (rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
+  if (!(await updateUnit(tx, old.id, rowVersion, values, ctx.actor.id))) throw Errors.conflict('Đơn vị BHXH vừa được người khác sửa — tải lại', { cause: 'version' });
+  return old.id;
 }
 
 // ── Phải nộp theo đơn vị × kỳ ─────────────────────────────────────────────────────────────────────────────────────────────────────
