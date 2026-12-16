@@ -184,6 +184,7 @@ export function useBoLoc<T>(dangAp: T, apDung: (v: T) => void, macDinh: T): { nh
 |---|---|
 | Bố cục | `<div className="card">` ⟶ `TheDanhSach` (nếu chia nhóm) ⟶ `ThanhDanhSach` ⟶ `DataGrid gon`; như MH11 |
 | Báo cáo | giữ `FilterLayout` (§3b); danh mục giữ `CatalogToolbar` |
+| Tệp mẫu | dòng ví dụ lấy từ `example`; loại có `mau` (vd ngày công của một bảng công) thì tệp mẫu điền sẵn dữ liệu đang có để sửa luôn <!-- [2026-12-16 10:55 PM khanhtd] PHASE-044 — thêm `mau` vào ImportKind (đóng góp, chờ chủ dự án duyệt) --> |
 | Khung chưa cấp | `ThanhDanhSach` vẽ hàng nút tối thiểu cùng lớp CSS; `useNutBang` / `useBoLoc` là hook thuần ở mặt tiền, không cần khung |
 | Vùng chữ | route Bán hàng, Kho, Danh mục, module bọc `VungChuan` (`.uxc`) như Mua hàng (S047-31) |
 
@@ -255,6 +256,7 @@ export interface ImportResult { created: number; updated: number; failed: number
 export interface ImportKind {                  // tập con NhapLoai của app
   id: string; title: string; desc: string; keyField: string; fields: ImportField[];
   modes?: boolean; cheDoMacDinh?: ImportMode; ghiChuNhap?: string; dich?: string;
+  mau?: () => Promise<string[][]>;            // tệp mẫu điền sẵn dữ liệu đang có (mỗi dòng theo thứ tự fields), thay dòng ví dụ
   listPath?: string;                           // trống = không hiện nút "Mở danh sách"
   invalidate: string[];                        // khoá query tải lại sau khi ghi (vd 'nhan-su')
   run(rows: Record<string, string>[], opt: { dryRun: boolean; mode: ImportMode }): Promise<ImportResult>;
