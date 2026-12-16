@@ -25,7 +25,7 @@ BH10 đơn giản hơn máy bán: khuyến mại / voucher nằm ở cột Trợ
 | Bước | Phần | Nội dung | Trạng thái |
 |---|---|---|---|
 | P1 | Chứng từ (API) | **Nhân viên bán** (mặc định người lập; gửi sổ → DM04, báo cáo theo nhân viên); **lý do giảm tay** trên dòng (bắt buộc khi giảm tay dòng không mang chương trình); **người mua hoá đơn** (tên, công ty, MST, địa chỉ, SĐT, email) lưu trên phiếu; **ship thu hộ** (số tiền + hình thức thu) → duyệt nộp phiếu thu + phiếu kế toán Nợ 1311 / Có 33888, bỏ duyệt huỷ theo | **Xong 16/12** — code + test máy local |
-| P2 | Điểm | Duyệt phiếu bán có khách → tích điểm (bỏ quà, dòng phí ship); đổi điểm trên phiếu (quà / voucher đổi điểm như máy bán, voucher đổi điểm ghi Nợ 5211 / Có 511); bỏ duyệt đảo; phiếu trả BH11 hoàn điểm | Chưa |
+| P2 | Điểm | Duyệt phiếu bán có khách → tích điểm (bỏ quà, dòng phí ship); đổi điểm trên phiếu (quà / voucher đổi điểm như máy bán, voucher đổi điểm ghi Nợ 5211 / Có 511); bỏ duyệt đảo; phiếu trả BH11 hoàn điểm | **Xong 16/12** — code + test máy local |
 | P3 | Hoá đơn điện tử | Nút **Phát hành** ở BH10 (phiếu đã duyệt, có dòng Xuất VAT) → website phát hành bản sao → trạng thái / số / mã tra cứu về phiếu; phiếu đã phát hành không bỏ duyệt / sửa Xuất VAT (đã có khoá) | Chưa |
 | P4 | Giao diện | Màn BH10 mới theo khuôn "Mua hàng (mới)": thẻ trên (Phiếu bán · Thu tiền · Hoá đơn · Giao hàng), đầu phiếu 3 cột, thẻ dưới (Hàng tiền · Khuyến mại & voucher · Điểm), Trợ lý (Kiểm tra, Tồn, Công nợ), chân Ghi · Ghi sổ · Bỏ ghi sổ | Chưa |
 
@@ -44,3 +44,21 @@ Test tự động: `modules/phieu-ban/test/nt-bh-130-chung-tu.test.ts`, `apps/ap
 | 3 | Người mua: MST, tên công ty, địa chỉ, SĐT, email | Lưu trên phiếu (dùng khi phát hành hoá đơn ở P3) |
 | 4 | Ship thu hộ 30.000 tiền mặt, phiếu 637.200 | Tổng phiếu vẫn 637.200; duyệt: phiếu thu `…-SH` Nợ 111 30.000 / Có 131, phiếu kế toán `…-SHK` Nợ 1311 / Có 33888 30.000 |
 | 5 | Bỏ duyệt rồi duyệt lại | Hai phiếu ship bị huỷ (33888 về như trước); duyệt lại nộp lại phiếu mới |
+
+### P2 — điểm
+
+Test tự động: `modules/phieu-ban/test/nt-bh-130-diem.test.ts`, `modules/loyalty/test/phieu-ban-diem.test.ts`, `apps/api/test/nt-bh-130-bh10-diem.test.ts`.
+Chính sách mẫu: 1 điểm / 10.000đ, thưởng 20 điểm đơn từ 1.000.000đ, voucher 50.000đ = 100 điểm, quà = 50 điểm. Lý do POS-VOUCHER-DIEM / POS-VOUCHER-DIEM-TRA khai ở ACC41 (như máy bán).
+
+| # | Bước | Kết quả mong đợi |
+|---|---|---|
+| 1 | Phiếu bán 1.300.000 có khách (mã đối tượng) → Ghi | Phiếu báo trước "+150 điểm" (hạng, số dư sau phiếu) |
+| 2 | Duyệt | Khách +150 điểm (ref phiếu, theo phiên bản sổ) |
+| 3 | Bỏ duyệt; duyệt lại | Bỏ duyệt đảo 150; duyệt lại tích lại 150 |
+| 4 | Phiếu 325.000 đổi "Voucher 50.000đ" (100 điểm) | Duyệt: trừ 100, +32; voucher TGS50-… phát cho khách |
+| 5 | Phiếu 325.000 dùng voucher đó | Khách trả 275.000 (chiết khấu dòng 46.296 + thuế giảm 3.704); phiếu kế toán `…-VD` Nợ 5211 / Có 511 46.296; voucher đã dùng |
+| 6 | Bỏ duyệt phiếu bước 5 | Phiếu 5211 huỷ; voucher dùng lại được; phiếu về 325.000 |
+| 7 | Phiếu đổi quà (50 điểm) → Ghi | Tự thêm dòng quà 0đ (mã quà của phần thưởng); duyệt trừ 50 |
+| 8 | Phiếu trả BH11 trả 2/4 lon phiếu bước 1 | Hoàn điểm theo tỉ lệ tiền trả (không để số dư âm); bỏ duyệt phiếu trả trả lại số đã hoàn |
+| 9 | Khách lẻ chọn đổi điểm | Chặn "Đổi điểm phải chọn khách thành viên" |
+| 10 | Lý do POS-VOUCHER-DIEM chưa khai | Phiếu bán vẫn duyệt; phiếu 5211 "chưa lập" kèm lý do, ghi trên phiếu |

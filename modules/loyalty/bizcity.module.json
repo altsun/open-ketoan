@@ -137,6 +137,14 @@
       {
         "type": "bizcity.clock.daily",
         "version": 1
+      },
+      {
+        "type": "phieu-ban.doc.recorded",
+        "version": 1
+      },
+      {
+        "type": "phieu-ban.doc.cancelled",
+        "version": 1
       }
     ]
   },
