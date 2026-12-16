@@ -146,11 +146,12 @@ export const GON_DEFS: GonDef[] = [
   // [2026-12-16 10:29 AM khanhtd] PHASE-044 — nhóm Nhân sự ở menu trái (trước đây màn module nhan-su rơi vào Thiết lập → Khác) (đóng góp)
   {
     key: 'nhan-su', label: 'Nhân sự', icon: 'Users', description: 'Hồ sơ nhân viên, hợp đồng, bảng công, bảng lương, tạm ứng, chi lương, thuế TNCN', color: '#6a1b9a',
-    the: ['/app/nhan-su', '/app/nhan-su/cham-cong', '/app/nhan-su/bang-luong', '/app/nhan-su/chi-luong'],
+    // [2026-12-16 02:19 PM khanhtd] PHASE-044 — NSU02 đổi sang /app/nhan-su/nhan-vien (thẻ không còn tô nhầm ở màn con); thêm NSU16 duyệt lệnh chi vào mục Lương (đóng góp)
+    the: ['/app/nhan-su/nhan-vien', '/app/nhan-su/cham-cong', '/app/nhan-su/bang-luong', '/app/nhan-su/chi-luong'],
     sections: [
-      { label: 'Nhân viên', paths: ['/app/nhan-su', '/app/nhan-su/so-tai-khoan', '/app/nhan-su/hop-dong', '/app/nhan-su/nghi-viec'] },
+      { label: 'Nhân viên', paths: ['/app/nhan-su/nhan-vien', '/app/nhan-su/so-tai-khoan', '/app/nhan-su/hop-dong', '/app/nhan-su/nghi-viec'] },
       { label: 'Chấm công', paths: ['/app/nhan-su/cham-cong', '/app/nhan-su/don-tu', '/app/nhan-su/phep-nam'] },
-      { label: 'Lương', paths: ['/app/nhan-su/bang-luong', '/app/nhan-su/nang-suat', '/app/nhan-su/thuong', '/app/nhan-su/tam-ung', '/app/nhan-su/chi-luong', '/app/nhan-su/thue-tncn'] },
+      { label: 'Lương', paths: ['/app/nhan-su/bang-luong', '/app/nhan-su/nang-suat', '/app/nhan-su/thuong', '/app/nhan-su/tam-ung', '/app/nhan-su/chi-luong', '/app/nhan-su/lenh-chi', '/app/nhan-su/thue-tncn'] },
       { label: 'Cài đặt', paths: ['/app/nhan-su/cai-dat'] },
     ],
   },

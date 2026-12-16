@@ -189,7 +189,7 @@
     "bizcity.nhan_su.bank_change_hold_days"],
   "extensions": {
     "screens": [
-      { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su",
+      { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su/nhan-vien",
         "operations": {
           "xem": { "permission": "nhan-su:nhan-vien-xem", "label": "Xem", "kind": "xem" },
           "them": { "permission": "nhan-su:nhan-vien-lap", "label": "Thêm", "kind": "ghi" },
