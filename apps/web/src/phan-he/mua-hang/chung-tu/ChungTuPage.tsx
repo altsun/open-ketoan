@@ -54,6 +54,7 @@ import { NccInfo } from '../thanh-phan/NccInfo';
 import { PrintButton } from '@/components/print';
 import { layPhieuIn, mauInCua } from './mauIn';
 import { useThaoTac } from '@/lib/manHinh';
+import { nutChinh, nutPhu, type QuyenMH11 } from './quyenDong';
 import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 import { NgayInput } from '@/components/NgayInput';
 
@@ -169,6 +170,10 @@ const VIEWS: Record<'' | Report, [View, string][]> = {
 export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOnly, theoMa }: ChungTuEmbed = {}) {
   const { data, isLoading, error, refresh } = useMuaHang();
   const tt = useThaoTac('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
+  // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt hiện theo đúng quyền máy chủ chặn; trả tiền theo quyền Thêm của Phiếu chi / Báo nợ (đóng góp)
+  const ttChi = useThaoTac('quy.phieu-chi');
+  const ttBaoNo = useThaoTac('quy.bao-no');
+  const quyen: QuyenMH11 = { them: !!tt.them, sua: !!tt.sua, duyet: !!tt.duyet, boDuyet: !!tt.boDuyet, huy: !!tt.huy, traTien: !!(ttChi.them || ttBaoNo.them) };
   const names = useNames();
   const [urlParams] = useSearchParams();
   const embedded = Boolean(embedPartner);
@@ -519,18 +524,20 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           const lap = (b: string) => setEditing(receiptFromOrder(r, data!.docs, today(), data!.units, nhieuCN ? b : undefined));
           const chonCN = lapNhap && cnCho.length > 1;
           const traDuoc = laCongNo(r);
-          const chinh = lapNhap ? 'Lập phiếu nhập' : traDuoc ? 'Trả tiền' : r.status === 'approved' || r.status === 'cancelled' ? 'Xem' : 'Sửa';
+          const nut = nutChinh({ kind: r.kind, status: r.status, lapNhap, traDuoc }, quyen);
+          const phu = nutPhu(r, quyen);
+          const chinh = ({ 'lap-nhap': 'Lập phiếu nhập', 'tra-tien': 'Trả tiền', sua: 'Sửa', xem: 'Xem' } as const)[nut];
           return (
-            <ChucNangDong chinh={chinh} chinhMoMenu={chonCN} onChinh={() => (lapNhap ? lap(cnCho[0]!) : traDuoc ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
+            <ChucNangDong chinh={chinh} chinhMoMenu={nut === 'lap-nhap' && chonCN} onChinh={() => (nut === 'lap-nhap' ? lap(cnCho[0]!) : nut === 'tra-tien' ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
               phu={<>
-                {traDuoc && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
-                {chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
-                {lapNhap && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
+                {nut === 'tra-tien' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
+                {nut === 'lap-nhap' && chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
+                {nut === 'lap-nhap' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — mũi tên Chức năng: Nhân bản · Ghi sổ / Bỏ ghi sổ · Xoá (phiếu đã ghi sổ: báo phải bỏ ghi trước) (đóng góp) */}
-                {r.kind !== 'payment' && r.kind !== 'prepayment' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(nhanBanPhieu(r))}>Nhân bản</button>}
-                {(r.status === 'draft' || r.status === 'pending_approval') && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
-                {r.status === 'approved' && r.kind !== 'order' && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('bỏ ghi sổ', [r], (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ ${d.docNo}`))}>Bỏ ghi sổ</button>}
-                {r.status !== 'cancelled' && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void xoaPhieu([r])}>Xoá</button>}
+                {phu.nhanBan && <button type="button" className="ct-dong-muc" onClick={() => setEditing(nhanBanPhieu(r))}>Nhân bản</button>}
+                {phu.ghiSo && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
+                {phu.boGhi && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('bỏ ghi sổ', [r], (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ ${d.docNo}`))}>Bỏ ghi sổ</button>}
+                {phu.xoa && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void xoaPhieu([r])}>Xoá</button>}
                 <PrintButton bare label="In phiếu" screen="MH03" memoryKey={`MH03:${r.kind}`} templates={mauInCua(r)} title={`In ${KIND_LABEL[r.kind].toLowerCase()} ${r.docNo}`}
                   getDocs={async () => [await layPhieuIn(r.id, { names, docs: data?.docs ?? [] })]} />
               </>} />
@@ -585,7 +592,9 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
               // [2026-12-09 kiennt] NT-MH-051 — giữ luật 09/12: mũi tên mỗi thẻ chỉ có nghiệp vụ con của thẻ đó; thẻ Tất cả đủ danh sách + Hợp đồng; thẻ Hợp đồng: nút chính lập hợp đồng (đóng góp)
               if (group === 'hop-dong') return { chinh: hdMoi, luaChon: [] };
-              const loai: LuaChonThem[] = (cuaThe.length ? lapDuoc(cuaThe) : NEW_KINDS).map((k) => ({ key: k, label: k === 'payment' ? 'Trả tiền theo hoá đơn' : tenLoai(k), onClick: () => (k === 'payment' ? setTraTien({ ncc: partner, chon: [] }) : setEditing(newDoc(k))) }));
+              const loai: LuaChonThem[] = (cuaThe.length ? lapDuoc(cuaThe) : NEW_KINDS).filter((k) => k !== 'payment' || quyen.traTien).map((k) => ({ key: k, label: k === 'payment' ? 'Trả tiền theo hoá đơn' : tenLoai(k), onClick: () => (k === 'payment' ? setTraTien({ ncc: partner, chon: [] }) : setEditing(newDoc(k))) }));
+              // thẻ chỉ có loại không được lập (vd thẻ Trả tiền khi thiếu quyền Quỹ): không hiện nút Thêm rỗng
+              if (cuaThe.length && !loai.length) return undefined;
               return cuaThe.length ? { chinh: loai[0], luaChon: loai.slice(1) } : { luaChon: [hdMoi, ...loai] };
             })() : undefined}
             lamMoi={() => void refresh()}
@@ -613,12 +622,12 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           <div className="row thanh-nut uxc-chon-bar" style={{ padding: '6px 12px', flexWrap: 'wrap' }}>
             <span>Đã chọn <b>{daChon.length}</b></span>
             <button type="button" className="lk" onClick={() => setChon(new Set())}>Bỏ chọn</button>
-            <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt)"
-              onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>
-            <button type="button" className="btn btn-sm" disabled={dangLam} title="Bỏ ghi sổ các phiếu đã ghi sổ đã chọn: đảo bút toán, về nháp"
-              onClick={() => void lamHangLoat('bỏ ghi sổ', daChon.filter((d) => d.status === 'approved' && d.kind !== 'order'), (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ hàng loạt ${d.docNo}`))}>Bỏ ghi</button>
-            <button type="button" className="btn btn-sm" disabled={dangLam} style={{ color: '#d92d20' }} title="Xoá các phiếu chưa ghi sổ đã chọn (không xoá cứng: chuyển Đã huỷ)"
-              onClick={() => void xoaPhieu(daChon)}>Xoá</button>
+            {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt)"
+              onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
+            {quyen.boDuyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Bỏ ghi sổ các phiếu đã ghi sổ đã chọn: đảo bút toán, về nháp"
+              onClick={() => void lamHangLoat('bỏ ghi sổ', daChon.filter((d) => d.status === 'approved' && d.kind !== 'order'), (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ hàng loạt ${d.docNo}`))}>Bỏ ghi</button>}
+            {quyen.huy && <button type="button" className="btn btn-sm" disabled={dangLam} style={{ color: '#d92d20' }} title="Xoá các phiếu chưa ghi sổ đã chọn (không xoá cứng: chuyển Đã huỷ)"
+              onClick={() => void xoaPhieu(daChon)}>Xoá</button>}
             {dangLam && <span className="muted">Đang làm…</span>}
           </div>
         );
