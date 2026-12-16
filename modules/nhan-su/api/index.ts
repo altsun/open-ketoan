@@ -94,6 +94,11 @@ import nhanVienGet from './actions/nhan-vien-get.js';
 import nhanVienList from './actions/nhan-vien-list.js';
 import nhanVienNgung from './actions/nhan-vien-ngung.js';
 import nhanVienSave from './actions/nhan-vien-save.js';
+// [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
+import nhapHopDong from './actions/nhap-hop-dong.js';
+import nhapNgayCong from './actions/nhap-ngay-cong.js';
+import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
+import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
 import phepNamGet from './actions/phep-nam-get.js';
 import phepNamList from './actions/phep-nam-list.js';
@@ -201,6 +206,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien,
     phepNamChot,
     phepNamGet,
     phepNamList,
