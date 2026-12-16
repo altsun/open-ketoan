@@ -13,5 +13,7 @@ import phieuList from './actions/phieu-list.js';
 import phieuReject from './actions/phieu-reject.js';
 import phieuRejectNhan from './actions/phieu-reject-nhan.js';
 import phieuSave from './actions/phieu-save.js';
+// [2026-12-17 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-131: lô còn tồn cho nút Chọn lô (đóng góp)
+import loGet from './actions/lo-get.js';
 
-export default defineModule({ manifest, actions: [phieuList, phieuGet, phieuSave, phieuCancel, phieuReject, phieuApprove, phieuRejectNhan, phieuApproveNhan, danhMucGet, hangGet], subscribers: [] });
+export default defineModule({ manifest, actions: [phieuList, phieuGet, phieuSave, phieuCancel, phieuReject, phieuApprove, phieuRejectNhan, phieuApproveNhan, danhMucGet, hangGet, loGet], subscribers: [] });

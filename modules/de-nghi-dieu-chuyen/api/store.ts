@@ -200,6 +200,20 @@ export async function stockOf(tx: Tx, branch: string, warehouse: string, isDefau
   return new Map(rows.map((r) => [r.sku, Math.round(Number(r.q) * 10_000) / 10_000]));
 }
 
+// [2026-12-17 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-131: lô đang còn tồn ở kho xuất của shop (bizcity_read.lot_on_hand), hạn gần trước — để Chọn lô, không gõ tay (đóng góp)
+export type LoTon = { sku: string; lotNo: string; expDate: string | null; qty: number };
+export async function lotsOf(tx: Tx, branch: string, warehouse: string, isDefault: boolean, skus: readonly string[]): Promise<LoTon[]> {
+  const uniq = [...new Set(skus)].sort();
+  if (!uniq.length) return [];
+  const rows = (await sql<{ sku: string; lot_no: string | null; exp: string | null; q: string }>`
+    SELECT sku, lot_no, exp_date::text AS exp, sum(qty)::text AS q FROM bizcity_read.lot_on_hand
+     WHERE branch_code = ${branch} AND (warehouse_code = ${warehouse} ${isDefault ? sql`OR warehouse_code IS NULL OR warehouse_code = ''` : sql``})
+       AND sku IN (${sql.join(uniq)})
+     GROUP BY sku, lot_no, exp_date HAVING sum(qty) > 0
+     ORDER BY sku, exp_date NULLS LAST, lot_no`.execute(tx)).rows;
+  return rows.map((r) => ({ sku: r.sku, lotNo: r.lot_no ?? '', expDate: r.exp, qty: Math.round(Number(r.q) * 10_000) / 10_000 }));
+}
+
 export async function partnerByCode(tx: Tx, code: string): Promise<{ code: string; name: string } | null> {
   return (await sql<{ code: string; name: string }>`SELECT code, name FROM bizcity_read.partners WHERE code = ${code} AND is_active IS NOT FALSE`.execute(tx)).rows[0] ?? null;
 }
