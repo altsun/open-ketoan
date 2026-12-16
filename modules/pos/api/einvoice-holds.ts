@@ -203,7 +203,7 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
   if (plan.rebuilt && dc) {
     const huy = await ctx.port(LEDGER).cancel(h.sale_doc.docKey, `Điều chỉnh bởi ${dc.doc.docNo}: ${i.reason}`.slice(0, 500));
     if (!huy.cancelled) {
-      throw Errors.conflict(`Chứng từ ${h.sale_doc.docNo} chưa đảo được ngay (loại chứng từ đặt chờ duyệt huỷ) — duyệt huỷ ở Trạm chứng từ rồi sửa lại`, { reason: 'POS_ADJUST_PENDING_CANCEL', docKey: h.sale_doc.docKey });
+      throw Errors.conflict(`Chứng từ ${h.sale_doc.docNo} chưa đảo được ngay (loại chứng từ đặt chờ duyệt huỷ) — duyệt huỷ ở Trạm chứng từ rồi sửa lại`, { docKey: h.sale_doc.docKey });
     }
     const r = await ctx.port(LEDGER).submit(dc.doc);
     if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ điều chỉnh ${dc.doc.docNo}: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: dc.doc.docKey });
