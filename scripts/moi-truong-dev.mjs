@@ -15,6 +15,7 @@
  *                                                   #   + OpenSilk Lint CHỈ BÁO: phát hiện mới ở tệp đổi (bizcity_lint@1, luật shadow) — in ra, không chặn
  *                                                   #   + hồi quy theo ca: vitest related <tệp mã nhánh đổi> ở điểm rẽ và ở nhánh (bizcity-evidence gate); ca MỚI hỏng ⇒ chặn
  *   node scripts/moi-truong-dev.mjs --hoi-quy      # npm run kiem:hoi-quy — như trên nhưng CẢ bộ test API (lâu; chạy tay trước PR)
+ *   node scripts/moi-truong-dev.mjs --hoi-quy --lien-quan  # chỉ test liên quan tệp mã đổi — đúng bước hồi quy của hook, chạy riêng
  *   node scripts/moi-truong-dev.mjs --lint          # OpenSilk Lint quét CẢ repo (npm run lint:opensilk); thoát 1 khi KHÔNG ĐẠT / BỊ CHẶN / CHƯA ĐO
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
@@ -516,7 +517,7 @@ function main() {
   }
   if (args.includes('--hoi-quy')) { // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — npm run kiem:hoi-quy: cả bộ test API qua gate
     const bi = args.indexOf('--base');
-    const hq = kiemHoiQuy(bi >= 0 && args[bi + 1] ? args[bi + 1] : 'origin/main', true);
+    const hq = kiemHoiQuy(bi >= 0 && args[bi + 1] ? args[bi + 1] : 'origin/main', !args.includes('--lien-quan')); // [2026-12-16 10:36 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — --lien-quan: đúng phạm vi của hook
     inHoiQuy(hq);
     process.exit(hq.status === 'fail' ? 1 : 0);
   }
