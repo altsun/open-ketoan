@@ -203,7 +203,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| PHASE-047 · P0 — test web trên dev xanh: thêm khoá bot.* (NT-BH-126) vào bảng cụm từ i18n <!-- [2026-12-16 08:52 AM Võ Hoàng] PHASE-047 — giữ chỗ P0 cum-tu; dựng từ origin/dev vì NT-BH-126 chưa lên main (đóng góp) --> | — | `docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/cum-tu.json` | Võ Hoàng | `fix/s047-p0-cum-tu-bot` | đang làm | 2026-12-16 |
 | PHASE-047 · MH-12 — MH11 ẩn thao tác dòng / hàng loạt theo quyền máy chủ; test 403 thiếu quyền xem; biên bản P0 §4.9 <!-- [2026-12-16 08:52 AM Võ Hoàng] PHASE-047 — giữ chỗ MH-12 (đóng góp) --> | — | `apps/web/src/phan-he/mua-hang/chung-tu/ChungTuPage.tsx`, `apps/web/src/phan-he/mua-hang/chung-tu/quyenDong.ts`, `apps/web/src/phan-he/mua-hang/chung-tu/quyenDong.test.ts`, `apps/api/test/mh12-quyen-xem.test.ts`, `docs/phases/PHASE-047-VIEW-FRAMEWORK/30-BANG-DIEM.md` | Võ Hoàng | `feat/mh12-quyen-dong` | đang làm | 2026-12-16 |
 <!-- [2026-12-15 02:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-25 lát 1 (feat/s047-25-thanh-phan-chung); giữ chỗ #1847. Checklist S047-25 chờ S047-6 trả thư mục tài liệu PHASE-047 -->
 <!-- [2026-12-15 02:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-24 (docs/s047-24-cong-cu-chuyen); giữ chỗ #1844 -->
@@ -350,4 +349,5 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-15 B6-3 và S045-13 B4c-2: nhánh đã vào dev hết, không còn việc dở -->
 <!-- [2026-12-13 01:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-15 B6-4: #1567 đã vào dev -->
 <!-- [2026-12-16 12:39 AM Võ Hoàng] PHASE-047 — trả chỗ MH-16 (fix/mh16-trang-thai-loi): #1880 đã vào dev; ChungTuPage.tsx không còn dòng nào giữ (đóng góp) -->
+<!-- [2026-12-16 09:04 AM Võ Hoàng] PHASE-047 — trả chỗ S047-P0 (fix/s047-p0-cum-tu-bot): #1890 đã vào dev; cum-tu.json không còn dòng của tôi giữ (đóng góp) -->
 <!-- [2026-12-13 02:00 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — xong và đã merge (#1587); nhả chỗ -->
