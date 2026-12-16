@@ -696,6 +696,11 @@
     "khai tỷ lệ lãi ở dm10 hoặc nhóm / nhãn / ngành hàng": ["ketoan:price.fix.thieu-lai"],
     "sửa tỷ lệ lãi về số không âm": ["ketoan:price.fix.lai-am"],
     "sửa hệ số quy đổi ở thẻ đơn vị tính (dm10)": ["ketoan:price.fix.he-so"],
-    "vẫn ghi theo giá cao nhất — kiểm lại dòng giá ở mh38": ["ketoan:price.fix.chenh-ncc"]
+    "vẫn ghi theo giá cao nhất — kiểm lại dòng giá ở mh38": ["ketoan:price.fix.chenh-ncc"],
+    "giá vốn bình quân kỳ {period} · cn {branch}": ["ketoan:price.src_avg_cost_branch"],
+    "— toàn công ty (shop không thuộc chi nhánh nào)": ["ketoan:price.fixed_scope_company"],
+    "giá bán cố định · toàn công ty": ["ketoan:price.fixed_row_company"],
+    "chi nhánh này chưa có giá mua ncc / giá vốn — giữ giá cũ": ["ketoan:price.cn_no_base"],
+    "giá bán cố định: shop dùng bảng của chi nhánh mình; shop không thuộc chi nhánh nào dùng bảng toàn công ty": ["ketoan:price.order_branch_note"]
   }
 }

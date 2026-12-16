@@ -152,10 +152,26 @@ describe('NT-DM-028 — giá bán tự động theo chi nhánh (API)', () => {
     expect(ds.find((l) => l.code === 'D28-CTY')).not.toHaveProperty('autoScope');
   });
 
+  // [2026-12-16 10:30 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): DM10 đọc giá làm gốc một mã theo từng chi nhánh — cùng luồng ghi bảng chi nhánh (đóng góp)
+  it('T5b: giá làm gốc một mã theo chi nhánh (DM10) — NCC chi nhánh → cấp trên → Công ty → giá vốn chi nhánh', async () => {
+    type Goc = { scope: string; rows: { branchCode: string; name: string; cost: number | null; source: { kind: string; branchCode?: string; partnerCode?: string } | null }[] };
+    const a = await ok('GET', '/api/v1/catalog/sale-markups/cost-branches?sku=D28-A') as Goc;
+    expect(a.scope).toBe('branch');
+    const theo = (g: Goc, bc: string) => g.rows.find((r) => r.branchCode === bc);
+    expect(theo(a, 'HN28')).toMatchObject({ name: 'Đơn vị HN28', cost: 300000, source: { kind: 'ncc', branchCode: 'HN28', partnerCode: 'NCC-A' } });
+    expect(theo(a, 'HP28')).toMatchObject({ cost: 310000, source: { kind: 'ncc', branchCode: 'MB28' } });
+    expect(theo(a, 'HCM28')).toMatchObject({ cost: 280000, source: { kind: 'ncc', branchCode: 'HCM28' } });
+    expect(theo(a, 'CT28')).toMatchObject({ cost: 290000, source: { kind: 'ncc', branchCode: '' } });
+    const b = await ok('GET', '/api/v1/catalog/sale-markups/cost-branches?sku=D28-B') as Goc;
+    expect(theo(b, 'HN28')).toMatchObject({ cost: 100000, source: { kind: 'von', branchCode: 'HN28' } });
+    expect(theo(b, 'HCM28')).toMatchObject({ cost: 80000, source: { kind: 'von', branchCode: 'HCM28' } });
+  });
+
   it('T6: đổi về một giá toàn quốc — bảng chi nhánh tắt Đang dùng, máy bán lấy lại giá toàn quốc ngay', async () => {
     const r = await doiPhamVi('company');
     expect(r.data.scope).toBe('company');
     expect(r.data.lists).toEqual([]);
+    expect(await ok('GET', '/api/v1/catalog/sale-markups/cost-branches?sku=D28-A')).toEqual({ scope: 'company', rows: [] });
     expect((await bangCn()).every((b) => !b.is_active)).toBe(true);
     for (const s of ['HN-01', 'HCM-01', 'CT-01', 'ONL28']) expect(await giaShop(s), s).toBe(gia(310000));
     // Bật lại: dùng lại các bảng cũ (không tạo trùng).

@@ -195,6 +195,21 @@ export async function giaGocChiNhanh(trx: Db, tenantId: string, cn: ChiNhanh, sk
   return { von: out, spread };
 }
 
+// [2026-12-16 10:15 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): DM10 thẻ Giá bán — giá làm gốc của MỘT mã theo từng chi nhánh (cùng luồng
+//   giaGocChiNhanh dùng khi ghi bảng TU-DONG-<chi nhánh>) để màn ghi rõ mỗi dòng "Giá bán cố định · CN …" lấy gốc từ đâu. Một giá toàn quốc → rỗng (đóng góp)
+export interface GiaGocCn { branchCode: string; name: string; cost: number | null; period: string; source: NguonGia | null }
+export async function giaGocMotMaTheoChiNhanh(trx: Db, tenantId: string, sku: string): Promise<{ scope: PhamViGiaTuDong; rows: GiaGocCn[] }> {
+  const scope = await docPhamViGia(trx, tenantId);
+  if (scope !== 'branch') return { scope, rows: [] };
+  const dong = await dongGiaMua(trx, tenantId, [sku]);
+  const rows: GiaGocCn[] = [];
+  for (const cn of await chiNhanhCuaDonVi(trx, tenantId)) {
+    const v = (await giaGocChiNhanh(trx, tenantId, cn, [sku], dong)).von.get(sku);
+    rows.push({ branchCode: cn.code, name: cn.name, cost: v ? v.cost : null, period: v?.ky ?? '', source: v?.source ?? null });
+  }
+  return { scope, rows };
+}
+
 /** Phạm vi giá bán tự động (cài đặt chung, lưu ở bảng tự động toàn công ty — 0251). Chưa có bảng = company. */
 export async function docPhamViGia(trx: Db, tenantId: string): Promise<PhamViGiaTuDong> {
   const r = (await sql<{ auto_scope: string }>`
