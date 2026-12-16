@@ -182,8 +182,12 @@
         "operations": {
           "xem": { "permission": "nhan-su:nhan-vien-xem", "label": "Xem", "kind": "xem" },
           "them": { "permission": "nhan-su:nhan-vien-lap", "label": "Thêm", "kind": "ghi" },
-          "sua": { "permission": "nhan-su:nhan-vien-sua", "label": "Sửa, ngừng dùng, gửi đổi số tài khoản", "kind": "ghi" },
-          "duyet-stk": { "permission": "nhan-su:so-tai-khoan-duyet", "label": "Duyệt / từ chối đổi số tài khoản", "kind": "ghi" } } },
+          "sua": { "permission": "nhan-su:nhan-vien-sua", "label": "Sửa, ngừng dùng, gửi đổi số tài khoản", "kind": "ghi" } } },
+      { "key": "nhan-su.so-tai-khoan", "code": "NSU14", "group": "Nhân sự", "label": "Đổi số tài khoản nhận lương", "path": "/app/nhan-su/so-tai-khoan",
+        "operations": {
+          "xem": { "permission": "nhan-su:nhan-vien-xem", "label": "Xem, lịch sử đổi", "kind": "xem" },
+          "duyet": { "permission": "nhan-su:so-tai-khoan-duyet", "label": "Duyệt, từ chối", "kind": "ghi" },
+          "huy": { "permission": "nhan-su:nhan-vien-sua", "label": "Huỷ yêu cầu", "kind": "huy" } } },
       { "key": "nhan-su.hop-dong", "code": "NSU03", "group": "Nhân sự", "label": "Hợp đồng lao động", "path": "/app/nhan-su/hop-dong",
         "operations": {
           "xem": { "permission": "nhan-su:hop-dong-xem", "label": "Xem", "kind": "xem" },
@@ -198,6 +202,11 @@
           "bo-duyet": { "permission": "nhan-su:bang-luong-bo-duyet", "label": "Bỏ ghi sổ", "kind": "huy" },
           "bao-mat": { "permission": "nhan-su:luong-bao-mat-xem", "label": "Xem lương nhóm bảo mật", "kind": "xem" },
           "huy": { "permission": "nhan-su:bang-luong-huy", "label": "Huỷ bảng nháp", "kind": "huy" } } },
+      { "key": "nhan-su.tam-ung", "code": "NSU15", "group": "Nhân sự", "label": "Tạm ứng lương", "path": "/app/nhan-su/tam-ung",
+        "operations": {
+          "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem", "kind": "xem" },
+          "them": { "permission": "nhan-su:chi-luong-lap", "label": "Tạm ứng nhiều người", "kind": "ghi" },
+          "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu", "kind": "huy" } } },
       { "key": "nhan-su.chi-luong", "code": "NSU05", "group": "Nhân sự", "label": "Chi lương, nộp BH / thuế", "path": "/app/nhan-su/chi-luong",
         "operations": {
           "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem, đối chiếu", "kind": "xem" },

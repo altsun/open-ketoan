@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { EMP_STATUS, M, P, REGION, type DanhMuc, type Employee } from '../lib';
-import { DoiStkPanel } from './DoiStkPanel';
 import { NhanVienForm } from './NhanVienForm';
 
 export function NhanVienPage() {
@@ -57,8 +56,6 @@ export function NhanVienPage() {
             emptyText="Chưa có hồ sơ nhân viên." onRowClick={(r) => setSel(r)} onRowDoubleClick={(r) => void openOne(r)} />
         </div>
       </FilterLayout>
-      {/* [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: yêu cầu đổi số tài khoản chờ duyệt (đóng góp) */}
-      <DoiStkPanel branches={branches} />
       {open && <NhanVienForm employee={open.employee} dm={dm.data} onClose={() => setOpen(null)}
         onSaved={(e, m) => { setNotice(m); setSel(e); void openOne(e); }} />}
     </div>

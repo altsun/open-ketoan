@@ -14,8 +14,10 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | Mã | Màn | Đường dẫn | Ai dùng |
 |---|---|---|---|
 | NSU02 | Hồ sơ nhân viên | `/app/nhan-su` | kế toán, kế toán trưởng, chủ đơn vị |
+| NSU14 | Đổi số tài khoản nhận lương | `/app/nhan-su/so-tai-khoan` | kế toán / nhân sự gửi (từ NSU02), chủ đơn vị / kế toán trưởng duyệt |
 | NSU03 | Hợp đồng lao động | `/app/nhan-su/hop-dong` | kế toán lập, kế toán trưởng duyệt |
 | NSU04 | Bảng lương | `/app/nhan-su/bang-luong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
+| NSU15 | Tạm ứng lương | `/app/nhan-su/tam-ung` | kế toán lập phiếu tạm ứng, kế toán trưởng huỷ phiếu |
 | NSU05 | Chi lương, nộp BH / thuế | `/app/nhan-su/chi-luong` | kế toán lập phiếu, kế toán trưởng huỷ phiếu |
 | NSU06 | Bảng công, ca làm việc | `/app/nhan-su/cham-cong` | kế toán / nhân sự chấm, kế toán trưởng chốt |
 | NSU07 | Đơn từ (nghỉ, làm thêm) | `/app/nhan-su/don-tu` | kế toán / nhân sự lập, kế toán trưởng duyệt |
@@ -76,7 +78,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Phép năm cơ bản**: 12 ngày (bình thường), 14 (nặng nhọc, độc hại, chưa thành niên, khuyết tật), 16 (đặc biệt nặng nhọc). Thâm niên đủ 5 năm cộng 1 ngày, máy tự tính từ ngày vào làm.
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
-6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở khung **Yêu cầu đổi số tài khoản chờ duyệt** dưới danh sách. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) chọn dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
+6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) chọn dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -194,10 +196,10 @@ Năm đã chốt thì không lập phiếu điều chỉnh cho năm đó, không
 
 ## 6. Lương hằng tháng
 
-### Bước 1: Tạm ứng giữa tháng (NSU05, nếu có)
+### Bước 1: Tạm ứng giữa tháng (NSU15, nếu có)
 
 <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: tạm ứng nhiều người, trần theo công đã làm, cách chi (đóng góp) -->
-1. Vào **Chi lương, nộp BH / thuế**, bấm **+ Tạm ứng**. Kỳ đó phải có bảng công (NSU06) để biết công đã làm.
+1. Vào menu **Tạm ứng lương** (NSU15, ngay trên Chi lương), chọn đúng một chi nhánh, bấm **+ Tạm ứng**. Danh sách phiếu tạm ứng của kỳ cũng xem và huỷ ở đây. Kỳ đó phải có bảng công (NSU06) để biết công đã làm.
 2. Bảng hiện nhân viên đang dùng của chi nhánh. Nhập số tạm ứng ở dòng từng người; dòng để trống thì không tạm ứng.
 3. Chọn kỳ lương sẽ trừ, ngày chi, **cách chi** (chuyển khoản hoặc tiền mặt). Lý do để trống thì dùng lý do chi lương ở NSU09.
 4. Bấm **Lập phiếu**. Mỗi người một phiếu ghi sổ ngay: Nợ 334 của nhân viên, Có tiền.

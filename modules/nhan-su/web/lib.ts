@@ -128,7 +128,7 @@ export const PAY_KIND: Record<PayKind, string> = {
 export type Payment = {
   id: string; kind: PayKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; employeeCode: string | null;
   employeeName: string | null; partnerCode: string | null; reasonCode: string; payDate: string; amount: number; note: string; docKey: string; docNo: string;
-  ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null;
+  ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; method?: 'bank' | 'cash';
 };
 export type Due = {
   runId: string; period: string; branchCode: string; status: RunStatus;
