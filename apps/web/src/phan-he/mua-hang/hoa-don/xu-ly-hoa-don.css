@@ -233,3 +233,6 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 /* [2026-12-04 08:48 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ rộng ~1040px, co theo màn (đóng góp) */
 .modal:has(.tc-lap) { width: min(1040px, calc(100vw - 32px)); }
 .tc-lap table { width: 100%; }
+/* [2026-12-17 01:10 AM Nguyễn Văn Thủy] MH22 — ba mẫu xem hoá đơn (người bán / cơ quan thuế / mẫu chuẩn) dùng ở cả khung hoá đơn gốc (đóng góp) */
+.hdg-ba-mau { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hd-ct-mau-cot { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }

@@ -10,6 +10,8 @@
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { invoicesOf, sameInvoice } from '@bizcity/mua-hang-domain';
+import { listDocs, type StoredDoc } from './store.js';
 
 export type QuanHe = 'thay_the' | 'dieu_chinh';
 export interface NutLienQuan {
@@ -18,6 +20,9 @@ export interface NutLienQuan {
   choNut: string | null; quanHe: QuanHe | null;
   /** Hoá đơn gốc ghi trên XML nhưng chưa có trên phần mềm. */
   thieu: boolean;
+  // [2026-12-17 01:40 AM Nguyễn Văn Thủy] DIEUCHINH — phiếu nhập mua mang hoá đơn này (kể cả phiếu đã được điều chỉnh / đã huỷ) để truy vết (đóng góp)
+  /** Phiếu nhập mua có hoá đơn này ở tab Hoá đơn. trangThai: draft / approved / adjusting (đang điều chỉnh) / adjusted (đã được điều chỉnh) / cancelled. */
+  phieu: { id: string; docNo: string; docDate: string; trangThai: string }[];
 }
 
 interface Dong { id: string; invoice_series: string; invoice_no: string; invoice_date: string; total: string | number; status: string; seller_tax_code: string; partner_code: string; data: unknown }
@@ -60,13 +65,15 @@ export async function lienQuanHoaDon(trx: Db, tenantId: string, id: string): Pro
   const dau = await theoId(trx, tenantId, id);
   if (!dau) throw Errors.notFound('Không có hoá đơn này');
   const nodes = new Map<string, NutLienQuan>();
+  /** Hoá đơn gốc chưa có trên phần mềm: ký hiệu + số + NCC (của hoá đơn ghi nó) để vẫn tìm được phiếu nhập. */
+  const thieuCua = new Map<string, { series: string; no: string; partner: string }>();
   const them = (d: Dong) => {
     const data = json(d.data);
     const rel = data.related as { kind?: string; series?: string; no?: string } | null | undefined;
     const tthai = Number(data.gdt?.tthai);
     if (!nodes.has(d.id)) {
       nodes.set(d.id, { id: d.id, label: nhan(d.invoice_series, d.invoice_no), date: d.invoice_date, total: Number(d.total), tthai: Number.isFinite(tthai) ? tthai : null, status: d.status,
-        choNut: null, quanHe: rel?.no ? quanHeCua(rel.kind, tthai) : null, thieu: false });
+        choNut: null, quanHe: rel?.no ? quanHeCua(rel.kind, tthai) : null, thieu: false, phieu: [] });
     }
     return { rel, tthai };
   };
@@ -79,8 +86,9 @@ export async function lienQuanHoaDon(trx: Db, tenantId: string, id: string): Pro
     const n = nodes.get(cur.id)!;
     if (!g) {
       const k = `thieu:${nhan(rel.series ?? '', rel.no)}`;
+      thieuCua.set(k, { series: rel.series ?? '', no: rel.no, partner: cur.partner_code });
       n.choNut = k;
-      nodes.set(k, { id: null, label: nhan(rel.series ?? '', rel.no), date: String((rel as { date?: string }).date ?? '').slice(0, 10), total: null, tthai: null, status: '', choNut: null, quanHe: null, thieu: true });
+      nodes.set(k, { id: null, label: nhan(rel.series ?? '', rel.no), date: String((rel as { date?: string }).date ?? '').slice(0, 10), total: null, tthai: null, status: '', choNut: null, quanHe: null, thieu: true, phieu: [] });
       break;
     }
     n.choNut = g.id;
@@ -102,6 +110,21 @@ export async function lienQuanHoaDon(trx: Db, tenantId: string, id: string): Pro
       if (!n.choNut) n.choNut = d.id;
       if (!da.has(c.id)) hang.push(c.id);
     }
+  }
+  // Phiếu nhập mua của từng hoá đơn trong chuỗi (cùng NCC, cùng ký hiệu + số).
+  const gonPhieu = (p: StoredDoc) => ({ id: p.id, docNo: p.docNo, docDate: p.docDate, trangThai: p.adjustedBy ? (p.adjustedBy.posted ? 'adjusted' : 'adjusting') : p.status });
+  const hd = new Map<string, Dong>();
+  for (const k of nodes.keys()) if (!k.startsWith('thieu:')) { const d = await theoId(trx, tenantId, k); if (d) hd.set(k, d); }
+  const ncc = new Set([...[...hd.values()].map((d) => d.partner_code), ...[...thieuCua.values()].map((t) => t.partner)]);
+  const phieuNhap = (await listDocs(trx, tenantId, { kind: 'receipt' })).filter((d) => ncc.has(d.partnerCode));
+  for (const [k, d] of hd) {
+    const n = nodes.get(k)!;
+    n.phieu = phieuNhap.filter((p) => p.partnerCode === d.partner_code && invoicesOf(p).some((x) => sameInvoice({ no: x.no, series: x.serial }, { no: d.invoice_no, series: d.invoice_series })))
+      .map(gonPhieu);
+  }
+  for (const [k, t] of thieuCua) {
+    const n = nodes.get(k);
+    if (n) n.phieu = phieuNhap.filter((p) => p.partnerCode === t.partner && invoicesOf(p).some((x) => sameInvoice({ no: x.no, series: x.serial }, { no: t.no, series: t.series }))).map(gonPhieu);
   }
   const list = [...nodes.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.thieu ? -1 : b.thieu ? 1 : 0) || Number(a.id ?? 0) - Number(b.id ?? 0));
   return { invoiceId: id, nodes: list };
