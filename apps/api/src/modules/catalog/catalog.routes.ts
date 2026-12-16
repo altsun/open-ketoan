@@ -37,7 +37,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
-import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
+import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong, datPhamViGia, giaGocMotMaTheoChiNhanh } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -150,6 +150,12 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       const v = (await giaVonApGia(db, authOf(req).tenantId, [req.query.sku])).get(req.query.sku);
       return ok(v ? { cost: v.cost, period: v.ky, from: v.from, source: v.source } : null);
     },
+  });
+  // [2026-12-16 10:15 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): giá làm gốc một mã theo từng chi nhánh cho DM10 (đóng góp)
+  r.get('/api/v1/catalog/sale-markups/cost-branches', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Giá làm gốc của một mã theo từng chi nhánh (giá theo chi nhánh): NCC chi nhánh → cấp trên → Công ty → giá vốn chi nhánh; một giá toàn quốc → rows rỗng', querystring: z.object({ sku: code.min(1) }) },
+    handler: async (req) => ok(await giaGocMotMaTheoChiNhanh(db, authOf(req).tenantId, req.query.sku)),
   });
   r.get('/api/v1/catalog/price-lists/:code/markup-preview', {
     preHandler: requirePermission('catalog:read'),
@@ -276,6 +282,16 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/catalog/price-lists/auto-refresh' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list' },
     handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.skus)),
+  }),
+  // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: cài đặt chung phạm vi giá bán tự động — một giá toàn quốc / theo chi nhánh (ô chọn ở DM14);
+  // đổi xong ghi lại giá tự động ngay trong cùng giao dịch (đóng góp)
+  defineAction({
+    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo chi nhánh', tags,
+    permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ scope: z.enum(['company', 'branch']) }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/auto-scope' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'price_list' },
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope)),
   }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,

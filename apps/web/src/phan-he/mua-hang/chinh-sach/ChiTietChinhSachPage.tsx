@@ -7,6 +7,7 @@
  * Cột: NCC · loại · mã chính sách · mã hàng / tên / ĐVT · chi nhánh · điều kiện · mức hưởng · số + giá trị phiếu nhập mua hàng trong kỳ · hiệu lực · trạng thái ·
  * người tạo. Lọc từng cột, xuất Excel; bấm đúp một dòng mở chính sách đó (xem / sửa).
  */
+import { duongChiTietCs } from './NutThemCs';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +26,7 @@ import '../mua-hang.css';
 // [2026-12-15 02:10 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: hàng thẻ Tổng hợp · Chi tiết (thay nút đoạn), thanh ThanhDanhSach (Kỳ | Làm mới · Xuất Excel · Bộ lọc NCC / loại / trạng thái · Cột), bảng gọn (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+import { ChonTim } from './ChonTim';
 
 const KIEU_XEM = [['tong', 'Tổng hợp'], ['chi', 'Chi tiết từng dòng']] as const;
 
@@ -173,7 +175,7 @@ export function ChiTietChinhSachPage() {
   const { t } = useT();
   const ch = useChonDong(rows, (r) => r.key);
   const mot = ch.so === 1 ? ch.daChon[0] : undefined;
-  const moDong = (r: Row) => (r.p.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`) : setEditing(r.p));
+  const moDong = (r: Row) => navigate(duongChiTietCs(r.p));
 
   return (
     <>
@@ -186,8 +188,8 @@ export function ChiTietChinhSachPage() {
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot)}>{t('ketoan:action.view')}</button> }}
           boLoc={bl.boLoc(<>
             <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Lọc theo nhà cung cấp" />
-            <select className="select input" style={{ width: 230 }} value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
-            <select className="select input" style={{ width: 170 }} value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value as TrangThaiCs | '')}><option value="">Mọi trạng thái</option>{CAC_TRANG_THAI.map((s) => <option key={s} value={s}>{TEN_TRANG_THAI[s]}</option>)}</select>
+            <ChonTim className="input" style={{ width: 230 }} value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</ChonTim>
+            <ChonTim className="input" style={{ width: 170 }} value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value as TrangThaiCs | '')}><option value="">Mọi trạng thái</option>{CAC_TRANG_THAI.map((s) => <option key={s} value={s}>{TEN_TRANG_THAI[s]}</option>)}</ChonTim>
           </>)} />
         {isLoading || !data ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chi-tiet-chinh-sach-v4" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"

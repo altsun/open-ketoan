@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chính sách thương mại NCC — bản vẽ giao diện</title>
+<style>
+:root{--base:#2457b3;--base-2:#e8eefa;--nav:#0f223d;--ink:#191919;--ink-2:#666;--line:#e3e6ea;--bg:#f4f6f9;
+--good:#0aac23;--good-ink:#006c10;--warn:#fbb315;--warn-ink:#8a5a00;--bad:#dc3c3d;--s1:#257de0;--s2:#84b9f3;--s3:#0f4a96}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.45 "Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;min-height:100vh}
+a{color:var(--base);text-decoration:none;cursor:pointer}
+/* menu trái */
+.side{width:230px;background:var(--nav);color:#c9d3e3;flex:none;position:sticky;top:0;height:100vh;overflow:auto}
+.side h1{font-size:14px;color:#fff;margin:0;padding:14px 16px 4px}
+.side .sub{font-size:11px;padding:0 16px 12px;color:#8ea0bd}
+.side .grp{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#7d90ad;padding:12px 16px 4px}
+.side a{display:flex;gap:8px;align-items:center;color:#d4dcea;padding:6px 16px;border-left:3px solid transparent}
+.side a .n{width:18px;height:18px;border-radius:50%;background:#24395b;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.side a:hover{background:#17304f}
+.side a.on{background:#1b3a63;border-left-color:#5b9bff;color:#fff}
+.main{flex:1;min-width:0}
+/* khung màn */
+.scr{display:none;padding:0 0 40px}
+.scr.on{display:block}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 20px 0}
+.crumb{font-size:12px;color:var(--ink-2)}
+.ttl{display:flex;align-items:center;gap:10px;margin:2px 0 8px}
+.ttl h2{font-size:17px;margin:0}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--base-2);color:var(--base);white-space:nowrap}
+.tabs{display:flex;gap:2px}
+.tabs a{padding:7px 14px;color:var(--ink-2);border-bottom:2px solid transparent}
+.tabs a.on{color:var(--base);border-bottom-color:var(--base);font-weight:600}
+.flt{display:flex;gap:8px;align-items:center;padding:10px 20px;flex-wrap:wrap}
+.sel{background:#fff;border:1px solid #cfd5dd;border-radius:4px;padding:4px 10px;font-size:12px}
+.sel:after{content:" ▾";color:#999}
+.btn{border:1px solid #cfd5dd;background:#fff;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--base);border-color:var(--base);color:#fff}
+.btn.lnk{border:none;background:none;color:var(--base);padding:5px 4px}
+.sp{flex:1}
+.wrap{padding:0 20px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.card h3{font-size:13px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h3 small{font-weight:400;color:var(--ink-2)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.kpi .l{color:var(--ink-2);font-size:12px}
+.kpi .v{font-size:20px;font-weight:600;margin-top:2px}
+.kpi .d{font-size:11px;color:var(--ink-2)}
+.kpi.hl{border-color:var(--base);box-shadow:inset 0 3px 0 var(--base)}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;color:var(--ink-2);font-size:12px;text-align:left;background:#f7f8fa;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid #eef0f3;padding:6px 8px;vertical-align:middle}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:600;background:#fafbfc}
+tr.grp td{background:#f3f6fb;font-weight:600}
+tr.sel-row td{background:#eef4ff}
+.ind{padding-left:24px!important}
+.pill{font-size:11px;padding:1px 8px;border-radius:9px;white-space:nowrap;display:inline-block}
+.p-ok{background:#e3f6e6;color:var(--good-ink)}
+.p-wait{background:#fff4d6;color:var(--warn-ink)}
+.p-bad{background:#fde6e6;color:#a32020}
+.p-grey{background:#eef0f3;color:#555}
+.p-blue{background:var(--base-2);color:var(--base)}
+.kt{font-size:11px;font-weight:600;border:1px solid #cfd8e6;border-radius:3px;padding:0 5px;color:#33507f;background:#f6f8fc}
+.cs{font-size:11px;font-weight:600;color:#555}
+.muted{color:var(--ink-2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.note{font-size:12px;color:var(--ink-2);margin-top:6px}
+/* việc cần xử lý */
+.todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f3}
+.todo:last-child{border:none}
+.todo .ic{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.todo .tx{flex:1}
+.todo .tx b{font-weight:600}
+.todo .tx div{font-size:12px;color:var(--ink-2)}
+/* thanh */
+.bar{display:flex;height:16px;border-radius:3px;overflow:hidden;background:#eef0f3;gap:2px}
+.bar span{display:block;height:100%}
+.bar span:first-child{border-radius:3px 0 0 3px}
+.bar span:last-child{border-radius:0 3px 3px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2);margin-top:6px;flex-wrap:wrap}
+.hb{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;margin:6px 0}
+.hb .t{height:14px;background:#eef0f3;border-radius:0 3px 3px 0}
+.hb .t i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums}
+.mini{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;width:80px;display:inline-block;vertical-align:middle}
+.mini i{display:block;height:100%;background:var(--good)}
+/* luồng */
+.flow{display:flex;gap:6px;align-items:stretch;flex-wrap:nowrap;overflow:auto;padding-bottom:4px}
+.fs{flex:1;min-width:118px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px;position:relative;cursor:pointer}
+.fs:hover{border-color:var(--base)}
+.fs .no{font-size:11px;color:#fff;background:var(--base);border-radius:9px;padding:0 7px;display:inline-block}
+.fs b{display:block;margin:6px 0 2px;font-size:13px}
+.fs .who{font-size:11px;color:var(--ink-2)}
+.fs .out{font-size:12px;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.arrow{align-self:center;color:#9aa7b8;font-size:18px}
+.chain{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:6px}
+.chain div{background:var(--base-2);padding:8px 10px;border-right:2px solid #fff;font-size:12px}
+.chain div b{display:block;font-size:13px;color:var(--base)}
+.tl{position:relative;margin:28px 10px 6px;height:70px}
+.tl .ln{position:absolute;top:22px;left:0;right:0;height:3px;background:#cfd8e6}
+.tl .pt{position:absolute;top:14px;transform:translateX(-50%);text-align:center;width:120px}
+.tl .pt i{display:block;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--base);margin:0 auto}
+.tl .pt b{display:block;font-size:12px;margin-top:4px}
+.tl .pt span{font-size:11px;color:var(--ink-2)}
+.tl .pt.red i{border-color:var(--bad)}
+/* scan */
+.pdf{background:#5b6573;border-radius:6px;padding:16px;height:560px;overflow:auto}
+.page{background:#fff;padding:26px 30px;font-family:"Times New Roman",serif;font-size:13.5px;line-height:1.55;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.page h4{font-size:13.5px;margin:12px 0 4px}
+.hlt{background:#fff1a8;outline:2px solid #f2c200;border-radius:2px}
+.rec{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px}
+.rec.cur{border-color:var(--base);box-shadow:0 0 0 2px var(--base-2)}
+.rec .h{display:flex;align-items:center;gap:6px;font-weight:600}
+.f{display:grid;grid-template-columns:110px 1fr;gap:6px;align-items:center;margin-top:6px;font-size:12px}
+.f label{color:var(--ink-2)}
+.inp{border:1px solid #cfd5dd;border-radius:4px;padding:3px 8px;background:#fff}
+.inp.warn{border-color:#f2a600;background:#fffaf0}
+/* ảnh */
+.ph{display:flex;gap:6px}
+.ph span{width:58px;height:42px;border-radius:4px;background:linear-gradient(135deg,#d8e3f3,#b9cbe6);display:flex;align-items:flex-end;justify-content:center;font-size:10px;color:#334;padding-bottom:2px}
+.ph span.miss{background:#fff;border:1.5px dashed #e0a2a2;color:#b33}
+.ph span.ok{background:linear-gradient(135deg,#cfe8d3,#a8d6b0)}
+/* dòng thời gian khai trương */
+.steps{display:flex;gap:0}
+.steps div{flex:1;text-align:center;font-size:12px;padding:8px 4px;border-top:4px solid #cfd8e6;color:var(--ink-2)}
+.steps div.done{border-color:var(--good);color:var(--good-ink)}
+.steps div.now{border-color:var(--warn);color:var(--warn-ink);font-weight:600}
+.box-help{background:#f6f9ff;border:1px solid #d6e2f7;border-radius:6px;padding:8px 12px;font-size:12px;color:#33507f}
+.je td{font-family:Consolas,monospace;font-size:12px}
+.foot{padding:10px 20px;color:var(--ink-2);font-size:11px}
+</style>
+</head>
+<body>
+<nav class="side">
+  <h1>Chính sách thương mại NCC</h1>
+  <div class="sub">Bản vẽ giao diện · phòng mua HO</div>
+  <div class="grp">Bức tranh chung</div>
+  <a data-s="s0" class="on"><span class="n">★</span>Luồng 8 bước</a>
+  <a data-s="s1"><span class="n">◎</span>Tổng quan</a>
+  <div class="grp">Khai báo</div>
+  <a data-s="s3"><span class="n">1</span>Danh mục · hợp đồng scan</a>
+  <a data-s="s2"><span class="n">2</span>Chính sách</a>
+  <a data-s="s4"><span class="n">3</span>Loại chính sách</a>
+  <div class="grp">Thực hiện</div>
+  <a data-s="s5"><span class="n">4</span>Trưng bày · mặt kệ</a>
+  <a data-s="s6"><span class="n">4</span>Khai trương</a>
+  <a data-s="s7"><span class="n">4</span>Vận chuyển</a>
+  <a data-s="s8"><span class="n">4</span>Marketing · PG</a>
+  <div class="grp">Tiền</div>
+  <a data-s="s9"><span class="n">5</span>Đối soát NCC</a>
+  <a data-s="s10"><span class="n">6</span>Hạch toán</a>
+  <a data-s="s11"><span class="n">7</span>Thanh toán</a>
+  <a data-s="s12"><span class="n">8</span>Báo cáo</a>
+</nav>
+
+<main class="main">
+
+<!-- ============ s0 LUỒNG ============ -->
+<section class="scr on" id="s0">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>Một đồng NCC hứa đi qua 8 bước</h2><span class="tag">Bấm từng bước để mở màn</span></div></div>
+  <div class="wrap" style="margin-top:14px">
+    <div class="flow">
+      <div class="fs" data-go="s3"><span class="no">1</span><b>Danh mục</b><div class="who">NCC · hợp đồng · thông báo</div><div class="out">Scan hợp đồng, máy đọc điều khoản</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s2"><span class="no">2</span><b>Chính sách</b><div class="who">Phòng mua HO</div><div class="out">Nháp → duyệt, theo NCC › hợp đồng</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s4"><span class="no">3</span><b>Loại chính sách</b><div class="who">Cố định · 21 loại</div><div class="out">Loại → bản chất kế toán (KT)</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s5"><span class="no">4</span><b>Thực hiện</b><div class="who">Chi nhánh · shop · máy tự gom</div><div class="out">Ảnh, số thùng, bán ra, shop mở</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s9"><span class="no">5</span><b>Đối soát</b><div class="who">Phòng mua ↔ NCC</div><div class="out">Dự kiến ↔ NCC xác nhận</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s10"><span class="no">6</span><b>Hạch toán</b><div class="who">Kế toán · chỉ bấm Ghi sổ</div><div class="out">Chứng từ tự sinh theo bản chất</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s11"><span class="no">7</span><b>Thanh toán</b><div class="who">Kế toán công nợ</div><div class="out">Cấn trừ · chuyển khoản · nhận hàng</div></div><div class="arrow">›</div>
+      <div class="fs" data-go="s12"><span class="no">8</span><b>Báo cáo</b><div class="who">Ban điều hành</div><div class="out">Theo loại · NCC · chi nhánh · thất thoát</div></div>
+    </div>
+
+    <div class="card"><h3>Năm con số theo dõi mọi chính sách <small>— cùng một chuỗi cho mọi loại</small></h3>
+      <div class="chain">
+        <div><b>Dự kiến</b>máy tính từ dữ liệu thật</div>
+        <div><b>NCC xác nhận</b>sau đối soát</div>
+        <div><b>Đã ghi phải thu</b>kế toán ghi sổ</div>
+        <div><b>Đã tất toán</b>cấn trừ / tiền về / hàng về</div>
+        <div><b>Còn phải thu</b>phải đòi tiếp</div>
+      </div>
+      <div class="note">Chênh lệch = Dự kiến − NCC xác nhận (phải nêu lý do). Thiếu dữ liệu hiện <b>“Chưa đủ dữ liệu”</b>, không bao giờ hiện 0.</div>
+    </div>
+
+    <div class="card"><h3>Ví dụ: Trưng bày 3A — một tháng <small>TB TGS-015 · mức 36 lon · 540.000đ/shop/tháng</small></h3>
+      <div class="tl"><div class="ln"></div>
+        <div class="pt" style="left:4%"><i></i><b>Ngày 22 tháng trước</b><span>Chốt danh sách shop</span></div>
+        <div class="pt" style="left:20%"><i></i><b>Ngày 01</b><span>Bắt đầu trưng</span></div>
+        <div class="pt red" style="left:38%"><i></i><b>Ngày 20</b><span>Hạn đủ 3 ảnh</span></div>
+        <div class="pt" style="left:56%"><i></i><b>05–08 tháng sau</b><span>NCC gửi kết quả</span></div>
+        <div class="pt" style="left:73%"><i></i><b>Trước ngày 13</b><span>TGS gửi hoá đơn</span></div>
+        <div class="pt" style="left:92%"><i></i><b>Sau ngày 16</b><span>NCC cấn trừ công nợ</span></div>
+      </div>
+      <div class="note">Máy nhắc từng mốc. Hoá đơn trễ ngày 13 → tiền về lùi một tháng. TGS trả NCC trễ hạn → NCC treo tiền trưng bày.</div>
+    </div>
+
+    <div class="g2">
+      <div class="card"><h3>Ai thấy gì</h3>
+        <table><tr><th>Vai trò</th><th>Thấy</th><th>Làm</th></tr>
+        <tr><td>Ban điều hành</td><td>Tổng quan, báo cáo</td><td>—</td></tr>
+        <tr><td>Phòng mua HO</td><td>Mọi NCC, mọi tiền</td><td>Khai, duyệt, đối soát</td></tr>
+        <tr><td>Kế toán</td><td>Tiền, chứng từ</td><td>Phân loại KT, Ghi sổ, tất toán</td></tr>
+        <tr><td>GĐ chi nhánh</td><td>Shop của mình, tiền mang về</td><td>Duyệt ảnh, nhắc shop</td></tr>
+        <tr><td>Cửa hàng</td><td>Việc cần làm, tiến độ <b>(không thấy tiền)</b></td><td>Chụp ảnh, nhận hàng</td></tr></table></div>
+      <div class="card"><h3>5 loại làm trước</h3>
+        <table><tr><th>Loại</th><th>Căn cứ</th><th>Bản chất</th></tr>
+        <tr><td><span class="cs">CS09</span> Trưng bày</td><td>Ảnh đạt nghiệm thu</td><td><span class="kt">KT03</span> doanh thu dịch vụ</td></tr>
+        <tr><td><span class="cs">CS10</span> Mặt kệ</td><td>Số mặt / thùng trưng</td><td><span class="kt">KT03</span> / <span class="kt">KT01</span></td></tr>
+        <tr><td><span class="cs">CS11</span> Marketing</td><td>Bảng kê theo kỳ</td><td><span class="kt">KT03</span> / <span class="kt">KT04</span></td></tr>
+        <tr><td><span class="cs">CS12</span> Khai trương</td><td>Lịch mở shop</td><td><span class="kt">KT04</span> <span class="kt">KT06</span> <span class="kt">KT07</span></td></tr>
+        <tr><td><span class="cs">CS13</span> Vận chuyển</td><td>Đơn ≥ ngưỡng thùng</td><td><span class="kt">KT01</span> giảm giá vốn</td></tr></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s1 TỔNG QUAN ============ -->
+<section class="scr" id="s1">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a class="on" data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Kỳ: Tháng 11/2026</span><span class="sel">Toàn hệ thống</span><span class="sel">Tất cả NCC</span><span class="sp"></span><span class="muted">Số liệu đến 15/12/2026 · đơn vị: triệu đồng</span></div>
+  <div class="wrap">
+    <div class="g5">
+      <div class="kpi"><div class="l">Dự kiến</div><div class="v">104,7</div><div class="d">7 loại · 4 NCC</div></div>
+      <div class="kpi"><div class="l">NCC xác nhận</div><div class="v">97,5</div><div class="d" style="color:#a32020">Chênh 7,2</div></div>
+      <div class="kpi"><div class="l">Đã ghi phải thu</div><div class="v">97,5</div><div class="d">Đủ chứng từ</div></div>
+      <div class="kpi"><div class="l">Đã tất toán</div><div class="v">23,6</div><div class="d">24%</div></div>
+      <div class="kpi hl"><div class="l">Còn phải thu</div><div class="v">73,9</div><div class="d">Dự kiến về 16/12: 48,5</div></div>
+    </div>
+    <div class="g3">
+      <div class="card"><h3>Việc cần xử lý <small>— bấm để làm ngay</small></h3>
+        <div class="todo"><div class="ic" style="background:#fde6e6;color:#a32020">15</div><div class="tx"><b>15 shop thiếu ảnh trưng bày tháng 12</b><div>3A · hạn 20/12 (còn 5 ngày) · Nghệ An 9 · Hà Tĩnh 6</div></div><button class="btn" data-go="s5">Nhắc chi nhánh</button></div>
+        <div class="todo"><div class="ic" style="background:#fff4d6;color:var(--warn-ink)">19</div><div class="tx"><b>19 shop chờ chi nhánh duyệt ảnh</b><div>Trưng bày 36 lon · đã nộp, chưa chấm điểm</div></div><button class="btn" data-go="s5">Mở</button></div>
+        <div class="todo"><div class="ic" style="background:#fde6e6;color:#a32020">₫</div><div class="tx"><b>7.160.000đ lệch đối soát — 3A tháng 11</b><div>Trưng bày 2.160.000 · Bảo vệ giá 5.000.000</div></div><button class="btn" data-go="s9">Đối soát</button></div>
+        <div class="todo"><div class="ic" style="background:var(--base-2);color:var(--base)">⌂</div><div class="tx"><b>Shop Vinh 05 khai trương 05/01/2027</b><div>Chốt đơn khai trương trước 22/12 · Nutricare: 30 PG, sampling, POSM</div></div><button class="btn" data-go="s6">Xem</button></div>
+        <div class="todo"><div class="ic" style="background:#fff4d6;color:var(--warn-ink)">⛟</div><div class="tx"><b>ĐĐH-1211 KIDSCOM thiếu 2 thùng</b><div>Gom đủ 100 thùng để NCC chịu cước · tháng này đã mất 2.300.000 vì 2 đơn lẻ</div></div><button class="btn" data-go="s7">Xem đơn</button></div>
+      </div>
+      <div class="card"><h3>Chuỗi giá trị <small>triệu đồng</small></h3>
+        <div class="hb"><span>Dự kiến</span><div class="t"><i style="width:100%" title="Dự kiến 104,7"></i></div><span class="v">104,7</span></div>
+        <div class="hb"><span>NCC xác nhận</span><div class="t"><i style="width:93%" title="NCC xác nhận 97,5"></i></div><span class="v">97,5</span></div>
+        <div class="hb"><span>Đã ghi phải thu</span><div class="t"><i style="width:93%" title="Đã ghi 97,5"></i></div><span class="v">97,5</span></div>
+        <div class="hb"><span>Đã tất toán</span><div class="t"><i style="width:22.5%;background:var(--good)" title="Đã tất toán 23,6"></i></div><span class="v">23,6</span></div>
+        <div class="hb"><span>Còn phải thu</span><div class="t"><i style="width:70.6%;background:var(--s3)" title="Còn 73,9"></i></div><span class="v">73,9</span></div>
+        <h3 style="margin-top:16px">Trưng bày 3A · tháng 12 <small>120 shop đăng ký</small></h3>
+        <div class="bar"><span style="width:71.7%;background:var(--good)" title="Đạt 86"></span><span style="width:15.8%;background:var(--warn)" title="Chờ duyệt 19"></span><span style="width:12.5%;background:var(--bad)" title="Thiếu ảnh 15"></span></div>
+        <div class="legend"><span><i class="dot" style="background:var(--good)"></i>Đạt 86</span><span><i class="dot" style="background:var(--warn)"></i>Chờ duyệt 19</span><span><i class="dot" style="background:var(--bad)"></i>Thiếu ảnh 15</span></div>
+      </div>
+    </div>
+    <div class="card"><h3>Theo dõi quyền lợi theo loại <small>triệu đồng</small></h3>
+      <table><tr><th>Loại chính sách</th><th>Bản chất</th><th class="r">Dự kiến</th><th class="r">NCC xác nhận</th><th class="r">Đã ghi</th><th class="r">Đã tất toán</th><th class="r">Còn phải thu</th><th>Tiến độ thu</th></tr>
+      <tr><td><span class="cs">CS02</span> CK doanh số nhập</td><td><span class="kt">KT01</span></td><td class="r">20,0</td><td class="r">20,0</td><td class="r">20,0</td><td class="r">15,0</td><td class="r">5,0</td><td><span class="mini"><i style="width:75%"></i></span></td></tr>
+      <tr><td><span class="cs">CS03</span> Thưởng bán ra</td><td><span class="kt">KT01</span></td><td class="r">15,0</td><td class="r">15,0</td><td class="r">15,0</td><td class="r">5,0</td><td class="r">10,0</td><td><span class="mini"><i style="width:33%"></i></span></td></tr>
+      <tr><td><span class="cs">CS09</span> Trưng bày</td><td><span class="kt">KT03</span></td><td class="r">45,7</td><td class="r">43,5</td><td class="r">43,5</td><td class="r">0</td><td class="r">43,5</td><td><span class="mini"><i style="width:0"></i></span> <span class="pill p-blue">về 16/12</span></td></tr>
+      <tr><td><span class="cs">CS06</span> Bảo vệ giá</td><td><span class="kt">KT01</span></td><td class="r">10,0</td><td class="r">5,0</td><td class="r">5,0</td><td class="r">0</td><td class="r">5,0</td><td><span class="mini"><i style="width:0"></i></span></td></tr>
+      <tr><td><span class="cs">CS14</span> PG theo bán ra</td><td><span class="kt">KT03</span></td><td class="r">8,4</td><td class="r">8,4</td><td class="r">8,4</td><td class="r">0</td><td class="r">8,4</td><td><span class="mini"><i style="width:0"></i></span> <span class="pill p-grey">hạn 10/01</span></td></tr>
+      <tr><td><span class="cs">CS13</span> Vận chuyển</td><td><span class="kt">KT01</span></td><td class="r">3,6</td><td class="r">3,6</td><td class="r">3,6</td><td class="r">3,6</td><td class="r">0</td><td><span class="mini"><i style="width:100%"></i></span></td></tr>
+      <tr><td><span class="cs">CS15</span> CK thanh toán</td><td><span class="kt">KT02</span></td><td class="r">2,0</td><td class="r">2,0</td><td class="r">2,0</td><td class="r">0</td><td class="r">2,0</td><td><span class="mini"><i style="width:0"></i></span></td></tr>
+      <tr class="sum"><td>Cộng</td><td></td><td class="r">104,7</td><td class="r">97,5</td><td class="r">97,5</td><td class="r">23,6</td><td class="r">73,9</td><td></td></tr></table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s4 DANH MỤC LOẠI ============ -->
+<section class="scr" id="s4">
+  <div class="top"><div class="crumb">Danh mục › Mua hàng › Loại chính sách thương mại</div>
+    <div class="ttl"><h2>Danh mục loại chính sách</h2><span class="tag">Cố định · không sửa mã</span></div></div>
+  <div class="flt"><span class="sel">Nhóm: Tất cả</span><span class="sp"></span><span class="muted">Bản chất mặc định — kế toán đổi được ở từng chính sách khi duyệt</span></div>
+  <div class="wrap">
+    <div class="card" style="padding:0">
+      <table>
+      <tr><th>Mã</th><th>Loại</th><th>Tính trên</th><th>Bản chất mặc định</th><th>Ai làm thực hiện</th><th>Tất toán thường</th></tr>
+      <tr class="grp"><td colspan="6">Giảm giá mua</td></tr>
+      <tr><td class="cs">CS01</td><td>Chiết khấu trên hoá đơn</td><td>Phiếu nhập</td><td><span class="kt">KT01</span> Giảm giá mua</td><td>Máy (trên phiếu)</td><td>Trừ ngay</td></tr>
+      <tr><td class="cs">CS02</td><td>CK doanh số nhập</td><td>Nhập thực tế kỳ</td><td><span class="kt">KT01</span></td><td>Máy</td><td>Cấn trừ</td></tr>
+      <tr><td class="cs">CS03</td><td>Thưởng doanh số bán ra</td><td>Bán ra thực tế</td><td><span class="kt">KT01</span></td><td>Máy</td><td>Cấn trừ</td></tr>
+      <tr><td class="cs">CS04</td><td>Thưởng sản lượng</td><td>Thùng / lon nhập</td><td><span class="kt">KT01</span></td><td>Máy</td><td>Cấn trừ</td></tr>
+      <tr><td class="cs">CS05–08</td><td>Hỗ trợ giá bán · bảo vệ giá · cận date · xả tồn</td><td>Bán ra / tồn</td><td><span class="kt">KT01</span></td><td>Máy + kiểm kê</td><td>Cấn trừ</td></tr>
+      <tr style="background:#fbfdff"><td class="cs">CS13</td><td><b>Vận chuyển</b></td><td>Đơn ≥ ngưỡng thùng</td><td><span class="kt">KT01</span></td><td>Máy (đơn, phiếu nhập)</td><td>NCC trả hộ / cấn trừ</td></tr>
+      <tr class="grp"><td colspan="6">Hỗ trợ bán hàng tại cửa hàng</td></tr>
+      <tr style="background:#fbfdff"><td class="cs">CS09</td><td><b>Trưng bày</b></td><td>Shop đạt nghiệm thu</td><td><span class="kt">KT03</span> Doanh thu dịch vụ</td><td>Shop chụp · chi nhánh duyệt</td><td>TGS xuất HĐ → NCC cấn trừ</td></tr>
+      <tr style="background:#fbfdff"><td class="cs">CS10</td><td><b>Mặt kệ</b></td><td>Số mặt / thùng</td><td><span class="kt">KT03</span></td><td>Shop · chi nhánh</td><td>HĐ hoặc CK đơn sau</td></tr>
+      <tr style="background:#fbfdff"><td class="cs">CS11</td><td><b>Marketing</b></td><td>Bảng kê theo kỳ</td><td><span class="kt">KT03</span> / <span class="kt">KT04</span></td><td>Phòng mua</td><td>NCC chuyển khoản</td></tr>
+      <tr style="background:#fbfdff"><td class="cs">CS12</td><td><b>Khai trương</b></td><td>Shop mở mới</td><td><span class="kt">KT04</span> / <span class="kt">KT06</span> / <span class="kt">KT07</span></td><td>Phòng mua · shop mới</td><td>Tiền / hàng / PG</td></tr>
+      <tr><td class="cs">CS14</td><td>Nhân viên bán hàng / PG</td><td>Sản lượng bán / người</td><td><span class="kt">KT04</span></td><td>Phòng mua</td><td>NCC chuyển khoản</td></tr>
+      <tr><td class="cs">CS18</td><td>Phí listing / mã mới</td><td>Một lần</td><td><span class="kt">KT03</span></td><td>Phòng mua</td><td>Cấn trừ</td></tr>
+      <tr class="grp"><td colspan="6">Tài chính · thưởng độc lập</td></tr>
+      <tr><td class="cs">CS15</td><td>CK thanh toán</td><td>Trả sớm / ký quỹ</td><td><span class="kt">KT02</span> Doanh thu tài chính</td><td>Máy</td><td>Cấn trừ</td></tr>
+      <tr><td class="cs">CS19–20</td><td>Thưởng tăng trưởng · hỗ trợ cố định</td><td>Cùng kỳ / theo tháng</td><td><span class="kt">KT05</span> Thưởng độc lập</td><td>Máy</td><td>Tiền</td></tr>
+      <tr class="grp"><td colspan="6">Hiện vật · phi tiền tệ</td></tr>
+      <tr><td class="cs">CS16–17</td><td>Hàng thưởng · hàng khuyến mại</td><td>Theo mốc</td><td><span class="kt">KT06</span> Hiện vật</td><td>Kho nhận</td><td>Nhận hàng</td></tr>
+      <tr><td class="cs">CS21</td><td>Gia hạn công nợ · hạn mức</td><td>—</td><td><span class="kt">KT07</span> Không bút toán</td><td>—</td><td>—</td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>Bản chất kế toán <small>tài khoản tham khảo · quy tắc hạch toán quyết cuối</small></h3>
+      <table><tr><th>Mã</th><th>Nghĩa</th><th>Ghi</th><th>Ghi chú</th></tr>
+      <tr><td><span class="kt">KT01</span></td><td>Giảm giá mua</td><td>Có 156 (còn tồn) · Có 632 (đã bán)</td><td>Máy tự chia theo tồn</td></tr>
+      <tr><td><span class="kt">KT02</span></td><td>Doanh thu tài chính</td><td>Có 515</td><td></td></tr>
+      <tr><td><span class="kt">KT03</span></td><td>Doanh thu dịch vụ</td><td>Nợ 131 · Có 511, 3331</td><td>TGS xuất hoá đơn</td></tr>
+      <tr><td><span class="kt">KT04</span></td><td>Hỗ trợ chi phí</td><td>Có 641 / 642</td><td></td></tr>
+      <tr><td><span class="kt">KT05</span></td><td>Thưởng độc lập</td><td>Có 711</td><td></td></tr>
+      <tr><td><span class="kt">KT06</span></td><td>Hiện vật</td><td>Nợ 152 / 153 / 156 / 211</td><td>Qua phiếu nhập</td></tr>
+      <tr><td><span class="kt">KT07</span></td><td>Phi tiền tệ</td><td>Không bút toán</td><td>Chỉ theo dõi đã nhận</td></tr>
+      <tr><td><span class="kt" style="border-color:#e0a2a2;color:#a32020">KT00</span></td><td>Chưa xác định</td><td>—</td><td><b style="color:#a32020">Chặn ghi sổ</b></td></tr></table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s2 CHÍNH SÁCH ============ -->
+<section class="scr" id="s2">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a class="on" data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Đang áp dụng (11)</span><span class="sel">Loại: Tất cả</span><span class="sel">Tất cả NCC</span><span class="sel">Xem theo NCC › hợp đồng</span><span class="sp"></span><button class="btn" data-go="s3">Khai từ hợp đồng scan</button><button class="btn pri">+ Thêm chính sách ▾</button></div>
+  <div class="wrap">
+    <div class="card" style="padding:0">
+      <table>
+      <tr><th>Chính sách</th><th>Loại</th><th>Bản chất</th><th>Cách tính</th><th>Kỳ · đối soát</th><th>Phạm vi</th><th>Trạng thái</th></tr>
+      <tr class="grp"><td colspan="7">3A (Abbott) · 4 chính sách</td></tr>
+      <tr><td class="ind">TB TGS-015 · Trưng bày dinh dưỡng bột Q4</td><td class="cs">CS09</td><td><span class="kt">KT03</span></td><td>36 lon = 540.000đ/shop/tháng · chấm 100 điểm</td><td>Tháng · KQ 05–08</td><td>120 shop</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">TB TGS-016 · Kệ standee Abbott</td><td class="cs">CS09</td><td><span class="kt">KT03</span></td><td>120 hộp = 250.000đ/shop/tháng</td><td>Tháng · KQ 05–08</td><td>40 shop</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">TB TGS-016 · Thùng sữa nước</td><td class="cs">CS10</td><td><span class="kt">KT03</span></td><td>10 thùng Grow 200.000đ · 5 thùng PediaSure 100.000đ</td><td>Tháng</td><td>60 shop</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">Bảo vệ giá Similac (đổi giá 01/11)</td><td class="cs">CS06</td><td><span class="kt">KT01</span></td><td>Tồn 01/11 × 10.000đ/lon</td><td>Một lần</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr class="grp"><td colspan="7">KIDSCOM · HĐ 03/2026 · 3 chính sách</td></tr>
+      <tr><td class="ind">Đ3.3 · Hỗ trợ vận chuyển</td><td class="cs">CS13</td><td><span class="kt">KT01</span></td><td>Đơn ≥ 100 thùng (trừ hàng KM) → NCC chịu cước</td><td>Từng đơn</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">PL03 · Quà tặng theo quý</td><td class="cs">CS16</td><td><span class="kt">KT06</span></td><td>90 thùng / 150 thùng mỗi quý → máy sấy, máy lọc khí…</td><td>Quý · chốt ngày 27</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">PL01 · Hạn mức 500 triệu, nợ 30 ngày</td><td class="cs">CS21</td><td><span class="kt">KT07</span></td><td>Đạt 500 thùng/tháng</td><td>Tháng</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr class="grp"><td colspan="7">Nutricare (Hùng Cường) · PL02 · 4 chính sách</td></tr>
+      <tr><td class="ind">CK cơ bản 8,3% + CKTM 17–22%</td><td class="cs">CS01</td><td><span class="kt">KT01</span></td><td>Trên hoá đơn, theo nhóm hàng</td><td>—</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">Hỗ trợ PG theo bán ra</td><td class="cs">CS14</td><td><span class="kt">KT03</span> <span class="muted" style="font-size:11px">đổi từ KT04</span></td><td>10.000đ/lon 800g · 5.000đ/lon 400g · 20.000đ/thùng ăn dặm</td><td>Tháng · NCC trả trước ngày 10</td><td>Toàn hệ thống</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">Livestream ngày đôi · KOL/KOC</td><td class="cs">CS11</td><td><span class="kt">KT07</span></td><td>2 buổi/tuần · 1 KOL mỗi đợt</td><td>Tháng · theo dõi đã làm</td><td>Fanpage</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr><td class="ind">Khai trương “Tuần lễ vàng”</td><td class="cs">CS12</td><td><span class="kt">KT07</span> <span class="kt">KT06</span></td><td>30 PG · quà ontop · 2 hộp sampling/thùng đơn đầu · POSM</td><td>Theo shop mới</td><td>Shop khai trương</td><td><span class="pill p-ok">Đang áp dụng</span></td></tr>
+      <tr class="grp"><td colspan="7">VietCos · HĐ phân phối · 1 chính sách</td></tr>
+      <tr><td class="ind">CK lãi tiết kiệm 3 tháng trên tiền ký quỹ</td><td class="cs">CS15</td><td><span class="kt">KT02</span></td><td>Ký quỹ × lãi suất tiết kiệm 3 tháng</td><td>Quý · cấn trừ cuối quý</td><td>Toàn hệ thống</td><td><span class="pill p-wait">Nháp</span></td></tr>
+      </table>
+    </div>
+    <div class="box-help">Một chính sách có thể nhiều <b>cấu phần</b> (VD trưng bày Abbott: standee + thùng sữa nước + highlight), mỗi cấu phần một bản chất. Bấm dòng để mở thẻ: Nội dung · Cấu phần · Thực hiện · Đối soát · Tệp gốc · Lịch sử.</div>
+  </div>
+</section>
+
+<!-- ============ s3 KHAI TỪ SCAN ============ -->
+<section class="scr" id="s3">
+  <div class="top"><div class="crumb">Mua hàng › Hợp đồng mua › HĐ 03/2026 KIDSCOM</div>
+    <div class="ttl"><h2>HĐ 03/2026 · CÔNG TY CỔ PHẦN KIDSCOM</h2><span class="pill p-ok">Đang hiệu lực</span></div>
+    <div class="tabs"><a>Thông tin</a><a class="on">Giá và chính sách</a><a>Phiếu theo hợp đồng</a><a>Tệp gốc</a><a>Lịch sử</a></div></div>
+  <div class="flt"><span class="muted">Máy đã đọc 12 trang scan · tìm thấy 5 điều khoản · bấm từng mục để thấy đoạn gốc</span><span class="sp"></span><button class="btn">Đọc lại</button></div>
+  <div class="wrap">
+    <div class="g2" style="grid-template-columns:1.15fr 1fr">
+      <div class="pdf"><div class="page">
+        <div style="text-align:right;font-size:12px;color:#777">Trang 2/12</div>
+        <h4>ĐIỀU 3. GIAO HÀNG</h4>
+        <p>3.1 Bên A có trách nhiệm giao hàng đến địa chỉ của bên B trong vòng 3 đến 10 ngày làm việc kể từ ngày xác nhận đơn hàng, đảm bảo đúng số lượng, loại hàng và trong tình trạng hàng hóa còn nguyên vẹn…</p>
+        <p>3.2 Trong vòng 2 ngày kể từ ngày nhận hàng, bên B có trách nhiệm kiểm tra về hàng hóa, số lượng, chất lượng, đối chiếu với phiếu giao hàng và báo lại cho bên A.</p>
+        <p class="hlt">3.3 Bên A hỗ trợ cước vận chuyển đối với các đơn hàng từ 100 thùng trở lên (không tính hàng khuyến mãi), đối với các đơn hàng dưới 100 thùng, Bên B sẽ chịu cước vận chuyển.</p>
+        <h4>ĐIỀU 4. QUYỀN SỞ HỮU – RỦI RO</h4>
+        <p>4.1 Bên B công nhận và đồng ý rằng quyền sở hữu Sản Phẩm cũng như rủi ro đối với Sản Phẩm sẽ được chuyển cho Bên B khi Bên A thực hiện xong việc giao hàng…</p>
+        <p>4.2 Trong trường hợp Bên B tự vận chuyển Sản Phẩm từ kho của Bên A, chi phí hỗ trợ vận chuyển sẽ do hai Bên thỏa thuận theo Phụ lục riêng đính kèm Hợp đồng này.</p>
+      </div></div>
+      <div class="card">
+        <h3>Soát kết quả nhận diện <small>5 mục · 1 cần xác minh</small></h3>
+        <div class="rec"><div class="h"><span class="pill p-ok">✓</span>Bảng giá 3 mặt hàng <span class="muted" style="font-weight:400">· PL02 tr.10</span></div><div class="note">Mompa 1.2L 75.525 · 2L 158.205 · 3L 182.850 (gồm VAT)</div></div>
+        <div class="rec"><div class="h"><span class="pill p-ok">✓</span>Hạn mức 500 triệu · nợ 30 ngày <span class="muted" style="font-weight:400">· PL01 tr.9</span></div></div>
+        <div class="rec cur"><div class="h"><span class="pill p-wait">!</span>Hỗ trợ vận chuyển <span class="cs">CS13</span> <span class="muted" style="font-weight:400">· Điều 3.3 tr.2</span></div>
+          <div class="f"><label>Xét theo</label><span class="inp">Đơn hàng</span></div>
+          <div class="f"><label>Điều kiện</label><span class="inp">Từ 100 Thùng</span></div>
+          <div class="f"><label>Không tính</label><span><input type="checkbox" checked> Hàng khuyến mại</span></div>
+          <div class="f"><label>Dưới ngưỡng</label><span class="inp">TGS chịu cước · phân bổ vào phiếu nhập</span></div>
+          <div class="f"><label>Mức hỗ trợ</label><span class="inp warn">Cần xác minh — hợp đồng không ghi mức</span></div>
+          <div class="f"><label>Bản chất</label><span><span class="kt">KT01</span> Giảm giá mua</span></div>
+        </div>
+        <div class="rec"><div class="h"><span class="pill p-ok">✓</span>Xác nhận công nợ <span class="muted" style="font-weight:400">· Điều 5.2.3 tr.3</span></div><div class="note">Ngày làm việc thứ 5 tháng sau · 2 ngày không phản hồi = đồng ý</div></div>
+        <div class="rec"><div class="h"><span class="pill p-ok">✓</span>Quà tặng theo quý <span class="cs">CS16</span> <span class="muted" style="font-weight:400">· PL03 tr.12</span></div><div class="note">90 thùng / 150 thùng · chốt ngày 27 tháng cuối quý</div></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn">Bỏ qua</button><button class="btn pri">Ghi nháp 5 chính sách</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s5 TRƯNG BÀY ============ -->
+<section class="scr" id="s5">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a class="on" data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Trưng bày 36 lon · 3A</span><span class="sel">Tháng 12/2026</span><span class="pill p-bad">Hạn ảnh 20/12 · còn 5 ngày</span><span class="sp"></span><button class="btn">Đăng ký / đổi shop</button><button class="btn pri">Nhắc chi nhánh (15)</button></div>
+  <div class="wrap">
+    <div class="g2" style="grid-template-columns:1fr 1.3fr">
+      <div class="card"><h3>Theo chi nhánh</h3>
+        <table><tr><th>Chi nhánh</th><th class="r">Đăng ký</th><th class="r">Đạt</th><th class="r">Chờ duyệt</th><th class="r">Thiếu ảnh</th><th style="width:34%"></th></tr>
+        <tr><td>Nghệ An</td><td class="r">70</td><td class="r">50</td><td class="r">11</td><td class="r" style="color:#a32020">9</td><td><div class="bar"><span style="width:71%;background:var(--good)"></span><span style="width:16%;background:var(--warn)"></span><span style="width:13%;background:var(--bad)"></span></div></td></tr>
+        <tr><td>Hà Tĩnh</td><td class="r">50</td><td class="r">36</td><td class="r">8</td><td class="r" style="color:#a32020">6</td><td><div class="bar"><span style="width:72%;background:var(--good)"></span><span style="width:16%;background:var(--warn)"></span><span style="width:12%;background:var(--bad)"></span></div></td></tr>
+        <tr class="sum"><td>Cộng</td><td class="r">120</td><td class="r">86</td><td class="r">19</td><td class="r">15</td><td></td></tr></table>
+        <div class="legend"><span><i class="dot" style="background:var(--good)"></i>Đạt</span><span><i class="dot" style="background:var(--warn)"></i>Chờ duyệt</span><span><i class="dot" style="background:var(--bad)"></i>Thiếu ảnh</span></div>
+        <h3 style="margin-top:16px">Cách chấm <small>theo thông báo NCC</small></h3>
+        <table><tr><td>Đủ tổng số mặt</td><td class="r">40đ</td></tr><tr><td>Từng nhãn (5 nhãn × 10đ)</td><td class="r">50đ</td></tr><tr><td>Đúng vị trí</td><td class="r">10đ</td></tr>
+        <tr class="sum"><td>100đ → 100% · ≥90đ → 90% · ≥80đ → 50% · &lt;80 → 0</td><td></td></tr></table>
+      </div>
+      <div class="card"><h3>Shop thiếu ảnh / chờ duyệt <small>Nghệ An · 20 shop</small></h3>
+        <table><tr><th>Cửa hàng</th><th>Ảnh (mặt tiền · toàn cảnh · chi tiết)</th><th class="r">Điểm</th><th>Trạng thái</th></tr>
+        <tr><td>Vinh 02</td><td><div class="ph"><span class="ok">Mặt tiền</span><span class="ok">Toàn cảnh</span><span class="miss">Chi tiết</span></div></td><td class="r">—</td><td><span class="pill p-bad">Thiếu 1 ảnh</span></td></tr>
+        <tr><td>Cửa Lò 01</td><td><div class="ph"><span class="miss">Mặt tiền</span><span class="miss">Toàn cảnh</span><span class="miss">Chi tiết</span></div></td><td class="r">—</td><td><span class="pill p-bad">Chưa nộp</span></td></tr>
+        <tr class="sel-row"><td>Diễn Châu 03</td><td><div class="ph"><span class="ok">Mặt tiền</span><span class="ok">Toàn cảnh</span><span class="ok">Chi tiết</span></div></td><td class="r">92</td><td><span class="pill p-wait">Chờ duyệt · 90%</span></td></tr>
+        <tr><td>Quỳnh Lưu 01</td><td><div class="ph"><span class="ok">Mặt tiền</span><span class="ok">Toàn cảnh</span><span class="ok">Chi tiết</span></div></td><td class="r">100</td><td><span class="pill p-wait">Chờ duyệt · 100%</span></td></tr>
+        <tr><td>Vinh 07</td><td><div class="ph"><span class="ok">Mặt tiền</span><span class="ok">Toàn cảnh</span><span class="ok">Chi tiết</span></div></td><td class="r">100</td><td><span class="pill p-ok">Đạt · 100%</span></td></tr></table>
+        <div class="note">Ảnh nộp sau ngày 20 tự gắn “Trễ hạn — không tính”. Cửa hàng chỉ thấy việc cần làm, không thấy tiền.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s6 KHAI TRƯƠNG ============ -->
+<section class="scr" id="s6">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC › Thực hiện</div>
+    <div class="ttl"><h2>Khai trương — lịch mở shop và quyền lợi cần đòi</h2></div>
+    <div class="tabs"><a data-go="s5">Trưng bày</a><a class="on" data-go="s6">Khai trương</a><a data-go="s7">Vận chuyển</a><a data-go="s8">Marketing · PG</a></div></div>
+  <div class="flt"><span class="sel">6 tháng tới</span><span class="sel">Toàn hệ thống</span><span class="sp"></span><span class="muted">Lấy từ hợp đồng thuê mặt bằng và cơ cấu tổ chức</span></div>
+  <div class="wrap">
+    <div class="card" style="padding:0">
+      <table><tr><th>Shop mới</th><th>Nguồn</th><th>Bàn giao</th><th>Khai trương</th><th class="r">Còn</th><th>NCC có hỗ trợ</th><th>Tiến độ</th></tr>
+      <tr class="sel-row"><td><b>Vinh 05</b> · Nghệ An</td><td>Cơ cấu tổ chức</td><td>15/12/2026</td><td>05/01/2027</td><td class="r"><b>21 ngày</b></td><td>Nutricare · 3A · KIDSCOM</td><td><span class="pill p-wait">Chốt đơn trước 22/12</span></td></tr>
+      <tr><td><b>Vĩnh Tường</b> · Phú Thọ</td><td>Hợp đồng thuê mặt bằng</td><td>26/07/2027</td><td>10/08/2027 <span class="muted">(dự kiến)</span></td><td class="r">238 ngày</td><td>Nutricare</td><td><span class="pill p-grey">Chưa tới mốc</span></td></tr></table>
+    </div>
+    <div class="card"><h3>Vinh 05 · khai trương 05/01/2027</h3>
+      <div class="steps"><div class="done">T−30 · 06/12<br>Báo NCC lịch ✓</div><div class="now">T−14 · 22/12<br>Chốt đơn khai trương</div><div>T−3 · 02/01<br>Kiểm PG, POSM về</div><div>T+7 · 12/01<br>Nghiệm thu, chụp ảnh</div></div>
+      <table style="margin-top:12px"><tr><th>NCC</th><th>Quyền lợi theo chính sách</th><th>Bản chất</th><th>Đã báo NCC</th><th>Đã nhận</th></tr>
+      <tr><td>Nutricare</td><td>30 PG theo lịch khai trương</td><td><span class="kt">KT07</span></td><td><span class="pill p-ok">NCC xác nhận</span></td><td>—</td></tr>
+      <tr><td></td><td>Quà ontop 25.000đ / 1 điểm</td><td><span class="kt">KT06</span></td><td><span class="pill p-ok">Đã báo</span></td><td>—</td></tr>
+      <tr><td></td><td>2 hộp sampling 110ml / thùng — đơn đầu tiên</td><td><span class="kt">KT06</span></td><td><span class="pill p-ok">Đã báo</span></td><td>Theo đơn khai trương</td></tr>
+      <tr><td></td><td>POSM trưng bày quầy kệ</td><td><span class="kt">KT07</span></td><td><span class="pill p-wait">Chờ NCC</span></td><td>—</td></tr>
+      <tr><td>3A</td><td>Trưng bày 36 lon từ tháng 02/2027</td><td><span class="kt">KT03</span></td><td><span class="pill p-wait">Đăng ký trước 22/01</span></td><td>—</td></tr>
+      <tr><td>KIDSCOM</td><td>Đơn khai trương ≥ 100 thùng → NCC chịu cước</td><td><span class="kt">KT01</span></td><td><span class="pill p-grey">Chưa đặt</span></td><td>—</td></tr></table>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn">Gửi lịch cho NCC</button><button class="btn pri">Lập đơn đặt khai trương</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s7 VẬN CHUYỂN ============ -->
+<section class="scr" id="s7">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC › Thực hiện</div>
+    <div class="ttl"><h2>Vận chuyển — đủ thùng NCC chịu, thiếu thùng mình chịu</h2></div>
+    <div class="tabs"><a data-go="s5">Trưng bày</a><a data-go="s6">Khai trương</a><a class="on" data-go="s7">Vận chuyển</a><a data-go="s8">Marketing · PG</a></div></div>
+  <div class="flt"><span class="sel">KIDSCOM · Đ3.3 · ngưỡng 100 thùng</span><span class="sel">Tháng 12/2026</span><span class="sp"></span></div>
+  <div class="wrap">
+    <div class="g5" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kpi"><div class="l">Đơn trong tháng</div><div class="v">9</div></div>
+      <div class="kpi"><div class="l">Đủ ngưỡng · NCC chịu</div><div class="v" style="color:var(--good-ink)">6</div><div class="d">&nbsp;</div></div>
+      <div class="kpi"><div class="l">Dưới ngưỡng · TGS chịu</div><div class="v" style="color:#a32020">2</div><div class="d">+1 đơn nháp thiếu 2 thùng</div></div>
+      <div class="kpi hl"><div class="l">Cước TGS chịu</div><div class="v">2,3 tr</div><div class="d">Phân bổ vào giá vốn phiếu nhập</div></div>
+    </div>
+    <div class="card" style="padding:0">
+      <table><tr><th>Đơn / phiếu</th><th>Chi nhánh</th><th class="r">Tổng thùng</th><th class="r">Hàng KM</th><th class="r">Thùng tính</th><th>Kết quả</th><th class="r">Cước</th><th>Xử lý</th></tr>
+      <tr><td>ĐĐH-1203 → PN-2611</td><td>Bắc Ninh</td><td class="r">120</td><td class="r">10</td><td class="r">110</td><td><span class="pill p-ok">NCC chịu</span></td><td class="r">0</td><td class="muted">NCC trả hộ</td></tr>
+      <tr><td>ĐĐH-1207 → PN-2630</td><td>Nghệ An</td><td class="r">95</td><td class="r">8</td><td class="r">87</td><td><span class="pill p-bad">Thiếu 13</span></td><td class="r">1.200.000</td><td>Phân bổ vào PN-2630 theo giá trị</td></tr>
+      <tr><td>ĐĐH-1209 → PN-2644</td><td>Hà Tĩnh</td><td class="r">90</td><td class="r">0</td><td class="r">90</td><td><span class="pill p-bad">Thiếu 10</span></td><td class="r">1.100.000</td><td>Phân bổ vào PN-2644</td></tr>
+      <tr class="sel-row"><td>ĐĐH-1211 <span class="pill p-wait">Nháp</span></td><td>Hà Tĩnh</td><td class="r">98</td><td class="r">0</td><td class="r">98</td><td><span class="pill p-wait">Thiếu 2</span></td><td class="r">~1.100.000</td><td><a>Gom thêm 2 thùng</a></td></tr></table>
+    </div>
+    <div class="card"><h3>Trợ lý trên đơn đặt ĐĐH-1211</h3>
+      <div class="box-help"><b>Vận chuyển (KIDSCOM Đ3.3):</b> đơn có 98 thùng tính chính sách — <b>thiếu 2 thùng</b> để NCC chịu cước (ước 1.100.000đ). Gợi ý: thêm 2 thùng Mompa 1.2L (đang dưới tồn max ở Hà Tĩnh).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s8 MARKETING PG ============ -->
+<section class="scr" id="s8">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC › Thực hiện</div>
+    <div class="ttl"><h2>Marketing · PG — bán xong, gửi bảng kê, NCC trả</h2></div>
+    <div class="tabs"><a data-go="s5">Trưng bày</a><a data-go="s6">Khai trương</a><a data-go="s7">Vận chuyển</a><a class="on" data-go="s8">Marketing · PG</a></div></div>
+  <div class="flt"><span class="sel">Nutricare · Hỗ trợ PG theo bán ra</span><span class="sel">Tháng 11/2026</span><span class="sp"></span><button class="btn">Tải bảng kê Excel</button><button class="btn pri">Gửi NCC</button></div>
+  <div class="wrap">
+    <div class="card"><h3>Tiến độ</h3>
+      <div class="steps"><div class="done">03/12<br>Bảng kê đến hạn ✓</div><div class="done">03/12<br>Đã gửi NCC ✓</div><div class="done">06/12<br>NCC xác nhận ✓</div><div class="done">07/12<br>TGS xuất hoá đơn ✓</div><div class="now">Trước 10/01<br>NCC thanh toán</div></div>
+    </div>
+    <div class="g2" style="grid-template-columns:1.4fr 1fr">
+      <div class="card" style="padding:0"><table><tr><th>Nhóm hàng</th><th class="r">Bán ra (máy gom)</th><th class="r">Mức</th><th class="r">Thành tiền</th></tr>
+        <tr><td>Sữa bột lon 800g</td><td class="r">520 lon</td><td class="r">10.000</td><td class="r">5.200.000</td></tr>
+        <tr><td>Sữa bột lon 400g</td><td class="r">240 lon</td><td class="r">5.000</td><td class="r">1.200.000</td></tr>
+        <tr><td>Sữa pha sẵn 180ml</td><td class="r">120 thùng</td><td class="r">10.000</td><td class="r">1.200.000</td></tr>
+        <tr><td>Bột ăn dặm</td><td class="r">40 thùng</td><td class="r">20.000</td><td class="r">800.000</td></tr>
+        <tr class="sum"><td>Cộng (chưa VAT)</td><td></td><td></td><td class="r">8.400.000</td></tr></table></div>
+      <div class="card"><h3>Hỗ trợ không bằng tiền <small><span class="kt">KT07</span> chỉ theo dõi</small></h3>
+        <table><tr><th>Việc NCC hứa</th><th class="r">Hứa</th><th class="r">Đã làm</th></tr>
+        <tr><td>Livestream ngày đôi</td><td class="r">8 buổi</td><td class="r">6</td></tr>
+        <tr><td>KOL / KOC mỗi đợt Megalive</td><td class="r">4</td><td class="r" style="color:#a32020">3</td></tr></table>
+        <div class="note">Thiếu → đưa vào đối soát tháng để đòi bù.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s9 ĐỐI SOÁT ============ -->
+<section class="scr" id="s9">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a class="on" data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><b style="font-size:14px">Đối soát tháng 11 · 3A (Abbott)</b><span class="pill p-wait">Chờ xác nhận</span><span class="muted">NCC gửi kết quả 07/12 · BBĐS-3A-11.pdf</span><span class="sp"></span></div>
+  <div class="wrap">
+    <div class="g5" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi"><div class="l">Dự kiến (máy tính)</div><div class="v">55.684.000</div></div>
+      <div class="kpi"><div class="l">NCC báo</div><div class="v">48.524.000</div></div>
+      <div class="kpi hl" style="border-color:var(--bad);box-shadow:inset 0 3px 0 var(--bad)"><div class="l">Chênh</div><div class="v" style="color:#a32020">7.160.000</div><div class="d">2 dòng cần kiểm tra</div></div>
+    </div>
+    <div class="card" style="padding:0">
+      <table><tr><th>Cấu phần</th><th>Bản chất</th><th class="r">Dự kiến</th><th class="r">NCC báo</th><th class="r">Chênh</th><th>Lý do</th><th>Kết quả</th></tr>
+      <tr><td>Trưng bày 36 lon · 86 shop (72 × 100%, 14 × 90%)</td><td><span class="kt">KT03</span></td><td class="r">45.684.000</td><td class="r">43.524.000</td><td class="r" style="color:#a32020">2.160.000</td><td>NCC loại 4 shop: ảnh chi tiết mờ</td><td><span class="pill p-wait">Cần kiểm tra</span></td></tr>
+      <tr class="sel-row"><td>Bảo vệ giá Similac · tồn 01/11</td><td><span class="kt">KT01</span></td><td class="r">10.000.000</td><td class="r">5.000.000</td><td class="r" style="color:#a32020">5.000.000</td><td>NCC loại hàng nhập ngoài kỳ</td><td><span class="pill p-wait">Cần kiểm tra</span></td></tr>
+      </table>
+    </div>
+    <div class="g2">
+      <div class="card"><h3>Chi tiết · Bảo vệ giá Similac</h3>
+        <table><tr><td>Tồn kiểm kê 01/11</td><td class="r">1.000 lon</td></tr><tr><td>NCC chấp nhận</td><td class="r">500 lon</td></tr><tr><td>Chênh</td><td class="r" style="color:#a32020">500 lon</td></tr><tr><td>Mức bảo vệ</td><td class="r">10.000đ/lon</td></tr><tr class="sum"><td>Tiền chênh</td><td class="r">5.000.000</td></tr></table>
+        <div class="note">Đính kèm: BBĐS-04.pdf · Biên bản kiểm kê 01/11 (4 chi nhánh)</div></div>
+      <div class="card"><h3>Quyết định</h3>
+        <div class="f"><label>Lý do chênh</label><span class="inp">NCC loại hàng ngoài kỳ ▾</span></div>
+        <div class="f"><label>Giải trình</label><span class="inp">500 lon nhập 28–31/10, NCC tính từ 01/11. Đề nghị NCC xem lại phiếu PN-2577.</span></div>
+        <div class="f"><label>Hạn NCC trả lời</label><span class="inp">2 ngày làm việc · im lặng = đồng ý</span></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn">Yêu cầu NCC kiểm tra lại</button><button class="btn pri">Xác nhận đối soát</button></div>
+        <div class="note">Xác nhận → máy sinh chứng từ ghi nhận theo bản chất (thẻ Hạch toán).</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s10 HẠCH TOÁN ============ -->
+<section class="scr" id="s10">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a class="on" data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Chờ ghi sổ (3)</span><span class="sel">Tháng 11/2026</span><span class="sp"></span><span class="muted">Chứng từ tự sinh từ đối soát đã xác nhận — kế toán không lập tay</span><button class="btn pri">Ghi sổ (2)</button></div>
+  <div class="wrap">
+    <div class="card" style="padding:0">
+      <table><tr><th style="width:24px"><input type="checkbox" checked></th><th>Số</th><th>NCC · cấu phần</th><th>Bản chất</th><th class="r">Số tiền</th><th>Căn cứ</th><th>Trạng thái</th></tr>
+      <tr class="sel-row"><td><input type="checkbox" checked></td><td>GNCS-0112</td><td>3A · Trưng bày 36 lon T11</td><td><span class="kt">KT03</span></td><td class="r">43.524.000</td><td>BBĐS-3A-11</td><td><span class="pill p-wait">Nháp · cần hoá đơn bán ra</span></td></tr>
+      <tr><td><input type="checkbox" checked></td><td>GNCS-0113</td><td>3A · Bảo vệ giá Similac</td><td><span class="kt">KT01</span></td><td class="r">5.000.000</td><td>BBĐS-3A-11</td><td><span class="pill p-wait">Nháp</span></td></tr>
+      <tr><td><input type="checkbox" disabled></td><td>GNCS-0114</td><td>Nutricare · KOL thiếu 1 đợt (NCC bù tiền)</td><td><span class="kt" style="border-color:#e0a2a2;color:#a32020">KT00</span></td><td class="r">2.000.000</td><td>BBĐS-NTC-11</td><td><span class="pill p-bad">Chưa phân loại — chặn ghi sổ</span></td></tr></table>
+    </div>
+    <div class="g2">
+      <div class="card"><h3>GNCS-0112 · Trưng bày 3A <small><span class="kt">KT03</span> doanh thu dịch vụ</small></h3>
+        <table class="je"><tr><th>Nợ</th><th>Có</th><th class="r">Số tiền</th></tr>
+        <tr><td>131 · 3A</td><td>511 Doanh thu dịch vụ</td><td class="r">43.524.000</td></tr>
+        <tr><td>131 · 3A</td><td>3331 Thuế GTGT ra</td><td class="r">4.352.400</td></tr></table>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn">Xuất hoá đơn bán ra</button><button class="btn pri">Ghi sổ</button></div></div>
+      <div class="card"><h3>GNCS-0113 · Bảo vệ giá <small><span class="kt">KT01</span> giảm giá mua · máy chia theo tồn</small></h3>
+        <table class="je"><tr><th>Nợ</th><th>Có</th><th class="r">Số tiền</th></tr>
+        <tr><td>331 · 3A</td><td>156 Hàng còn tồn (300 lon)</td><td class="r">3.000.000</td></tr>
+        <tr><td>331 · 3A</td><td>632 Đã bán (200 lon)</td><td class="r">2.000.000</td></tr></table>
+        <div class="note">Tài khoản theo Quy tắc hạch toán; sửa được trên dòng trước khi ghi sổ.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ s11 THANH TOÁN ============ -->
+<section class="scr" id="s11">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a class="on" data-go="s11">Thanh toán</a><a data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Còn phải thu</span><span class="sel">Tất cả NCC</span><span class="sp"></span><button class="btn pri">Cấn trừ công nợ</button></div>
+  <div class="wrap">
+    <div class="card" style="padding:0">
+      <table><tr><th>Khoản phải thu</th><th>Bản chất</th><th class="r">Phải thu</th><th class="r">Đã tất toán</th><th class="r">Còn</th><th>Cách tất toán</th><th>Dự kiến về</th></tr>
+      <tr><td>3A · Trưng bày T11 (gồm VAT)</td><td><span class="kt">KT03</span></td><td class="r">47.876.400</td><td class="r">0</td><td class="r">47.876.400</td><td>NCC cấn trừ công nợ</td><td><span class="pill p-ok">16/12</span> <span class="muted">HĐ gửi 11/12, trước ngày 13</span></td></tr>
+      <tr><td>3A · Bảo vệ giá Similac</td><td><span class="kt">KT01</span></td><td class="r">5.000.000</td><td class="r">0</td><td class="r">5.000.000</td><td>Cấn trừ kỳ thanh toán 3A</td><td><span class="pill p-ok">16/12</span></td></tr>
+      <tr><td>Nutricare · PG theo bán ra T11 (gồm VAT)</td><td><span class="kt">KT03</span></td><td class="r">9.240.000</td><td class="r">0</td><td class="r">9.240.000</td><td>NCC chuyển khoản</td><td><span class="pill p-grey">trước 10/01</span></td></tr>
+      <tr><td>Nutricare · Thưởng bán ra</td><td><span class="kt">KT01</span></td><td class="r">15.000.000</td><td class="r">5.000.000</td><td class="r">10.000.000</td><td>Cấn trừ</td><td><span class="pill p-grey">31/12</span></td></tr>
+      <tr><td>KIDSCOM · CK doanh số nhập Q4</td><td><span class="kt">KT01</span></td><td class="r">20.000.000</td><td class="r">15.000.000</td><td class="r">5.000.000</td><td>Cấn trừ (BBXN ngày LV thứ 5)</td><td><span class="pill p-grey">08/01</span></td></tr>
+      <tr><td>KIDSCOM · Hoàn cước T11</td><td><span class="kt">KT01</span></td><td class="r">3.600.000</td><td class="r">3.600.000</td><td class="r">0</td><td>Đã cấn trừ 05/12</td><td><span class="pill p-ok">Xong</span></td></tr>
+      <tr><td>VietCos · CK lãi ký quỹ Q4</td><td><span class="kt">KT02</span></td><td class="r">2.000.000</td><td class="r">0</td><td class="r">2.000.000</td><td>Cấn trừ cuối quý</td><td><span class="pill p-grey">31/12</span></td></tr></table>
+    </div>
+    <div class="box-help">Cảnh báo: TGS đang <b>quá hạn trả 3A 1 kỳ</b> → theo thông báo TB TGS-015, NCC có quyền treo tiền trưng bày. Đề nghị thanh toán trước 16/12.</div>
+  </div>
+</section>
+
+<!-- ============ s12 BÁO CÁO ============ -->
+<section class="scr" id="s12">
+  <div class="top"><div class="crumb">Mua hàng › Chính sách thương mại NCC</div>
+    <div class="ttl"><h2>MH04 Chính sách thương mại NCC</h2></div>
+    <div class="tabs"><a data-go="s1">Tổng quan</a><a data-go="s2">Chính sách</a><a data-go="s5">Thực hiện</a><a data-go="s9">Đối soát</a><a data-go="s10">Hạch toán</a><a data-go="s11">Thanh toán</a><a class="on" data-go="s12">Báo cáo</a></div></div>
+  <div class="flt"><span class="sel">Tháng 11/2026</span><span class="sel">Toàn hệ thống</span><span class="sp"></span><button class="btn">Xuất Excel</button></div>
+  <div class="wrap">
+    <div class="g2">
+      <div class="card"><h3>Còn phải thu theo NCC <small>triệu đồng · 73,9</small></h3>
+        <div class="hb"><span>3A (Abbott)</span><div class="t"><i style="width:100%" title="48,5"></i></div><span class="v">48,5</span></div>
+        <div class="hb"><span>Nutricare</span><div class="t"><i style="width:37.9%" title="18,4"></i></div><span class="v">18,4</span></div>
+        <div class="hb"><span>KIDSCOM</span><div class="t"><i style="width:10.3%" title="5,0"></i></div><span class="v">5,0</span></div>
+        <div class="hb"><span>VietCos</span><div class="t"><i style="width:4.1%" title="2,0"></i></div><span class="v">2,0</span></div>
+        <div class="note">Chưa gồm VAT. Bấm một NCC để xem từng khoản và tuổi nợ.</div></div>
+      <div class="card"><h3>Đã ghi theo bản chất <small>đối chiếu sổ · triệu đồng · 97,5</small></h3>
+        <div class="hb"><span><span class="kt">KT03</span> 511 dịch vụ</span><div class="t"><i style="width:100%" title="51,9"></i></div><span class="v">51,9</span></div>
+        <div class="hb"><span><span class="kt">KT01</span> 156 / 632</span><div class="t"><i style="width:84%" title="43,6"></i></div><span class="v">43,6</span></div>
+        <div class="hb"><span><span class="kt">KT02</span> 515 tài chính</span><div class="t"><i style="width:3.9%" title="2,0"></i></div><span class="v">2,0</span></div>
+        <div class="note">Khớp sổ cái kỳ: 511 chi tiết “hỗ trợ NCC” 51,9 · 515 2,0.</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><h3>Trưng bày theo chi nhánh <small>tháng 12 · tỷ lệ đạt</small></h3>
+        <div class="hb"><span>Hà Tĩnh</span><div class="t"><i style="width:72%;background:var(--good)" title="36/50"></i></div><span class="v">72%</span></div>
+        <div class="hb"><span>Nghệ An</span><div class="t"><i style="width:71.4%;background:var(--good)" title="50/70"></i></div><span class="v">71%</span></div>
+        <div class="note">Chi nhánh chỉ thấy dòng của mình; HO thấy tiền mang về từng shop.</div></div>
+      <div class="card"><h3>Thất thoát — tiền đáng lẽ nhận được</h3>
+        <table><tr><th>Nguyên nhân</th><th class="r">Tiền</th><th>Ai xử lý</th></tr>
+        <tr><td>NCC loại hàng bảo vệ giá ngoài kỳ</td><td class="r">5.000.000</td><td>Phòng mua</td></tr>
+        <tr><td>Đơn dưới ngưỡng vận chuyển (tháng 12)</td><td class="r">2.300.000</td><td>Phòng mua</td></tr>
+        <tr><td>Ảnh trưng bày mờ / thiếu</td><td class="r">2.160.000</td><td>Chi nhánh Nghệ An</td></tr>
+        <tr class="sum"><td>Cộng</td><td class="r">9.460.000</td><td></td></tr></table></div>
+    </div>
+  </div>
+</section>
+
+<div class="foot">Bản vẽ giao diện · số liệu minh hoạ dựng từ các thông báo / hợp đồng NCC đã scan · chưa phải dữ liệu thật.</div>
+</main>
+
+<script>
+const show = (id) => {
+  document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.side a').forEach((a) => a.classList.toggle('on', a.dataset.s === id));
+  scrollTo(0, 0);
+  history.replaceState(null, '', '#' + id);
+};
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-s],[data-go]');
+  if (t) show(t.dataset.s || t.dataset.go);
+});
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (document.getElementById(h)) show(h); });
+if (location.hash && document.getElementById(location.hash.slice(1))) show(location.hash.slice(1));
+</script>
+</body>
+</html>

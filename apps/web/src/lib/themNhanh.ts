@@ -39,6 +39,6 @@ export const THEM_NHANH: ThemNhanhNhom[] = [
   { label: 'Mua hàng', items: [m('Đơn mua hàng', '/mua-hang/tong-hop', '/mua-hang/tong-hop?moi=order'), m('Mua hàng', '/mua-hang/tong-hop', '/mua-hang/tong-hop?moi=receipt'), m('Trả lại hàng mua', '/mua-hang/tong-hop', '/mua-hang/tong-hop?moi=return')] },
   { label: 'Bán hàng', items: [m('Bán hàng', '/ban-hang/phieu-ban'), m('Trả lại hàng bán', '/ban-hang/tra-lai')] },
   { label: 'Kho', items: [m('Chuyển kho', '/kho/chuyen-kho')] },
-  { label: 'Tổng hợp', items: [m('Chứng từ nghiệp vụ khác', '/nghiep-vu/phieu-ke-toan')] },
+  { label: 'Tổng hợp', items: [m('Phiếu điều chỉnh kế toán', '/nghiep-vu/phieu-ke-toan')] },
   { label: 'Danh mục', items: [m('Khách hàng', '/danh-muc/khach-hang'), m('Nhà cung cấp', '/danh-muc/nha-cung-cap'), m('Hàng hoá, dịch vụ', '/danh-muc/mat-hang'), m('Kho', '/danh-muc/kho'), m('Nhập từ Excel', '/tien-ich/nhap-excel', '/tien-ich/nhap-excel')] },
 ];

@@ -50,4 +50,19 @@ Cho chuyến giao của Đơn đặt hàng (BH20, [hướng dẫn](don-dat-hang.
 - **Cảnh báo đơn giao máy bán treo quá (ngày)**: 1–60, mặc định 5 (khoá `bizcity.pos.delivery_stale_days`). Đơn giao còn Chờ lấy hàng / Đang giao quá số ngày này: BH13 hiện ô cảnh báo + lọc *Treo*, màn Đơn giao trên máy bán tô đỏ số ngày.
 - **Hình thức thanh toán "COD — hãng"**: mỗi hãng (mã hãng như trên đơn, tự giao = `SELF`) một hình thức thanh toán — khai trước ở danh mục hình thức thanh toán với tài khoản phải thu hãng và đối tượng là hãng. Tiền COD của chuyến thành dòng thanh toán theo hình thức này (phải thu hãng); hãng chuyển tiền thì đối trừ như công nợ thường.
 
+## Kết nối bot bán online
+<!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126: khối Kết nối bot (đóng góp) -->
+
+Hiện ngay dưới khối ⑦ khi bật **Đơn online (bot / lập tay) chờ ở máy bán**. Dùng để lấy thông tin gửi bên triển khai bot.
+
+1. Bật công tắc **Đơn online**, bấm **Ghi** ở cuối màn. Chưa ghi thì bot gọi vào bị từ chối.
+2. Đặt **Tên khoá** theo bên sử dụng (vd tên fanpage), bấm **Tạo khoá**.
+3. Bấm **Chép thông tin gửi bên bot**: gồm địa chỉ kết nối, khoá và lệnh gọi thử. Gửi qua kênh riêng. Khoá **chỉ hiện một lần**; lỡ mất thì tạo khoá mới và thu hồi khoá cũ.
+4. Bấm **Tải tài liệu API**, gửi kèm tệp `tai-lieu-api-bot.md` cho lập trình viên bên bot. Tệp đã điền địa chỉ, không chứa khoá.
+
+- Mở phần mềm bằng tên miền https trước khi chép: địa chỉ lấy theo trang đang mở.
+- Khoá của bot chỉ đọc hàng, giá, tồn, khuyến mại và gửi đơn online; không bán hàng, không xem sổ sách.
+- **Thu hồi**: bot dùng khoá đó ngừng kết nối ngay. Cột *Dùng gần nhất* cho biết bot đã gọi vào chưa.
+- Xem, tạo, thu hồi khoá cần quyền quản lý người dùng (mặc định chủ đơn vị). Khoá cũng nằm ở màn Khoá API (HT02).
+
 Bấm **Ghi**: giá trị mới có hiệu lực từ hôm nay; lịch sử ai đổi, lúc nào lưu ở *Thiết lập → Cấu hình hệ thống*. **Bỏ sửa** để trả lại giá trị đang áp.

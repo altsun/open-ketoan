@@ -49,7 +49,7 @@ const TYPES: [string, string][] = [
   // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0212 / 0213: thu, chi, chuyển tiền, phiếu kế toán, tài sản vào sổ chứng từ chung (đóng góp)
   ['finance.receipt', 'Phiếu thu'], ['finance.cash_payment', 'Phiếu chi'], ['finance.bank_receipt', 'Thu tiền gửi'], ['finance.bank_payment', 'Uỷ nhiệm chi'],
   ['finance.customer_receipt', 'Thu tiền khách hàng'], ['finance.transfer', 'Chuyển tiền nội bộ'],
-  ['accounting.', 'Kế toán tổng hợp (mọi loại)'], ['accounting.journal', 'Phiếu kế toán'], ['accounting.opening', 'Số dư đầu kỳ'],
+  ['accounting.', 'Kế toán tổng hợp (mọi loại)'], ['accounting.journal', 'Phiếu điều chỉnh kế toán'], ['accounting.opening', 'Số dư đầu kỳ'],
   ['asset.', 'Tài sản (mọi loại)'], ['asset.increase', 'Ghi tăng tài sản'], ['asset.decrease', 'Ghi giảm tài sản'], ['asset.transfer', 'Điều chuyển tài sản'],
   ['asset.revalue', 'Đánh giá lại tài sản'], ['asset.count', 'Kiểm kê tài sản'], ['asset.issue', 'Cấp phát tài sản'], ['asset.recall', 'Thu hồi tài sản'],
   ['asset.depreciation', 'Khấu hao, phân bổ'],

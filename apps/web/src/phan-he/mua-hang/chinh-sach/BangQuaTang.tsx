@@ -16,6 +16,7 @@ import { ChonMatHang } from '../thanh-phan/ChonMatHang';
 import { XuatVatO } from '@/components/XuatVatO';
 import { NhapExcelChung, xuatExcel, type ExcelImportSpec } from '../thanh-phan/NhapExcelChung';
 import type { GuideColumn } from '../thanh-phan/ExcelGuide';
+import { ChonTim } from './ChonTim';
 
 const vn = (n: number) => n.toLocaleString('vi-VN');
 const lc = (u?: string) => (u ?? '').trim().toLowerCase();
@@ -69,11 +70,11 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
     const us = U[sku] ?? [];
     const cur = us.find((u) => lc(u.unit) === lc(value))?.unit ?? value;
     return (
-      <select className="select input" value={cur} onChange={(e) => on(e.target.value)} title="ĐVT đã khai của mã (Danh mục mặt hàng) — phần mềm quy về ĐVT nhỏ nhất khi tính">
+      <ChonTim className="input" value={cur} onChange={(e) => on(e.target.value)} title="ĐVT đã khai của mã (Danh mục mặt hàng) — phần mềm quy về ĐVT nhỏ nhất khi tính">
         <option value="">{emptyLabel}</option>
         {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa thiết lập)</option>}
         {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (= ${u.ratio} ${baseOf(us)?.unit ?? ''})` : ''}</option>)}
-      </select>
+      </ChonTim>
     );
   };
   const exportXlsx = () => xuatExcel('mua-tang.xlsx', 'Mua tang', items.map((i) => ({
@@ -128,11 +129,11 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
         </table>
         {rows.length > limit && <button type="button" className="btn btn-sm ckma-more" onClick={() => setLimit((x) => x + PAGE)}>Hiện thêm {Math.min(PAGE, rows.length - limit)} dòng</button>}
       </div>
-      <div className="muted" style={{ fontSize: 12, lineHeight: 1.5 }}>
+      <details className="cstm-giai"><summary>Cách tính các dòng mua – tặng</summary><div>
         Mỗi dòng: mua đủ <b>SL mua</b> theo <b>ĐVT mua</b> thì được tặng <b>SL tặng</b> theo <b>ĐVT tặng</b>. Phiếu ghi ĐVT khác vẫn tính đúng (quy về ĐVT nhỏ nhất: mua 1 Thùng = 24 Lon thì phiếu 6 Lốc × 4 Lon cũng đủ).
         <b> ☑ Cộng dồn</b>: đủ mấy lần tặng mấy lần; bỏ tích = chỉ tặng một lần. <b>☑ Áp riêng</b>: mã nhận dòng này thì không nhận chương trình khác.
         Một mã nhiều dòng (vd mua 1 Thùng tặng 2 Lon, mua 5 Thùng tặng 1 bình) thì các dòng áp đồng thời — muốn chỉ lấy dòng lợi nhất thì tích Áp riêng.
-      </div>
+      </div></details>
       {pick && <ChonMatHang brands={brands} skus={onlySkus} title="Thêm mã vào bảng mua – tặng — bấm vào dòng để thêm" initial="" existing={new Map(items.map((i) => [i.sku, 'đã có']))} onClose={() => setPick(false)}
         onPick={(p) => { onChange([...items, { ...blank(), sku: p.sku }]); }}
         onPickAll={(ps) => onChange([...items, ...ps.map((p) => ({ ...blank(), sku: p.sku }))])} />}

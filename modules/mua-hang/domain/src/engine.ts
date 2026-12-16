@@ -17,6 +17,7 @@
  *   addDays         cộng ngày làm việc (trừ cuối tuần, ngày nghỉ / lễ) hoặc ngày lịch
  */
 import { allocate as moneyAllocate, roundMoney } from '@ketoan/contracts';
+import { donQuaChinhSach } from './thuong-mai.js';
 import { priceFor, ratioOf, type ProductUnit, type SupplierProduct } from './gia-mua.js';
 
 /* ------------------------------------------------------------------ kiểu dữ liệu */
@@ -178,7 +179,7 @@ export interface PDoc {
   basis?: 'value' | 'qty';
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Thưởng / hỗ trợ NCC: 'goods' (mặc định) = giảm giá hàng mua (Có 156, giá vốn bình quân tự chia tồn / đã bán sang 632);
    *  'other_income' = hỗ trợ thuần tiền không gắn hàng (trưng bày, marketing không xuất hoá đơn) → Nợ 331 / Có 711 (tài liệu kế toán, docs/nghiep-vu/46) (đóng góp) */
-  rebateAs?: 'goods' | 'other_income';
+  rebateAs?: RebateAs;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — hiển thị cột Mã / Tên hàng trên phiếu: mã, tên bên mình (mặc định) hay của NCC; chỉ là cách xem, dòng luôn mang mã mình (đóng góp) */
   tenHienThi?: 'minh' | 'ncc';
   /** [2026-12-13 Nguyễn Văn Thủy] UXMH — ô đầu phiếu theo bố cục chuẩn: người giao hàng, nhân viên mua hàng, số chứng từ gốc kèm theo, ngày chứng từ (trống = ngày hạch toán) (đóng góp) */
@@ -197,7 +198,8 @@ export interface PDoc {
   /** Số phân bổ (chưa thuế) kế toán nhập tay cho từng phiếu nhập (id → tiền); trống = tự chia theo giá trị / số lượng. Tổng phải bằng thành tiền chưa thuế. */
   phanBoTay?: Record<string, number>;
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
-  rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
+  /** [2026-12-15 Nguyễn Văn Thủy] CSTM — đối soát với NCC: expected = giá trị dự kiến (phần mềm tính), confirmed = NCC xác nhận (= số ghi sổ), diffReason = lý do chênh (đóng góp) */
+  rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[]; expected?: number; confirmed?: number; diffReason?: string; thucHien?: Record<string, unknown> };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
   contractCode?: string;
   /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: phiên bản hợp đồng đã áp dụng khi lập phiếu (đóng góp) */
@@ -246,7 +248,9 @@ export interface Product { sku: string; name: string; unit: string; brandCode: s
 export interface Partner { code: string; name: string; taxCode?: string; group?: string; address?: string; openingDebt?: number }
 
 export type PolicyKind = 'trade_discount' | 'item_discount' | 'qty_tier' | 'payment_discount' | 'promo_gift' | 'period_rebate' | 'target_rebate' | 'stage_rebate'
-  | 'credit_limit' | 'payment_term' | 'supply_target' | 'lot_tracking' | 'gift_budget';
+  | 'credit_limit' | 'payment_term' | 'supply_target' | 'lot_tracking' | 'gift_budget'
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC (trưng bày, mặt kệ, tiếp thị, khai trương, vận chuyển, PG, bảo vệ giá…): bộ máy áp phiếu BỎ QUA, theo dõi ở MH41 (đóng góp)
+  | 'trade_support';
 // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — withChildren: chính sách khai ở đơn vị mẹ áp cho mọi đơn vị con (cha – con 0132) (đóng góp)
 // [2026-11-18 12:00 AM Nguyễn Văn Thủy] MH — contractCode: chính sách thuộc hợp đồng mua (Danh mục hợp đồng) — chỉ để gom, không đổi cách áp (đóng góp)
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] MH — branchCodes: chính sách áp cho nhiều chi nhánh (chọn theo cây cơ cấu); branchCode một chi nhánh giữ cho dữ liệu cũ (đóng góp)
@@ -282,7 +286,10 @@ export interface Policy {
   approvedBy?: string | null;
   approvedAt?: string | null;
 }
-export type PolicyDocStatus = 'draft' | 'approved';
+// [2026-12-15 Nguyễn Văn Thủy] CSTM — thêm Chờ duyệt / Từ chối (0253): chỉ 'approved' mới áp vào đơn / phiếu (đóng góp)
+export type PolicyDocStatus = 'draft' | 'pending' | 'rejected' | 'approved';
+/** Chính sách chưa duyệt (nháp, chờ duyệt, từ chối): chưa áp vào đơn / phiếu nào. Trống = dữ liệu cũ, coi như đã duyệt. */
+export const chuaDuyet = (p: { docStatus?: PolicyDocStatus }) => Boolean(p.docStatus) && p.docStatus !== 'approved';
 /** Nội dung một bản chính sách (ảnh chụp lúc lưu). */
 export type PolicySnapshot = Pick<Policy, 'code' | 'kind' | 'name' | 'scope' | 'rule' | 'isActive'> & { validFrom: string | null; validTo: string | null; priority: number };
 export interface PolicyVersion { version: number; effectiveFrom: string | null; hash: string; snapshot: PolicySnapshot }
@@ -293,7 +300,7 @@ export interface PolicyVersion { version: number; effectiveFrom: string | null; 
  */
 export function policyAt(p: Policy, date: string | undefined): Policy {
   // Nháp: không lấy lại bản cũ đã duyệt (bản cũ có thể còn "đang áp") — nháp không áp cho ngày nào.
-  if (p.docStatus === 'draft' || !p.versions?.length || !date) return p;
+  if (chuaDuyet(p) || !p.versions?.length || !date) return p;
   const v = [...p.versions].reverse().find((x) => x.effectiveFrom === null || x.effectiveFrom <= date) ?? p.versions[0]!;
   if (v.version === p.version) return p;
   const s = v.snapshot;
@@ -315,6 +322,7 @@ export const POLICY_LABEL: Record<PolicyKind, string> = {
   supply_target: 'Chỉ tiêu cung ứng theo chi nhánh',
   lot_tracking: 'Theo dõi lô, hạn sử dụng',
   gift_budget: 'Ngân sách hàng khuyến mại theo chương trình',
+  trade_support: 'Chính sách thương mại (trưng bày, tiếp thị, vận chuyển…)',
 };
 /** Khuôn rule từng loại (giao diện hiện gợi ý, máy chủ kiểm bằng zod). */
 export const RULE_HINT: Record<PolicyKind, string> = {
@@ -331,6 +339,7 @@ export const RULE_HINT: Record<PolicyKind, string> = {
   supply_target: '{ "period": "2026-10", "branches": { "CN-ND": 600000000, "CN-PT": 700000000 } }',
   lot_tracking: '{ "required": true }',
   gift_budget: '{ "program": "TRI-AN-2026", "amount": 10000000 }',
+  trade_support: '{ "cs": "CS09", "amount": 540000, "scoring": true, "photoDueDay": 20 }  ·  { "cs": "CS13", "threshold": 100, "unit": "Thùng", "excludePromo": true }',
 };
 
 // [2026-12-14 12:40 PM Nguyễn Văn Thủy] UXMH — NGÀY ÁP ĐIỀU KHOẢN THƯƠNG MẠI = NGÀY CHỨNG TỪ (ngày giao dịch thật: đặt, nhận hàng, hoá đơn), trống thì lấy ngày hạch toán.
@@ -552,7 +561,7 @@ export function soUuTien(a: Pick<Policy, 'scope' | 'priority'>, b: Pick<Policy, 
   return (b.priority ?? 0) - (a.priority ?? 0) || Number(Boolean(b.scope.contractCode)) - Number(Boolean(a.scope.contractCode)) || scopeRank(b, partnerCode) - scopeRank(a, partnerCode);
 }
 export function policyApplies(p: Policy, ctx: { date: string; partnerCode?: string; brandCode?: string; sku?: string; branchCode?: string; contractCode?: string }) {
-  if (!p.isActive || p.docStatus === 'draft') return false;
+  if (!p.isActive || chuaDuyet(p)) return false;
   if (!contractAppliesDoc(p, ctx.contractCode)) return false;
   if (p.validFrom && ctx.date < p.validFrom) return false;
   if (p.validTo && ctx.date > p.validTo) return false;
@@ -1075,7 +1084,8 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     if (chuaTach.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: chuaTach[0]!.lineKey, text: `${chuaTach.length} dòng bỏ tích Xuất VAT (không hoá đơn) chưa tách — bấm Ghi hoặc Duyệt, phần mềm hỏi tách hàng không xuất VAT sang phiếu số + "Z"` });
     // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu Mua hàng chỉ có quà, ô Hoá đơn = Z thì hợp lệ (đã bỏ phiếu Nhận quà riêng) (đóng góp)
     const quaZ = doc.kind === 'receipt' && doc.invoicePlan?.mode === 'none';
-    if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
+    // [2026-12-16 Nguyễn Văn Thủy] CSTM — đơn đặt hàng NCC hứa tặng theo chính sách (hỗ trợ khai trương): mọi dòng mang mã chính sách thì hợp lệ (đóng góp)
+    if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && !donQuaChinhSach(doc) && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
       out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng, không có dòng hàng mua — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được)${doc.kind === 'receipt' ? '; quà NCC tặng không hoá đơn thì chọn ô Hoá đơn = Z — không hoá đơn' : ''}` });
     }
   }
@@ -1212,7 +1222,18 @@ export function rebateFor(p: Policy, sales: { total: number; byDay?: Record<numb
 
 export interface Entry { debit: string; credit: string; amount: number; text: string }
 /** Tài khoản mặc định; máy chủ truyền tài khoản thật của đơn vị (cấu hình hạch toán) qua opts.accounts. */
-export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711' };
+export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711',
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — hỗ trợ NCC theo nhóm KT: doanh thu dịch vụ (KT03), thuế GTGT đầu ra, giảm chi phí bán hàng (KT04) (đóng góp)
+  serviceRevenue: '5113', vatOut: '33311', sellingExpense: '6418' };
+/**
+ * [2026-12-15 Nguyễn Văn Thủy] CSTM — cách ghi sổ phiếu thưởng / hỗ trợ NCC theo nhóm bản chất kế toán (đặc tả V1.1):
+ *   goods (KT01) giảm giá hàng mua · fin_income (KT02) Có 515 · service (KT03) Có 511 + 3331 · expense_offset (KT04) Có 641 · other_income (KT05) Có 711.
+ *   Mọi khoản tiền trừ vào công nợ NCC (Nợ 331). (đóng góp)
+ */
+export type RebateAs = 'goods' | 'fin_income' | 'service' | 'expense_offset' | 'other_income';
+export const REBATE_AS_TEXT: Record<RebateAs, string> = { goods: 'Giảm giá hàng mua (thưởng, chiết khấu, hỗ trợ giá)', fin_income: 'Doanh thu tài chính (chiết khấu thanh toán)', service: 'Doanh thu dịch vụ cho NCC (trưng bày, quảng cáo có hoá đơn)', expense_offset: 'Giảm chi phí bán hàng (hỗ trợ chi phí)', other_income: 'Thu nhập khác (thưởng, hỗ trợ độc lập)' };
+/** Phiếu khoản tiền không gắn hàng (không phân bổ vào phiếu nhập). */
+export const khongGanHang = (d: { rebateAs?: RebateAs }) => Boolean(d.rebateAs) && d.rebateAs !== 'goods';
 export type Accounts = typeof ACC;
 
 /** Giá trị quà không hoá đơn: giá trị hợp lý nhập trên dòng, không có thì giá trị khai ở mặt hàng. */
@@ -1301,6 +1322,14 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
     }
   } else if (doc.kind === 'rebate' && doc.rebateAs === 'other_income') {
     e.push({ debit: A.payable, credit: A.otherIncome, amount: num(doc.amount), text: 'Hỗ trợ của nhà cung cấp không gắn hàng (trưng bày, marketing) — thu nhập khác, trừ vào công nợ' });
+  } else if (doc.kind === 'rebate' && doc.rebateAs === 'fin_income') {
+    e.push({ debit: A.payable, credit: A.finIncome, amount: num(doc.amount), text: 'Hỗ trợ / chiết khấu thanh toán của NCC — doanh thu hoạt động tài chính, trừ vào công nợ' });
+  } else if (doc.kind === 'rebate' && doc.rebateAs === 'service') {
+    const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
+    e.push({ debit: A.payable, credit: A.serviceRevenue, amount: num(doc.amount), text: 'Dịch vụ cung cấp cho NCC (trưng bày, quảng cáo) — doanh thu, cấn trừ công nợ' });
+    if (rate) e.push({ debit: A.payable, credit: A.vatOut, amount: roundMoney((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu ra của dịch vụ cho NCC' });
+  } else if (doc.kind === 'rebate' && doc.rebateAs === 'expense_offset') {
+    e.push({ debit: A.payable, credit: A.sellingExpense, amount: num(doc.amount), text: 'NCC hỗ trợ chi phí bán hàng — giảm chi phí, trừ vào công nợ' });
   } else if (doc.kind === 'rebate') {
     const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
     if (rate) e.push({ debit: A.payable, credit: A.vatIn, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Giảm thuế GTGT đầu vào theo hoá đơn điều chỉnh giảm' });

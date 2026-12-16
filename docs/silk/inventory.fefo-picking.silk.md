@@ -3,12 +3,12 @@ silk: bizcity_silk_thread@1
 id: inventory.fefo-picking
 title: Chọn lô hết hạn trước (FEFO)
 intent: Ưu tiên xuất lô hết hạn sớm trước.
-keywords: [FEFO, hạn dùng, cận date, xuất lô, expiry]
-version: 0.3.0
+keywords: [FEFO, hạn dùng, cận date, xuất lô, expiry, first expired first out, expiry date picking]
+version: 0.3.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb
-updated: 2026-12-15
+updated: 2026-12-16
 origin: retrospective
 spec: mixed
 implementation: partial
@@ -25,6 +25,7 @@ related: [inventory.fifo-picking]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-14 04:44 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — thêm Luồng và Ví dụ minh hoạ đọc từ lot.service.ts; ghim lại: engine.ts đổi phần khác, fefoCheck giữ nguyên -->
 <!-- [2026-12-15 09:50 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — Silk Continuity: hàng bán bỏ lô quá hạn (NT-BH-125, Võ Hoàng 15/12); ghim lại 6c989f417 -->
+<!-- [2026-12-16 12:48 PM Johnny Chu - Chu Hoàng Anh] MAT-14 C10 — thêm từ khoá tiếng Anh để agent tra tiếng Anh thấy sợi; không đổi quy tắc -->
 
 # Silk — Chọn lô hết hạn trước (FEFO)
 
@@ -81,6 +82,7 @@ Với ngành hạn dùng (dược, thực phẩm) đã có lớp đầu: bán kh
 
 ## Lịch sử
 
+- 16/12/2026: 0.3.1, thêm từ khoá tiếng Anh (first expired first out, expiry date picking); không đổi quy tắc, không ghim lại.
 - 15/12/2026: 0.3.0, hàng bán bỏ lô quá hạn (R05 mới theo NT-BH-125); việc còn thiếu chuyển sang R06. Ghim lại `6c989f417`.
 - 14/12/2026: 0.2.0, thêm Luồng và Ví dụ minh hoạ.
 

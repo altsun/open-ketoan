@@ -38,7 +38,8 @@ import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
 import { chiTietTraTien, deletePolicy, doiTrangThaiChinhSach, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
-import { soSanhChinhSach } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
+import { dsMauDieuKhoan, luuMauDieuKhoan } from './dieu-khoan-bo-sung.js'; // [2026-12-16 Nguyễn Văn Thủy] HD-DK (đóng góp)
+import { hieuQuaKhuyenMai, soSanhChinhSach, soSanhKhuyenMai } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
@@ -131,6 +132,14 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       querystring: z.object({ side: z.enum(['purchase', 'sale']).default('purchase'), brand: z.string().trim().max(64).optional(), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
     handler: async (req) => ok(await soSanhChinhSach(db, authOf(req).tenantId, { side: req.query.side, brand: req.query.brand || undefined, at: req.query.at ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) })),
   });
+  r.get('/api/v1/purchase/reports/promo-effect', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng (đóng góp)
+    schema: { tags, summary: 'Hiệu quả một chương trình khuyến mại theo chi nhánh: doanh thu kỳ khuyến mại, kỳ gốc, chiết khấu đã giảm',
+      querystring: z.object({ key: z.string().trim().min(1).max(200), kFrom: day, kTo: day, bFrom: day, bTo: day }) },
+    handler: async (req) => ok(await hieuQuaKhuyenMai(db, authOf(req).tenantId, req.query)) });
+  r.get('/api/v1/purchase/reports/promo-compare', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: mọi chương trình KM giao kỳ (đóng góp)
+    schema: { tags, summary: 'So sánh hiệu quả các chương trình khuyến mại theo chi nhánh',
+      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(64).optional() }) },
+    handler: async (req) => ok(await soSanhKhuyenMai(db, authOf(req).tenantId, { ...req.query, group: req.query.group || undefined })) });
   r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
   r.get('/api/v1/purchase/policy-lookup', { preHandler: requirePermission(quyenThaoTac('mua-hang.chinh-sach', 'xem')), schema: { tags,
@@ -232,6 +241,8 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     } });
   // Mặt hàng & giá mua của NCC (một nơi: hồ sơ NCC và form mặt hàng cùng dùng).
   // [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (0163): danh sách, chi tiết (giá, chính sách, chứng từ), công nợ theo hợp đồng (đóng góp)
+  r.get('/api/v1/purchase/contract-term-templates', { preHandler: read, schema: { tags, summary: 'Danh mục mẫu điều khoản bổ sung hợp đồng (mã, tiêu đề, nội dung mặc định, đang dùng)' }, // [2026-12-16 Nguyễn Văn Thủy] HD-DK (đóng góp)
+    handler: async (req) => ok(await dsMauDieuKhoan(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contracts', { preHandler: read, schema: { tags, summary: 'Hợp đồng mua hàng (Danh mục hợp đồng loại NCC hàng hoá): trạng thái, số giá / chính sách / chứng từ thuộc hợp đồng, đã mua, nợ còn lại', querystring: z.object({ partnerCode: z.string().max(64).optional(), asOf: day.optional(), type: z.string().max(64).optional() }) },
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type=all mọi loại hợp đồng, type=<mã loại> một loại; không truyền = hợp đồng mua (như cũ) (đóng góp)
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? (await purchaseContractTypes(db, a.tenantId)).all : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
@@ -427,19 +438,37 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { id: input.id };
     },
   }),
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — bình luận / trao đổi trên chính sách (khung Bình luận ở trang chi tiết): ghi nhật ký thao tác JSONL, không thêm bảng (đóng góp)
+  defineAction({
+    id: 'mua-hang.policy.comment', title: 'Bình luận / trao đổi trên chính sách mua hàng', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: idParamSchema.extend({ text: z.string().trim().min(1, 'nhập nội dung bình luận').max(2000) }),
+    output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/comment' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const auth = ctx.legacyAuth;
+      const p = (await listPolicies(ctx.data.tx, auth.tenantId)).find((x) => x.id === String(input.id));
+      if (!p) throw Errors.notFound(`chính sách #${input.id}`);
+      await logEvents(auth.tenantId, [{ event: 'policy_comment', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, text: input.text } }]);
+      return { ok: true };
+    },
+  }),
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ chính sách (không ghi sổ, không bút toán): Nháp → Duyệt → Ngừng ⇄ Áp lại; Bỏ duyệt khi chưa áp (đóng góp)
   defineAction({
-    id: 'mua-hang.policy.lifecycle', title: 'Duyệt / bỏ duyệt / ngừng áp dụng / áp dụng lại chính sách mua hàng', tags,
+    id: 'mua-hang.policy.lifecycle', title: 'Trình duyệt / rút / từ chối / duyệt / bỏ duyệt / ngừng áp dụng / áp dụng lại chính sách mua hàng', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['approve', 'unapprove', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
+    input: idParamSchema.extend({ action: z.enum(['submit', 'recall', 'reject', 'approve', 'unapprove', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
     output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/lifecycle' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => {
       const auth = ctx.legacyAuth;
       const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason });
-      const event = ({ approve: 'policy_approved', unapprove: 'policy_unapproved', stop: 'policy_stopped', resume: 'policy_resumed' } as const)[input.action];
-      await logEvents(auth.tenantId, [{ event, docNo: after.code, user: auth.actorName, data: { code: after.code, kind: after.kind, name: after.name, partnerCode: after.scope.partnerCode, contractCode: after.scope.contractCode, effectiveFrom: input.effectiveFrom, reason: input.reason, before: { docStatus: before.docStatus, isActive: before.isActive }, after: { docStatus: after.docStatus, isActive: after.isActive } } }]);
+      const event0 = ({ submit: 'policy_submitted', recall: 'policy_recalled', reject: 'policy_rejected', approve: 'policy_approved', unapprove: 'policy_unapproved', stop: 'policy_stopped', resume: 'policy_resumed' } as const)[input.action];
+      // [2026-12-16] CSTM — duyệt một bước (chưa tới bước cuối) ghi riêng để lịch sử hiện đủ từng cấp
+      const event = input.action === 'approve' && after.docStatus === 'pending' ? 'policy_step_approved' : event0;
+      await logEvents(auth.tenantId, [{ event, docNo: after.code, user: auth.actorName, data: { code: after.code, kind: after.kind, name: after.name, step: (after.rule as { duyet?: { buoc?: number } }).duyet?.buoc, partnerCode: after.scope.partnerCode, contractCode: after.scope.contractCode, effectiveFrom: input.effectiveFrom, reason: input.reason, before: { docStatus: before.docStatus, isActive: before.isActive }, after: { docStatus: after.docStatus, isActive: after.isActive } } }]);
       return after;
     },
   }),
@@ -600,6 +629,20 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const separate = await saveVariantSeparate(trx, a.tenantId, input.separate);
       await logEvents(a.tenantId, [{ event: 'variants_saved', docNo: '', user: a.actorName, data: { before, after: separate } }]);
       return { separate };
+    },
+  }),
+  // [2026-12-16 Nguyễn Văn Thủy] HD-DK — danh mục mẫu điều khoản bổ sung: thêm / sửa / ngừng (người quản trị cấu hình) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-term-template-save', title: 'Thêm / sửa mẫu điều khoản bổ sung hợp đồng', tags,
+    permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ goc: z.string().trim().max(40).optional(), code: z.string().max(100), title: z.string().max(1000), content: z.string().max(10000), isActive: z.boolean().default(true) }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/contract-term-templates' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => String(i.code) },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const m = await luuMauDieuKhoan(ctx.data.tx, a.tenantId, a.actorName, input);
+      await writeAudit(ctx.data.tx, { tenantId: a.tenantId, actor: a.actor, action: 'contract-term-template.save', objectType: 'contract-term-template', objectId: m.code, before: null, after: m });
+      return m;
     },
   }),
   // [2026-11-18 12:00 AM Nguyễn Văn Thủy] ghi hợp đồng mua vào Danh mục hợp đồng (0163) (đóng góp)

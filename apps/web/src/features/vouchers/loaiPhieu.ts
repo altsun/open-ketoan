@@ -68,7 +68,7 @@ export const LOAI_KE_TOAN: LoaiKeToan[] = [
   { code: 'ket-chuyen-lai-lo-dau-nam', name: 'Kết chuyển lãi lỗ đầu năm', debitFilter: ['421'], creditFilter: ['421'] },
   { code: 'vay-ngan-hang-chuyen-tra-cho-nha-cung-cap', name: 'Vay ngân hàng chuyển trả cho nhà cung cấp', debit: '331', credit: '3411', debitFilter: ['331', '3388', '635'], creditFilter: ['341', '335'] },
   { code: 'quyet-toan-tam-ung', name: 'Quyết toán tạm ứng', credit: '141', debitFilter: ['641', '642', '627', '621', '623', '242', '811', '133'], creditFilter: ['141'] },
-  { code: 'chung-tu-nghiep-vu-khac', name: 'Chứng từ nghiệp vụ khác' },
+  { code: 'chung-tu-nghiep-vu-khac', name: 'Phiếu điều chỉnh kế toán' },
 ];
 
 /** Tài khoản chi tiết đầu tiên có đầu số `prefix` (khớp đúng mã thì lấy luôn). */

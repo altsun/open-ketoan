@@ -540,7 +540,7 @@ interface GonRow {
 }
 const LOAI_CT: Record<string, string> = {
   purchase: 'Phiếu nhập mua', purchase_return: 'Phiếu trả hàng nhà cung cấp', sale: 'Phiếu bán', sale_return: 'Phiếu khách trả hàng', stock_adjustment: 'Phiếu nhập / xuất kho',
-  stock_in: 'Phiếu nhập kho', stock_out: 'Phiếu xuất kho', transfer: 'Phiếu chuyển kho', customer_payment: 'Phiếu thu', supplier_payment: 'Phiếu chi', cash_transfer: 'Phiếu chuyển tiền', manual_journal: 'Phiếu kế toán',
+  stock_in: 'Phiếu nhập kho', stock_out: 'Phiếu xuất kho', transfer: 'Phiếu chuyển kho', customer_payment: 'Phiếu thu', supplier_payment: 'Phiếu chi', cash_transfer: 'Phiếu chuyển tiền', manual_journal: 'Phiếu điều chỉnh kế toán',
 };
 const loaiCtCua = (biz?: Business) => (biz ? LOAI_CT[biz.code] ?? LOAI_CT[biz.docType] ?? biz.name : '');
 /** Tách khung một nhóm dòng sổ thành các cặp Nợ / Có: 1 Nợ – n Có, n Nợ – 1 Có, còn lại ghép theo số tiền. */

@@ -10,6 +10,7 @@
  * Mỗi chứng từ kế toán sinh ra lưu ở links; bỏ duyệt = huỷ đúng các chứng từ đó (đảo bút toán bằng số âm, không xoá).
  */
 import { sql } from 'kysely';
+import { REBATE_AS_TEXT, TAX_RATE, khongGanHang, ktOf, lyDoKhongLapPhieu, type Policy } from '@bizcity/mua-hang-domain';
 import { allocate as allocateParts, amountTax, coDongDichVu, baseUnitOf, computeDoc, giftLineValue, invoiceKey, invoicesOf, moneyAccountOf, ratioOf, splitLinesByInvoice, type DocCalc, type PDoc, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { invoiceQtyForReceipt } from './hoa-don.js';
 import { unitsOf } from './gia-mua.js';
@@ -125,6 +126,14 @@ async function ingest(trx: Db, auth: AuthContext, raw: Record<string, unknown>, 
 async function voucher(trx: Db, auth: AuthContext, input: Record<string, unknown>, role: string, contract?: string): Promise<Link> {
   // Phiếu thuộc hợp đồng: mọi dòng phiếu chi / phiếu kế toán mang mã hợp đồng (công nợ theo hợp đồng).
   if (contract && Array.isArray(input.lines)) input = { ...input, lines: (input.lines as Record<string, unknown>[]).map((l) => (l.contract ? l : { ...l, contract })) };
+  // [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán của chứng từ mua mang chính số chứng từ mua (NM…, TT…), không cấp số phiếu kế toán PK riêng;
+  //   gắn chứng từ gốc để sổ / báo cáo mở thẳng phiếu mua và không lẫn vào Phiếu điều chỉnh kế toán. Ghi lại sau bỏ ghi sổ → thêm đuôi -2, -3… (đóng góp)
+  const goc = typeof input.reference === 'string' ? input.reference.trim() : '';
+  if (goc && !input.docNo && input.docType === 'manual') {
+    let no = goc;
+    for (let i = 2; await trx.selectFrom('accounting_events').select('id').where('tenant_id', '=', auth.tenantId).where('doc_key', '=', `manual:manual:${no}`).executeTakeFirst(); i++) no = `${goc}-${i}`;
+    input = { ...input, docNo: no, sourceRef: { type: 'mua-hang.document', label: `Chứng từ mua ${goc}`, url: `/mua-hang/tong-hop?mo=${encodeURIComponent(goc)}` } };
+  }
   const created = await voucherService.createIn(trx, auth, voucherInputSchema.parse(await withDepartment(trx, auth.tenantId, input)));
   return { docKey: created.docKey, docNo: created.docNo, eventId: String(created.id), role };
 }
@@ -502,12 +511,35 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       break;
     }
     case 'rebate': {
+      // [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách gốc chưa xác định bản chất (KT00) thì chặn ghi sổ; KT06 / KT07 không lập phiếu tiền (đặc tả V1.1) (đóng góp)
+      // [2026-12-16] TK Nợ / Có kế toán chọn ở khối 4 của chính sách (rule.taiKhoan) thay TK mặc định theo nhóm KT cho bút toán chính
+      let tkCs: { no?: string | null; co?: string | null } = {};
+      if (d.rebate?.policyCode) {
+        const pol = (await sql<{ kind: string; rule: unknown }>`SELECT kind, rule FROM purchase_policies WHERE tenant_id = ${auth.tenantId} AND code = ${d.rebate.policyCode}`.execute(trx)).rows[0];
+        const ly = pol ? lyDoKhongLapPhieu(ktOf({ kind: pol.kind as Policy['kind'], rule: (typeof pol.rule === 'string' ? JSON.parse(pol.rule) : pol.rule) as Policy['rule'] })) : '';
+        if (ly) throw Errors.validation(`Không ghi sổ được phiếu ${d.docNo || ''} theo chính sách ${d.rebate.policyCode}: ${ly}`);
+        if (pol) tkCs = ((typeof pol.rule === 'string' ? JSON.parse(pol.rule) : pol.rule) as { taiKhoan?: typeof tkCs }).taiKhoan ?? {};
+      }
+      const no = (mac: string) => tkCs.no || mac; const co = (mac: string) => tkCs.co || mac;
+      if (khongGanHang(d) && d.rebateAs !== 'other_income') {
+        // [2026-12-15 Nguyễn Văn Thủy] CSTM — hỗ trợ bằng tiền trừ công nợ: KT02 Có 515 · KT03 Có 511 (+ 3331 theo mã thuế) · KT04 Có 641 (đóng góp)
+        const amt = Math.round(d.amount ?? 0);
+        if (!amt) throw Errors.validation('Phiếu hỗ trợ chưa có số tiền');
+        const lines = d.rebateAs === 'fin_income' ? [{ debitAccount: no(A.payable), creditAccount: co(A.finIncome), amount: amt, description: 'Hỗ trợ / chiết khấu thanh toán của NCC — doanh thu tài chính' }]
+          : d.rebateAs === 'expense_offset' ? [{ debitAccount: no(A.payable), creditAccount: co(A.sellingExpense), amount: amt, description: 'NCC hỗ trợ chi phí bán hàng — giảm chi phí' }]
+          : [{ debitAccount: no(A.payable), creditAccount: co(A.serviceRevenue), amount: amt, description: 'Dịch vụ cung cấp cho NCC (trưng bày, quảng cáo) — doanh thu' },
+            ...(TAX_RATE[d.taxCode ?? ''] ? [{ debitAccount: no(A.payable), creditAccount: A.vatOut, amount: Math.round((amt * (TAX_RATE[d.taxCode ?? ''] ?? 0)) / 100), description: 'Thuế GTGT đầu ra của dịch vụ cho NCC' }] : [])];
+        links.push(await voucher(trx, auth, {
+          docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `${REBATE_AS_TEXT[d.rebateAs!]} — ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease', lines,
+        }, 'Hỗ trợ NCC', d.contractCode));
+        break;
+      }
       if (d.rebateAs === 'other_income') {
         // [2026-12-07 Nguyễn Văn Thủy] VD — hỗ trợ NCC không gắn hàng (trưng bày, marketing thuần tiền): Nợ 331 / Có 711, không giảm giá vốn (đóng góp)
         if (!(d.amount ?? 0)) throw Errors.validation('Phiếu hỗ trợ chưa có số tiền');
         links.push(await voucher(trx, auth, {
           docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Hỗ trợ của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease',
-          lines: [{ debitAccount: A.payable, creditAccount: A.otherIncome, amount: Math.round(d.amount ?? 0), description: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' }],
+          lines: [{ debitAccount: no(A.payable), creditAccount: co(A.otherIncome), amount: Math.round(d.amount ?? 0), description: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' }],
         }, 'Hỗ trợ NCC', d.contractCode));
         break;
       }

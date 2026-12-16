@@ -545,6 +545,24 @@
       "module": "ke-toan"
     },
     {
+      "key": "ke-toan:phan-bo-chay",
+      "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:phan-bo-duyet",
+      "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:phan-bo-xem",
+      "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
       "key": "ke-toan:phieu-ke-toan-duyet",
       "label": "Phiếu kế toán: Duyệt / ghi sổ",
       "risk": "low",
@@ -1839,6 +1857,8 @@
         "ke-toan:lap-bctc-luu",
         "ke-toan:lap-bctc-xem",
         "ke-toan:lap-bctc-xoa",
+        "ke-toan:phan-bo-chay",
+        "ke-toan:phan-bo-xem",
         "ke-toan:phieu-ke-toan-duyet",
         "ke-toan:phieu-ke-toan-huy",
         "ke-toan:phieu-ke-toan-lap",
@@ -2038,6 +2058,7 @@
         "ke-toan:ket-chuyen-xem",
         "ke-toan:ky-ke-toan-xem",
         "ke-toan:lap-bctc-xem",
+        "ke-toan:phan-bo-xem",
         "ke-toan:phieu-ke-toan-xem",
         "ke-toan:so-du-dau-ky-xem",
         "kho:chuyen-kho-xem",
@@ -2188,6 +2209,9 @@
         "ke-toan:lap-bctc-luu",
         "ke-toan:lap-bctc-xem",
         "ke-toan:lap-bctc-xoa",
+        "ke-toan:phan-bo-chay",
+        "ke-toan:phan-bo-duyet",
+        "ke-toan:phan-bo-xem",
         "ke-toan:phieu-ke-toan-duyet",
         "ke-toan:phieu-ke-toan-huy",
         "ke-toan:phieu-ke-toan-lap",
@@ -2500,6 +2524,7 @@
         "ke-toan:ket-chuyen-xem",
         "ke-toan:ky-ke-toan-xem",
         "ke-toan:lap-bctc-xem",
+        "ke-toan:phan-bo-xem",
         "ke-toan:phieu-ke-toan-xem",
         "ke-toan:so-du-dau-ky-xem",
         "kho:chuyen-kho-xem",
