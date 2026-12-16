@@ -4,6 +4,9 @@
 Một nơi xem **mọi lần hàng vào kho**: nhập mua, nhận hàng chuyển kho, hàng bán trả lại, thừa kiểm kê, nhập khác.
 Phiếu sinh từ chứng từ nào thì cột **Chứng từ nguồn** ghi chứng từ đó; trống là phiếu lập thẳng ở Kho.
 
+<!-- [2026-12-16 04:00 PM kiennt] NT-KHO-016 — chứng từ kiêm phiếu nhập hiện ở danh sách (đóng góp) -->
+**Chứng từ kiêm phiếu nhập**: phiếu mua hàng, nhận hàng chuyển kho… tự ghi sổ kho, không có phiếu nhập kho riêng. Danh sách vẫn hiện chúng, Lý do nhập theo chứng từ nguồn (Mua hàng, Chuyển kho…). Bấm một lần xem nhanh dòng hàng; bấm đúp hoặc **Xem** mở thẳng chứng từ gốc — sửa / huỷ làm ở đó.
+
 ## Xem
 - Bấm một phiếu: thẻ **Hàng** liệt kê số thực nhập, kho, lô / hạn dùng đọc thẳng từ sổ kho; thẻ **Hành trình** là cây chứng từ (như Sổ chứng từ HT18).
 - **Truy vết** ở từng dòng: lô của dòng đã vào / ra những kho nào, theo chứng từ nào. Lô không số không chỉ ra được nguồn cụ thể.
