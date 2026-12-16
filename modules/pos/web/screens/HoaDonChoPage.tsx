@@ -17,7 +17,9 @@ type Row = {
   customer: { name?: string; phone?: string } | null; buyer: Buyer | null; buyerProblem?: { field: string; message: string } | null; editable?: boolean; orderStatus?: string;
 };
 type Line = { lineKey: string; sku: string; name: string; unitName: string; unitQty: number; unitPrice: number; amount: number; isGift: boolean };
-type Edit = { at: string; byName: string; reason: string; before: { total: number }; after: { total: number }; settle?: { kind: 'collect' | 'refund'; methodCode: string; amount: number; docNo: string } };
+type Edit = { at: string; byName: string; reason: string; before: { total: number }; after: { total: number }; settle?: { kind: 'collect' | 'refund'; methodCode: string; amount: number; docNo: string };
+  /** [2026-12-17 11:30 AM Võ Hoàng] NT-BH-132: chứng từ điều chỉnh của lần sửa (số mới) và chứng từ trước bị đảo (đóng góp) */
+  adjust?: { docNo: string; prevDocNo: string } };
 type Detail = Row & { lines: Line[]; edits: Edit[]; blocked: string | null };
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
@@ -240,10 +242,11 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
         {save.error && <ErrorBox error={errorText(save.error)} />}
         {h.edits.length > 0 && (
           <div className="card" style={{ padding: 8 }}>
-            <b>Nhật ký sửa</b>
+            <b>Lịch sử điều chỉnh</b>
             {h.edits.map((e, i) => (
               <div key={i} className="muted">
                 {new Date(e.at).toLocaleString('vi-VN')} · {e.byName}: {e.reason} · {vnd(e.before.total)} → {vnd(e.after.total)}
+                {e.adjust && <> · chứng từ điều chỉnh <b>{e.adjust.docNo}</b> (đảo {e.adjust.prevDocNo})</>}
                 {e.settle && ` · ${e.settle.kind === 'collect' ? 'thu thêm' : 'trả lại'} ${vnd(e.settle.amount)} (${e.settle.methodCode}, ${e.settle.docNo})`}
               </div>
             ))}

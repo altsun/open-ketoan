@@ -22,6 +22,29 @@ export type SaleDoc = Record<string, unknown> & {
   policyRefs?: { key: string }[]; totals: { beforeTax: number; tax: number; total: number };
 };
 
+// [2026-12-17 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-132 (nghiep-vu/60 §3.1, chốt 17/12): sửa đơn ở BH27 = chứng từ ĐIỀU CHỈNH — mã + số mới,
+//   tham chiếu chứng từ ngay trước và chứng từ gốc của chuỗi; không nộp lại cùng mã (sửa tại chỗ) (đóng góp)
+/** Tham chiếu của chứng từ điều chỉnh (`extra.adjustOf`): chứng từ ngay trước + gốc của chuỗi + lý do. */
+export type AdjustOf = { docKey: string; docNo: string; rootDocKey: string; rootDocNo: string; reason: string };
+/** Lần điều chỉnh thứ mấy của một chứng từ (mã …:dc<n>); chứng từ gốc = 0. */
+export const lanDieuChinh = (docKey: string) => Number(/:dc(\d+)$/.exec(docKey)?.[1] ?? 0);
+/**
+ * Chứng từ điều chỉnh từ chứng từ đã sửa (`rebuilt`, dựng từ chứng từ trước `prev`): mã `<mã gốc>:dc<n>`, số `<số gốc>-DC<n>`, phiên bản 1,
+ * ngày giữ ngày chứng từ trước, `extra.adjustOf` trỏ chứng từ trước + gốc. Sổ: đảo `prev` (cancel) rồi ghi chứng từ này.
+ */
+export function chungTuDieuChinh(prev: SaleDoc, rebuilt: SaleDoc, reason: string): { doc: SaleDoc; adjustOf: AdjustOf; n: number } {
+  const truoc = (prev.extra as { adjustOf?: AdjustOf } | undefined)?.adjustOf;
+  const rootDocKey = truoc?.rootDocKey ?? prev.docKey;
+  const rootDocNo = truoc?.rootDocNo ?? prev.docNo;
+  const n = lanDieuChinh(prev.docKey) + 1;
+  const adjustOf: AdjustOf = { docKey: prev.docKey, docNo: prev.docNo, rootDocKey, rootDocNo, reason: reason.slice(0, 500) };
+  const doc: SaleDoc = {
+    ...rebuilt, docKey: `${rootDocKey}:dc${n}`, docNo: `${rootDocNo}-DC${n}`.slice(0, 64), version: 1, docDate: prev.docDate,
+    extra: { ...((rebuilt.extra as Record<string, unknown> | undefined) ?? {}), adjustOf },
+  };
+  return { doc, adjustOf, n };
+}
+
 /** Một dòng như kế toán thấy / gửi lên: đơn giá GỒM THUẾ sau giảm (= thành tiền ÷ số lượng). */
 export type HoldLine = { lineKey: string; sku: string; name: string; unitName: string; unitQty: number; unitPrice: number; amount: number; isGift: boolean; sendTax?: boolean };
 export type EditLineInput = { lineKey?: string | undefined; sku: string; unitName: string; unitQty: number; unitPrice: number; isGift?: boolean | undefined };

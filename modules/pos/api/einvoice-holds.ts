@@ -11,7 +11,7 @@
 // [2026-12-11 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn — sửa (sổ sửa theo), phát hành qua website, nhận kết quả (đóng góp)
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc } from './domain/einvoice-hold.js';
+import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc, chungTuDieuChinh, type AdjustOf } from './domain/einvoice-hold.js';
 import { lenHoaDon, paymentKind, type LineWarehouses } from './domain/order.js';
 import { checkStock, lockKey } from './order-service.js';
 import { emitOrderChange, saveOrderChange } from './order-update.js';
@@ -49,6 +49,8 @@ export type HoldEdit = {
   at: string; by: string; byName: string; reason: string;
   before: { total: number; lines: ReturnType<typeof holdLines> }; after: { total: number; lines: ReturnType<typeof holdLines> };
   buyer?: Buyer; settle?: { kind: 'collect' | 'refund'; methodCode: string; amount: number; docKey: string; docNo: string; status: string };
+  /** [2026-12-17 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-132: chứng từ điều chỉnh của lần sửa (mã / số mới) và chứng từ ngay trước bị đảo. */
+  adjust?: { docKey: string; docNo: string; prevDocKey: string; prevDocNo: string };
 };
 type HoldRow = {
   order_id: string; branch_code: string; order_code: string; business_date: string; status: HoldStatus; kind: 'sale' | 'exchange';
@@ -194,19 +196,26 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
 
   const { h, o } = plan;
   const n = h.edits.length + 1;
-  // Sổ: chứng từ bán phiên bản mới (lõi đảo bút toán cũ, ghi lại), rồi phiếu chênh lệch. Lỗi sổ → huỷ cả lần sửa (cùng giao dịch của action).
+  // [2026-12-17 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-132 (nghiep-vu/60 §3.1): sổ — ĐẢO chứng từ ngay trước, rồi ghi CHỨNG TỪ ĐIỀU CHỈNH (mã + số mới, tham chiếu trước + gốc), rồi phiếu chênh
+  //   lệch. Không nộp lại cùng mã (sửa tại chỗ). Lỗi sổ → huỷ cả lần sửa (cùng giao dịch của action) (đóng góp)
   let settleDoc: (NonNullable<HoldEdit['settle']>) | undefined;
-  if (plan.rebuilt) {
-    const r = await ctx.port(LEDGER).submit(plan.rebuilt);
-    if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ bán sau sửa: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: plan.rebuilt.docKey });
+  const dc = plan.rebuilt ? chungTuDieuChinh(h.sale_doc, plan.rebuilt, i.reason) : null;
+  if (plan.rebuilt && dc) {
+    const huy = await ctx.port(LEDGER).cancel(h.sale_doc.docKey, `Điều chỉnh bởi ${dc.doc.docNo}: ${i.reason}`.slice(0, 500));
+    if (!huy.cancelled) {
+      throw Errors.conflict(`Chứng từ ${h.sale_doc.docNo} chưa đảo được ngay (loại chứng từ đặt chờ duyệt huỷ) — duyệt huỷ ở Trạm chứng từ rồi sửa lại`, { docKey: h.sale_doc.docKey });
+    }
+    const r = await ctx.port(LEDGER).submit(dc.doc);
+    if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ điều chỉnh ${dc.doc.docNo}: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: dc.doc.docKey });
     if (plan.settle) {
       const docKey = `pos:${h.branch_code}:hold-adj:${h.order_id}:${n}`;
       const docNo = `${h.order_code}-S${n}`;
       const partner = (h.sale_doc as { partner?: { code: string; name: string } }).partner;
       const s = await ctx.port(LEDGER).submit({
         docType: 'customer_payment', docKey, version: 1, branchCode: h.branch_code, docNo, docDate: todayVn(),
-        description: `${plan.settle.kind === 'collect' ? 'Thu thêm' : 'Trả lại khách'} sau sửa đơn ${h.order_code} (BH27): ${i.reason}`.slice(0, 1000),
-        sourceRef: { type: 'pos.einvoice-hold', id: h.order_id, label: h.order_code },
+        description: `${plan.settle.kind === 'collect' ? 'Thu thêm' : 'Trả lại khách'} theo chứng từ điều chỉnh ${dc.doc.docNo} (đơn ${h.order_code}, BH27): ${i.reason}`.slice(0, 1000),
+        // NT-BH-132: phiếu chênh lệch tham chiếu số chứng từ điều chỉnh.
+        sourceRef: { type: 'pos.einvoice-hold', id: h.order_id, label: dc.doc.docNo }, reference: dc.doc.docNo,
         ...(partner?.code ? { partner: { code: partner.code, name: partner.name } } : {}),
         methodCode: plan.settle.methodCode, direction: plan.settle.kind === 'collect' ? 'in' : 'out',
         lines: [{ lineKey: '1', amount: plan.settle.amount }], totals: { total: plan.settle.amount },
@@ -218,10 +227,11 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
 
   const change = await ctx.data.module(async (tx) => {
     const before = { total: Number(h.total), lines: holdLines(h.sale_doc) };
-    const doc = plan.rebuilt ?? h.sale_doc;
+    const doc = dc?.doc ?? h.sale_doc;
     const edit: HoldEdit = {
       at: new Date().toISOString(), by: ctx.actor.id, byName: ctx.actor.name || ctx.actor.id, reason: i.reason, before,
       after: { total: doc.totals.total, lines: holdLines(doc) }, ...(i.buyer ? { buyer: i.buyer } : {}), ...(settleDoc ? { settle: settleDoc } : {}),
+      ...(dc ? { adjust: { docKey: dc.doc.docKey, docNo: dc.doc.docNo, prevDocKey: h.sale_doc.docKey, prevDocNo: h.sale_doc.docNo } } : {}),
     };
     const paid = roundMoney(Number(h.paid_total) + (settleDoc ? (settleDoc.kind === 'collect' ? 1 : -1) * settleDoc.amount : 0));
     await sql`UPDATE mod_pos.einvoice_holds SET sale_doc = ${JSON.stringify(doc)}::jsonb, ledger_version = ${doc.version}, total = ${doc.totals.total},
@@ -236,10 +246,19 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
     const next: Record<string, unknown> = {
       ...snap, lines: bill.main, subtotal: doc.totals.beforeTax, taxTotal: doc.totals.tax, total: doc.totals.total,
       einvoiceHold: { edits: n, ledgerVersion: doc.version, paidTotal: paid },
+      // NT-BH-132: chứng từ hiện hành + tham chiếu điều chỉnh (bản sao website, màn đơn) + lịch sử điều chỉnh của đơn.
+      ...(dc ? {
+        docKey: doc.docKey, docNo: doc.docNo, adjustOf: dc.adjustOf,
+        adjustments: [...((snap as { adjustments?: unknown[] }).adjustments ?? []), {
+          docKey: doc.docKey, docNo: doc.docNo, prevDocNo: dc.adjustOf.docNo, at: edit.at, by: edit.byName, reason: i.reason, totalBefore: before.total, totalAfter: doc.totals.total,
+        }],
+      } : {}),
     };
     if (bill.z.length) next.zBill = { code: snap.zBill?.code ?? `${h.order_code}Z`, lines: bill.z };
     else delete next.zBill;
-    await sql`UPDATE mod_pos.orders SET subtotal = ${doc.totals.beforeTax}, tax_total = ${doc.totals.tax}, total = ${doc.totals.total} WHERE order_id = ${h.order_id}`.execute(tx);
+    // NT-BH-132: đơn trỏ chứng từ HIỆN HÀNH (bản điều chỉnh cuối) — phiếu trả, chuyển bill Z, phát hành đọc mã này.
+    await sql`UPDATE mod_pos.orders SET subtotal = ${doc.totals.beforeTax}, tax_total = ${doc.totals.tax}, total = ${doc.totals.total}, doc_key = ${doc.docKey},
+        sale_doc = ${JSON.stringify(doc)}::jsonb WHERE order_id = ${h.order_id}`.execute(tx);
     await sql`DELETE FROM mod_pos.order_lines WHERE order_id = ${h.order_id}`.execute(tx);
     for (const l of doc.lines) {
       await sql`INSERT INTO mod_pos.order_lines (tenant_id, order_id, line_key, item_id, sku, item_name, unit_name, unit_qty, unit_ratio, amount, amount_before_tax, tax_amount, discount, tax_code, send_tax)
