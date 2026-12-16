@@ -20,6 +20,11 @@ const V = '/api/v1/ke-toan/chi-phi-chua-gan-don-vi';
 // [2026-12-16 10:00 AM kiennt] NT-KT-001 — lỗi ghi 4xx đã hiện ở chân hộp thoại kèm mã tra cứu (useKiemLoi): không hiện lặp trong thân; chỉ còn lỗi chân không bắt (403, 5xx, mất kết nối) (đóng góp)
 const loiNgoaiChan = (e: unknown) => (!e || (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403) ? null : errorText(e));
 
+// [2026-12-16 11:30 AM kiennt] NT-KT-001 — số chứng từ là link mở bút toán (thẻ Chi phí chưa gắn đơn vị, Nguồn chi phí) (đóng góp)
+const lienKetCt = (so: string, mo: () => void, tieuDe: string) => (
+  <a href="#" title={tieuDe} onClick={(e) => { e.preventDefault(); e.stopPropagation(); mo(); }}>{so}</a>
+);
+
 type TrangThai = 'draft' | 'pending' | 'approved' | 'posted' | 'reversed';
 interface LanChay {
   id: string; code: string; period: string; status: TrangThai; threshold: number; total: number; runBy: string; runAt: string | null; approvedBy: string; approvedAt: string | null;
@@ -213,7 +218,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
     { key: 'unit', header: t('ketoan:cost_alloc.col_source'), type: 'code', width: 100 },
     { key: 'unitName', header: t('ketoan:cost_alloc.col_unit_name'), width: 160 },
     { key: 'postingDate', header: t('doc.date'), type: 'date', width: 95 },
-    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 140 },
+    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 140, render: (x) => lienKetCt(x.docNo, () => setMo(x.entryId), t('ketoan:cost_alloc.tip_open_entry')) },
     { key: 'description', header: t('ketoan:voucher.description'), width: 240 },
     { key: 'account', header: t('ketoan:account.short'), type: 'code', width: 80 },
     { key: 'costItem', header: t('ketoan:ledger.cost_item'), type: 'code', width: 110, value: (x) => x.costItem ?? '' },
@@ -295,7 +300,7 @@ function TheChuaGan({ ky }: { ky: string }) {
     onSuccess: () => { lamMoi(); ch.boChon(); setHoi(false); setLyDo(''); } });
   const cols: Column<DongViPham>[] = [
     { key: 'postingDate', header: t('doc.date'), type: 'date', width: 95 },
-    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 130 },
+    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 130, render: (x) => lienKetCt(x.docNo, () => setMo(x.entryId), t('ketoan:cost_alloc.tip_open_entry')) },
     { key: 'unit', header: t('ketoan:cost_alloc.col_unit'), type: 'code', width: 100 },
     { key: 'account', header: t('ketoan:account.short'), type: 'code', width: 80 },
     { key: 'costItem', header: t('ketoan:ledger.cost_item'), type: 'code', width: 120, value: (x) => x.costItem ?? '' },
