@@ -37,6 +37,11 @@ Chạy kỳ lương đầu tiên (01/2027) mà không chi nhầm: tạm ứng kh
    - **Một phiếu nộp gộp các quỹ** cho mỗi đơn vị × tháng (một lần chuyển khoản), cơ quan nhận = cơ quan của đơn vị. Lõi chưa có chi nhánh theo dòng bút toán nên phiếu ghi sổ mỗi chi nhánh một chứng từ (các dòng quỹ), giữ đúng 338x theo chi nhánh; số đã nộp chia về từng bảng lương. Chi nhánh đã thuộc đơn vị thì không nộp BH lẻ theo bảng ở NSU05 nữa (KPCĐ, thuế vẫn nộp theo bảng).
    - **Hạn nộp** = ngày cuối tháng của kỳ lương (kỳ 01/2027 → 31/01/2027): màn tô vàng khi còn ≤ 5 ngày, tô đỏ khi quá hạn mà chưa nộp đủ.
    - **D02-LT** (danh sách, xuất Excel cột chung; tệp đúng mẫu QĐ 366/QĐ-BHXH làm khi có mẫu): **tăng** = hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; **giảm** = nghỉ việc (ngày làm cuối trong tháng), hết hợp đồng có đóng BH không nối tiếp, hoặc nghỉ không lương / ốm / thai sản (RO, Ô, TS) từ 14 ngày làm việc trở lên trong tháng; **điều chỉnh** = mức đóng (lương hợp đồng + phụ cấp tính BH) khác tháng trước.
+8. Cuối quý lập tờ khai khấu trừ 05/KK-TNCN (mẫu TT 89/2026, quý 1/2027 là tờ đầu tiên), ghi nhận lần nộp (G08). Chốt 16/12/2026: <!-- [2026-12-16 04:17 PM khanhtd] NGHIEM-THU — G08 chốt 16/12: [16], [24], kiểm 3335, khoá kỳ đã nộp (đóng góp) -->
+   - [16] "cư trú có HĐLĐ" = mọi người cư trú có dòng bảng lương / đợt thưởng trong quý (gồm cả HĐ dưới 3 tháng), chỉ loại người không cư trú.
+   - [24] thu nhập được miễn = phần tiền làm thêm / làm đêm cao hơn giờ thường đã miễn trên bảng lương; [25]–[28] chưa chia theo loại (chờ kế toán). Tiền ăn ca trong mức và thưởng loại không tính thuế không vào [24].
+   - Kiểm [16] ≤ [15], [23] ≤ [20], [42] < [29] và [42] < [32] sai thì không ghi nhận nộp. Số đã nộp 3335 của quý ít hơn [42] chỉ cảnh báo.
+   - Sau khi ghi nhận đã nộp, bảng lương / đợt thưởng có kỳ trong quý **không bỏ ghi sổ được**. Muốn đổi số: lập khai bổ sung lần thứ n (lưu bản chụp mới, giữ bản cũ). Nộp nhầm: huỷ ghi nhận lần mới nhất kèm lý do.
 
 ## 4. Số liệu đầu vào
 
@@ -101,6 +106,9 @@ Dữ liệu giả.
 | 12 | Nộp BH lẻ theo bảng lương (NSU05) khi chi nhánh đã thuộc đơn vị BHXH | chặn `NS_BH_USE_UNIT`, nộp ở màn nộp BH theo đơn vị |
 | 13 | Nộp BH đơn vị khi không còn số phải nộp | chặn `NS_CHI_NOTHING` |
 | 14 | Huỷ một dòng của phiếu nộp BH gộp ở NSU05 | chặn `NS_BH_GROUPED`, huỷ cả phiếu ở màn nộp BH theo đơn vị |
+| 15 | Bỏ ghi sổ bảng lương có kỳ trong quý đã ghi nhận nộp tờ khai 05/KK | chặn `NS_TK_DA_NOP` |
+| 16 | Ghi nhận khai bổ sung khi số liệu quý không đổi | chặn `NS_TK_NO_CHANGE` |
+| 17 | Huỷ ghi nhận một lần nộp không phải mới nhất | chặn `NS_TK_NOT_LAST` |
 
 ## 7. Kết quả chạy
 | | |

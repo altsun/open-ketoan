@@ -112,6 +112,10 @@ import quyetToanTinh from './actions/quyet-toan-tinh.js';
 import thueNamList from './actions/thue-nam-list.js';
 import thueNamSave from './actions/thue-nam-save.js';
 import thueTncnBangKe from './actions/thue-tncn-bang-ke.js';
+// [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): tờ khai 05/KK-TNCN (đóng góp)
+import toKhaiTncnHuy from './actions/to-khai-tncn-huy.js';
+import toKhaiTncnNop from './actions/to-khai-tncn-nop.js';
+import toKhaiTncnXem from './actions/to-khai-tncn-xem.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -215,6 +219,9 @@ export default defineModule({
     thueNamList,
     thueNamSave,
     thueTncnBangKe,
+    toKhaiTncnXem,
+    toKhaiTncnNop,
+    toKhaiTncnHuy,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

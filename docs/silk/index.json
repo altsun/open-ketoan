@@ -193,7 +193,13 @@
         "TNCN",
         "payroll",
         "salary payment",
-        "salary advance"
+        "salary advance",
+        "02-LĐTL",
+        "phiếu lương",
+        "payslip",
+        "05/KK-TNCN",
+        "tờ khai thuế",
+        "PIT return"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -204,7 +210,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "2da79c5169162ad6958208050461fee1d34c7bbc",
+      "commit": "2f200fea1a32e7c67eed9be9d443ab618c0b77a3",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [

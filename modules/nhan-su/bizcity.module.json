@@ -43,7 +43,7 @@
     { "key": "nhan-su:thuong-duyet", "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:thue-tncn-xem", "label": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
     { "key": "nhan-su:thue-tncn-lap", "label": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "nhan-su:thue-tncn-duyet", "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:thue-tncn-duyet", "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:nghi-viec-xem", "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
     { "key": "nhan-su:nghi-viec-lap", "label": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:nghi-viec-duyet", "label": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán", "roles": ["owner", "chief_accountant"], "risk": "high" },
@@ -56,7 +56,7 @@
     "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries",
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
-      "insurance_units", "insurance_unit_branches", "insurance_remits"],
+      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners"]
   },
   "libraries": [
@@ -178,6 +178,9 @@
     "nhan-su.thuong.list",
     "nhan-su.thuong.tinh",
     "nhan-su.thuong.tra-lai",
+    "nhan-su.to-khai-tncn.huy",
+    "nhan-su.to-khai-tncn.nop",
+    "nhan-su.to-khai-tncn.xem",
     "nhan-su.trich-truoc.goi-y",
     "nhan-su.trich-truoc.huy",
     "nhan-su.trich-truoc.lap",
@@ -266,11 +269,11 @@
           "xem": { "permission": "nhan-su:thuong-xem", "label": "Xem đợt thưởng, trích trước", "kind": "xem" },
           "them": { "permission": "nhan-su:thuong-lap", "label": "Lập / tính / gửi duyệt đợt thưởng, lập phiếu trích trước", "kind": "ghi" },
           "duyet": { "permission": "nhan-su:thuong-duyet", "label": "Duyệt, ghi sổ, bỏ ghi sổ đợt thưởng; huỷ trích trước", "kind": "ghi" } } },
-      { "key": "nhan-su.thue-tncn", "code": "NSU11", "group": "Nhân sự", "label": "Thuế TNCN, quyết toán năm", "path": "/app/nhan-su/thue-tncn",
+      { "key": "nhan-su.thue-tncn", "code": "NSU11", "group": "Nhân sự", "label": "Thuế TNCN, tờ khai, quyết toán năm", "path": "/app/nhan-su/thue-tncn",
         "operations": {
-          "xem": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm", "kind": "xem" },
+          "xem": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem bảng kê đã khấu trừ, tờ khai 05/KK-TNCN, cam kết / uỷ quyền, quyết toán năm", "kind": "xem" },
           "them": { "permission": "nhan-su:thue-tncn-lap", "label": "Lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán nháp", "kind": "ghi" },
-          "duyet": { "permission": "nhan-su:thue-tncn-duyet", "label": "Ghi sổ, bỏ ghi sổ quyết toán năm", "kind": "ghi" } } },
+          "duyet": { "permission": "nhan-su:thue-tncn-duyet", "label": "Ghi sổ, bỏ ghi sổ quyết toán năm; ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN", "kind": "ghi" } } },
       { "key": "nhan-su.nghi-viec", "code": "NSU12", "group": "Nhân sự", "label": "Nghỉ việc, quyết toán nghỉ việc", "path": "/app/nhan-su/nghi-viec",
         "operations": {
           "xem": { "permission": "nhan-su:nghi-viec-xem", "label": "Xem hồ sơ nghỉ việc, hạn thanh toán, bảng quyết toán", "kind": "xem" },

@@ -342,6 +342,33 @@ export type TaxList = {
   period: string; from: string; to: string; lines: TaxListLine[];
   summary: { people: number; withheldPeople: number; taxableIncome: number; pit: number; byMethod: Record<TaxMethod, { people: number; taxableIncome: number; pit: number }> };
 };
+// [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): kiểu tờ khai 05/KK-TNCN (đóng góp)
+export type PitFigureKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c29' | 'c30' | 'c31' | 'c32' | 'c33' | 'c34' | 'c35' | 'c36' | 'c42' | 'c43' | 'c44' | 'c45';
+export type PitFigures = Record<PitFigureKey, number>;
+export type PitDeclaration = {
+  id: string; period: string; seq: number; figures: PitFigures; submittedDate: string; note: string; status: 'submitted' | 'cancelled';
+  cancelledReason: string | null; createdBy: string; createdAt: string; updatedBy: string; rowVersion: number;
+};
+export type PitDeclView = {
+  period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
+  history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
+};
+/** Dòng hiển thị tờ khai 05/KK: chỉ tiêu tổng, cột cư trú / không cư trú (null = không tách), cột cộng. Thứ tự theo mẫu TT 89/2026. */
+export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; non: PitFigureKey | null; total: PitFigureKey; count?: boolean; note?: string }[] = [
+  { no: '[15]', label: 'Tổng số người lao động', res: null, non: null, total: 'c15', count: true },
+  { no: '[16]', label: 'Trong đó: cá nhân cư trú có hợp đồng lao động', res: 'c16', non: null, total: 'c16', count: true },
+  { no: '[17]–[19]', label: 'Số cá nhân đã khấu trừ thuế', res: 'c18', non: 'c19', total: 'c17', count: true },
+  { no: '[20]–[22]', label: 'Tổng thu nhập chịu thuế đã trả cho cá nhân', res: 'c21', non: 'c22', total: 'c20' },
+  { no: '[23]', label: 'Phí bảo hiểm nhân thọ / không bắt buộc của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c23', note: 'chưa có dữ liệu nguồn' },
+  { no: '[24]', label: 'Thu nhập được miễn (làm thêm, làm đêm cao hơn giờ thường)', res: null, non: null, total: 'c24', note: '[25]–[28] chưa phân loại' },
+  { no: '[29]–[31]', label: 'Thu nhập chịu thuế thuộc diện khấu trừ', res: 'c30', non: 'c31', total: 'c29' },
+  { no: '[32]–[34]', label: 'Thu nhập tính thuế', res: 'c33', non: 'c34', total: 'c32' },
+  { no: '[35]', label: 'Thuế TNCN khấu trừ phát sinh trong kỳ', res: null, non: null, total: 'c35' },
+  { no: '[36]', label: 'Thuế được miễn', res: null, non: null, total: 'c36', note: 'chưa có cờ miễn' },
+  { no: '[42]–[44]', label: 'Tổng thuế TNCN đã khấu trừ', res: 'c43', non: 'c44', total: 'c42' },
+  { no: '[45]', label: 'Thuế trên phí bảo hiểm nước ngoài', res: null, non: null, total: 'c45', note: 'chưa có dữ liệu nguồn' },
+];
+
 export type SettleStatus = 'draft' | 'posted' | 'cancelled';
 export const SETTLE_STATUS: Record<SettleStatus, string> = { draft: 'Nháp', posted: 'Đã ghi sổ', cancelled: 'Đã huỷ' };
 export type SettleLine = {
