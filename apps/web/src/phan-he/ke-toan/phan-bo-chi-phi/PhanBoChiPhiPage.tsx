@@ -1,6 +1,6 @@
 // [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-029 — màn ACC11 Phân bổ chi phí chung: lần chạy (chạy thử, giải trình, gửi duyệt, duyệt / trả lại,
 //   ghi sổ, huỷ – đảo), bảng kê; chi phí chưa gắn đơn vị (kế toán trưởng chấp nhận có lý do); chi phí theo đơn vị; P&L shop / chi nhánh, theo hạng (đóng góp)
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useT } from '@bizcity/web-shell/i18n';
 import { api, ApiError, errorText } from '@/lib/api';
@@ -36,9 +36,14 @@ interface ChungTuNguon {
   entryId: string; entryNo: string; docNo: string; docType: string; postingDate: string; unit: string; unitName: string; account: string; costItem: string | null;
   description: string; amount: number; chiaTai: string | null; khongChia: string | null;
 }
+// [2026-12-16 02:30 PM kiennt] NT-KT-001 — dòng bút toán của lần chạy đã ghi sổ (cả bút toán đảo) cho thẻ Hạch toán (đóng góp)
+interface DongHachToan {
+  entryId: string; entryNo: string; docNo: string; postingDate: string; status: string; isReversal: boolean; lineNo: number;
+  account: string; accountName: string; unit: string | null; unitName: string; costItem: string | null; description: string; debit: number; credit: number;
+}
 interface ChiTiet extends LanChay {
   canhBao: string[]; boQua: { unit: string; account: string; costItem: string | null; amount: number; lyDo: string }[];
-  bienDong: { shop: string; truoc: number; nay: number; pct: number; giaiTrinh: string }[]; soNgay: Record<string, number>; laNguoiChay?: boolean; chuSoHuu?: boolean; nguonDoi?: boolean; dong: DongBangKe[]; chungTuNguon: ChungTuNguon[];
+  bienDong: { shop: string; truoc: number; nay: number; pct: number; giaiTrinh: string }[]; soNgay: Record<string, number>; laNguoiChay?: boolean; chuSoHuu?: boolean; nguonDoi?: boolean; dong: DongBangKe[]; chungTuNguon: ChungTuNguon[]; hachToan: DongHachToan[];
   shop: { code: string; name: string; nhanPhanBo: boolean }[];
 }
 interface DongViPham { lineId: string; entryId: string; entryNo: string; docNo: string; postingDate: string; unit: string; unitName: string; account: string; costItem: string | null; costItemAccount: string | null; amount: number; description: string; lyDo: string[]; chapNhan: { reason: string; by: string; at: string } | null }
@@ -48,6 +53,14 @@ interface BaoCao { run: { id: string; code: string; status: string } | null; plS
 const kyMacDinh = () => {
   const [y, m] = today().slice(0, 7).split('-').map(Number) as [number, number];
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+};
+// [2026-12-16 02:45 PM kiennt] NT-KT-001 — nhớ kỳ và thẻ đang chọn trong phiên (F5 không nhảy về kỳ mặc định); đóng trình duyệt thì về mặc định (đóng góp)
+const KHOA_PHIEN = 'ketoan.acc11';
+const docPhien = (): { ky?: string; the?: string } => {
+  try { return JSON.parse(sessionStorage.getItem(KHOA_PHIEN) ?? 'null') ?? {}; } catch { return {}; /* nuot-loi: bộ nhớ phiên bị chặn / hỏng — dùng mặc định */ }
+};
+const ghiPhien = (v: { ky: string; the: string }) => {
+  try { sessionStorage.setItem(KHOA_PHIEN, JSON.stringify(v)); } catch { /* nuot-loi: chế độ riêng tư / đầy — chỉ mất phần ghi nhớ giao diện */ }
 };
 const so = (x: number) => money(x);
 const tron3 = (x: number) => String(Math.round(x * 1000) / 1000).replace('.', ',');
@@ -62,8 +75,9 @@ type The = 'lan-chay' | 'chua-gan' | 'theo-don-vi' | 'bao-cao';
 export function PhanBoChiPhiPage() {
   const { t } = useT();
   const { can } = useAuth();
-  const [the, setThe] = useState<The>('lan-chay');
-  const [ky, setKy] = useState(kyMacDinh);
+  const [the, setThe] = useState<The>(() => { const v = docPhien().the; return v === 'chua-gan' || v === 'theo-don-vi' || v === 'bao-cao' ? v : 'lan-chay'; });
+  const [ky, setKy] = useState(() => { const v = docPhien().ky; return v && /^\d{4}-\d{2}$/.test(v) ? v : kyMacDinh(); });
+  useEffect(() => ghiPhien({ ky, the }), [ky, the]);
   const THE: readonly (readonly [The, string])[] = [
     ['lan-chay', t('ketoan:cost_alloc.tab_runs')], ['chua-gan', t('ketoan:cost_alloc.tab_unassigned')],
     ['theo-don-vi', t('ketoan:cost_alloc.tab_by_unit')], ['bao-cao', t('ketoan:cost_alloc.tab_reports')],
@@ -186,7 +200,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
   const [hoi, setHoi] = useState<'tra-lai' | 'huy' | null>(null);
   const [lyDo, setLyDo] = useState('');
   const [gt, setGt] = useState<Record<string, string>>({});
-  const [xem, setXem] = useState<'bang-ke' | 'nguon'>('bang-ke');
+  const [xem, setXem] = useState<'bang-ke' | 'nguon' | 'hach-toan'>('bang-ke');
   const [mo, setMo] = useState<string | null>(null);
   // [2026-12-15 05:45 PM kiennt] NT-KT-001 — Gửi duyệt lưu nốt giải trình đang gõ trước (bấm ngay khi con trỏ còn ở ô thì lưu và gửi không tranh nhau) (đóng góp)
   const viec = useMutation({
@@ -225,6 +239,21 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
     { key: 'amount', header: t('ketoan:amount'), type: 'money', width: 130, sum: true },
     { key: 'chiaTai', header: t('ketoan:cost_alloc.col_alloc_state'), width: 240, value: (x) => (x.chiaTai ? t('ketoan:cost_alloc.alloc_at', { unit: x.chiaTai }) : x.khongChia ?? '') },
   ];
+  const colsHachToan: Column<DongHachToan>[] = [
+    { key: 'postingDate', header: t('doc.date'), type: 'date', width: 95 },
+    { key: 'entryNo', header: t('ketoan:cost_alloc.col_entry_no'), type: 'code', width: 130, render: (x) => lienKetCt(x.entryNo, () => setMo(x.entryId), t('ketoan:cost_alloc.tip_open_entry')) },
+    { key: 'docNo', header: t('ketoan:cost_alloc.col_doc_no'), type: 'code', width: 170 },
+    { key: 'account', header: t('ketoan:account.short'), type: 'code', width: 80 },
+    { key: 'accountName', header: t('ketoan:cost_alloc.col_account_name'), width: 180, hidden: true },
+    { key: 'unit', header: t('ketoan:cost_alloc.col_cost_unit'), type: 'code', width: 100, value: (x) => x.unit ?? '' },
+    { key: 'unitName', header: t('ketoan:cost_alloc.col_unit_name'), width: 160 },
+    { key: 'costItem', header: t('ketoan:ledger.cost_item'), type: 'code', width: 110, value: (x) => x.costItem ?? '' },
+    { key: 'debit', header: t('ketoan:ledger.debit'), type: 'money', width: 130, sum: true, render: (x) => (x.debit ? so(x.debit) : '') },
+    { key: 'credit', header: t('ketoan:ledger.credit'), type: 'money', width: 130, sum: true, render: (x) => (x.credit ? so(x.credit) : '') },
+    { key: 'status', header: t('ketoan:cost_alloc.col_entry_state'), width: 120, value: (x) => (x.isReversal ? t('ketoan:cost_alloc.entry_reversal') : x.status === 'posted' ? t('ketoan:cost_alloc.entry_posted') : t('ketoan:cost_alloc.entry_reversed')) },
+    { key: 'description', header: t('ketoan:voucher.description'), width: 260, hidden: true },
+  ];
+  const coHachToan = r ? r.hachToan.length > 0 : false;
   const nut = r && (
     <>
       {/* [2026-12-15 06:00 PM kiennt] NT-KT-001 — chạy thử lại ngay trong hộp, giữ kỳ và số ngày hoạt động của lần trước (đóng góp) */}
@@ -261,10 +290,13 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
             </div>
           )}
           <ErrorBox error={loiNgoaiChan(viec.error) ?? loiNgoaiChan(luuGt.error)} />
-          <TheDanhSach ds={[['bang-ke', t('ketoan:cost_alloc.tab_breakdown')], ['nguon', t('ketoan:cost_alloc.tab_sources')]] as const} chon={xem} onChon={setXem} />
+          <TheDanhSach ds={[['bang-ke', t('ketoan:cost_alloc.tab_breakdown')], ['nguon', t('ketoan:cost_alloc.tab_sources')], ...(coHachToan ? [['hach-toan', t('ketoan:cost_alloc.tab_postings')] as const] : [])]} chon={xem} onChon={setXem} />
           <ThanhDanhSach bang={nb} inDs thayDauTrang={false} />
-          {xem === 'nguon' && r.chungTuNguon.length > 0 && <div className="muted">{t('ketoan:cost_alloc.tip_open_entry')}</div>}
-          {xem === 'bang-ke'
+          {((xem === 'nguon' && r.chungTuNguon.length > 0) || xem === 'hach-toan') && <div className="muted">{t('ketoan:cost_alloc.tip_open_entry')}</div>}
+          {xem === 'hach-toan' && coHachToan
+            ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-hach-toan" exportName={`hach-toan-${r.code}`} rows={r.hachToan} rowKey={(x) => `${x.entryId}|${x.lineNo}`}
+                onRowDoubleClick={(x) => setMo(x.entryId)} rowClassName={(x) => (x.status === 'posted' && !x.isReversal ? '' : 'muted')} columns={colsHachToan} />
+            : xem === 'bang-ke' || xem === 'hach-toan'
             ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-bang-ke" exportName={`bang-ke-${r.code}`} rows={r.dong} rowKey={(x) => `${x.source}|${x.account}|${x.costItem ?? ''}|${x.shop}`} columns={cols} />
             : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-nguon" exportName={`nguon-chi-phi-${r.code}`} rows={r.chungTuNguon} rowKey={(x) => `${x.entryId}|${x.unit}|${x.account}|${x.costItem ?? ''}|${x.description}`}
                 onRowDoubleClick={(x) => setMo(x.entryId)} rowClassName={(x) => (x.chiaTai ? '' : 'muted')} columns={colsNguon} emptyText={t('ketoan:cost_alloc.empty_sources')} />}

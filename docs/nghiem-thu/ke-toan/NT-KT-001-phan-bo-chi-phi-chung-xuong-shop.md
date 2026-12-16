@@ -1,5 +1,6 @@
 # NT-KT-001 · Phân bổ chi phí chung của HO và chi nhánh xuống shop theo hạng
 <!-- [2026-12-16 11:00 AM kiennt] NT-KT-001 — người dùng yêu cầu 16/12: chủ sở hữu được tự duyệt; chi tiết lần chạy thêm thẻ Nguồn chi phí (chứng từ tạo nên số đem chia) (đóng góp) -->
+<!-- [2026-12-16 02:30 PM kiennt] NT-KT-001 — người dùng yêu cầu 16/12: lần chạy đã ghi sổ có thẻ Hạch toán (mục 7 #15) (đóng góp) -->
 <!-- [2026-12-16 10:30 AM kiennt] NT-KT-001 — sửa: nguồn chia chỉ lấy chứng từ đang ghi sổ, bỏ bút toán đảo (bút toán đảo cũ không mang khoản mục làm chi phí chung phồng gấp nhiều lần trên dev) (đóng góp) -->
 <!-- [2026-12-15 02:30 PM kiennt] NT-KT-001 — tạo phiếu (nháp): bộ chạy phân bổ chi phí chung theo trọng số hạng shop (NT-DM-023) — chạy thử, duyệt, ghi sổ có mã lần chạy, đảo khi chạy lại; tỷ lệ ngày, làm tròn, chi nhánh không còn shop; bảng kê, P&L shop / chi nhánh, chi phí theo hạng (đóng góp) -->
 <!-- [2026-12-15 06:30 PM kiennt] NT-KT-001 — chốt phiếu theo người dùng (chiều phân tích, dùng đề xuất mục 0), ghi thiết kế đã làm và kết quả chạy (đóng góp) -->
@@ -195,6 +196,7 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | 5 | Shop đóng giữa tháng | Trọng số × số ngày hoạt động / số ngày trong tháng (giống tình huống C); số ngày nhập lúc chạy thử, từ 0 tới số ngày của kỳ (quá thì báo "Số ngày hoạt động của BAC-06 phải là số nguyên từ 0 tới 30 (kỳ 11/2026 có 30 ngày)"); mã shop gõ hoa hay thường đều nhận |
 | 6 | Người chạy duyệt lần chạy của chính mình | Màn khoá nút Duyệt, có gợi ý; gọi API thì chặn: "Người chạy không tự duyệt lần chạy của mình (trừ chủ sở hữu)". Chủ sở hữu (vai trò owner) tự chạy thì tự duyệt được |
 | 14 | Kế toán cần biết số đem chia của một đơn vị đến từ chứng từ nào | Chi tiết lần chạy có thẻ **Nguồn chi phí**: từng chứng từ đang ghi sổ (không gồm bút toán đảo) của các nguồn, số chứng từ, ngày, diễn giải, TK, khoản mục, số tiền, "Chia tại …" hoặc lý do không chia; bấm đúp mở bút toán |
+| 15 | Lần chạy đã ghi sổ, kế toán cần xem bút toán đã sinh | Chi tiết lần chạy có thẻ **Hạch toán** (chỉ hiện khi đã có bút toán): mọi dòng bút toán của các chứng từ `PB-…/<đơn vị nguồn>` — ngày, số bút toán (bấm mở), số chứng từ, TK, đơn vị chi phí, khoản mục, Nợ, Có, trạng thái. Lần đã huỷ hiện cả bút toán gốc (Đã đảo) và bút toán đảo |
 | 7 | Gửi duyệt khi còn shop biến động vượt ngưỡng chưa giải trình | Chặn, nêu tên shop, % biến động |
 | 8 | Chạy thử khi kỳ đã có lần chạy đang ghi sổ | Chặn: "Kỳ 11/2026 đã có PB-2026-11-01 đang ghi sổ — huỷ lần đó trước" |
 | 9 | Huỷ lần chạy khi kỳ đã khoá | Chặn bởi khoá kỳ (lời báo khoá kỳ sẵn có) |
@@ -266,3 +268,4 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | 16/12/2026 | Test dữ liệu lớn (38 shop, 967 chứng từ, 3 kỳ): đối chiếu độc lập khớp; sửa 3 lỗi nhỏ — thứ tự shop ở DM21, tên thẻ khi đổi tài khoản, lỗi hiện lặp trong hộp thoại |
 | 16/12/2026 | Sửa lỗi gặp trên dev: chi phí theo đơn vị / nguồn chia cộng cả chứng từ đã đảo và bút toán đảo. Bút toán đảo lập trước PHASE-044 B5 (11/12) không mang khoản mục, nên mỗi lần ACC31 ghi lại tháng làm chi phí chung tăng thêm một lần số và "chưa phân loại" âm tương ứng. Nay chỉ lấy chứng từ đang ghi sổ, không phải bút toán đảo (như thẻ "Chi phí chưa gắn đơn vị"); thêm test |
 | 16/12/2026 | Người dùng yêu cầu: chủ sở hữu được tự duyệt lần chạy (mục 2.3, mục 7 #6); chi tiết lần chạy thêm thẻ Nguồn chi phí (mục 7 #14). Thêm test |
+| 16/12/2026 | Người dùng yêu cầu: lần chạy đã ghi sổ có thẻ Hạch toán (mục 7 #15). Thêm test. Màn nhớ kỳ và thẻ đang chọn trong phiên — F5 giữ nguyên kỳ (mặc định vẫn là tháng trước) |

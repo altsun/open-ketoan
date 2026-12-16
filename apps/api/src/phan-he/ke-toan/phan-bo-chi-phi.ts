@@ -488,6 +488,27 @@ async function chungTuNguon(trx: Db, tenantId: string, r: RunRow, ls: { source_c
   });
 }
 
+// [2026-12-16 02:30 PM kiennt] NT-KT-001 — hạch toán của lần chạy đã ghi sổ: mọi dòng bút toán phân bổ (cả bút toán đảo khi ghi lại / huỷ),
+//   theo chứng từ của lần chạy — để kế toán xem Nợ / Có từng shop ngay trong hộp lần chạy (đóng góp)
+async function hachToan(trx: Db, tenantId: string, r: RunRow) {
+  if (!r.doc_keys?.length) return [];
+  const rows = (await sql<{ entry_id: string; entry_no: string; doc_no: string; posting_date: string; status: string; is_reversal: boolean; line_no: number; account_code: string; account_name: string | null; cost_unit: string | null; cost_item: string | null; description: string; debit: string; credit: string }>`
+    SELECT e.id::text AS entry_id, e.entry_no, e.doc_no, to_char(e.posting_date, 'YYYY-MM-DD') AS posting_date, e.status, e.is_reversal, l.line_no,
+           l.account_code, a.name AS account_name, NULLIF(l.dims->>'costUnit', '') AS cost_unit, NULLIF(l.dims->>'costItem', '') AS cost_item,
+           COALESCE(NULLIF(l.description, ''), e.description, '') AS description, l.debit, l.credit
+      FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
+      LEFT JOIN accounts a ON a.tenant_id = l.tenant_id AND a.code = l.account_code
+     WHERE l.tenant_id = ${tenantId}
+       AND e.event_id IN (SELECT id FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${r.doc_keys}::text[]))
+     ORDER BY e.created_at, e.entry_no, l.line_no`.execute(trx)).rows;
+  const ten = new Map(r.snapshot.map((u) => [u.code, u.name]));
+  return rows.map((x) => ({
+    entryId: x.entry_id, entryNo: x.entry_no, docNo: x.doc_no, postingDate: x.posting_date, status: x.status, isReversal: x.is_reversal, lineNo: x.line_no,
+    account: x.account_code, accountName: x.account_name ?? '', unit: x.cost_unit, unitName: x.cost_unit ? ten.get(x.cost_unit) ?? '' : '', costItem: x.cost_item,
+    description: x.description, debit: tron2(num(x.debit)), credit: tron2(num(x.credit)),
+  }));
+}
+
 /** nguoiXem: người đang xem — trả laNguoiChay / chuSoHuu để màn khoá nút Duyệt trước khi bấm (người chạy không tự duyệt, trừ chủ sở hữu). */
 export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: AuthContext) {
   const r = (await sql<RunRow & { total: string }>`SELECT r.*, COALESCE((SELECT SUM(l.amount) FROM allocation_run_lines l WHERE l.run_id = r.id), 0) AS total
@@ -512,6 +533,7 @@ export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: 
     ...tomTat(r), laNguoiChay: nguoiXem !== undefined && r.run_by === nguoiXem.actor, chuSoHuu: nguoiXem !== undefined && laChuSoHuu(nguoiXem), nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
     nguon: r.sources,
     chungTuNguon: nguoiXem ? await chungTuNguon(trx, tenantId, r, ls) : [],
+    hachToan: nguoiXem ? await hachToan(trx, tenantId, r) : [],
     donVi: r.snapshot.map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode })),
     shop: r.snapshot.filter((u) => u.laShop).map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName, weight: u.weight, soNgay: u.soNgay ?? null })),
     dong: ls.map((l) => ({
