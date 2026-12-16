@@ -56,7 +56,8 @@ export const muaHangMenu: MenuItem[] = [
       // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: luồng chi nhánh (đóng góp)
       // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
       // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Chính sách mua hàng trở lại Danh mục: danh sách chứng từ chính sách (có / ngoài hợp đồng), vòng đời Nháp → Duyệt (đóng góp)
-      { key: 'mh-chinh-sach', label: 'Chính sách mua hàng', path: '/mua-hang/chinh-sach', code: 'MH04' },
+      // [2026-12-15 Nguyễn Văn Thủy] CSTM — đổi tên theo mockup đặc tả V1.1: mọi chính sách mua chung một danh sách chính sách thương mại NCC (đóng góp)
+      { key: 'mh-chinh-sach', label: 'Chính sách thương mại nhà cung cấp', path: '/mua-hang/chinh-sach', code: 'MH04' },
       { key: 'mh-cai-dat', label: 'Cài đặt mua hàng', path: '/mua-hang/cai-dat', code: 'MH12' },
       { key: 'mh-bien-the', label: 'Tách / gộp mã con khi đặt hàng', path: '/mua-hang/bien-the', code: 'MH26' },
     ],

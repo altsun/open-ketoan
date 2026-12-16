@@ -9,7 +9,7 @@ import { documentNumbers } from '../../kernel/public.js';
 import { z } from 'zod';
 import { unitsOf } from './gia-mua.js';
 import { checkContractItems } from './pham-vi-hop-dong.js';
-import { phieuNhapZ, ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicyDocStatus, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
+import { cacBuocDuyet, duyetOf, phieuNhapZ, ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicyDocStatus, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
 import { contentHash } from '@bizcity/platform/core/documents';
 import { listPolicyVersions, registerPolicyVersion, retirePolicy } from '@bizcity/platform/core/policies';
 import { settingsToday } from '@bizcity/platform/core/settings';
@@ -135,7 +135,8 @@ export const docInputSchema = z.object({
   // [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — phiếu nhập trả ngay (đóng góp)
   purchaseCost: z.boolean().optional(),
   buyMode: z.enum(['goods', 'service']).optional(),
-  rebateAs: z.enum(['goods', 'other_income']).optional(),
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — ghi sổ phiếu thưởng / hỗ trợ theo nhóm KT (KT01 goods · KT02 fin_income · KT03 service · KT04 expense_offset · KT05 other_income) (đóng góp)
+  rebateAs: z.enum(['goods', 'fin_income', 'service', 'expense_offset', 'other_income']).optional(),
   tenHienThi: z.enum(['minh', 'ncc']).optional(),
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — người giao hàng, nhân viên mua hàng, số chứng từ gốc kèm theo, ngày chứng từ (đóng góp)
   nguoiGiao: z.string().trim().max(200).optional().or(z.literal('')).transform((x) => x || undefined),
@@ -164,7 +165,11 @@ export const docInputSchema = z.object({
   settle: z.enum(['offset', 'pay', 'refund']).optional(),
   reason: z.string().trim().max(500).optional(),
   gift: z.object({ source: z.enum(['ncc_program', 'ncc_extra', 'self_buy']), program: z.string().trim().max(64).optional(), hasVat: z.boolean() }).optional(),
-  rebate: z.object({ policyCode: z.string(), period: z.string(), base: z.number(), rate: z.number(), detail: z.array(z.string()) }).optional(),
+  rebate: z.object({ policyCode: z.string(), period: z.string(), base: z.number(), rate: z.number(), detail: z.array(z.string()),
+    // [2026-12-15 Nguyễn Văn Thủy] CSTM — đối soát: dự kiến · NCC xác nhận · lý do chênh (đóng góp)
+    expected: z.number().min(0).optional(), confirmed: z.number().min(0).optional(), diffReason: z.string().trim().max(500).optional(),
+    // [2026-12-16] CSTM — kết quả thực hiện trong kỳ (điểm trưng bày, tỷ lệ đạt, sản lượng, ảnh, quyền lợi khai trương…) do chi nhánh nhập ở Theo dõi thực hiện
+    thucHien: z.record(z.string(), z.unknown()).optional() }).optional(),
   allocation: z.array(z.object({ sku: z.string().min(1), name: z.string().optional(), amount: z.number().finite() })).max(2000).optional(),
   note: z.string().trim().max(1000).optional(),
   budget: z.number().finite().min(0).optional(),
@@ -462,7 +467,7 @@ export function rowValues(doc: PDoc & { invoiceTotal?: number }, calc: { beforeT
 
 /* ------------------------------------------------------------------ chính sách */
 
-export const POLICY_KINDS: PolicyKind[] = ['trade_discount', 'item_discount', 'qty_tier', 'payment_discount', 'promo_gift', 'period_rebate', 'target_rebate', 'stage_rebate', 'credit_limit', 'payment_term', 'supply_target', 'lot_tracking', 'gift_budget'];
+export const POLICY_KINDS: PolicyKind[] = ['trade_discount', 'item_discount', 'qty_tier', 'payment_discount', 'promo_gift', 'period_rebate', 'target_rebate', 'stage_rebate', 'credit_limit', 'payment_term', 'supply_target', 'lot_tracking', 'gift_budget', 'trade_support'];
 const num = z.number().finite().min(0);
 const pct = z.number().finite().min(0).max(100);
 // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — thưởng theo cha – con: tính doanh số trên cả nhóm, bên trả thưởng, chi nhánh mình nhận (đóng góp)
@@ -509,6 +514,14 @@ export const RULE_SCHEMAS: Record<PolicyKind, z.ZodTypeAny> = {
   supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/), branches: z.record(z.string(), num) }),
   lot_tracking: z.object({ required: z.boolean().default(true) }),
   gift_budget: z.object({ program: z.string().trim().min(1), amount: z.number().positive() }),
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC: loại CS, bản chất KT, tham số theo loại (tài liệu 59) (đóng góp)
+  trade_support: z.object({
+    cs: z.string().regex(/^CS\d{2}$/, 'chọn loại chính sách (CS01–CS21)'), kt: z.string().regex(/^KT0\d$/).nullish(),
+    amount: num.nullish(), threshold: num.nullish(), freightRate: num.nullish(), photoDueDay: z.number().int().min(1).max(31).nullish(),
+    rates: z.array(z.object({ label: z.string().max(100), unit: z.string().max(32).default(''), rate: num })).max(20).nullish(),
+    items: z.array(z.object({ name: z.string().min(1).max(200), promised: z.string().max(200).default(''), kt: z.string().regex(/^KT0\d$/).nullish() })).max(50).nullish(),
+    needsVerify: z.boolean().nullish(), note: z.string().max(1000).nullish(),
+  }).passthrough(),
 };
 export const policyInputSchema = z.object({
   code: z.string().trim().min(1).max(64),
@@ -525,7 +538,7 @@ export const policyInputSchema = z.object({
   programKind: z.string().trim().max(32).nullish(),
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách mới lập ở trạng thái nào: 'draft' = nháp (giao diện gửi), trống = đã duyệt (dữ liệu nạp, API cũ).
   //   Chỉ đọc khi THÊM; sửa giữ trạng thái đang có — đổi trạng thái qua lệnh vòng đời (đóng góp)
-  docStatus: z.enum(['draft', 'approved']).optional(),
+  docStatus: z.enum(['draft', 'pending', 'approved']).optional(),
 }).superRefine((p, ctx) => {
   const r = RULE_SCHEMAS[p.kind].safeParse(p.rule);
   if (!r.success) ctx.addIssue({ code: 'custom', path: ['rule'], message: `Nội dung chính sách chưa đúng: ${r.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}` });
@@ -535,6 +548,9 @@ export const policyInputSchema = z.object({
     if (rule.limit && sum > rule.limit) ctx.addIssue({ code: 'custom', path: ['rule'], message: `Tổng phân bổ chi nhánh ${sum.toLocaleString('vi-VN')} vượt hạn mức tổng ${rule.limit.toLocaleString('vi-VN')}` });
   }
   if (p.validFrom && p.validTo && p.validTo < p.validFrom) ctx.addIssue({ code: 'custom', path: ['validTo'], message: 'Ngày hết hiệu lực trước ngày bắt đầu' });
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — phần chung mọi loại chính sách (mockup đặc tả V1.1): nhóm bản chất kế toán (KT00–KT07), mô tả, ước tính giá trị hỗ trợ (đóng góp)
+  const chung = POLICY_COMMON.safeParse(p.rule);
+  if (!chung.success) ctx.addIssue({ code: 'custom', path: ['rule'], message: `Thông tin chung chưa đúng: ${chung.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}` });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — điều kiện kích hoạt (tuỳ chọn) — docs/nghiep-vu/29 (đóng góp)
   const act = (p.rule as { activation?: unknown }).activation;
   if (act !== undefined && act !== null) {
@@ -542,6 +558,14 @@ export const policyInputSchema = z.object({
     if (!r.success) ctx.addIssue({ code: 'custom', path: ['rule', 'activation'], message: `Điều kiện kích hoạt chưa đúng: ${r.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}` });
     else if (!(ACTIVATION_KINDS as string[]).includes(p.kind) && Object.values(r.data).some(Boolean)) ctx.addIssue({ code: 'custom', path: ['rule', 'activation'], message: 'Loại chính sách này không khai điều kiện kích hoạt (chỉ chiết khấu, bậc SL, CKTT, mua X tặng Y)' });
   }
+});
+/** Phần chung mọi loại chính sách: kt = nhóm bản chất kế toán (trống = theo loại), desc = mô tả, estimate = ước tính giá trị hỗ trợ (cột Giá trị dự kiến). */
+const POLICY_COMMON = z.object({
+  kt: z.string().regex(/^KT0[0-7]$/, 'nhóm bản chất kế toán KT00–KT07').nullish(),
+  desc: z.string().max(1000).nullish(),
+  // [2026-12-16] TK Nợ / Có kế toán chọn ở khối 4 — phiếu hỗ trợ bằng tiền ghi sổ theo đúng TK này (trống = theo nhóm KT)
+  taiKhoan: z.object({ no: z.string().regex(/^\d{3,12}$/, 'TK Nợ là số tài khoản').nullish(), co: z.string().regex(/^\d{3,12}$/, 'TK Có là số tài khoản').nullish() }).nullish(),
+  estimate: z.object({ value: z.number().min(0, 'giá trị dự kiến không âm').nullish(), base: z.number().min(0).nullish(), note: z.string().max(300).nullish() }).nullish(),
 });
 /** Điều kiện kích hoạt: ô trống / 0 = không xét. */
 const ACTIVATION_SCHEMA = z.object({
@@ -568,7 +592,7 @@ export async function listPolicies(trx: Db, tenantId: string, opts: { exclude?: 
       validFrom: r.valid_from ? String(r.valid_from).slice(0, 10) : undefined, validTo: r.valid_to ? String(r.valid_to).slice(0, 10) : undefined,
       priority: r.priority, isActive: r.is_active, rule: (r.rule ?? {}) as Record<string, unknown>, programKind: (r as { program_kind?: string | null }).program_kind ?? null,
       // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ (0249) (đóng góp)
-      docStatus: (r.doc_status === 'draft' ? 'draft' : 'approved') as PolicyDocStatus,
+      docStatus: (['draft', 'pending', 'rejected'].includes(r.doc_status) ? r.doc_status : 'approved') as PolicyDocStatus,
       approvedBy: r.approved_by ?? null,
       approvedAt: r.approved_at ? new Date(r.approved_at).toISOString() : null,
       createdBy: r.created_by, createdAt: new Date(r.created_at as unknown as string).toISOString(), updatedBy: r.updated_by, updatedAt: new Date(r.updated_at as unknown as string).toISOString(),
@@ -697,8 +721,11 @@ export async function savePolicy(trx: Db, tenantId: string, actor: string, input
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — nháp: chưa áp vào phiếu nào (is_active = false), chưa phát hành bản (bản 1 ghi lúc duyệt) (đóng góp)
   const cur = id ? (await sql<{ doc_status: string }>`SELECT doc_status FROM purchase_policies WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx)).rows[0] : undefined;
   if (id && !cur) throw Errors.notFound('chính sách');
-  const status: PolicyDocStatus = (cur?.doc_status ?? input.docStatus ?? 'approved') === 'draft' ? 'draft' : 'approved';
-  const nhap = status === 'draft';
+  const s0 = cur?.doc_status ?? input.docStatus ?? 'approved';
+  const status: PolicyDocStatus = s0 === 'draft' || s0 === 'rejected' ? (s0 as PolicyDocStatus) : s0 === 'pending' ? 'pending' : 'approved';
+  // [2026-12-15 Nguyễn Văn Thủy] CSTM — chờ duyệt: khoá sửa (người duyệt đang xem); từ chối: sửa được rồi trình lại (đóng góp)
+  if (status === 'pending' && id) throw Errors.conflict('Chính sách đang chờ duyệt — rút về nháp (hoặc chờ người duyệt từ chối) rồi mới sửa được');
+  const nhap = status !== 'approved';
   const saved = await savePolicyRow(trx, tenantId, actor, nhap ? { ...input, isActive: false } : input, id, isDemo);
   if (!id) await sql`UPDATE purchase_policies SET doc_status = ${status}, approved_by = ${nhap ? null : actor}, approved_at = ${nhap ? null : new Date()} WHERE tenant_id = ${tenantId} AND id = ${saved.id}`.execute(trx);
   if (input.programKind !== undefined) {
@@ -713,7 +740,8 @@ export async function savePolicy(trx: Db, tenantId: string, actor: string, input
 /* ------------------------------------------------------------------ vòng đời chứng từ của chính sách */
 // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách là chứng từ (sổ chứng từ pricing.policy), không có sự kiện kinh tế, không ghi sổ:
 //   Nháp —Duyệt→ Đã duyệt (đang áp) —Ngừng áp dụng⇄Áp dụng lại—; Bỏ duyệt về Nháp khi chưa áp vào chứng từ nào; Xoá nháp = deletePolicy (đóng góp)
-export type PolicyLifecycleAction = 'approve' | 'unapprove' | 'stop' | 'resume';
+// [2026-12-15 Nguyễn Văn Thủy] CSTM — Trình duyệt (nháp / từ chối → chờ duyệt), Rút về nháp, Từ chối (chờ duyệt → từ chối, bắt buộc lý do) — 0253 (đóng góp)
+export type PolicyLifecycleAction = 'submit' | 'recall' | 'reject' | 'approve' | 'unapprove' | 'stop' | 'resume';
 
 /** Phiếu (chưa huỷ) đã áp chính sách: vết tính, chương trình trên dòng hàng, phiếu thưởng — tối đa 5 số phiếu. */
 async function phieuDaAp(trx: Db, tenantId: string, code: string): Promise<string[]> {
@@ -733,18 +761,43 @@ async function phieuDaAp(trx: Db, tenantId: string, code: string): Promise<strin
 export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: string, id: string, action: PolicyLifecycleAction, opts: PolicyVersionOpts = {}): Promise<{ before: Policy; after: Policy }> {
   const before = (await listPolicies(trx, tenantId)).find((x) => x.id === id);
   if (!before) throw Errors.notFound(`chính sách #${id}`);
-  const nhap = before.docStatus === 'draft';
+  const nhap = before.docStatus !== 'approved';
+  const set = (s: 'draft' | 'pending' | 'rejected') => sql`UPDATE purchase_policies SET doc_status = ${s}, is_active = false, approved_by = NULL, approved_at = NULL, updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
   const input = (isActive: boolean): PolicyInput => ({ code: before.code, kind: before.kind, name: before.name, scope: before.scope, validFrom: before.validFrom ?? null, validTo: before.validTo ?? null,
     priority: before.priority ?? 0, isActive, rule: before.rule });
-  if (action === 'approve') {
+  if (action === 'submit') {
+    if (before.docStatus !== 'draft' && before.docStatus !== 'rejected') throw Errors.conflict(`Chính sách ${before.code} không ở Nháp / Từ chối — không trình duyệt được`);
+    await set('pending');
+    // [2026-12-16] CSTM — trình duyệt lại: bắt đầu từ bước 1
+    await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: 0, lich: [] })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+  } else if (action === 'recall') {
+    if (before.docStatus !== 'pending') throw Errors.conflict(`Chính sách ${before.code} không chờ duyệt`);
+    await set('draft');
+  } else if (action === 'reject') {
+    if (before.docStatus !== 'pending') throw Errors.conflict(`Chỉ từ chối được chính sách đang chờ duyệt`);
+    if (!opts.reason?.trim()) throw Errors.validation('Ghi lý do từ chối để người lập sửa lại');
+    await set('rejected');
+  } else if (action === 'approve') {
     if (!nhap) throw Errors.conflict(`Chính sách ${before.code} đã duyệt`);
+    if (before.docStatus === 'rejected') throw Errors.conflict(`Chính sách ${before.code} đã bị từ chối — sửa rồi trình duyệt lại`);
+    // [2026-12-16] CSTM — phê duyệt nhiều cấp: đang chờ duyệt mà chưa tới bước cuối thì chỉ qua bước, chưa áp vào chứng từ
+    if (before.docStatus === 'pending') {
+      const buoc = cacBuocDuyet(before); const d = duyetOf(before);
+      const lich = [...d.lich, { buoc: d.buoc, ai: actor, luc: new Date().toISOString() }];
+      if (d.buoc + 1 < buoc.length) {
+        await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: d.buoc + 1, lich })}::jsonb), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+        const after = (await listPolicies(trx, tenantId)).find((x) => x.id === id)!;
+        return { before, after };
+      }
+      await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: buoc.length, lich })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+    }
     await sql`UPDATE purchase_policies SET doc_status = 'approved', is_active = true, approved_by = ${actor}, approved_at = now(), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
     await recordPolicyVersion(trx, tenantId, actor, id, input(true), opts);
   } else if (action === 'unapprove') {
     if (nhap) throw Errors.conflict(`Chính sách ${before.code} đang là nháp`);
     const used = await phieuDaAp(trx, tenantId, before.code);
     if (used.length) throw Errors.conflict(`Chính sách ${before.code} đã áp vào phiếu ${used.join(', ')}${used.length === 5 ? '…' : ''} — không bỏ duyệt được (phiếu cũ cần tra lại cách tính). Dùng "Ngừng áp dụng" để thôi áp cho phiếu mới.`);
-    await sql`UPDATE purchase_policies SET doc_status = 'draft', is_active = false, approved_by = NULL, approved_at = NULL, updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+    await set('draft');
   } else {
     if (nhap) throw Errors.conflict(`Chính sách ${before.code} còn là nháp — bấm Duyệt để áp dụng`);
     const on = action === 'resume';

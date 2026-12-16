@@ -728,7 +728,7 @@ const PHIEU: Record<LoaiPhieu, { id: string; title: string; path: string; nguoi:
   payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/quy/thu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
   bank_receipt: { id: 'bao-co', title: 'Thu tiền gửi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
   bank_payment: { id: 'bao-no', title: 'Uỷ nhiệm chi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
-  manual: { id: 'phieu-ke-toan', title: 'Chứng từ nghiệp vụ khác', path: '/nghiep-vu/phieu-ke-toan', nguoi: 'Người liên quan', dg: 'Hạch toán' },
+  manual: { id: 'phieu-ke-toan', title: 'Phiếu điều chỉnh kế toán', path: '/nghiep-vu/phieu-ke-toan', nguoi: 'Người liên quan', dg: 'Hạch toán' },
 };
 const phieuTien = (docType: LoaiPhieu): NhapLoai => {
   const m = PHIEU[docType];

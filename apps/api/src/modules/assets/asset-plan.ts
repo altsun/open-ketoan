@@ -36,7 +36,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
 import { partnerRepository } from '../partners/partner.repository.js';
-import { assetService, buildRevaluations, calcOf, parsePeriod, ungVienGhiTang, xemTruocThang, type CalcRow } from './asset.service.js';
+import { assetService, nguonTaiSan, buildRevaluations, calcOf, parsePeriod, ungVienGhiTang, xemTruocThang, type CalcRow } from './asset.service.js';
 import { chargeFor, effectiveAt, firstChargePeriod, fromIndex, monthIndex, periodLabel, periodOf } from './depreciation.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -415,11 +415,11 @@ export const assetPlanWriteActions: AnyActionDef[] = [
       const auth = ctx.legacyAuth;
       const b = reqBody;
       const res = await sameTx(trx, async (trx) => {
-        const a = await trx.selectFrom('assets as a').innerJoin('branches as br', 'br.id', 'a.branch_id').select(['a.id', 'a.code', 'a.name', 'a.status', 'br.code as branch_code'])
+        const a = await trx.selectFrom('assets as a').innerJoin('branches as br', 'br.id', 'a.branch_id').select(['a.id', 'a.code', 'a.name', 'a.status', 'a.kind', 'br.code as branch_code'])
           .where('a.tenant_id', '=', auth.tenantId).where('a.code', '=', input.code).executeTakeFirst();
         if (!a) throw Errors.notFound(`tài sản ${input.code}`);
         const created = await voucherService.createIn(trx, auth, {
-          docType: 'manual', branchCode: a.branch_code, docDate: b.docDate, description: b.description, counterparty: '', reference: `Tài sản ${a.code}`,
+          docType: 'manual', branchCode: a.branch_code, docDate: b.docDate, description: b.description, counterparty: '', reference: `Tài sản ${a.code}`, sourceRef: nguonTaiSan(a.kind, a.code),
           partnerCode: b.partnerCode, lines: b.lines,
         } as Parameters<typeof voucherService.createIn>[2]);
         const total = b.lines.reduce((s, l) => s + l.amount + (l.taxAmount ?? 0), 0);
@@ -460,7 +460,7 @@ export const assetPlanWriteActions: AnyActionDef[] = [
         for (const p of s.parts) {
           if (!p.lines.length) continue;
           const created = await voucherService.createIn(trx, auth, {
-            docType: 'manual', branchCode: p.branchCode, docDate, description: p.description, counterparty: '', reference: `Tài sản ${s.asset.code}`,
+            docType: 'manual', branchCode: p.branchCode, docDate, description: p.description, counterparty: '', reference: `Tài sản ${s.asset.code}`, sourceRef: nguonTaiSan(s.asset.kind, s.asset.code),
             lines: p.lines,
           } as Parameters<typeof voucherService.createIn>[2]);
           postings.push({ branchCode: p.branchCode, docNo: created.docNo, docKey: created.docKey, id: created.id });

@@ -22,7 +22,7 @@ export type PhanLoai = 'hang' | 'dich_vu';
 export interface ChungTuGan { id: string; docType: string; docNo: string; docDate: string; status: string; total: number }
 export const KIEM_LABEL: Record<TrangThaiKiem, [string, string]> = { hop_le: ['Hợp lệ', 'badge-ok'], khong_hop_le: ['Không hợp lệ', 'badge-bad'], can_xem: ['Cần xem lại', 'badge-warn'] };
 export const PHAN_LOAI_LABEL: Record<PhanLoai, string> = { hang: 'Mua hàng', dich_vu: 'Mua dịch vụ' };
-export const LOAI_CHUNG_TU: Record<string, string> = { manual: 'Chứng từ nghiệp vụ khác', payment: 'Phiếu chi', bank_payment: 'Uỷ nhiệm chi', receipt_doc: 'Phiếu nhập' };
+export const LOAI_CHUNG_TU: Record<string, string> = { manual: 'Phiếu điều chỉnh kế toán', payment: 'Phiếu chi', bank_payment: 'Uỷ nhiệm chi', receipt_doc: 'Phiếu nhập' };
 export interface TuyChonLapChungTu {
   tenDong: 'hoa_don' | 'danh_muc'; gopHoaDon: 'gop' | 'tach'; gopDong: 'tong' | 'tung_dong'; thue: 'khau_tru' | 'vao_chi_phi'; thueTheo: 'hoa_don' | 'danh_muc';
   tkChiPhi: string; tkCongNo: string; tkThue: string; thanhToan: 'chua' | 'tien_mat' | 'chuyen_khoan'; dienGiai: string; hoiLai: boolean;

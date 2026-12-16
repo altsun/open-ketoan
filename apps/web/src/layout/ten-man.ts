@@ -28,6 +28,8 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/mua-hang/thuc-hien-chinh-sach': { label: 'Tình hình thực hiện chính sách mua hàng' },
   '/mua-hang/chinh-sach-theo-hop-dong': { label: 'Tổng hợp chính sách theo hợp đồng' },
   '/mua-hang/so-sanh-chinh-sach': { label: 'So sánh chính sách giữa các chi nhánh' }, // [2026-12-12 01:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
+  '/mua-hang/chinh-sach': { label: 'Quản lý chính sách thương mại nhà cung cấp', code: 'MH04' },
+  '/mua-hang/chinh-sach/chi-tiet': { label: 'Chi tiết chính sách thương mại nhà cung cấp', code: 'MH04' },
   '/mua-hang/doi-chieu-gia-hop-dong': { label: 'Đối chiếu giá mua theo hợp đồng' },
   '/mua-hang/thuc-hien-hop-dong': { label: 'Tình hình thực hiện hợp đồng mua hàng' },
   '/mua-hang/nhat-ky': { label: 'Nhật ký thao tác mua hàng' },
@@ -73,7 +75,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/thue/hoa-don-rui-ro': { label: 'Danh sách hoá đơn, NCC có rủi ro' },
   '/thue/tong-hop': { label: 'Bảng tổng hợp quyết toán thuế GTGT năm' },
   // Tổng hợp
-  '/nghiep-vu/phieu-ke-toan': { label: 'Chứng từ nghiệp vụ khác' },
+  '/nghiep-vu/phieu-ke-toan': { label: 'Phiếu điều chỉnh kế toán' },
   '/nghiep-vu/ket-chuyen': { label: 'Kết chuyển lãi lỗ' },
   '/cau-hinh/ky-ke-toan': { label: 'Khóa sổ kỳ kế toán' },
   '/bao-cao/can-doi-phat-sinh': { label: 'Bảng cân đối tài khoản' },

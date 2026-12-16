@@ -163,6 +163,6 @@ export const VOUCHER_TEMPLATES: Record<VoucherType, PrintTemplate<PrintSheet>[]>
     tpl({ id: 'bn', name: 'Phiếu chi tiền gửi', paper: 'A5L', source: 'rdlcPhieuBaoNo.rdlc', render: (s, ctx) => <BankSheet s={s} ctx={ctx} /> }),
     tpl({ id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rdlcPhieuBaoNoVCBCP.rdlc, rptUNC001.rpt', render: (s, ctx) => <UncForm u={uncData(s, ctx)} /> }),
   ],
-  manual: [tpl({ id: 'pk', name: 'Chứng từ nghiệp vụ khác', paper: 'A4', source: 'rdlcPhieuketoan.rdlc', render: (s, ctx) => <ManualSheet s={s} ctx={ctx} /> })],
+  manual: [tpl({ id: 'pk', name: 'Phiếu điều chỉnh kế toán', paper: 'A4', source: 'rdlcPhieuketoan.rdlc', render: (s, ctx) => <ManualSheet s={s} ctx={ctx} /> })],
 };
 

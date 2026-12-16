@@ -2,12 +2,19 @@
  * Quy tắc của chính sách: câu tóm tắt cho người đọc (ruleText) và form nhập theo từng loại (RuleEditor) —
  * kế toán nhập bằng ô, bảng bậc; phần mềm tự lưu thành quy tắc. Thêm loại chính sách: thêm một nhánh ở cả hai hàm.
  */
+import { NgayInput } from '@/components/NgayInput';
+import { OTien } from './OTien';
 import type { ReactNode } from 'react';
 import { canRepeat, giftFlags, giftItemsOf, isRepeat, termFromRule, termText, type GiftItem, type ItemDiscount, type Policy, type PolicyKind , activationOf, activationText } from '@bizcity/mua-hang-domain';
 import { BangChietKhauMa } from './BangChietKhauMa';
 import { BangQuaTang } from './BangQuaTang';
 import { BranchPicker } from '@/components/filters';
-import { tenChiNhanh } from '../du-lieu';
+// [2026-12-15 Nguyễn Văn Thủy] CSTM — chính sách thương mại NCC: loại CS, bản chất KT, tham số theo loại (tài liệu 59) (đóng góp)
+import { CS_LIST, CS_INFO, KT_LIST, KT_NAME, csOf, ktOf, type CsCode } from '@bizcity/mua-hang-domain';
+import { purchaseApi, tenChiNhanh } from '../du-lieu';
+import { ItemPicker } from '@/components/pickers';
+import { ChonTim, OThang } from './ChonTim';
+import { ChonHangCs } from './ChonHangCs';
 
 const branchName = (c: string) => tenChiNhanh.get(c) ?? c;
 
@@ -59,6 +66,7 @@ function ruleTextCore(p: Pick<Policy, 'kind' | 'rule'> & { scope?: Policy['scope
     case 'supply_target': return Object.entries(r.branches ?? {}).map(([k, v]) => `${branchName(k)} ${tr(v as number)}`).join(' · ');
     case 'lot_tracking': return r.required === false ? 'Không bắt buộc số lô' : 'Bắt buộc nhập số lô + hạn dùng khi nhập hàng; cảnh báo cận date 30-15-7 ngày';
     case 'gift_budget': return `Chương trình ${r.program}: ngân sách ${Number(r.amount ?? 0).toLocaleString('vi-VN')}đ`;
+    case 'trade_support': return tradeText(p as Policy);
   }
 }
 
@@ -70,11 +78,14 @@ export function defaultRule(k: PolicyKind): R {
     target_rebate: { period: 'month', target: 500_000_000, tiers: [{ fromPct: 100, pct: 2 }] }, stage_rebate: { mode: 'stage', stages: [{ from: 1, to: 10, min: 100_000_000, pct: 1 }] },
     credit_limit: { limit: 500_000_000, warnPct: 90, branches: {} }, payment_term: { basis: 'receipt_date', days: 10, workingDays: true, dayType: 'working' },
     supply_target: { period: new Date().toISOString().slice(0, 7), branches: {} }, lot_tracking: { required: true }, gift_budget: { program: '', amount: 10_000_000 },
+    trade_support: { cs: 'CS09', cadence: 'month', amount: 900_000, scoring: true, photoDueDay: 20 },
   } as Record<PolicyKind, R>)[k];
 }
 
 const toNum = (s: string) => Number(s.replace(/\./g, '').replace(',', '.')) || 0;
 function Num({ value, onChange, money, width = 110, suffix }: { value: number | undefined; onChange: (n: number) => void; money?: boolean; width?: number; suffix?: string }) {
+  // [2026-12-16] ô tiền: ₫ trong ô, chấm nghìn khi gõ, gõ nhanh 500k / 1,5tr; hậu tố khác đ (vd đ/tháng) vẫn hiện phần sau
+  if (money) { const sau = suffix && suffix !== 'đ' ? suffix.replace(/^đs*/, '') : ''; return <span className="row" style={{ gap: 4, alignItems: 'center' }}><OTien width={width + 40} value={value} onChange={(n) => onChange(n ?? 0)} />{sau && <span className="muted">{sau}</span>}</span>; }
   return <span className="row" style={{ gap: 4, alignItems: 'center' }}><input className="input num" style={{ width }} value={value === undefined ? '' : money ? Number(value).toLocaleString('vi-VN') : String(value)} onChange={(e) => onChange(toNum(e.target.value))} />{suffix && <span className="muted">{suffix}</span>}</span>;
 }
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -94,7 +105,7 @@ function Rows<T extends R>({ rows, onChange, cols, empty }: { rows: T[]; onChang
   );
 }
 const PeriodSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <select className="select input" style={{ width: 130 }} value={value} onChange={(e) => onChange(e.target.value)}><option value="month">Tháng</option><option value="quarter">Quý</option><option value="year">Năm</option></select>
+  <ChonTim className="input" style={{ width: 130 }} value={value} onChange={(e) => onChange(e.target.value)}><option value="month">Tháng</option><option value="quarter">Quý</option><option value="year">Năm</option></ChonTim>
 );
 /** Phân bổ theo chi nhánh: { "CN-ND": 500000000 } ↔ bảng chi nhánh + số tiền. */
 function BranchAmounts({ value, onChange }: { value: Record<string, number>; onChange: (v: Record<string, number>) => void }) {
@@ -110,7 +121,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
   const set = (p: R) => onChange({ ...rule, ...p });
   switch (kind) {
     case 'trade_discount': return <>
-      <Row label="Kiểu chiết khấu"><select className="select input" style={{ width: 160 }} value={rule.amount !== undefined ? 'amount' : 'pct'} onChange={(e) => onChange({ ...(e.target.value === 'amount' ? { amount: 1_000_000 } : { pct: 5 }), ...(rule.apply ? { apply: rule.apply } : {}) })}><option value="pct">Theo %</option><option value="amount">Số tiền cố định</option></select></Row>
+      <Row label="Kiểu chiết khấu"><ChonTim className="input" style={{ width: 160 }} value={rule.amount !== undefined ? 'amount' : 'pct'} onChange={(e) => onChange({ ...(e.target.value === 'amount' ? { amount: 1_000_000 } : { pct: 5 }), ...(rule.apply ? { apply: rule.apply } : {}) })}><option value="pct">Theo %</option><option value="amount">Số tiền cố định</option></ChonTim></Row>
       {rule.amount !== undefined ? <Row label="Số tiền trên tổng đơn"><Num money width={140} value={rule.amount} onChange={(n) => onChange({ ...rule, amount: n })} suffix="đ" /></Row> : <Row label="Tỷ lệ"><Num width={70} value={rule.pct} onChange={(n) => onChange({ ...rule, pct: n })} suffix="%" /></Row>}
       <Row label="Áp khi tổng đơn từ"><Num money width={140} value={rule.minOrder} onChange={(n) => onChange({ ...rule, minOrder: n || undefined })} suffix="đ" /><span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{rule.amount !== undefined ? 'trống = tiền hàng phải lớn hơn số chiết khấu (không bao giờ làm số phải trả âm)' : 'trống = mọi đơn'}; chưa đủ thì không tự áp, chỉ gợi ý mua thêm</span></Row>
     </>;
@@ -123,7 +134,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
       ]} /></>;
     case 'promo_gift': return <>
       <BangQuaTang brands={brands} onlySkus={skus} items={(rule.items ?? []) as GiftItem[]} onChange={(items) => set({ items })} />
-      <Row label="Loại khuyến mại"><select className="select input" style={{ width: 300 }} value={rule.splitIntoCost ? '1' : '0'} onChange={(e) => set({ splitIntoCost: e.target.value === '1' })}><option value="1">KM cho người bán — chia vào giá (giá vốn giảm)</option><option value="0">KM cho người tiêu dùng — không chia giá (vào sổ quà)</option></select></Row>
+      <Row label="Loại khuyến mại"><ChonTim className="input" style={{ width: 300 }} value={rule.splitIntoCost ? '1' : '0'} onChange={(e) => set({ splitIntoCost: e.target.value === '1' })}><option value="1">KM cho người bán — chia vào giá (giá vốn giảm)</option><option value="0">KM cho người tiêu dùng — không chia giá (vào sổ quà)</option></ChonTim></Row>
     </>;
     case 'period_rebate': return <>
       <Row label="Kỳ tính thưởng"><PeriodSelect value={rule.period ?? 'month'} onChange={(period) => set({ period })} /></Row>
@@ -139,13 +150,13 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
         { head: 'Thưởng', cell: (r, s) => <Num width={60} value={r.pct} onChange={(n) => s({ pct: n })} suffix="% doanh số" /> },
       ]} /></>;
     case 'stage_rebate': return <>
-      <Row label="Cách tính"><select className="select input" style={{ width: 300 }} value={rule.mode ?? 'stage'} onChange={(e) => set({ mode: e.target.value })}><option value="stage">Tính riêng doanh số từng giai đoạn</option><option value="cumulative">Cộng dồn từ đầu tháng (trừ phần đã thưởng)</option></select></Row>
+      <Row label="Cách tính"><ChonTim className="input" style={{ width: 300 }} value={rule.mode ?? 'stage'} onChange={(e) => set({ mode: e.target.value })}><option value="stage">Tính riêng doanh số từng giai đoạn</option><option value="cumulative">Cộng dồn từ đầu tháng (trừ phần đã thưởng)</option></ChonTim></Row>
       <Rows<R> rows={rule.stages ?? []} empty={{ from: 1, to: 10, min: 0, pct: 1 }} onChange={(stages) => set({ stages })} cols={[
         { head: 'Từ ngày', cell: (r, s) => <Num width={50} value={r.from} onChange={(n) => s({ from: n })} /> },
         { head: 'Đến ngày', cell: (r, s) => <Num width={50} value={r.to} onChange={(n) => s({ to: n })} /> },
         { head: 'Doanh số tối thiểu', cell: (r, s) => <Num money width={130} value={r.min} onChange={(n) => s({ min: n })} /> },
         { head: 'Thưởng', cell: (r, s) => <span className="row" style={{ gap: 4 }}>
-          <select className="select input" style={{ width: 90 }} value={r.amount !== undefined ? 'amount' : 'pct'} onChange={(e) => s(e.target.value === 'amount' ? { amount: 1_000_000, pct: undefined } : { pct: 1, amount: undefined })}><option value="pct">%</option><option value="amount">Số tiền</option></select>
+          <ChonTim className="input" style={{ width: 90 }} value={r.amount !== undefined ? 'amount' : 'pct'} onChange={(e) => s(e.target.value === 'amount' ? { amount: 1_000_000, pct: undefined } : { pct: 1, amount: undefined })}><option value="pct">%</option><option value="amount">Số tiền</option></ChonTim>
           {r.amount !== undefined ? <Num money width={110} value={r.amount} onChange={(n) => s({ amount: n })} /> : <Num width={50} value={r.pct} onChange={(n) => s({ pct: n })} />}
         </span> },
       ]} /></>;
@@ -157,14 +168,15 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
     </>;
     case 'payment_term': return <TermEditor rule={rule} onChange={onChange} />;
     case 'supply_target': return <>
-      <Row label="Tháng"><input className="input" type="month" value={rule.period ?? ''} onChange={(e) => set({ period: e.target.value })} /></Row>
+      <Row label="Tháng"><OThang value={rule.period ?? ''} onChange={(v) => set({ period: v })} width="100%" /></Row>
       <BranchAmounts value={rule.branches ?? {}} onChange={(b) => set({ branches: b })} />
     </>;
     case 'gift_budget': return <>
       <Row label="Mã chương trình quà"><input className="input mono" style={{ width: 200 }} value={rule.program ?? ''} placeholder="Ví dụ TRI-AN-2026" onChange={(e) => set({ program: e.target.value.trim() })} /></Row>
       <Row label="Ngân sách"><Num money width={150} value={rule.amount} onChange={(n) => set({ amount: n })} suffix="đ" /></Row>
     </>;
-    case 'lot_tracking': return <Row label="Số lô, hạn dùng"><select className="select input" style={{ width: 260 }} value={rule.required === false ? '0' : '1'} onChange={(e) => set({ required: e.target.value === '1' })}><option value="1">Bắt buộc khi nhập (không có thì không duyệt được)</option><option value="0">Không bắt buộc</option></select></Row>;
+    case 'trade_support': return <TradeEditor rule={rule} onChange={onChange} />;
+    case 'lot_tracking': return <Row label="Số lô, hạn dùng"><ChonTim className="input" style={{ width: 260 }} value={rule.required === false ? '0' : '1'} onChange={(e) => set({ required: e.target.value === '1' })}><option value="1">Bắt buộc khi nhập (không có thì không duyệt được)</option><option value="0">Không bắt buộc</option></ChonTim></Row>;
   }
 }
 
@@ -183,6 +195,7 @@ export const KIND_HINT: Record<PolicyKind, string> = {
   supply_target: 'Chỉ tiêu nhập hàng của từng chi nhánh trong tháng — theo dõi ở màn Hạn mức.',
   lot_tracking: 'Bắt buộc nhập số lô, hạn dùng khi nhập hàng; cảnh báo hàng cận date.',
   gift_budget: 'Giới hạn tổng giá trị quà xuất tặng của một chương trình — vượt thì cảnh báo.',
+  trade_support: 'Quyền lợi thương mại NCC (trưng bày, tiếp thị, vận chuyển, khai trương, bảo vệ giá…) — không tự trừ trên phiếu; theo dõi thực hiện, đối soát, ghi nhận, tất toán ở màn MH41.',
 };
 
 /** Mẫu điền nhanh theo các tình huống thường gặp (lấy từ tài liệu yêu cầu) — bấm là điền, sửa lại số cho đúng. */
@@ -208,12 +221,20 @@ export const TEMPLATES: Record<PolicyKind, { label: string; rule: R }[]> = {
   supply_target: [],
   lot_tracking: [{ label: 'Bắt buộc lô + hạn dùng', rule: { required: true } }],
   gift_budget: [{ label: 'Tri ân 10 triệu', rule: { program: 'TRI-AN-2026', amount: 10_000_000 } }],
+  trade_support: [
+    { label: 'Trưng bày 900.000 / cửa hàng / tháng', rule: { cs: 'CS09', cadence: 'month', amount: 900_000, scoring: true, photoDueDay: 20 } },
+    { label: 'Mặt kệ 250.000 / cửa hàng / tháng', rule: { cs: 'CS10', cadence: 'month', amount: 250_000, photoDueDay: 20 } },
+    { label: 'Vận chuyển: đơn từ 100 thùng NCC chịu cước', rule: { cs: 'CS13', cadence: 'order', threshold: 100, unit: 'Thùng', excludePromo: true } },
+    { label: 'Tiếp thị theo sản lượng', rule: { cs: 'CS11', cadence: 'month', rates: [{ label: 'Sữa bột', unit: 'lon', rate: 12_000 }] } },
+    { label: 'Khai trương cửa hàng mới', rule: { cs: 'CS12', cadence: 'once', items: [{ name: 'Hàng tặng khai trương', promised: '' }, { name: 'Quà cho khách', promised: '' }, { name: 'PG hỗ trợ ngày khai trương', promised: '', kt: 'KT07' }] } },
+    { label: 'Bảo vệ giá khi NCC giảm giá', rule: { cs: 'CS06', cadence: 'once', rates: [{ label: 'Chênh giá × tồn', unit: 'đ / ĐVT', rate: 0 }] } },
+  ],
 };
 
 /** Tiền tố mã chính sách tự cấp. */
 export const CODE_PREFIX: Record<PolicyKind, string> = {
   trade_discount: 'CK', item_discount: 'CKMA', qty_tier: 'BAC', payment_discount: 'CKTT', promo_gift: 'KM', period_rebate: 'THUONG', target_rebate: 'CHITIEU', stage_rebate: 'GIAIDOAN',
-  credit_limit: 'HANMUC', payment_term: 'HANTT', supply_target: 'CUNGUNG', lot_tracking: 'LO', gift_budget: 'QUA',
+  credit_limit: 'HANMUC', payment_term: 'HANTT', supply_target: 'CUNGUNG', lot_tracking: 'LO', gift_budget: 'QUA', trade_support: 'TM',
 };
 
 /** Điều khoản thanh toán: đủ các kiểu trong hợp đồng thực tế (mốc tính, kiểu ngày, ngày trả cố định, trước ngày N hàng tháng). */
@@ -222,22 +243,22 @@ export function TermEditor({ rule, onChange }: { rule: R; onChange: (r: R) => vo
   const mode = ['fixed', 'immediate', 'prepay'].includes(rule.basis) ? rule.basis : rule.monthDay ? 'month' : 'days';
   const dayType = rule.dayType ?? (rule.workingDays ? 'working' : 'calendar');
   return <>
-    <Row label="Kiểu thanh toán"><select className="select input" style={{ width: 320 }} value={mode} onChange={(e) => {
+    <Row label="Kiểu thanh toán"><ChonTim className="input" style={{ width: 320 }} value={mode} onChange={(e) => {
       const m = e.target.value;
       onChange(m === 'days' ? { basis: 'receipt_date', days: rule.days || 10, workingDays: true, dayType: 'working' } : m === 'month' ? { basis: rule.basis && !['fixed', 'immediate', 'prepay'].includes(rule.basis) ? rule.basis : 'receipt_date', days: 0, workingDays: false, monthDay: 25 } : { basis: m, days: 0, workingDays: false });
     }}>
       <option value="days">Trong vòng X ngày</option><option value="month">Trước ngày N hàng tháng</option><option value="immediate">Nhận hàng thanh toán ngay</option><option value="prepay">Thanh toán trước khi giao hàng</option><option value="fixed">Công nợ cố định</option>
-    </select></Row>
+    </ChonTim></Row>
     {(mode === 'days' || mode === 'month') && (
-      <Row label="Tính từ"><select className="select input" style={{ width: 320 }} value={rule.basis} onChange={(e) => set({ basis: e.target.value })}>
+      <Row label="Tính từ"><ChonTim className="input" style={{ width: 320 }} value={rule.basis} onChange={(e) => set({ basis: e.target.value })}>
         <option value="receipt_date">Ngày nhận đủ hàng và hồ sơ hợp lệ</option><option value="invoice_date">Ngày hoá đơn</option><option value="order_date">Ngày đơn / phiếu</option>
-      </select></Row>
+      </ChonTim></Row>
     )}
     {mode === 'days' && <>
       <Row label="Số ngày"><Num width={60} value={rule.days} onChange={(n) => set({ days: n })} /></Row>
-      <Row label="Loại ngày"><select className="select input" style={{ width: 320 }} value={dayType} onChange={(e) => set({ dayType: e.target.value, workingDays: e.target.value !== 'calendar' })}>
+      <Row label="Loại ngày"><ChonTim className="input" style={{ width: 320 }} value={dayType} onChange={(e) => set({ dayType: e.target.value, workingDays: e.target.value !== 'calendar' })}>
         <option value="working">Ngày làm việc (trừ T7, CN, lễ)</option><option value="working6">Ngày làm việc (chỉ trừ CN, lễ)</option><option value="calendar">Ngày lịch</option>
-      </select></Row>
+      </ChonTim></Row>
       <Row label="Chỉ trả vào ngày (trong tháng)"><input className="input" style={{ width: 160 }} value={(rule.payDays ?? []).join(', ')} placeholder="Ví dụ 5, 15, 25" onChange={(e) => { const d = e.target.value.split(/[,; ]+/).map(Number).filter((x) => x >= 1 && x <= 31); set({ payDays: d.length ? d : undefined }); }} /></Row>
     </>}
     {mode === 'month' && <Row label="Ngày N"><Num width={60} value={rule.monthDay} onChange={(n) => set({ monthDay: Math.min(31, Math.max(1, n)) })} /></Row>}
@@ -245,3 +266,74 @@ export function TermEditor({ rule, onChange }: { rule: R; onChange: (r: R) => vo
   </>;
 }
 
+
+// ─────────────────────────────────────────────────────────────── Chính sách thương mại NCC (trade_support)
+function tradeText(p: Policy): string {
+  const r = p.rule as R; const cs = csOf(p); const info = CS_INFO[cs];
+  const vn = (n: unknown) => Number(n ?? 0).toLocaleString('vi-VN');
+  const body = info.basis === 'shop' && r.amount ? `${vn(r.amount)} ₫ / cửa hàng / ${r.cadence === 'quarter' ? 'quý' : 'tháng'}${r.scoring ? ', chấm điểm' : ''}`
+    : info.basis === 'order' && r.threshold ? `đơn từ ${vn(r.threshold)} ${(r.unit || 'thùng').toLowerCase()} NCC chịu cước`
+    : info.basis === 'opening' ? `${(r.items ?? []).length} quyền lợi khai trương`
+    : (r.rates ?? []).length ? (r.rates as R[]).map((x) => `${x.label} ${vn(x.rate)} ₫/${x.unit || 'ĐVT'}`).join(' · ')
+    : r.amount ? `${vn(r.amount)} ₫` : 'chưa khai mức';
+  return `${info.name} — ${body} · ${KT_NAME[ktOf(p)]}${r.needsVerify ? ' · cần xác minh' : ''}`;
+}
+
+function TradeEditor({ rule, onChange }: { rule: R; onChange: (r: R) => void }) {
+  const set = (p: R) => onChange({ ...rule, ...p });
+  const cs = (rule.cs ?? 'CS09') as CsCode; const info = CS_INFO[cs];
+  const groups = [...new Set(CS_LIST.map((c) => c.group))];
+  return <>
+    <Row label="Loại hỗ trợ (CS)"><ChonTim className="input" style={{ width: 320 }} value={cs} onChange={(e) => set({ cs: e.target.value, kt: undefined })}>
+      {groups.map((g) => <optgroup key={g} label={g}>{CS_LIST.filter((c) => c.group === g).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</optgroup>)}
+    </ChonTim></Row>
+    {info.basis === 'shop' && <>
+      <Row label="Mức mỗi cửa hàng / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n })} suffix="đ, chưa VAT" /></Row>
+      <Row label="Kỳ"><ChonTim className="input" style={{ width: 130 }} value={rule.cadence ?? 'month'} onChange={(e) => set({ cadence: e.target.value })}><option value="month">Tháng</option><option value="quarter">Quý</option></ChonTim></Row>
+      <Row label="Chấm điểm"><ChonTim className="input" style={{ width: 320 }} value={rule.scoring ? '1' : '0'} onChange={(e) => set({ scoring: e.target.value === '1' })}><option value="1">Có — điểm ≥100: 100%, ≥90: 90%, ≥80: 50%, dưới 80: 0</option><option value="0">Không — đủ ảnh, được duyệt là nhận đủ</option></ChonTim></Row>
+      <Row label="Hạn nộp ảnh (ngày trong tháng)"><Num width={60} value={rule.photoDueDay ?? 20} onChange={(n) => set({ photoDueDay: Math.min(31, Math.max(1, n)) })} /></Row>
+      {/* [2026-12-16] CSTM — cửa hàng đăng ký tham gia: mỗi kỳ mỗi cửa hàng một dòng theo dõi thực hiện (Theo dõi thực hiện ở MH04) */}
+      <div className="muted" style={{ fontSize: 12, margin: '6px 0 2px' }}>Cửa hàng đăng ký tham gia (mỗi kỳ, mỗi cửa hàng một dòng theo dõi; trống mức = theo mức chung):</div>
+      <Rows<R> rows={rule.shops ?? []} empty={{ branch: '', level: '', amount: undefined }} onChange={(shops) => set({ shops })} cols={[
+        { head: 'Cửa hàng', cell: (r, s2) => <div style={{ width: 260 }}><BranchPicker value={r.branch ?? ''} onChange={(c) => s2({ branch: c })} activeOnly /></div> },
+        { head: 'Mức đăng ký', cell: (r, s2) => <input className="input" style={{ width: 160 }} placeholder="Mức 36 lon / Kệ Standee" value={r.level ?? ''} onChange={(e) => s2({ level: e.target.value })} /> },
+        { head: 'Tiền / kỳ', cell: (r, s2) => <Num money width={120} value={r.amount} onChange={(n) => s2({ amount: n || undefined })} suffix="đ" /> },
+      ]} />
+    </>}
+    {info.basis === 'order' && <>
+      <Row label="Ngưỡng mỗi đơn"><Num width={80} value={rule.threshold} onChange={(n) => set({ threshold: n })} /><input className="input" style={{ width: 90 }} value={rule.unit ?? 'Thùng'} onChange={(e) => set({ unit: e.target.value })} /></Row>
+      <Row label="Hàng khuyến mại"><ChonTim className="input" style={{ width: 320 }} value={rule.excludePromo === false ? '0' : '1'} onChange={(e) => set({ excludePromo: e.target.value === '1' })}><option value="1">Không tính vào ngưỡng</option><option value="0">Tính cả hàng khuyến mại</option></ChonTim></Row>
+      <Row label="NCC hỗ trợ / ĐVT (nếu có)"><Num money width={110} value={rule.freightRate} onChange={(n) => set({ freightRate: n || undefined })} suffix="đ" /></Row>
+    </>}
+    {info.basis === 'opening' && <>
+      {/* [2026-12-16] CSTM — lịch khai trương: tới gần ngày phần mềm nhắc để báo NCC giao hàng / PG / POSM */}
+      <div className="muted" style={{ fontSize: 12, margin: '2px 0' }}>Lịch khai trương cửa hàng:</div>
+      <Rows<R> rows={rule.openings ?? []} empty={{ branch: '', date: '', note: '' }} onChange={(openings) => set({ openings })} cols={[
+        { head: 'Cửa hàng', cell: (r, s2) => <div style={{ width: 260 }}><BranchPicker value={r.branch ?? ''} onChange={(c) => s2({ branch: c })} activeOnly /></div> },
+        { head: 'Ngày khai trương', cell: (r, s2) => <NgayInput className="input" style={{ width: 150 }} value={r.date ?? ''} onChange={(e) => s2({ date: e.target.value })} /> },
+        { head: 'Ghi chú', cell: (r, s2) => <input className="input" style={{ width: 220 }} value={r.note ?? ''} onChange={(e) => s2({ note: e.target.value })} /> },
+      ]} />
+      <Row label="Nhắc trước"><Num width={60} value={rule.remindDays ?? 7} onChange={(n) => set({ remindDays: Math.max(1, n) })} suffix="ngày — báo NCC chuẩn bị hàng / người" /></Row>
+      <div className="muted" style={{ fontSize: 12, margin: '6px 0 2px' }}>Quyền lợi NCC cam kết:</div>
+    </>}
+    {info.basis === 'opening' && <Rows<R> rows={rule.items ?? []} empty={{ name: '', promised: '' }} onChange={(items) => set({ items })} cols={[
+      { head: 'Quyền lợi', cell: (r, s) => <input className="input" style={{ width: 200 }} value={r.name ?? ''} onChange={(e) => s({ name: e.target.value })} /> },
+      { head: 'Mã hàng tặng (nếu là hàng)', cell: (r, s) => <div style={{ width: 210 }}><ItemPicker value={r.sku ?? ''} placeholder="Chọn để tự lên đơn đặt" onChange={(sku) => { if (!sku) { s({ sku: undefined, qty: undefined, unit: undefined }); return; } s({ sku, qty: r.qty || 1 }); void purchaseApi.lookupProducts([sku]).then((x) => { const h = x[0]; if (h) s({ sku, qty: r.qty || 1, unit: h.unit, name: r.name && !/^Hàng tặng|^Quà/.test(r.name) ? r.name : h.name }); }).catch(() => undefined); }} /></div> },
+      { head: 'Số lượng', cell: (r, s) => (r.sku ? <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Num width={60} value={r.qty} onChange={(n) => s({ qty: n })} /><span className="muted">{r.unit}</span></span> : null) },
+      { head: 'Cam kết khác', cell: (r, s) => <input className="input" style={{ width: 150 }} value={r.promised ?? ''} placeholder="vd 3 PG, 3 triệu" onChange={(e) => s({ promised: e.target.value })} /> },
+      { head: 'Bản chất', cell: (r, s) => <ChonTim className="input" style={{ width: 150 }} value={r.kt ?? ''} onChange={(e) => s({ kt: e.target.value || undefined })}><option value="">Theo chính sách</option>{KT_LIST.map((k) => <option key={k.code} value={k.code}>{k.code}</option>)}</ChonTim> },
+    ]} />}
+    {(info.basis === 'sellout' || info.basis === 'stock' || info.basis === 'period') && <>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{info.basis === 'stock' ? 'Mức hỗ trợ trên mỗi ĐVT tồn (chênh giá):' : 'Mức theo sản lượng (trống = số tiền cố định bên dưới):'}</div>
+      <Rows<R> rows={rule.rates ?? []} empty={{ label: '', unit: '', rate: 0 }} onChange={(rates) => set({ rates })} cols={[
+        { head: 'Áp cho hàng (nhóm hoặc mã)', cell: (r, s) => (info.basis === 'sellout' ? <ChonHangCs v={r} onChange={(x) => s(x)} /> : <input className="input" style={{ width: 180 }} value={r.label ?? ''} onChange={(e) => s({ label: e.target.value })} />) },
+        { head: 'ĐVT', cell: (r, s) => <input className="input" style={{ width: 80 }} value={r.unit ?? ''} onChange={(e) => s({ unit: e.target.value })} /> },
+        { head: 'Mức', cell: (r, s) => <Num money width={110} value={r.rate} onChange={(n) => s({ rate: n })} suffix="đ" /> },
+      ]} />
+      {!(rule.rates ?? []).length && <Row label="Số tiền cố định / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} suffix="đ" /></Row>}
+    </>}
+    {(info.basis === 'none' || info.basis === 'invoice') && <Row label="Số tiền (nếu có)"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} suffix="đ" /></Row>}
+    <Row label="Cần xác minh"><label className="row" style={{ gap: 6 }}><input type="checkbox" checked={Boolean(rule.needsVerify)} onChange={(e) => set({ needsVerify: e.target.checked || undefined })} /><span className="muted" style={{ fontSize: 12 }}>Điều khoản hợp đồng chưa rõ — đối soát sẽ nhắc kiểm lại</span></label></Row>
+    <Row label="Ghi chú"><input className="input" style={{ width: 420 }} value={rule.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} /></Row>
+  </>;
+}

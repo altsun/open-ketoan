@@ -2,16 +2,21 @@
 import type { Policy } from '@bizcity/mua-hang-domain';
 
 // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách là chứng từ có vòng đời: Nháp (chưa duyệt, chưa áp) · đã duyệt thì theo hiệu lực · Ngừng áp dụng (đóng góp)
-export type TrangThaiCs = 'draft' | 'active' | 'expired' | 'upcoming' | 'off';
-export const TEN_TRANG_THAI: Record<TrangThaiCs, string> = { draft: 'Nháp', active: 'Đang áp dụng', expired: 'Hết hiệu lực', upcoming: 'Chưa tới hiệu lực', off: 'Ngừng áp dụng' };
+// [2026-12-15 Nguyễn Văn Thủy] CSTM — thêm Chờ duyệt / Từ chối (0250) (đóng góp)
+export type TrangThaiCs = 'draft' | 'pending' | 'rejected' | 'active' | 'expired' | 'upcoming' | 'off';
+export const TEN_TRANG_THAI: Record<TrangThaiCs, string> = { draft: 'Nháp', pending: 'Chờ phê duyệt', rejected: 'Từ chối', active: 'Đang hiệu lực', expired: 'Đã hết hiệu lực', upcoming: 'Sắp có hiệu lực', off: 'Tạm ngưng' };
 /** Thứ tự ở ô lọc trạng thái. */
-export const CAC_TRANG_THAI: readonly TrangThaiCs[] = ['draft', 'active', 'upcoming', 'expired', 'off'];
-export const badgeTrangThai = (s: TrangThaiCs) => (s === 'active' ? 'badge-ok' : s === 'expired' ? 'badge-warn' : s === 'draft' ? 'ct-tt-nhap' : 'badge-gray');
+export const CAC_TRANG_THAI: readonly TrangThaiCs[] = ['draft', 'pending', 'rejected', 'active', 'upcoming', 'expired', 'off'];
+export const badgeTrangThai = (s: TrangThaiCs) => (s === 'active' ? 'badge-ok' : s === 'expired' ? 'badge-gray' : s === 'upcoming' ? 'badge-warn' : s === 'off' || s === 'rejected' ? 'badge-bad' : s === 'pending' ? 'badge-info' : 'ct-tt-nhap');
 
-type CoTrangThai = Pick<Policy, 'isActive' | 'validFrom' | 'validTo'> & { docStatus?: Policy['docStatus'] };
+/** Vòng đời chứng từ của chính sách (0250): nháp · chờ duyệt · từ chối · đã duyệt. Trống = dữ liệu cũ, coi như đã duyệt. */
+export type DocStatusCs = 'draft' | 'pending' | 'rejected' | 'approved';
+export const docStatusOf = (p: { docStatus?: string | null }): DocStatusCs => (['draft', 'pending', 'rejected'].includes(p.docStatus ?? '') ? p.docStatus as DocStatusCs : 'approved');
+type CoTrangThai = Pick<Policy, 'isActive' | 'validFrom' | 'validTo'> & { docStatus?: string | null };
 /** Trạng thái tại ngày `now` (YYYY-MM-DD). Ngày cuối vẫn còn áp dụng. */
 export function trangThaiCs(p: CoTrangThai, now: string): TrangThaiCs {
-  if (p.docStatus === 'draft') return 'draft';
+  const ds = docStatusOf(p);
+  if (ds !== 'approved') return ds;
   if (!p.isActive) return 'off';
   if (p.validTo && p.validTo < now) return 'expired';
   return p.validFrom && p.validFrom > now ? 'upcoming' : 'active';

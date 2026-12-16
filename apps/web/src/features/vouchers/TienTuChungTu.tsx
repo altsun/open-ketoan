@@ -25,7 +25,7 @@ export interface CashMovement {
 
 export const LOAI: Record<string, string> = {
   sale: 'Bán hàng', sale_return: 'Hàng bán trả lại', customer_payment: 'Thu tiền khách', supplier_payment: 'Trả tiền NCC', purchase: 'Mua hàng',
-  purchase_return: 'Trả lại hàng mua', cash_transfer: 'Chuyển tiền', manual: 'Phiếu kế toán', stock_adjustment: 'Điều chỉnh kho',
+  purchase_return: 'Trả lại hàng mua', cash_transfer: 'Chuyển tiền', manual: 'Phiếu điều chỉnh kế toán', stock_adjustment: 'Điều chỉnh kho',
   opening: 'Số dư đầu', manual_journal: 'Phiếu kế toán (module)', receipt: 'Phiếu thu', payment: 'Phiếu chi', bank_receipt: 'Thu tiền gửi', bank_payment: 'Uỷ nhiệm chi',
 };
 
