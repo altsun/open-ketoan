@@ -7,7 +7,7 @@
  *  - Dự kiến do người lập ước tính; đã hạch toán đọc từ chứng từ đã ghi sổ (không bảng riêng).
  */
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { CS_INFO, CS_LIST, KT_LIST, KT_NAME, csOf, ktOf, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
@@ -29,7 +29,10 @@ import { QuetCs } from './QuetCs';
 import { NutThemCs, duongChiTietCs } from './NutThemCs';
 import { duongTaoDon, taoDonDuoc } from './don-dat';
 import { hieuLuc, loaiText } from './loai-text';
+import { MaTranMua } from './so-sanh/MaTranMua';
+import { useWorkBranchName } from '@/components/ChiNhanhLamViec';
 import '../mua-hang.css';
+import './so-sanh/so-sanh.css';
 import './chinh-sach.css';
 
 export { loaiText };
@@ -54,6 +57,10 @@ export function ChinhSachPage() {
   const denThe = (the: string, loc: Record<string, string> = {}) => setParams(new URLSearchParams({ ...(the === 'tong-quan' ? {} : { the }), ...Object.fromEntries(Object.entries(loc).filter(([, v]) => v)) }), { replace: the === tab });
   const doi = (x: Record<string, string>) => setParams((cu) => { const n = new URLSearchParams(cu); n.set('the', tab); for (const [k, v] of Object.entries(x)) if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
 
+  // [2026-12-16 07:45 PM Nguyễn Văn Thủy] CSTM — thẻ Chính sách mở ma trận so sánh trước (dễ nhìn NCC nào cho gì ở đâu); danh sách đầy đủ ở nút Danh sách / khi đang lọc (đóng góp)
+  const coLoc = Boolean(ncc || ttLoc || params.get('loai') || params.get('kt') || params.get('hd') || nguon);
+  const kieuDs = (params.get('kieu') ?? (coLoc ? 'ds' : 'so-sanh')) as 'ds' | 'so-sanh';
+  const cnLv = useWorkBranchName(); const xuatMt = useRef<(() => void) | null>(null);
   const [editing, setEditing] = useState<Policy | null>(null);
   const [quet, setQuet] = useState(false);
   const [giaNgoai, setGiaNgoai] = useState(false);
@@ -121,8 +128,17 @@ export function ChinhSachPage() {
 
       {isLoading || !data ? <Loading /> : <>
         {tab === 'tong-quan' && <TongQuanCs policies={all} docs={data.docs} denThe={denThe} />}
-        {tab === 'ds' && <>
+        {tab === 'ds' && kieuDs === 'so-sanh' && <>
           <div className="cs-thanh-loc">
+            <Doan<'ds' | 'so-sanh'> ds={[['so-sanh', 'So sánh chính sách'], ['ds', 'Danh sách', all.length]]} chon={kieuDs} onChon={(v) => doi({ kieu: v })} />
+            <span style={{ flex: 1 }} />
+            <button type="button" className="btn btn-sm" onClick={() => xuatMt.current?.()}>Xuất Excel</button>
+          </div>
+          <div className="ss-page cs-ma-tran"><MaTranMua policies={all} docs={data.docs} cua={cnLv.code} tenCua={cnLv.name} xuatRef={xuatMt} /></div>
+        </>}
+        {tab === 'ds' && kieuDs === 'ds' && <>
+          <div className="cs-thanh-loc">
+            <Doan<'ds' | 'so-sanh'> ds={[['so-sanh', 'So sánh chính sách'], ['ds', 'Danh sách', all.length]]} chon={kieuDs} onChon={(v) => doi({ kieu: v })} />
             <span className="cs-loc-ncc"><PartnerPicker kind="supplier" value={ncc} onChange={(v) => doi({ ncc: v })} placeholder="Mọi nhà cung cấp" /></span>
             <Doan ds={NGUON} chon={nguon} onChon={(v) => doi({ nguon: v })} />
             <Doan<TrangThaiCs | ''> ds={[['', 'Mọi trạng thái', dem('')], ...CAC_TRANG_THAI.filter((s) => dem(s) || s === ttLoc).map((s) => [s, TEN_TRANG_THAI[s], dem(s)] as [TrangThaiCs, string, number])]} chon={ttLoc} onChon={(v) => doi({ tt: v })} />

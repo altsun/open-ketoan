@@ -17,6 +17,8 @@ import { Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { luuExcel } from '@/lib/excelChuan';
 import { PartnerPicker } from '@/components/pickers';
+import { BranchPicker } from '@/components/filters';
+import { workBranch } from '@/lib/workBranch';
 import { purchaseApi, tenChiNhanh, today, useNames, type StoredDoc } from '../du-lieu';
 import { ChonTim, OThang } from './ChonTim';
 import { OTien } from './OTien';
@@ -171,18 +173,23 @@ function NhapKetQua({ d, che, ky, onClose, onDone }: { d: Dong; che: 'nhap' | 'd
   const [xn, setXn] = useState<number | undefined>(d.doc?.rebate?.confirmed);
   const [ly, setLy] = useState(d.doc?.rebate?.diffReason ?? '');
   const [loi, setLoi] = useState(''); const [busy, setBusy] = useState(false);
+  // [2026-12-16 06:30 PM Nguyễn Văn Thủy] CSTM — chính sách "Mọi NCC · Toàn hệ thống": phiếu hỗ trợ cần một NCC + một chi nhánh → chọn ngay trong hộp (đóng góp)
+  const canNcc = !d.doc?.partnerCode && !p.scope.partnerCode; const canCn = !d.doc?.branchCode && !d.branch;
+  const [ncc, setNcc] = useState(''); const [cn, setCn] = useState(() => (canCn ? workBranch.get() ?? '' : ''));
   const rates: R[] = r.rates ?? []; const items: R[] = r.items ?? [];
   const tinh = info.basis === 'shop' ? Math.round((Number(d.duKien ?? 0) * tyLeTrungBay(Number(th.diem ?? 0), Number(th.tyLeSl ?? 0), Boolean(r.scoring), Boolean(th.dat))) / 100)
     : rates.length ? rates.reduce((s, x, i) => s + Number(th[`sl${i}`] ?? 0) * Number(x.rate ?? 0), 0) : info.basis === 'opening' ? 0 : tien;
   const ch = che === 'doi-chieu' ? chenhDoiSoat(Number(cu.tgs ?? d.doc?.amount ?? tinh), xn ?? null) : null;
   const ghi = async () => {
     if (che === 'doi-chieu' && ch && !ly.trim()) { setLoi('Số NCC xác nhận lệch số TGS tính — ghi lý do chênh.'); return; }
+    if (che === 'nhap' && canNcc && !ncc) { setLoi('Chính sách áp mọi nhà cung cấp — chọn nhà cung cấp thực hiện.'); return; }
+    if (che === 'nhap' && canCn && !cn) { setLoi('Chính sách áp toàn hệ thống — chọn chi nhánh ghi nhận.'); return; }
     setBusy(true); setLoi('');
     try {
       const kt = ktOf(p); const thucHien = { ...th, tgs: che === 'nhap' ? tinh : Number(cu.tgs ?? d.doc?.amount ?? tinh), ...(info.basis === 'shop' ? { tyLe: tyLeTrungBay(Number(th.diem ?? 0), Number(th.tyLeSl ?? 0), Boolean(r.scoring), Boolean(th.dat)) } : {}) };
       const amount = che === 'doi-chieu' ? (xn ?? tinh) : tinh;
-      const base = d.doc ?? { id: `new-${Date.now()}`, kind: 'rebate', status: 'draft', docNo: '', docDate: today(), branchCode: d.branch || '', partnerCode: p.scope.partnerCode ?? '', priceIncludesVat: false, lines: [], ...(REBATE_AS_OF_KT[kt] ? { rebateAs: REBATE_AS_OF_KT[kt] } : {}) };
-      await purchaseApi.save({ ...base, amount, note: `${p.name} — kỳ ${ky}${d.branch ? ` — ${d.branch}` : ''}`,
+      const base = d.doc ?? { id: `new-${Date.now()}`, kind: 'rebate', status: 'draft', docNo: '', docDate: today(), branchCode: d.branch || cn, partnerCode: p.scope.partnerCode || ncc, priceIncludesVat: false, lines: [], ...(REBATE_AS_OF_KT[kt] ? { rebateAs: REBATE_AS_OF_KT[kt] } : {}) };
+      await purchaseApi.save({ ...base, partnerCode: (base as { partnerCode?: string }).partnerCode || ncc, branchCode: (base as { branchCode?: string }).branchCode || cn, amount, note: `${p.name} — kỳ ${ky}${d.branch ? ` — ${d.branch}` : ''}`,
         rebate: { ...(d.doc?.rebate ?? {}), policyCode: p.code, period: ky, base: d.duKien ?? 0, rate: 0, detail: [`${csOf(p)} · ${info.name}`, d.ghiChu], ...(d.duKien !== null ? { expected: d.duKien } : {}),
           thucHien, ...(che === 'doi-chieu' ? { confirmed: xn ?? tinh, ...(ly.trim() ? { diffReason: ly.trim() } : {}) } : {}) } } as never);
       onDone();
@@ -213,6 +220,8 @@ function NhapKetQua({ d, che, ky, onClose, onDone }: { d: Dong; che: 'nhap' | 'd
     <div className="cs-nkq full">
       <div className="cs-nkq-dau"><b>{p.name}</b><small>{[d.branch ? tenChiNhanh.get(d.branch) ?? d.branch : '', `kỳ ${ky.slice(5)}/${ky.slice(0, 4)}`, d.muc, d.duKien ? `dự kiến ${vnd(d.duKien)} ₫` : ''].filter(Boolean).join(' · ')}</small></div>
       {che === 'nhap' && <>
+        {canNcc && hang('Nhà cung cấp *', <PartnerPicker kind="supplier" value={ncc} onChange={setNcc} placeholder="Chính sách áp mọi NCC — chọn NCC thực hiện" />)}
+        {canCn && hang('Chi nhánh *', <BranchPicker value={cn} onChange={setCn} activeOnly placeholder="Chi nhánh ghi nhận" />)}
         {info.basis === 'shop' && (r.scoring ? <>{hang('Điểm trưng bày', so('diem', 90, 100), '/ 100')}{hang('Số lượng so đăng ký', so('tyLeSl', 90, 200), '%')}</> : tich('dat', 'Đạt điều kiện'))}
         {info.basis === 'shop' && hang('Ảnh đã nộp NCC', so('anh', 90, 3), `/ 3, hạn ngày ${r.photoDueDay ?? 20}`)}
         {info.basis !== 'shop' && rates.length > 0 && <>{rates.map((x, i) => <div key={i}>{hang(x.label || `Mức ${i + 1}`, so(`sl${i}`, 110), `${x.unit ?? ''} × ${vnd(x.rate)} ₫`)}</div>)}

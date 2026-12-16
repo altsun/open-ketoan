@@ -127,3 +127,14 @@ table.ss-xh { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ss-xh tr.nhat td { background: #ECFDF3; }
 .ss-xh-chan { padding: 8px 16px 12px; font-size: 12.5px; }
 @media (max-width: 1000px) { .ss-km { grid-template-columns: 1fr; } .ss-kpi { grid-template-columns: 1fr; } }
+/* [2026-12-16 07:15 PM Nguyễn Văn Thủy] SSCS2 — ô chi nhánh dạng cây chung: cùng cỡ với ô NCC bên cạnh (đóng góp) */
+.ss-loc .tlc-nut { height: 32px; border-color: #D0D5DD; border-radius: 8px; font-size: 13px; padding: 0 10px; }
+.ss-loc .tlc-tha { z-index: 50; }
+/* hàng tặng: tóm tắt ngay trong ô, rê chuột mở danh sách nhỏ */
+.ss-tang { position: relative; display: inline-block; max-width: 100%; }
+.ss-tang-tt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-tang-them { color: var(--ss-p); font-weight: 600; margin-left: 4px; }
+.ss-tang-pop { display: none; position: absolute; left: 0; top: 100%; z-index: 60; min-width: 260px; max-width: 360px; margin-top: 4px; padding: 6px 0; background: #fff; border: 1px solid #D0D5DD; border-radius: 8px; box-shadow: 0 8px 24px rgba(16, 24, 40, .12); font-size: 12px; }
+.ss-tang:hover .ss-tang-pop, .ss-tang:focus-within .ss-tang-pop { display: block; }
+.ss-tang-pop .ss-tang-dong { padding: 4px 12px; white-space: normal; line-height: 1.4; text-align: left; color: #344054; font-weight: 400; }
+.ss-tang-pop .ss-tang-dong + .ss-tang-dong { border-top: 1px solid #F2F4F7; }
