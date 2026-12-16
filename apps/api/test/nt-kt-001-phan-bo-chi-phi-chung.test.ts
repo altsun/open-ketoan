@@ -335,4 +335,33 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
     await phieu('HO', '64278', 5_000_000, undefined, '2026-12-15');
     await loi(ktqt, `${P}/chay-thu`, { ky: '2026-12' }, 400, /Kỳ 12\/2026 còn 1 dòng chi phí chưa gắn đơn vị/);
   });
+
+  // [2026-12-16 10:30 AM kiennt] NT-KT-001 — chứng từ đã huỷ / sửa và ACC31 bỏ ghi / ghi lại (bút toán đảo không mang khoản mục) không làm phồng chi phí chung (đóng góp)
+  it('chứng từ đã huỷ hoặc sửa, khấu hao bỏ ghi / ghi lại: chỉ tính bản đang ghi sổ, không có "chưa phân loại" âm', async () => {
+    const the = await call(ctx, 'POST', '/api/v1/assets', { code: 'PB-TS01', name: 'Máy chủ văn phòng', kind: 'fixed_asset', branchCode: 'HO', startDate: '2026-10-01',
+      originalCost: 12_000_000, usefulLifeMonths: 12, assetAccount: '2112', depreciationAccount: '2141', expenseAccount: '64278', costItemCode: 'KM-QL-KHAC' });
+    expect(the.status, JSON.stringify(the.body)).toBe(201);
+    for (const duongDan of ['depreciation', 'depreciation', 'depreciation', 'depreciation/unpost', 'depreciation']) {
+      const k = await call(ctx, 'POST', `/api/v1/assets/${duongDan}`, { period: '2026-10' });
+      expect(k.status, `${duongDan}: ${JSON.stringify(k.body)}`).toBe(200);
+    }
+    const sua = await phieu('HO', '64278', 10_000_000, 'KM-QL-KHAC', '2026-10-10');
+    const r = await call(ctx, 'PUT', `/api/v1/vouchers/${sua.id}`, { docType: 'manual', branchCode: 'HO', docDate: '2026-10-10', description: 'Chi phí HO sửa số',
+      lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 12_000_000, costItem: 'KM-QL-KHAC' }] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const huy = await phieu('HO', '64278', 7_000_000, 'KM-QL-KHAC', '2026-10-12');
+    expect((await call(ctx, 'POST', '/api/v1/documents/cancel', { docKey: huy.docKey, reason: 'Nhập nhầm' })).status).toBe(200);
+    // Bút toán đảo lập trước PHASE-044 B5 (11/12/2026) không mang chiều phân tích — giả lập dữ liệu cũ đó (sổ chặn sửa nên tắt trigger trong giao dịch).
+    const { db } = await import('../src/db/client.js');
+    const { sql } = await import('kysely');
+    await db.transaction().execute(async (trx) => {
+      await sql`SET LOCAL session_replication_role = replica`.execute(trx);
+      await sql`UPDATE ledger_lines l SET dims = l.dims - 'costItem' FROM ledger_entries e, tenants t
+        WHERE e.id = l.entry_id AND t.id = l.tenant_id AND t.code = ${ctx.tenantCode} AND e.is_reversal AND l.posting_date BETWEEN '2026-10-01' AND '2026-10-31'`.execute(trx);
+    });
+    const v = await ok(ktqt, 'GET', '/api/v1/ke-toan/chi-phi-theo-don-vi?ky=2026-10');
+    expect(v.tong).toEqual([{ unit: 'HO', unitName: 'Đơn vị HO', laShop: false, direct: 0, shared: 13_000_000, none: 0 }]);
+    const c: ChiTiet = await ok(ktqt, 'POST', `${P}/chay-thu`, { ky: '2026-10' });
+    expect(c.total).toBe(13_000_000);
+  });
 });

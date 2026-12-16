@@ -93,12 +93,15 @@ export async function dsKhoanMuc(trx: Db, tenantId: string): Promise<Map<string,
 export interface DongChiPhi { unit: string; unitName: string; laShop: boolean; account: string; costItem: string | null; loai: LoaiPhanBo | 'none'; amount: number }
 
 /** Chi phí 641 / 642 của kỳ theo đơn vị × tài khoản × khoản mục × loại (không gồm bút toán phân bổ). NT-KT-001 dùng lại. */
+// [2026-12-16 10:30 AM kiennt] NT-KT-001 — chỉ lấy chứng từ đang ghi sổ, bỏ bút toán đảo: bút toán đảo của lõi không chép khoản mục, cộng cả cặp huỷ / đảo thì
+//   chi phí chung phồng lên (+ ở khoản mục) và "chưa phân loại" âm tương ứng — ACC31 bỏ ghi / ghi lại nhiều lần làm lần chạy chia gấp nhiều lần (đóng góp)
 export async function chiPhiTheoDonVi(trx: Db, tenantId: string, k: Ky): Promise<DongChiPhi[]> {
   const [rows, km] = await Promise.all([
     sql<{ unit: string; unit_name: string; level_label: string; account_code: string; cost_item: string | null; amount: string }>`
       SELECT b.code AS unit, b.name AS unit_name, b.level_label, l.account_code, NULLIF(l.dims->>'costItem', '') AS cost_item, SUM(l.debit - l.credit) AS amount
         FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = l.branch_id
        WHERE l.tenant_id = ${tenantId} AND l.posting_date BETWEEN ${k.from}::date AND ${k.to}::date AND ${LA_CP} AND e.doc_type <> ${DOC_TYPE}
+         AND e.status = 'posted' AND NOT e.is_reversal
        GROUP BY 1, 2, 3, 4, 5 HAVING SUM(l.debit - l.credit) <> 0 ORDER BY 1, 4, 5`.execute(trx),
     dsKhoanMuc(trx, tenantId),
   ]);
