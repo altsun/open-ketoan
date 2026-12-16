@@ -716,10 +716,10 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 11 |
-| Đã hiện thực (khai theo nguồn) | 3 |
-| Hiện thực một phần | 5 |
-| Mới có đặc tả | 3 |
+| Silk ID đã lập chỉ mục | 13 |
+| Đã hiện thực (khai theo nguồn) | 5 |
+| Hiện thực một phần | 6 |
+| Mới có đặc tả | 2 |
 | Có báo cáo kiểm thử (tài liệu ghi) | 4 |
 | Kiểm chứng bằng run_id | 0 |
 | Đã nghiệm thu | 0 |
@@ -737,7 +737,9 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 | [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
 | [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
 | [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
-| [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá vốn và tỷ lệ lãi (CO-DINH) | spec-only | none | not-recorded |
+| [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG) | partial | none | pending |
+| [purchasing.purchase-policy](docs/silk/purchasing.purchase-policy.silk.md) | Chính sách mua hàng có và ngoài hợp đồng (MH04) | implemented | none | not-recorded |
+| [sales.pos-line-money](docs/silk/sales.pos-line-money.silk.md) | Tiền một dòng bán tại quầy và tiền hoàn | implemented | none | not-recorded |
 
 [Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
 

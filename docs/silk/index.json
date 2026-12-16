@@ -579,6 +579,47 @@
         "derived_by": [],
         "composed_into": []
       }
+    },
+    {
+      "id": "sales.pos-line-money",
+      "title": "Tiền một dòng bán tại quầy và tiền hoàn",
+      "intent": "Giá niêm yết đã gồm VAT; mỗi dòng tách chưa thuế / thuế theo đồng, tổng đơn cộng các dòng; hoàn từng phần không bao giờ lệch tổng dòng.",
+      "keywords": [
+        "POS",
+        "bán lẻ",
+        "VAT",
+        "giá gồm thuế",
+        "làm tròn",
+        "tiền hoàn",
+        "trả hàng",
+        "line money",
+        "refund rounding"
+      ],
+      "version": "0.1.0",
+      "spec": "decided",
+      "implementation": "implemented",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "a39d303895414355ed354bead43f9859a1d8e531",
+      "path": "docs/silk/sales.pos-line-money.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     }
   ]
 }
