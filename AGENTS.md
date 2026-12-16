@@ -429,7 +429,7 @@ Sổ học năng lực chỉ áp cho repo dùng lõi open-silk. App PHP / WordPr
 Giữ chỗ việc ở lõi: `open-silk/docs/phases/CLAIMS.md` · chia lane: `open-silk/docs/phases/LANES.md` · chuẩn: [`bizcity_core_first@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CORE-FIRST-v1.md) · [`bizcity_capability_learning@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CAPABILITY-LEARNING-v1.md).
 <!-- /bizcity:loi-truoc -->
 
-<!-- [2026-12-16 10:57 AM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-03b — câu LINT-14 dưới đây trước nằm TRONG khối chung (bị agents-block ghi đè khi đồng bộ); dời ra phần riêng của open-ketoan, giữ nguyên ý ("bước này" nay ghi rõ là lệnh Lint) -->
+<!-- [2026-12-16 10:57 AM Johnny Chu - Chu Hoàng Anh] UIU-03b — (open-silk PHASE-009) câu LINT-14 dưới đây trước nằm TRONG khối chung (bị agents-block ghi đè khi đồng bộ); dời ra phần riêng của open-ketoan, giữ nguyên ý ("bước này" nay ghi rõ là lệnh Lint) -->
 **Riêng open-ketoan — OpenSilk Lint:** hook pre-push tự chạy `lint.mjs check --changed` (chỉ báo, không chặn) <!-- [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 -->; quét cả repo: `npm run lint:opensilk`.
 
 <!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->
