@@ -7,6 +7,9 @@
 import { roundMoney, z } from '@bizcity/module-sdk';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) của phiếu; phiếu bán buôn nộp sổ kèm lý do xuất bán buôn (đóng góp)
 import { saleTypeField, saleTypeInput } from './ban-buon.js';
+// [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: người mua hoá đơn, nhân viên bán, ship thu hộ trên phiếu (đóng góp)
+import { gonNguoiMua, nguoiMuaInput, type NguoiMua } from './nguoi-mua.js';
+import type { ShipThuHo } from '../ship-thu-ho.js';
 
 export type Kind = 'sale' | 'sale_return';
 export const KINDS = ['sale', 'sale_return'] as const;
@@ -41,6 +44,8 @@ export const lineInput = z.object({
   xuatVat: z.boolean().nullable().optional(),
   /** NT-BH-125: đơn giá / chiết khấu dòng đang là gồm thuế (máy chủ gắn cho dòng không thuế). */
   giaGomThue: z.boolean().optional(),
+  /** [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: lý do giảm tay của dòng (dòng có chiết khấu không theo chương trình) — như máy bán; ghi vào ghi chú dòng ở sổ. */
+  manualReason: z.string().trim().max(200).optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -67,6 +72,13 @@ export const docInput = z.object({
   saleChannel: z.string().trim().max(100).optional(),
   /** NT-BH-079: Loại bán — retail (mặc định) / wholesale (Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu HĐĐT bán buôn). */
   saleType: saleTypeInput,
+  // [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1 (chốt 16/12)
+  /** Nhân viên bán (mã + tên, danh mục DM04 / tài khoản người dùng); trống = người lập phiếu. Gửi sổ → báo cáo theo nhân viên. */
+  employee: z.object({ code: z.string().trim().min(1).max(64), name: z.string().trim().max(255).optional() }).optional(),
+  /** Người mua trên hoá đơn điện tử (tên, công ty, MST, địa chỉ, SĐT, email) — kiểm luật lúc phát hành. */
+  buyer: nguoiMuaInput,
+  /** Ship thu hộ: tiền ship khách trả giữ hộ bên vận chuyển (không doanh thu, không hoá đơn) + hình thức thu. */
+  shipCollect: z.object({ amount: z.number().finite().min(0), methodCode: z.string().trim().min(1).max(32) }).optional(),
 }).passthrough();
 export type PolicyRef = { key: string; version: number; line: 'gift' | 'discount' };
 export type DocInput = z.infer<typeof docInput>;
@@ -87,6 +99,8 @@ export type Line = {
   xuatVat?: false;
   /** NT-BH-125: dòng không thuế (phiếu Z / tích Z) — đơn giá, chiết khấu là GỒM THUẾ (bill in đúng giá đã thu); bỏ Z thì quy lại chưa thuế. */
   giaGomThue?: boolean;
+  /** NT-BH-130 P1: lý do giảm tay. */
+  manualReason?: string;
 };
 
 /** TACHZ / NT-BH-124: phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng `xuatVat: false`. */
@@ -122,6 +136,12 @@ export type Body = {
   saleChannelName?: string;
   /** NT-BH-079: Bán buôn; vắng = Bán lẻ (phiếu cũ không có ô). */
   saleType?: 'wholesale';
+  /** NT-BH-130 P1: nhân viên bán. */
+  employee?: { code: string; name: string };
+  /** NT-BH-130 P1: người mua hoá đơn điện tử. */
+  buyer?: NguoiMua;
+  /** NT-BH-130 P1: ship thu hộ (+ phiếu đã nộp lúc duyệt). */
+  shipCollect?: ShipThuHo;
 };
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh mặc định của phiếu không mang kênh — trùng kênh mặc định của module pos (đóng góp)
@@ -207,6 +227,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(l.note ? { note: l.note } : {}),
       ...(l.xuatVat === false ? { xuatVat: false as const } : {}),
       ...(gomThue ? { giaGomThue: true } : {}),
+      ...(l.manualReason && !isGift && !policyRef ? { manualReason: l.manualReason } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).
@@ -229,6 +250,10 @@ export function computeDoc(input: DocInput, ctx: {
   if (input.partner?.code && !ctx.partner) problems.push(`Khách ${input.partner.code} không có trong danh mục đối tượng`);
   if (paid < total && !ctx.partner) problems.push('Phiếu còn ghi nợ (thu chưa đủ) phải chọn khách hàng');
   if (input.invoice?.no && !/^\S+$/.test(input.invoice.no)) problems.push('Số hoá đơn không được có dấu cách');
+  // NT-BH-130 P1: ship thu hộ — hình thức thu phải có; số tiền 0 = không có ship thu hộ.
+  const ship = input.shipCollect && input.shipCollect.amount > 0 ? { amount: roundMoney(input.shipCollect.amount), methodCode: input.shipCollect.methodCode } : null;
+  if (ship && !ctx.methods.has(ship.methodCode)) problems.push(`Hình thức thu tiền ship ${ship.methodCode} không có / ngừng dùng`);
+  const buyer = gonNguoiMua(input.buyer);
   const body: Body = {
     ...(input.warehouseCode ? { warehouseCode: input.warehouseCode } : {}),
     ...(ctx.partner ? { partner: { code: ctx.partner.code, name: ctx.partner.name, ...(ctx.partner.taxCode ? { taxCode: ctx.partner.taxCode } : {}) } } : {}),
@@ -243,6 +268,9 @@ export function computeDoc(input: DocInput, ctx: {
     // NT-BH-031: kênh đã kiểm ở máy chủ (service.withChannel) — tên đi kèm mã; duyệt lại giữ nguyên kênh của nháp.
     ...(input.saleChannel ? { saleChannel: input.saleChannel, ...((input as { saleChannelName?: string }).saleChannelName ? { saleChannelName: (input as { saleChannelName?: string }).saleChannelName } : {}) } : {}),
     ...saleTypeField(input.saleType),
+    ...(input.employee ? { employee: { code: input.employee.code, name: input.employee.name ?? '' } } : {}),
+    ...(buyer ? { buyer } : {}),
+    ...(ship ? { shipCollect: ship } : {}),
   };
   return { body, problems };
 }
@@ -354,6 +382,8 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
     description: b.note || `${d.kind === 'sale' ? 'Phiếu bán hàng' : 'Hàng bán trả lại'} ${d.docNo}`,
     sourceRef: { type: 'phieu-ban.doc', id: d.docId, label: d.docNo },
     ...(d.reasonCode ? { reasonCode: d.reasonCode } : {}),
+    // NT-BH-130 P1: nhân viên bán (khối Nhân viên ở chứng từ; sổ tự thêm vào DM04 như máy bán NT-BH-105).
+    ...(b.employee ? { employee: b.employee } : {}),
     ...(b.partner ? { partner: { code: b.partner.code, name: b.partner.name, ...(b.partner.taxCode ? { taxCode: b.partner.taxCode } : {}) } } : {}),
     ...(b.invoice ? { invoice: { no: b.invoice.no, serial: b.invoice.serial ?? '', date: b.invoice.date } } : {}),
     ...(b.dueDate ? { dueDate: b.dueDate } : {}),
@@ -366,6 +396,8 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
         unitPrice: l.unitPrice, amountBeforeTax: l.amountBeforeTax, discount: l.discount, taxCode: l.taxCode, taxAmount: l.taxAmount,
         ...(l.warehouseCode || b.warehouseCode ? { warehouseCode: l.warehouseCode || b.warehouseCode } : {}), ...(l.isGift ? { isGift: true } : {}),
         ...(l.policyRef ? { policyRef: l.policyRef } : {}),
+        // NT-BH-130 P1: lý do giảm tay đi ở ghi chú dòng (như quà tay / giảm tay của máy bán NT-BH-087 C8).
+        ...(l.manualReason || l.note ? { note: [l.manualReason ? `Giảm tay: ${l.manualReason}` : '', l.note ?? ''].filter(Boolean).join(' · ').slice(0, 500) } : {}),
       };
     }),
     // Bản chính sách đã áp: cửa nạp kiểm lại (IN-POL-001..004); phiếu có dòng chương trình có hạn mức (BH12) thì hạn mức tự trừ.
