@@ -13,12 +13,14 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 
 | Mã | Màn | Đường dẫn | Ai dùng |
 |---|---|---|---|
-| NSU02 | Hồ sơ nhân viên | `/app/nhan-su` | kế toán, kế toán trưởng, chủ đơn vị |
+| NSU02 | Hồ sơ nhân viên | `/app/nhan-su/nhan-vien` | kế toán, kế toán trưởng, chủ đơn vị |
 | NSU14 | Đổi số tài khoản nhận lương | `/app/nhan-su/so-tai-khoan` | kế toán / nhân sự gửi (từ NSU02), chủ đơn vị / kế toán trưởng duyệt |
 | NSU03 | Hợp đồng lao động | `/app/nhan-su/hop-dong` | kế toán lập, kế toán trưởng duyệt |
 | NSU04 | Bảng lương | `/app/nhan-su/bang-luong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
 | NSU15 | Tạm ứng lương | `/app/nhan-su/tam-ung` | kế toán lập phiếu tạm ứng, kế toán trưởng huỷ phiếu |
-| NSU05 | Chi lương, nộp BH / thuế | `/app/nhan-su/chi-luong` | kế toán lập phiếu, kế toán trưởng huỷ phiếu |
+| NSU05 | Chi lương, nộp BH / thuế | `/app/nhan-su/chi-luong` | kế toán lập lệnh chi, phiếu nộp; kế toán trưởng huỷ phiếu |
+| NSU16 | Duyệt lệnh chi lương | `/app/nhan-su/lenh-chi` | kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2, kế toán ghi đã chuyển |
+| NSU17 | Nộp BH theo đơn vị BHXH, D02-LT | `/app/nhan-su/nop-bh` | kế toán nộp, kế toán trưởng huỷ phiếu; D02-LT cần quyền xem bảng lương |
 | NSU06 | Bảng công, ca làm việc | `/app/nhan-su/cham-cong` | kế toán / nhân sự chấm, kế toán trưởng chốt |
 | NSU07 | Đơn từ (nghỉ, làm thêm) | `/app/nhan-su/don-tu` | kế toán / nhân sự lập, kế toán trưởng duyệt |
 | NSU08 | Phép năm | `/app/nhan-su/phep-nam` | kế toán / nhân sự lập phiếu điều chỉnh, kế toán trưởng duyệt, chốt năm |
@@ -78,7 +80,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Phép năm cơ bản**: 12 ngày (bình thường), 14 (nặng nhọc, độc hại, chưa thành niên, khuyết tật), 16 (đặc biệt nặng nhọc). Thâm niên đủ 5 năm cộng 1 ngày, máy tự tính từ ngày vào làm.
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
-6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) chọn dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
+6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) tích dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -267,13 +269,33 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 
 **Bỏ ghi sổ** (kế toán trưởng / chủ đơn vị, nhập lý do): đảo bút toán và đưa bảng về nháp. Sau đó tính lại, duyệt lại rồi ghi sổ lại. Chỉ làm được khi bảng **chưa có phiếu chi / nộp** nào. Đã chi thì huỷ phiếu trước, hoặc điều chỉnh ở kỳ sau.
 
-### Bước 5: Chi lương (NSU05)
+### Bước 5: Chi lương qua lệnh chi (NSU05 → NSU16) <!-- [2026-12-16 02:39 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp (NSU16); màn danh sách theo khuôn MH11 (đóng góp) -->
 
-1. Chọn bảng đã ghi sổ. Bảng trên cùng hiện từng người: thực lĩnh, tạm ứng, đã chi, **còn phải chi**.
-2. Bấm **Chi lương**, bỏ chọn người chưa chi, chọn ngày, cách chi và lý do (tiền mặt hay chuyển khoản), bấm **Lập phiếu**. Chuyển khoản: người chưa có số tài khoản đã duyệt hoặc vừa đổi số trong 3 ngày làm cả lần chi bị chặn — bỏ chọn người đó hoặc chi tiền mặt. <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->
-3. Mỗi người một phiếu, đúng số còn phải chi (Nợ 334 / Có tiền). Chi đủ mọi người thì bảng chuyển sang **Đã chi lương**.
+Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người duyệt, ngân hàng chuyển xong mới ghi sổ.
 
-### Bước 6: Nộp BH, KPCĐ, thuế (NSU05)
+1. **Lập (NSU05):** chọn bảng đã ghi sổ, bấm **Lập lệnh chi**. Bảng kê hiện từng người: số tài khoản, thực lĩnh, đã tạm ứng, đã chi, **còn phải chi**, số chi lần này (sửa được, không vượt còn phải chi), cách chi.
+   - Chuyển khoản là mặc định, cần số tài khoản đã duyệt. Người chưa có số hoặc vừa đổi số trong 3 ngày (NSU09) bị chặn: bấm **Chuyển sang chi tiền mặt** hoặc bỏ chọn người đó.
+   - Dòng tiền mặt bắt buộc ghi **lý do tiền mặt** và chọn **lý do chi tiền mặt** (Nợ 334 / Có 111).
+   - Bấm **Lưu nháp** hoặc **Gửi duyệt lệnh chi**. Mỗi bảng lương chỉ một lệnh đang mở; lệnh đang mở hiện cạnh nút Lập lệnh chi.
+2. **Duyệt (NSU16 Duyệt lệnh chi lương):** lọc *Chờ duyệt*, tích lệnh để xem bảng kê và tiến trình **Lập → Duyệt cấp 1 → Duyệt cấp 2 → Chuyển ngân hàng**.
+   - Kế toán trưởng bấm **Duyệt cấp 1**, rồi chủ đơn vị bấm **Duyệt cấp 2**. Người lập không duyệt; một người không duyệt cả hai cấp.
+   - Sai thì bấm **Trả lại người lập** (nhập lý do): lệnh về nháp, các cấp đã duyệt bị xoá. Người lập sửa (**Sửa**) rồi gửi lại, hoặc **Huỷ lệnh** nháp.
+3. **Chuyển tiền:** làm tay ở ngân hàng theo bảng kê (nút Xuất của bảng). Xuất file theo mẫu từng ngân hàng làm sau.
+4. **Ghi đã chuyển (NSU16):** ngân hàng chuyển xong, bấm **Ghi đã chuyển**. Phần mềm kiểm lại số còn phải chi và số tài khoản (đổi số sau khi lập lệnh → chặn, trả lại để lập lại), rồi ghi mỗi người một phiếu chi lương (Nợ 334 / Có tiền theo lý do). Chi đủ mọi người thì bảng chuyển sang **Đã chi lương**.
+
+### Bước 6: Nộp BH theo đơn vị BHXH (NSU17) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): nộp BH theo mã đơn vị BHXH × tháng, D02-LT (đóng góp) -->
+
+Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung một lần chuyển khoản.
+
+1. **Khai đơn vị (NSU09, khối Đơn vị BHXH — kế toán trưởng / chủ đơn vị):** bấm **+ Thêm đơn vị**, nhập mã đơn vị do BHXH cấp, tên, tỉnh, cơ quan nhận (mã đối tượng có sẵn ở danh mục đối tượng), tích các chi nhánh nộp chung. Một chi nhánh chỉ thuộc một đơn vị. Mã không đổi sau khi lập; đơn vị không dùng nữa thì bỏ tích *Còn dùng*.
+2. **Xem phải nộp (NSU17, thẻ Phải nộp):** chọn kỳ ở Bộ lọc. Mỗi đơn vị một dòng: BHXH, BHYT, BHTN còn phải nộp (phần người lao động + doanh nghiệp) của các bảng lương tháng đã ghi sổ thuộc chi nhánh trong đơn vị. **Hạn nộp** = ngày cuối tháng của kỳ: vàng khi còn ≤ 5 ngày, đỏ khi quá hạn mà chưa nộp đủ. Cột *Chưa ghi sổ lương* nêu chi nhánh chưa ghi sổ bảng lương kỳ đó.
+3. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
+4. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
+5. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung). Tệp đúng mẫu D02-LT của BHXH (QĐ 366) làm khi có mẫu.
+
+Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bảng ở NSU05 (bước 7); NSU17 nêu các chi nhánh đó dưới bảng.
+
+### Bước 7: Nộp KPCĐ, thuế, BH của chi nhánh chưa thuộc đơn vị (NSU05)
 
 1. Bảng bên phải hiện từng khoản: phải nộp, đã nộp, còn.
    - BHXH, BHYT, BHTN = phần người lao động + phần doanh nghiệp.
@@ -281,8 +303,9 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
    - Thuế TNCN = thuế đã khấu trừ.
 2. Bấm nút khoản cần nộp. Số nộp mặc định là số còn phải nộp; nộp từng phần được, nộp vượt thì bị chặn.
 3. Phiếu ghi Nợ 338x / 3335 của cơ quan nhận, Có tiền.
+4. Chi nhánh đã thuộc đơn vị BHXH: nút BHXH / BHYT / BHTN ở đây bị chặn (`NS_BH_USE_UNIT`) — nộp ở NSU17.
 
-### Bước 7: Đối chiếu 334 (NSU05)
+### Bước 8: Đối chiếu 334 (NSU05)
 
 Nhập tài khoản phải trả người lao động (33411), bấm **Đối chiếu 334**. Máy so số còn phải chi của từng người với số dư sổ theo nhân viên; dòng lệch được tô màu.
 Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút toán 334 lập tay không gắn nhân viên.
@@ -321,7 +344,7 @@ Người không cư trú: 20% trên tổng thu nhập chịu thuế của tháng
 3. Bấm **Tính lại**: máy tính thuế tháng như trên, ra thực lĩnh.
 4. **Gửi duyệt** → **Duyệt** (phân tách nhiệm vụ như bảng lương) → **Ghi sổ**.
 5. Ghi sổ lập **mỗi nhân viên một phiếu kế toán**: Nợ chi phí / Có 33411 số thưởng; Nợ 33411 / Có 3335 thuế khấu trừ. Lương 13 / thưởng Tết có trích trước năm hưởng thì kèm một phiếu **hoàn nhập** toàn bộ số đã trích còn lại của năm hưởng: Nợ 335 / Có chi phí (trích thừa thì phần thừa làm giảm chi phí; trích thiếu thì phần thiếu nằm trong chi phí thưởng). Chưa khai lý do hoàn nhập mà năm đó có trích trước thì ghi sổ bị chặn (NS_TH_RELEASE_REASON).
-6. Chi thưởng ở **NSU05** như chi lương: chọn đợt thưởng (cột Loại), bấm **Chi lương**. Thuế trên thưởng nộp ở bảng nộp của chính đợt thưởng (chọn đợt, bấm nút Thuế TNCN).
+6. Chi thưởng ở **NSU05** như chi lương: chọn đợt thưởng (cột Loại), bấm **Lập lệnh chi**, duyệt ở NSU16. Thuế trên thưởng nộp ở bảng nộp của chính đợt thưởng (chọn đợt, bấm nút Thuế TNCN).
 7. **Bỏ ghi sổ** đảo mọi phiếu của đợt (kể cả phiếu hoàn nhập), đợt về nháp. Đã có phiếu chi thì huỷ phiếu chi trước.
 
 Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do ghi nhận thưởng Nợ 3531 / Có 33411 ở NSU09. Cài đặt là một lý do cho cả đơn vị; đơn vị dùng cả hai nguồn thì đổi cài đặt trước khi ghi sổ đợt.
@@ -402,7 +425,7 @@ Thiết lập một lần: ba lý do ở ACC18 (tiền phép, trợ cấp thôi 
    - **Thiếu hụt quỹ / tài sản**: chỉ nhập khi có biên bản và nhân viên xác nhận; ghi số biên bản ở ô căn cứ (NS_NV_SHORTAGE_BASIS).
 2. Bấm **+ Bảng quyết toán**. Sửa số rồi bấm **Tính lại** khi cần. Khấu trừ lớn hơn số quyết toán thì bị chặn (NS_NV_NET_NEGATIVE): giảm khấu trừ, phần còn lại thu bằng phiếu thu ở Quỹ.
 3. **Gửi duyệt** → **Duyệt** → **Ghi sổ** (phân tách nhiệm vụ như bảng lương). Ghi sổ lập một phiếu kế toán cho nhân viên: Nợ chi phí / Có 33411 tiền phép và trợ cấp; Nợ 33411 / Có 3335 thuế; Nợ 33411 / Có 1388 thiếu hụt; Nợ 33411 / Có 711 bồi thường.
-4. Chi ở **NSU05**: chọn bảng *Quyết toán nghỉ việc …* trong danh sách, bấm **Chi lương** trước hạn thanh toán. Lương đến ngày nghỉ chi ở bảng lương tháng; hạn 14 ngày đến trước ngày trả lương thì chi trước bằng **tạm ứng** (NSU05).
+4. Chi ở **NSU05**: chọn bảng *Quyết toán nghỉ việc …* trong danh sách, bấm **Lập lệnh chi** (duyệt ở NSU16) trước hạn thanh toán. Lương đến ngày nghỉ chi ở bảng lương tháng; hạn 14 ngày đến trước ngày trả lương thì chi trước bằng **tạm ứng** (NSU05).
 5. Dòng **Thực lĩnh quyết toán (cả lương tháng nghỉ)** = thực lĩnh ở bảng lương tháng + thực lĩnh bảng quyết toán.
 
 ### Đóng hồ sơ
@@ -474,7 +497,17 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_CHI_RUN_LOCKED | Tạm ứng khi bảng kỳ đó đã gửi duyệt / ghi sổ | Chọn kỳ sau, hoặc trả bảng về nháp |
 | NS_CHI_OVERPAID | Nộp / chi vượt số còn phải trả | Giảm số tiền |
 | NS_CHI_NOTHING | Không còn gì phải chi / nộp | Tải lại; người khác có thể vừa chi |
+| NS_LC_OPEN | Bảng lương đã có lệnh chi đang mở | Mở lệnh đó ở NSU16: sửa, duyệt hoặc huỷ |
+| NS_LC_DUP | Một người hai dòng trong lệnh | Gộp thành một dòng |
+| NS_LC_CASH_NOTE / NS_LC_CASH_REASON | Dòng tiền mặt thiếu lý do, hoặc chưa chọn lý do chi tiền mặt | Ghi lý do ở dòng; chọn lý do chi tiền mặt |
+| NS_LC_SOD | Người lập tự duyệt, hoặc một người duyệt cả hai cấp | Nhờ người khác có quyền duyệt cấp đó |
+| NS_LC_BANK_CHANGED | Số tài khoản đổi sau khi lập lệnh | Trả lại người lập, lập lại dòng đó |
 | NS_CHI_REASON_MISSING | Chưa chọn lý do và chưa có lý do mặc định | Khai ở NSU09 hoặc chọn lý do trên phiếu |
+| NS_BH_UNIT_DUP | Mã đơn vị BHXH đã có | Sửa đơn vị đã có |
+| NS_BH_BRANCH_TAKEN | Chi nhánh đã thuộc đơn vị BHXH khác | Bỏ chi nhánh khỏi đơn vị đó trước |
+| NS_BH_BRANCH_IN_USE | Bỏ chi nhánh đang có phiếu nộp BH của đơn vị | Huỷ phiếu nộp ở NSU17 trước |
+| NS_BH_USE_UNIT | Nộp BH lẻ theo bảng (NSU05) khi chi nhánh đã thuộc đơn vị BHXH | Nộp ở NSU17 |
+| NS_BH_GROUPED | Huỷ lẻ một dòng của phiếu nộp BH gộp | Huỷ cả phiếu ở NSU17, thẻ Phiếu nộp |
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
 | NS_TH_KIND / NS_TH_TITLE / NS_TH_BASIS | Đợt thưởng thiếu loại, tên hoặc căn cứ | Điền ô được tô |
 | NS_TH_EXEMPT | Loại không tính thuế không thuộc năm loại được miễn | Chọn lại, hoặc để trống (chịu thuế) |

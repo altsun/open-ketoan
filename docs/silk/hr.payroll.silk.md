@@ -7,13 +7,13 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 793b63343457e24439c82461cf2c5f09b88d6842
+commit: 2da79c5169162ad6958208050461fee1d34c7bbc
 updated: 2026-12-16
 origin: native
 spec: mixed
 implementation: partial
 verification: run
-runs: [20261216T024717152Z-78454db062690d2c, 20261216T024725317Z-595bafb8abbceb86]
+runs: [20261216T085205214Z-d6f964a1b324dcb4, 20261216T085209795Z-6bcba03cc0a50252]
 acceptance: pending
 sharing: repo
 contributors: [khanhtd]
@@ -21,10 +21,12 @@ requires: [accounting.posting-traceability]
 ---
 
 <!-- [2026-12-16 09:31 AM khanhtd] PHASE-044 — sợi nháp từ tài liệu nghiệp vụ lương (bản 15/12/2026) và mã module nhan-su; chưa được bộ phận nghiệp vụ duyệt (đóng góp) -->
+<!-- [2026-12-16 02:46 PM khanhtd] PHASE-044 — G02 có mã: lệnh chi duyệt hai cấp (R01, R06), màn NSU16; ghim lại commit (đóng góp) -->
+<!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 có mã: R07 nộp BH theo đơn vị BHXH, R08 D02-LT, màn NSU17; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
-> Bản nháp. Quy tắc lấy theo mã tại commit ghim; R06, R07 (G01, G02, G05) là yêu cầu của phiếu nháp, chưa có mã.
+> Bản nháp. Quy tắc lấy theo mã tại commit ghim; phần G01 của R06 (một chứng từ gộp có chiều nhân viên / chi nhánh theo dòng) là yêu cầu của phiếu nháp, chưa có mã.
 
 ## Ý định
 
@@ -34,23 +36,25 @@ Bảng lương đã khoá mới sinh lệnh chi; số chi từng người = th�
 
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| R01 | Chỉ chi / nộp từ bảng lương đã ghi sổ; chi vượt số còn phải chi thì chặn (`NS_CHI_OVERPAID`) | `modules/nhan-su/api/chi-luong.ts#chiLuong` |
+| R01 | Chỉ chi / nộp từ bảng lương đã ghi sổ; chi vượt số còn phải chi thì chặn (`NS_CHI_OVERPAID`); chi lương chỉ qua lệnh chi, không chi trực tiếp (G02) | `modules/nhan-su/api/lenh-chi.ts#checkLines` · `modules/nhan-su/api/chi-luong.ts#dueOf` |
 | R02 | Tạm ứng ghi Nợ 334 có chiều nhân viên, không dùng 141; kỳ đã gửi duyệt bảng lương thì không tạm ứng thêm (`NS_CHI_RUN_LOCKED`) | `modules/nhan-su/api/chi-luong.ts#chiTamUng` |
 | R03 | TNCN làm thêm: chỉ miễn phần trả cao hơn giờ thường (Q044-6, chốt 16/12/2026; cài đặt `bizcity.nhan_su.pit_ot_exempt`) | `modules/nhan-su/api/domain/luong.ts#buildPayParams` |
 | R04 | Tạm ứng không vượt công đã làm tới ngày chi × đơn giá ngày (lương HĐ + phụ cấp tính BH chia công chuẩn của bảng công kỳ đó); kỳ chưa có bảng công thì không tạm ứng; người có hồ sơ nghỉ việc đã duyệt không được tạm ứng; tạm ứng nhiều người một dòng sai thì không lập phiếu nào (G07) | `modules/nhan-su/api/chi-luong.ts#advance` · `modules/nhan-su/api/domain/tam-ung.ts#advanceCap` |
 | R05 | Chi chuyển khoản cần số tài khoản; đổi số tài khoản ở hồ sơ đã có phải được người khác duyệt (hồ sơ giữ số cũ tới khi duyệt); ngày đổi nằm trong N ngày trước ngày chi (mặc định 3) thì chặn chi chuyển khoản; tiền mặt không kiểm (G03) | `modules/nhan-su/api/so-tai-khoan.ts#duyetDoiStk` · `modules/nhan-su/api/domain/tam-ung.ts#bankHoldBlocks` · `modules/nhan-su/api/documents/doi-stk.workflow.yaml` |
-| R06 | Một ủy nhiệm chi gộp cho cả bảng, mỗi dòng Nợ 33411 giữ chiều nhân viên (Q4); ghi sổ lúc bấm "ngân hàng đã chuyển"; lệnh chi hai người duyệt, người lập không duyệt (G01, G02, chưa có mã) | `docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` |
-| R07 | Số phải nộp BH theo mã đơn vị BHXH của từng tỉnh × tháng; chi nhánh cùng tỉnh nộp chung (Q2) (G05, chưa có mã) | `docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` |
+| R06 | Lệnh chi duyệt hai cấp: kế toán trưởng rồi chủ đơn vị; người lập không duyệt, một người không duyệt cả hai cấp (`NS_LC_SOD`); dòng tiền mặt bắt buộc lý do; ghi sổ lúc bấm "đã chuyển", kiểm lại số tài khoản (`NS_LC_BANK_CHANGED`) (G02). Một ủy nhiệm chi gộp cả bảng, mỗi dòng Nợ 33411 giữ chiều nhân viên (Q4, G01) chưa có mã — tạm mỗi người một chứng từ | `modules/nhan-su/api/lenh-chi.ts#duyetLenhChi` · `modules/nhan-su/api/lenh-chi.ts#daChuyenLenhChi` · `modules/nhan-su/api/documents/lenh-chi.workflow.yaml` |
+| R07 | Số phải nộp BH theo mã đơn vị BHXH của từng tỉnh × tháng; chi nhánh cùng tỉnh nộp chung (Q2); một chi nhánh một đơn vị (`NS_BH_BRANCH_TAKEN`); một phiếu gộp các quỹ, ghi sổ mỗi chi nhánh một chứng từ; hạn = cuối tháng của kỳ; chi nhánh đã thuộc đơn vị không nộp BH lẻ (`NS_BH_USE_UNIT`); huỷ cả phiếu, không huỷ lẻ (`NS_BH_GROUPED`) (G05) | `modules/nhan-su/api/bao-hiem.ts#nopBhDonVi` · `modules/nhan-su/api/bao-hiem.ts#luuDonVi` · `modules/nhan-su/api/domain/bao-hiem.ts#deadlineState` |
+| R08 | D02-LT: tăng = HĐ có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; giảm = nghỉ việc, hết HĐ không nối tiếp, RO / Ô / TS ≥ 14 ngày; điều chỉnh = mức đóng (lương HĐ + phụ cấp tính BH) đổi (G04) | `modules/nhan-su/api/domain/bao-hiem.ts#d02Changes` |
 
 ## Màn và mockup
 
-NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương, NSU05 chi lương / nộp BH (cách chi — `ChiLuongForm.tsx`), NSU09 cài đặt (số ngày chặn). Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; phần lệnh chi gộp, duyệt lệnh chi, nộp BH theo tỉnh chưa có mã.
+NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương, NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã.
 
 ## Quyết định
 
 - Q044-6 (16/12/2026): miễn thuế làm thêm chỉ phần chênh.
 - Q1–Q4 (15/12/2026): chỉ tiêu tờ khai theo mẫu mới; nhiều mã đơn vị BHXH, mỗi tỉnh một mã; ngân hàng chọn sau; chi chuyển khoản một chứng từ gộp.
 - 16/12/2026 (G02, khanhtd): lệnh chi duyệt hai cấp — kế toán trưởng rồi chủ đơn vị; bỏ chi lương trực tiếp, chi lương còn lại chỉ qua lệnh chi; tiền mặt là dòng trong lệnh chi, bắt buộc lý do; trong lúc chờ lõi (G01) ghi mỗi người một chứng từ.
+- 16/12/2026 (G04, G05, khanhtd): đơn vị BHXH khai ở NSU09 (mã đơn vị, tỉnh, cơ quan nhận, các chi nhánh; một chi nhánh một đơn vị); một phiếu nộp gộp các quỹ mỗi đơn vị × tháng (ghi sổ mỗi chi nhánh một chứng từ trong lúc lõi chưa có chi nhánh theo dòng); hạn nộp = cuối tháng của kỳ lương, nhắc trước 5 ngày; D02-LT: tăng = HĐ có đóng BH bắt đầu trong tháng, giảm = nghỉ việc / hết HĐ / nghỉ RO-Ô-TS ≥ 14 ngày làm việc, điều chỉnh = mức đóng đổi; tệp đúng mẫu QĐ 366 làm khi có mẫu.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
@@ -61,7 +65,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 
 ## Test
 
-`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` — run_id `20261216T024717152Z-78454db062690d2c` (module 114/114), `20261216T024725317Z-595bafb8abbceb86` (API 159/159), LOCAL_ONLY
+`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` — run_id `20261216T085205214Z-d6f964a1b324dcb4` (module 128/128), `20261216T085209795Z-6bcba03cc0a50252` (API 166/166, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
 
 ## Nghiệm thu
 

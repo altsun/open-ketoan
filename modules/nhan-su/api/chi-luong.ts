@@ -26,6 +26,7 @@ import {
   advanceOfEmployee, advancesOf, cancelPayment, contractPayOn, getPayment, hasApprovedTermination, insertPayment, listPayments, paidOfRun,
   partnerExists, setLedgerStatus, toPayment, type PaymentKind, type PayMethod,
 } from './store-chi.js';
+import { remitOfPayment, unitOfBranch } from './store-bh.js';
 
 const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = {
   bhxh: 'reasonPayBhxh', bhyt: 'reasonPayBhyt', bhtn: 'reasonPayBhtn', kpcd: 'reasonPayKpcd', pit: 'reasonPayPit',
@@ -272,6 +273,11 @@ export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
   const partner = await settingText(ctx, REMIT[i.kind]);
   const pending = await ctx.data.module(async (tx): Promise<Pending> => {
     const run = await postedRun(ctx, tx, i.runId, true);
+    // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: chi nhánh đã thuộc đơn vị BHXH thì nộp BHXH / BHYT / BHTN theo đơn vị × tháng, không nộp lẻ (đóng góp)
+    if (i.kind === 'bhxh' || i.kind === 'bhyt' || i.kind === 'bhtn') {
+      const unit = await unitOfBranch(tx, run.branch_code);
+      if (unit) throw oneBlock('kind', 'NS_BH_USE_UNIT', `Chi nhánh ${run.branch_code} thuộc đơn vị BHXH ${unit.code} — nộp BH ở màn Nộp BH theo đơn vị (NSU17), một phiếu gộp cho cả đơn vị`);
+    }
     if (!partner) throw oneBlock('kind', 'NS_CHI_REMIT_MISSING', `Chưa khai mã cơ quan nhận cho "${REMIT_LABEL[i.kind]}" — vào Cài đặt nhân sự – lương (NSU09)`);
     if (!(await partnerExists(tx, partner))) throw oneBlock('kind', 'NS_CHI_REMIT_UNKNOWN', `Mã đối tượng ${partner} chưa có (hoặc ngừng dùng) ở danh mục đối tượng — thêm ở danh mục trước`);
     if (!isDay(i.payDate)) throw oneBlock('payDate', 'NS_CHI_DATE', 'Ngày nộp không đúng dạng YYYY-MM-DD');
@@ -312,6 +318,8 @@ export async function huyPhieuChi(ctx: ActionContext, i: { id: string; reason: s
     if (!p) throw Errors.notFound(`phiếu chi ${i.id}`);
     assertBranch(ctx, p.branch_code);
     if (p.status !== 'active') throw Errors.conflict('Phiếu đã huỷ', { cause: 'state' });
+    // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: dòng của phiếu nộp BH gộp chỉ huỷ cùng cả phiếu (đóng góp)
+    if (await remitOfPayment(tx, p.id)) throw oneBlock('id', 'NS_BH_GROUPED', `Phiếu ${p.doc_no} thuộc phiếu nộp BH gộp theo đơn vị — huỷ cả phiếu ở màn Nộp BH theo đơn vị (NSU17)`);
     if (p.kind === 'advance') {
       const open = await openRun(tx, p.period, p.branch_code);
       const head = open ? await getRun(tx, open.id) : null;

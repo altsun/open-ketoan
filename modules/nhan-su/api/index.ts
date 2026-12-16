@@ -33,11 +33,20 @@ import chiLuongList from './actions/chi-luong-list.js';
 import chiLuongNop from './actions/chi-luong-nop.js';
 import chiLuongTamUng from './actions/chi-luong-tam-ung.js';
 import danhMucGet from './actions/danh-muc-get.js';
+import donViBhxhList from './actions/don-vi-bhxh-list.js';
+import donViBhxhSave from './actions/don-vi-bhxh-save.js';
+import nopBhPhaiNop from './actions/nop-bh-phai-nop.js';
+import nopBhNop from './actions/nop-bh-nop.js';
+import nopBhList from './actions/nop-bh-list.js';
+import nopBhXem from './actions/nop-bh-xem.js';
+import nopBhHuy from './actions/nop-bh-huy.js';
+import nopBhD02 from './actions/nop-bh-d02.js';
 import chiLuongTamUngNhieu from './actions/chi-luong-tam-ung-nhieu.js';
 import soTaiKhoanDuyet from './actions/so-tai-khoan-duyet.js';
 import soTaiKhoanHuy from './actions/so-tai-khoan-huy.js';
 import soTaiKhoanList from './actions/so-tai-khoan-list.js';
 import soTaiKhoanTuChoi from './actions/so-tai-khoan-tu-choi.js';
+// [2026-12-16 03:19 PM khanhtd] PHASE-044 — G04 / G05: action đơn vị BHXH, nộp BH theo đơn vị, D02-LT (đóng góp)
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: action lệnh chi lương; bỏ chi lương trực tiếp (nhan-su.chi-luong.chi) (đóng góp)
 import lenhChiGoiY from './actions/lenh-chi-goi-y.js';
 import lenhChiLap from './actions/lenh-chi-lap.js';
@@ -150,6 +159,7 @@ export default defineModule({
     chiLuongTamUng,
     danhMucGet,
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
+    donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen,
     donTuDuyet,
     donTuHuy,

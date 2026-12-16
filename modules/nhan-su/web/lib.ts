@@ -10,6 +10,8 @@ export const P = {
   stkDuyet: 'nhan-su:so-tai-khoan-duyet',
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị) (đóng góp)
   lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khai đơn vị BHXH (đóng góp)
+  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
@@ -137,6 +139,32 @@ export type Due = {
   salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; paid: number; due: number }[];
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
   payments: Payment[];
+};
+// [2026-12-16 03:28 PM khanhtd] PHASE-044 — G04 / G05: đơn vị BHXH, BH phải nộp theo đơn vị × kỳ, phiếu nộp gộp, D02-LT (đóng góp)
+export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[] };
+export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
+export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
+/** Hạn nộp: con-han · sap-han (còn ≤ 5 ngày) · qua-han (quá hạn chưa nộp đủ) · da-nop. */
+export type DeadlineState = 'da-nop' | 'con-han' | 'sap-han' | 'qua-han';
+export type UnitDue = {
+  unit: InsUnit; period: string; branches: BranchInsDue[]; funds: FundDue[]; total: number; paid: number; due: number;
+  deadline: string; daysLeft: number; state: DeadlineState; notPosted: string[];
+};
+export type InsRemit = {
+  id: string; unitId: string; unitCode: string; unitName: string; partnerCode: string; period: string; payDate: string; docNo: string; amount: number;
+  note: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;
+  lines?: { id: string; kind: string; label: string; branchCode: string; runId: string; amount: number; docKey: string; ledgerStatus: string; status: string }[];
+};
+export type D02Row = {
+  employeeId: string; employeeCode: string; employeeName: string; socialInsuranceNo: string | null; branchCode: string;
+  kind: 'tang' | 'giam' | 'dieu-chinh'; reason: string; from: string; oldWage: number | null; newWage: number | null; contractNo: string;
+};
+export const D02_KIND: Record<D02Row['kind'], string> = { tang: 'Tăng', giam: 'Giảm', 'dieu-chinh': 'Điều chỉnh mức đóng' };
+export const DEADLINE: Record<DeadlineState, { label: string; style: { background: string; color: string } }> = {
+  'da-nop': { label: 'Đã nộp đủ', style: { background: '#EAF6EF', color: '#165C35' } },
+  'con-han': { label: 'Còn hạn', style: { background: '#F3F4F6', color: '#374151' } },
+  'sap-han': { label: 'Sắp đến hạn', style: { background: '#FFF4DB', color: '#5C3B00' } },
+  'qua-han': { label: 'Quá hạn', style: { background: '#FDECEA', color: '#8C1D18' } },
 };
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: lệnh chi lương, bảng kê, gợi ý bảng kê (đóng góp)
 export type PayMethod = 'bank' | 'cash';

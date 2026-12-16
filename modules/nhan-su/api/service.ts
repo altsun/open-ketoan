@@ -41,6 +41,8 @@ export const P = {
   stkDuyet: 'nhan-su:so-tai-khoan-duyet',
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: quyền duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị / giám đốc tài chính) (đóng góp)
   lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: quyền khai đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh) (đóng góp)
+  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)

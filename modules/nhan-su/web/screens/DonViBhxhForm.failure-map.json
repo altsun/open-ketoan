@@ -1,0 +1,149 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU09",
+    "label": "NSU09 — Đơn vị BHXH (G05)",
+    "file": "modules/nhan-su/web/screens/DonViBhxhForm.tsx",
+    "route": "/app/nhan-su/cai-dat",
+    "entities": [
+      "nhan-su/don-vi-bhxh",
+      "core/partner",
+      "core/branch"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:chi-luong-xem. Thêm / sửa: nhan-su:don-vi-bhxh-sua (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403. Phải có quyền chi nhánh với mọi chi nhánh của đơn vị."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đơn vị không ghi sổ. Không xoá — ngừng dùng; mã không đổi sau khi lập (NS_BH_UNIT_CODE_FIXED). Bỏ chi nhánh đang có phiếu nộp hiệu lực của đơn vị → chặn NS_BH_BRANCH_IN_USE."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản (rowVersion): người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp dụng — đơn vị không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Mã đơn vị duy nhất (NS_BH_UNIT_DUP): bấm hai lần lần sau bị chặn, không sinh hai đơn vị."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Mã, tên, tỉnh, cơ quan nhận bắt buộc (báo trước ở ô, máy chủ kiểm lại); cơ quan nhận phải có ở danh mục đối tượng."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh: danh mục chi nhánh đang dùng; chi nhánh đã thuộc đơn vị khác hiện mờ, không chọn được. Cơ quan nhận: mã đối tượng có sẵn (thêm ở danh mục đối tượng, quyền của danh mục)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU09B-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Mã đơn vị BHXH đã có (NS_BH_UNIT_DUP)",
+      "target": {
+        "kind": "field",
+        "path": "code"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Mỗi đơn vị một mã — sửa đơn vị đã có",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_BH_UNIT_DUP",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU09B-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi nhánh đã thuộc đơn vị BHXH khác (NS_BH_BRANCH_TAKEN)",
+      "target": {
+        "kind": "field",
+        "path": "branchCodes"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bỏ chi nhánh khỏi đơn vị đang giữ trước",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_BH_BRANCH_TAKEN",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU09B-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Cơ quan nhận chưa có ở danh mục đối tượng (NS_CHI_REMIT_UNKNOWN)",
+      "target": {
+        "kind": "field",
+        "path": "partnerCode"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Thêm cơ quan BHXH tỉnh ở danh mục đối tượng trước",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_CHI_REMIT_UNKNOWN",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU09B-04",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bỏ chi nhánh đang có phiếu nộp BH hiệu lực của đơn vị (NS_BH_BRANCH_IN_USE)",
+      "target": {
+        "kind": "field",
+        "path": "branchCodes"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Huỷ phiếu nộp ở NSU17 trước khi bỏ chi nhánh",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_BH_BRANCH_IN_USE",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU09B-05",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có nhan-su:don-vi-bhxh-sua) khai đơn vị",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị khai",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

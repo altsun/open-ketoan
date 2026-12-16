@@ -19,7 +19,7 @@ Chạy kỳ lương đầu tiên (01/2027) mà không chi nhầm: tạm ứng kh
 - Hồ sơ nhân viên có mã ở danh mục nhân viên (DM04), hợp đồng đang hiệu lực, số tài khoản ngân hàng.
 - Bảng công kỳ đang mở (để tính công đã làm khi tạm ứng).
 - Cài đặt NSU09: lý do chi lương, lý do nộp từng quỹ, mã cơ quan nhận; số ngày chặn chi sau khi đổi số tài khoản (mặc định 3).
-- Chi nhánh khai tỉnh; mỗi tỉnh một mã đơn vị BHXH (Q2, chốt 15/12/2026).
+- Mỗi tỉnh một mã đơn vị BHXH (Q2, chốt 15/12/2026). Khai ở NSU09 danh sách **Đơn vị BHXH**: mã đơn vị, tỉnh, cơ quan nhận (mã đối tượng có sẵn ở danh mục) và các chi nhánh thuộc đơn vị; một chi nhánh thuộc tối đa một đơn vị (chốt 16/12/2026). <!-- [2026-12-16 03:16 PM khanhtd] NGHIEM-THU — G04 / G05 chốt 16/12: đơn vị BHXH khai ở NSU09; một phiếu nộp gộp các quỹ / đơn vị × tháng; hạn cuối tháng của kỳ lương; luật D02-LT (đóng góp) -->
 
 ## 3. Các bước thao tác
 
@@ -32,7 +32,11 @@ Chạy kỳ lương đầu tiên (01/2027) mà không chi nhầm: tạm ứng kh
    - Trong lúc lõi chưa có chiều nhân viên theo dòng (G01, obs-0006), bấm "đã chuyển" sinh mỗi người một chứng từ; lệnh chi vẫn gộp ở màn hình và bảng kê.
 5. Kế toán đánh dấu ngân hàng đã chuyển → ghi sổ (quyết định 16/12/2026: ghi sổ lúc bấm "đã chuyển").
 6. In 02-LĐTL có cột ký nhận và phiếu lương từng người (G06).
-7. Lập số phải nộp BH theo mã đơn vị BHXH × tháng, dữ liệu D02-LT (G04, G05).
+7. Lập số phải nộp BH theo mã đơn vị BHXH × tháng, dữ liệu D02-LT (G04, G05). Chốt 16/12/2026:
+   - Số phải nộp của đơn vị = tổng BHXH + BHYT + BHTN (phần người lao động + doanh nghiệp) còn phải nộp của các bảng lương đã ghi sổ kỳ đó thuộc các chi nhánh trong đơn vị.
+   - **Một phiếu nộp gộp các quỹ** cho mỗi đơn vị × tháng (một lần chuyển khoản), cơ quan nhận = cơ quan của đơn vị. Lõi chưa có chi nhánh theo dòng bút toán nên phiếu ghi sổ mỗi chi nhánh một chứng từ (các dòng quỹ), giữ đúng 338x theo chi nhánh; số đã nộp chia về từng bảng lương. Chi nhánh đã thuộc đơn vị thì không nộp BH lẻ theo bảng ở NSU05 nữa (KPCĐ, thuế vẫn nộp theo bảng).
+   - **Hạn nộp** = ngày cuối tháng của kỳ lương (kỳ 01/2027 → 31/01/2027): màn tô vàng khi còn ≤ 5 ngày, tô đỏ khi quá hạn mà chưa nộp đủ.
+   - **D02-LT** (danh sách, xuất Excel cột chung; tệp đúng mẫu QĐ 366/QĐ-BHXH làm khi có mẫu): **tăng** = hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; **giảm** = nghỉ việc (ngày làm cuối trong tháng), hết hợp đồng có đóng BH không nối tiếp, hoặc nghỉ không lương / ốm / thai sản (RO, Ô, TS) từ 14 ngày làm việc trở lên trong tháng; **điều chỉnh** = mức đóng (lương hợp đồng + phụ cấp tính BH) khác tháng trước.
 
 ## 4. Số liệu đầu vào
 
@@ -67,6 +71,16 @@ Dữ liệu giả.
 
 **Báo cáo phải thấy:** đối chiếu 33411 theo nhân viên = 0 sau khi chi đủ.
 
+**Nộp BH theo đơn vị (G05), kỳ 01/2027:** đơn vị BHXH A gồm chi nhánh CN1, CN2; đơn vị B gồm CN3.
+
+| Chi nhánh | BHXH | BHYT | BHTN | Cộng |
+|---|---|---|---|---|
+| CN1 | 2.500.000 | 450.000 | 200.000 | 3.150.000 |
+| CN2 | 1.250.000 | 225.000 | 100.000 | 1.575.000 |
+| CN3 | 1.250.000 | 225.000 | 100.000 | 1.575.000 |
+
+Đơn vị A phải nộp 4.725.000 (một phiếu, hai chứng từ: CN1 3.150.000, CN2 1.575.000 — Nợ 3383 / 3384 / 3386, đối tượng = cơ quan BHXH tỉnh A, Có 1121); đơn vị B 1.575.000. Hạn 31/01/2027. Nộp xong số còn phải nộp BH của cả ba bảng = 0; huỷ phiếu của A thì CN1, CN2 trở lại như trước.
+
 **Sai số làm tròn chấp nhận:** 0đ.
 
 ## 6. Trường hợp lệch chuẩn
@@ -82,6 +96,11 @@ Dữ liệu giả.
 | 7 | Lập lệnh chi thứ hai khi bảng còn một lệnh chưa chuyển | chặn `NS_LC_OPEN` |
 | 8 | Bấm "đã chuyển" khi lệnh chưa đủ hai cấp duyệt | chặn (trạng thái) |
 | 9 | Số tài khoản trên lệnh khác hồ sơ lúc bấm "đã chuyển" (vừa duyệt đổi) | chặn `NS_LC_BANK_CHANGED`, trả lại lệnh để lập lại |
+| 10 | Khai một chi nhánh vào hai đơn vị BHXH | chặn `NS_BH_BRANCH_TAKEN` |
+| 11 | Hai đơn vị trùng mã | chặn `NS_BH_UNIT_DUP` |
+| 12 | Nộp BH lẻ theo bảng lương (NSU05) khi chi nhánh đã thuộc đơn vị BHXH | chặn `NS_BH_USE_UNIT`, nộp ở màn nộp BH theo đơn vị |
+| 13 | Nộp BH đơn vị khi không còn số phải nộp | chặn `NS_CHI_NOTHING` |
+| 14 | Huỷ một dòng của phiếu nộp BH gộp ở NSU05 | chặn `NS_BH_GROUPED`, huỷ cả phiếu ở màn nộp BH theo đơn vị |
 
 ## 7. Kết quả chạy
 | | |

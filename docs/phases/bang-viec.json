@@ -10963,7 +10963,7 @@
       "phase": "PHASE-044",
       "title": "G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi)",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
@@ -11007,7 +11007,7 @@
       "phase": "PHASE-044",
       "title": "G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔)",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
@@ -11029,7 +11029,7 @@
       "phase": "PHASE-044",
       "title": "G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung)",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",

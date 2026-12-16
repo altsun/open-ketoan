@@ -5,9 +5,11 @@
  */
 // [2026-12-11 04:50 PM khanhtd] PHASE-044 — B4–B5: màn cài đặt nhân sự – lương (đóng góp)
 // [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: ô hạn dùng phép tồn (MM-DD) (đóng góp)
+// [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khối Đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh nộp chung) (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
+import { DonViBhxhPanel } from './DonViBhxhForm';
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
@@ -114,6 +116,7 @@ export function CaiDatForm() {
           <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu các khoá đã đổi (mỗi khoá một phiên bản mới, giữ lịch sử)">Lưu cài đặt</button>
         </div>
       </div>}
+      <div style={{ marginTop: 12 }}><DonViBhxhPanel /></div>
     </div>
   );
 }
