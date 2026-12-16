@@ -4,7 +4,9 @@
  */
 // [2026-12-12 02:20 PM khanhtd] PHASE-044 — B6 (S044-8): màn danh sách bảng công, ca làm việc (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ vào Bộ lọc, Lập bảng công vào Thêm, Xem / Chấm vào thanh "Đã chọn N";
+//   Ca làm việc có thanh riêng (+ Ca vào Thêm); bảng gọn (đóng góp)
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, TS_STATUS, WEEKDAY, type DanhMuc, type Shift, type Timesheet } from '../lib';
 import { CaForm } from './CaForm';
 import { ChamCongForm, type CongMode } from './ChamCongForm';
@@ -14,7 +16,6 @@ export function ChamCongPage() {
   const can = useCan();
   const [branches, setBranches] = useState('');
   const [period, setPeriod] = useState('');
-  const [sel, setSel] = useState<Timesheet | null>(null);
   const [mode, setMode] = useState<CongMode | null>(null);
   const [shift, setShift] = useState<Shift | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
@@ -25,7 +26,14 @@ export function ChamCongPage() {
     queryFn: () => api.get<{ items: Timesheet[] }>(`${M}/bang-cong`, { branchCodes: branches || undefined, period: period || undefined }),
   });
   const shifts = useQuery({ queryKey: ['nhan-su', 'ca'], queryFn: () => api.get<{ items: Shift[] }>(`${M}/ca`) });
+  const rows = list.data?.items ?? [];
+  const nb = useNutBang();
+  const nbCa = useNutBang();
+  const ch = useChonDong(rows, (t) => t.id);
+  const sel = ch.so === 1 ? ch.daChon[0]! : null;
+  const bl = useBoLoc({ period }, (v) => { setPeriod(v.period); ch.boChon(); }, { period: '' });
   const columns: GridColumn<Timesheet>[] = [
+    ch.cot,
     { key: 'period', header: <span title="Kỳ công">Kỳ</span>, type: 'code', width: 90 },
     { key: 'branchCode', header: <span title="Chi nhánh">CN</span>, type: 'code', width: 80 },
     { key: 'standardDays', header: <span title="Công chuẩn">Công chuẩn</span>, type: 'number', width: 100, value: (t) => String(t.standardDays) },
@@ -49,28 +57,26 @@ export function ChamCongPage() {
         subtitle="Lập bảng công một kỳ cho một chi nhánh, chấm từng ngày (mã công, nửa ngày, làm thêm, giờ đêm), chốt công. Bảng lương lấy công từ bảng đã chốt. Đơn nghỉ, làm thêm ở NSU07." />
       <ErrorBox error={list.error ? errorText(list.error) : shifts.error ? errorText(shifts.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => list.refetch()} filters={<>
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Kỳ <input className="input" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Lọc theo kỳ công" /></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar">
-            {can(P.ccLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập bảng công cho một kỳ × một chi nhánh" onClick={() => { setNotice(null); setMode({ kind: 'new' }); }}>+ Lập bảng công</button>}
+      <div className="card">
+        <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          them={can(P.ccLap) ? { chinh: { key: 'lap', label: 'Lập bảng công', onClick: () => { setNotice(null); setMode({ kind: 'new' }); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(
+            <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ công" /></label>,
+          )}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở bảng công đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setMode({ kind: 'open', id: sel.id })}>Xem / Chấm</button>
-            <button type="button" className="btn btn-sm btn-nap" title="Nạp lại danh sách" onClick={() => void list.refetch()}>⟳ Nạp</button>
-          </div>
-          <DataGrid<Timesheet> rows={list.data?.items ?? []} columns={columns} rowKey={(t) => t.id} storageKey="nhan-su-bang-cong" exportName="bang-cong"
-            emptyText="Chưa có bảng công — kỳ không có bảng công thì bảng lương nhập công tay." onRowClick={(t) => setSel(t)} onRowDoubleClick={(t) => setMode({ kind: 'open', id: t.id })} />
-        </div>
-        <div className="card card-body" style={{ marginTop: 12 }}>
-          <h3 style={{ marginTop: 0 }}>Ca làm việc</h3>
-          <div className="catalog-toolbar">
-            {can(P.ccLap) && <button type="button" className="btn btn-sm" title="Thêm ca làm việc" onClick={() => setShift(null)}>+ Ca</button>}
-          </div>
-          <DataGrid<Shift> rows={shifts.data?.items ?? []} columns={shiftCols} rowKey={(s) => s.id} storageKey="nhan-su-ca" exportName="ca-lam-viec"
-            emptyText="Chưa khai ca — chấm công không bắt buộc xếp ca." onRowDoubleClick={(s) => can(P.ccLap) && setShift(s)} />
-        </div>
-      </FilterLayout>
+          </> }} />
+        <DataGrid<Timesheet> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(t) => t.id} storageKey="nhan-su-bang-cong" exportName="bang-cong"
+          emptyText="Chưa có bảng công — kỳ không có bảng công thì bảng lương nhập công tay." onRowDoubleClick={(t) => setMode({ kind: 'open', id: t.id })} />
+      </div>
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="card-body" style={{ paddingBottom: 0 }}><b>Ca làm việc</b></div>
+        <ThanhDanhSach thayDauTrang={false} lamMoi={() => void shifts.refetch()} bang={nbCa}
+          them={can(P.ccLap) ? { chinh: { key: 'ca', label: 'Ca', onClick: () => setShift(null) }, luaChon: [] } : undefined} />
+        <DataGrid<Shift> gon exportRef={nbCa.xuat} columnsRef={nbCa.cot} rows={shifts.data?.items ?? []} columns={shiftCols} rowKey={(s) => s.id} storageKey="nhan-su-ca" exportName="ca-lam-viec"
+          emptyText="Chưa khai ca — chấm công không bắt buộc xếp ca." onRowDoubleClick={(s) => can(P.ccLap) && setShift(s)} />
+      </div>
       {mode && <ChamCongForm key={mode.kind === 'open' ? mode.id : 'new'} mode={mode} dm={dm.data} onClose={() => setMode(null)} onChanged={(m) => setNotice(m)}
         onOpen={(id) => setMode({ kind: 'open', id })} />}
       {shift !== undefined && <CaForm shift={shift} onClose={() => setShift(undefined)} onDone={(m) => setNotice(m)} />}
