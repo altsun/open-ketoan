@@ -69,6 +69,9 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 ## 2. Hồ sơ nhân viên (NSU02)
 
 1. Bấm **+ Thêm**. Mã nhân viên phải có ở **Danh mục nhân viên (DM04)**. Người có quyền danh mục lưu hồ sơ thì mã tự được thêm vào DM04.
+   - **Hồ sơ là gốc của DM04** <!-- [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04 (đóng góp) -->: sửa họ tên, bấm **Ngừng dùng** / **Dùng lại** ở hồ sơ thì tên và trạng thái dùng ở DM04 tự cập nhật theo. Ghi chú, cấp cha, thông tin thêm ở DM04 giữ nguyên. Các ô chọn nhân viên ở phiếu thu / chi, chứng từ, báo cáo công nợ, tài sản… đọc DM04 nên thấy tên mới ngay.
+   - Người lưu không có quyền danh mục: hồ sơ vẫn lưu, thông báo ghi "DM04 chưa cập nhật theo hồ sơ". Nhờ người có quyền mở hồ sơ đó bấm **Lưu** lại.
+   - Nhân viên đã có ở DM04 (nhập ở danh mục, từ POS) mà chưa có hồ sơ: ở **Bộ lọc → Hiện** chọn **Có ở DM04, chưa có hồ sơ**, tích dòng, bấm **Lập hồ sơ** (mã và tên điền sẵn).
 2. Bắt buộc: mã, họ tên, ngày vào làm, chi nhánh, vùng lương. CCCD (12 số) và MST (10 hoặc 12 số) sai dạng thì không lưu được. Để trống thì màn nhắc.
 3. Ô dùng khi tính lương và ghi sổ:
    - **Đoàn viên công đoàn**: bảng lương trừ đoàn phí.

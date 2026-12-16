@@ -54,7 +54,7 @@
       "answer": "Nhập mã: lý do loại journal (ACC18), mã đối tượng ở danh mục đối tượng. Không thêm tại chỗ; mã sai thì báo khi ghi sổ / lập phiếu (sổ từ chối, NS_CHI_REMIT_UNKNOWN)."
     },
     {
-      "id": "Q-NSU09-B7",
+      "id": "Q-NSUI-07",
       "ask": "Hạn dùng phép tồn nhập sai dạng thì sao?",
       "answer": "Màn báo trước khi lưu (dạng MM-DD). Giá trị sai dạng / ngày không có (vd 02-30) đã lưu thì khi chốt phép năm máy dùng 03-31 (hết quý I, §9.1 bản mô tả)."
     }
@@ -67,7 +67,7 @@
       "level": "block",
       "when": "Người không có quyền settings:write bấm lưu",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -102,7 +102,7 @@
       "level": "warn",
       "when": "Chưa khai lý do / cơ quan — nơi dùng sẽ chặn khi ghi sổ / lập phiếu",
       "target": {
-        "kind": "form"
+        "kind": "flow", "step": "khai-ly-do-co-quan"
       },
       "catchAt": [
         "module"

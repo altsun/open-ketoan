@@ -57,12 +57,12 @@
       "answer": "Nhân viên: đang dùng của chi nhánh đã chọn, trong phạm vi quyền. Không thêm nhân viên tại chỗ (NSU02)."
     },
     {
-      "id": "Q-NSU08-01",
+      "id": "Q-NSUH-01",
       "ask": "Có nhập tay số dư phép được không? Số dư đầu khi bắt đầu dùng phần mềm vào thế nào?",
       "answer": "Không (§9 bản mô tả: phép không nhập tay). Số dư đầu lập phiếu điều chỉnh có lý do, người khác duyệt."
     },
     {
-      "id": "Q-NSU08-02",
+      "id": "Q-NSUH-02",
       "ask": "Phiếu trừ phép làm số dư âm thì sao?",
       "answer": "Chặn khi duyệt (NS_PN_OVER_BALANCE): số dư còn lại trừ đơn phép chưa chốt công không được âm. Màn báo trước khi lập nếu thấy số dư."
     }
@@ -93,7 +93,7 @@
       "level": "block",
       "when": "Người lập tự duyệt phiếu của mình (NS_PN_SOD)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -118,7 +118,7 @@
       ],
       "hint": "Giảm số ngày trừ; nhân viên đã nghỉ phần phép này",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
-      "basis": "Q-NSU08-02"
+      "basis": "Q-NSUH-02"
     },
     {
       "id": "NSU08-04",
