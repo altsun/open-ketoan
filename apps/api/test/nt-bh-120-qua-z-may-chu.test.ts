@@ -104,6 +104,10 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     expect(order.zBill).toBeUndefined();
     expect(order.lines.map((l) => [l.lineId, l.sendTax])).toEqual([['l1', false], ['l2', true]]);
     expect(await hoaDon(id)).toEqual(['khong_hoa_don', 'co_hoa_don']);
+    // [2026-12-16 02:10 PM Võ Hoàng] NT-BH-128: dòng không hoá đơn có thu tiền — cả 325.000 gồm thuế vào doanh thu, không 33311 (như phiếu Z của BH10) (đóng góp)
+    const tk = await byAccount(id);
+    expect(tk['51111']?.[1]).toBe(325_000);
+    expect(tk['33311']?.[1] ?? 0).toBe(0);
   });
 
   it('§2b (NT-BH-127) máy bán tự gửi xuatVat: false trên dòng chương trình không bỏ tích → máy chủ bỏ, dòng lên hoá đơn', async () => {
