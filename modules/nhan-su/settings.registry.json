@@ -409,6 +409,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.pit_ot_exempt",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.pit_ot_exempt",
+      "schema": "cách miễn thuế TNCN tiền làm thêm giờ, làm đêm trong giới hạn BLLĐ (Q044-6, kế toán trưởng chốt 2026-12-16): \"premium\" = chỉ phần trả cao hơn giờ thường; \"library\" = theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện vn.tham-so-phap-ly (= 1: miễn toàn bộ)",
+      "valueType": "enum(premium|library)",
+      "default": "\"premium\"",
+      "readBy": "modules/nhan-su/api/bang-luong.ts (payParams: tính bảng lương, đợt thưởng, quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     }
   ]
 }

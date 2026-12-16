@@ -62,7 +62,7 @@
     {
       "id": "Q-NSU04-02",
       "ask": "Miễn thuế TNCN tiền làm thêm giờ, làm đêm: miễn toàn bộ hay chỉ phần trả cao hơn giờ thường?",
-      "answer": "Theo thư viện TNCN_MIEN_LAM_THEM_BAN_DEM (hiện = 1: miễn toàn bộ từ 2026). Bản mô tả nghiệp vụ chỉ miễn phần chênh — câu Q044-6 chờ kế toán trưởng; màn ghi rõ đang tính theo cách nào."
+      "answer": "Kế toán trưởng chốt 2026-12-16 (Q044-6): chỉ miễn phần trả cao hơn giờ thường. Cài đặt bizcity.nhan_su.pit_ot_exempt (NSU09) = library thì theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. Màn ghi rõ bảng đang tính theo cách nào."
     },
     {
       "id": "Q-NSU04-03",
