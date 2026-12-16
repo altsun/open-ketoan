@@ -11,11 +11,11 @@
     ]
   },
   "actions": [
-    "lap",
+    "them",
     "sua",
     "huy",
     "duyet",
-    "tu-choi"
+    "x-tu-choi"
   ],
   "questions": [
     {
@@ -87,7 +87,7 @@
   "rows": [
     {
       "id": "KHO04-01",
-      "action": "lap",
+      "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
       "when": "Tổng SL của một mã vượt tồn kho xuất (DNDC_OVER_STOCK)",
@@ -105,7 +105,7 @@
     },
     {
       "id": "KHO04-02",
-      "action": "lap",
+      "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
       "when": "Chi nhánh nhận ngoài danh sách được nhận (DNDC_TO_NOT_ALLOWED) hoặc bỏ trống (DNDC_TO_REQUIRED)",
@@ -123,7 +123,7 @@
     },
     {
       "id": "KHO04-03",
-      "action": "lap",
+      "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
       "when": "Không còn dòng có mã + SL > 0 (DNDC_NO_LINES)",
@@ -141,7 +141,7 @@
     },
     {
       "id": "KHO04-04",
-      "action": "lap",
+      "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
       "when": "Mã hàng không có / đã ngừng (DNDC_SKU_UNKNOWN / DNDC_SKU_INACTIVE), hạn dùng sai dạng (DNDC_EXP_FORMAT)",
@@ -164,7 +164,7 @@
       "level": "block",
       "when": "Sửa bằng phiên bản cũ, hoặc đề nghị không còn Chờ duyệt",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -175,7 +175,7 @@
     },
     {
       "id": "KHO04-06",
-      "action": "lap",
+      "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
       "when": "Lập / huỷ cho chi nhánh ngoài phạm vi của mình (BRANCH_OUT_OF_SCOPE), hoặc khai chi nhánh khác chi nhánh của đề nghị",
@@ -197,7 +197,7 @@
       "level": "block",
       "when": "Không có de-nghi-dieu-chuyen:duyet (hoặc kho:chuyen-kho-lap khi lập KHO01)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -209,7 +209,7 @@
     },
     {
       "id": "KHO04-08",
-      "action": "tu-choi",
+      "action": "x-tu-choi",
       "code": "VALIDATION_ERROR",
       "level": "block",
       "when": "Lý do từ chối dưới 5 ký tự (DNDC_REASON_REQUIRED)",
@@ -232,7 +232,7 @@
       "level": "block",
       "when": "Duyệt đề nghị đã huỷ / từ chối / đã lập chuyển kho",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"

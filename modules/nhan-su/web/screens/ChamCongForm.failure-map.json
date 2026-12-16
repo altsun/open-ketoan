@@ -59,22 +59,22 @@
       "answer": "Chi nhánh: trong phạm vi quyền. Nhân viên: tự lấy người có hợp đồng đã duyệt trong kỳ (không chọn tay). Ca: ca đang dùng (khai ở NSU06, quyền :cham-cong-lap)."
     },
     {
-      "id": "Q-NSU06-01",
+      "id": "Q-NSUF-01",
       "ask": "Công chuẩn tính thế nào? Ngày lễ trừ hay không?",
       "answer": "Mặc định = số ngày trong tháng − ngày nghỉ hằng tuần; ngày lễ vẫn tính (hưởng lương, mã L). Người lập sửa được theo quy chế đơn vị (Q044-8 chờ kế toán trưởng: công chuẩn cố định 26 hay theo lịch)."
     },
     {
-      "id": "Q-NSU06-02",
+      "id": "Q-NSUF-02",
       "ask": "Làm thêm ngày nghỉ / lễ xếp loại nào?",
       "answer": "Suy từ lịch của bảng công (ngày lễ > ngày nghỉ tuần > ngày thường), không theo mã người chấm gõ: đi làm ngày nghỉ ghi mã N / L kèm giờ làm thêm."
     },
     {
-      "id": "Q-NSU06-03",
+      "id": "Q-NSUF-03",
       "ask": "Chốt công cần điều kiện gì?",
       "answer": "Không còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING), danh sách nhân viên khớp hợp đồng (NS_CC_STAFF_CHANGED), mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ (NS_CC_OVER_STANDARD)."
     },
     {
-      "id": "Q-NSU06-B7",
+      "id": "Q-NSUF-07",
       "ask": "Chốt công có đụng sổ phép năm không? Mở lại công thì sao?",
       "answer": "Có (B7, §9.2 bước 3): chốt công cộng phép tháng đủ điều kiện (công hưởng lương + ốm + thai sản ≥ 50% công chuẩn) và trừ số công P; số dư sau kỳ âm thì không chốt (NS_PN_OVER_BALANCE). Mở lại công huỷ hai dòng đó; không mở lại được khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED) hoặc năm đã chốt phép (NS_PN_YEAR_CLOSED)."
     }
@@ -106,7 +106,7 @@
       "when": "Giờ làm thêm ở ngày không đi làm (NS_CC_OT_NO_WORK)",
       "target": {
         "kind": "field",
-        "path": "days[k].otHours"
+        "path": "days.*.otHours"
       },
       "catchAt": [
         "module"
@@ -123,7 +123,7 @@
       "when": "Ngày ngoài thời gian hợp đồng / không thuộc bảng (NS_CC_DAY_OUT)",
       "target": {
         "kind": "field",
-        "path": "days[k].date"
+        "path": "days.*.date"
       },
       "catchAt": [
         "module"
@@ -140,7 +140,7 @@
       "when": "Mã L ở ngày không khai là ngày lễ (NS_CC_NOT_HOLIDAY)",
       "target": {
         "kind": "field",
-        "path": "days[k].code"
+        "path": "days.*.code"
       },
       "catchAt": [
         "ui",
@@ -148,7 +148,7 @@
       ],
       "hint": "Thêm ngày lễ ở đầu bảng rồi Cập nhật lịch",
       "test": "modules/nhan-su/test/cham-cong.test.ts#NS_CC_NOT_HOLIDAY",
-      "basis": "Q-NSU06-02"
+      "basis": "Q-NSUF-02"
     },
     {
       "id": "NSU06-05",
@@ -158,7 +158,7 @@
       "when": "Giờ làm thêm đêm vượt giờ làm thêm hoặc giờ đêm (NS_CC_OT_NIGHT)",
       "target": {
         "kind": "field",
-        "path": "days[k].otNightHours"
+        "path": "days.*.otNightHours"
       },
       "catchAt": [
         "ui",
@@ -176,7 +176,7 @@
       "when": "Chia nửa ngày nghỉ tuần / lễ, hoặc nửa sau trùng mã (NS_CC_HALF)",
       "target": {
         "kind": "field",
-        "path": "days[k].halfCode"
+        "path": "days.*.halfCode"
       },
       "catchAt": [
         "ui",
@@ -201,7 +201,7 @@
       ],
       "hint": "Duyệt / từ chối đơn ở NSU07 rồi chốt",
       "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_REQUEST_PENDING",
-      "basis": "Q-NSU06-03"
+      "basis": "Q-NSUF-03"
     },
     {
       "id": "NSU06-08",
@@ -210,7 +210,7 @@
       "level": "block",
       "when": "Kế toán (không có :cham-cong-duyet) chốt công",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -244,7 +244,7 @@
       "level": "block",
       "when": "Sửa ngày công của bảng đã chốt",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -269,7 +269,7 @@
       ],
       "hint": "Đổi phần vượt sang RO / R, hoặc lập phiếu điều chỉnh phép (NSU08)",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
-      "basis": "Q-NSU06-B7"
+      "basis": "Q-NSUF-07"
     },
     {
       "id": "NSU06-12",
@@ -278,14 +278,14 @@
       "level": "block",
       "when": "Mở lại công khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Mở lại kỳ sau trước",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_CC_LATER_CLOSED",
-      "basis": "Q-NSU06-B7"
+      "basis": "Q-NSUF-07"
     },
     {
       "id": "NSU06-13",
@@ -294,14 +294,14 @@
       "level": "block",
       "when": "Mở lại công khi năm đã chốt phép (NS_PN_YEAR_CLOSED)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Mở lại chốt phép năm (NSU08) trước",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
-      "basis": "Q-NSU06-B7"
+      "basis": "Q-NSUF-07"
     }
   ]
 }

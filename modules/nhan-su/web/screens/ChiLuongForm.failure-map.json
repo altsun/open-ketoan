@@ -57,17 +57,17 @@
       "answer": "Nhân viên tạm ứng: đang dùng của chi nhánh. Chi lương: chỉ người trong bảng còn phải chi. Lý do: mã lý do loại journal khai ở ACC18 (không thêm tại chỗ). Cơ quan nhận: cài đặt NSU09, phải có ở danh mục đối tượng."
     },
     {
-      "id": "Q-NSU05-01",
+      "id": "Q-NSUE-01",
       "ask": "Tạm ứng lương ghi vào tài khoản nào, trừ lương kỳ nào?",
       "answer": "Nợ 334 của nhân viên (00 §8.1 B5, không dùng 141) / Có tiền theo lý do. Trừ vào bảng lương kỳ người lập chọn; bảng kỳ đó đã gửi duyệt / ghi sổ thì chặn (NS_CHI_RUN_LOCKED)."
     },
     {
-      "id": "Q-NSU05-02",
+      "id": "Q-NSUE-02",
       "ask": "Đoàn phí trừ lương nộp chung phiếu KPCĐ hay tách riêng?",
       "answer": "Hiện gộp vào số phải nộp KPCĐ (cùng cơ quan remit_union, cùng tài khoản 3382). Q044-10 chờ kế toán trưởng: nếu đoàn phí giữ lại công đoàn cơ sở thì tách phiếu nộp riêng."
     },
     {
-      "id": "Q-NSU05-G03",
+      "id": "Q-NSUE-03",
       "ask": "Chi chuyển khoản khi nhân viên chưa có / vừa đổi số tài khoản thì sao? Tạm ứng được tối đa bao nhiêu, ai không được tạm ứng?",
       "answer": "Tài liệu nghiệp vụ lương bản 15/12/2026 §5.1 bước 1–2 (khanhtd chuyển, 16/12/2026): chuyển khoản là mặc định, cần số tài khoản đã duyệt; ngày đổi số nằm trong 3 ngày trước ngày chi thì chặn (cài đặt NSU09); tiền mặt là ngoại lệ không kiểm. Tạm ứng không vượt công đã làm tới ngày chi × (lương HĐ + phụ cấp tính BH) / công chuẩn của bảng công kỳ đó; người có hồ sơ nghỉ việc đã duyệt không tạm ứng. Tạm ứng nhiều người: một dòng sai thì không lập phiếu nào."
     }
@@ -88,7 +88,7 @@
       ],
       "hint": "Chọn kỳ sau, hoặc nhờ người duyệt trả bảng về nháp",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_RUN_LOCKED",
-      "basis": "Q-NSU05-01"
+      "basis": "Q-NSUE-01"
     },
     {
       "id": "NSU05-02",
@@ -115,7 +115,7 @@
       "level": "block",
       "when": "Không còn ai phải chi lương / không còn số phải nộp (NS_CHI_NOTHING)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -132,7 +132,7 @@
       "level": "block",
       "when": "Chi lương / nộp từ bảng chưa ghi sổ",
       "target": {
-        "kind": "form"
+        "kind": "flow", "step": "ghi-so-bang-luong"
       },
       "catchAt": [
         "ui",
@@ -166,7 +166,7 @@
       "level": "block",
       "when": "Kế toán (không có quyền nhan-su:chi-luong-huy) huỷ phiếu",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -177,7 +177,7 @@
       "basis": "Q-CHUNG-01"
     },
     {
-      "id": "NSU05-G01",
+      "id": "NSU05-07",
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
@@ -191,10 +191,10 @@
       ],
       "hint": "Thêm số tài khoản ở hồ sơ (chờ duyệt) hoặc chọn tiền mặt",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_BANK_MISSING",
-      "basis": "Q-NSU05-G03"
+      "basis": "Q-NSUE-03"
     },
     {
-      "id": "NSU05-G03",
+      "id": "NSU05-08",
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
@@ -208,10 +208,10 @@
       ],
       "hint": "Giảm số tạm ứng về không quá số còn tạm ứng được trong lời nhắc",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_OVER_WORKED",
-      "basis": "Q-NSU05-G03"
+      "basis": "Q-NSUE-03"
     },
     {
-      "id": "NSU05-G04",
+      "id": "NSU05-09",
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
@@ -225,10 +225,10 @@
       ],
       "hint": "Bỏ người đó khỏi bảng tạm ứng; tiền còn lại trả ở bảng quyết toán nghỉ việc",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_TERMINATED",
-      "basis": "Q-NSU05-G03"
+      "basis": "Q-NSUE-03"
     },
     {
-      "id": "NSU05-G05",
+      "id": "NSU05-10",
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
@@ -242,10 +242,10 @@
       ],
       "hint": "Lập bảng công kỳ đó ở NSU06 rồi tạm ứng",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_NO_TIMESHEET",
-      "basis": "Q-NSU05-G03"
+      "basis": "Q-NSUE-03"
     },
     {
-      "id": "NSU05-G06",
+      "id": "NSU05-11",
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
@@ -259,7 +259,7 @@
       ],
       "hint": "Bỏ dòng sai / gộp hai dòng",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_DUP",
-      "basis": "Q-NSU05-G03"
+      "basis": "Q-NSUE-03"
     }
   ]
 }
