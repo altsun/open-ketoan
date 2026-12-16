@@ -55,7 +55,8 @@ export default defineWebModule({
     { key: 'nhan-su-don-tu', label: 'Đơn từ (nghỉ, làm thêm)', path: '/app/nhan-su/don-tu', code: 'NSU07', permission: P.ccXem },
     { key: 'nhan-su-phep-nam', label: 'Phép năm', path: '/app/nhan-su/phep-nam', code: 'NSU08', permission: P.pnXem },
     { key: 'nhan-su-thuong', label: 'Thưởng, lương tháng 13', path: '/app/nhan-su/thuong', code: 'NSU10', permission: P.thXem },
-    { key: 'nhan-su-thue-tncn', label: 'Thuế TNCN, quyết toán năm', path: '/app/nhan-su/thue-tncn', code: 'NSU11', permission: P.tncnXem },
+    // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: NSU11 thêm tờ khai 05/KK-TNCN (đóng góp)
+    { key: 'nhan-su-thue-tncn', label: 'Thuế TNCN, tờ khai, quyết toán năm', path: '/app/nhan-su/thue-tncn', code: 'NSU11', permission: P.tncnXem },
     { key: 'nhan-su-nghi-viec', label: 'Nghỉ việc, quyết toán nghỉ việc', path: '/app/nhan-su/nghi-viec', code: 'NSU12', permission: P.nvViecXem },
     { key: 'nhan-su-nang-suat', label: 'Lương năng suất cửa hàng', path: '/app/nhan-su/nang-suat', code: 'NSU13', permission: P.nsXem },
     { key: 'nhan-su-cai-dat', label: 'Cài đặt nhân sự – lương', path: '/app/nhan-su/cai-dat', code: 'NSU09', permission: P.blXem },

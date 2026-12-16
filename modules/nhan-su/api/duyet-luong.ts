@@ -29,6 +29,7 @@ import { activePaymentCount } from './store-chi.js';
 import { openOrderOf } from './store-lenh-chi.js';
 import { approvedProdPay, openFund } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
+import { assertNotDeclared } from './to-khai.js';
 
 /** `kind` trống = bảng lương tháng; action đợt thưởng truyền 'bonus' (quyền nhan-su:thuong-*). */
 type VersionIn = { id: string; version: number; kind?: RunKind };
@@ -262,6 +263,8 @@ export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: strin
   const { run, keys } = await ctx.data.module(async (tx) => {
     const { run } = await lockRun(ctx, tx, i, 'bo-ghi-so', { reason: i.reason });
     await assertNoDependents(tx, run, 'bỏ ghi sổ');
+    // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: quý đã nộp tờ khai 05/KK-TNCN thì không bỏ ghi sổ (đóng góp)
+    await assertNotDeclared(tx, run.period);
     // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: bảng còn lệnh chi chưa chuyển thì không bỏ ghi sổ (đóng góp)
     const order = await openOrderOf(tx, run.id);
     if (order) throw oneBlock('id', 'NS_LC_OPEN', `Bảng lương kỳ ${run.period} đang có lệnh chi ${order.doc_no} chưa chuyển — huỷ / trả lại lệnh đó trước`);

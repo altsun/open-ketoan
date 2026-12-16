@@ -26,7 +26,7 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU08 | Phép năm | `/app/nhan-su/phep-nam` | kế toán / nhân sự lập phiếu điều chỉnh, kế toán trưởng duyệt, chốt năm |
 | NSU09 | Cài đặt nhân sự – lương | `/app/nhan-su/cai-dat` | kế toán trưởng, chủ đơn vị |
 | NSU10 | Thưởng, lương tháng 13, trích trước | `/app/nhan-su/thuong` | kế toán lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ |
-| NSU11 | Thuế TNCN, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán |
+| NSU11 | Thuế TNCN, tờ khai, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán, ghi nhận nộp tờ khai 05/KK |
 | NSU12 | Nghỉ việc, quyết toán nghỉ việc | `/app/nhan-su/nghi-viec` | kế toán / nhân sự lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ, đóng hồ sơ |
 | NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
 
@@ -385,6 +385,22 @@ Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cu
 3. Dòng tổng tách theo lũy tiến / không cư trú / vãng lai — số liệu để lập tờ khai khấu trừ tháng / quý trên cổng thuế. Chỉ lấy bảng đã ghi sổ.
 4. Đối chiếu: tổng thuế đã khấu trừ phải khớp số phát sinh Có 3335 từ bảng lương / đợt thưởng của kỳ.
 
+### Tờ khai khấu trừ 05/KK-TNCN theo quý (kế toán thuế) <!-- [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): tờ khai 05/KK-TNCN, ghi nhận lần nộp (đóng góp) -->
+
+Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho cả đơn vị: người chỉ có quyền một số chi nhánh không xem được thẻ này.
+
+1. Ghi sổ đủ bảng lương, đợt thưởng có kỳ chi trong quý.
+2. NSU11, tab **Tờ khai 05/KK**, nhập quý `2027-Q1`. Bảng chỉ tiêu tách cư trú / không cư trú:
+   - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú (gồm cả HĐ dưới 3 tháng); [17]–[19] người đã bị khấu trừ thuế.
+   - [20]–[22] thu nhập chịu thuế đã trả; [24] thu nhập được miễn = phần làm thêm / làm đêm cao hơn giờ thường ([25]–[28] chưa chia theo loại).
+   - [29]–[31] thu nhập chịu thuế của người bị khấu trừ; [32]–[34] thu nhập tính thuế; [35] thuế phát sinh; [42]–[44] thuế đã khấu trừ.
+   - [23], [36], [45] chưa có dữ liệu nguồn nên bằng 0. [14] phân bổ chi nhánh khác tỉnh làm sau (G09). [04]–[10] người nộp thuế khai trên cổng thuế.
+3. Khối **Kiểm tra trước khi nộp**: [16] ≤ [15], [23] ≤ [20], [42] < [29] và [42] < [32] — sai thì không ghi nhận được. Số đã nộp thuế (3335) trong quý ít hơn [42] chỉ cảnh báo.
+4. Hạn nộp là ngày cuối tháng đầu quý sau (quý 1 → 30/04): tô vàng khi còn ≤ 5 ngày, đỏ khi quá hạn chưa nộp.
+5. Khai trên cổng thuế theo số ở màn (phần mềm chưa xuất XML, chờ mẫu / XSD). Kế toán trưởng / chủ đơn vị bấm **Ghi nhận đã nộp**, nhập ngày nộp (sau khi hết quý), ghi chú. Phần mềm lưu bản chụp số chỉ tiêu: lần đầu, rồi bổ sung lần 1, 2…
+6. Quý đã nộp: bảng lương / đợt thưởng có kỳ trong quý **không bỏ ghi sổ được** (NS_TK_DA_NOP). Sửa số bằng bảng truy lĩnh / truy thu trong quý: màn báo các chỉ tiêu đổi (dấu ●), bấm **Ghi nhận đã nộp (bổ sung lần n)** sau khi khai bổ sung trên cổng thuế. Số không đổi thì không ghi nhận bổ sung được (NS_TK_NO_CHANGE).
+7. Ghi nhận nhầm: chọn lần nộp **mới nhất** ở danh sách bên dưới, bấm **Huỷ ghi nhận**, nhập lý do (NS_TK_NOT_LAST nếu chọn lần cũ hơn).
+
 ### Quyết toán năm thay nhân viên uỷ quyền (kế toán thuế)
 
 Thiết lập một lần: lý do **Thu thuế còn thiếu** (Nợ 33411 / Có 3335) và **Hoàn thuế nộp thừa** (Nợ 3335 / Có 33411) ở ACC18, khai ở NSU09 nhóm *Quyết toán thuế TNCN năm*.
@@ -517,6 +533,11 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_BH_BRANCH_IN_USE | Bỏ chi nhánh đang có phiếu nộp BH của đơn vị | Huỷ phiếu nộp ở NSU17 trước |
 | NS_BH_USE_UNIT | Nộp BH lẻ theo bảng (NSU05) khi chi nhánh đã thuộc đơn vị BHXH | Nộp ở NSU17 |
 | NS_BH_GROUPED | Huỷ lẻ một dòng của phiếu nộp BH gộp | Huỷ cả phiếu ở NSU17, thẻ Phiếu nộp |
+| NS_TK_DA_NOP | Bỏ ghi sổ bảng lương / đợt thưởng của quý đã nộp tờ khai 05/KK | Sửa bằng bảng truy lĩnh / truy thu trong quý rồi khai bổ sung; nộp nhầm thì huỷ ghi nhận ở NSU11 |
+| NS_TK_NO_CHANGE | Ghi nhận khai bổ sung khi số không đổi | Không cần khai bổ sung |
+| NS_TK_DATE | Ngày nộp tờ khai chưa sau ngày cuối quý | Nhập ngày đã nộp trên cổng thuế |
+| NS_TK_NOT_LAST | Huỷ ghi nhận một lần nộp không phải mới nhất | Huỷ lần bổ sung mới nhất trước |
+| NS_TK_C16 / C23 / C29 / C32 | Kiểm trước khi nộp tờ khai sai | Kiểm lại bảng lương trong quý ở thẻ Bảng kê |
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
 | NS_TH_KIND / NS_TH_TITLE / NS_TH_BASIS | Đợt thưởng thiếu loại, tên hoặc căn cứ | Điền ô được tô |
 | NS_TH_EXEMPT | Loại không tính thuế không thuộc năm loại được miễn | Chọn lại, hoặc để trống (chịu thuế) |

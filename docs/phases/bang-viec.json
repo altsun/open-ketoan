@@ -11095,7 +11095,7 @@
       "phase": "PHASE-044",
       "title": "G08 — tờ khai 05/KK-TNCN theo chỉ tiêu (Q1), lưu lần nộp; XML chờ XSD TT 89/2026 ⛔",
       "priority": "P2",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",

@@ -10,8 +10,10 @@ import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, 
 import { M, P, SETTLE_STATUS, TAX_METHOD, money, type DanhMuc, type Settlement, type TaxList, type TaxListLine, type TaxYear } from '../lib';
 import { QuyetToanForm, QuyetToanLapForm } from './QuyetToanForm';
 import { ThueNamForm } from './ThueNamForm';
+// [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): thẻ Tờ khai 05/KK (đóng góp)
+import { ToKhaiTab } from './ToKhaiTab';
 
-type Tab = 'bang-ke' | 'thue-nam' | 'quyet-toan';
+type Tab = 'bang-ke' | 'to-khai' | 'thue-nam' | 'quyet-toan';
 
 export function ThueTncnPage() {
   const api = useApi();
@@ -26,6 +28,7 @@ export function ThueTncnPage() {
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tkError, setTkError] = useState<string | null>(null);
 
   const list = useQuery({
     queryKey: ['nhan-su', 'bang-ke', period, branches], enabled: tab === 'bang-ke',
@@ -74,13 +77,14 @@ export function ThueTncnPage() {
   const sm = list.data?.summary;
   return (
     <div>
-      <PageHeader title="Thuế TNCN, quyết toán năm" code="NSU11"
-        subtitle="Thuế khấu trừ trên bảng lương / đợt thưởng theo kỳ chi trả: cư trú HĐLĐ từ 3 tháng theo biểu lũy tiến (gộp cả tháng), không cư trú 20% không giảm trừ, HĐLĐ dưới 3 tháng 10% mỗi lần chi từ ngưỡng (có cam kết thì không khấu trừ). Bảng kê lấy bảng đã ghi sổ. Quyết toán năm thay người uỷ quyền; thiếu / thừa bù trừ vào bảng lương kỳ bù trừ." />
-      <ErrorBox error={err ? errorText(err) : null} />
+      <PageHeader title="Thuế TNCN, tờ khai, quyết toán năm" code="NSU11"
+        subtitle="Thuế khấu trừ trên bảng lương / đợt thưởng theo kỳ chi trả: cư trú HĐLĐ từ 3 tháng theo biểu lũy tiến (gộp cả tháng), không cư trú 20% không giảm trừ, HĐLĐ dưới 3 tháng 10% mỗi lần chi từ ngưỡng (có cam kết thì không khấu trừ). Bảng kê và tờ khai 05/KK-TNCN (quý) lấy bảng đã ghi sổ. Quyết toán năm thay người uỷ quyền; thiếu / thừa bù trừ vào bảng lương kỳ bù trừ." />
+      <ErrorBox error={tkError ?? (err ? errorText(err) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">
         <TheDanhSach<Tab> chon={tab} onChon={setTab} ds={[
           ['bang-ke', <span title="Thuế đã khấu trừ theo tháng / quý">Bảng kê đã khấu trừ</span>],
+          ['to-khai', <span title="Tờ khai khấu trừ 05/KK-TNCN theo quý, các lần nộp">Tờ khai 05/KK</span>],
           ['thue-nam', <span title="Cam kết, uỷ quyền theo năm">Cam kết, uỷ quyền</span>],
           ['quyet-toan', <span title="Quyết toán thuế năm">Quyết toán năm</span>],
         ]} />
@@ -98,6 +102,9 @@ export function ThueTncnPage() {
           </div>}
           <div className="muted" style={{ padding: '6px 10px' }}>Đối chiếu: tổng thuế đã khấu trừ phải khớp số phát sinh Có 3335 từ bảng lương / đợt thưởng của kỳ.</div>
         </>}
+        {tab === 'to-khai' && (dm.data?.can.allBranches
+          ? <ToKhaiTab today={today} onNotice={(m) => { setTkError(null); setNotice(m); }} onError={setTkError} />
+          : <div className="muted" style={{ padding: '6px 10px' }}>Tờ khai 05/KK-TNCN lập cho cả đơn vị — cần quyền với mọi chi nhánh.</div>)}
         {tab === 'thue-nam' && <>
           <ThanhDanhSach lamMoi={() => void years.refetch()} bang={nbNam}
             chiNhanh={{ value: branches, onChange: setBranches }}

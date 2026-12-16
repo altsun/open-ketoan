@@ -180,6 +180,9 @@ Luật thuần ở [api/domain/rules.ts](api/domain/rules.ts) và bộ tính lư
 | `nhan-su.thue-nam.list` | `GET /api/v1/m/nhan-su/thue-nam` | `nhan-su:thue-tncn-xem` |
 | `nhan-su.thue-nam.save` | `POST /api/v1/m/nhan-su/thue-nam` | `nhan-su:thue-tncn-lap` |
 | `nhan-su.thue-tncn.bang-ke` | `GET /api/v1/m/nhan-su/thue-tncn/bang-ke` | `nhan-su:thue-tncn-xem` |
+| `nhan-su.to-khai-tncn.xem` <!-- [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (đóng góp) --> | `GET /api/v1/m/nhan-su/thue-tncn/to-khai` | `nhan-su:thue-tncn-xem` |
+| `nhan-su.to-khai-tncn.nop` | `POST /api/v1/m/nhan-su/thue-tncn/to-khai` | `nhan-su:thue-tncn-duyet` |
+| `nhan-su.to-khai-tncn.huy` | `POST /api/v1/m/nhan-su/thue-tncn/to-khai/:id/huy` | `nhan-su:thue-tncn-duyet` |
 | `nhan-su.quyet-toan.list` | `GET /api/v1/m/nhan-su/quyet-toan` | `nhan-su:thue-tncn-xem` |
 | `nhan-su.quyet-toan.get` | `GET /api/v1/m/nhan-su/quyet-toan/:id` | `nhan-su:thue-tncn-xem` |
 | `nhan-su.quyet-toan.lap` | `POST /api/v1/m/nhan-su/quyet-toan` | `nhan-su:thue-tncn-lap` |
@@ -233,7 +236,7 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 | NSU07 | `/app/nhan-su/don-tu` | Đơn từ ([bản đồ lỗi](web/screens/DonTuForm.failure-map.json)) |
 | NSU08 | `/app/nhan-su/phep-nam` | Phép năm ([bản đồ lỗi phiếu điều chỉnh](web/screens/PhieuPhepForm.failure-map.json), [bản đồ lỗi chốt năm](web/screens/ChotNamPhepForm.failure-map.json)) |
 | NSU10 | `/app/nhan-su/thuong` | Thưởng, lương tháng 13, trích trước ([bản đồ lỗi đợt thưởng](web/screens/ThuongForm.failure-map.json), [bản đồ lỗi trích trước](web/screens/TrichTruocForm.failure-map.json)) |
-| NSU11 | `/app/nhan-su/thue-tncn` | Thuế TNCN, quyết toán năm ([bản đồ lỗi cam kết / uỷ quyền](web/screens/ThueNamForm.failure-map.json), [bản đồ lỗi quyết toán](web/screens/QuyetToanForm.failure-map.json)) |
+| NSU11 | `/app/nhan-su/thue-tncn` | Thuế TNCN, tờ khai 05/KK-TNCN theo quý (G08), quyết toán năm ([bản đồ lỗi cam kết / uỷ quyền](web/screens/ThueNamForm.failure-map.json), [bản đồ lỗi quyết toán](web/screens/QuyetToanForm.failure-map.json), [bản đồ lỗi ghi nhận nộp tờ khai](web/screens/ToKhaiNopForm.failure-map.json)) |
 | NSU12 | `/app/nhan-su/nghi-viec` | Nghỉ việc, quyết toán nghỉ việc ([bản đồ lỗi](web/screens/NghiViecForm.failure-map.json)) |
 | NSU13 | `/app/nhan-su/nang-suat` | Lương năng suất cửa hàng ([bản đồ lỗi](web/screens/NangSuatForm.failure-map.json)) |
 | NSU09 | `/app/nhan-su/cai-dat` | Cài đặt nhân sự – lương ([bản đồ lỗi](web/screens/CaiDatForm.failure-map.json)) |
