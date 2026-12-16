@@ -7,13 +7,13 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: e584307400b78d9e6c3f04b6ae3aeede500c091e
+commit: 2da79c5169162ad6958208050461fee1d34c7bbc
 updated: 2026-12-16
 origin: native
 spec: mixed
 implementation: partial
 verification: run
-runs: [20261216T084344013Z-4d4c99fb1571e1c7, 20261216T084144317Z-7e7768e23755d2d6]
+runs: [20261216T085205214Z-d6f964a1b324dcb4, 20261216T085209795Z-6bcba03cc0a50252]
 acceptance: pending
 sharing: repo
 contributors: [khanhtd]
@@ -65,7 +65,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 
 ## Test
 
-`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` — run_id `20261216T084344013Z-4d4c99fb1571e1c7` (module 128/128), `20261216T084144317Z-7e7768e23755d2d6` (API 166/166, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
+`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` — run_id `20261216T085205214Z-d6f964a1b324dcb4` (module 128/128), `20261216T085209795Z-6bcba03cc0a50252` (API 166/166, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
 
 ## Nghiệm thu
 
