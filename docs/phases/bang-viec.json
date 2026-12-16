@@ -11051,7 +11051,7 @@
       "phase": "PHASE-044",
       "title": "G06 — in 02-LĐTL có cột ký nhận, phiếu lương từng người (in / PDF, HR gửi)",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",

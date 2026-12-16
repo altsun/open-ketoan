@@ -14,6 +14,10 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
+### Nhân sự – lương: in 02-LĐTL và phiếu lương (PHASE-044 G06) <!-- [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (đóng góp) -->
+
+- NSU04: nút **In 02-LĐTL** (Bảng thanh toán tiền lương có cột ký nhận, chỗ ký người lập biểu / kế toán trưởng / giám đốc) và **In phiếu lương** (mỗi người một trang, lưu PDF để gửi). Bảng chưa duyệt in kèm "BẢN TÍNH THỬ"; dòng lương bảo mật không in.
+
 ### Nhân sự – lương: nộp BH theo đơn vị BHXH, D02-LT (PHASE-044 G04, G05) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (đóng góp) -->
 
 - **Thêm:** đơn vị BHXH ở NSU09 (mã đơn vị mỗi tỉnh, cơ quan nhận, các chi nhánh nộp chung; quyền `nhan-su:don-vi-bhxh-sua`). Màn NSU17 Nộp BH theo đơn vị BHXH: số phải nộp theo đơn vị × kỳ, hạn nộp cuối tháng (tô vàng / đỏ), một phiếu nộp gộp BHXH + BHYT + BHTN (mỗi chi nhánh một chứng từ trong sổ), huỷ cả phiếu; thẻ D02-LT (tăng / giảm / điều chỉnh mức đóng, xuất Excel cột chung).

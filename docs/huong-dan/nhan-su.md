@@ -269,6 +269,15 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 
 **Bỏ ghi sổ** (kế toán trưởng / chủ đơn vị, nhập lý do): đảo bút toán và đưa bảng về nháp. Sau đó tính lại, duyệt lại rồi ghi sổ lại. Chỉ làm được khi bảng **chưa có phiếu chi / nộp** nào. Đã chi thì huỷ phiếu trước, hoặc điều chỉnh ở kỳ sau.
 
+### In bảng lương và phiếu lương (NSU04) <!-- [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): in 02-LĐTL có ký nhận, phiếu lương (đóng góp) -->
+
+Mở bảng lương, bấm:
+
+- **In 02-LĐTL**: Bảng thanh toán tiền lương theo mẫu 02-LĐTL — ngày công, tổng thu nhập, tạm ứng kỳ I, các khoản khấu trừ (BHXH, BHYT, BHTN, đoàn phí, thuế TNCN, khác), kỳ II được lĩnh và cột **Ký nhận** cho người nhận tiền mặt ký. Cuối bảng có chỗ ký của người lập biểu, kế toán trưởng, giám đốc.
+- **In phiếu lương**: mỗi nhân viên một trang (các khoản thu nhập, khấu trừ, thực lĩnh, đã tạm ứng, còn được nhận). Trong hộp in chọn **Lưu dưới dạng PDF** rồi nhân sự gửi riêng từng người, sau khi ngân hàng xác nhận đã chuyển.
+
+In theo số **đã lưu**: đang sửa thì bấm Tính lại trước. Bảng chưa duyệt in kèm dòng **BẢN TÍNH THỬ**, không dùng để ký nhận tiền. Dòng thuộc nhóm lương bảo mật mà người in không có quyền xem thì không in, bảng ghi số dòng đã ẩn.
+
 ### Bước 5: Chi lương qua lệnh chi (NSU05 → NSU16) <!-- [2026-12-16 02:39 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp (NSU16); màn danh sách theo khuôn MH11 (đóng góp) -->
 
 Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người duyệt, ngân hàng chuyển xong mới ghi sổ.

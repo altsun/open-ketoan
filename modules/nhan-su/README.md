@@ -223,7 +223,7 @@ Chưa phát, chưa nghe sự kiện nào. Ghi sổ qua `ctx.port(LEDGER)`: `payr
 |---|---|---|
 | NSU02 | `/app/nhan-su/nhan-vien` (đường cũ `/app/nhan-su`) | Hồ sơ nhân viên ([bản đồ lỗi](web/screens/NhanVienForm.failure-map.json)) |
 | NSU03 | `/app/nhan-su/hop-dong` | Hợp đồng lao động ([bản đồ lỗi](web/screens/HopDongForm.failure-map.json)) |
-| NSU04 | `/app/nhan-su/bang-luong` | Bảng lương tính thử ([bản đồ lỗi lập bảng](web/screens/BangLuongLapForm.failure-map.json), [bản đồ lỗi nhập công / tính lại](web/screens/BangLuongForm.failure-map.json)) |
+| NSU04 | `/app/nhan-su/bang-luong` | Bảng lương tính thử ([bản đồ lỗi lập bảng](web/screens/BangLuongLapForm.failure-map.json), [bản đồ lỗi nhập công / tính lại](web/screens/BangLuongForm.failure-map.json)); in 02-LĐTL có ký nhận, phiếu lương từng người (`web/in-luong.ts`, G06) <!-- [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (đóng góp) --> |
 | NSU05 | `/app/nhan-su/chi-luong` | Chi lương, nộp BH / thuế ([bản đồ lỗi phiếu](web/screens/ChiLuongForm.failure-map.json), [bản đồ lỗi lệnh chi](web/screens/LenhChiForm.failure-map.json)) |
 | NSU14 | `/app/nhan-su/so-tai-khoan` | Đổi số tài khoản nhận lương |
 | NSU15 | `/app/nhan-su/tam-ung` | Tạm ứng lương |
