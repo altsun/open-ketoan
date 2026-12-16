@@ -19,6 +19,8 @@ import { ChucNangDong, type LuaChonThem } from '@/components/khung/NutMenu';
 import { useBoLoc } from '@/components/khung/LocGon';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { TheDanhSach, ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
+import { BoLocCuaToi } from '@/components/khung/BoLocCuaToi';
+import { boLocTuUrl, chuoiBoLoc, coBoLocTrenUrl, ganBoLoc, MH11_META, type BoLocMH11 } from './mh11Url';
 // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng xem nhanh vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
 import { BangNho } from '@/components/khung';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -190,6 +192,9 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   // Phiếu mở bằng liên kết từ màn khác (?mo / ?moi / ?nhan-tu, vd Tổng quan MH00): Thoát thì quay lại màn đó, không ở lại MH11.
   const navigate = useNavigate();
   const location = useLocation();
+  // [2026-12-16 10:19 AM Võ Hoàng] PHASE-047 MH-17 — bộ lọc MH11 đọc từ URL một lần lúc mở (khoá lõi ?q=&f.*; liên kết cũ ?trang-thai / ?ncc vẫn nhận) (đóng góp)
+  const [dauUrl] = useState<Partial<BoLocMH11>>(() => (gon ? boLocTuUrl(location.search) : {}));
+  const [coUrl] = useState(() => gon && coBoLocTrenUrl(location.search));
   const backOnClose = useRef(false);
   const fromLink = () => { backOnClose.current = !embedded && location.key !== 'default'; };
   // Khoá lệnh theo từng lần (màn riêng: mỗi lần chuyển trang; nhúng: mỗi lần hồ sơ NCC gửi lệnh).
@@ -209,7 +214,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   useEffect(() => { if (embedded && embedGroup) setGroup(GROUPS.find((g) => g[0] === embedGroup || g[2].includes(embedGroup as PDoc['kind']))?.[0] ?? 'all'); }, [embedded, embedGroup]);
   useEffect(() => { if (embedded && params.get('nhap-excel') === '1') setExcel(true); }, [embedded, params, navKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-25 Nguyễn Văn Thủy] #53 tab Test: MH23A mặc định mọi trạng thái (trừ huỷ) — phiếu nhập vừa lập chưa duyệt vẫn lên, chữ cam = chưa duyệt (đóng góp)
-  const [status, setStatus] = useState(params.get('trang-thai') ?? (report === 'bao-cao' && !theoMa ? 'approved' : ''));
+  const [status, setStatus] = useState(dauUrl.status ?? params.get('trang-thai') ?? (report === 'bao-cao' && !theoMa ? 'approved' : ''));
   const [onlyErr, setOnlyErr] = useState(params.get('loi') === '1');
   // [2026-11-20 khanhtd] MUA-HANG — lọc đơn đặt theo tình trạng hoá đơn (?hoa-don=chua_co|mot_phan|du|chua_nhap|chua_du) và phiếu chi phí theo khoản mục (?khoan-muc=<mã>, "-" = chưa chọn) (đóng góp)
   const [hd, setHd] = useState(params.get('hoa-don') ?? '');
@@ -218,7 +223,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const kmName = useMemo(() => new Map(costItems.map((c) => [c.code, c.name])), [costItems]);
   // Lọc phiếu nhập ngoài đơn: '' = không lọc, 'all' = mọi phiếu ngoài đơn, 'cho' = đã duyệt, chờ rà soát (?ngoai-don=cho).
   const [outside, setOutside] = useState(params.get('ngoai-don') ?? '');
-  const [partner, setPartner] = useState(embedPartner ?? params.get('ncc') ?? '');
+  const [partner, setPartner] = useState(embedPartner ?? dauUrl.partner ?? params.get('ncc') ?? '');
   // [2026-12-02 09:05 PM kiennt] NT-MH-039 — ngăn Bộ lọc dùng useBoLoc (bản nháp, đếm số lọc, Lọc / Bộ lọc mặc định) (đóng góp)
   const bl = useBoLoc({ partner, status, outside, hd, km, onlyErr },
     (v) => { setPartner(v.partner); setStatus(v.status); setOutside(v.outside); setHd(v.hd); setKm(v.km); setOnlyErr(v.onlyErr); },
@@ -227,17 +232,26 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const [notice, setNotice] = useState('');
   // Mở bằng liên kết có lọc / mở phiếu sẵn (sơ đồ quy trình, việc cần làm, màn khác) → không giới hạn kỳ để không lọt phiếu cũ.
   const linked = ['loai', 'trang-thai', 'loi', 'ngoai-don', 'ncc', 'mo', 'moi', 'nhan-tu', 'tu-hoa-don', 'tu-phieu-nhap', 'hoa-don', 'khoan-muc'].some((k) => params.has(k));
-  const [from, setFrom] = useState(report && !linked ? `${today().slice(0, 7)}-01` : '');
-  const [to, setTo] = useState(report && !linked ? today() : '');
-  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState(coUrl ? dauUrl.from ?? '' : report && !linked ? `${today().slice(0, 7)}-01` : '');
+  const [to, setTo] = useState(coUrl ? dauUrl.to ?? '' : report && !linked ? today() : '');
+  const [search, setSearch] = useState(dauUrl.search ?? '');
   // Màn riêng: lọc chi nhánh → mã kho ở bảng lọc bên trái (giống ACC82 / ACC83), áp dụng khi bấm Tìm kiếm.
   // Kiểu xem: theo phiếu · chi tiết theo dòng hàng (như BH01) · tổng hợp theo mã hàng (như BH02) — cùng bộ lọc, cùng thẻ loại phiếu.
   // [2026-11-20 Nguyễn Văn Thủy] ?xem=nhom mở sẵn kiểu gom (báo cáo Tổng hợp mua hàng theo chi nhánh từ Bàn làm việc) (đóng góp)
   const [view, setView] = useState<View>(theoMa ? 'ma' : VIEWS[report ?? ''].find(([k]) => k === params.get('xem'))?.[0] ?? VIEWS[report ?? ''][0]![0]);
   // [2026-12-02 11:36 AM kiennt] NT-MH-039 — MH11 gọn bỏ kiểu gom nhóm: luôn danh sách phiếu (liên kết cũ ?xem=nhom cũng về danh sách) (đóng góp)
   useEffect(() => { if (gon && view !== 'phieu') setView('phieu'); }, [gon, view]);
-  const [branchCodes, setBranchCodes] = useState('');
-  const [whCodes, setWhCodes] = useState('');
+  const [branchCodes, setBranchCodes] = useState(dauUrl.branchCodes ?? '');
+  const [whCodes, setWhCodes] = useState(dauUrl.whCodes ?? '');
+  // [2026-12-16 10:19 AM Võ Hoàng] PHASE-047 MH-17 — bộ lọc đang xem ghi lên URL (replace: thẻ giữ khoá, lệnh ?mo / ?moi không chạy lại; F5, quay lại thẻ, gửi link về đúng chỗ) (đóng góp)
+  const boLocNay: BoLocMH11 = { search, from, to, branchCodes, whCodes, status, partner };
+  useEffect(() => {
+    if (!gon) return;
+    const next = ganBoLoc(location.search, boLocNay);
+    if (next !== location.search) navigate({ search: next }, { replace: true });
+  }, [gon, location.search, search, from, to, branchCodes, whCodes, status, partner]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Áp "Bộ lọc của tôi": trường không có trong bộ lọc đã lưu thì về trống (không giữ lọc cũ lẫn vào). */
+  const apBoLoc = (s: string) => { const b = boLocTuUrl(s); setSearch(b.search ?? ''); setFrom(b.from ?? ''); setTo(b.to ?? ''); setBranchCodes(b.branchCodes ?? ''); setWhCodes(b.whCodes ?? ''); setStatus(b.status ?? ''); setPartner(b.partner ?? ''); };
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — Báo cáo mua hàng (xem theo dòng / mã): lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
@@ -584,6 +598,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         const moNgoaiKy = () => { const min = ngoaiKy.reduce((m, d) => (d.docDate < m ? d.docDate : m), from || ngoaiKy[0]!.docDate); const max = ngoaiKy.reduce((m, d) => (d.docDate > m ? d.docDate : m), to || ngoaiKy[0]!.docDate); setFrom(min); setTo(max); };
         const thanhNutGon = gon ? (
           <ThanhDanhSach huongDan="mua-hang-chung-tu"
+            boLocDaLuu={<BoLocCuaToi meta={MH11_META} search={chuoiBoLoc(boLocNay)} onSearch={apBoLoc} />}
             chiNhanh={{ value: branchCodes, onChange: setBranchCodes, kho: { value: whCodes, onChange: setWhCodes } }}
             ky={view !== 'nhom' ? { from, to, onChange: (a, b) => { setFrom(a); setTo(b); } } : undefined}
             trai={ngoaiKy.length > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
