@@ -42,6 +42,8 @@ export interface ImportKind {
   ghiChuNhap?: string;
   /** Dòng nói rõ nơi ghi ở đầu trình nhập (vd "Bảng công kỳ 12/2026 · CN01"). */
   dich?: string;
+  /** Tệp mẫu điền sẵn dữ liệu đang có (mỗi dòng theo thứ tự `fields`), thay dòng ví dụ — vd ngày công của một bảng công. */
+  mau?: () => Promise<string[][]>;
   /** Danh sách để xem sau khi nhập (đường dẫn trong app). */
   listPath?: string;
   /** Khoá query tải lại sau khi ghi. */
