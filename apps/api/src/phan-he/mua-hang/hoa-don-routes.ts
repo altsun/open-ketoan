@@ -39,7 +39,7 @@ import {
 import { ingestInvoiceXml, ingestXmlSchema } from './hoa-don-xml.js';
 import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
 import { dsHoaDonThayThe, goiYThayDoi, xuLyThayThe } from './hoa-don-thay-the.js';
-import { purchaseService } from './service.js';
+import { banSaoDieuChinh, purchaseService } from './service.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
@@ -119,7 +119,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx; const a = ctx.legacyAuth;
       return await sameTx(trx, (trx) => xuLyThayThe(trx, a, input.id, input.receiptId, {
-        boGhiSo: (id, reason) => purchaseService.unapproveIn(trx as never, a, id, reason),
+        dieuChinh: (goc, doc, reason) => purchaseService.saveIn(trx as never, a, { ...banSaoDieuChinh(goc, reason), invoices: doc.invoices, invoice: undefined }),
         luu: (doc, id) => purchaseService.saveIn(trx as never, a, doc, id),
       }));
     },

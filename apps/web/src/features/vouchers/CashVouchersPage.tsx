@@ -25,6 +25,8 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
+import { banSaoDieuChinhPhieu } from './DieuChinhPhieu';
+import { money } from '@/lib/format';
 import { useCaoBangKeo } from '@/components/BangXemNhanh';
 import { ChiTietChungTu } from '@/components/voucher/ChiTietChungTu';
 import { dongChungTu } from '@/lib/trangThai';
@@ -68,6 +70,8 @@ interface Row {
   loaiCt?: string;
   /** [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do nghiệp vụ tự sinh (mua hàng, tài sản…) mang chứng từ gốc: không hiện ở Phiếu điều chỉnh kế toán (đóng góp) */
   sourceType?: string | null;
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — điều chỉnh cho phiếu nào; bị điều chỉnh bởi phiếu nào (đóng góp) */
+  adjustOfNo?: string; adjustedBy?: { docNo: string; posted: boolean };
 }
 type CashType = VoucherType;
 const SUBTITLE: Record<CashType, string> = {
@@ -119,7 +123,8 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     // Đã ghi sổ + nháp chờ duyệt (chữ cam, tích rồi bấm Ghi sổ).
     queryFn: async () => {
       const get = (t: CashType, status: string) => api.getPage<Row[]>('/api/v1/documents', { from: f.from, to: f.to, branchCodes: f.branchCodes || undefined, docType: t, status, voucherInfo: true, pageSize: ALL_ROWS }).then((r) => r.data.filter((x) => t !== 'manual' || !x.sourceType).map((x) => ({ ...x, docType: t })));
-      const all = await Promise.all(types.flatMap((t) => [get(t, 'pending'), get(t, 'posted')]));
+      // DIEUCHINH — có cả phiếu đã huỷ / đã được điều chỉnh (tra lại; không cộng vào tổng tiền)
+      const all = await Promise.all(types.flatMap((t) => [get(t, 'pending'), get(t, 'posted'), get(t, 'cancelled')]));
       // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — một bảng chứa hết như mẫu (tài liệu 57 mục 2): chứng từ bán, mua, trả hàng… có dòng tiền 111 / 112
       // nằm chung với phiếu tự lập, mang số của chính chứng từ đó (không lập phiếu thứ hai) — thay khối "Thu, chi từ chứng từ khác" (đóng góp)
       if (pair && !tatCa) {
@@ -149,7 +154,11 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   const [ttLoc, setTtLoc] = useState('');
   const bl = useBoLoc({ loai, ttLoc }, (v) => { setLoai(v.loai); setTtLoc(v.ttLoc); }, { loai: '' as CashType | '', ttLoc: '' });
   const [nhapEx, setNhapEx] = useState(false);
-  const hopTt = (r: Row) => !ttLoc || (ttLoc === 'pending' ? r.status === 'pending' : r.status !== 'pending');
+  const hopTt = (r: Row) => !ttLoc || (ttLoc === 'pending' ? r.status === 'pending' : ttLoc === 'cancelled' ? r.status === 'cancelled' : r.status !== 'pending' && r.status !== 'cancelled');
+  /** DIEUCHINH — nhãn trạng thái: Nháp · Đã ghi sổ · Đang điều chỉnh · Đã được điều chỉnh · Đã huỷ · Lỗi. */
+  const ttDong = (r: Row): [string, string, string?] => r.status === 'pending' ? ['Nháp', 'ct-tt-nhap', r.adjustOfNo ? `Phiếu điều chỉnh cho ${r.adjustOfNo}` : undefined]
+    : r.status === 'error' ? ['Lỗi', 'badge-err'] : r.status === 'cancelled' ? (r.adjustedBy?.posted ? ['Đã được điều chỉnh', 'badge-warn', `Đã đảo bút toán — điều chỉnh bởi ${r.adjustedBy.docNo}`] : ['Đã huỷ', 'badge-gray'])
+    : r.adjustedBy ? ['Đang điều chỉnh', 'badge-warn', `Phiếu điều chỉnh ${r.adjustedBy.docNo} còn nháp`] : ['Đã ghi sổ', 'badge-ok', r.adjustOfNo ? `Phiếu điều chỉnh cho ${r.adjustOfNo}` : undefined];
   const ds = (q.data ?? []).filter((r) => (!loai || r.docType === loai) && hopTt(r));
   const ch = useChonDong(ds.filter((r) => r.nguon !== 'khac'), (r) => r.id);
   const [dang, setDang] = useState<Row | null>(null);
@@ -174,19 +183,13 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     void qc.invalidateQueries({ queryKey: ['documents'] });
     setNotice(`Đã ${viec} ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa được — ${loi.slice(0, 5).join('; ')}${loi.length > 5 ? '…' : ''}` : ''}`);
   };
-  const boGhi = async (list: Row[]) => {
-    if (list.length && !(await hoiXacNhan({ tieuDe: 'Bỏ ghi sổ', dongY: 'Bỏ ghi sổ', huy: 'Thôi', nguyHiem: true,
-      noiDung: <>Phần mềm <b>đảo toàn bộ bút toán</b> của {list.length > 1 ? `${list.length} phiếu` : <>phiếu <b>{list[0]!.docNo}</b></>} (ghi số âm), phiếu về <b>Nháp</b>. Muốn sửa thì mở phiếu bấm <b>Sửa</b>, xong bấm <b>Ghi sổ</b> lại.</> }))) return;
-    await lamHangLoat('bỏ ghi sổ', list, (d) => api.post(`/api/v1/vouchers/${d.id}/unpost`, { reason: `Bỏ ghi sổ ${d.docNo}` }));
-  };
-  const xoaPhieu = async (list: Row[]) => {
-    const daGhi = list.filter((r) => r.status !== 'pending');
-    const xoaDuoc = list.filter((r) => r.status === 'pending');
-    const canh = daGhi.length ? <p style={{ margin: '0 0 8px' }}>Phiếu đã ghi sổ không xoá được: <b>{daGhi.map((r) => r.docNo).join(', ')}</b>. Bấm <b>Bỏ ghi sổ</b> trước (đảo bút toán, về nháp) rồi mới xoá.</p> : null;
-    if (!xoaDuoc.length) { await thongBao({ tieuDe: 'Cảnh báo', noiDung: canh ?? 'Không có phiếu nào xoá được.' }); return; }
-    if (!(await hoiXacNhan({ tieuDe: 'Cảnh báo', dongY: 'Có', huy: 'Không', nguyHiem: true,
-      noiDung: <>{canh}<p style={{ margin: 0 }}>Xoá {xoaDuoc.length > 1 ? `${xoaDuoc.length} phiếu nháp` : <>phiếu nháp <b>{xoaDuoc[0]!.docNo}</b></>}? Phiếu chưa ghi sổ nên sổ sách không đổi; vẫn giữ trong sổ chứng từ (Đã huỷ) để tra lại.</p></> }))) return;
-    await lamHangLoat('xoá', xoaDuoc, (d) => api.post('/api/v1/documents/cancel', { docKey: d.docKey, reason: `Xoá phiếu nháp ${d.docNo}` }));
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không Bỏ ghi sổ / Xoá: Lập điều chỉnh (phiếu mới) hoặc Huỷ (đảo bút toán, khoá) (đóng góp)
+  const lapDc = async (r: Row) => { const e = await load(r.id); setForm({ initial: banSaoDieuChinhPhieu(e) as unknown as VoucherTemplateInput, seq: Date.now(), type: r.docType }); };
+  const huyPhieu = async (r: Row) => {
+    if (!(await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${r.docNo}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
+      noiDung: r.status === 'pending' ? <>Phiếu nháp chuyển <b>Đã huỷ</b> và khoá; vẫn giữ trong danh sách để tra lại.</>
+        : <>Phần mềm <b>đảo toàn bộ bút toán</b> của phiếu <b>{r.docNo}</b> (ghi số âm), phiếu chuyển <b>Đã huỷ</b> và khoá. Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</> }))) return;
+    await lamHangLoat('huỷ', [r], (d) => api.post(`/api/v1/vouchers/${d.id}/cancel`, { reason: `Huỷ chứng từ ${d.docNo}` }));
   };
   // Mở form từ sơ đồ quy trình / liên kết: ?them=thu|chi|thu-hd|chi-hd&ht=sec_ck|sec_tm
   const [sp, setSp] = useSearchParams();
@@ -212,7 +215,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   const columns: Column<Row>[] = type === 'manual' ? [
                                 { key: 'docNo', header: 'Số chứng từ', type: 'code' },
                 { key: 'description', header: 'Diễn giải' },
-                { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, showZero: true },
+                { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, showZero: true, value: (r) => (r.status === 'cancelled' ? 0 : r.total), render: (r) => (r.status === 'cancelled' ? <s className="muted">{money(r.total)}</s> : money(r.total)) },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
                 { key: 'reasonCode', header: 'Lý do', type: 'code' },
                 { key: 'employeeCode', header: 'Mã NV', type: 'code' },
@@ -230,13 +233,13 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
                 { key: 'docDate', header: 'Ngày hạch toán', type: 'date', width: 104 },
                 { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 130 },
                 { key: 'description', header: 'Diễn giải', width: 300 },
-                { key: 'total', header: 'Số tiền', type: 'money', sum: true, showZero: true, width: 130 },
+                { key: 'total', header: 'Số tiền', type: 'money', sum: true, showZero: true, width: 130, value: (r) => (r.status === 'cancelled' ? 0 : r.total), render: (r) => (r.status === 'cancelled' ? <s className="muted">{money(r.total)}</s> : money(r.total)) },
                 { key: 'partnerCode', header: 'Đối tượng', type: 'code', width: 120 },
                 { key: 'partnerName', header: 'Tên đối tượng', width: 200 },
                 { key: 'counterparty', header: pair ? 'Người nộp / nhận' : type === 'receipt' || type === 'bank_receipt' ? 'Người nộp' : 'Người nhận', width: 160 },
                 { key: 'employeeName', header: 'Nhân viên', width: 160, value: (r) => r.employeeName || r.employeeCode },
                 { key: 'bank', header: 'Tài khoản ngân hàng', type: 'code', hidden: type === 'receipt' || type === 'payment', value: (r) => bankOf(r.moneyAccount) },
-                { key: 'status', header: 'Trạng thái', width: 100, value: (r) => (r.status === 'pending' ? 'Nháp' : 'Đã ghi sổ'), title: 'Nháp = phiếu chưa ghi sổ (chưa có bút toán): mở phiếu bấm Ghi sổ, hoặc tích nhiều phiếu rồi bấm Ghi sổ' },
+                { key: 'status', header: 'Trạng thái', width: 130, value: (r) => ttDong(r)[0], render: (r) => { const [t, c, tl] = ttDong(r); return <span className={`badge ${c}`} title={tl}>{t}</span>; }, title: 'Nháp = phiếu chưa ghi sổ (chưa có bút toán): mở phiếu bấm Ghi sổ, hoặc tích nhiều phiếu rồi bấm Ghi sổ' },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code', hidden: (branches?.length ?? 0) < 2 },
                 { key: 'moneyAccount', header: 'Tài khoản tiền', type: 'code', hidden: true },
                 { key: 'reasonCode', header: 'Lý do hạch toán', type: 'code', hidden: true },
@@ -286,9 +289,12 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
         // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — khoá theo bản + trạng thái: Ghi / Ghi sổ / Bỏ ghi sổ xong form dựng lại ở chế độ xem (đóng góp)
         const key = form.existing ? `${form.existing.id}:${form.existing.version}:${form.existing.status}` : `new-${form.seq}`;
         return type === 'manual'
-          ? <ManualVoucherForm key={key} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved} />
+          ? <ManualVoucherForm key={key} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved}
+            onReload={async (id) => { const d = await load(id); setForm({ existing: d, seq: 0, type: form.type }); }}
+            onLapDieuChinh={(init) => setForm({ initial: init as unknown as VoucherTemplateInput, seq: Date.now(), type: form.type })} />
           : <CashVoucherForm key={key} type={(form.type ?? type) as Exclude<CashType, 'manual'>} theoHoaDon={form.theoHoaDon} hinhThuc={form.hinhThuc} existing={form.existing} initial={form.initial} onClose={() => setForm(null)} onSaved={onSaved}
             onReload={async (id) => { const d = await load(id); setForm({ existing: d, seq: 0, type: form.type }); filter.widen(d.payload.docDate); }}
+            onLapDieuChinh={(init) => setForm({ initial: init as unknown as VoucherTemplateInput, seq: Date.now(), type: form.type })}
             khoiPhuc={form.khoiPhuc} giuKey={`tien:${form.existing?.id ?? `new-${form.seq}`}`} giuMeta={{ existing: form.existing, initial: form.initial, seq: form.seq, type: form.type, theoHoaDon: form.theoHoaDon, hinhThuc: form.hinhThuc } satisfies FormMo} />;
       })()}
   </>);
@@ -303,8 +309,8 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     const cot: Column<Row>[] = [
       { ...ch.cot, render: (r) => (r.nguon === 'khac' ? null : ch.cot.render?.(r)) },
       ...columns.filter((c) => c.key !== 'status'),
-      { key: 'status', header: 'Trạng thái', width: 100, value: (r) => (r.status === 'pending' ? 'Nháp' : r.status === 'error' ? 'Lỗi' : 'Đã ghi sổ'),
-        render: (r) => <span className={`badge ${r.status === 'pending' ? 'ct-tt-nhap' : r.status === 'error' ? 'badge-err' : 'badge-ok'}`}>{r.status === 'pending' ? 'Nháp' : r.status === 'error' ? 'Lỗi' : 'Đã ghi sổ'}</span> },
+      { key: 'status', header: 'Trạng thái', width: 130, value: (r) => ttDong(r)[0],
+        render: (r) => { const [t, c, tl] = ttDong(r); return <span className={`badge ${c}`} title={tl}>{t}</span>; } },
       { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '',
         render: (r) => (r.nguon === 'khac'
           ? <ChucNangDong chinh="Xem" onChinh={() => setXemKhac(r.id)} />
@@ -313,8 +319,8 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
               {r.status === 'pending' && <button type="button" className="ct-dong-muc" onClick={() => void moPhieu(r)}>Xem</button>}
               <button type="button" className="ct-dong-muc" onClick={() => void nhanBan(r)}>Nhân bản</button>
               {canWrite && r.status === 'pending' && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('ghi sổ', [r], (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
-              {canWrite && r.status !== 'pending' && <button type="button" className="ct-dong-muc" onClick={() => void boGhi([r])}>Bỏ ghi sổ</button>}
-              {canWrite && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void xoaPhieu([r])}>Xoá</button>}
+              {canWrite && r.status === 'posted' && !r.adjustedBy && <button type="button" className="ct-dong-muc" title="Mở phiếu điều chỉnh (số mới) sao từ phiếu này" onClick={() => void lapDc(r)}>Lập điều chỉnh</button>}
+              {canWrite && r.status !== 'cancelled' && !(r.adjustedBy && !r.adjustedBy.posted) && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Huỷ</button>}
               <PrintButton bare label="In phiếu" screen={VOUCHER_SCREEN[r.docType]} templates={VOUCHER_TEMPLATES[r.docType]} title={`In phiếu ${r.docNo}`} getDocs={() => printPicked([r])} />
             </>} />) },
     ];
@@ -344,14 +350,13 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
                 </select></div>
               <div className="field"><label>{t('ketoan:status')}</label>
                 <select className="select input" value={bl.nhap.ttLoc} onChange={(e) => bl.dat('ttLoc', e.target.value)}>
-                  {[{ key: '', ten: t('ketoan:choice.all'), so: (q.data ?? []).length }, { key: 'pending', ten: 'Nháp', so: (q.data ?? []).filter((r) => r.status === 'pending').length }, { key: 'posted', ten: 'Đã ghi sổ', so: (q.data ?? []).filter((r) => r.status !== 'pending').length }]
+                  {[{ key: '', ten: t('ketoan:choice.all'), so: (q.data ?? []).length }, { key: 'pending', ten: 'Nháp', so: (q.data ?? []).filter((r) => r.status === 'pending').length }, { key: 'posted', ten: 'Đã ghi sổ', so: (q.data ?? []).filter((r) => r.status !== 'pending' && r.status !== 'cancelled').length }, { key: 'cancelled', ten: 'Đã huỷ / đã được điều chỉnh', so: (q.data ?? []).filter((r) => r.status === 'cancelled').length }]
                     .map((m) => <option key={m.key} value={m.key}>{m.ten} ({m.so})</option>)}
                 </select></div>
             </>)}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
               {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn" onClick={() => void lamHangLoat('ghi sổ', daChon.filter((r) => r.status === 'pending'), (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
-              {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} title="Bỏ ghi sổ các phiếu đã ghi sổ đã chọn: đảo bút toán, về nháp" onClick={() => void boGhi(daChon.filter((r) => r.status !== 'pending'))}>Bỏ ghi</button>}
-              {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} style={{ color: '#d92d20' }} title="Xoá các phiếu nháp đã chọn" onClick={() => void xoaPhieu(daChon)}>Xoá</button>}
+              <span className="muted" title="Theo quy định: chứng từ đã ghi sổ không bỏ ghi sổ, không xoá — mở từng phiếu để Lập điều chỉnh hoặc Huỷ">Lập điều chỉnh / Huỷ hàng loạt: đang phát triển theo nghiệp vụ</span>
               <PrintButton bare label="In" screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} getDocs={() => printPicked(daChon)} />
             </> }} />
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
