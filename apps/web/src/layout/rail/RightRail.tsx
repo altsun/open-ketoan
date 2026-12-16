@@ -6,7 +6,7 @@
  *  - Nội dung đi theo nhóm đang làm (`active`), đổi nhóm là việc và lối tắt đổi theo.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ClipboardCheck, ListChecks, Maximize2, Minimize2, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, ListChecks, Maximize2, Minimize2, Pin, PinOff, Sparkles, X, type LucideIcon } from 'lucide-react';
 import { datChoChua, useOGanThemHien } from './oGanThem';
 import type { MenuItem } from '@ketoan/contracts';
 import type { GonGroup } from '../menu-gon';
@@ -20,10 +20,13 @@ const readPin = () => { try { return localStorage.getItem(PIN_KEY) === '1'; } ca
 // [2026-12-09 kiennt] NT-MH-052 — (lấy lại từ NT-MH-039) bề rộng bảng kéo được, nhớ theo máy; bảng gắn thêm (Trợ lý mua hàng) nhớ đang mở / đóng để phiếu sau tự mở (đóng góp)
 const RONG_KEY = 'ketoan.rail.w';
 const GAN_KEY = 'ketoan.rail.gan-mo';
-const readRong = () => { try { const n = Number(localStorage.getItem(RONG_KEY)); return n >= 300 && n <= 900 ? n : 380; } catch { return 380; } };
+// [2026-12-16 Nguyễn Văn Thủy] TROLY — kéo hẹp tới 260px (khối chính bên trái rộng hơn) hoặc rộng tuỳ ý, chừa tối thiểu 240px cho màn chính (đóng góp)
+const RONG_MIN = 260;
+const readRong = () => { try { const n = Number(localStorage.getItem(RONG_KEY)); return n >= RONG_MIN && n <= 2400 ? n : 380; } catch { return 380; } };
+const rongCss = (w: number) => `min(${w}px, calc(100vw - var(--rail-w) - 240px))`;
 const readGanMo = () => { try { return localStorage.getItem(GAN_KEY) === '1'; } catch { return false; } };
 
-interface Panel { key: string; label: string; icon: LucideIcon; hint: string; /** Bảng có màu riêng (Trợ lý). */ ai?: boolean; badge?: { text: string; tone: 'bad' | 'warn' | 'info' } | null; body: ReactNode }
+interface Panel { key: string; label: string; icon: LucideIcon; hint: string; /** Bảng có màu riêng (Trợ lý). */ ai?: boolean; /** [2026-12-16] TROLY — nút dạng tab dọc có chữ, nổi bật ở mép phải. */ doc?: string; /** Nút nằm cuối thanh. */ cuoi?: boolean; badge?: { text: string; tone: 'bad' | 'warn' | 'info' } | null; body: ReactNode }
 
 export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[]; groups: GonGroup[]; active?: GonGroup; assistant: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -37,7 +40,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const ganMo = Boolean(open?.startsWith('gan:'));
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trợ lý mua hàng phóng to phủ cả phiếu để đọc kỹ, bấm lại thu về cột bên phải (đóng góp)
   const [phongTo, setPhongTo] = useState(false);
-  useEffect(() => { if (!ganMo) setPhongTo(false); }, [ganMo]);
+  useEffect(() => { if (!open) setPhongTo(false); }, [open]);
   // Bấm một việc, một màn: mở màn đó và thu bảng để nhường chỗ (đã ghim thì giữ).
   const onGo = () => { if (!pinned) close(); };
   const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
@@ -84,7 +87,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   useEffect(() => {
     const b = document.body;
     b.classList.toggle('rail-dock', ganMo);
-    b.style.setProperty('--rail-mo', ganMo && !phongTo ? `min(max(${rong}px, 26vw), 45vw)` : '0px');
+    b.style.setProperty('--rail-mo', ganMo && !phongTo ? rongCss(rong) : '0px');
     return () => { b.classList.remove('rail-dock'); b.style.removeProperty('--rail-mo'); };
   }, [ganMo, rong, phongTo]);
   useEffect(() => { if (ganId) { try { localStorage.setItem(GAN_KEY, open === `gan:${ganId}` ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ lựa chọn */ } } }, [open, ganId]);
@@ -99,7 +102,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
     e.preventDefault();
     const railW = root.current?.querySelector('.rail-icons')?.getBoundingClientRect().width ?? 44;
     let w = rong;
-    const move = (ev: MouseEvent) => { w = Math.max(300, Math.min(900, Math.round(window.innerWidth - railW - ev.clientX))); setRong(w); };
+    const move = (ev: MouseEvent) => { w = Math.max(RONG_MIN, Math.min(window.innerWidth - railW - 240, Math.round(window.innerWidth - railW - ev.clientX))); setRong(w); };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem(RONG_KEY, String(w)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ độ rộng */ } };
     document.body.style.cursor = 'col-resize';
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
@@ -108,7 +111,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const loi = mine.filter((v) => v.level === 'error').length;
   const panels: Panel[] = [
     ...cacGan.map((g) => ({
-      key: `gan:${g.id}`, label: g.nhan, icon: g.icon ?? ClipboardCheck, hint: g.huy ? `${g.nhan}: ${g.huy.text} kiểm tra` : g.nhan, badge: g.huy ?? null,
+      key: `gan:${g.id}`, label: g.nhan, doc: g.nhan, icon: g.icon ?? ClipboardCheck, hint: g.huy ? `${g.nhan}: ${g.huy.text} kiểm tra` : g.nhan, badge: g.huy ?? null,
       body: <div key={g.id} className="rail-scroll rail-gan-them" ref={choChua(g.id)} />,
     })),
     {
@@ -118,7 +121,8 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
       body: <ViecPanel items={viec.items} loading={viec.loading} group={active} groups={groups} onRefresh={viec.refresh} onGo={onGo} />,
     },
     ...(assistant ? [{
-      key: 'tro-ly', label: 'Trợ lý', icon: Sparkles, ai: true, hint: 'Trợ lý: việc nên làm, lối tắt, tìm màn và hướng dẫn',
+      // [2026-12-16 Nguyễn Văn Thủy] TROLY — trợ lý cũ thành Hỏi đáp AI, nằm cuối thanh; cảnh báo chứng từ thuộc Trợ lý thông minh (đóng góp)
+      key: 'tro-ly', label: 'Hỏi đáp AI', icon: Sparkles, ai: true, cuoi: true, hint: 'Hỏi đáp AI: việc nên làm, lối tắt, tìm màn và hướng dẫn',
       body: <TroLyPanel menu={menu} items={viec.items} group={active} onShowViec={() => setOpen('viec')} onGo={onGo} />,
     }] : []),
     // [2026-12-10 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-5e-1 — Q046-16 = a: Thông báo chuyển sang chuông của lõi trên thanh trên cùng (layout/ThongBao.tsx); thanh mép phải còn Việc cần làm, Trợ lý
@@ -129,21 +133,22 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
     <div className="rail" ref={root} onMouseEnter={stopTimer} onMouseLeave={onLeave}>
       <div className="rail-icons" role="toolbar" aria-label="Công cụ mép phải">
         {panels.map((p) => (
-          <button key={p.key} type="button" className={`rail-btn${p.ai ? ' ai' : ''}${open === p.key ? ' active' : ''}`} title={p.hint} aria-label={p.hint} aria-pressed={open === p.key} onClick={() => setOpen((o) => (o === p.key ? null : p.key))}>
-            <p.icon size={19} />
+          <button key={p.key} type="button" className={`rail-btn${p.ai ? ' ai' : ''}${p.doc ? ' rail-doc' : ''}${p.cuoi ? ' rail-cuoi' : ''}${open === p.key ? ' active' : ''}`} title={`${p.hint} — bấm để ${open === p.key ? 'đóng' : 'mở'}`} aria-label={p.hint} aria-pressed={open === p.key} onClick={() => setOpen((o) => (o === p.key ? null : p.key))}>
+            <p.icon size={p.doc ? 17 : 19} />
+            {p.doc && <span className="rail-doc-chu">{p.doc}</span>}
             {p.badge && <span key={`${active?.key}:${p.badge.text}`} className={`rail-badge ${p.badge.tone}`}>{p.badge.text}</span>}
           </button>
         ))}
       </div>
       {cur && (
-        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: ganMo && phongTo ? 'calc(100vw - var(--rail-w))' : ganMo ? `min(max(${rong}px, 26vw), 45vw)` : `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
+        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: phongTo ? 'calc(100vw - var(--rail-w))' : rongCss(rong) }}>
           <div className="rail-keo" onMouseDown={keo} onDoubleClick={() => { setRong(380); try { localStorage.removeItem(RONG_KEY); } catch { /* nuot-loi: như trên */ } }} title="Kéo để đổi bề rộng (bấm đúp: về mặc định)" />
           <div className="rail-head">
             <cur.icon size={17} />
             <b>{cur.label}</b>
-            {ganMo && <button type="button" className="rail-mini" title={phongTo ? 'Thu gọn về cột bên phải' : 'Mở rộng Trợ lý ra toàn phiếu'} aria-pressed={phongTo} onClick={() => setPhongTo((x) => !x)}>{phongTo ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>}
+            <button type="button" className="rail-mini" title={phongTo ? 'Thu về cột bên phải' : 'Mở rộng toàn màn hình'} aria-pressed={phongTo} onClick={() => setPhongTo((x) => !x)}>{phongTo ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
             <button type="button" className="rail-mini" title={pinned ? 'Bỏ ghim: đưa chuột ra ngoài sẽ tự thu' : 'Ghim: giữ bảng mở khi đưa chuột ra ngoài'} aria-pressed={pinned} onClick={togglePin}>{pinned ? <PinOff size={15} /> : <Pin size={15} />}</button>
-            <button type="button" className="rail-mini" title="Thu nhỏ về thanh mép phải" onClick={close}><PanelRightClose size={16} /></button>
+            <button type="button" className="rail-mini rail-x" title="Đóng (thu về tab ở mép phải)" aria-label="Đóng" onClick={close}><X size={17} /></button>
           </div>
           {cur.body}
         </aside>

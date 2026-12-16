@@ -3,7 +3,9 @@
  *
  *  - Hàng LỌC ngay dưới tiêu đề: gõ vào ô của cột nào thì lọc theo cột đó (không phân biệt dấu, hoa thường).
  *      Cột số: gõ `>1000`, `<0`, `>=5`, `=0`, `100..500` (khoảng), hoặc gõ số để tìm theo chữ số.
- *  - Bấm TIÊU ĐỀ cột để sắp xếp tăng → giảm → bỏ sắp xếp.
+ *  - Bấm NÚT ↕ ở tiêu đề cột để sắp xếp tăng → giảm → bỏ sắp xếp (bấm chữ tiêu đề không sắp — tránh nhảy bảng khi bấm nhầm).
+ *    Cột `noSort` không có nút. Sắp xếp chạy SAU lọc; dòng chọn giữ theo rowKey(dòng, chỉ số gốc); dòng tổng cộng không đổi.
+ *    // [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: nút sắp xếp riêng thay cho bấm cả tiêu đề (gỡ 12/11) (đóng góp)
  *  - KÉO mép phải tiêu đề để giãn / thu cột; chọn ẩn / hiện cột ở nút "Cột". Bảng nhớ lại cho lần sau.
  *  - Tiêu đề và dòng TỔNG luôn hiện (dính trên / dưới); bảng rộng có thanh cuộn ngang ở đáy bảng.
  *  - Dòng tổng tự cộng lại theo các dòng ĐANG HIỆN (sau khi lọc).
@@ -21,10 +23,11 @@
  */
 import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
 import { date as fmtDate, dateTime as fmtDateTime, money, ngayExcel, price } from '@/lib/format';
 import { Money } from './ui';
 import { KhongDuLieu } from './KhongDuLieu';
+import './khung/khung.css';
 
 /** price: đơn giá — như money nhưng giữ số lẻ (tới 4 chữ số); thành tiền vẫn dùng money (tròn đồng). */
 // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: kiểu cột `datetime` (thời điểm): hiện dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày giờ thật (đóng góp)
@@ -117,6 +120,9 @@ export interface DataGridProps<T> {
   groupable?: boolean;
   /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — nhóm sẵn theo các cột này khi mở bảng (màn tự bật, vd gom thẻ CCDC theo tên) (đóng góp) */
   defaultGroups?: string[];
+  // [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: sắp xếp sẵn khi mở bảng (vd ngày giảm dần); người dùng đổi / bỏ bằng nút ở tiêu đề (đóng góp)
+  /** Sắp xếp sẵn khi mở bảng: cột và chiều. Cột `noSort` bị bỏ qua. */
+  defaultSort?: { key: string; dir: 'asc' | 'desc' };
   /** Thanh nút ngoài bảng gọi "Xuất Excel". */
   exportRef?: { current: (() => void) | null };
   /** Các dòng dữ liệu đang hiện (sau lọc, sắp xếp) cho thao tác hàng loạt của trang. */
@@ -216,12 +222,45 @@ const loadSaved = (key?: string): Saved => {
   try { return { widths: {}, hidden: [], ...JSON.parse(localStorage.getItem(`ketoan.grid.${key}`) ?? '{}') }; } catch { return { widths: {}, hidden: [] }; }
 };
 
+// [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: tách lọc + sắp thành hàm thuần (test được), bước sắp tăng → giảm → bỏ (đóng góp)
+/** Trạng thái sắp xếp của bảng: cột và chiều (1 tăng, -1 giảm). */
+export type SapXep = { key: string; dir: 1 | -1 };
+
+/** Bấm nút sắp xếp ở cột `key`: chưa sắp (hoặc đang sắp cột khác) → tăng; tăng → giảm; giảm → bỏ sắp xếp. */
+export function buocSapXep(cur: SapXep | null, key: string): SapXep | null {
+  if (!cur || cur.key !== key) return { key, dir: 1 };
+  return cur.dir === 1 ? { key, dir: -1 } : null;
+}
+
+/**
+ * Lọc rồi sắp các dòng như bảng đang hiện. Giữ chỉ số gốc `i` của từng dòng để rowKey(dòng, i) — và dòng đang chọn —
+ * không đổi khi đổi thứ tự. Đang lọc / sắp (`active`) thì bỏ dòng đặc biệt (nhóm, cộng nhóm). Cột `noSort` không sắp.
+ */
+export function locSapXep<T>(rows: T[], columns: Column<T>[], o: {
+  filters?: Record<string, string>; picks?: Record<string, Set<string>>; sort?: SapXep | null; active?: boolean; kindOf?: (r: T) => RowKind;
+}): { r: T; i: number }[] {
+  const filters = o.filters ?? {}, picks = o.picks ?? {}, kindOf = o.kindOf ?? (() => 'data' as RowKind);
+  const tests = columns.filter((c) => filters[c.key]?.trim()).map((c) => ({ c, ok: matcher(filters[c.key]!, c.type) }));
+  let list = rows.map((r, i) => ({ r, i }));
+  if (o.active) list = list.filter(({ r }) => kindOf(r) === 'data');
+  if (tests.length) list = list.filter(({ r }) => tests.every(({ c, ok }) => ok(valueOf(c, r))));
+  const pickCols = columns.filter((c) => picks[c.key]);
+  if (pickCols.length) list = list.filter(({ r }) => pickCols.every((c) => picks[c.key]!.has(textOf(c, r))));
+  const sort = o.sort;
+  if (sort) {
+    const c = columns.find((x) => x.key === sort.key && !x.noSort);
+    if (c) list = [...list].sort((a, b) => sort.dir * compare(valueOf(c, a.r), valueOf(c, b.r), isNumeric(c.type)) || a.i - b.i);
+  }
+  return list;
+}
+
 /* ------------------------------------------------------------------ bảng */
 
 export function DataGrid<T>(p: DataGridProps<T>) {
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
+  const [sort, setSort] = useState<SapXep | null>(() => (p.defaultSort ? { key: p.defaultSort.key, dir: p.defaultSort.dir === 'desc' ? -1 : 1 } : null));
   const [saved, setSaved] = useState<Saved>(() => loadSaved(p.storageKey));
+  const CHU_SAP = { chua: 'Sắp xếp theo cột này (tăng → giảm → bỏ)', tang: 'Đang sắp tăng dần — bấm để sắp giảm dần', giam: 'Đang sắp giảm dần — bấm để bỏ sắp xếp' };
   const [selected, setSelected] = useState<string | null>(null);
   const [chooser, setChooser] = useState(false);
   const chooserRef = useRef<HTMLDivElement>(null);
@@ -304,20 +343,8 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const kindOf = (r: T): RowKind => p.rowKind?.(r) ?? 'data';
   const active = Object.values(filters).some((v) => v.trim()) || sort !== null || Object.keys(picks).length > 0 || groups.length > 0;
 
-  const view = useMemo(() => {
-    const tests = p.columns.filter((c) => filters[c.key]?.trim()).map((c) => ({ c, ok: matcher(filters[c.key]!, c.type) }));
-    let list = p.rows.map((r, i) => ({ r, i }));
-    if (active) list = list.filter(({ r }) => kindOf(r) === 'data');
-    if (tests.length) list = list.filter(({ r }) => tests.every(({ c, ok }) => ok(valueOf(c, r))));
-    const pickCols = p.columns.filter((c) => picks[c.key]);
-    if (pickCols.length) list = list.filter(({ r }) => pickCols.every((c) => picks[c.key]!.has(textOf(c, r))));
-    if (sort) {
-      const c = p.columns.find((x) => x.key === sort.key);
-      if (c) list = [...list].sort((a, b) => sort.dir * compare(valueOf(c, a.r), valueOf(c, b.r), isNumeric(c.type)));
-    }
-    return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.rows, p.columns, filters, sort, active, picks]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const view = useMemo(() => locSapXep(p.rows, p.columns, { filters, picks, sort, active, kindOf }), [p.rows, p.columns, filters, sort, active, picks]);
 
   const dataRows = view.filter(({ r }) => kindOf(r) === 'data').map(({ r }) => r);
 
@@ -567,11 +594,24 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                     draggable={p.groupable && !c.noFilter}
                     onDragStart={(e) => { e.dataTransfer.setData('text/dgrid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                     // [2026-11-12 Nguyễn Văn Thủy] bỏ bấm tiêu đề cột để sắp xếp (gây nhảy bảng); lọc vẫn ở ô lọc / phễu (đóng góp)
+                    // [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: sắp bằng nút riêng ↕ (giữ ý trên: bấm chữ tiêu đề không sắp); aria-sort cho trình đọc màn hình (đóng góp)
+                    aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
                     className={`${isNumeric(c.type) ? 'num' : ''} ${c.type === 'check' ? 'center' : ''} ${c.className ?? ''} ${ghimClass(c)}`}
                     style={ghimStyle(c)}
                     title={c.title}
                   >
                     {c.header}
+                    {!c.noSort && (
+                      <button
+                        type="button"
+                        className={`dgrid-sort${sort?.key === c.key ? ' on' : ''}`}
+                        title={sort?.key !== c.key ? CHU_SAP.chua : sort.dir === 1 ? CHU_SAP.tang : CHU_SAP.giam}
+                        aria-label={sort?.key !== c.key ? CHU_SAP.chua : sort.dir === 1 ? CHU_SAP.tang : CHU_SAP.giam}
+                        onClick={(e) => { e.stopPropagation(); setSort((s) => buocSapXep(s, c.key)); }}
+                      >
+                        {sort?.key !== c.key ? <ArrowUpDown size={11} /> : sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
+                      </button>
+                    )}
                     {!c.noFilter && (
                       <button
                         className={`dgrid-funnel ${picks[c.key] ? 'on' : ''}`}

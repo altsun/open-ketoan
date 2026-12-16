@@ -12,6 +12,7 @@ export const EVENT_LABEL: Record<string, string> = {
   doc_created: 'Tạo phiếu', doc_saved: 'Sửa phiếu', doc_submitted: 'Gửi duyệt', approved: 'Duyệt (ghi sổ)', doc_approved: 'Duyệt (ghi sổ)', override_approved: 'Duyệt ngoại lệ',
   doc_unapproved: 'Bỏ duyệt', doc_adjust_started: 'Lập điều chỉnh', doc_adjust_cancelled: 'Huỷ điều chỉnh', doc_cancelled: 'Huỷ phiếu', policy_created: 'Tạo chính sách', policy_changed: 'Sửa chính sách', policy_deleted: 'Xoá chính sách',
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ của chính sách (đóng góp)
+  policy_submitted: 'Trình duyệt', policy_step_approved: 'Duyệt một bước', policy_recalled: 'Rút về nháp', policy_rejected: 'Từ chối', policy_comment: 'Bình luận', // [2026-12-15 Nguyễn Văn Thủy] CSTM (đóng góp)
   policy_approved: 'Duyệt chính sách', policy_unapproved: 'Bỏ duyệt chính sách', policy_stopped: 'Ngừng áp dụng', policy_resumed: 'Áp dụng lại', attachment_added: 'Gắn tệp', invoice_added: 'Thêm hoá đơn vào phiếu', invoice_removed: 'Bỏ hoá đơn khỏi phiếu',
   limit_transfer: 'Điều chuyển hạn mức', supplier_items: 'Cập nhật mặt hàng NCC', supplier_products: 'Cập nhật mặt hàng & giá mua', price_check: 'Kiểm giá', limit_check: 'Kiểm hạn mức', policy_applied: 'Áp chính sách',
   contract_saved: 'Ghi hợp đồng', contract_application_saved: 'Lưu đăng ký thực hiện', contract_application_generated: 'Lập đăng ký từ khung Công ty', contract_application_submit: 'Gửi duyệt đăng ký thực hiện', contract_application_approve: 'Phê duyệt đăng ký thực hiện', contract_application_reject: 'Từ chối đăng ký thực hiện', contract_application_cancel: 'Huỷ đăng ký thực hiện',
@@ -26,7 +27,7 @@ const delRow = (r: DelRow) => {
   return [`${r.partnerCode ? `${r.partnerCode} · ` : ''}${r.sku ?? ''} · ${r.unit ?? ''}`, r.price !== null && r.price !== undefined ? `${r.price.toLocaleString('vi-VN')}đ (${r.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : 'chưa có giá',
     r.validFrom || r.validTo ? `hiệu lực${r.validFrom ? ` từ ${dmy(r.validFrom)}` : ''}${r.validTo ? ` đến ${dmy(r.validTo)}` : ''}` : 'không ghi hiệu lực', r.note ? `ghi chú: ${r.note}` : ''].filter(Boolean).join(' · ');
 };
-type D = { kind?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string; name?: string; before?: { name?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string }; changes?: string[]; payable?: number; reason?: string; fileName?: string; added?: number; updated?: number; from?: string; to?: string; amount?: number; cancelled?: string[]; rows?: string[]; deleted?: DelRow };
+type D = { kind?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string; name?: string; before?: { name?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string }; changes?: string[]; payable?: number; reason?: string; fileName?: string; added?: number; updated?: number; from?: string; to?: string; amount?: number; cancelled?: string[]; rows?: string[]; deleted?: DelRow; text?: string };
 
 /** Đổi gì của một chính sách: so trước / sau. */
 export function policyDiff(d: D): string[] {
@@ -52,7 +53,8 @@ export function logSummary(l: LogRow): string {
   if (l.event === 'doc_created') return `Tạo phiếu${d.payable ? ` ${vnd(d.payable)}` : ''}`;
   if (l.event === 'doc_unapproved') return `Bỏ duyệt${d.reason ? `: ${d.reason}` : ''}${d.cancelled?.length ? ` (huỷ ${d.cancelled.join(', ')})` : ''}`;
   if (l.event === 'override_approved') return `Lý do: ${d.reason ?? ''}`;
-  if (['policy_approved', 'policy_unapproved', 'policy_stopped', 'policy_resumed'].includes(l.event)) return [(l.data as { effectiveFrom?: string }).effectiveFrom ? `áp từ ${dmy((l.data as { effectiveFrom?: string }).effectiveFrom)}` : '', d.reason ? `lý do: ${d.reason}` : ''].filter(Boolean).join(' · ');
+  if (l.event === 'policy_comment') return String(d.text ?? '');
+  if (['policy_submitted', 'policy_recalled', 'policy_rejected', 'policy_approved', 'policy_unapproved', 'policy_stopped', 'policy_resumed'].includes(l.event)) return [(l.data as { effectiveFrom?: string }).effectiveFrom ? `áp từ ${dmy((l.data as { effectiveFrom?: string }).effectiveFrom)}` : '', d.reason ? `lý do: ${d.reason}` : ''].filter(Boolean).join(' · ');
   if (l.event === 'attachment_added') return d.fileName ?? '';
   if (l.event === 'invoice_added' || l.event === 'invoice_removed') { const x = l.data as { invoice?: string; adjusts?: string }; return `${x.invoice ?? ''}${x.adjusts ? ` — điều chỉnh cho HĐ ${x.adjusts}` : ''}`; }
   if (l.event === 'supplier_items') return `Thêm ${d.added ?? 0}, cập nhật ${d.updated ?? 0} mã`;

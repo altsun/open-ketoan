@@ -365,7 +365,7 @@ export const assetService = {
         if (!tkNo || tkNo.startsWith(DAU_TK_CHO)) throw Errors.validation(`Thẻ ${KIND_LABEL[input.kind].toLowerCase()} chưa có TK ${input.kind === 'fixed_asset' ? 'nguyên giá (211x, 213x)' : 'chờ phân bổ (242x)'} — chọn nhóm tài sản hoặc khai TK trên thẻ (không dùng TK chờ ghi tăng ${cho.account})`);
         const dien = `Ghi tăng ${KIND_LABEL[input.kind].toLowerCase()} ${b.row.code} ${b.row.name} — từ ${cho.docNo}`.slice(0, 500);
         const ct = await voucherService.createIn(trx, auth, {
-          docType: 'manual', branchCode: cho.branchCode, docDate: input.acquiredDate || input.startDate, description: dien, counterparty: '', reference: cho.docNo,
+          docType: 'manual', branchCode: cho.branchCode, docDate: input.acquiredDate || input.startDate, description: dien, counterparty: '', reference: cho.docNo, sourceRef: nguonTaiSan(input.kind, b.row.code),
           lines: [{ debitAccount: tkNo, creditAccount: cho.account, amount: fromCents(toCents(input.originalCost)), description: dien }],
         } as Parameters<typeof voucherService.createIn>[2]);
         ghiTang = { docKey: ct.docKey, docNo: ct.docNo, id: String(ct.id) };
@@ -1171,4 +1171,10 @@ async function chanKySau(trx: Db, tenantId: string, p: Period, viec: string) {
     .where(sql<boolean>`EXISTS (SELECT 1 FROM asset_depreciations n WHERE n.asset_id = d.asset_id AND n.year = ${p.year} AND n.month = ${p.month} AND n.amount > 0)`)
     .orderBy('d.year', 'desc').orderBy('d.month', 'desc').executeTakeFirst();
   if (sau) throw Errors.validation(`Tháng ${String(sau.month).padStart(2, '0')}/${sau.year} đã ghi sổ khấu hao, phân bổ — muốn ${viec} tháng ${String(p.month).padStart(2, '0')}/${p.year} thì bỏ ghi sổ lần lượt từ tháng ${String(sau.month).padStart(2, '0')}/${sau.year} về trước`);
+}
+
+/** [2026-12-16 Nguyễn Văn Thủy] PDCKT — chứng từ gốc của bút toán tài sản tự sinh: mở thẳng màn tài sản, không lẫn vào Phiếu điều chỉnh kế toán (đóng góp) */
+export function nguonTaiSan(kind: string | null | undefined, code: string) {
+  const path = kind === 'tool' ? '/tai-san/cong-cu' : kind === 'prepaid' ? '/tai-san/chi-phi-tra-truoc' : '/tai-san/tscd';
+  return { type: 'tai-san', label: `${KIND_LABEL[(kind ?? 'fixed_asset') as AssetKind] ?? 'Tài sản'} ${code}`, url: `${path}?ma=${encodeURIComponent(code)}` };
 }

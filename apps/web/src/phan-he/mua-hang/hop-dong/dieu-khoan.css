@@ -1,0 +1,52 @@
+/* [2026-12-16 Nguyễn Văn Thủy] HD-DK — điều khoản bổ sung hợp đồng (đóng góp) */
+.dk-vung { display: flex; flex-direction: column; gap: 8px; }
+.dk-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dk-goi { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 4px; }
+.dk-chip { border: 1px dashed #c7d0dd; background: #fff; color: #475467; border-radius: 999px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+.dk-chip:hover:not(:disabled) { border-color: #3B5BDB; color: #3B5BDB; }
+.dk-dong { display: grid; grid-template-columns: 24px minmax(180px, 280px) 1fr auto; gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid #e4e7ec; border-radius: 8px; background: #fbfcfe; }
+.dk-so { width: 22px; height: 22px; margin-top: 22px; border-radius: 50%; background: #eef2ff; color: #3B5BDB; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.dk-o { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dk-o > label { font-size: 12px; color: #667085; display: flex; justify-content: space-between; gap: 8px; }
+.dk-o .input { width: 100%; }
+.dk-nd { resize: vertical; min-height: 36px; line-height: 1.45; font-family: inherit; white-space: pre-wrap; }
+.dk-o.o-loi .input { border-color: #d92d20; background: #fef3f2; }
+.dk-loi { color: #d92d20; font-size: 12px; }
+.dk-goi-y { color: #b54708; font-size: 12px; }
+.dk-bo { margin-top: 20px; color: #b42318; border-color: #fecdca; background: #fff; display: inline-flex; align-items: center; gap: 3px; }
+.dk-trong { padding: 14px; text-align: center; color: #667085; font-size: 13px; }
+.dk-chan { font-size: 12px; }
+/* Chọn mẫu */
+.dk-mau { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.dk-mau > input { width: 100%; max-width: none; }
+.dk-mau-2 { width: 100%; }
+.dk-mau-2 { display: grid; grid-template-columns: minmax(260px, 1fr) 1.2fr; gap: 10px; min-height: 260px; }
+.dk-mau-ds { border: 1px solid #e4e7ec; border-radius: 8px; overflow: auto; max-height: 380px; }
+.dk-mau-dong { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-bottom: 1px solid #f2f4f7; cursor: pointer; }
+.dk-mau-dong:hover, .dk-mau-dong.on { background: #f5f7ff; }
+.dk-mau-dong > span { display: flex; flex-direction: column; gap: 2px; }
+.dk-mau-dong small { color: #667085; font-size: 11.5px; }
+.dk-mau-xem { border: 1px solid #e4e7ec; border-radius: 8px; padding: 12px 14px; background: #fbfcfe; display: flex; flex-direction: column; gap: 6px; }
+.dk-mau-xem p { margin: 0; white-space: pre-wrap; line-height: 1.5; }
+/* Danh mục mẫu */
+.dk-dm { display: flex; flex-direction: column; gap: 10px; }
+.dk-dm-loc { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dk-dm-loc > input { width: 300px; }
+.dk-seg { display: inline-flex; border: 1px solid #d0d5dd; border-radius: 8px; overflow: hidden; }
+.dk-seg button { border: 0; background: #fff; padding: 6px 12px; font-size: 13px; cursor: pointer; color: #344054; }
+.dk-seg button + button { border-left: 1px solid #d0d5dd; }
+.dk-seg button.on { background: #eef2ff; color: #3B5BDB; font-weight: 600; }
+table.dk-bang { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.dk-bang th { background: #f9fafb; text-align: left; padding: 8px 10px; color: #475467; font-weight: 600; border-bottom: 1px solid #e4e7ec; }
+.dk-bang td { padding: 8px 10px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+.dk-bang tr.on td { background: #f5f7ff; }
+.dk-bang .r { text-align: right; white-space: nowrap; }
+.dk-cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475467; }
+.dk-tt { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.dk-tt.on { background: #ecfdf3; color: #027a48; }
+.dk-tt.off { background: #f2f4f7; color: #667085; }
+.dk-sua { border: 1px solid #c7d2fe; background: #f8f9ff; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.dk-sua-o { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.dk-sua-nut { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.dk-sua-nut .checkbox { margin-right: auto; }
+@media (max-width: 900px) { .dk-dong { grid-template-columns: 24px 1fr auto; } .dk-noi { grid-column: 2 / 4; } .dk-mau-2 { grid-template-columns: 1fr; } }

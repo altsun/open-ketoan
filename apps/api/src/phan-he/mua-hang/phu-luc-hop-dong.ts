@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { kiemDieuKhoan, type DieuKhoan } from './dieu-khoan-bo-sung.js';
 import { writeContractExtra } from './hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -59,7 +60,7 @@ export const appendixInput = z.object({
   contractCode: z.string().trim().min(1).max(64),
   kind: z.enum(Object.keys(APPENDIX_KINDS) as [keyof typeof APPENDIX_KINDS, ...(keyof typeof APPENDIX_KINDS)[]]).default('dieu-khoan'),
   effectiveDate: day,
-  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(20000), z.array(z.object({ title: z.string().max(200), content: z.string().max(2000) })).max(100), z.record(z.string().max(64), z.number())]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
+  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(20000), z.array(z.object({ title: z.string().max(1000), content: z.string().max(10000) })).max(500), z.record(z.string().max(64), z.number())]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
   reason: z.string().trim().min(1, 'Nhập lý do điều chỉnh').max(1000),
 });
 export type AppendixInput = z.infer<typeof appendixInput>;
@@ -84,14 +85,14 @@ export async function listAppendices(trx: Db, tenantId: string, contractCode: st
 }
 
 /** Giá trị mới đúng kiểu của trường (lỗi nói rõ trường nào). */
-function chuanGiaTri(field: string, v: unknown): unknown {
+function chuanGiaTri(field: string, v: unknown, cuGiaTri?: unknown): unknown {
   const f = APPENDIX_FIELDS[field];
   if (!f) throw Errors.validation(`Trường "${field}" không điều chỉnh bằng phụ lục được`);
   if (v === null || v === '') { if (f.kieu === 'text' || f.kieu === 'enum') return ''; if (f.kieu === 'terms' || f.kieu === 'codes') return []; if (f.kieu === 'pctMap') return {}; return null; }
   switch (f.kieu) {
     case 'terms': {
-      if (!Array.isArray(v)) throw Errors.validation(`${f.label}: danh sách điều khoản`);
-      return (v as { title?: unknown; content?: unknown }[]).map((t) => ({ title: String(t?.title ?? '').trim(), content: String(t?.content ?? '').trim() })).filter((t) => t.title || t.content);
+      // [2026-12-16 Nguyễn Văn Thủy] HD-DK — cùng phép kiểm với lưu hợp đồng (dòng mới / sửa phải đủ tiêu đề, nội dung; giới hạn) (đóng góp)
+      return kiemDieuKhoan(v, Array.isArray(cuGiaTri) ? (cuGiaTri as DieuKhoan[]) : [], f.label);
     }
     case 'pctMap': {
       if (typeof v !== 'object' || Array.isArray(v)) throw Errors.validation(`${f.label}: bảng mã → %`);
@@ -135,7 +136,7 @@ export async function saveAppendix(trx: Db, tenantId: string, actor: { id: strin
   const changes = b.changes.map((c) => {
     if (seen.has(c.field)) throw Errors.validation(`Trường "${APPENDIX_FIELDS[c.field]?.label ?? c.field}" ghi hai lần trong phụ lục`);
     seen.add(c.field);
-    const moi = chuanGiaTri(c.field, c.value);
+    const moi = chuanGiaTri(c.field, c.value, x[c.field]);
     const kieu = APPENDIX_FIELDS[c.field]!.kieu;
     const cu = x[c.field] ?? (kieu === 'bool' ? false : kieu === 'terms' || kieu === 'codes' ? [] : kieu === 'pctMap' ? {} : null);
     if (JSON.stringify(cu ?? null) === JSON.stringify(moi ?? null) || ((cu ?? '') === '' && (moi ?? '') === '')) throw Errors.validation(`${APPENDIX_FIELDS[c.field]!.label}: giá trị mới giống giá trị đang có`);

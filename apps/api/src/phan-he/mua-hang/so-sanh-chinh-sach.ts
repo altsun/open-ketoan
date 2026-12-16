@@ -76,3 +76,85 @@ export async function soSanhChinhSach(trx: Db, tenantId: string, q: { side: 'pur
   }
   return { at: q.at, side: q.side, branches, rows: rows.map(({ skus: _s, brands: _b, caDon: _c, ...r }) => r) };
 }
+
+// [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: hiệu quả từng chương trình khuyến mại theo chi nhánh (thiết kế MH39 · So sánh chính sách bán hàng) (đóng góp)
+//   doanh thu kỳ khuyến mại / kỳ gốc (bán − trả lại, trước thuế) và chiết khấu đã giảm trên mã hàng của chương trình (mã khai, hoặc nhãn / nhóm khai),
+//   chỉ chi nhánh được áp chương trình (không khai chi nhánh = mọi chi nhánh có bán). Lãi gộp tăng thêm do màn tính theo biên lãi gộp người dùng chọn.
+export async function hieuQuaKhuyenMai(trx: Db, tenantId: string, q: { key: string; kFrom: string; kTo: string; bFrom: string; bTo: string }) {
+  const ds = (await dsChinhSachBan(trx, tenantId, { at: q.kTo, domain: 'sale' })).items;
+  const i = ds.find((x) => x.policyKey === q.key) ?? (await dsChinhSachBan(trx, tenantId, { at: q.kFrom, domain: 'sale' })).items.find((x) => x.policyKey === q.key);
+  if (!i) return { key: q.key, rows: [] as { branch: string; name: string; km: number; goc: number; ck: number; slKm: number; slGoc: number }[] };
+  const p = (i.params ?? {}) as Record<string, unknown>;
+  const sc = (p.scope ?? {}) as { brandCodes?: string[]; groupCodes?: string[] };
+  const skus = [...maTrong(p)]; const brands = sc.brandCodes ?? []; const groups = sc.groupCodes ?? [];
+  const cn = (i.scope as { branchCodes?: string[] }).branchCodes ?? [];
+  const hang = skus.length ? sql`l.sku = ANY(${skus}::text[])`
+    : brands.length || groups.length ? sql`EXISTS (SELECT 1 FROM products pr WHERE pr.tenant_id = l.tenant_id AND pr.sku = l.sku AND (pr.brand_code = ANY(${brands}::text[]) OR pr.group_code = ANY(${groups}::text[])))`
+    : sql`true`;
+  const res = await sql<{ branch: string; name: string; km: string; goc: string; ck: string; sl_km: string; sl_goc: string }>`
+    SELECT br.code AS branch, MAX(br.name) AS name,
+           COALESCE(SUM(l.amount_before_tax * l.sign) FILTER (WHERE l.doc_date BETWEEN ${q.kFrom}::date AND ${q.kTo}::date), 0) AS km,
+           COALESCE(SUM(l.amount_before_tax * l.sign) FILTER (WHERE l.doc_date BETWEEN ${q.bFrom}::date AND ${q.bTo}::date), 0) AS goc,
+           COALESCE(SUM(l.discount * l.sign) FILTER (WHERE l.doc_date BETWEEN ${q.kFrom}::date AND ${q.kTo}::date), 0) AS ck,
+           COALESCE(SUM(l.qty * l.sign) FILTER (WHERE l.doc_date BETWEEN ${q.kFrom}::date AND ${q.kTo}::date), 0) AS sl_km,
+           COALESCE(SUM(l.qty * l.sign) FILTER (WHERE l.doc_date BETWEEN ${q.bFrom}::date AND ${q.bTo}::date), 0) AS sl_goc
+      FROM sales_lines l JOIN branches br ON br.id = l.branch_id JOIN accounting_events d ON d.id = l.event_id
+     WHERE l.tenant_id = ${tenantId} AND (d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'
+       AND ((l.doc_date BETWEEN ${q.kFrom}::date AND ${q.kTo}::date) OR (l.doc_date BETWEEN ${q.bFrom}::date AND ${q.bTo}::date))
+       AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``}
+     GROUP BY br.code ORDER BY br.code`.execute(trx);
+  return { key: q.key, rows: res.rows.map((r) => ({ branch: r.branch, name: r.name, km: Number(r.km), goc: Number(r.goc), ck: Number(r.ck), slKm: Number(r.sl_km), slGoc: Number(r.sl_goc) })) };
+}
+
+// [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng (đặc tả mục 5): mọi chương trình khuyến mại hiệu lực giao kỳ khuyến mại, mỗi chương trình số theo từng chi nhánh (đóng góp)
+//   doanh thu = dòng không phải quà, trước thuế, bán − trả; doanh thu gốc quy đổi = gốc × L_KM / L_gốc; chi phí KM = chiết khấu trên dòng + giá vốn quà;
+//   biên lãi gộp = 1 − giá vốn / doanh thu mã chương trình kỳ gốc (chưa có giá vốn → tạm 25%); lãi gộp tăng thêm = (KM − gốc quy đổi) × biên − chi phí KM.
+const soNgay = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000) + 1;
+export async function soSanhKhuyenMai(trx: Db, tenantId: string, q: { kmFrom: string; kmTo: string; baseFrom: string; baseTo: string; group?: string }) {
+  const lKm = soNgay(q.kmFrom, q.kmTo); const lGoc = Math.max(1, soNgay(q.baseFrom, q.baseTo));
+  const gom = new Map<string, Awaited<ReturnType<typeof dsChinhSachBan>>['items'][number]>();
+  for (const at of [q.kmTo, q.kmFrom]) for (const i of (await dsChinhSachBan(trx, tenantId, { at, domain: 'sale' })).items) if (i.params && !gom.has(i.policyKey)) gom.set(i.policyKey, i);
+  const policies = [];
+  for (const i of gom.values()) {
+    const p = i.params as Record<string, unknown>;
+    const sc = (p.scope ?? {}) as { brandCodes?: string[]; groupCodes?: string[] };
+    const skus = [...maTrong(p)]; const brands = sc.brandCodes ?? []; const groups = sc.groupCodes ?? [];
+    const vFrom = typeof p.validFrom === 'string' ? p.validFrom : i.effectiveFrom ?? null; const vTo = typeof p.validTo === 'string' ? p.validTo : i.effectiveTo ?? null;
+    if ((vFrom && vFrom > q.kmTo) || (vTo && vTo < q.kmFrom)) continue;
+    if (q.group && !groups.includes(q.group)) {
+      if (!skus.length) continue;
+      const co = await sql<{ n: string }>`SELECT count(*) AS n FROM products WHERE tenant_id = ${tenantId} AND sku = ANY(${skus}::text[]) AND group_code = ${q.group}`.execute(trx);
+      if (!Number(co.rows[0]?.n)) continue;
+    }
+    const cn = (i.scope as { branchCodes?: string[] }).branchCodes ?? [];
+    const hang = skus.length ? sql`l.sku = ANY(${skus}::text[])`
+      : brands.length || groups.length ? sql`EXISTS (SELECT 1 FROM products pr WHERE pr.tenant_id = l.tenant_id AND pr.sku = l.sku AND (pr.brand_code = ANY(${brands}::text[]) OR pr.group_code = ANY(${groups}::text[])))`
+      : sql`true`;
+    const km = sql`l.doc_date BETWEEN ${q.kmFrom}::date AND ${q.kmTo}::date`; const goc = sql`l.doc_date BETWEEN ${q.baseFrom}::date AND ${q.baseTo}::date`;
+    const res = await sql<{ code: string; name: string; dt_km: string; dt_goc: string; ck: string; qua: string; von_goc: string; don: string }>`
+      SELECT br.code, MAX(br.name) AS name,
+             COALESCE(SUM(l.amount_before_tax * l.sign) FILTER (WHERE ${km} AND NOT l.is_gift), 0) AS dt_km,
+             COALESCE(SUM(l.amount_before_tax * l.sign) FILTER (WHERE ${goc} AND NOT l.is_gift), 0) AS dt_goc,
+             COALESCE(SUM(l.discount * l.sign) FILTER (WHERE ${km}), 0) AS ck,
+             COALESCE(SUM(COALESCE(l.cost, 0) * l.sign) FILTER (WHERE ${km} AND l.is_gift), 0) AS qua,
+             COALESCE(SUM(COALESCE(l.cost, 0) * l.sign) FILTER (WHERE ${goc} AND NOT l.is_gift), 0) AS von_goc,
+             COUNT(DISTINCT l.event_id) FILTER (WHERE ${km}) AS don
+        FROM sales_lines l JOIN branches br ON br.id = l.branch_id JOIN accounting_events d ON d.id = l.event_id
+       WHERE l.tenant_id = ${tenantId} AND d.status <> 'cancelled' AND (d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'
+         AND ((${km}) OR (${goc})) AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``}
+       GROUP BY br.code ORDER BY br.code`.execute(trx);
+    const units = res.rows.map((r) => {
+      const revenueKm = Math.round(Number(r.dt_km)); const revenueBase = Math.round(Number(r.dt_goc)); const quyDoi = Math.round((revenueBase * lKm) / lGoc);
+      const cost = Math.round(Number(r.ck) + Number(r.qua)); const von = Number(r.von_goc);
+      const margin = revenueBase > 0 && von > 0 ? 1 - von / revenueBase : 0.25;
+      return { code: r.code, name: r.name, revenueKm, revenueBase, baseScaled: quyDoi, cost, margin, noCost: !(revenueBase > 0 && von > 0),
+        grossUplift: Math.round((revenueKm - quyDoi) * margin - cost), growthPct: quyDoi ? ((revenueKm - quyDoi) / quyDoi) * 100 : null, orders: Number(r.don) };
+    }).filter((u) => u.revenueKm || u.revenueBase);
+    const sum = (k: 'revenueKm' | 'revenueBase' | 'baseScaled' | 'cost' | 'grossUplift') => units.reduce((s, u) => s + u[k], 0);
+    policies.push({ policyKey: i.policyKey, name: typeof p.name === 'string' && p.name ? p.name : i.policyKey, ruleContract: i.ruleContract,
+      type: getRuleContract(i.ruleContract)?.title ?? i.ruleContract, validFrom: vFrom, validTo: vTo, nUnits: units.length, lowData: units.filter((u) => u.orders > 0).length < 3,
+      revenueKm: sum('revenueKm'), revenueBase: sum('revenueBase'), cost: sum('cost'), grossUplift: sum('grossUplift'),
+      growthPct: sum('baseScaled') ? ((sum('revenueKm') - sum('baseScaled')) / sum('baseScaled')) * 100 : null, units });
+  }
+  return { level: 'branch' as const, lKm, lGoc, policies };
+}

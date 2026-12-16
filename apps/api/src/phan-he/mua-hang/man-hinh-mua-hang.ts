@@ -85,12 +85,12 @@ dangKyManHinh({
 // ---------------- Danh mục / cấu hình mua hàng (lệnh giữ catalog:write / settings:write, gác thêm qua lenh)
 // [2026-11-30 06:00 AM Nguyễn Văn Thủy] bỏ màn Hồ sơ nhà cung cấp (MH01); quyền sửa giá mua chuyển sang Hợp đồng mua hàng (MH29) (đóng góp)
 dangKyManHinh({
-  key: 'mua-hang.chinh-sach', ma: 'MH04', nhom, nhan: 'Chính sách mua hàng', duongDan: '/mua-hang/chinh-sach',
+  key: 'mua-hang.chinh-sach', ma: 'MH04', nhom, nhan: 'Chính sách thương mại nhà cung cấp', duongDan: '/mua-hang/chinh-sach', // [2026-12-15 Nguyễn Văn Thủy] CSTM — tên theo mockup đặc tả V1.1 (đóng góp)
   thaoTac: {
     xem: xem('chinh-sach'),
     them: { quyen: 'mua-hang:chinh-sach-lap', nhan: 'Thêm', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies')] },
     sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa', loai: 'ghi',
-      lenh: [L('PUT', '/api/v1/purchase/policies/:id')] }, // HMTUAN: điều chuyển hạn mức chuyển sang quyền Điều chỉnh hạn mức (MH05)
+      lenh: [L('PUT', '/api/v1/purchase/policies/:id'), L('POST', '/api/v1/purchase/policies/:id/comment')] }, // [2026-12-15 Nguyễn Văn Thủy] CSTM — + bình luận / trao đổi trên chính sách (đóng góp) · HMTUAN: điều chuyển hạn mức chuyển sang quyền Điều chỉnh hạn mức (MH05)
     huy: { quyen: 'mua-hang:chinh-sach-xoa', nhan: 'Xoá nháp', loai: 'huy', lenh: [L('DELETE', '/api/v1/purchase/policies/:id')] },
     // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ chính sách: Duyệt / Bỏ duyệt / Ngừng áp dụng / Áp dụng lại (đóng góp)
     duyet: { quyen: 'mua-hang:chinh-sach-duyet', nhan: 'Duyệt', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/:id/lifecycle')] },

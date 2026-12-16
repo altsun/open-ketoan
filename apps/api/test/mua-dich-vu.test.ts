@@ -144,6 +144,20 @@ describe('Mua hàng không qua kho — hoá đơn ở đầu chứng từ (như 
     expect(Number(no)).toBeGreaterThanOrEqual(2_000_000);
     const ds = (await call(t, 'GET', '/api/v1/purchase/invoices?partnerCode=NCC-DV')).body.data.find((x: { no: string }) => x.no === '0000901');
     expect(ds.daLap).toBe(true);
+    // [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán mang chính số chứng từ mua (không cấp số PK), gắn chứng từ gốc, không hiện ở Phiếu điều chỉnh kế toán (đóng góp)
+    const ev = (await sql<{ doc_no: string; src: string | null }>`SELECT doc_no, payload->'sourceRef'->>'type' AS src FROM accounting_events
+      WHERE tenant_id = ${tid} AND doc_type = 'manual' AND payload->>'reference' = ${r.body.data.docNo}`.execute(db)).rows;
+    expect(ev.length).toBe(1);
+    expect(ev[0]!.doc_no).toBe(r.body.data.docNo);
+    expect(ev[0]!.src).toBe('mua-hang.document');
+    // Bỏ ghi sổ rồi ghi lại: bút toán mới thêm đuôi -2, không trùng số
+    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/unapprove`, { reason: 'Kiểm thử ghi lại' });
+    if (bo.status === 200) {
+      const lai = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+      expect(lai.status, JSON.stringify(lai.body)).toBe(200);
+      const nos = (await sql<{ doc_no: string }>`SELECT doc_no FROM accounting_events WHERE tenant_id = ${tid} AND doc_type = 'manual' AND payload->>'reference' = ${r.body.data.docNo} ORDER BY id`.execute(db)).rows.map((x) => x.doc_no);
+      expect(nos).toEqual([r.body.data.docNo, `${r.body.data.docNo}-2`]);
+    }
   });
 });
 

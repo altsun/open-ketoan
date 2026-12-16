@@ -1,6 +1,8 @@
 # NT-BH-121 · Quà Z theo chương trình BH18 — máy bán tự tách bill Z
 <!-- [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: chỉ quà của chương trình tách sang bill Z theo cột Mã Z ở BH18; thu ngân không thao tác (đóng góp) -->
 
+> **[16/12/2026] Công tắc BH17 của phiếu này đã bỏ — xem [NT-BH-127](NT-BH-127-xuat-vat-moi-kenh.md):** ô Xuất VAT ở BH18 quyết định ở mọi kênh, quà bỏ tích luôn sang bill Z ở máy bán. <!-- [2026-12-16 12:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-127 (đóng góp) -->
+
 | | |
 |---|---|
 | Phân hệ | Bán hàng — chương trình khuyến mại BH18 (khuôn `sale.promo.*` của Core), máy bán POS (tgs_pos), module `pos` |

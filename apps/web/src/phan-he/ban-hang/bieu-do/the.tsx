@@ -1,5 +1,9 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — các thẻ của BH29 Biểu đồ bán hàng, mỗi thẻ một khối dữ liệu của API (đóng góp)
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useBranches } from '@/components/filters';
 import type { KhoiBanHang, ChiSo, TheoLuanChuyen, OLuanChuyen } from './api';
 import { chuDau, MAU, ngayTon, ngayVN, phanTram, so, tien, tienTach } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, ThanhTyLe, VongTyLe } from '@/components/bieu-do/nho';
@@ -166,7 +170,7 @@ export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['l
   return (
     <div className="card dem" style={{ padding: 20, marginBottom: 20 }}>
       <div className="the-dau" style={{ marginBottom: 16 }}>
-        <div className="tieu-de-the" title="Vòng quay / năm = giá vốn hàng bán trong kỳ quy ra năm ÷ giá trị tồn cuối kỳ. Ngày tồn = 365 ÷ vòng quay">Tốc độ luân chuyển hàng hóa theo {THEO.find((t) => t.ma === theo)!.chu}</div>
+        <div className="tieu-de-the" title="Vòng quay = (giá vốn hàng bán trong kỳ × 365) ÷ (số ngày kỳ × tồn kho trung bình của nhãn / nhóm / cửa hàng theo bộ lọc); tồn TB = (tồn đầu kỳ + tồn cuối kỳ) ÷ 2. Ngày tồn = 365 ÷ vòng quay">Tốc độ luân chuyển hàng hóa theo {THEO.find((t) => t.ma === theo)!.chu}</div>
         <PhanDoan ds={THEO} chon={theo} onChon={onTheo} />
       </div>
       <div className={`luoi-lc${dangTai ? ' dang-tai' : ''}`}>
@@ -196,25 +200,36 @@ export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['l
 }
 
 // ── Kênh bán ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: từng cửa hàng chọn nguồn bán → đếm số đơn theo nguồn ở từng cửa hàng (đóng góp)
+type DongKenh = { channelCode: string; channelName: string; kind: string; branchCode: string; orders: number; revenue: number };
 export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
+  const [tatCa, setTatCa] = useState(false);
+  const dsCn = useBranches(); const tenCn = (c: string) => dsCn.data?.find((b) => b.code === c)?.name ?? c;
+  const q = useQuery({ queryKey: ['bh29-kenh', d?.tu, d?.den, d?.cuaHang?.join(',')], enabled: Boolean(d) && (d!.cuaHang === null || d!.cuaHang.length > 0),
+    queryFn: () => api.get<DongKenh[]>('/api/v1/m/pos/reports/channels', { from: d!.tu, to: d!.den, ...(d!.cuaHang ? { branchCodes: d!.cuaHang.join(',') } : {}) }), staleTime: 60_000, retry: false });
+  const rows = q.data ?? [];
+  const kenh = [...new Map(rows.map((r) => [r.channelCode, r.channelName])).entries()].map(([ma, ten]) => ({ ma, ten, don: rows.filter((r) => r.channelCode === ma).reduce((s, r) => s + r.orders, 0) })).sort((a, b) => b.don - a.don);
+  const tong = kenh.reduce((s, k) => s + k.don, 0) || 1;
+  const ch = [...new Set(rows.map((r) => r.branchCode))].map((c) => ({ c, don: rows.filter((r) => r.branchCode === c).reduce((s, r) => s + r.orders, 0) })).sort((a, b) => b.don - a.don);
+  const hien = tatCa ? ch : ch.slice(0, 6); const kenhCot = kenh.slice(0, 4);
+  const o = (c: string, k: string) => rows.filter((r) => r.branchCode === c && r.channelCode === k).reduce((s, r) => s + r.orders, 0);
   return (
     <div className="card dem" style={{ padding: 20 }}>
-      <div className="tieu-de-the" style={{ marginBottom: 16 }}>Tốc độ theo kênh bán</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {d?.dong.map((k, i) => (
-          <div key={k.ma}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6, gap: 8 }}>
-              <div><span style={{ fontWeight: 600 }}>{k.ten}</span>{k.phu && <span className="muted" style={{ fontSize: 12 }}> · {k.phu}</span>}{k.mau && <NhanMau ly="Kênh online chưa nối dữ liệu — số tạm theo tỉ lệ so với cửa hàng" />}</div>
-              <div className="mono" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{so(k.spNgay, 1)} SP/ngày</div>
-            </div>
-            <ThanhTyLe pt={k.tyTrong} mau={MAU[i % MAU.length]} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748B', marginTop: 4 }}>
-              <span>{k.cr === null ? '' : `CR ${so(k.cr, 1)}%`}</span><span>{k.tyTrong}% tổng SP</span>
-            </div>
-          </div>
-        ))}
-        {!d && <div className="trong">Đang tải…</div>}
-      </div>
+      <div className="tieu-de-the" style={{ marginBottom: 4 }}>Tốc độ kênh bán</div>
+      <div className="muted" style={{ fontSize: 11.5, marginBottom: 14 }}>Số đơn theo nguồn bán từng cửa hàng chọn</div>
+      {!d || q.isLoading ? <div className="trong">Đang tải…</div> : q.error ? <div className="trong">Chưa xem được số theo kênh (cần quyền báo cáo máy bán).</div> : !rows.length ? <div className="trong">Chưa có đơn ghi nguồn bán trong kỳ</div> : <>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
+          {kenh.slice(0, 5).map((k, i) => <div key={k.ma}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ fontWeight: 600 }}>{k.ten}</span><span className="mono" style={{ fontWeight: 600 }}>{so(k.don)} đơn · {so(k.don / d.soNgay, 1)}/ngày</span></div>
+            <ThanhTyLe pt={(k.don / tong) * 100} mau={MAU[i % MAU.length]} />
+          </div>)}
+        </div>
+        <table /* vf-ngoai-le: bảng kênh trong thẻ biểu đồ, cỡ chữ 12 theo mẫu */ className="bd-kenh" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+          <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Cửa hàng</th>{kenhCot.map((k) => <th key={k.ma} title={k.ten} style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.ten}</th>)}<th style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Tổng</th></tr></thead>
+          <tbody>{hien.map((x) => <tr key={x.c} style={{ borderTop: '1px solid #F1F5F9' }}><td style={{ padding: '5px 6px', maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${x.c} · ${tenCn(x.c)}`}>{tenCn(x.c)}</td>{kenhCot.map((k) => <td key={k.ma} className="mono" style={{ textAlign: 'right', padding: '5px 6px' }}>{so(o(x.c, k.ma)) || '·'}</td>)}<td className="mono" style={{ textAlign: 'right', padding: '5px 6px', fontWeight: 600 }}>{so(x.don)}</td></tr>)}</tbody>
+        </table>
+        {ch.length > 6 && <button type="button" className="btn btn-link" style={{ fontSize: 12, padding: '6px 0 0' }} onClick={() => setTatCa(!tatCa)}>{tatCa ? 'Thu gọn' : `Xem tất cả ${ch.length} cửa hàng`}</button>}
+      </>}
     </div>
   );
 }
@@ -246,8 +261,8 @@ export function TheHoanThanh({ d }: { d?: KhoiBanHang['hoanThanh'] }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {o('Tỷ lệ trả hàng', `${so(d.tyLeTra.giaTri, 1)}%`, d.tyLeTra.chenh, ' điểm', true)}
           {o('Chu kỳ bán', `${so(d.chuKy.giaTri, 1)} ngày`, d.chuKy.chenh, ' ngày', true, true)}
-          {o('KH quay lại', `${so(d.khachQuayLai.giaTri, 1)}%`, d.khachQuayLai.chenh, ' điểm', false)}
-          {o('NPS', `+${d.nps.giaTri}`, d.nps.chenh, '', false, true)}
+          {o('KH quay lại (có SĐT, > 2 đơn)', `${so(d.khachQuayLai.giaTri, 1)}%`, d.khachQuayLai.chenh, ' điểm', false)}
+          {o('UPT (SP / giao dịch)', so(d.upt.giaTri, 2), d.upt.chenh, '', false)}
         </div>
       </> : <div className="trong">Đang tải…</div>}
     </div>
