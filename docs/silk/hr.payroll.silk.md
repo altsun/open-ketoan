@@ -3,17 +3,17 @@ silk: bizcity_silk_thread@1
 id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
-keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance]
+keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 2da79c5169162ad6958208050461fee1d34c7bbc
+commit: 5f85e47f5d3f6aed5e372ab18c269ebaa2a1309f
 updated: 2026-12-16
 origin: native
 spec: mixed
 implementation: partial
 verification: run
-runs: [20261216T085205214Z-d6f964a1b324dcb4, 20261216T085209795Z-6bcba03cc0a50252]
+runs: [20261216T090940084Z-b421dd9d022c72a4, 20261216T085209795Z-6bcba03cc0a50252]
 acceptance: pending
 sharing: repo
 contributors: [khanhtd]
@@ -23,6 +23,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-16 09:31 AM khanhtd] PHASE-044 — sợi nháp từ tài liệu nghiệp vụ lương (bản 15/12/2026) và mã module nhan-su; chưa được bộ phận nghiệp vụ duyệt (đóng góp) -->
 <!-- [2026-12-16 02:46 PM khanhtd] PHASE-044 — G02 có mã: lệnh chi duyệt hai cấp (R01, R06), màn NSU16; ghim lại commit (đóng góp) -->
 <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 có mã: R07 nộp BH theo đơn vị BHXH, R08 D02-LT, màn NSU17; ghim lại commit (đóng góp) -->
+<!-- [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 có mã: R09 in 02-LĐTL / phiếu lương; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -44,10 +45,11 @@ Bảng lương đã khoá mới sinh lệnh chi; số chi từng người = th�
 | R06 | Lệnh chi duyệt hai cấp: kế toán trưởng rồi chủ đơn vị; người lập không duyệt, một người không duyệt cả hai cấp (`NS_LC_SOD`); dòng tiền mặt bắt buộc lý do; ghi sổ lúc bấm "đã chuyển", kiểm lại số tài khoản (`NS_LC_BANK_CHANGED`) (G02). Một ủy nhiệm chi gộp cả bảng, mỗi dòng Nợ 33411 giữ chiều nhân viên (Q4, G01) chưa có mã — tạm mỗi người một chứng từ | `modules/nhan-su/api/lenh-chi.ts#duyetLenhChi` · `modules/nhan-su/api/lenh-chi.ts#daChuyenLenhChi` · `modules/nhan-su/api/documents/lenh-chi.workflow.yaml` |
 | R07 | Số phải nộp BH theo mã đơn vị BHXH của từng tỉnh × tháng; chi nhánh cùng tỉnh nộp chung (Q2); một chi nhánh một đơn vị (`NS_BH_BRANCH_TAKEN`); một phiếu gộp các quỹ, ghi sổ mỗi chi nhánh một chứng từ; hạn = cuối tháng của kỳ; chi nhánh đã thuộc đơn vị không nộp BH lẻ (`NS_BH_USE_UNIT`); huỷ cả phiếu, không huỷ lẻ (`NS_BH_GROUPED`) (G05) | `modules/nhan-su/api/bao-hiem.ts#nopBhDonVi` · `modules/nhan-su/api/bao-hiem.ts#luuDonVi` · `modules/nhan-su/api/domain/bao-hiem.ts#deadlineState` |
 | R08 | D02-LT: tăng = HĐ có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; giảm = nghỉ việc, hết HĐ không nối tiếp, RO / Ô / TS ≥ 14 ngày; điều chỉnh = mức đóng (lương HĐ + phụ cấp tính BH) đổi (G04) | `modules/nhan-su/api/domain/bao-hiem.ts#d02Changes` |
+| R09 | In 02-LĐTL có cột ký nhận và phiếu lương từng người theo số đã lưu của bảng; bảng chưa duyệt in kèm "BẢN TÍNH THỬ"; dòng nhóm lương bảo mật người in không xem được thì không in; phiếu lương lưu PDF, nhân sự gửi riêng từng người (G06) | `modules/nhan-su/web/in-luong.ts#bang02LDTL` · `modules/nhan-su/web/in-luong.ts#phieuLuong` |
 
 ## Màn và mockup
 
-NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương, NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã.
+NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương (In 02-LĐTL, In phiếu lương — `in-luong.ts`), NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã.
 
 ## Quyết định
 
@@ -65,7 +67,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 �
 
 ## Test
 
-`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` — run_id `20261216T085205214Z-d6f964a1b324dcb4` (module 128/128), `20261216T085209795Z-6bcba03cc0a50252` (API 166/166, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
+`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` · `modules/nhan-su/test/in-luong.test.ts` — run_id `20261216T090940084Z-b421dd9d022c72a4` (module 132/132), `20261216T085209795Z-6bcba03cc0a50252` (API 166/166, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
 
 ## Nghiệm thu
 
