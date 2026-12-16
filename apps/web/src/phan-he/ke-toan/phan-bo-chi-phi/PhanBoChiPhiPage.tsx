@@ -270,11 +270,10 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
     <Modal wide title={r ? t('ketoan:cost_alloc.detail_title', { code: r.code, status: tt[r.status] }) : t('ketoan:cost_alloc.title')} onClose={onClose} helpKey="phan-bo-chi-phi-chung" footer={nut ?? <button className="btn" onClick={onClose}>{t('ketoan:action.back')}</button>}>
       {q.isLoading ? <Loading /> : r && (
         <div className="full col" style={{ gap: 8 }}>
-          <div className="muted">{t('ketoan:cost_alloc.detail_meta', { period: r.period, by: r.runBy, at: dateTime(r.runAt), total: so(r.total), pct: r.threshold })}</div>
+          {/* [2026-12-16 03:10 PM kiennt] NT-KT-001 — bỏ dòng tóm tắt và dòng "Không chia": người chạy / tổng có ở danh sách Lần chạy, lý do không chia có ở thẻ Nguồn chi phí (người dùng yêu cầu) (đóng góp) */}
           {r.returnedReason && r.status === 'draft' && <div className="alert alert-warn">{t('ketoan:cost_alloc.returned', { reason: r.returnedReason })}</div>}
           {r.status === 'reversed' && r.reverseReason && <div className="alert alert-warn">{t('ketoan:cost_alloc.reversed_note', { by: r.reversedBy, reason: r.reverseReason })}</div>}
           {r.canhBao.map((w) => <div key={w} className="alert alert-warn">{w}</div>)}
-          {r.boQua.length > 0 && <div className="muted">{t('ketoan:cost_alloc.skipped', { list: r.boQua.map((b) => `${b.unit} ${b.account} ${money(b.amount)} (${b.lyDo})`).join('; ') })}</div>}
           {r.bienDong.length > 0 && (
             <div className="col" style={{ gap: 4 }}>
               <strong>{t('ketoan:cost_alloc.variance_head', { pct: r.threshold })}</strong>
