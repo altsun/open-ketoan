@@ -1,6 +1,6 @@
 /**
- * [2026-12-15 05:30 PM kiennt] NT-DM-028 — khoản mục gắn một TK 641 / 642 + loại trực tiếp shop / chi phí chung; báo cáo chi phí chưa gắn đơn vị,
- * kế toán trưởng chấp nhận dòng có lý do; tổng theo đơn vị (docs/nghiem-thu/danh-muc/NT-DM-028-khoan-muc-truc-tiep-chi-phi-chung.md) (đóng góp)
+ * [2026-12-15 05:30 PM kiennt] NT-DM-029 — khoản mục gắn một TK 641 / 642 + loại trực tiếp shop / chi phí chung; báo cáo chi phí chưa gắn đơn vị,
+ * kế toán trưởng chấp nhận dòng có lý do; tổng theo đơn vị (docs/nghiem-thu/danh-muc/NT-DM-029-khoan-muc-truc-tiep-chi-phi-chung.md) (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
@@ -37,7 +37,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 
-describe('NT-DM-028 khoản mục trực tiếp shop / chi phí chung', () => {
+describe('NT-DM-029 khoản mục trực tiếp shop / chi phí chung', () => {
   it('ACC24: khai 6 khoản mục; chặn tài khoản ngoài 641 / 642, tài khoản tổng hợp, thiếu loại', async () => {
     const loi = async (extra: Record<string, unknown>, chu: RegExp) => {
       const r = await call(ctx, 'PUT', '/api/v1/dimensions/cost_item/KM-X', { name: 'Thử', extra });

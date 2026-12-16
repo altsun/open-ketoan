@@ -1,6 +1,6 @@
 # Phân bổ chi phí chung (ACC11)
 
-<!-- [2026-12-15 06:30 PM kiennt] NT-KT-001 + NT-DM-028 — hướng dẫn màn Phân bổ chi phí chung và ô khoản mục ACC24 (đóng góp) -->
+<!-- [2026-12-15 06:30 PM kiennt] NT-KT-001 + NT-DM-029 — hướng dẫn màn Phân bổ chi phí chung và ô khoản mục ACC24 (đóng góp) -->
 <!-- [2026-12-15 06:10 PM kiennt] NT-KT-001 — số ngày theo kỳ, cảnh báo số nguồn đổi ở mọi trạng thái, nút Chạy thử lại (đóng góp) -->
 <!-- [2026-12-15 03:25 PM kiennt] NT-KT-001 — khớp với bản đã làm: cách nhập đơn vị / khoản mục trên phiếu chi, nút Duyệt khoá với người chạy (đóng góp) -->
 

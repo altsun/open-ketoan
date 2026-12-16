@@ -1,5 +1,5 @@
--- [2026-12-15 04:45 PM kiennt] NT-KT-001 — phân bổ chi phí chung xuống shop, kèm NT-DM-028 (đóng góp)
---   Phiếu: docs/nghiem-thu/ke-toan/NT-KT-001-phan-bo-chi-phi-chung-xuong-shop.md, docs/nghiem-thu/danh-muc/NT-DM-028-khoan-muc-truc-tiep-chi-phi-chung.md
+-- [2026-12-15 04:45 PM kiennt] NT-KT-001 — phân bổ chi phí chung xuống shop, kèm NT-DM-029 (đóng góp)
+--   Phiếu: docs/nghiem-thu/ke-toan/NT-KT-001-phan-bo-chi-phi-chung-xuong-shop.md, docs/nghiem-thu/danh-muc/NT-DM-029-khoan-muc-truc-tiep-chi-phi-chung.md
 --   - allocation_runs: lần chạy phân bổ của một kỳ (tháng): mã PB-YYYY-MM-NN, trạng thái Chạy thử → Chờ duyệt → Đã duyệt → Đã ghi sổ → Đã đảo,
 --     người chạy / duyệt / ghi sổ / đảo, ngưỡng biến động đã dùng, ảnh chụp shop – hạng – trọng số – đơn vị cha lúc chạy, giải trình biến động.
 --     Mỗi kỳ chỉ một lần chạy còn hiệu lực (chưa đảo).
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS allocation_runs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS allocation_runs_code_uq ON allocation_runs (tenant_id, code);
 CREATE UNIQUE INDEX IF NOT EXISTS allocation_runs_hieu_luc_uq ON allocation_runs (tenant_id, period) WHERE status <> 'reversed';
-COMMENT ON TABLE  allocation_runs IS 'Lần chạy phân bổ chi phí chung của HO / chi nhánh xuống shop theo trọng số hạng (0251, NT-KT-001). Mỗi kỳ một lần còn hiệu lực.';
+COMMENT ON TABLE  allocation_runs IS 'Lần chạy phân bổ chi phí chung của HO / chi nhánh xuống shop theo trọng số hạng (0252, NT-KT-001). Mỗi kỳ một lần còn hiệu lực.';
 COMMENT ON COLUMN allocation_runs.id              IS 'Khoá lần chạy';
 COMMENT ON COLUMN allocation_runs.tenant_id       IS 'Đơn vị';
 COMMENT ON COLUMN allocation_runs.code            IS 'Mã lần chạy PB-YYYY-MM-NN';
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS allocation_run_lines (
   rounding      numeric(18,2) NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS allocation_run_lines_run_idx ON allocation_run_lines (run_id);
-COMMENT ON TABLE  allocation_run_lines IS 'Số chia của lần chạy phân bổ chi phí chung (0251, NT-KT-001)';
+COMMENT ON TABLE  allocation_run_lines IS 'Số chia của lần chạy phân bổ chi phí chung (0252, NT-KT-001)';
 COMMENT ON COLUMN allocation_run_lines.id            IS 'Khoá dòng';
 COMMENT ON COLUMN allocation_run_lines.run_id        IS 'Lần chạy';
 COMMENT ON COLUMN allocation_run_lines.tenant_id     IS 'Đơn vị';
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS cost_allocation_exceptions (
   accepted_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS cost_allocation_exceptions_line_uq ON cost_allocation_exceptions (tenant_id, ledger_line_id);
-COMMENT ON TABLE  cost_allocation_exceptions IS 'Dòng chi phí 641 / 642 vi phạm quy tắc khoản mục mà kế toán trưởng chấp nhận (0251, NT-DM-028)';
+COMMENT ON TABLE  cost_allocation_exceptions IS 'Dòng chi phí 641 / 642 vi phạm quy tắc khoản mục mà kế toán trưởng chấp nhận (0252, NT-DM-029)';
 COMMENT ON COLUMN cost_allocation_exceptions.id             IS 'Khoá dòng';
 COMMENT ON COLUMN cost_allocation_exceptions.tenant_id      IS 'Đơn vị';
 COMMENT ON COLUMN cost_allocation_exceptions.ledger_line_id IS 'Dòng sổ cái được chấp nhận';
@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS cost_allocation_settings (
   updated_by         text   NOT NULL DEFAULT '',
   updated_at         timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE  cost_allocation_settings IS 'Cài đặt phân bổ chi phí chung (0251, NT-KT-001)';
+COMMENT ON TABLE  cost_allocation_settings IS 'Cài đặt phân bổ chi phí chung (0252, NT-KT-001)';
 COMMENT ON COLUMN cost_allocation_settings.tenant_id          IS 'Đơn vị';
 COMMENT ON COLUMN cost_allocation_settings.variance_threshold IS 'Ngưỡng biến động chi phí nhận phân bổ của shop so với kỳ trước phải giải trình (%); 0 = tắt';
 COMMENT ON COLUMN cost_allocation_settings.updated_by         IS 'Người sửa gần nhất';

@@ -1,7 +1,8 @@
-# NT-DM-028 · Khoản mục chi phí "trực tiếp shop / chi phí chung" và đơn vị chịu chi phí
-<!-- [2026-12-15 02:30 PM kiennt] NT-DM-028 — tạo phiếu (nháp): khoản mục chi phí gắn một TK 641/642 và cờ trực tiếp shop / chi phí chung; chứng từ chi phí bắt buộc đơn vị + khoản mục; chặn khoản mục trực tiếp ghi vào đơn vị cấp trên; báo cáo chi phí chưa gắn đơn vị — đầu vào của NT-KT-001 (đóng góp) -->
-<!-- [2026-12-15 06:30 PM kiennt] NT-DM-028 — chốt phiếu (dùng đề xuất, ghi chỗ đổi: không chặn lúc ghi, kế toán trưởng chấp nhận dòng), ghi thiết kế đã làm và kết quả chạy (đóng góp) -->
-<!-- [2026-12-15 03:25 PM kiennt] NT-DM-028 — khớp tài liệu với bản đã làm: bỏ chữ "chặn / ghi đè" còn sót (chốt #3), báo cáo nằm ở thẻ ACC11, cách nhập đơn vị + khoản mục trên phiếu chi; ghi kết quả test giao diện (đóng góp) -->
+# NT-DM-029 · Khoản mục chi phí "trực tiếp shop / chi phí chung" và đơn vị chịu chi phí
+<!-- [2026-12-15 02:30 PM kiennt] NT-DM-029 — tạo phiếu (nháp): khoản mục chi phí gắn một TK 641/642 và cờ trực tiếp shop / chi phí chung; chứng từ chi phí bắt buộc đơn vị + khoản mục; chặn khoản mục trực tiếp ghi vào đơn vị cấp trên; báo cáo chi phí chưa gắn đơn vị — đầu vào của NT-KT-001 (đóng góp) -->
+<!-- [2026-12-15 06:30 PM kiennt] NT-DM-029 — chốt phiếu (dùng đề xuất, ghi chỗ đổi: không chặn lúc ghi, kế toán trưởng chấp nhận dòng), ghi thiết kế đã làm và kết quả chạy (đóng góp) -->
+<!-- [2026-12-16 09:00 AM kiennt] NT-DM-029 — đổi mã từ NT-DM-028 (mã đó đã dùng cho giá bán tự động theo chi nhánh trên dev), migration 0251 → 0252 (đóng góp) -->
+<!-- [2026-12-15 03:25 PM kiennt] NT-DM-029 — khớp tài liệu với bản đã làm: bỏ chữ "chặn / ghi đè" còn sót (chốt #3), báo cáo nằm ở thẻ ACC11, cách nhập đơn vị + khoản mục trên phiếu chi; ghi kết quả test giao diện (đóng góp) -->
 
 | | |
 |---|---|
@@ -149,7 +150,7 @@ Phiếu ngày 28/10 không hiện (ngoài kỳ; không có cài đặt ngày áp
 - **Khoản mục**: tài khoản và loại phân bổ lưu ở `dimensions.extra` của khoản mục (`{ account, allocation: 'direct' | 'shared' }`).
   - Kiểm ở lệnh lưu danh mục `apps/api/src/modules/dimensions/dimension.routes.ts`: chỉ tài khoản chi tiết 641 / 642; có tài khoản thì bắt buộc loại.
   - ACC24 thêm hai ô và hai cột; lọc theo loại bằng hàng lọc của lưới.
-- **Chấp nhận dòng** (thay ghi đè, chốt #3): bảng `cost_allocation_exceptions` (migration 0251, chung với NT-KT-001), ghi nhật ký kiểm toán.
+- **Chấp nhận dòng** (thay ghi đè, chốt #3): bảng `cost_allocation_exceptions` (migration 0252, chung với NT-KT-001), ghi nhật ký kiểm toán.
 - **Hàm dùng chung** `chiPhiTheoDonVi(kỳ)` và `chiPhiChuaGanDonVi(kỳ)` ở `apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts`. NT-KT-001 lấy nguồn từ đây.
 - **API**:
   - `GET /api/v1/ke-toan/chi-phi-chua-gan-don-vi` (tham số kỳ `ky`)
@@ -167,7 +168,7 @@ Phiếu ngày 28/10 không hiện (ngoài kỳ; không có cài đặt ngày áp
 |---|---|
 | Ngày chạy | 15/12/2026 (local, DB test) |
 | Bản code (commit) | nhánh `feat/nt-kt-001-phan-bo-chi-phi-chung` (chưa commit) |
-| Test tự động | `apps/api/test/nt-dm-028-khoan-muc-phan-bo.test.ts`: 4 / 4 đạt |
+| Test tự động | `apps/api/test/nt-dm-029-khoan-muc-phan-bo.test.ts`: 4 / 4 đạt |
 | Tiêu chí lên mức | không |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
@@ -188,3 +189,4 @@ Phiếu ngày 28/10 không hiện (ngoài kỳ; không có cài đặt ngày áp
 | 15/12/2026 | Tạo phiếu (nháp) từ tài liệu "Phân bổ chi phí theo đơn vị và hạng shop" |
 | 15/12/2026 | Chốt theo đề xuất, đổi #3 (không chặn lúc ghi: báo cáo + kế toán trưởng chấp nhận) và #5 (không cài ngày áp dụng). Làm xong, ghi kết quả chạy |
 | 15/12/2026 | Khớp tài liệu với bản đã làm (bỏ chữ chặn / ghi đè còn sót, chỗ đặt báo cáo, cách nhập đơn vị và khoản mục); thêm kết quả test giao diện |
+| 16/12/2026 | Đổi mã NT-DM-028 → NT-DM-029 (NT-DM-028 đã dùng cho giá bán tự động theo chi nhánh), migration 0251 → 0252 |

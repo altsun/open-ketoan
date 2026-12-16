@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/ke-toan
-// [2026-12-15 05:00 PM kiennt] NT-DM-028 + NT-KT-001 — chi phí theo đơn vị / khoản mục, chi phí chưa gắn đơn vị (kế toán trưởng chấp nhận có lý do);
+// [2026-12-15 05:00 PM kiennt] NT-DM-029 + NT-KT-001 — chi phí theo đơn vị / khoản mục, chi phí chưa gắn đơn vị (kế toán trưởng chấp nhận có lý do);
 //   lần chạy phân bổ chi phí chung HO / chi nhánh xuống shop theo trọng số hạng: chạy thử, giải trình, gửi duyệt, duyệt / trả lại, ghi sổ, huỷ (đảo);
 //   bảng kê, P&L shop / chi nhánh trước – sau phân bổ, chi phí theo hạng (màn ACC11) (đóng góp)
 /**
@@ -8,7 +8,7 @@
  * dims.costUnit của dòng (lõi gán một đơn vị cho cả bút toán), mã lần chạy ở dims.allocationRun. Báo cáo quản trị đọc costUnit;
  * sổ / báo cáo theo chi nhánh của lõi vẫn thấy chi phí ở đơn vị nguồn (đã ghi ở phiếu).
  *
- * Kiểm khoản mục (NT-DM-028): lõi chưa có chỗ móc kiểm dòng trước khi ghi sổ cho mọi loại chứng từ, nên không chặn lúc ghi. Báo cáo
+ * Kiểm khoản mục (NT-DM-029): lõi chưa có chỗ móc kiểm dòng trước khi ghi sổ cho mọi loại chứng từ, nên không chặn lúc ghi. Báo cáo
  * "Chi phí chưa gắn đơn vị" phát hiện dòng sai; kế toán trưởng chấp nhận từng dòng có lý do; bộ chạy phân bổ từ chối khi còn dòng chưa
  * xử lý. Chặn lúc ghi và chặn khoá sổ là đề xuất lõi.
  *
@@ -75,7 +75,7 @@ const tron2 = (x: number) => Math.round(x * 100) / 100;
 const num = (v: unknown) => Number(v ?? 0);
 const LA_CP = sql`(l.account_code LIKE '641%' OR l.account_code LIKE '642%')`;
 
-/* ------------------------------------------------------------------ khoản mục (NT-DM-028) */
+/* ------------------------------------------------------------------ khoản mục (NT-DM-029) */
 
 export type LoaiPhanBo = 'direct' | 'shared';
 export interface KhoanMuc { code: string; name: string; account: string | null; allocation: LoaiPhanBo | null }
@@ -158,7 +158,7 @@ export async function chiPhiChuaGanDonVi(trx: Db, tenantId: string, k: Ky): Prom
     else if (!item.account || !item.allocation) lyDo.push('chua-phan-loai');
     else {
       if (item.account !== r.account_code) lyDo.push('khong-khop-tk');
-      // Cửa hàng đã tích "không nhận phân bổ" vẫn là chi phí trực tiếp của chính đơn vị đó (NT-DM-028 mục 7 #5).
+      // Cửa hàng đã tích "không nhận phân bổ" vẫn là chi phí trực tiếp của chính đơn vị đó (NT-DM-029 mục 7 #5).
       if (item.allocation === 'direct' && !u?.laShop) lyDo.push('truc-tiep-cap-tren');
     }
     if (u?.laShop && !u.isActive) lyDo.push('shop-ngung');

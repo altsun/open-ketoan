@@ -59,7 +59,7 @@ export async function dimensionRoutes(app: FastifyInstance): Promise<void> {
 // Mã cũ trong handler chạy trong giao dịch của action (sameTx); service tự mở giao dịch có bản *In.
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
-// [2026-12-15 05:00 PM kiennt] NT-DM-028 — khoản mục: tài khoản chi phí 641 / 642 + loại phân bổ (direct trực tiếp shop / shared chi phí chung) ở extra (đóng góp)
+// [2026-12-15 05:00 PM kiennt] NT-DM-029 — khoản mục: tài khoản chi phí 641 / 642 + loại phân bổ (direct trực tiếp shop / shared chi phí chung) ở extra (đóng góp)
 /** Kiểm thông tin phân bổ của khoản mục (ACC24): tài khoản 641 / 642 chi tiết, loại bắt buộc khi có tài khoản. */
 async function kiemKhoanMuc(trx: Tx, tenantId: string, extra: Record<string, unknown>): Promise<void> {
   const account = typeof extra.account === 'string' ? extra.account.trim() : '';

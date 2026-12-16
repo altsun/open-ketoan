@@ -1,4 +1,4 @@
-// [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-028 — màn ACC11 Phân bổ chi phí chung: lần chạy (chạy thử, giải trình, gửi duyệt, duyệt / trả lại,
+// [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-029 — màn ACC11 Phân bổ chi phí chung: lần chạy (chạy thử, giải trình, gửi duyệt, duyệt / trả lại,
 //   ghi sổ, huỷ – đảo), bảng kê; chi phí chưa gắn đơn vị (kế toán trưởng chấp nhận có lý do); chi phí theo đơn vị; P&L shop / chi nhánh, theo hạng (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

@@ -428,7 +428,7 @@ export const CHU_KETOAN = {
     'price.missing_base': 'Chưa đủ giá mua NCC / giá vốn / tỷ lệ lãi',
     'price.keep_old_company': 'giữ giá bán cố định cũ (nếu có), bán theo giá công ty.',
     'price.keep_old_branch': 'giữ giá bán cố định cũ (nếu có), bán theo giá chi nhánh / công ty.',
-    // [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-028 — màn ACC11 Phân bổ chi phí chung, ô khoản mục ACC24 (đóng góp)
+    // [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-029 — màn ACC11 Phân bổ chi phí chung, ô khoản mục ACC24 (đóng góp)
     'cost_alloc.title': 'Phân bổ chi phí chung',
     'cost_alloc.subtitle': 'Chia chi phí chung của HO và chi nhánh xuống shop theo trọng số hạng (DM21): chạy thử, duyệt, ghi sổ; bảng kê và P&L shop.',
     'cost_alloc.no_access': 'Bạn chưa có quyền xem màn này.',
@@ -933,7 +933,7 @@ export const CHU_KETOAN = {
     'price.missing_base': 'Missing supplier price / cost / markup',
     'price.keep_old_company': 'the old fixed price is kept (if any); sold at the company price.',
     'price.keep_old_branch': 'the old fixed price is kept (if any); sold at the branch / company price.',
-    // [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-028 — màn ACC11 Phân bổ chi phí chung, ô khoản mục ACC24 (đóng góp)
+    // [2026-12-15 06:00 PM kiennt] NT-KT-001 + NT-DM-029 — màn ACC11 Phân bổ chi phí chung, ô khoản mục ACC24 (đóng góp)
     'cost_alloc.title': 'Shared cost allocation',
     'cost_alloc.subtitle': 'Allocate HO and branch shared costs to shops by tier weight (DM21): trial run, approve, post; schedule and shop P&L.',
     'cost_alloc.no_access': 'You do not have permission to view this screen.',

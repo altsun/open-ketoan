@@ -26,7 +26,7 @@ import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 import { ChonSoDoToChuc } from '@/components/CayDonVi';
 import { NgayInput } from '@/components/NgayInput';
-// [2026-12-15 06:00 PM kiennt] NT-DM-028 — khoản mục (ACC24): tài khoản chi phí 641 / 642 + loại phân bổ trực tiếp shop / chi phí chung (đóng góp)
+// [2026-12-15 06:00 PM kiennt] NT-DM-029 — khoản mục (ACC24): tài khoản chi phí 641 / 642 + loại phân bổ trực tiếp shop / chi phí chung (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
 
 interface Extra {
@@ -39,7 +39,7 @@ interface Extra {
   loai?: 'thu' | 'chi'; dinhKy?: boolean;
   /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
   orgUnitCode?: string;
-  /** Khoản mục (NT-DM-028): tài khoản chi phí 641 / 642 chi tiết, loại phân bổ (direct trực tiếp shop / shared chi phí chung). */
+  /** Khoản mục (NT-DM-029): tài khoản chi phí 641 / 642 chi tiết, loại phân bổ (direct trực tiếp shop / shared chi phí chung). */
   account?: string; allocation?: 'direct' | 'shared';
 }
 export interface DimRow { code: string; name: string; parentCode: string | null; note: string; isActive: boolean; extra: Extra }

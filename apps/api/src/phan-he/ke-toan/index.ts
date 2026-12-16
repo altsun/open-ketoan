@@ -16,7 +16,7 @@ registerDocumentType('manual_journal', { read: 'ke-toan:but-toan-xem', create: '
 import './man-hinh-ke-toan.js';
 // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (màn DM21) (đóng góp)
 import { hangShopRoutes } from './hang-shop.js';
-// [2026-12-15 05:00 PM kiennt] NT-DM-028 + NT-KT-001 — chi phí chưa gắn đơn vị, phân bổ chi phí chung xuống shop (màn ACC11) (đóng góp)
+// [2026-12-15 05:00 PM kiennt] NT-DM-029 + NT-KT-001 — chi phí chưa gắn đơn vị, phân bổ chi phí chung xuống shop (màn ACC11) (đóng góp)
 import { phanBoChiPhiRoutes } from './phan-bo-chi-phi.js';
 
 export const keToan: ApiModule = {

@@ -15,7 +15,7 @@
 
 Nguồn yêu cầu: tài liệu nghiệp vụ "Phân bổ chi phí theo đơn vị và hạng shop", mục 1–8. Mục 9 (phân bổ theo số thùng, giờ công, ngành hàng, phí dịch vụ HO 136 / 336) **không** thuộc phiếu này.
 
-Phụ thuộc: **NT-DM-023** (hạng shop, trọng số — đã vào dev), **NT-DM-028** (khoản mục trực tiếp / chung, chi phí theo đơn vị — làm cùng nhánh).
+Phụ thuộc: **NT-DM-023** (hạng shop, trọng số — đã vào dev), **NT-DM-029** (khoản mục trực tiếp / chung, chi phí theo đơn vị — làm cùng nhánh).
 
 ## 0. Cần chốt trước khi code
 
@@ -26,7 +26,7 @@ Phụ thuộc: **NT-DM-023** (hạng shop, trọng số — đã vào dev), **NT
 | 3 | Ai được sửa hạng / trọng số: tài liệu là kế toán quản trị sửa, kế toán trưởng duyệt; NT-DM-023 chốt chỉ kế toán trưởng sửa, không duyệt | Giữ như NT-DM-023; phiếu này chỉ thêm bước **duyệt lần chạy** | Như đề xuất |
 | 4 | Ngưỡng biến động phải giải trình (chi phí nhận phân bổ của shop so với kỳ trước) | 20%, khai được trong cài đặt; 0 = tắt | 20%, kế toán trưởng khai ở **Thêm ▾ › Ngưỡng biến động** (bảng `cost_allocation_settings`); lần chạy lưu ngưỡng đã dùng |
 | 5 | HO phân bổ **thẳng** xuống shop hay **qua** chi nhánh | Thẳng xuống shop (tài liệu: hai cách cùng kết quả). Bảng kê vẫn hiện cột "qua chi nhánh" để đối chiếu | Như đề xuất |
-| 6 | Chi phí chung của HO gồm những tài khoản nào | Mọi dòng Nợ 641 / 642 của đơn vị HO có khoản mục loại "Chi phí chung" (NT-DM-028), trừ bút toán phân bổ của chính phiếu này | Như đề xuất, mở rộng cho chi nhánh: nguồn chia = dòng 641 / 642 có khoản mục loại "Chi phí chung" ở mọi đơn vị không phải shop nhận phân bổ (HO, chi nhánh, kho tổng…) |
+| 6 | Chi phí chung của HO gồm những tài khoản nào | Mọi dòng Nợ 641 / 642 của đơn vị HO có khoản mục loại "Chi phí chung" (NT-DM-029), trừ bút toán phân bổ của chính phiếu này | Như đề xuất, mở rộng cho chi nhánh: nguồn chia = dòng 641 / 642 có khoản mục loại "Chi phí chung" ở mọi đơn vị không phải shop nhận phân bổ (HO, chi nhánh, kho tổng…) |
 | 7 | Có cho chạy khi kỳ chưa xong phân bổ TK 242 (ACC31) hoặc còn chi phí chưa gắn đơn vị | Không: từ chối chạy, nêu đủ lý do (tài liệu: ràng buộc cứng) | Như đề xuất |
 
 ## 1. Mục đích quản trị
@@ -44,7 +44,7 @@ Kế toán quản trị chạy cuối tháng, sau phân bổ TK 242 và trước
 **Làm:**
 1. **Lần chạy phân bổ** cho một kỳ (tháng). Mỗi lần chạy có **mã lần chạy** (vd `PB-2026-11-01`), trạng thái: `Chạy thử` → `Chờ duyệt` → `Đã duyệt` → `Đã ghi sổ` → (`Đã đảo`).
 2. **Chạy thử** (không ghi gì vào sổ):
-   - Đọc chi phí chung theo đơn vị × tài khoản × khoản mục (hàm của NT-DM-028).
+   - Đọc chi phí chung theo đơn vị × tài khoản × khoản mục (hàm của NT-DM-029).
    - Đọc shop, hạng, trọng số, đơn vị cha (hàm `shopVaTrongSo` của NT-DM-023), **chụp lại** vào lần chạy.
    - Tính cho từng đơn vị cấp trên (mọi cấp chi nhánh, rồi HO) và từng cặp tài khoản × khoản mục: chi phí chuẩn, số của từng shop, làm tròn.
    - Kiểm: tổng phân bổ = tổng chi phí chung của đơn vị nguồn, đến từng đồng.
@@ -64,7 +64,7 @@ Kế toán quản trị chạy cuối tháng, sau phân bổ TK 242 và trước
 
 ## 3. Khai báo trước
 - Cơ cấu tổ chức, hạng và trọng số như NT-DM-023 mục 5 (bỏ BAC-08): Bắc 4 THUONG (BAC-01..04), 2 PLUS (BAC-05, 06), 1 PREMIUM (BAC-07); Nam 3 THUONG (NAM-01..03), 1 PLUS (NAM-04), 2 PREMIUM (NAM-05, 06). Trọng số THUONG 1, PLUS 1,5, PREMIUM 2. KHO-TONG và ONLINE không nhận phân bổ.
-- Khoản mục như NT-DM-028 mục 5.
+- Khoản mục như NT-DM-029 mục 5.
 - Kỳ 11/2026 chưa khoá; ACC31 tháng 11 đã ghi sổ đủ; báo cáo "Chi phí chưa gắn đơn vị" tháng 11 không còn dòng.
 - Hai người dùng: **KTQT** (kế toán quản trị, quyền chạy) và **KTT** (kế toán trưởng, quyền duyệt). Ngưỡng biến động 20%.
 
@@ -90,7 +90,7 @@ Kế toán quản trị chạy cuối tháng, sau phân bổ TK 242 và trước
 
 **Tình huống D — từ chối chạy**
 1. Bỏ ghi một kỳ phân bổ ACC31 tháng 11 → Chạy thử bị từ chối: "Kỳ 11/2026 chưa ghi sổ phân bổ chi phí trả trước / khấu hao (ACC31): <n> thẻ". Ghi lại ACC31.
-2. Nhập một phiếu chi HO 64278 có khoản mục trực tiếp shop (chưa chấp nhận) → Chạy thử bị từ chối: "Kỳ 11/2026 còn 1 dòng chi phí chưa gắn đơn vị / sai khoản mục…", chỉ sang thẻ "Chi phí chưa gắn đơn vị". Kế toán trưởng chấp nhận dòng (NT-DM-028 chốt #3) hoặc sửa chứng từ thì chạy được.
+2. Nhập một phiếu chi HO 64278 có khoản mục trực tiếp shop (chưa chấp nhận) → Chạy thử bị từ chối: "Kỳ 11/2026 còn 1 dòng chi phí chưa gắn đơn vị / sai khoản mục…", chỉ sang thẻ "Chi phí chưa gắn đơn vị". Kế toán trưởng chấp nhận dòng (NT-DM-029 chốt #3) hoặc sửa chứng từ thì chạy được.
 
 ## 5. Số liệu đầu vào
 
@@ -201,11 +201,11 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | 13 | Toàn chuỗi không có shop nào nhận phân bổ | Từ chối chạy, nêu lý do |
 
 ## 8. Thiết kế đã làm
-- **Migration 0251** `db/migrations/0251_phan_bo_chi_phi_chung.sql` (0250 đã có trên main). Gồm:
+- **Migration 0252** `db/migrations/0252_phan_bo_chi_phi_chung.sql` (0250, 0251 đã có trên dev). Gồm:
   - `allocation_runs`: mã, kỳ, trạng thái, ngưỡng đã dùng, ảnh chụp đơn vị, nguồn, cảnh báo, biến động, giải trình, số ngày hoạt động, người chạy / duyệt / ghi sổ / đảo, lý do. Mỗi kỳ một lần còn hiệu lực.
   - `allocation_run_lines`.
   - `cost_allocation_settings`: ngưỡng biến động.
-  - `cost_allocation_exceptions` (NT-DM-028).
+  - `cost_allocation_exceptions` (NT-DM-029).
   - Cần dấu duyệt của chủ dự án (SC-SIG-1).
 - **Tính toán**: hàm thuần `apps/api/src/phan-he/ke-toan/phan-bo-tinh.ts`, test bằng đúng các bảng mục 6. Phép chia dùng số nguyên nên không lệch đồng nào.
 - **Lần chạy, ghi sổ, báo cáo**: `apps/api/src/phan-he/ke-toan/phan-bo-chi-phi.ts`.
@@ -256,6 +256,7 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | Ngày | Thay đổi |
 |---|---|
 | 15/12/2026 | Tạo phiếu (nháp) từ tài liệu "Phân bổ chi phí theo đơn vị và hạng shop" mục 1–8 |
-| 15/12/2026 | Chốt: chiều phân tích (#1), các mục khác theo đề xuất. Làm xong, ghi thiết kế đã làm (migration 0251, ACC11) và kết quả chạy |
+| 15/12/2026 | Chốt: chiều phân tích (#1), các mục khác theo đề xuất. Làm xong, ghi thiết kế đã làm (migration 0252, ACC11) và kết quả chạy |
 | 15/12/2026 | Khớp tài liệu với bản đã làm (lời từ chối ACC31, tình huống D, mục 7 #6, #11); thêm kết quả test giao diện và các sửa trong lúc test |
 | 15/12/2026 | Test thao tác thực tế: mục 7 #5, #12 bổ sung giới hạn số ngày, cảnh báo số nguồn đổi trước khi ghi sổ, nút Chạy thử lại |
+| 16/12/2026 | Đổi số migration 0251 → 0252 và mã phiếu khoản mục NT-DM-028 → NT-DM-029 (trùng với phần giá bán tự động đã vào dev) |
