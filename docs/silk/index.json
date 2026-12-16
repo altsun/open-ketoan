@@ -199,7 +199,10 @@
         "payslip",
         "05/KK-TNCN",
         "tờ khai thuế",
-        "PIT return"
+        "PIT return",
+        "danh mục nhân viên",
+        "DM04",
+        "employee master"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -210,7 +213,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "2f200fea1a32e7c67eed9be9d443ab618c0b77a3",
+      "commit": "68f6bc11f7cde7cae14d90d607bb6364b33868b7",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
