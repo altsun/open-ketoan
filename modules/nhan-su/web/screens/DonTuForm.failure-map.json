@@ -58,12 +58,12 @@
       "answer": "Nhân viên: đang dùng của chi nhánh đã chọn, trong phạm vi quyền. Không thêm nhân viên tại chỗ (NSU02)."
     },
     {
-      "id": "Q-NSU07-01",
+      "id": "Q-NSUG-01",
       "ask": "Đơn nghỉ có trừ vào ngày nghỉ tuần / lễ không?",
       "answer": "Không: đơn nghỉ chỉ ghi vào ngày thường của lịch bảng công. Đi làm ngày nghỉ lập đơn làm thêm."
     },
     {
-      "id": "Q-NSU07-02",
+      "id": "Q-NSUG-02",
       "ask": "Còn bao nhiêu ngày phép năm?",
       "answer": "B7: đơn phép năm bị chặn khi số ngày xin (bỏ nghỉ tuần, lễ; nửa ngày 0,5) vượt số dư còn lại trừ đơn phép khác chưa chốt công (NS_PN_OVER_BALANCE) — kiểm cả lúc lập và lúc duyệt. Màn hiện số ngày còn xin được. Sổ phép ở NSU08."
     }
@@ -129,7 +129,7 @@
       "level": "block",
       "when": "Người lập tự duyệt đơn của mình (NS_DT_SOD)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -171,7 +171,7 @@
       ],
       "hint": "Rút ngắn đơn, phần thiếu chuyển nghỉ không lương; hoặc lập phiếu điều chỉnh phép nếu số dư sai",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
-      "basis": "Q-NSU07-02"
+      "basis": "Q-NSUG-02"
     }
   ]
 }

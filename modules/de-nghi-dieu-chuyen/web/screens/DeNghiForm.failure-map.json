@@ -7,7 +7,7 @@
     "route": "/app/de-nghi-dieu-chuyen",
     "entities": ["de-nghi-dieu-chuyen/phieu", "kho/chuyen-kho"]
   },
-  "actions": ["lap", "sua", "huy", "duyet", "tu-choi"],
+  "actions": ["them", "sua", "huy", "duyet", "x-tu-choi"],
   "questions": [
     {
       "id": "Q-CHUNG-01",
@@ -77,28 +77,28 @@
   ],
   "rows": [
     {
-      "id": "KHO04-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "id": "KHO04-01", "action": "them", "code": "VALIDATION_ERROR", "level": "block",
       "when": "Tổng SL của một mã vượt tồn kho xuất (DNDC_OVER_STOCK)",
       "target": { "kind": "field", "path": "lines.*.qty" }, "catchAt": ["ui", "module"],
       "hint": "Sản phẩm X chỉ còn N, không thể điều chuyển M — giảm số lượng",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#DNDC_OVER_STOCK", "basis": "Q-KHO-02 (ca 2)"
     },
     {
-      "id": "KHO04-02", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "id": "KHO04-02", "action": "them", "code": "VALIDATION_ERROR", "level": "block",
       "when": "Chi nhánh nhận ngoài danh sách được nhận (DNDC_TO_NOT_ALLOWED) hoặc bỏ trống (DNDC_TO_REQUIRED)",
       "target": { "kind": "field", "path": "toBranchCode" }, "catchAt": ["ui", "module"],
       "hint": "Chọn chi nhánh cha hoặc chi nhánh cùng cha",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#DNDC_TO_NOT_ALLOWED", "basis": "Q-CHUNG-08 (ca 2)"
     },
     {
-      "id": "KHO04-03", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "id": "KHO04-03", "action": "them", "code": "VALIDATION_ERROR", "level": "block",
       "when": "Không còn dòng có mã + SL > 0 (DNDC_NO_LINES)",
       "target": { "kind": "field", "path": "lines" }, "catchAt": ["ui", "module"],
       "hint": "Thêm ít nhất một mặt hàng có số lượng",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#DNDC_NO_LINES", "basis": "Q-CHUNG-06 (ca 2)"
     },
     {
-      "id": "KHO04-04", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "id": "KHO04-04", "action": "them", "code": "VALIDATION_ERROR", "level": "block",
       "when": "Mã hàng không có / đã ngừng (DNDC_SKU_UNKNOWN / DNDC_SKU_INACTIVE), hạn dùng sai dạng (DNDC_EXP_FORMAT)",
       "target": { "kind": "field", "path": "lines.*.sku" }, "catchAt": ["ui", "module"],
       "hint": "Chọn mặt hàng đang dùng; hạn dùng dạng dd/mm/yyyy",
@@ -107,12 +107,12 @@
     {
       "id": "KHO04-05", "action": "sua", "code": "CONFLICT", "level": "block",
       "when": "Sửa bằng phiên bản cũ, hoặc đề nghị không còn Chờ duyệt",
-      "target": { "kind": "form" }, "catchAt": ["module"],
+      "target": { "kind": "state" }, "catchAt": ["module"],
       "hint": "Tải lại đề nghị",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#409", "basis": "Q-CHUNG-03 (ca 3, 6)"
     },
     {
-      "id": "KHO04-06", "action": "lap", "code": "FORBIDDEN", "level": "block",
+      "id": "KHO04-06", "action": "them", "code": "FORBIDDEN", "level": "block",
       "when": "Lập / huỷ cho chi nhánh ngoài phạm vi của mình (BRANCH_OUT_OF_SCOPE), hoặc khai chi nhánh khác chi nhánh của đề nghị",
       "target": { "kind": "field", "path": "branchCode" }, "catchAt": ["module"],
       "hint": "Chỉ lập đề nghị cho chi nhánh mình làm việc",
@@ -121,12 +121,12 @@
     {
       "id": "KHO04-07", "action": "duyet", "code": "FORBIDDEN", "level": "block",
       "when": "Không có de-nghi-dieu-chuyen:duyet (hoặc kho:chuyen-kho-lap khi lập KHO01)",
-      "target": { "kind": "form" }, "catchAt": ["ui", "module"],
+      "target": { "kind": "state" }, "catchAt": ["ui", "module"],
       "hint": "Nhờ người có quyền duyệt / lập chuyển kho",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#403", "basis": "Q-CHUNG-01 (ca 4)"
     },
     {
-      "id": "KHO04-08", "action": "tu-choi", "code": "VALIDATION_ERROR", "level": "block",
+      "id": "KHO04-08", "action": "x-tu-choi", "code": "VALIDATION_ERROR", "level": "block",
       "when": "Lý do từ chối dưới 5 ký tự (DNDC_REASON_REQUIRED)",
       "target": { "kind": "field", "path": "reason" }, "catchAt": ["ui", "module"],
       "hint": "Nhập lý do từ chối",
@@ -135,7 +135,7 @@
     {
       "id": "KHO04-09", "action": "duyet", "code": "CONFLICT", "level": "block",
       "when": "Duyệt đề nghị đã huỷ / từ chối / đã lập chuyển kho",
-      "target": { "kind": "form" }, "catchAt": ["module"],
+      "target": { "kind": "state" }, "catchAt": ["module"],
       "hint": "Đề nghị không còn chờ duyệt — tải lại",
       "test": "apps/api/test/nt-bh-056-de-nghi-dieu-chuyen.test.ts#409", "basis": "Q-CHUNG-02 (ca 6, 7)"
     }

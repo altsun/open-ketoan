@@ -4,6 +4,7 @@
  * - Nhân viên nhận diện bằng mã Danh mục nhân viên DM04 (chiều `employee` trên dòng sổ). Module không ghi được danh mục của Core
  *   (ctx.actions.call chỉ gọi action đọc): màn thêm mã vào DM04 bằng phiên người dùng (`PUT /api/v1/dimensions/employee/:code`, quyền
  *   catalog:write) rồi mới lưu hồ sơ; máy chủ kiểm lại mã có trong DM04, thiếu thì chặn NS_NV_DM04_MISSING.
+ *   Hồ sơ là gốc của DM04 (2026-12-16): sau khi lưu / ngừng dùng, màn đẩy tên + trạng thái dùng sang DM04 (web/dm04.ts).
  * - Hồ sơ không xoá, chỉ ngừng dùng (ECP-13). Mã không đổi sau khi lập.
  * - Hợp đồng: draft → running (duyệt) → terminated; draft → cancelled. Đã duyệt thì không sửa — lập hợp đồng mới.
  * - Tham số pháp lý đọc ở thư viện vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng; thư viện không có giá trị thì chặn, không lấy mặc định.
