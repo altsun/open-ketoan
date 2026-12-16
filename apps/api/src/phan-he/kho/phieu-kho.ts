@@ -385,6 +385,38 @@ export async function boDuyetPhieu(trx: Db, auth: AuthContext, docKey: string, r
 
 type PhieuRow = { doc_ref: string; doc_no: string; doc_date: string; branch_code: string; partner_ref: string; title: string; total: string; status: string; meta: Record<string, unknown>; parents: { ref: string; type: string; no: string; title: string }[] | null };
 
+// [2026-12-16 04:00 PM kiennt] NT-KHO-016 — chứng từ nghiệp vụ KIÊM phiếu nhập (0227: mua hàng, chuyển kho, nhập xuất khác… tự ghi sổ kho, không sinh phiếu con):
+//   KHO08 đọc thẳng dòng sổ kho vào (qty > 0) của các chứng từ đó, hiện thành dòng chỉ xem, chứng từ nguồn là chính chứng từ gốc — không ghi lại
+//   dòng phái sinh vào sổ chứng từ (giữ quyết định 0227). Định danh `kho.nhap:<docKey>` dùng chung đường xem chi tiết (đóng góp)
+async function chungTuKiemNhap(trx: Db, tenantId: string, q: { from?: string; to?: string; branchCodes?: string; search?: string; docKey?: string }) {
+  const branches = (q.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const s = q.search?.trim() ? `%${q.search.trim()}%` : null;
+  const rows = (await sql<{ doc_key: string; doc_type: string; doc_no: string; doc_date: string; branch_code: string; partner_code: string; n: string; total: string; unpriced: string;
+    parents: { ref: string; type: string; no: string; title: string }[] | null }>`
+    SELECT e.doc_key, e.doc_type, e.doc_no, e.doc_date::text AS doc_date, COALESCE(b.code, '') AS branch_code, COALESCE(p.code, '') AS partner_code,
+           count(m.id)::text AS n, COALESCE(sum(abs(COALESCE(m.amount, 0))), 0)::text AS total, count(m.id) FILTER (WHERE COALESCE(m.amount, 0) = 0)::text AS unpriced,
+           (SELECT jsonb_agg(jsonb_build_object('ref', d.doc_ref, 'type', d.doc_type, 'no', d.doc_no, 'title', d.title))
+              FROM document_links l JOIN business_documents d ON d.tenant_id = l.tenant_id AND d.doc_ref = l.from_ref
+             WHERE l.tenant_id = e.tenant_id AND l.role = 'ledger' AND l.to_ref = 'ledger.event:' || e.doc_key
+               AND l.from_ref NOT LIKE 'kho.nhap:%' AND l.from_ref NOT LIKE 'kho.xuat:%') AS parents
+      FROM accounting_events e
+      JOIN inventory_movements m ON m.tenant_id = e.tenant_id AND m.event_id = e.id AND m.qty > 0
+      LEFT JOIN branches b ON b.id = e.branch_id LEFT JOIN partners p ON p.id = e.partner_id
+     WHERE e.tenant_id = ${tenantId} AND e.status = 'posted' AND e.doc_key NOT LIKE 'kho:nk:%' AND e.doc_key NOT LIKE 'kho:xk:%'
+       AND (${q.docKey ?? null}::text IS NULL OR e.doc_key = ${q.docKey ?? null})
+       AND (${q.from ?? null}::date IS NULL OR e.doc_date >= ${q.from ?? null}::date)
+       AND (${q.to ?? null}::date IS NULL OR e.doc_date <= ${q.to ?? null}::date)
+       AND (${branches.length === 0} OR b.code = ANY(${branches}::text[]))
+       AND (${s}::text IS NULL OR e.doc_no ILIKE ${s} OR p.code ILIKE ${s} OR m.sku ILIKE ${s} OR m.name ILIKE ${s})
+     GROUP BY e.id, e.tenant_id, e.doc_key, e.doc_type, e.doc_no, e.doc_date, b.code, p.code
+     ORDER BY e.doc_date DESC, e.doc_no DESC LIMIT 1000`.execute(trx)).rows;
+  return rows.map((r) => ({
+    ref: `kho.nhap:${r.doc_key}`, docKey: r.doc_key, docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code, partner: r.partner_code,
+    total: toNumber(r.total), status: 'done', lines: Number(r.n), source: r.doc_type, reason: SRC_LABEL[r.doc_type] ?? r.doc_type, purposeCode: null,
+    direct: false, kiem: true, parents: r.parents ?? [], unpriced: Number(r.unpriced), parentNo: r.doc_no,
+  }));
+}
+
 export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'xuat'; from?: string; to?: string; branchCodes?: string; search?: string }) {
   const type = q.huong === 'nhap' ? 'stock.receipt' : 'stock.issue';
   const branches = (q.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -407,7 +439,7 @@ export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'x
     SELECT doc_key, payload->>'purposeCode' AS p, payload->>'reasonCode' AS rc FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${docKeys}::text[])`.execute(trx)).rows;
   const purposeOf = new Map(evRows.map((r) => [r.doc_key, r.p]));
   const khongHd = new Set(evRows.filter((r) => r.rc === CHUYEN_KHONG_HD).map((r) => r.doc_key));
-  return rows.map((r) => {
+  const phieu = rows.map((r) => {
     const src = String(r.meta.sourceDocType ?? '');
     const p = purposeOf.get(String(r.meta.docKey ?? ''));
     return {
@@ -416,9 +448,24 @@ export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'x
       reason: p ? purposes.get(p) ?? p : khongHd.has(String(r.meta.docKey ?? '')) ? (q.huong === 'nhap' ? 'Nhận kho không hoá đơn' : 'Chuyển kho không hoá đơn') : SRC_LABEL[src] ?? src, purposeCode: p ?? null,
       direct: /^kho:(nk|xk):/.test(String(r.meta.docKey ?? '')), parents: r.parents ?? [],
       // 0215: số dòng chưa có giá trị (chờ tính giá vốn định giá) — không coi 0 là giá nhập chính thức
-      unpriced: Number(r.meta.unpriced ?? 0), parentNo: String(r.meta.parentNo ?? ''),
+      unpriced: Number(r.meta.unpriced ?? 0), parentNo: String(r.meta.parentNo ?? ''), kiem: false,
     };
   });
+  if (q.huong !== 'nhap') return phieu;
+  // NT-KHO-016: phiếu lập ở Kho + chứng từ kiêm nhập; phiếu phái sinh cũ (trước 0227) còn sót cùng định danh thì giữ phiếu, bỏ dòng kiêm
+  const daCo = new Set(phieu.map((r) => r.ref));
+  return [...phieu, ...(await chungTuKiemNhap(trx, tenantId, q)).filter((r) => !daCo.has(r.ref))]
+    .sort((a, b) => b.docDate.localeCompare(a.docDate) || b.docNo.localeCompare(a.docNo));
+}
+
+/** NT-KHO-016: `kho.nhap:<docKey>` của chứng từ kiêm nhập (không có dòng ở sổ chứng từ) → dựng đầu phiếu từ sự việc để đọc dòng sổ kho. */
+async function chungTuKiemNhapRow(trx: Db, tenantId: string, ref: string): Promise<(PhieuRow & { doc_type: string }) | undefined> {
+  const m = /^kho\.nhap:(.+)$/.exec(ref);
+  if (!m || /^kho:(nk|xk):/.test(m[1]!)) return undefined;
+  const r = (await chungTuKiemNhap(trx, tenantId, { docKey: m[1]! }))[0];
+  if (!r) return undefined;
+  return { doc_ref: r.ref, doc_type: 'stock.receipt', doc_no: r.docNo, doc_date: r.docDate, branch_code: r.branchCode, partner_ref: r.partner, title: '', total: String(r.total),
+    status: r.status, meta: { docKey: r.docKey, sourceDocType: r.source }, parents: r.parents };
 }
 
 export async function chiTietPhieu(trx: Db, tenantId: string, ref: string) {
@@ -427,7 +474,8 @@ export async function chiTietPhieu(trx: Db, tenantId: string, ref: string) {
            (SELECT jsonb_agg(jsonb_build_object('ref', p.doc_ref, 'type', p.doc_type, 'no', p.doc_no, 'title', p.title))
               FROM document_links l JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref
              WHERE l.tenant_id = b.tenant_id AND l.from_ref = b.doc_ref AND l.role = 'source') AS parents
-      FROM business_documents b WHERE b.tenant_id = ${tenantId} AND b.doc_ref = ${ref} AND b.doc_type IN ('stock.receipt', 'stock.issue')`.execute(trx)).rows[0];
+      FROM business_documents b WHERE b.tenant_id = ${tenantId} AND b.doc_ref = ${ref} AND b.doc_type IN ('stock.receipt', 'stock.issue')`.execute(trx)).rows[0]
+    ?? await chungTuKiemNhapRow(trx, tenantId, ref);
   if (!b) throw Errors.notFound('phiếu kho');
   const docKey = String(b.meta.docKey ?? '');
   const inbound = b.doc_type === 'stock.receipt';

@@ -64,8 +64,19 @@ describe('Mua hàng kiêm nhập kho (0227): không phiếu nhập kho con, tồ
     expect(refs).toContain(parent);
     expect(refs.filter((x: string) => x.startsWith('kho.nhap:') && !x.startsWith('kho.nhap:kho:nk:'))).toEqual([]);
     expect((await call(t, 'GET', '/api/v1/business-documents?item=KHONG-CO-MA&from=2026-01-01&to=2026-12-31')).body.data.items).toEqual([]);
-    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap');
-    expect(ds.body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
+    // [2026-12-16 04:00 PM kiennt] NT-KHO-016 — KHO08 hiện chứng từ mua kiêm phiếu nhập (dòng chỉ xem, chứng từ nguồn = phiếu mua); sổ chứng từ vẫn không có phiếu con (đóng góp)
+    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&from=2026-10-20&to=2026-10-20');
+    const kiem = ds.body.data.filter((x: { direct: boolean }) => !x.direct);
+    expect(kiem.every((x: { kiem: boolean }) => x.kiem)).toBe(true);
+    const dongMua = kiem.find((x: { docNo: string }) => x.docNo === r.body.data.docNo);
+    expect(dongMua).toMatchObject({ status: 'done', source: 'purchase', reason: 'Mua hàng', branchCode: 'CN-NA', lines: 1, total: 600_000 });
+    expect(dongMua.parents.map((x: { ref: string }) => x.ref)).toEqual([parent]);
+    const ct = await call(t, 'GET', `/api/v1/kho/phieu/chi-tiet?ref=${encodeURIComponent(dongMua.ref)}`);
+    expect(ct.status, JSON.stringify(ct.body)).toBe(200);
+    expect(ct.body.data.lines.map((x: { sku: string; qty: number }) => [x.sku, x.qty])).toEqual([['PK1', 12]]);
+    // phiếu xuất (KHO09) không nhận dòng kiêm; lọc theo chi nhánh khác không ra
+    expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat&from=2026-10-20&to=2026-10-20')).body.data.some((x: { kiem: boolean }) => x.kiem)).toBe(false);
+    expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&from=2026-10-20&to=2026-10-20&branchCodes=KHONG-CO')).body.data).toEqual([]);
     const the = await call(t, 'GET', '/api/v1/inventory/item-ledger?sku=PK1&from=2026-10-01&to=2026-10-31');
     expect(the.status, JSON.stringify(the.body)).toBe(200);
     expect(the.body.data.rows.find((x: { docNo: string }) => x.docNo === r.body.data.docNo)).toMatchObject({ kindLabel: 'Mua hàng (kiêm nhập kho)', inQty: 12 });
@@ -278,7 +289,9 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     const cho = await call(t, 'GET', '/api/v1/kho/phieu/chuyen-khong-hoa-don?branchCode=SHOP-PK');
     expect(cho.body.data.find((x: { id: string }) => x.id === ck.body.data.id)).toMatchObject({ toBranchCode: 'SHOP-PK', lines: [{ sku: 'PK1', qty: 2, choHoaDon: true }] });
     // 0227: chuyển kho tự kiêm xuất / nhập — KHO08 / KHO09 không còn đầu nhận / đầu xuất của phiếu chuyển (theo dõi ở KHO10 + chính phiếu chuyển)
-    expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK')).body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
+    // [2026-12-16 04:00 PM kiennt] NT-KHO-016 — đầu nhận của phiếu chuyển hiện ở KHO08 dạng dòng kiêm phiếu nhập (chỉ xem); KHO09 vẫn không (đóng góp)
+    const nhanCk = (await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK')).body.data.filter((x: { direct: boolean }) => !x.direct);
+    expect(nhanCk.map((x: { kiem: boolean; source: string; branchCode: string; lines: number }) => [x.kiem, x.source, x.branchCode, x.lines])).toEqual([[true, 'transfer', 'SHOP-PK', 1]]);
     expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat&branchCodes=CN-NA')).body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
     expect((await call(t, 'GET', '/api/v1/purchase/orders-open')).status).toBe(200);
   });
