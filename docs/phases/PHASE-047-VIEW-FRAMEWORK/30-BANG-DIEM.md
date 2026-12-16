@@ -115,7 +115,7 @@ Phụ lục đưa điểm tham chiếu **58 / 100** (sẵn sàng) và **64 / 90*
 | conformance / `--lane selfcheck --strict` | **ĐỎ** (3) | SC-UI-5 41 chỗ chữ mới ở 6 tệp sau sổ nợ (NhapExcelWizard, ChanChungTu, VoucherModal — S047-25; ChiTietChungTu, analysis.ts — qua `dev`; AccountsPage); SC-SIG-1 `db/migrations/0248_hang_shop.sql` thiếu dấu; SC-DOC-4 `docs/nghiep-vu/57-…` trỏ thư mục không có | mã / tài liệu | tác giả từng tệp |
 | conformance / `node --test` CLI + flow + cham-pr | **ĐỎ** (3 / 106) | `saving-model.test.mjs`: README viết lại 14/12 (`abf21d677`, `1f8b5e902`) mất các dòng số đo mà test kiểm | tài liệu | chủ README |
 | Pages / `bang-viec.mjs --check` | ĐẠT | — | — | — |
-| ci / test API trên PostgreSQL | **14 / 565 tệp đỏ, 66 / 4 144 test** (548 tệp đạt, 3 bỏ qua) | 6 tệp do lõi thiếu `payroll`; 8 tệp chưa rõ nguyên nhân (§4.7) | — | CSDL riêng `ketoan_test_ci_e950`, commit `e950e3cb` |
+| ci / test API trên PostgreSQL | **14 / 565 tệp đỏ, 66 / 4 144 test** (548 tệp đạt, 3 bỏ qua) | 5 tệp do lõi thiếu `payroll` (hết từ 0.9.0); 9 tệp còn đỏ (§4.7) | — | CSDL riêng `ketoan_test_ci_e950`, commit `e950e3cb` |
 | (thêm) `test:web` — chưa có trong CI | 121 / 123 trên nhánh S047-43 | `HangShopPage.tsx` `nutRieng=` (NT-DM-023, vào `main` qua #1841); rào ô ngày `nhan-su` đã miễn ở #1848 (`dev`) | mã | kiennt |
 
 Ghi chú môi trường máy: CSDL `ketoan_test` dùng chung đã áp `0228_chuyen_kho_tra_nhan_thieu.sql` lúc 15:27 ngày 10/12, trước khi tệp được ký lúc 16:21 ⇒ `MIGRATION_CHECKSUM_MISMATCH`. Bản phát hành v0.5.0, v0.6.1 đều chứa bản đã ký; CI dựng CSDL mới nên không gặp. Không xoá CSDL dùng chung — chạy lại trên CSDL test riêng.
@@ -137,7 +137,7 @@ Ghi chú môi trường máy: CSDL `ketoan_test` dùng chung đã áp `0228_chuy
 | Không UI trùng chưa duyệt | UNKNOWN — rào hiện chỉ quét thanh nút; quét rộng (Button, Modal, Sheet, Form, bộ lọc…) là việc sau |
 | Không test quan trọng đỏ | KHÔNG ĐẠT — typecheck Kernel, README, HangShopPage |
 | Không CI đỏ chưa giải thích | giải thích đủ (§4.2); chưa xanh |
-| Mua hàng 18 / 18 | UNKNOWN — chưa chấm lại từng tiêu chí |
+| Mua hàng 18 / 18 | **KHÔNG ĐẠT** — 0 / 18 đạt PASS, 47 / 90 (§4.8) |
 
 ### 4.5 Nhìn lại
 
@@ -172,3 +172,63 @@ Chạy `npm test` trên CSDL mới `ketoan_test_ci_e950`: CSDL `ketoan_test` dù
 | | `sdk-modules.contract` (1) | mảng chờ rỗng mà có 4 phần tử | UNKNOWN |
 
 Nhóm "chưa rõ" mới chỉ đọc lỗi đầu tiên, chưa tìm nguyên nhân; không tự sửa việc của người khác (R-REV-5). Mã đã đổi sau `e950e3cb`, nên cần chạy lại trên `main` mới trước khi giao việc.
+
+### 4.8 Đo lại trên `main` 5e95e71ef (16/12) và chấm 18 tiêu chí Mua hàng
+<!-- [2026-12-16 12:21 AM Võ Hoàng] PHASE-047 — đo lại sau khi ghim lõi 0.9.0 (#1861); sửa số nhóm payroll ở §4.7 (5 tệp, không phải 6); chấm MH-01…18 theo thang 0–5 của phụ lục (đóng góp) -->
+
+**Đo lại sau khi `main` ghim open-silk 0.9.0** (#1861, khanhtd). Chạy tại máy (LOCAL_ONLY), CI của tài khoản vẫn khoá.
+
+| Bước | e950e3cb (15/12) | 5e95e71ef (16/12) |
+|---|---|---|
+| `npm run typecheck` | ĐỎ — `payroll` không có trong `DocType` 0.8.2 | **ĐẠT** |
+| `kiem-chuan` | ĐẠT | ĐẠT |
+| `selfcheck --strict` | 3 đỏ | 3 đỏ, như cũ: SC-DOC-4 (`nghiep-vu/57`), SC-SIG-1 (`0248_hang_shop.sql`), SC-UI-5 (41 mới) |
+| test web (vitest) | 2 đỏ | 2 đỏ / 116 test, như cũ: `o-ngay-goc` (miễn nhân sự ở #1848, đang trên `dev`), `khung.test` (`nutRieng` ở HangShopPage) |
+| 14 tệp test API đỏ hôm trước (CSDL riêng `ketoan_test_ci_5e95`) | 14 tệp / 66 test | **9 tệp / 36 test**: 5 tệp payroll / nhân sự hết đỏ; `db-rules` còn 1 (trước 2); 8 tệp kia như cũ |
+
+Sửa §4.7: nhóm "lõi thiếu `payroll`" là **5 tệp** (`payroll-kernel`, `nhan-su-b4-b5`, `b8`, `b9`, `b10`), không phải 6 như dòng bảng ghi trước; 5 + 9 = 14.
+
+**Chấm 18 tiêu chí Mua hàng (MH11 — `phan-he/mua-hang/chung-tu/ChungTuPage.tsx`)** theo thang của phụ lục:
+
+- **5:** có mã và test tự động đã chạy, phủ đúng hành vi.
+- **4:** có mã, test phủ một phần.
+- **3:** chạy được theo mã, chưa có test.
+- **2:** làm một phần.
+- **1:** mới là chỗ giữ.
+- **0:** thiếu.
+
+Chưa có test web nào vẽ `ChungTuPage`; trên `main` cũng chưa có test `DataGrid`.
+
+| Mã | Tiêu chí | Chỗ làm (main) | Test | Điểm | Còn thiếu |
+|---|---|---|---|---:|---|
+| MH-01 | Mở danh sách trong Web Shell | `mua-hang/menu.ts:19` (MH11), `routes.tsx:81` trong `VungChuan` | `khung.test.tsx:197` (route dưới VungChuan) | 4 | chưa test mở thẻ / menu |
+| MH-02 | Chọn nhiều chi nhánh trong cây | `OChiNhanh` → `CayDonVi checkable` (`ThanhLocChuan.tsx:93`) | `khung.test.tsx:142, 154` (hàm phạm vi) | 3 | lọc chi nhánh chỉ ở máy khách; API `GET /purchase/documents` không lọc chi nhánh |
+| MH-03 | Chọn / bỏ chọn kho | `WarehouseCheckList` (`ThanhLocChuan.tsx:85`), `matchKho` | — | 3 | không test |
+| MH-04 | Tìm chi nhánh theo mã và tên | `ThanhLocChuan.tsx:77, 97`; `CayDonVi.tsx:190` | — | 3 | không test |
+| MH-05 | Lọc khoảng thời gian | `OKyGon` (`LocGon.tsx:84`), `ChungTuPage.tsx:300` | — | 3 | lọc ở máy khách (tải hết chứng từ) |
+| MH-06 | Lọc số tiền > / < | `DataGrid.tsx:158` `matcher` | — | 3 | không test trên `main` |
+| MH-07 | Kết hợp nhiều lọc cột | `DataGrid.tsx:308` (`every`) | `uiKitHost.test.tsx:44` (chỉ số đếm) | 3 | chưa test kết hợp |
+| MH-08 | Sắp tăng / giảm theo cột | trên `main` **không có** nút sắp (`setSort` chỉ gọi với `null`) | — | 0 | có ở `dev` (#1852, 7 test); lên lõi ở S047-45 (open-silk #728) |
+| MH-09 | Làm mới không mất phạm vi | `refresh` = `invalidateQueries`; phạm vi ở `useState` | — | 3 | không test; tải lại trang mất hết lọc |
+| MH-10 | Ẩn / hiện **và đổi thứ tự** cột | ẩn / hiện: hộp cột (`DataGrid.tsx:490`) | — | 2 | **không có đổi thứ tự cột** (kéo rộng không phải đổi thứ tự) |
+| MH-11 | Thao tác dòng theo trạng thái | cột "Chức năng" (`ChungTuPage.tsx:513`) | API `bo-ghi-so-mua-hang.test.ts` | 3 | không test giao diện |
+| MH-12 | Quyền tạo, sửa, xem, trả tiền | máy chủ: `requirePermission(quyenThaoTac('mua-hang.chung-tu', …))` ở mọi lệnh ghi (`routes.ts:76…880`) | API `phan-quyen-mua-hang.test.ts:66, 78, 93, 104` | 3 | màn chỉ dùng `tt.them`; Sửa / Ghi sổ / Bỏ ghi / Xoá / Trả tiền không ẩn theo quyền; trả tiền đi quyền Quỹ, không quyền Mua; chưa test 403 khi thiếu quyền xem |
+| MH-13 | Chọn dòng mở xem nhanh | `XemNhanhPhieu` (`ChungTuPage.tsx:695`) | `khung.test.tsx:29, 35` (`BangNho`) | 3 | chưa test xem nhanh |
+| MH-14 | Nhấp đúp mở chi tiết | `onRowDoubleClick` (`ChungTuPage.tsx:690`) | — | 3 | không test |
+| MH-15 | Tổng sau lọc và **phân trang** | tổng `sum` trên dòng sau lọc, nhãn "(đang lọc)" | — | 2 | **không phân trang** (máy chủ trả hết; cuộn ảo không phải phân trang); lọc kỳ / chi nhánh không bật nhãn "(đang lọc)" |
+| MH-16 | Đang tải, trống, lỗi | `Loading`, `ErrorBox`, `emptyText` | — | 2 | lỗi: `data` rỗng nên vòng tải quay mãi dưới `ErrorBox` (`ChungTuPage.tsx:683, 689`). **Đã sửa ở `dev`** (#1880, hàm `trangThaiVung` + 5 test); điểm trên `main` giữ 2 tới khi `dev` lên `main` <!-- [2026-12-16 12:39 AM Võ Hoàng] PHASE-047 — MH-16: ghi bản sửa ở dev (đóng góp) --> |
+| MH-17 | Lưu và khôi phục cấu hình | rộng / ẩn cột ở `localStorage` `ketoan.grid.*` | — | 2 | lọc, kỳ, chi nhánh không lưu, URL không ghi lại; không có view đã lưu |
+| MH-18 | Màn hình nhỏ | thanh nút xuống dòng, ngăn lọc `@media 900px` | — | 2 | không có bố cục danh sách cho màn nhỏ |
+| | **Tổng** | | | **47 / 90 (52 %)** | **0 / 18 đạt mức 5 (PASS)** |
+
+Điểm tham chiếu của phụ lục là 64 / 90, đo trên `33cc248a8`. Lần này thấp hơn vì chỉ chấm 5 khi có test đã chạy; mã có mà chưa test thì tối đa 3–4.
+
+Việc để lên PASS, theo thứ tự:
+
+1. Test giao diện vẽ `ChungTuPage` (MH-01…09, 11, 13, 14, 16), sau khi `test:web` vào CI.
+2. Nhận sắp và chỗ cắm khi trống từ lõi (S047-45).
+3. ~~Sửa trạng thái lỗi (MH-16).~~ Đã vào `dev` (#1880); còn test vẽ màn khi lỗi tải (bước 1).
+4. Ẩn thao tác dòng theo `useThaoTac`, và test 403 khi thiếu quyền xem (MH-12).
+5. Đổi thứ tự cột (MH-10) và phân trang phía máy chủ (MH-15): cần năng lực lõi (VFER), chưa tự làm.
+
+Các lỗi ở mã của người khác ghi để giao việc, chưa sửa (R-REV-5).
