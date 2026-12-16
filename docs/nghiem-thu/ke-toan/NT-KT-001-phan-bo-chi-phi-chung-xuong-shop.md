@@ -1,4 +1,5 @@
 # NT-KT-001 · Phân bổ chi phí chung của HO và chi nhánh xuống shop theo hạng
+<!-- [2026-12-16 10:30 AM kiennt] NT-KT-001 — sửa: nguồn chia chỉ lấy chứng từ đang ghi sổ, bỏ bút toán đảo (bút toán đảo cũ không mang khoản mục làm chi phí chung phồng gấp nhiều lần trên dev) (đóng góp) -->
 <!-- [2026-12-15 02:30 PM kiennt] NT-KT-001 — tạo phiếu (nháp): bộ chạy phân bổ chi phí chung theo trọng số hạng shop (NT-DM-023) — chạy thử, duyệt, ghi sổ có mã lần chạy, đảo khi chạy lại; tỷ lệ ngày, làm tròn, chi nhánh không còn shop; bảng kê, P&L shop / chi nhánh, chi phí theo hạng (đóng góp) -->
 <!-- [2026-12-15 06:30 PM kiennt] NT-KT-001 — chốt phiếu theo người dùng (chiều phân tích, dùng đề xuất mục 0), ghi thiết kế đã làm và kết quả chạy (đóng góp) -->
 <!-- [2026-12-15 06:10 PM kiennt] NT-KT-001 — test thao tác thực tế: số nguồn đổi báo ở mọi trạng thái, chạy thử lại trong hộp giữ số ngày, mã shop hoa / thường, số ngày theo kỳ (đóng góp) -->
@@ -261,3 +262,4 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 | 15/12/2026 | Test thao tác thực tế: mục 7 #5, #12 bổ sung giới hạn số ngày, cảnh báo số nguồn đổi trước khi ghi sổ, nút Chạy thử lại |
 | 16/12/2026 | Đổi số migration 0251 → 0252 và mã phiếu khoản mục NT-DM-028 → NT-DM-029 (trùng với phần giá bán tự động đã vào dev) |
 | 16/12/2026 | Test dữ liệu lớn (38 shop, 967 chứng từ, 3 kỳ): đối chiếu độc lập khớp; sửa 3 lỗi nhỏ — thứ tự shop ở DM21, tên thẻ khi đổi tài khoản, lỗi hiện lặp trong hộp thoại |
+| 16/12/2026 | Sửa lỗi gặp trên dev: chi phí theo đơn vị / nguồn chia cộng cả chứng từ đã đảo và bút toán đảo. Bút toán đảo lập trước PHASE-044 B5 (11/12) không mang khoản mục, nên mỗi lần ACC31 ghi lại tháng làm chi phí chung tăng thêm một lần số và "chưa phân loại" âm tương ứng. Nay chỉ lấy chứng từ đang ghi sổ, không phải bút toán đảo (như thẻ "Chi phí chưa gắn đơn vị"); thêm test |
