@@ -434,3 +434,20 @@ export async function huyDonTu(ctx: ActionContext, i: VersionIn & { note: string
     return toRequest((await getRequest(tx, r.id))!);
   });
 }
+
+/**
+ * Công hưởng lương từng người của bảng công kỳ × chi nhánh, chỉ tính ngày ≤ `until` (G07: trần tạm ứng theo công đã làm).
+ * null = kỳ chưa có bảng công. Bảng công đang mở hay đã chốt đều dùng được (tạm ứng giữa kỳ).
+ */
+// [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (S044-20): công đã làm tới ngày tạm ứng (đóng góp)
+export async function workedUntil(tx: Tx, period: string, branchCode: string, until: string): Promise<null | { standardDays: number; byEmp: Map<string, number> }> {
+  const t = await liveTimesheet(tx, period, branchCode);
+  if (!t) return null;
+  const cal = calOf(t);
+  const g = new Map<string, DayDbRow[]>();
+  for (const d of await timesheetDays(tx, t.id)) {
+    if (d.work_date > until) continue;
+    const a = g.get(d.employee_id) ?? []; a.push(d); g.set(d.employee_id, a);
+  }
+  return { standardDays: Number(t.standard_days), byEmp: new Map([...g].map(([k, v]) => [k, summarize(v.map(asRow), cal).paidDays])) };
+}

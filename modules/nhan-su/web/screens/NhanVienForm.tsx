@@ -1,27 +1,34 @@
 /**
  * Form hồ sơ nhân viên NSU02 (PHASE-044 B1): thêm / sửa hồ sơ, người phụ thuộc; ngừng dùng thay cho xoá.
  * Thêm mới: mã chưa có ở Danh mục nhân viên DM04 thì màn thêm vào DM04 trước (PUT /api/v1/dimensions/employee/:code bằng phiên người dùng,
- * cần quyền catalog:write) rồi lưu hồ sơ — module không tự ghi được danh mục của Core. Mã đã có ở DM04 thì không ghi đè tên ở đó.
+ * cần quyền catalog:write) rồi lưu hồ sơ — module không tự ghi được danh mục của Core.
+ * Hồ sơ là gốc của DM04: lưu / ngừng dùng / dùng lại hồ sơ thì màn đẩy họ tên và trạng thái dùng sang DM04 (syncDm04), giữ nguyên
+ * ghi chú, mã cấp cha, thông tin thêm của dòng DM04 (PUT ghi đè cả dòng nên phải gửi lại các ô đó). Không có quyền danh mục → hồ sơ vẫn lưu,
+ * thông báo ghi rõ DM04 chưa cập nhật.
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hồ sơ nhân viên (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô đoàn viên, cá nhân cư trú cho bảng lương (đóng góp)
 // [2026-12-11 05:15 PM khanhtd] PHASE-044 — B4: nhóm chi phí, bộ phận, nhóm lương bảo mật, mã đối tượng của nhân viên (đóng góp)
+// [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: hồ sơ là gốc, lưu / ngừng dùng đẩy tên + trạng thái sang Danh mục nhân viên (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { dm04Body, type Dm04Row } from '../dm04';
 import { COST_GROUP, EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
 
 type Row = Dependent & { key: number };
 let seq = 0;
 const blankDep = (): Row => ({ key: ++seq, fullName: '', relation: '', idNumber: '', taxCode: '', fromMonth: '', toMonth: '' });
 
-export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Employee | null; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void }) {
+export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
+  employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
+}) {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
   const isNew = !employee;
   const editable = isNew ? can(P.nvLap) : can(P.nvSua) && employee.isActive;
   const [v, setV] = useState({
-    code: employee?.code ?? '', fullName: employee?.fullName ?? '', branchCode: employee?.branchCode ?? dm?.branches[0]?.code ?? '',
+    code: employee?.code ?? preset?.code ?? '', fullName: employee?.fullName ?? preset?.fullName ?? '', branchCode: employee?.branchCode ?? dm?.branches[0]?.code ?? '',
     hireDate: employee?.hireDate ?? dm?.today ?? '', wageRegion: employee?.wageRegion ?? 1, status: (employee?.status ?? 'probation') as EmpStatus,
     idNumber: employee?.idNumber ?? '', personalTaxCode: employee?.personalTaxCode ?? '', socialInsuranceNo: employee?.socialInsuranceNo ?? '',
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
@@ -34,10 +41,22 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [warnings, setWarnings] = useState<Finding[]>([]);
-  // Danh mục nhân viên DM04: biết trước mã đã có chưa (báo trước khi bấm Lưu).
-  const dm04 = useQuery({ queryKey: ['nhan-su', 'dm04'], enabled: isNew, retry: false,
-    queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/dimensions/employee') });
+  // Danh mục nhân viên DM04: biết trước mã đã có chưa (báo trước khi bấm Lưu), và dòng hiện có để đồng bộ không mất ô khác.
+  const dm04 = useQuery({ queryKey: ['nhan-su', 'dm04'], retry: false, queryFn: () => api.get<Dm04Row[]>('/api/v1/dimensions/employee') });
   const inDm04 = dm04.data?.find((d) => d.code === v.code.trim());
+
+  /** Đẩy tên + trạng thái dùng của hồ sơ sang DM04. Trả câu nối vào thông báo ('' khi đã khớp). Không ném lỗi: hồ sơ đã lưu rồi. */
+  async function syncDm04(code: string, name: string, isActive: boolean): Promise<string> {
+    const cur = dm04.data?.find((d) => d.code === code);
+    const body = dm04Body(cur, name, isActive);
+    if (!body) return '';
+    if (!can('catalog:write')) return ' · Danh mục nhân viên (DM04) chưa cập nhật theo hồ sơ — cần người có quyền danh mục';
+    try {
+      await api.put(`/api/v1/dimensions/employee/${encodeURIComponent(code)}`, body);
+      await qc.invalidateQueries({ queryKey: ['dimensions', 'employee'] });
+      return ' · đã cập nhật Danh mục nhân viên (DM04)';
+    } catch (e) { return ` · chưa cập nhật được DM04: ${errorText(e)}`; }
+  }
 
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
   const setDep = (key: number, p: Partial<Row>) => setDeps((ds) => ds.map((d) => (d.key === key ? { ...d, ...p } : d)));
@@ -52,15 +71,18 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
         if (!can('catalog:write')) throw Object.assign(new Error(`Mã ${code} chưa có ở Danh mục nhân viên (DM04) — nhờ người có quyền danh mục thêm mã trước`),
           { details: { findings: [{ field: 'code', code: 'NS_NV_DM04_MISSING', title: 'Mã chưa có ở Danh mục nhân viên (DM04)', level: 'block' }] } });
         await api.put(`/api/v1/dimensions/employee/${encodeURIComponent(code)}`, { name: v.fullName.trim() });
+        await qc.invalidateQueries({ queryKey: ['dimensions', 'employee'] });
       }
+      if (!isNew && !dm04.data) await dm04.refetch();
       const r = await api.post<{ employee: Employee; warnings: Finding[] }>(`${M}/nhan-vien`, {
         ...(employee ? { id: employee.id, version: employee.version } : {}), ...v, code,
         orgUnitCode: v.orgUnitCode.trim() || null, partnerCode: v.partnerCode.trim() || null,
         dependents: deps.map(({ key: _k, ...d }) => ({ ...d, toMonth: d.toMonth || null })),
       });
+      const sync = isNew && !inDm04 ? '' : await syncDm04(code, r.employee.fullName, r.employee.isActive);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       setWarnings(r.warnings);
-      onSaved(r.employee, isNew ? `Đã thêm hồ sơ ${r.employee.code}` : `Đã lưu hồ sơ ${r.employee.code}`);
+      onSaved(r.employee, (isNew ? `Đã thêm hồ sơ ${r.employee.code}` : `Đã lưu hồ sơ ${r.employee.code}`) + sync);
     } catch (e) {
       const fe = fieldErrors(e);
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
@@ -73,8 +95,9 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
     setBusy(true); setError(null);
     try {
       const e = await api.post<Employee>(`${M}/nhan-vien/${employee.id}/ngung`, { version: employee.version, active: next });
+      const sync = await syncDm04(e.code, e.fullName, e.isActive);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
-      onSaved(e, next ? `Đã dùng lại ${e.code}` : `Đã ngừng dùng ${e.code}`);
+      onSaved(e, (next ? `Đã dùng lại ${e.code}` : `Đã ngừng dùng ${e.code}`) + sync);
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
@@ -92,7 +115,7 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
         <ErrorBox error={error} />
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + w.field}>{w.title}</div>)}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập'}>
+          <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}${inDm04.isActive ? '' : ' (ngừng dùng)'}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập · tên và trạng thái dùng tự cập nhật sang DM04 khi lưu'}>
             <input className={`input${bad('code')}`} name="code" value={v.code} disabled={!isNew || !editable} onChange={(e) => set('code', e.target.value)} title="Mã nhân viên — dùng làm chiều nhân viên trên sổ" />
           </Field>{msg('code')}</div>
           <div data-field="fullName"><Field label="Họ và tên (bắt buộc)">{input('fullName', 'Họ và tên')}</Field>{msg('fullName')}</div>
@@ -118,7 +141,8 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
           <div data-field="idNumber"><Field label="Số CCCD" hint="12 số — cần khi tính lương, khai bảo hiểm">{input('idNumber', 'Số căn cước công dân')}</Field>{msg('idNumber')}</div>
           <div data-field="personalTaxCode"><Field label="MST cá nhân" hint="10 hoặc 12 số">{input('personalTaxCode', 'Mã số thuế cá nhân')}</Field>{msg('personalTaxCode')}</div>
           <div><Field label="Số sổ BHXH">{input('socialInsuranceNo', 'Số sổ bảo hiểm xã hội')}</Field></div>
-          <div><Field label="Số tài khoản nhận lương">{input('bankAccount', 'Số tài khoản ngân hàng')}</Field></div>
+          {/* [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: hồ sơ đã có — đổi số tài khoản thành yêu cầu chờ người khác duyệt (đóng góp) */}
+          <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? undefined : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
           <div><Field label="Ngân hàng">{input('bankName', 'Tên ngân hàng')}</Field></div>
           <div><Field label="Ghi chú">{input('note', 'Ghi chú')}</Field></div>
           <div><Field label="Công đoàn" hint="Đoàn viên thì bảng lương trừ đoàn phí">

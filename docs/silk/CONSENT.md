@@ -35,6 +35,15 @@ Ngày 16/12/2026, chủ dự án xác nhận công bố thêm sợi `sales.pos-l
 <!-- [2026-12-14 04:57 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — tài khoản GitHub của người được ghi công -->
 Tài khoản GitHub (chủ dự án xác nhận 14/12/2026), để sợi có `contributors: [gh:…]` hiện ở portfolio: Johnny Chu `hoanganh8389`, Nguyễn Văn Thủy `Thuy2k`, Võ Hoàng `H-Joyy`. Người chưa được xác nhận tài khoản chỉ hiện tên trong mục "Ghi công".
 
+<!-- [2026-12-16 08:15 PM Johnny Chu - Chu Hoàng Anh] MAT-14/ON-11 — chủ dự án đồng ý công bố tri thức lỗi -->
+## Tri thức lỗi (bản đồ lỗi)
+
+Ngày 16/12/2026, chủ dự án (Johnny Chu) đồng ý đưa **tri thức lỗi** của open-ketoan vào Bizcity Open Library: các tệp `*.failure-map.json` (bản đồ lỗi của từng màn: trường, thao tác, lỗi có thể gặp, câu hỏi còn mở), loại `failure-knowledge` của Open Neuralese. Đây là lời chủ dự án ghi lại, không phải chữ ký riêng của từng người viết bản đồ lỗi.
+
+Phạm vi: mọi `*.failure-map.json` ở commit được công bố, trừ dữ liệu thử dưới `fixtures/` và `test/`. Chỉ tệp qua khuôn `failure-map` của bizcity-platform mới được đưa vào; tệp sai khuôn bị bỏ và báo lại, không sửa hộ. Thư viện chỉ chép lời khai của repo, không chứng nhận bản đồ lỗi là đúng; ngữ cảnh đầy đủ trỏ tệp ở commit ghim.
+
+Chưa gồm: hợp đồng (`*.schema.json`) và bằng chứng chạy của open-ketoan — cần đồng ý riêng.
+
 **Rút lại:** người được ghi công mở PR hoặc issue nêu Silk ID; sợi đó trở về `sharing: repo` và bị gỡ ở lần dựng index kế tiếp; muốn chỉ rút nội dung mà giữ thẻ thì bỏ Silk ID khỏi phạm vi nội dung. Bản đã nằm trong lịch sử Git vẫn còn.
 
 Đồng ý công bố không phải là duyệt nghiệp vụ: trạng thái kiểm chứng và nghiệm thu của sợi giữ nguyên.

@@ -24,6 +24,8 @@ export const KEY = {
   reasonTermLeave: 'bizcity.nhan_su.reason_term_leave', reasonSeverance: 'bizcity.nhan_su.reason_severance', reasonTermComp: 'bizcity.nhan_su.reason_term_comp',
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; khoá chọn lại theo thư viện khi chính sách đổi (đóng góp)
   pitOtExempt: 'bizcity.nhan_su.pit_ot_exempt',
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi duyệt đổi số tài khoản (tài liệu nghiệp vụ lương §5.1 bước 2) (đóng góp)
+  bankHoldDays: 'bizcity.nhan_su.bank_change_hold_days',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -42,6 +44,13 @@ export async function approvalLevels(ctx: ActionContext): Promise<1 | 2> {
 export type OtExemptMode = 'premium' | 'library';
 export async function otExemptMode(ctx: ActionContext): Promise<OtExemptMode> {
   return (await ctx.settings.get<unknown>(KEY.pitOtExempt)) === 'library' ? 'library' : 'premium';
+}
+
+/** Số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (G03): số nguyên 0..30; trống / sai = 3 (tài liệu nghiệp vụ lương §5.1 bước 2). */
+export async function bankHoldDays(ctx: ActionContext): Promise<number> {
+  const raw = await ctx.settings.get<unknown>(KEY.bankHoldDays);
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 30 ? n : 3;
 }
 
 export async function postingSettings(ctx: ActionContext): Promise<PostingSettings> {

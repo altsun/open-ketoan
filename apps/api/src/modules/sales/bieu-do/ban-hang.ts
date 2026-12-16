@@ -109,7 +109,7 @@ const cuaHang: Khoi = async ({ ky, pv, tuyChon }) => {
     const t = truoc.get(x.r.ma), y = namTruoc.get(x.r.ma);
     const kh = t ? f(t) * HE_SO_KE_HOACH : 0;
     return { hang: i + 1, ma: x.r.ma, ten: ten.get(x.r.ma)?.ten ?? x.r.ma, phu: ten.get(x.r.ma)?.phu ?? '',
-      giaTri: Math.round(x.v / ky.soNgay), soKeHoach: kh > 0 ? Math.round((x.v / kh) * 100) : null, yoy: y ? tangGiam(x.v, f(y)) : null };
+      giaTri: Math.round(x.v / ky.soNgay), dtNgay: Math.round(x.r.doanhThu / ky.soNgay), spNgay: Math.round((x.r.soSp / ky.soNgay) * 10) / 10, soKeHoach: kh > 0 ? Math.round((x.v / kh) * 100) : null, yoy: y ? tangGiam(x.v, f(y)) : null };
   };
   const all = xep.map(dong);
   // Như mẫu: 4 cửa hàng đầu + 2 cửa hàng chậm nhất (khi có trên 6 cửa hàng).

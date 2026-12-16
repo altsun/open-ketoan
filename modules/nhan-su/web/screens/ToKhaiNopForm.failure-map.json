@@ -1,0 +1,165 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU11",
+    "label": "NSU11 — Ghi nhận đã nộp tờ khai 05/KK-TNCN (G08)",
+    "file": "modules/nhan-su/web/screens/ToKhaiNopForm.tsx",
+    "route": "/app/nhan-su/thue-tncn",
+    "entities": [
+      "nhan-su/to-khai-tncn",
+      "nhan-su/bang-luong"
+    ]
+  },
+  "actions": [
+    "them",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:thue-tncn-xem và quyền mọi chi nhánh (tờ khai của cả đơn vị). Ghi nhận / huỷ ghi nhận nộp: nhan-su:thue-tncn-duyet (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Lần nộp đã ghi nhận không sửa. Số quý đổi (bảng truy lĩnh / truy thu mới trong quý) → khai bổ sung lần thứ n. Nộp nhầm → huỷ ghi nhận lần mới nhất kèm lý do, giữ bản ghi. Quý đã nộp: bảng lương / đợt thưởng trong quý không bỏ ghi sổ (NS_TK_DA_NOP)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Hai người cùng ghi nhận một lần: người sau thấy số không đổi (NS_TK_NO_CHANGE) hoặc xung đột lần khai (CONFLICT). Huỷ theo phiên bản dòng."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không ghi sổ. Ngày nộp phải sau khi hết quý (NS_TK_DATE), báo trước ở ô ngày."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Khoá idempotency của action; lần bấm sau số không đổi → NS_TK_NO_CHANGE, không sinh lần khai thứ hai."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Ngày nộp bắt buộc (báo trước). Số chỉ tiêu tính từ bảng đã ghi sổ, không nhập tay. Kiểm [16] ≤ [15], [23] ≤ [20], [42] < [29] / [32] chặn; nộp 3335 thiếu chỉ cảnh báo (quyết định 16/12/2026)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ ngày, ghi chú. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Không có danh sách chọn. Nguồn số: bảng lương / đợt thưởng đã ghi sổ có kỳ chi trong quý, mọi chi nhánh."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU11T-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ngày nộp chưa sau ngày cuối quý (NS_TK_DATE)",
+      "target": {
+        "kind": "field",
+        "path": "submittedDate"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn ngày đã nộp trên cổng thuế, sau khi hết quý",
+      "test": "apps/api/test/nhan-su-g08.test.ts#NS_TK_DATE",
+      "basis": "Q-CHUNG-04"
+    },
+    {
+      "id": "NSU11T-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số liệu không đổi so với lần nộp gần nhất (NS_TK_NO_CHANGE)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Không cần khai bổ sung — số đã khớp lần nộp trước",
+      "test": "apps/api/test/nhan-su-g08.test.ts#NS_TK_NO_CHANGE",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU11T-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Kiểm trước khi nộp sai: [16] > [15], [23] > [20], [42] không nhỏ hơn [29] / [32] (NS_TK_C16, NS_TK_C23, NS_TK_C29, NS_TK_C32)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Kiểm lại thuế, thu nhập trên các bảng lương trong quý ở thẻ Bảng kê",
+      "test": "modules/nhan-su/test/to-khai.test.ts#NS_TK_C29",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU11T-04",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ ghi nhận một lần nộp không phải lần mới nhất (NS_TK_NOT_LAST)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Huỷ lần bổ sung mới nhất trước",
+      "test": "apps/api/test/nhan-su-g08.test.ts#NS_TK_NOT_LAST",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU11T-05",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bỏ ghi sổ bảng lương / đợt thưởng có kỳ trong quý đã nộp tờ khai (NS_TK_DA_NOP)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Sửa số bằng bảng truy lĩnh / truy thu trong quý rồi khai bổ sung, hoặc huỷ ghi nhận nộp nếu nộp nhầm",
+      "test": "apps/api/test/nhan-su-g08.test.ts#NS_TK_DA_NOP",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU11T-06",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có nhan-su:thue-tncn-duyet) ghi nhận nộp",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị ghi nhận",
+      "test": "apps/api/test/nhan-su-g08.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

@@ -53,7 +53,8 @@ import { tatChiTietDong, theoDoiChiTietBat } from '../accounts/account.repositor
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';
 import { documentNumbers } from '../documents/numbering.js';
-import { logPosting } from '../documents/document.service.js';
+import { documentService, logPosting } from '../documents/document.service.js';
+import { sql } from 'kysely';
 import { taxInvoiceRepository } from '../tax-invoices/tax-invoice.repository.js';
 import type { DraftLine } from '../ledger/ledger.types.js';
 import { applyTaxFlags } from '../tax-info/tax-patch.js';
@@ -374,6 +375,8 @@ async function approveDraftIn(trx: Db, auth: AuthContext, id: string) {
     await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
     await assertDateRules(trx, auth, 'lập', [doc.docDate]);
     await assertActivePartners(trx, auth.tenantId, doc.partnerCodes);
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — ghi sổ phiếu điều chỉnh: đảo bút toán phiếu trước (số âm, Đã được điều chỉnh) trong cùng giao dịch (đóng góp)
+    if (parsed.data.adjustOf) await daoPhieuTruoc(trx, auth, parsed.data.adjustOf, row.id, row.doc_no);
     const entryIds = await postManual(trx, auth, { ...base, branchId: row.branch_id }, doc);
     // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): người lập tự duyệt phiếu → ghi dấu, chưa chặn
     // Nháp do trợ lý AI đề xuất thay người dùng (bằng chứng accounting.journal.post có actor_kind = ai) rồi chính người đó duyệt là luồng chuẩn (STD-MCP-6), không phải tự duyệt.
@@ -434,14 +437,25 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
 //   unpost: Bỏ ghi sổ — đảo bút toán đang hiệu lực (công nợ đã đối trừ đi theo bút toán), gỡ sổ hoá đơn, trả chứng từ nguồn về "open",
 //   phiếu về nháp (pending, posted_version = null) để sửa rồi Ghi sổ lại (approve), hoặc Xoá (documents/cancel khi còn nháp).
 async function saveDraftIn(trx: Db, auth: AuthContext, id: string | undefined, input: VoucherInput) {
+  if (!id) {
+    const x = await chuanBiDieuChinh(trx, auth, input);
+    const r = await draftManualIn(trx, auth, fromVoucher(x));
+    await noiDieuChinh(trx, auth, x.docType, String(r.id), x.adjustOf);
+    return r;
+  }
+  {
+    // DIEUCHINH — sửa nháp giữ nguyên phiếu trước / phiếu gốc (không đổi được từ phía người dùng)
+    const cu = await documentRepository.findById(trx, auth.tenantId, id);
+    const adj = (cu?.payload as { adjustOf?: VoucherInput['adjustOf'] } | undefined)?.adjustOf;
+    input = { ...input, adjustOf: adj };
+  }
   const doc = fromVoucher(input);
-  if (!id) return draftManualIn(trx, auth, doc);
   const found = await documentRepository.findById(trx, auth.tenantId, id);
   if (!found) throw Errors.notFound('phiếu');
   const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
   if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ lưu nháp được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
   if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
-  if (row.posted_version !== null || row.status === 'posted') throw Errors.conflict(`${row.doc_no}: phiếu đã ghi sổ — Bỏ ghi sổ trước rồi mới sửa nháp`);
+  if (row.posted_version !== null || row.status === 'posted') throw Errors.conflict(`${row.doc_no}: phiếu đã ghi sổ — bấm Lập điều chỉnh để sửa (phiếu mới tham chiếu phiếu này)`);
   assertCanModify(auth, row, 'sửa');
   if (row.doc_type !== doc.docType) throw Errors.validation('Không đổi được loại phiếu');
   await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
@@ -466,6 +480,8 @@ async function unpostVoucherIn(trx: Db, auth: AuthContext, id: string, reason: s
   if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ bỏ ghi sổ được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
   if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
   if (row.posted_version === null) return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed: 0 };
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — theo quy định: chứng từ đã ghi sổ KHÔNG bỏ ghi sổ — Lập điều chỉnh (phiếu mới) hoặc Huỷ (đảo bút toán) (đóng góp)
+  if (row.posted_version !== null) throw Errors.conflict(`${row.doc_no}: chứng từ đã ghi sổ không được bỏ ghi sổ — bấm Lập điều chỉnh (phiếu mới tham chiếu phiếu này) hoặc Huỷ (đảo bút toán)`);
   assertCanModify(auth, row, 'sửa');
   await assertDateRules(trx, auth, 'sửa', [row.doc_date]);
   const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
@@ -477,6 +493,99 @@ async function unpostVoucherIn(trx: Db, auth: AuthContext, id: string, reason: s
   await logPosting(trx, { tenantId: auth.tenantId, eventId: row.id, docType: row.doc_type, docNo: row.doc_no, version: row.version, action: 'unpost', reversed, message: reason, actor: auth.actor });
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${row.doc_type}.unpost`, objectType: 'source_document', objectId: row.doc_key, after: { reason, reversed } });
   return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed };
+}
+
+/* ------------------------------------------------------------------ điều chỉnh (DIEUCHINH 16/12) */
+/**
+ * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu tiền / phiếu kế toán đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ (đóng góp):
+ *   Lập điều chỉnh = phiếu MỚI (số tiếp theo của dải) mang adjustOf (phiếu trước + phiếu gốc). Phiếu điều chỉnh nháp: phiếu cũ vẫn ghi sổ;
+ *   ghi sổ phiếu điều chỉnh: phiếu cũ đảo bút toán (số âm), trạng thái Đã huỷ + có phiếu điều chỉnh đã ghi sổ trỏ về = Đã được điều chỉnh.
+ *   "Phiếu sau" tính ngược từ payload.adjustOf của phiếu khác — không sửa payload phiếu cũ.
+ */
+async function phieuDieuChinhCua(trx: Db, tenantId: string, id: string, boQua?: string) {
+  let q = trx.selectFrom('accounting_events').select(['id', 'doc_no', 'status', 'posted_version']).where('tenant_id', '=', tenantId)
+    .where(sql<string>`payload->'adjustOf'->>'id'`, '=', id).where('status', '<>', 'cancelled');
+  if (boQua) q = q.where('id', '<>', boQua);
+  return q.executeTakeFirst();
+}
+/** Kiểm phiếu được điều chỉnh, điền lại phiếu trước / phiếu gốc từ máy chủ; số phiếu mới luôn tự cấp. */
+async function chuanBiDieuChinh(trx: Db, auth: AuthContext, input: VoucherInput): Promise<VoucherInput> {
+  if (!input.adjustOf) return input;
+  const found = await documentRepository.findById(trx, auth.tenantId, input.adjustOf.id);
+  if (!found) throw Errors.notFound('phiếu được điều chỉnh');
+  const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
+  if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ lập điều chỉnh cho phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
+  if (row.doc_type !== input.docType) throw Errors.validation('Phiếu điều chỉnh phải cùng loại với phiếu được điều chỉnh');
+  if (row.status !== 'posted' || row.posted_version === null) throw Errors.conflict(`${row.doc_no}: phiếu chưa ghi sổ (hoặc đã huỷ / đã được điều chỉnh) — không lập điều chỉnh được`);
+  const dang = await phieuDieuChinhCua(trx, auth.tenantId, row.id);
+  if (dang) throw Errors.conflict(`${row.doc_no} đã có phiếu điều chỉnh ${dang.doc_no} — mở phiếu đó`);
+  const p = (row.payload ?? {}) as { adjustOf?: { rootId?: string; rootDocNo?: string } };
+  return { ...input, docNo: undefined, adjustOf: { id: row.id, docNo: row.doc_no, rootId: p.adjustOf?.rootId || row.id, rootDocNo: p.adjustOf?.rootDocNo || row.doc_no, reason: input.adjustOf.reason || `Điều chỉnh phiếu ${row.doc_no}` } };
+}
+/** Đảo phiếu trước khi ghi sổ phiếu điều chỉnh: huỷ chứng từ (bút toán âm, gỡ hoá đơn thuế), mở lại chứng từ nguồn đã dùng. */
+async function daoPhieuTruoc(trx: Db, auth: AuthContext, adj: NonNullable<VoucherInput['adjustOf']>, moiId: string, moiNo: string) {
+  const found = await documentRepository.findById(trx, auth.tenantId, adj.id);
+  if (!found) throw Errors.notFound('phiếu được điều chỉnh');
+  if (found.status === 'cancelled') throw Errors.conflict(`${found.doc_no} đã huỷ — phiếu điều chỉnh không còn tác dụng, huỷ phiếu này`);
+  const khac = await phieuDieuChinhCua(trx, auth.tenantId, adj.id, moiId);
+  if (khac) throw Errors.conflict(`${found.doc_no} đang có phiếu điều chỉnh khác ${khac.doc_no}`);
+  await documentService.cancelIn(trx, auth, found.doc_key, `Điều chỉnh bởi ${moiNo}: ${adj.reason}`);
+  await trx.updateTable('reference_documents').set({ status: 'open', used_event_id: null, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('used_event_id', '=', found.id).execute();
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${found.doc_type}.adjusted`, objectType: 'source_document', objectId: found.doc_key, after: { by: moiNo, reason: adj.reason } });
+}
+/** Mã phiếu ở sổ chứng từ chung: phiếu thu / chi / báo nợ / báo có = quy.<loại>:<id>, phiếu kế toán = ke-toan.journal:<id>. */
+const refPhieu = (docType: string, id: string) => (docType === 'manual' ? `ke-toan.journal:${id}` : `quy.${docType}:${id}`);
+/** Sổ chứng từ chung: phiếu điều chỉnh nối phiếu được điều chỉnh (vai adjusts) — vết chuỗi đủ ở document_links. */
+async function noiDieuChinh(trx: Db, auth: AuthContext, docType: string, moiId: string, adj: { id: string } | undefined) {
+  if (!adj) return;
+  await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${refPhieu(docType, moiId)}, ${refPhieu(docType, adj.id)}, 'adjusts', ${auth.actor})`.execute(trx);
+}
+/** Tạo phiếu (ghi sổ luôn); phiếu điều chỉnh thì đảo phiếu trước rồi mới ghi. */
+async function createVoucherIn(trx: Db, auth: AuthContext, input: VoucherInput) {
+  const x = await chuanBiDieuChinh(trx, auth, input);
+  if (!x.adjustOf) return createManualIn(trx, auth, fromVoucher(x));
+  // Đảo phiếu trước TRƯỚC khi ghi phiếu mới: khoản công nợ phiếu cũ đã trừ được mở lại để phiếu mới trừ đúng.
+  await daoPhieuTruoc(trx, auth, x.adjustOf, '', 'phiếu điều chỉnh');
+  const r = await createManualIn(trx, auth, fromVoucher(x));
+  await noiDieuChinh(trx, auth, x.docType, String(r.id), x.adjustOf);
+  return r;
+}
+/** Huỷ phiếu: đã ghi sổ thì đảo bút toán rồi khoá; đang có phiếu điều chỉnh nháp thì chặn. */
+async function cancelVoucherIn(trx: Db, auth: AuthContext, id: string, reason: string) {
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  if (found.status === 'cancelled') return { id: found.id, docKey: found.doc_key, docNo: found.doc_no };
+  const dang = await phieuDieuChinhCua(trx, auth.tenantId, found.id);
+  if (dang) throw Errors.conflict(`${found.doc_no} đang có phiếu điều chỉnh ${dang.doc_no} — huỷ hoặc ghi sổ phiếu đó trước`);
+  await documentService.cancelIn(trx, auth, found.doc_key, reason || `Huỷ chứng từ ${found.doc_no}`);
+  if (found.posted_version !== null) await trx.updateTable('reference_documents').set({ status: 'open', used_event_id: null, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('used_event_id', '=', found.id).execute();
+  return { id: found.id, docKey: found.doc_key, docNo: found.doc_no };
+}
+export type TrangThaiDcPhieu = 'draft' | 'posted' | 'adjusting' | 'adjusted' | 'cancelled';
+/** Lịch sử điều chỉnh của phiếu: phiếu gốc + mọi phiếu điều chỉnh, kèm phiếu sau của phiếu đang xem. */
+async function lichSuDieuChinh(trx: Db, auth: AuthContext, id: string) {
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  const p = (found.payload ?? {}) as { adjustOf?: { rootId?: string } };
+  const rootId = p.adjustOf?.rootId || found.id;
+  const rows = await trx.selectFrom('accounting_events').select(['id', 'doc_no', 'doc_type', 'doc_date', 'status', 'posted_version', 'total', 'created_by', 'received_at', 'posted_at', sql<Record<string, unknown> | null>`payload->'adjustOf'`.as('adjust_of'), 'error_message'])
+    .where('tenant_id', '=', auth.tenantId).where((eb) => eb.or([eb('id', '=', rootId), eb(sql<string>`payload->'adjustOf'->>'rootId'`, '=', rootId)])).orderBy('id').execute();
+  const laSau = (r: (typeof rows)[number], rid: string) => String((r.adjust_of as { id?: string } | null)?.id ?? '') === String(rid);
+  // phiếu sau còn hiệu lực; phiếu đã đảo (bị điều chỉnh) thì lấy cả phiếu sau từng ghi sổ dù sau đó đã huỷ
+  const coSau = (rid: string, huy = false) => rows.find((r) => laSau(r, rid) && r.status !== 'cancelled') ?? (huy ? rows.find((r) => laSau(r, rid) && r.posted_version !== null) : undefined);
+  return {
+    rootId: String(rootId),
+    rows: rows.map((r) => {
+      const sau = coSau(String(r.id), r.status === 'cancelled');
+      const tt: TrangThaiDcPhieu = r.status === 'cancelled' ? (sau && sau.posted_version !== null ? 'adjusted' : 'cancelled') : r.posted_version === null ? 'draft' : sau ? 'adjusting' : 'posted';
+      const a = r.adjust_of as { id?: string; docNo?: string; reason?: string } | null;
+      return { id: String(r.id), docNo: r.doc_no, docType: r.doc_type, docDate: String(r.doc_date as unknown as string).slice(0, 10), trangThai: tt, total: Number(r.total ?? 0),
+        createdBy: r.created_by ?? '', createdAt: r.received_at ? new Date(r.received_at as unknown as string).toISOString() : null, postedAt: r.posted_at ? new Date(r.posted_at as unknown as string).toISOString() : null,
+        ...(a?.id ? { truoc: { id: String(a.id), docNo: String(a.docNo ?? '') }, reason: a.reason ?? '' } : {}),
+        ...(sau ? { sau: { id: String(sau.id), docNo: sau.doc_no, posted: sau.posted_version !== null } } : {}),
+        ...(r.status === 'cancelled' && !sau ? { lyDoHuy: r.error_message ?? '' } : {}) };
+    }),
+  };
 }
 
 /** Tên gọi từng chiều phân tích trong thông báo lỗi và cờ tương ứng trên tài khoản. */
@@ -683,9 +792,18 @@ function fromOpening(input: OpeningInput): ManualDoc {
 
 export const voucherService = {
   create: (auth: AuthContext, input: VoucherInput) => createManual(auth, fromVoucher(input)),
-  createIn: (trx: Db, auth: AuthContext, input: VoucherInput) => createManualIn(trx, auth, fromVoucher(input)),
+  createIn: (trx: Db, auth: AuthContext, input: VoucherInput) => createVoucherIn(trx, auth, input),
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — huỷ (đảo bút toán) và lịch sử điều chỉnh (đóng góp) */
+  cancelIn: cancelVoucherIn,
+  lichSuDieuChinh: (auth: AuthContext, id: string) => lichSuDieuChinh(db, auth, id),
   update: (auth: AuthContext, id: string, input: VoucherInput) => updateManual(auth, id, fromVoucher(input)),
-  updateIn: (trx: Db, auth: AuthContext, id: string, input: VoucherInput) => updateManualIn(trx, auth, id, fromVoucher(input)),
+  updateIn: async (trx: Db, auth: AuthContext, id: string, input: VoucherInput) => {
+    // DIEUCHINH — ghi sổ phiếu điều chỉnh nháp từ form: giữ phiếu trước / gốc, đảo phiếu trước rồi mới ghi
+    const cu = await documentRepository.findById(trx, auth.tenantId, id);
+    const adj = (cu?.payload as { adjustOf?: VoucherInput['adjustOf'] } | undefined)?.adjustOf;
+    if (cu && adj && cu.posted_version === null && cu.status !== 'cancelled') { input = { ...input, adjustOf: adj }; await daoPhieuTruoc(trx, auth, adj, cu.id, cu.doc_no); }
+    return updateManualIn(trx, auth, id, fromVoucher(input));
+  },
   /** Phiếu nháp chờ duyệt (PHASE-009 S009-2). */
   draftIn: (trx: Db, auth: AuthContext, input: VoucherInput, opts: { preview?: boolean } = {}) => draftManualIn(trx, auth, fromVoucher(input), opts),
   approveIn: approveDraftIn,

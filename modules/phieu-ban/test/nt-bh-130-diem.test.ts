@@ -1,7 +1,7 @@
 // [2026-12-16 11:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: hàm thuần điểm trên phiếu bán — dòng quà đổi điểm, voucher đổi điểm, phiếu 5211 (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { apVoucherDiem, diemNetTra, dongQuaDiem, goVoucherDiem, phieuVoucherDiem, quaDiemThieu, type PhanThuong } from '../api/diem.js';
-import type { Body } from '../api/domain/doc.js';
+import { computeDoc, type Body, type CatalogItem } from '../api/domain/doc.js';
 
 const qua: PhanThuong = { index: 'lp_4_qua1', kind: 'gift', points: 50, name: 'Quà', sku: 'QUA', quantity: 1 };
 const vc: PhanThuong = { index: 'lp_3_vc50k', kind: 'voucher', points: 100, name: 'VC' };
@@ -36,5 +36,11 @@ describe('NT-BH-130 P2 — điểm trên phiếu bán', () => {
     const m = { docId: 'd', branchCode: 'CN01', docNo: 'BH1', docDate: '2026-12-16', version: 2, partnerCode: 'KH' };
     expect(phieuVoucherDiem(m, 46_296, false, 'TGS50-1')).toMatchObject({ docKey: 'phieu-ban:d:voucher-diem:v2', lines: [{ reasonCode: 'POS-VOUCHER-DIEM', amount: 46_296, partnerCode: 'KH' }] });
     expect(phieuVoucherDiem(m, 100, true, 'X')).toMatchObject({ docKey: 'phieu-ban:d:voucher-diem-tra:v2', lines: [{ reasonCode: 'POS-VOUCHER-DIEM-TRA' }] });
+  });
+  it('Lập điều chỉnh: dòng chép từ phiếu đã áp voucher đổi điểm → chiết khấu về trước voucher (không trừ hai lần)', () => {
+    const catalog = new Map<string, CatalogItem>([['A', { sku: 'A', name: 'A', unit: 'Lon', taxCode: 'R08', itemId: null }]]);
+    const { body: b } = computeDoc({ docDate: '2026-12-16', branchCode: 'CN01', lines: [{ lineKey: 'L1', sku: 'A', qty: 1, unitPrice: 300_926, discount: 46_296, beforeDiem: { discount: 0 } } as never] },
+      { catalog, taxRates: new Map([['R08', 8]]), methods: new Set(), partner: null });
+    expect(b.totals.total).toBe(325_000);
   });
 });

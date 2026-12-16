@@ -80,6 +80,8 @@ async function apDiemLucDuyet(ctx: ActionContext, r: Pick<DocRow, 'doc_id' | 'br
   }
   return { ...out, loyalty: { ...l0, applied: { rewards: q.rewards ?? [], ...(voucher ? { voucher } : {}) } } };
 }
+// [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — không bỏ duyệt: Lập điều chỉnh (phiếu mới) + Huỷ (đảo) (đóng góp)
+import { chanPhieuTra, chuanBiDieuChinh, datThan, dcCua, phieuSauCua, sauCua, type DieuChinhBan, type HuyBan, type PhieuSauBan } from './dieu-chinh.js';
 
 /** Nhân viên bán mặc định = người lập (tài khoản người dùng; khoá API / AI không phải nhân viên → không gán) — như máy bán NT-BH-105. */
 export function nhanVienMacDinh(actor: { id: string; name?: string | null; kind?: string }): { code: string; name: string } | undefined {
@@ -375,7 +377,7 @@ export async function tachKhongXuatVat(ctx: ActionContext, id: string) {
   const giftWarehouse = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   return ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
-    if (r.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới tách hàng không xuất VAT');
+    if (r.status !== 'draft') throw Errors.conflict(r.status === 'cancelled' ? 'Phiếu đã huỷ' : 'Phiếu đã ghi sổ — Lập điều chỉnh rồi mới tách hàng không xuất VAT');
     if (laPhieuZ(r.doc_no)) throw Errors.validation(`Phiếu ${r.doc_no} đã là phiếu không hoá đơn (số đuôi Z)`);
     const input = asInput(r);
     const zLines = input.lines.filter((l) => !coXuatVat(l));
@@ -421,14 +423,19 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
 } = {}) {
   const cur = id ? await getDoc(tx, id, true) : null;
   if (cur && cur.kind !== kind) throw Errors.validation('Sai loại phiếu');
+  if (cur?.status === 'cancelled') throw Errors.conflict(`Phiếu ${cur.doc_no} đã huỷ — không sửa được`);
+  // DIEUCHINH: phiếu mới có adjustOf = phiếu điều chỉnh của phiếu đã ghi sổ (số mới); sửa nháp giữ tham chiếu đã lưu.
+  const dcYc = (input as { adjustOf?: { id?: string; reason?: string } }).adjustOf;
+  const dc: DieuChinhBan | undefined = cur ? dcCua(cur.body) : dcYc?.id ? await chuanBiDieuChinh(tx, kind, { id: dcYc.id, ...(dcYc.reason ? { reason: dcYc.reason } : {}) }) : undefined;
+  if (dc && !cur && (!input.docNo?.trim() || input.docNo.trim() === dc.docNo)) { const { docNo: _bo, ...conLai } = input; input = conLai as DocInput; }
   // NT-BH-124: ô Xuất VAT — phiếu bán điền / kiểm (phiếu số đuôi Z: mọi dòng bỏ tích); phiếu trả không mang ô.
   if (kind === 'sale') {
     const no0 = input.docNo?.trim() || (cur && cur.branch_code === input.branchCode ? cur.doc_no : '');
-    const lines = await xuatVatLines(tx, ctx, { lines: input.lines, truoc: cur?.body.lines ?? null, policyRefs: input.policyRefs, khoa: Boolean(cur && daXuatHoaDon(cur)), laZ: laPhieuZ(no0), opts: opts.xuatVat });
+    const lines = await xuatVatLines(tx, ctx, { lines: input.lines, truoc: cur?.body.lines ?? null, policyRefs: input.policyRefs, khoa: Boolean(cur && daXuatHoaDon(cur)), laZ: laPhieuZ(no0) || Boolean(!no0 && dc && laPhieuZ(dc.docNo)), opts: opts.xuatVat });
     if (input.invoice?.no && khongCoHangXuatHd(lines)) throw Errors.validation(MSG_KHONG_CO_HANG_XUAT_HD, { field: 'invoice' });
     input = { ...input, lines };
   } else input = { ...input, lines: input.lines.map(({ xuatVat: _x, ...l }) => l) };
-  if (cur && cur.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới sửa');
+  if (cur && cur.status !== 'draft') throw Errors.conflict(`Phiếu ${cur.doc_no} đã ghi sổ — bấm Lập điều chỉnh để sửa (phiếu mới tham chiếu phiếu này)`);
   // NT-BH-130 P1: phiếu bán chưa chọn nhân viên bán → người lập (giữ nhân viên đã lưu khi sửa).
   if (kind === 'sale' && !input.employee) {
     const nv = cur?.body.employee ?? nhanVienMacDinh(ctx.actor);
@@ -437,7 +444,7 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   const order = opts.order ?? cur?.body.order;
   const prepared = await prepare(tx, kind, { ...input, order }, cur?.doc_id);
   if (prepared.problems.length) fail(prepared.problems);
-  const body = withGiftWarehouse(prepared.body, opts.giftWarehouse ?? null);
+  const body = { ...withGiftWarehouse(prepared.body, opts.giftWarehouse ?? null), ...(dc ? { adjustOf: dc } : {}) } as Body;
   if (cur && order && opts.onLinkedEdit) {
     await opts.onLinkedEdit(tx, { docId: cur.doc_id, orderId: order.id, lines: body.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: l.qty })) });
   }
@@ -447,11 +454,14 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
     fail([`Số phiếu ${docNo} đã có ở chi nhánh ${input.branchCode} — để trống để phần mềm tự cấp số mới`]);
   }
   docNo ||= await takeNo(tx, ctx.tenant.id, input.branchCode, kind, input.docDate);
+  // DIEUCHINH: điều chỉnh phiếu không hoá đơn (số đuôi Z) giữ đuôi Z.
+  if (dc && !cur && laPhieuZ(dc.docNo) && !laPhieuZ(docNo)) docNo = `${docNo}Z`;
   const docId = cur?.doc_id ?? randomUUID();
   await saveDoc(tx, {
     docId, tenantId: ctx.tenant.id, kind, branchCode: input.branchCode, warehouseCode: input.warehouseCode || null, docNo, docDate: input.docDate,
     partnerCode: body.partner?.code ?? null, originalDocId: null, body, actor: ctx.actor.id, insert: !cur,
   });
+  if (dc && !cur) await datThan(tx, dc.id, { adjustedBy: { id: docId, docNo, posted: false } satisfies PhieuSauBan });
   return toTradeDoc(await getDoc(tx, docId));
 }
 
@@ -536,12 +546,14 @@ export async function approve(ctx: ActionContext, id: string) {
   const prepared = await ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
     if (r.status === 'approved') throw Errors.conflict('Phiếu đã duyệt');
+    if (r.status === 'cancelled') throw Errors.conflict(`Phiếu ${r.doc_no} đã huỷ`);
     const p0 = await prepare(tx, r.kind, asInput(r), r.doc_id);
     if (p0.problems.length) fail(p0.problems);
     if (r.kind === 'sale' && !laPhieuZ(r.doc_no) && p0.body.lines.some((l) => !coXuatVat(l))) {
       throw Errors.validation('Phiếu còn dòng bỏ tích Xuất VAT (không hoá đơn) — bấm Tách hàng không xuất VAT (phiếu số + Z) trước khi duyệt');
     }
-    const p = { ...p0, body: withGiftWarehouse(p0.body, r.branch_code === head.branch_code ? giftWh : null) };
+    const dcR = dcCua(r.body);
+    const p = { ...p0, body: { ...withGiftWarehouse(p0.body, r.branch_code === head.branch_code ? giftWh : null), ...(dcR ? { adjustOf: dcR } : {}) } as Body };
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: phiếu trả này trả hết hàng bán (không kể quà) của phiếu gốc → báo module pos trả lượt khuyến mại (đóng góp)
     let originalFullyReturned = false;
     if (r.kind === 'sale_return' && p.original) {
@@ -561,6 +573,11 @@ export async function approve(ctx: ActionContext, id: string) {
       const lockedStock = async (b: string, w: string | null, skus: string[]) =>
         new Map([...(await lockedStockTyped(tx, b, w, skus))].map(([k, v]) => [k, zDoc ? v.z : v.hd] as const));
       const have = await lockedStock(r.branch_code, r.warehouse_code, goods.filter((l) => !l.warehouseCode).map((l) => l.sku));
+      // DIEUCHINH: phiếu điều chỉnh — phiếu trước (còn ghi sổ) sẽ bị đảo, hàng của nó trả lại tồn trước khi kiểm.
+      if (dcR) {
+        const truoc = await getDoc(tx, dcR.id);
+        if (truoc.status === 'approved' && truoc.warehouse_code === r.warehouse_code) for (const l of truoc.body.lines) if (!l.warehouseCode) have.set(l.sku, (have.get(l.sku) ?? 0) + l.qty);
+      }
       // NT-BH-028: dòng quà ở kho quà kiểm tồn kho quà, không cộng chung với kho của phiếu.
       const giftLines = goods.filter((l) => l.warehouseCode);
       const short = giftLines.length && giftWh
@@ -574,6 +591,10 @@ export async function approve(ctx: ActionContext, id: string) {
     }
     return { r, ...p, originalFullyReturned };
   });
+  // DIEUCHINH: phiếu điều chỉnh — đảo phiếu trước (chứng từ trong sổ, voucher, lượt khuyến mại, ship thu hộ) rồi mới kiểm lượt / voucher và nộp sổ.
+  //   Duyệt lỗi sau bước này: phiếu trước giữ 'cancelled' + adjustedBy.posted = false (chờ ghi sổ phiếu điều chỉnh), duyệt lại không đảo lần hai.
+  const dcP = dcCua(prepared.r.body);
+  if (dcP) await daoPhieuTruoc(ctx, dcP, prepared.r);
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: chương trình khuyến mại có hạn mức lượt theo cửa hàng — hỏi lượt còn ở module pos (đóng góp)
   if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id);
   // NT-BH-067 (C3): phiếu sinh từ đơn đặt hàng (giao) không qua bước Ghi — kiểm kênh lần cuối lúc duyệt.
@@ -627,6 +648,7 @@ export async function approve(ctx: ActionContext, id: string) {
       docDate: prepared.r.doc_date, partnerCode: prepared.body.partner?.code ?? null, originalDocId: prepared.original?.doc_id ?? null, body: bodyOut, actor: ctx.actor.id, insert: false,
     });
     await setStatus(tx, id, { status: 'approved', ledgerVersion: version, ledgerStatus: submitted.status, actor: ctx.actor.id });
+    if (dcP) await datThan(tx, dcP.id, { adjustedBy: { id, docNo: prepared.r.doc_no, posted: true, at: new Date().toISOString(), by: ctx.actor.name } satisfies PhieuSauBan });
     return toTradeDoc(await getDoc(tx, id));
   }).then(async (doc) => {
     // NT-BH-130 P2: phần điểm cho module loyalty (khách theo mã đối tượng; dòng phí ship không tính điểm).
@@ -646,15 +668,53 @@ export async function approve(ctx: ActionContext, id: string) {
   });
 }
 
-/** Bỏ duyệt: huỷ chứng từ trong sổ (ghi ngay → đảo bút toán; chờ duyệt → chờ huỷ ở ACC14), phiếu về nháp. Phiếu bán còn phiếu trả đã duyệt → chặn. */
-export async function unapprove(ctx: ActionContext, id: string, reason: string) {
+/** DIEUCHINH: không còn bỏ duyệt — phiếu đã ghi sổ sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo). Đường cũ giữ để báo rõ. */
+export async function unapprove(_ctx: ActionContext, id: string, _reason: string): Promise<never> {
+  throw Errors.conflict(`Phiếu ${id} đã ghi sổ không bỏ duyệt — bấm Lập điều chỉnh (phiếu mới số tiếp theo) hoặc Huỷ (đảo chứng từ trong sổ)`);
+}
+
+/** Đảo phiếu trước khi duyệt phiếu điều chỉnh; duyệt lại sau lần lỗi (phiếu trước đã đảo cho chính phiếu này) thì bỏ qua. */
+async function daoPhieuTruoc(ctx: ActionContext, dc: DieuChinhBan, moi: DocRow) {
+  const truoc = await ctx.data.module(async (tx) => getDoc(tx, dc.id));
+  if (truoc.status === 'cancelled' && sauCua(truoc.body)?.id === moi.doc_id) return;
+  if (truoc.status !== 'approved') throw Errors.conflict(`Phiếu ${truoc.doc_no} không còn ở trạng thái đã ghi sổ — huỷ phiếu điều chỉnh ${moi.doc_no}`);
+  await daoPhieuBan(ctx, dc.id, `Điều chỉnh bởi ${moi.doc_no}: ${dc.reason}`, { adjustedBy: { id: moi.doc_id, docNo: moi.doc_no, posted: false } satisfies PhieuSauBan });
+}
+
+/** Huỷ phiếu: nháp → 'cancelled'; đã ghi sổ → đảo chứng từ trong sổ rồi 'cancelled'. Đang có phiếu điều chỉnh nháp → chặn. */
+export async function huyPhieu(ctx: ActionContext, id: string, reason: string) {
+  if (!reason.trim()) throw Errors.validation('Nhập lý do huỷ', { field: 'reason' });
+  const huy: HuyBan = { reason: reason.trim(), at: new Date().toISOString(), by: ctx.actor.id, byName: ctx.actor.name };
   const r = await ctx.data.module(async (tx) => {
     const row = await getDoc(tx, id, true);
-    if (row.status !== 'approved') throw Errors.conflict('Phiếu chưa duyệt');
-    if (row.kind === 'sale') {
-      const rets = await approvedReturnsOf(tx, row.doc_id);
-      if (rets.length) fail([`Phiếu bán đã có phiếu trả đã duyệt (${rets.map((x) => x.doc_no).join(', ')}) — bỏ duyệt phiếu trả trước`]);
+    if (row.status === 'cancelled') throw Errors.conflict(`Phiếu ${row.doc_no} đã huỷ`);
+    const sau = await phieuSauCua(tx, row.doc_id);
+    if (sau) throw Errors.conflict(`Phiếu ${row.doc_no} đang có phiếu điều chỉnh ${sau.doc_no} — huỷ hoặc ghi sổ phiếu đó trước`);
+    if (row.status === 'draft') {
+      await setStatus(tx, id, { status: 'cancelled', ledgerStatus: row.ledger_status, actor: ctx.actor.id });
+      await datThan(tx, id, { huy });
+      // Nháp điều chỉnh bị huỷ: phiếu trước hết "Đang điều chỉnh"; phiếu trước đã đảo dở (duyệt lỗi) thì ở lại Đã huỷ.
+      const dc = dcCua(row.body);
+      if (dc) {
+        const truoc = await getDoc(tx, dc.id, true);
+        if (sauCua(truoc.body)?.id === id) {
+          if (truoc.status === 'approved') await datThan(tx, dc.id, {}, ['adjustedBy']);
+          else await datThan(tx, dc.id, { huy: { ...huy, reason: `Phiếu điều chỉnh ${row.doc_no} đã huỷ: ${huy.reason}` } }, ['adjustedBy']);
+        }
+      }
     }
+    return row;
+  });
+  if (r.status === 'draft') return ctx.data.module(async (tx) => toTradeDoc(await getDoc(tx, id)));
+  return daoPhieuBan(ctx, id, `Huỷ: ${huy.reason}`, { huy });
+}
+
+/** Đảo phiếu đã duyệt: huỷ chứng từ trong sổ (ghi ngay → đảo bút toán; chờ duyệt → chờ huỷ ở ACC14), phiếu 'cancelled' + khoá thân patch. Phiếu bán còn phiếu trả đã duyệt → chặn. */
+async function daoPhieuBan(ctx: ActionContext, id: string, reason: string, patch: Record<string, unknown>) {
+  const r = await ctx.data.module(async (tx) => {
+    const row = await getDoc(tx, id, true);
+    if (row.status !== 'approved') throw Errors.conflict('Phiếu chưa ghi sổ');
+    await chanPhieuTra(tx, row, 'đảo phiếu bán');
     return row;
   });
   const res = await ctx.port(LEDGER).cancel(docKeyOf(id), reason);
@@ -665,7 +725,7 @@ export async function unapprove(ctx: ActionContext, id: string, reason: string) 
   const diem = (r.body as Body).loyalty?.applied;
   if (diem?.journal) await huyPhieuDiem(ctx, diem.journal, reason);
   return ctx.data.module(async (tx) => {
-    await setStatus(tx, id, { status: 'draft', ledgerStatus: res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : r.ledger_status, actor: ctx.actor.id });
+    await setStatus(tx, id, { status: 'cancelled', ledgerStatus: res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : r.ledger_status, actor: ctx.actor.id });
     if (ship?.docs?.length || diem) {
       const fresh = await getDoc(tx, id, true);
       let b = fresh.body as Body;
@@ -685,6 +745,7 @@ export async function unapprove(ctx: ActionContext, id: string, reason: string) 
         partnerCode: r.partner_code, originalDocId: r.original_doc_id, body: stripVouchers(cur.body as VoucherBody) as Body, actor: ctx.actor.id, insert: false,
       });
     }
+    await datThan(tx, id, patch);
     return { ...toTradeDoc(await getDoc(tx, id)), reversed: res.reversed };
   }).then(async (doc) => {
     // NT-BH-030 Q4: phiếu trả bỏ duyệt mang phiếu gốc — module pos lấy lại lượt khuyến mại đã trả theo phiếu trả này.

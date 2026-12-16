@@ -155,6 +155,8 @@ export async function documentRoutes(app: FastifyInstance): Promise<void> {
           sourceType: d.source_type,
           sourceLabel: d.source_label,
           sourceUrl: d.source_url,
+          ...((d as { adjust_of_no?: string | null }).adjust_of_no ? { adjustOfNo: (d as { adjust_of_no?: string }).adjust_of_no } : {}),
+          ...((d as { adjusted_by?: string | null }).adjusted_by ? { adjustedBy: { docNo: String((d as { adjusted_by: string }).adjusted_by).split('|')[0], posted: String((d as { adjusted_by: string }).adjusted_by).endsWith('|posted') } } : {}),
           branchCode: d.branch_code,
           branchName: d.branch_name,
           partnerCode: d.partner_code,

@@ -1,7 +1,9 @@
 /** NSU07 Đơn từ (PHASE-044 B6): danh sách đơn nghỉ, làm thêm, quên chấm công; lập đơn; mở đơn để duyệt / từ chối / huỷ. */
 // [2026-12-12 02:40 PM khanhtd] PHASE-044 — B6 (S044-8): màn danh sách đơn từ (đóng góp)
+// [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Từ – Đến thành ô kỳ,
+//   Trạng thái vào Bộ lọc, + Lập đơn vào nút Thêm; bấm đúp mở đơn; bảng gọn (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, type DanhMuc, type LeaveRequest, type ReqStatus } from '../lib';
 import { DonTuForm } from './DonTuForm';
 
@@ -20,6 +22,8 @@ export function DonTuPage() {
     queryKey: ['nhan-su', 'don-tu', branches, status, from, to],
     queryFn: () => api.get<{ items: LeaveRequest[] }>(`${M}/don-tu`, { branchCodes: branches || undefined, status: status || undefined, from: from || undefined, to: to || undefined }),
   });
+  const nb = useNutBang();
+  const bl = useBoLoc({ status }, (v) => setStatus(v.status), { status: 'submitted' as ReqStatus | '' });
   const columns: GridColumn<LeaveRequest>[] = [
     { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 90 },
     { key: 'employeeName', header: 'Họ tên', width: 160 },
@@ -37,24 +41,20 @@ export function DonTuPage() {
         subtitle="Lập đơn nghỉ phép năm, việc riêng có lương, không lương, ốm, làm thêm, quên chấm công; duyệt thì ghi vào bảng công đang mở (NSU06). Kỳ đã chốt công phải mở lại công mới duyệt được." />
       <ErrorBox error={list.error ? errorText(list.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => list.refetch()} filters={<>
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value as ReqStatus | '')} title="Lọc theo trạng thái đơn">
-          <option value="">Tất cả</option>
-          {(Object.keys(REQ_STATUS) as ReqStatus[]).map((s) => <option key={s} value={s}>{REQ_STATUS[s]}</option>)}
-        </select></label>
-        <label>Từ <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} title="Đơn có ngày từ ngày này" /></label>
-        <label>Đến <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} title="Đơn có ngày tới ngày này" /></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar">
-            {can(P.ccLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập đơn cho một nhân viên" onClick={() => { setNotice(null); setOpen(null); }}>+ Lập đơn</button>}
-            <button type="button" className="btn btn-sm btn-nap" title="Nạp lại danh sách" onClick={() => void list.refetch()}>⟳ Nạp</button>
-          </div>
-          <DataGrid<LeaveRequest> rows={list.data?.items ?? []} columns={columns} rowKey={(r) => r.id} storageKey="nhan-su-don-tu" exportName="don-tu"
-            emptyText="Không có đơn." onRowDoubleClick={(r) => setOpen(r)} onRowClick={(r) => setOpen(r)} />
-        </div>
-      </FilterLayout>
+      <div className="card">
+        <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
+          them={can(P.ccLap) ? { chinh: { key: 'them', label: 'Đơn cho một nhân viên', onClick: () => { setNotice(null); setOpen(null); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as ReqStatus | '')} title="Lọc theo trạng thái đơn">
+              <option value="">Tất cả</option>
+              {(Object.keys(REQ_STATUS) as ReqStatus[]).map((s) => <option key={s} value={s}>{REQ_STATUS[s]}</option>)}
+            </select></label>,
+          )} />
+        <DataGrid<LeaveRequest> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={list.data?.items ?? []} columns={columns} rowKey={(r) => r.id} storageKey="nhan-su-don-tu" exportName="don-tu"
+          emptyText="Không có đơn." onRowDoubleClick={(r) => setOpen(r)} />
+      </div>
       {open !== undefined && <DonTuForm key={open?.id ?? 'new'} req={open} dm={dm.data} onClose={() => setOpen(undefined)} onDone={(m) => setNotice(m)} />}
     </div>
   );

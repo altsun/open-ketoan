@@ -26,6 +26,8 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { khoLabel, useKho } from './ChonKho';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PhieuHangForm, type GiuPhieuHang } from './PhieuHangForm';
+import { banSaoDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
+import { hoiNhap } from '@/components/khung/HopXacNhan';
 import { TRADE_TEMPLATES } from './printTemplates';
 import { PrintButton } from '@/components/print';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
@@ -38,7 +40,7 @@ import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
 import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 
-const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
+const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt', cancelled: 'Đã huỷ / đã được điều chỉnh' };
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
 const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳng chế độ sửa; bấm đúp dòng để xem' };
 
@@ -133,10 +135,23 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     if (gate.advisories.length && !window.confirm(`Duyệt phiếu ${doc.docNo || '(mới)'}?` + advisoryText(gate.advisories))) return;
     status.mutate({ doc, s: 'approved', dirty });
   };
+  // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu bán / trả (module phieu-ban): không Bỏ duyệt; Lập điều chỉnh (phiếu mới số tiếp theo) và Huỷ (đảo) (đóng góp)
+  const dcBan = (kind === 'sale' || kind === 'sale_return') && svc.source === 'api';
   const boDuyet = () => {
     if (!editing || !window.confirm(`Bỏ duyệt phiếu ${editing.docNo}? Chứng từ trong sổ sẽ được huỷ (bút toán đảo), phiếu về Nháp để sửa.`)) return;
     status.mutate({ doc: editing, s: 'draft' });
   };
+  const lapDieuChinh = () => { if (!editing) return; save.reset(); status.reset(); setKhoiPhuc(undefined); setStartEdit(true); setEditing(banSaoDieuChinhBan(editing as DocDc)); setFormKey((x) => x + 1); };
+  const huy = useMutation({
+    mutationFn: async (d: TradeDoc) => {
+      const daGhi = d.status === 'approved';
+      const lyDo = await hoiNhap({ tieuDe: `Huỷ ${info.label.toLowerCase()} ${d.docNo}`, nhan: 'Lý do huỷ', toiThieu: 1, dongY: 'Huỷ phiếu', nguyHiem: true,
+        noiDung: daGhi ? 'Phiếu đã ghi sổ: huỷ sẽ đảo bút toán, kho, công nợ; phiếu giữ trong danh sách trạng thái Đã huỷ, không sửa lại được.' : 'Phiếu nháp chưa vào sổ — huỷ không sinh bút toán.' });
+      if (lyDo === null) return null;
+      return api.post<TradeDoc>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(d.id)}/cancel`, { reason: lyDo });
+    },
+    onSuccess: (d) => { if (!d) return; setEditing(null); void refresh(); },
+  });
   const open = async (row: TradeDoc) => setEditing(await svc.get(row.id));
   // NT-BH-104: phiếu đã duyệt (đã vào sổ) → bấm đúp mở chứng từ kế toán như BH01; nút "Mở phiếu" trong đó mở form phiếu (in, bỏ duyệt).
   // Phiếu nháp chưa có bút toán → mở form như cũ. Mã chứng từ nguồn của module phieu-ban: phieu-ban:<id>.
@@ -164,11 +179,13 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     ...(kind === 'sale' ? [{ key: 'nguon', header: 'Nguồn', width: 110, title: 'Nguồn thật của phiếu: Kế toán (lập ở kế toán) hoặc tên kênh online (Website, Shopee…)', value: (r: TradeDoc) => nguonPhieuBan(r as TradeDoc & { saleChannel?: string; saleChannelName?: string }, kenh) } as Column<TradeDoc>] : []),
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70, value: (r) => r.lines.length },
     ...(!info.isTransfer ? [
-      { key: 'beforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true, value: (r: TradeDoc) => r.totals.beforeTax } as Column<TradeDoc>,
-      { key: 'tax', header: 'Tiền thuế', type: 'money', width: 110, sum: true, value: (r: TradeDoc) => r.totals.tax } as Column<TradeDoc>,
-      { key: 'total', header: 'Tổng tiền', type: 'money', width: 130, sum: true, bold: true, value: (r: TradeDoc) => r.totals.total } as Column<TradeDoc>,
+      // DIEUCHINH: phiếu đã huỷ / đã được điều chỉnh không cộng vào dòng Cộng.
+      { key: 'beforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true, value: (r: TradeDoc) => (r.status === 'cancelled' ? 0 : r.totals.beforeTax) } as Column<TradeDoc>,
+      { key: 'tax', header: 'Tiền thuế', type: 'money', width: 110, sum: true, value: (r: TradeDoc) => (r.status === 'cancelled' ? 0 : r.totals.tax) } as Column<TradeDoc>,
+      { key: 'total', header: 'Tổng tiền', type: 'money', width: 130, sum: true, bold: true, title: 'Phiếu đã huỷ / đã được điều chỉnh tính 0', value: (r: TradeDoc) => (r.status === 'cancelled' ? 0 : r.totals.total) } as Column<TradeDoc>,
     ] : []),
-    { key: 'status', header: 'Trạng thái', width: 90, value: (r) => STATUS[r.status] ?? r.status },
+    { key: 'status', header: 'Trạng thái', width: 130, value: (r) => (dcBan ? nhanPhieuBan(r as DocDc) : STATUS[r.status] ?? r.status) },
+    ...(dcBan ? [{ key: 'adjustOf', header: 'Điều chỉnh cho', type: 'code', width: 120, hidden: true, title: 'Phiếu này là phiếu điều chỉnh của phiếu số…', value: (r: TradeDoc) => (r as DocDc).adjustOf?.docNo ?? '' } as Column<TradeDoc>] : []),
     // NT-BH-047: phiếu gốc (BH11), đã thu / còn nợ, người lập / người duyệt.
     ...(info.hasOriginal ? [{ key: 'originalDocNo', header: 'Phiếu gốc', type: 'code', width: 120, title: 'Số phiếu bán gốc mà phiếu trả này trả' } as Column<TradeDoc>] : []),
     ...(info.hasPayments ? [
@@ -223,10 +240,11 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         )}
       </div>
       {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}
-        actions={<button type="button" className="btn btn-sm btn-primary" title="Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt" onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>{t('ketoan:action.open_voucher')}</button>} />}
-      {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status === 'approved'} saving={save.isPending}
-        error={save.error ?? status.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
-        canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={boDuyet} />}
+        actions={<button type="button" className="btn btn-sm btn-primary" title={dcBan ? 'Mở form phiếu: xem đủ dòng hàng, in, lập điều chỉnh, huỷ' : 'Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt'} onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>{t('ketoan:action.open_voucher')}</button>} />}
+      {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
+        error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
+        canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
+        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { setKeToan(null); void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})} />}
     </>
   );
 }

@@ -45,7 +45,7 @@ async function nkEvent(trx: Db, tenantId: string, docKey: string): Promise<NkEve
  * Kiểm phiếu nhập kho chứng từ mua định hoàn thiện (lúc lưu): đúng loại, chưa huỷ, cùng chi nhánh / NCC, chưa gắn chứng từ mua khác.
  * Trả dòng phiếu nhập (để máy khách đổ dòng).
  */
-export async function kiemNhapTruoc(trx: Db, tenantId: string, d: { id?: string; stockReceiptKey: string; branchCode: string; partnerCode: string }) {
+export async function kiemNhapTruoc(trx: Db, tenantId: string, d: { id?: string; stockReceiptKey: string; branchCode: string; partnerCode: string; boQua?: string }) {
   const e = await nkEvent(trx, tenantId, d.stockReceiptKey);
   if (e.status === 'cancelled') throw Errors.validation(`Phiếu nhập kho ${e.doc_no} đã huỷ`);
   // [2026-12-08 kiennt] NT-KHO-010 — chỉ phiếu nhập đã duyệt (đã ghi sổ) mới hoàn thiện bằng chứng từ mua (đóng góp)
@@ -55,7 +55,8 @@ export async function kiemNhapTruoc(trx: Db, tenantId: string, d: { id?: string;
   if (e.payload.partner?.code && d.partnerCode && e.payload.partner.code !== d.partnerCode) throw Errors.validation(`Phiếu nhập kho ${e.doc_no} của nhà cung cấp ${e.payload.partner.code}, chứng từ mua chọn ${d.partnerCode}`);
   const khac = (await sql<{ doc_no: string | null }>`
     SELECT doc_no FROM purchase_documents WHERE tenant_id = ${tenantId} AND data->>'stockReceiptKey' = ${d.stockReceiptKey} AND status <> 'cancelled'
-       AND (${d.id ?? null}::bigint IS NULL OR id <> ${d.id ?? null}::bigint) LIMIT 1`.execute(trx)).rows[0];
+       AND (${d.id ?? null}::bigint IS NULL OR id <> ${d.id ?? null}::bigint)
+       AND (${d.boQua ?? null}::bigint IS NULL OR id <> ${d.boQua ?? null}::bigint) LIMIT 1`.execute(trx)).rows[0];
   if (khac) throw Errors.conflict(`Phiếu nhập kho ${e.doc_no} đã có chứng từ mua ${khac.doc_no || '(nháp)'} — một phiếu nhập chỉ một chứng từ mua`);
   return e;
 }

@@ -220,7 +220,10 @@ export function computeDoc(input: DocInput, ctx: {
     const heSo = 1 + (rate ?? 0) / 100;
     const veChuaThue = l.giaGomThue ? heSo : 1;
     const giaChuaThue = isGift ? 0 : (l.unitPrice ?? 0) / veChuaThue;
-    const ckChuaThue = isGift ? 0 : (l.discount ?? 0) / veChuaThue;
+    // [2026-12-16 11:50 PM Võ Hoàng] NT-BH-130 P2: dòng chép từ phiếu đã ghi sổ (Lập điều chỉnh) còn phần voucher đổi điểm đã áp → lấy chiết khấu trước voucher;
+    //   phiếu mới áp lại voucher lúc ghi sổ (không trừ hai lần) (đóng góp)
+    const truocDiem = (l as { beforeDiem?: { discount?: number } }).beforeDiem;
+    const ckChuaThue = isGift ? 0 : (truocDiem?.discount ?? l.discount ?? 0) / veChuaThue;
     const net = l.qty * giaChuaThue - ckChuaThue;
     if (roundMoney(net) < 0) problems.push(`${at}: chiết khấu lớn hơn tiền hàng`);
     const tien = tienDong(net, rate ?? 0, khongThue);

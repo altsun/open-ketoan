@@ -40,6 +40,7 @@ import { VoucherModal, readOnlyReason, useVoucherSave } from '@/components/vouch
 import { useDimension } from '@/components/voucher/lookups';
 import { guessLoai, pickAccount, useLoaiPhieu } from './loaiPhieu';
 import { NgayInput } from '@/components/NgayInput';
+import { DieuChinhPhieu, banSaoDieuChinhPhieu, useLichSuDcPhieu } from './DieuChinhPhieu';
 
 interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; [k: string]: unknown }
 interface Dimension { code: string; name: string; isActive: boolean }
@@ -103,7 +104,9 @@ function readCols(type: string): ColKey[] {
 
 /** Phiếu thu / chi đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuTien { h: Record<string, string>; rows: unknown[]; loai: number; dirty: boolean; meta?: unknown }
-export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onReload, theoHoaDon, khoiPhuc, giuKey, giuMeta, hinhThuc }: {
+export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onReload, theoHoaDon, khoiPhuc, giuKey, giuMeta, hinhThuc, onLapDieuChinh }: {
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — mở phiếu điều chỉnh (bản sao, chưa ghi) của phiếu đã ghi sổ (đóng góp) */
+  onLapDieuChinh?: (initial: VoucherInput) => void;
   /** Hình thức chi tiền gửi mở sẵn (sơ đồ: Séc chuyển khoản / Séc tiền mặt). */
   hinhThuc?: 'unc' | 'sec_ck' | 'sec_tm';
   /** [2026-12-14 11:10 PM Nguyễn Văn Thủy] CHUNG-TU — Ghi (nháp) / Ghi sổ / Bỏ ghi sổ xong: mở lại phiếu theo id ở chế độ xem (đóng góp) */
@@ -134,6 +137,11 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
   const cancelled = existing?.status === 'cancelled';
   // [2026-12-14 11:10 PM Nguyễn Văn Thủy] CHUNG-TU — vòng đời như phiếu mua: Nháp ⇄ Ghi sổ ⇄ Bỏ ghi sổ ⇄ Xoá; phiếu đã lưu mở ở chế độ xem, bấm Sửa mới sửa (đóng góp)
   const tt = trangThaiCua(existing?.status);
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh / phiếu bị điều chỉnh (đóng góp)
+  const [adjustOf, setAdjustOf] = useState(pv?.adjustOf);
+  const dcMoi = !existing && Boolean(adjustOf);
+  const lsDc = useLichSuDcPhieu(existing?.id);
+  const banDc = lsDc.data?.rows.find((r) => r.id === existing?.id);
   const [dangXem, setDangXem] = useState(Boolean(existing));
   const readOnly = cancelled || existing?.canModify === false || tt === 'da-ghi' || (dangXem && tt === 'nhap');
   const loaiList = useLoaiPhieu(type);
@@ -325,7 +333,8 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       docType: type,
       branchCode,
       docDate: h.docDate,
-      docNo: existing ? undefined : h.docNo.trim() || undefined,
+      docNo: existing || adjustOf ? undefined : h.docNo.trim() || undefined,
+      ...(!existing && adjustOf ? { adjustOf } : {}),
       description: h.description.trim() || reason?.name || meta.title,
       counterparty: h.counterparty,
       partnerCode: h.partnerCode || undefined,
@@ -398,16 +407,14 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       noiDung: `Số ${isReceipt ? 'thu' : 'trả'} lớn hơn số còn nợ ${money(du)}, phần dư thành ${isReceipt ? 'khách hàng trả trước' : 'trả trước cho nhà cung cấp'}. Tiếp tục?` }))) return;
     che.current = kieu; doSave(themMoi);
   };
-  const boGhiSo = async () => {
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không Bỏ ghi sổ / Xoá: Lập điều chỉnh hoặc Huỷ (đóng góp)
+  const huyPhieu = async () => {
     if (!existing) return;
-    if (!(await hoiXacNhan({ tieuDe: 'Bỏ ghi sổ', dongY: 'Bỏ ghi sổ', huy: 'Thôi', nguyHiem: true,
-      noiDung: <>Phần mềm <b>đảo toàn bộ bút toán</b> của phiếu <b>{existing.docNo}</b> (ghi số âm), phiếu về <b>Nháp</b>.<br />Muốn sửa thì bấm <b>Sửa</b>, sửa xong bấm <b>Ghi sổ</b> lại.</> }))) return;
-    await chay(() => api.post(`/api/v1/vouchers/${existing.id}/unpost`, { reason: `Bỏ ghi sổ ${existing.docNo}` }), () => onReload?.(existing.id));
-  };
-  const xoaNhap = async () => {
-    if (!existing) return;
-    if (!(await hoiXacNhan({ tieuDe: 'Xoá phiếu nháp', dongY: 'Xoá', huy: 'Thôi', nguyHiem: true, noiDung: <>Xoá phiếu nháp <b>{existing.docNo}</b>? Phiếu chưa ghi sổ nên sổ sách không đổi.</> }))) return;
-    await chay(() => api.post('/api/v1/documents/cancel', { docKey: existing.docKey, reason: `Xoá phiếu nháp ${existing.docNo}` }), onClose);
+    const daGhi = tt === 'da-ghi';
+    if (!(await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${existing.docNo}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
+      noiDung: daGhi ? <>Phần mềm <b>đảo toàn bộ bút toán</b> của phiếu <b>{existing.docNo}</b> (ghi số âm), phiếu chuyển <b>Đã huỷ</b> và khoá.<br />Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</>
+        : adjustOf ? <>Huỷ phiếu điều chỉnh nháp — phiếu <b>{adjustOf.docNo}</b> giữ nguyên như đã ghi sổ.</> : <>Phiếu nháp chuyển <b>Đã huỷ</b> và khoá; vẫn giữ trong sổ chứng từ để tra lại.</> }))) return;
+    await chay(() => api.post(`/api/v1/vouchers/${existing.id}/cancel`, { reason: `Huỷ chứng từ ${existing.docNo}` }), () => { void lsDc.refetch(); onReload?.(existing.id); });
   };
 
   const dis = readOnly;
@@ -480,16 +487,20 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       }
       // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — phiếu tiền không có bước lưu nháp: tạo là ghi sổ luôn, sai thì Bỏ ghi sổ (tài liệu 57) (đóng góp)
       onSave={() => { if (!readOnly) ghi('ghi'); }} onSaveNew={() => void ghi('ghi', true)}
-      chip={existing && <ChipTrangThaiCt lop="kinh-te" tt={tt} />}
+      chip={existing && (banDc?.trangThai === 'adjusted' || banDc?.trangThai === 'adjusting' ? <span className="ct-chip ct-chip-da-ghi">{banDc.trangThai === 'adjusted' ? 'Đã được điều chỉnh' : 'Đang điều chỉnh'}</span> : <ChipTrangThaiCt lop="kinh-te" tt={tt} />)}
       chan={<ChanChungTu lop="kinh-te" tt={tt} dangXem={dangXem} ban={saving || ban}
         chiXem={cancelled ? 'Phiếu đã xoá' : existing?.canModify === false ? readOnlyReason(existing, { external: false }) : null}
         loi={loiVd ? <span className="mh-bad">{loiVd}</span> : null}
         inSlot={<PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} disabled={!existing} title={existing ? 'In phiếu' : 'Ghi phiếu trước rồi mới in'} getDocs={(): PrintSheet[] => (existing ? [{ type: type, docNo: existing.docNo, voucher: existing.payload, signatures, banks, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }] : [])} />}
         onSua={() => setDangXem(false)} onGhiSo={() => ghi('ghi')}
-        onBoGhiSo={() => void boGhiSo()} onXoa={() => void xoaNhap()} onThoat={onClose} />}
-      onDelete={() => void xoaNhap()} onClose={onClose}
+        nhanGhiSo={adjustOf ? 'Ghi sổ điều chỉnh' : undefined}
+        onLapDieuChinh={existing && onLapDieuChinh && !banDc?.sau ? () => onLapDieuChinh(banSaoDieuChinhPhieu(existing)) : undefined}
+        onHuy={existing && !(banDc?.sau && !banDc.sau.posted) ? () => void huyPhieu() : undefined}
+        onHuyThaoTac={dcMoi ? onClose : undefined} onThoat={onClose} />}
+      onDelete={() => void huyPhieu()} onClose={onClose}
       error={error} readOnlyText={readOnlyReason(existing, { external: false })} advisories={advisories}
     >
+      {(adjustOf || existing) && <DieuChinhPhieu id={existing?.id} adjustOf={adjustOf} moi={dcMoi} onReason={(r) => { setAdjustOf((a) => (a ? { ...a, reason: r } : a)); setDirty(true); }} onOpen={onReload} />}
       <div className="pt-head">
         <div className="pt-head-left">
           {isBank && (
@@ -599,7 +610,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
                   <td data-f="taxAmount"><input className="input num" inputMode="numeric" value={r.taxAmount} disabled={dis} onChange={(e) => setRow(r.key, { taxAmount: e.target.value })} onBlur={() => setRow(r.key, { taxAmount: showAmount(r.taxAmount) })} /></td>
                   <td data-f="invoiceNo">{text(r, 'invoiceNo', 'input mono')}</td>
                   <td data-f="invoiceSerial">{text(r, 'invoiceSerial', 'input mono')}</td>
-                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Bỏ ghi sổ để sửa' : undefined} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
+                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Lập điều chỉnh để sửa' : undefined} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
                   <td data-f="invoicePartnerName">{text(r, 'invoicePartnerName')}</td>
                   <td data-f="invoicePartnerTaxCode">{text(r, 'invoicePartnerTaxCode', 'input mono')}</td>
                 </>}
@@ -627,7 +638,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
         </table>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 6 }}>
-        <button className="btn btn-sm" disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Bỏ ghi sổ để sửa' : undefined} onClick={addRow}><Plus size={14} /> Thêm dòng</button>
+        <button className="btn btn-sm" disabled={dis} title={dis ? 'Phiếu đã ghi sổ — bấm Lập điều chỉnh để sửa' : undefined} onClick={addRow}><Plus size={14} /> Thêm dòng</button>
         <button className="btn btn-sm" disabled={dis || !rows.length} onClick={() => setRows([])}><Trash2 size={14} /> Xóa hết dòng</button>
       </div>
 

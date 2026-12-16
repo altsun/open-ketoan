@@ -1,0 +1,203 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU05",
+    "label": "NSU05 / NSU16 — Lập, sửa lệnh chi lương (duyệt hai cấp, G02)",
+    "file": "modules/nhan-su/web/screens/LenhChiForm.tsx",
+    "route": "/app/nhan-su/chi-luong",
+    "entities": [
+      "nhan-su/lenh-chi",
+      "nhan-su/bang-luong",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Lập, sửa, gửi duyệt, huỷ nháp, ghi đã chuyển: nhan-su:chi-luong-lap. Duyệt cấp 1, trả lại: nhan-su:lenh-chi-duyet (kế toán trưởng, chủ đơn vị). Duyệt cấp 2: nhan-su:lenh-chi-duyet-2 (chủ đơn vị). Người lập không duyệt, một người không duyệt cả hai cấp (NS_LC_SOD). Không quyền → ẩn nút; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Chỉ sửa khi lệnh còn nháp; đang chờ duyệt / đã duyệt thì người duyệt trả lại (xoá các cấp đã duyệt) rồi người lập sửa. Đã chuyển (đã ghi sổ) thì không sửa: huỷ từng phiếu chi lương ở NSU05 (đảo bút toán)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Lệnh có version: người lưu sau nhận CONFLICT, nạp lại rồi sửa. Mỗi bảng lương chỉ một lệnh đang mở (NS_LC_OPEN)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Sổ từ chối khi bấm Ghi đã chuyển (PERIOD_LOCKED); không phiếu nào được lưu, lệnh vẫn ở trạng thái đã duyệt."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không: Idempotency-Key, nút khoá khi đang gửi; một bảng lương một lệnh đang mở; ghi đã chuyển chỉ chạy từ trạng thái đã duyệt."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Ngày chi, ít nhất một dòng có số chi > 0, số chi không vượt còn phải chi (báo trước ở dòng). Dòng tiền mặt bắt buộc lý do tiền mặt và mã lý do chi tiền mặt (báo trước)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Có nháp: Lưu nháp giữ lệnh ở trạng thái nháp. Bị từ chối → form giữ số đang nhập, lỗi hiện ở dòng."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chỉ người trong bảng lương đã ghi sổ còn phải chi. Lý do: mã lý do loại journal khai ở ACC18 (không thêm tại chỗ). Số tài khoản lấy bản đã duyệt trên hồ sơ (NSU14)."
+    },
+    {
+      "id": "Q-NSUP-02",
+      "ask": "Ai duyệt lệnh chi, bao nhiêu cấp? Chi tiền mặt thế nào? Khi nào ghi sổ?",
+      "answer": "Tài liệu nghiệp vụ lương bản 15/12/2026 §5.1 và mockup Lập / Duyệt lệnh chi (khanhtd chốt 16/12/2026): kế toán trưởng duyệt cấp 1 rồi chủ đơn vị duyệt cấp 2; bỏ chi lương trực tiếp, chỉ qua lệnh chi; tiền mặt là một dòng trong lệnh, bắt buộc lý do; ghi sổ khi bấm Ghi đã chuyển, tạm mỗi người một chứng từ (G01 chờ lõi)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU16-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Dòng tiền mặt thiếu lý do tiền mặt (NS_LC_CASH_NOTE)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi lý do chi tiền mặt ở dòng đó",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_CASH_NOTE",
+      "basis": "Q-NSUP-02"
+    },
+    {
+      "id": "NSU16-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Có dòng tiền mặt mà không có mã lý do chi tiền mặt (NS_LC_CASH_REASON)",
+      "target": {
+        "kind": "field",
+        "path": "cashReasonCode"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn mã lý do chi tiền mặt (Nợ 334 / Có 111)",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_CASH_REASON",
+      "basis": "Q-NSUP-02"
+    },
+    {
+      "id": "NSU16-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Một người hai dòng trong lệnh (NS_LC_DUP)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Gộp thành một dòng",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_DUP",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU16-04",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số chi vượt còn phải chi (NS_CHI_OVERPAID) hoặc không còn ai phải chi (NS_CHI_NOTHING)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Sửa số chi không quá cột Còn phải chi",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_OVERPAID",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU16-05",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bảng lương đã có lệnh chi đang mở (NS_LC_OPEN)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lệnh đang có ở NSU16 để sửa hoặc huỷ",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_OPEN",
+      "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "NSU16-06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chuyển khoản khi số tài khoản vừa đổi trong số ngày chặn (NS_CHI_BANK_HOLD)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bấm Chuyển sang chi tiền mặt (ghi lý do) hoặc đợi tới ngày được chi",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_BANK_HOLD",
+      "basis": "Q-NSUP-02"
+    },
+    {
+      "id": "NSU16-07",
+      "action": "sua",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người lập tự duyệt, hoặc một người duyệt cả hai cấp (NS_LC_SOD)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhờ người khác có quyền duyệt cấp đó",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_SOD",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU16-08",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ghi đã chuyển khi số tài khoản đổi sau lúc lập lệnh (NS_LC_BANK_CHANGED)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Trả lại người lập, lập lại dòng đó với số tài khoản mới",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_BANK_CHANGED",
+      "basis": "Q-NSUP-02"
+    }
+  ]
+}

@@ -120,6 +120,9 @@ export const documentRepository = {
                 sql<string | null>`d.payload->'lines'->0->>'debitAccount'`.as('first_debit'),
                 sql<string | null>`d.payload->'lines'->0->>'creditAccount'`.as('first_credit'),
                 sql<string | null>`jsonb_path_query_first(d.payload, '$.lines[*].invoiceNo')#>>'{}'`.as('line_invoice_no'),
+                // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh cho phiếu nào; phiếu này bị điều chỉnh bởi phiếu nào (đã ghi sổ hay còn nháp) (đóng góp)
+                sql<string | null>`d.payload->'adjustOf'->>'docNo'`.as('adjust_of_no'),
+                sql<string | null>`(SELECT x.doc_no || CASE WHEN x.status = 'cancelled' OR x.posted_version IS NOT NULL THEN '|posted' ELSE '|draft' END FROM accounting_events x WHERE x.tenant_id = d.tenant_id AND x.payload->'adjustOf'->>'id' = d.id::text AND (x.status <> 'cancelled' OR (d.status = 'cancelled' AND EXISTS (SELECT 1 FROM ledger_entries le WHERE le.tenant_id = x.tenant_id AND le.event_id = x.id AND NOT le.is_reversal))) ORDER BY (x.status = 'cancelled'), x.id DESC LIMIT 1)`.as('adjusted_by'),
                 sql<Date | null>`COALESCE((SELECT min(v.received_at) FROM accounting_event_versions v WHERE v.event_id = d.id), d.received_at)`.as('created_at'),
                 sql<Date | null>`CASE WHEN d.version > 1 THEN d.received_at END`.as('updated_at'),
                 sql<string | null>`CASE WHEN d.version > 1 THEN (SELECT a.actor FROM audit_logs a WHERE a.tenant_id = d.tenant_id AND a.object_id = d.doc_key AND a.action LIKE '%.update' ORDER BY a.created_at DESC LIMIT 1) END`.as('updated_by'),

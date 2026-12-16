@@ -1051,6 +1051,8 @@ export const documentService = {
     if (!found) throw Errors.notFound('chứng từ');
     const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
     if (row.source_system === 'manual') throw Errors.validation(`${row.doc_no}: ${UNPOST_ELSEWHERE[row.doc_type] ?? 'phiếu lập tay — sửa hoặc huỷ ở màn phiếu của nó'}`);
+    // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — chứng từ phân hệ (mua, kho, phiếu bán, POS) đã ghi sổ không bỏ định khoản: Lập điều chỉnh / Huỷ ở chứng từ gốc (đóng góp)
+    if (['erp', 'phieu-ban', 'pos'].includes(row.source_system)) throw Errors.conflict(`${row.doc_no}: chứng từ đã ghi sổ không bỏ định khoản — mở chứng từ gốc, bấm Lập điều chỉnh hoặc Huỷ`);
     if (row.status === 'cancelled') throw Errors.validation(`${row.doc_no}: chứng từ đã huỷ`);
     assertCanModify(auth, row, 'huỷ');
     await assertDateRules(trx, auth, 'huỷ', [row.doc_date]);

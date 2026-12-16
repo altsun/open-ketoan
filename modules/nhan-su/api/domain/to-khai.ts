@@ -1,0 +1,121 @@
+/**
+ * PHASE-044 G08 — tờ khai khấu trừ thuế TNCN 05/KK-TNCN theo quý (mẫu TT 89/2026; bảng ánh xạ chỉ tiêu ở tài liệu nghiệp vụ lương mục 6.4,
+ * Q1 chốt 15/12/2026). Hàm thuần: không chạm CSDL, không viết số tài khoản.
+ *
+ * Nguồn: dòng thuế của bảng lương / đợt thưởng đã ghi sổ có kỳ chi trong quý (như bảng kê NSU11). Quyết định 16/12/2026 (khanhtd):
+ * - [16] cư trú có HĐLĐ = mọi người cư trú (lũy tiến và HĐ dưới 3 tháng), chỉ loại người không cư trú.
+ * - [24] = phần tiền làm thêm / làm đêm cao hơn giờ thường đã miễn; [25]–[28] chưa chia (chờ kế toán). Ăn ca trong mức, thưởng loại
+ *   không tính thuế không vào [24].
+ * - [23], [36]–[41], [45] chưa có dữ liệu nguồn ⇒ 0. [14] (phân bổ chi nhánh khác tỉnh) là G09.
+ * - Kiểm chặn: [16] ≤ [15]; [23] ≤ [20]; có thuế thì [42] < [29] và [42] < [32]. Số đã nộp 3335 trong quý thấp hơn [42] chỉ cảnh báo.
+ */
+// [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): chỉ tiêu 05/KK-TNCN, kiểm trước khi nộp, hạn nộp quý (đóng góp)
+import { roundMoney } from '@bizcity/module-sdk';
+import type { TaxMethod } from './luong.js';
+
+type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
+const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(n);
+
+/** Một dòng thuế đã khấu trừ (một nhân viên × một bảng / đợt). */
+export type DeclRow = {
+  employeeId: string; period: string; taxMethod: TaxMethod; taxableIncome: number; exemptOt: number; pit: number;
+  deductions: { self: number; dependents: number; insurance: number };
+};
+
+/** Số các chỉ tiêu; khoá `cNN` = chỉ tiêu [NN]. */
+export type Figures = Record<
+  'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c29' | 'c30' | 'c31' | 'c32' | 'c33' | 'c34' | 'c35' | 'c36' | 'c42' | 'c43' | 'c44' | 'c45',
+  number
+>;
+
+export const FIGURE_LABELS: [keyof Figures, string][] = [
+  ['c15', 'Tổng số người lao động'], ['c16', 'Trong đó: cá nhân cư trú có hợp đồng lao động'],
+  ['c17', 'Tổng số cá nhân đã khấu trừ thuế'], ['c18', 'Cá nhân cư trú'], ['c19', 'Cá nhân không cư trú'],
+  ['c20', 'Tổng thu nhập chịu thuế đã trả cho cá nhân'], ['c21', 'Cá nhân cư trú'], ['c22', 'Cá nhân không cư trú'],
+  ['c23', 'Phí bảo hiểm nhân thọ / không bắt buộc của DN bảo hiểm nước ngoài'],
+  ['c24', 'Thu nhập được miễn (chưa chia [25]–[28])'],
+  ['c29', 'Tổng thu nhập chịu thuế thuộc diện khấu trừ'], ['c30', 'Cá nhân cư trú'], ['c31', 'Cá nhân không cư trú'],
+  ['c32', 'Tổng thu nhập tính thuế'], ['c33', 'Cá nhân cư trú'], ['c34', 'Cá nhân không cư trú'],
+  ['c35', 'Thuế TNCN khấu trừ phát sinh trong kỳ'], ['c36', 'Thuế được miễn'],
+  ['c42', 'Tổng thuế TNCN đã khấu trừ'], ['c43', 'Cá nhân cư trú'], ['c44', 'Cá nhân không cư trú'],
+  ['c45', 'Thuế trên phí bảo hiểm nước ngoài'],
+];
+
+/**
+ * Tính chỉ tiêu 05/KK của quý. Người cư trú / không cư trú theo cách khấu trừ của từng lần chi (`non_resident` = không cư trú).
+ * Giảm trừ bản thân / người phụ thuộc mỗi tháng tính một lần (bảng lương và đợt thưởng cùng tháng mang cùng giảm trừ), như bảng kê.
+ * Ví dụ: A cư trú 3 tháng × TNCT 41.260.000, thuế 274.260 / tháng; B cư trú thu nhập dưới mức giảm trừ ⇒ [15] = [16] = 2, [17] = [18] = 1,
+ * [42] = 822.780 (tài liệu nghiệp vụ, mockup quý 1/2027).
+ */
+export function declare05KK(rows: DeclRow[]): Figures {
+  type Acc = { res: boolean; taxable: number; pit: number; exemptOt: number; ins: number; ded: Map<string, number> };
+  const by = new Map<string, Acc>();
+  for (const r of rows) {
+    const k = `${r.employeeId}|${r.taxMethod === 'non_resident' ? 'n' : 'r'}`;
+    const a = by.get(k) ?? { res: r.taxMethod !== 'non_resident', taxable: 0, pit: 0, exemptOt: 0, ins: 0, ded: new Map<string, number>() };
+    a.taxable += r.taxableIncome;
+    a.pit += r.pit;
+    a.exemptOt += r.exemptOt;
+    if (a.res) {
+      a.ins += r.deductions.insurance;
+      a.ded.set(r.period, Math.max(a.ded.get(r.period) ?? 0, r.deductions.self + r.deductions.dependents));
+    }
+    by.set(k, a);
+  }
+  const people = (f: (a: Acc) => boolean) => new Set([...by.entries()].filter(([, a]) => f(a)).map(([k]) => k.split('|')[0])).size;
+  const sum = (f: (a: Acc) => boolean, v: (a: Acc) => number) => roundMoney([...by.values()].filter(f).reduce((s, a) => s + v(a), 0));
+  const res = (a: Acc) => a.res;
+  const non = (a: Acc) => !a.res;
+  const withheld = (a: Acc) => roundMoney(a.pit) > 0;
+  const assessable = (a: Acc) => (a.res ? Math.max(0, a.taxable - a.ins - [...a.ded.values()].reduce((s, x) => s + x, 0)) : a.taxable);
+  const c18 = people((a) => res(a) && withheld(a));
+  const c19 = people((a) => non(a) && withheld(a));
+  const c21 = sum(res, (a) => a.taxable);
+  const c22 = sum(non, (a) => a.taxable);
+  const c30 = sum((a) => res(a) && withheld(a), (a) => a.taxable);
+  const c31 = sum((a) => non(a) && withheld(a), (a) => a.taxable);
+  const c33 = sum(res, assessable);
+  const c34 = sum(non, assessable);
+  const c43 = sum(res, (a) => a.pit);
+  const c44 = sum(non, (a) => a.pit);
+  const c35 = roundMoney(c43 + c44);
+  const c36 = 0;
+  return {
+    c15: people(() => true), c16: people(res), c17: c18 + c19, c18, c19,
+    c20: roundMoney(c21 + c22), c21, c22, c23: 0, c24: sum(() => true, (a) => a.exemptOt),
+    c29: roundMoney(c30 + c31), c30, c31, c32: roundMoney(c33 + c34), c33, c34,
+    c35, c36, c42: roundMoney(c35 - c36), c43, c44, c45: 0,
+  };
+}
+
+/** Kiểm trước khi nộp (tài liệu nghiệp vụ mục 6.4, dòng cuối bảng ánh xạ). `paid` = số đã nộp 3335 (phiếu nộp thuế) của các kỳ trong quý. */
+export function check05KK(f: Figures, paid: number): Finding[] {
+  const out: Finding[] = [];
+  const block = (code: string, title: string) => out.push({ code, title, level: 'block' });
+  if (f.c16 > f.c15) block('NS_TK_C16', `[16] (${f.c16}) lớn hơn [15] (${f.c15})`);
+  if (f.c23 > f.c20) block('NS_TK_C23', '[23] lớn hơn [20]');
+  if (f.c42 > 0 && !(f.c42 < f.c29)) block('NS_TK_C29', '[42] phải nhỏ hơn [29] — kiểm lại thuế đã khấu trừ trên bảng lương');
+  if (f.c42 > 0 && !(f.c42 < f.c32)) block('NS_TK_C32', '[42] phải nhỏ hơn [32] — kiểm lại thuế đã khấu trừ trên bảng lương');
+  const left = roundMoney(f.c42 - paid);
+  if (left > 0) out.push({ code: 'NS_TK_UNPAID', title: `Đã nộp thuế (3335) ${vnd(paid)} / ${vnd(f.c42)} đ — còn ${vnd(left)} đ chưa nộp`, level: 'warn' });
+  return out;
+}
+
+/** Hạn nộp tờ khai quý: ngày cuối tháng đầu của quý sau (Q1 → 30/04). */
+export function quarterDeadline(period: string): string {
+  const m = /^(\d{4})-Q([1-4])$/.exec(period);
+  if (!m) throw new Error(`Kỳ quý không hợp lệ: ${period}`);
+  let y = Number(m[1]);
+  let mo = Number(m[2]) * 3 + 1;
+  if (mo > 12) { mo -= 12; y += 1; }
+  return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+}
+
+/** Quý chứa một kỳ tháng YYYY-MM. */
+export const quarterOf = (month: string) => `${month.slice(0, 4)}-Q${Math.floor((Number(month.slice(5, 7)) - 1) / 3) + 1}`;
+
+/** Các chỉ tiêu đổi so với lần nộp gần nhất (để biết cần khai bổ sung). */
+export function changedFigures(now: Figures, last: Partial<Figures> | null): (keyof Figures)[] {
+  if (!last) return [];
+  return FIGURE_LABELS.map(([k]) => k).filter((k) => roundMoney(now[k]) !== roundMoney(Number(last[k] ?? 0)));
+}

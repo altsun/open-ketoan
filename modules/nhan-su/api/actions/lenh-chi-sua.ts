@@ -1,0 +1,18 @@
+/** PUT /api/v1/m/nhan-su/lenh-chi/:id — sửa lệnh chi nháp: đầu lệnh và toàn bộ bảng kê. */
+// [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương (đóng góp)
+import { defineAction, z } from '@bizcity/module-sdk';
+import { suaLenhChi } from '../lenh-chi.js';
+import { branchOfOrder } from '../store-lenh-chi.js';
+import { P } from '../service.js';
+
+export default defineAction({
+  id: 'nhan-su.lenh-chi.sua', title: 'Sửa lệnh chi lương', tags: ['Nhân sự'],
+  permission: P.chiLap, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
+  input: z.object({ id: z.string().regex(/^\d{1,18}$/), version: z.coerce.number().int(), payDate: z.string().trim(), reasonCode: z.string().trim().min(1).max(32).optional(), cashReasonCode: z.string().trim().min(1).max(32).optional(), note: z.string().trim().max(500).optional(), lines: z.array(z.object({ employeeId: z.string().regex(/^\d{1,18}$/), amount: z.coerce.number().positive().max(1e12), method: z.enum(['bank', 'cash']).optional(), cashNote: z.string().trim().max(500).optional() })).max(2000) }),
+  output: z.record(z.string(), z.unknown()),
+  expose: { http: { method: 'PUT', path: '/lenh-chi/:id' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'nhan-su.payroll-order', objectId: (i) => i.id },
+  branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfOrder(tx, i.id)),
+  handler: async (ctx, i) => suaLenhChi(ctx, i),
+});

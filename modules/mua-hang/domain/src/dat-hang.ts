@@ -83,7 +83,12 @@ export function orderReconcile(order: PDoc, docs: PDoc[], units?: UnitMap, branc
 }
 
 /** Phiếu nhập (chưa huỷ) giao theo đơn — phiếu nháp cũng tính để không lập trùng. */
-export const receiptsOfOrder = (order: Pick<PDoc, 'id'>, docs: PDoc[]) => docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(order.id));
+/**
+ * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu còn hiệu lực cho số lượng / tồn: bỏ phiếu đã huỷ / đã được điều chỉnh (status cancelled) và phiếu
+ * điều chỉnh CHƯA ghi sổ (phiếu cũ vẫn ghi sổ tới lúc đó) — không cộng hai lần cùng một lần nhận hàng (đóng góp)
+ */
+export const conHieuLuc = (d: Pick<PDoc, 'status'> & { adjustOf?: unknown }) => d.status !== 'cancelled' && !(d.adjustOf && d.status !== 'approved');
+export const receiptsOfOrder = (order: Pick<PDoc, 'id'>, docs: PDoc[]) => docs.filter((d) => d.kind === 'receipt' && conHieuLuc(d) && (d.refIds ?? []).includes(order.id));
 
 // [2026-11-21 Nguyễn Văn Thủy] chi nhánh nhận của dòng đơn + tiến độ / đối chiếu theo từng chi nhánh nhận (đóng góp)
 /** Chi nhánh nhận hàng của một dòng đơn: chi nhánh của dòng → chi nhánh của "Giao tại kho" → chi nhánh lập đơn. */
@@ -155,7 +160,7 @@ export function orderProgressByBranch(order: PDoc, docs: PDoc[], units?: UnitMap
  * của chính chi nhánh đó (cùng mã đặt cho hai nơi không lấn sang nhau). Quà của chi nhánh chép khi chi nhánh chưa nhận lần nào.
  */
 function receiptForBranch(order: PDoc, docs: PDoc[], date: string, units: UnitMap | undefined, branch: string): PDoc {
-  const recs = docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(order.id) && d.branchCode === branch);
+  const recs = docs.filter((d) => d.kind === 'receipt' && conHieuLuc(d) && (d.refIds ?? []).includes(order.id) && d.branchCode === branch);
   const got = new Map<string, number>();
   for (const r of recs) for (const l of r.lines) if (l.sku) got.set(`${l.lineType === 'buy' ? 'b' : 'g'}|${l.sku}`, (got.get(`${l.lineType === 'buy' ? 'b' : 'g'}|${l.sku}`) ?? 0) + l.qty * ratioIn(units, l.sku, l.unit));
   const lines: PLine[] = [];
@@ -191,7 +196,7 @@ export function receiptFromOrder(order: PDoc, docs: PDoc[], date: string, units?
   for (const l of order.lines) {
     if (l.lineType === 'buy' && !l.sku) {
       // Hàng mới chưa có mã: chép nguyên dòng (chưa phiếu nhập nào nhận) — người nhập gắn mã, máy chủ ghi ngược mã vào đơn.
-      const got = docs.some((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(order.id) && d.lines.some((x) => x.refLineKey === l.lineKey));
+      const got = docs.some((d) => d.kind === 'receipt' && conHieuLuc(d) && (d.refIds ?? []).includes(order.id) && d.lines.some((x) => x.refLineKey === l.lineKey));
       if (!got && l.qty > 0) lines.push({ ...l, lineKey: key(), refLineKey: l.lineKey, stockInfo: undefined, lotNo: undefined, expDate: undefined, mfgDate: undefined });
     } else if (l.lineType === 'buy') {
       const p = prog.lines.find((x) => x.sku === l.sku);

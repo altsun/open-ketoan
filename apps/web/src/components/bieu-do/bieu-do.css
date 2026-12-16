@@ -156,3 +156,13 @@
 /* [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — hai ô từ ngày / đến ngày của kỳ "Khoảng ngày" */
 .bd .khoang-ngay { display: inline-flex; align-items: center; gap: 6px; color: var(--bd-muted); }
 .bd .khoang-ngay input { width: 118px; height: 30px; padding: 0 8px; font-size: 12px; border: 1px solid var(--bd-line, #E2E8F0); border-radius: 6px; background: #fff; color: var(--bd-ink); font-family: inherit; }
+/* [2026-12-16 07:00 PM Nguyễn Văn Thủy] BIEU-DO — ô chi nhánh dạng cây chung trong bộ lọc: nút cao bằng các ô bên cạnh (đóng góp) */
+.bd .loc-co-cau .tlc-nut { width: 100%; height: 38px; max-width: none; justify-content: flex-start; }
+.bd .loc-co-cau .tlc-nut .tlc-gt { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd .loc-co-cau .tlc-tha { z-index: 40; }
+.bd .loc-co-cau .tlc-o { width: 100%; }
+.bd .loc-co-cau .tlc-nhan { display: none; }
+/* [2026-12-16 09:40 PM Nguyễn Văn Thủy] BIEU-DO — nút nhỏ mở / thu gọn khối luân chuyển (đóng góp) */
+.bd .lc-mo { width: 24px; height: 24px; margin-right: 8px; border: 1px solid var(--bd-line); border-radius: 6px; background: #fff; color: var(--bd-teal); font-size: 12px; cursor: pointer; line-height: 1; flex: none; }
+.bd .lc-mo:hover { border-color: var(--bd-teal); background: #F0FDFA; }
+.bd .tieu-de-the .lc-mo { vertical-align: middle; }

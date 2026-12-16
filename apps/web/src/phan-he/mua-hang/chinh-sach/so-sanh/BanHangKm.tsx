@@ -6,12 +6,11 @@ import { NgayInput } from '@/components/NgayInput';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ListPicker } from '@/components/pickers';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { luuExcel } from '@/lib/excelChuan';
 import { today } from '../../du-lieu';
-import { ChonNhieu } from './MaTranMua';
+import { OChiNhanh, ONhom } from '@/components/ThanhLocChuan';
 
 interface Unit { code: string; name: string; revenueKm: number; revenueBase: number; baseScaled: number; cost: number; margin: number; noCost: boolean; grossUplift: number; growthPct: number | null; orders: number }
 interface Pol { policyKey: string; name: string; type: string; validFrom: string | null; validTo: string | null; nUnits: number; lowData: boolean; revenueKm: number; revenueBase: number; cost: number; grossUplift: number; growthPct: number | null; units: Unit[] }
@@ -35,7 +34,6 @@ export function BanHangKm({ capCongTy, xuatRef }: { capCongTy: boolean; xuatRef:
   const [chon, setChon] = useState<string | null>(null);
   const [dt, setDt] = useState<string[] | null>(null);
   const [top, setTop] = useState(true);
-  const groups = useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/item-classes/group'), staleTime: 300_000 });
   const loi = kmTu > kmDen ? 'Kỳ khuyến mại: từ ngày phải trước đến ngày.' : gocTu > gocDen ? 'Kỳ gốc: từ ngày phải trước đến ngày.' : gocDen >= kmTu ? 'Kỳ gốc phải kết thúc trước kỳ khuyến mại.' : '';
   const q = useQuery({ queryKey: ['mh39-km', kmTu, kmDen, gocTu, gocDen, nhom], enabled: !loi,
     queryFn: () => api.get<KetQua>('/api/v1/purchase/reports/promo-compare', { kmFrom: kmTu, kmTo: kmDen, baseFrom: gocTu, baseTo: gocDen, group: nhom || undefined }) });
@@ -58,7 +56,7 @@ export function BanHangKm({ capCongTy, xuatRef }: { capCongTy: boolean; xuatRef:
 
   return <>
     <div className="ss-loc">
-      <div className="ss-nhom-hang"><span>Nhóm hàng</span><ListPicker value={nhom} onChange={(v) => { setNhom(v); setChon(null); setDt(null); }} placeholder="Tất cả" strict items={(groups.data ?? []).filter((g) => g.isActive).map((g) => ({ code: g.code, name: g.name }))} /></div>
+      <div className="ss-nhom-hang"><span>Nhóm hàng</span><ONhom nguon={{ value: nhom, onChange: (v) => { setNhom(v); setChon(null); setDt(null); } }} /></div>
       <div className="ss-tg" role="group" aria-label="Kỳ khuyến mại">Kỳ khuyến mại
         <NgayInput className={`ss-di${kmTu > kmDen ? ' err' : ''}`} value={kmTu} onChange={(e) => e.target.value && datKm(e.target.value, kmDen)} aria-label="Kỳ khuyến mại từ" />
         <span aria-hidden>–</span>
@@ -96,7 +94,8 @@ export function BanHangKm({ capCongTy, xuatRef }: { capCongTy: boolean; xuatRef:
           <div><small>Lãi gộp tăng thêm</small><b className={tong.lg >= 0 ? 'xanh' : 'do'}>{tong.lg > 0 ? '+' : ''}{tr(tong.lg)}</b><span className="muted">{units.some((u) => u.noCost) ? 'có đơn vị chưa có giá vốn, tạm biên 25%' : 'theo biên lãi gộp kỳ gốc'}</span></div>
         </div>
         <div className="ss-km-loc">
-          <ChonNhieu nhan="Đối tượng" ds={p.units.map((u) => ({ code: u.code, ten: u.name }))} chon={dtChon} onChon={setDt} rong={230} />
+          {/* [2026-12-16 08:30 PM Nguyễn Văn Thủy] SSCS2 — ô đơn vị dạng cây chung như mọi bộ lọc chi nhánh (đóng góp) */}
+          <OChiNhanh nguon={{ value: dt === null ? "" : dt.length ? dt.join(",") : "-", onChange: (v) => setDt(v === "" ? null : v === "-" ? [] : v.split(",")) }} />
           <div className="ss-seg-nhom">{[[true, 'Top 5'], [false, `Tất cả (${units.length})`]].map(([v, l]) => <button key={String(v)} type="button" className={`ss-seg nho${top === v ? ' on' : ''}`} onClick={() => setTop(v as boolean)}>{l as string}</button>)}</div>
         </div>
         {!units.length ? <div className="ss-trong-nho">Chưa chọn {dv} nào để so sánh.</div> : <>

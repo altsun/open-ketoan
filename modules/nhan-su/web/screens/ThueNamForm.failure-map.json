@@ -54,12 +54,12 @@
       "answer": "Nhân viên có hợp đồng đã duyệt giao với năm, trong phạm vi chi nhánh."
     },
     {
-      "id": "Q-NSU11-01",
+      "id": "Q-NSUK-01",
       "ask": "Cam kết thu nhập dưới ngưỡng có tác dụng gì?",
       "answer": "Bản mô tả §6.3: người HĐLĐ dưới 3 tháng / không HĐLĐ có bản cam kết hợp lệ của năm thì tạm không khấu trừ 10%. Ngưỡng mỗi lần chi đọc ở thư viện TNCN_NGUONG_KHAU_TRU_VANG_LAI."
     },
     {
-      "id": "Q-NSU11-02",
+      "id": "Q-NSUK-02",
       "ask": "Ai được uỷ quyền quyết toán?",
       "answer": "Bản mô tả §6.4 bước 7: HĐLĐ từ 3 tháng, đang làm tại thời điểm uỷ quyền. Máy chặn người không cư trú; người có lần chi vãng lai / đã nghỉ thì quyết toán không làm thay (dòng ghi lý do)."
     }

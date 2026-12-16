@@ -3,8 +3,10 @@
  * trạng thái bàn giao và quyết toán. Lương đến ngày nghỉ tính ở NSU04; chi quyết toán ở NSU05.
  */
 // [2026-12-14 03:20 PM khanhtd] PHASE-044 — B10 (S044-12): màn hồ sơ nghỉ việc (đóng góp)
+// [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Trạng thái / Tìm vào Bộ lọc,
+//   + Hồ sơ nghỉ việc vào nút Thêm; bấm đúp mở hồ sơ; bảng gọn (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TERM_STATUS, type DanhMuc, type TermStatus, type Termination } from '../lib';
 import { NghiViecForm, NghiViecLapForm } from './NghiViecForm';
 
@@ -23,6 +25,8 @@ export function NghiViecPage() {
     queryKey: ['nhan-su', 'nghi-viec', branches, status, q],
     queryFn: () => api.get<{ items: Termination[] }>(`${M}/nghi-viec`, { branchCodes: branches || undefined, status: status || undefined, q: q.trim() || undefined }),
   });
+  const nb = useNutBang();
+  const bl = useBoLoc({ status, q }, (v) => { setStatus(v.status); setQ(v.q); }, { status: '' as TermStatus | '', q: '' });
   const due = (t: Termination) => (t.daysLeft === null ? '' : t.overdue ? `Quá hạn ${-t.daysLeft} ngày` : `Còn ${t.daysLeft} ngày`);
   const cols: GridColumn<Termination>[] = [
     { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 80 },
@@ -42,23 +46,20 @@ export function NghiViecPage() {
         subtitle="Mỗi trường hợp nghỉ việc một hồ sơ: bàn giao / thu hồi và quyết toán tiền chạy song song, đóng hồ sơ khi cả hai xong. Duyệt hồ sơ = chấm dứt hợp đồng tại ngày làm việc cuối. Lương đến ngày nghỉ ở bảng lương tháng (NSU04); bảng quyết toán gồm tiền phép chưa nghỉ, trợ cấp thôi việc, bồi thường, khấu trừ; chi ở NSU05 trong 14 ngày làm việc." />
       <ErrorBox error={list.error ? errorText(list.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      <FilterLayout onSearch={() => { void list.refetch(); }} filters={<>
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value as TermStatus | '')} title="Trạng thái hồ sơ">
-          <option value="">— Tất cả —</option>
-          {(Object.keys(TERM_STATUS) as TermStatus[]).map((k) => <option key={k} value={k}>{TERM_STATUS[k]}</option>)}
-        </select></label>
-        <label>Tìm <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mã / tên nhân viên" title="Tìm theo mã hoặc tên" /></label>
-      </>}>
-        <div className="card">
-          <div className="catalog-toolbar">
-            {can(P.nvViecLap) && <button type="button" className="btn btn-sm btn-primary" title="Lập hồ sơ nghỉ việc nháp" onClick={() => { setNotice(null); setCreating(true); }}>+ Hồ sơ nghỉ việc</button>}
-            <button type="button" className="btn btn-sm btn-nap" title="Nạp lại" onClick={() => { void list.refetch(); }}>⟳ Nạp</button>
-          </div>
-          <DataGrid<Termination> rows={list.data?.items ?? []} columns={cols} rowKey={(t) => t.id} storageKey="nhan-su-nghi-viec" exportName="nghi-viec"
-            emptyText="Chưa có hồ sơ nghỉ việc." onRowClick={(t) => setOpen(t.id)} onRowDoubleClick={(t) => setOpen(t.id)} />
-        </div>
-      </FilterLayout>
+      <div className="card">
+        <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          them={can(P.nvViecLap) ? { chinh: { key: 'them', label: 'Hồ sơ nghỉ việc nháp', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(<>
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as TermStatus | '')} title="Trạng thái hồ sơ">
+              <option value="">— Tất cả —</option>
+              {(Object.keys(TERM_STATUS) as TermStatus[]).map((k) => <option key={k} value={k}>{TERM_STATUS[k]}</option>)}
+            </select></label>
+            <label>Tìm <input className="input" value={bl.nhap.q} onChange={(e) => bl.dat('q', e.target.value)} placeholder="Mã / tên nhân viên" title="Tìm theo mã hoặc tên" /></label>
+          </>)} />
+        <DataGrid<Termination> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={list.data?.items ?? []} columns={cols} rowKey={(t) => t.id} storageKey="nhan-su-nghi-viec" exportName="nghi-viec"
+          emptyText="Chưa có hồ sơ nghỉ việc." onRowDoubleClick={(t) => setOpen(t.id)} />
+      </div>
       {creating && <NghiViecLapForm dm={dm.data} onClose={() => setCreating(false)} onCreated={(t) => { setCreating(false); setOpen(t.id); setNotice(`Đã lập hồ sơ nghỉ việc ${t.employeeCode}`); }} />}
       {open && <NghiViecForm key={open} id={open} onClose={() => setOpen(null)} onChanged={(m) => setNotice(m)} />}
     </div>

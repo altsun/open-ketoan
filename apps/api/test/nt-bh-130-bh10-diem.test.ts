@@ -110,11 +110,11 @@ describe.skipIf(!HAS)('NT-BH-130 P2 — điểm trên phiếu bán BH10', () => 
     expect((await points()).balance).toBe(150);
   });
 
-  it('T2: bỏ duyệt → đảo hết điểm đã tích; duyệt lại → tích lại 150', async () => {
-    expect((await call('POST', `/api/v1/m/phieu-ban/docs/${first}/unapprove`, { reason: 'Sửa' })).statusCode).toBe(200);
-    await deliver();
-    expect((await points()).balance).toBe(0);
-    expect((await call('POST', `/api/v1/m/phieu-ban/docs/${first}/approve`)).statusCode).toBe(200);
+  it('T2: phiếu thứ hai 1.300.000 duyệt +150 rồi Huỷ → đảo hết điểm đã tích của phiếu đó', async () => {
+    const { doc } = await ghiDuyet(sale({}, 4));
+    expect((await points()).balance).toBe(300);
+    const c = await call('POST', `/api/v1/m/phieu-ban/docs/${doc.id}/cancel`, { reason: 'Khách huỷ' });
+    expect(c.statusCode, c.body).toBe(200);
     await deliver();
     expect((await points()).balance).toBe(150);
   });
@@ -141,9 +141,9 @@ describe.skipIf(!HAS)('NT-BH-130 P2 — điểm trên phiếu bán BH10', () => 
     expect((await call('GET', `/api/v1/m/loyalty/vouchers/${voucher}`)).json().data).toMatchObject({ status: 'used' });
   });
 
-  it('T5: bỏ duyệt phiếu T4 → voucher dùng lại được, phiếu kế toán 5211 huỷ, phiếu về 325.000', async () => {
+  it('T5: Huỷ phiếu T4 → voucher dùng lại được, phiếu kế toán 5211 huỷ', async () => {
     const ck = await acc('5211');
-    const u = await call('POST', `/api/v1/m/phieu-ban/docs/${used}/unapprove`, { reason: 'Khách đổi ý' });
+    const u = await call('POST', `/api/v1/m/phieu-ban/docs/${used}/cancel`, { reason: 'Khách đổi ý' });
     expect(u.statusCode, u.body).toBe(200);
     await deliver();
     expect(await acc('5211') - ck).toBe(-46_296);
@@ -159,7 +159,7 @@ describe.skipIf(!HAS)('NT-BH-130 P2 — điểm trên phiếu bán BH10', () => 
     expect((await points()).balance).toBe(before - 50 + 32);
   });
 
-  it('T8: phiếu trả BH11 trả 2 / 4 lon của phiếu T1 → hoàn 75 điểm (150 × 650.000 / 1.300.000); bỏ duyệt phiếu trả → trả lại 75', async () => {
+  it('T8: phiếu trả BH11 trả 2 / 4 lon của phiếu T1 → hoàn 75 điểm (150 × 650.000 / 1.300.000); Huỷ phiếu trả → trả lại phần đã hoàn', async () => {
     const before = (await points()).balance;
     const r = await call('POST', '/api/v1/m/phieu-ban/docs', { docType: 'sale_return', docDate: TODAY, branchCode: 'CN01', partner: { code: KH }, originalDocNo: firstNo,
       lines: [{ lineKey: 'R1', sku: SKU, qty: 2, originalLineKey: 'L1' }], payments: [] });
@@ -168,7 +168,7 @@ describe.skipIf(!HAS)('NT-BH-130 P2 — điểm trên phiếu bán BH10', () => 
     expect(a.statusCode, a.body).toBe(200);
     await deliver();
     expect((await points()).balance).toBe(Math.max(0, before - 75)); // không để số dư âm (như phiếu trả máy bán)
-    expect((await call('POST', `/api/v1/m/phieu-ban/docs/${r.json().data.id}/unapprove`, { reason: 'Nhầm' })).statusCode).toBe(200);
+    expect((await call('POST', `/api/v1/m/phieu-ban/docs/${r.json().data.id}/cancel`, { reason: 'Nhầm' })).statusCode).toBe(200);
     await deliver();
     expect((await points()).balance).toBe(before);
   });

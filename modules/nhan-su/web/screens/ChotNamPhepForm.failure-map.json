@@ -55,12 +55,12 @@
       "answer": "Chi nhánh trong phạm vi quyền của người dùng."
     },
     {
-      "id": "Q-NSU08-03",
+      "id": "Q-NSUH-03",
       "ask": "Phép tồn chuyển sang năm sau dùng tới khi nào? Có gộp nhiều năm không?",
       "answer": "Theo cài đặt bizcity.nhan_su.leave_carry_expiry (mặc định 03-31 — hết quý I, §9.1 bản mô tả). Nghỉ trong hạn trừ phép tồn trước; quá hạn chưa dùng thì mất. Gộp tối đa 3 năm theo thoả thuận: chưa làm (cần quyết của kế toán trưởng / nhân sự)."
     },
     {
-      "id": "Q-NSU08-04",
+      "id": "Q-NSUH-04",
       "ask": "Phép chưa nghỉ có được trả tiền khi chốt năm không?",
       "answer": "Chưa làm ở B7: thanh toán phép chưa nghỉ (chịu thuế TNCN, không đóng BHXH — §9.3) đi bảng lương / quyết toán nghỉ việc ở B8, B10."
     }
@@ -124,7 +124,7 @@
       "level": "block",
       "when": "Kế toán không có quyền chốt phép năm",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",

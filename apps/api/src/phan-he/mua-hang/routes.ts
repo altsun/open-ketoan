@@ -89,6 +89,8 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/orders-open', { preHandler: xemCT, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)
+  r.get('/api/v1/purchase/documents/:id/lich-su-dieu-chinh', { preHandler: xemCT, schema: { tags, summary: 'Lịch sử điều chỉnh của chứng từ (phiếu gốc → phiếu cuối)', params: idParamSchema }, handler: async (req) => ok(await purchaseService.lichSuDieuChinh(authOf(req), req.params.id)) });
 
   // ---------------- Nhà cung cấp (mọi việc mua hàng đi từ NCC)
   r.get('/api/v1/purchase/suppliers', { preHandler: read, schema: { tags, summary: 'Nhà cung cấp mua hàng: nợ, quá hạn, hạn mức, điều khoản, chính sách, hợp đồng, lần nhập gần nhất', querystring: z.object({ scope: z.enum(['active', 'all']).default('active'), asOf: day.optional() }) },
@@ -138,7 +140,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await hieuQuaKhuyenMai(db, authOf(req).tenantId, req.query)) });
   r.get('/api/v1/purchase/reports/promo-compare', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: mọi chương trình KM giao kỳ (đóng góp)
     schema: { tags, summary: 'So sánh hiệu quả các chương trình khuyến mại theo chi nhánh',
-      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(64).optional() }) },
+      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(4000).optional() }) },
     handler: async (req) => ok(await soSanhKhuyenMai(db, authOf(req).tenantId, { ...req.query, group: req.query.group || undefined })) });
   r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
@@ -342,6 +344,12 @@ export const routesTsWriteActions: AnyActionDef[] = [
         const row = await ctx.data.tx.selectFrom('purchase_documents').select('links').where('tenant_id', '=', tenantId).where('id', '=', String(b.id)).executeTakeFirst();
         ev = ((row?.links ?? []) as { eventId?: string }[]).map((l) => String(l.eventId ?? '')).filter(Boolean);
       }
+      // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: phiếu cũ sẽ bị đảo khi ghi sổ → tồn "trước" bỏ cả phần của phiếu cũ (không cộng hai lần) (đóng góp)
+      const dcId = String((b.adjustOf as { id?: unknown } | undefined)?.id ?? '');
+      if (/^\d+$/.test(dcId)) {
+        const goc = await ctx.data.tx.selectFrom('purchase_documents').select(['links', 'status']).where('tenant_id', '=', tenantId).where('id', '=', dcId).executeTakeFirst();
+        if (goc?.status === 'approved') ev.push(...((goc.links ?? []) as { eventId?: string }[]).map((l) => String(l.eventId ?? '')).filter(Boolean));
+      }
       return tonSauGhi(ctx.data.tx, tenantId, b as never, ev);
     },
   }),
@@ -386,17 +394,17 @@ export const routesTsWriteActions: AnyActionDef[] = [
     },
   }),
   defineAction({
-    id: 'mua-hang.purchase.documents-cancel', title: 'Huỷ chứng từ chưa duyệt (không xoá)', tags,
-    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: idParamSchema, output: anyOut,
+    id: 'mua-hang.purchase.documents-cancel', title: 'Huỷ chứng từ (đã ghi sổ: đảo bút toán rồi khoá; body tuỳ chọn { reason })', tags,
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id),
+    handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason ?? ''),
   }),
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ chưa ghi sổ (mềm: Đã huỷ + dấu đã xoá) (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-xoa', title: 'Xoá chứng từ chưa ghi sổ (không xoá cứng: chuyển Đã huỷ, đánh dấu đã xoá); phiếu đã ghi sổ phải Bỏ ghi sổ trước', tags,
-    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    id: 'mua-hang.purchase.documents-xoa', title: '(đã bỏ) Xoá chứng từ — không xoá chứng từ nữa, dùng Huỷ', tags,
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/xoa' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -895,7 +903,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-adjust', title: '(cũ) Lập điều chỉnh — nay = Bỏ ghi sổ (đảo bút toán, về nháp) (body { reason })', tags,
+    id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh: phiếu nháp mới (số tiếp theo) sao từ phiếu đã ghi sổ, tham chiếu phiếu trước + phiếu gốc (body { reason })', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
@@ -912,7 +920,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   // [2026-11-03 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 4: bỏ duyệt trong giao dịch của action (huỷ chứng từ con + về nháp cùng lúc)
   defineAction({
-    id: 'mua-hang.purchase.documents-unapprove', title: 'Bỏ ghi sổ: đảo bút toán + gỡ tồn của chứng từ kế toán đã sinh, phiếu về nháp (body tuỳ chọn { reason })', tags,
+    id: 'mua-hang.purchase.documents-unapprove', title: 'Mở lại đơn đặt đã duyệt về nháp (chứng từ đã ghi sổ không bỏ ghi sổ — Lập điều chỉnh / Huỷ) (body tuỳ chọn { reason })', tags,
     get permission() { return quyenThaoTac('mua-hang.chung-tu', 'boDuyet'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/unapprove' }, mcp: false, ai: 'deny' },

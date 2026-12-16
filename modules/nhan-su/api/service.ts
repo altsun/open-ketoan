@@ -4,6 +4,7 @@
  * - Nhân viên nhận diện bằng mã Danh mục nhân viên DM04 (chiều `employee` trên dòng sổ). Module không ghi được danh mục của Core
  *   (ctx.actions.call chỉ gọi action đọc): màn thêm mã vào DM04 bằng phiên người dùng (`PUT /api/v1/dimensions/employee/:code`, quyền
  *   catalog:write) rồi mới lưu hồ sơ; máy chủ kiểm lại mã có trong DM04, thiếu thì chặn NS_NV_DM04_MISSING.
+ *   Hồ sơ là gốc của DM04 (2026-12-16): sau khi lưu / ngừng dùng, màn đẩy tên + trạng thái dùng sang DM04 (web/dm04.ts).
  * - Hồ sơ không xoá, chỉ ngừng dùng (ECP-13). Mã không đổi sau khi lập.
  * - Hợp đồng: draft → running (duyệt) → terminated; draft → cancelled. Đã duyệt thì không sửa — lập hợp đồng mới.
  * - Tham số pháp lý đọc ở thư viện vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng; thư viện không có giá trị thì chặn, không lấy mặc định.
@@ -19,6 +20,7 @@ import {
   listContracts, listEmployees, otherContracts, replaceDependents, sameIdentity, setActive, setContractStatus, toContract, toEmployee, updateContract,
   updateEmployee, type EmployeeValues, type Tx,
 } from './store.js';
+import { requestBankChange } from './so-tai-khoan.js';
 
 export const LIB = 'vn.tham-so-phap-ly';
 export const P = {
@@ -36,6 +38,12 @@ export const P = {
   nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
   // [2026-12-14 05:35 PM khanhtd] PHASE-044 — B11: quyền duyệt / bỏ duyệt quỹ năng suất (đóng góp)
   nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: quyền duyệt đổi số tài khoản nhận lương (đóng góp)
+  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: quyền duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị / giám đốc tài chính) (đóng góp)
+  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: quyền khai đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh) (đóng góp)
+  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -153,8 +161,9 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
     if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);
 
     let id = i.id ?? null;
+    let cur: Awaited<ReturnType<typeof getEmployee>> = null;
     if (id) {
-      const cur = await getEmployee(tx, id, true);
+      cur = await getEmployee(tx, id, true);
       if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${id}`);
       assertBranch(ctx, cur.branch_code);
       if (cur.code !== v.code) throw oneBlock('code', 'NS_NV_CODE_IMMUTABLE', `Không đổi mã nhân viên ${cur.code} — mã đã dùng trên sổ và Danh mục nhân viên`);
@@ -174,6 +183,12 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
     if (taxClash) clash.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_TAKEN', title: `MST cá nhân đã thuộc hồ sơ ${taxClash.code} (${taxClash.full_name})`, level: 'block' });
     if (clash.length) throw Errors.conflict(clash[0]!.title, { findings: clash });
 
+    // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: hồ sơ đã có — đổi số tài khoản / ngân hàng thành yêu cầu chờ duyệt, hồ sơ giữ số cũ (đóng góp)
+    let bankChange: Awaited<ReturnType<typeof requestBankChange>> = null;
+    if (cur) {
+      bankChange = await requestBankChange(tx, ctx.tenant.id, cur, { account: v.bankAccount, bank: v.bankName }, ctx.actor.id);
+      v.bankAccount = cur.bank_account; v.bankName = cur.bank_name;
+    }
     if (id) {
       if (!(await updateEmployee(tx, id, i.version!, v, ctx.actor.id))) throw Errors.conflict(`Hồ sơ ${v.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
     } else {
@@ -189,7 +204,8 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
       if (hit) findings.push({ field: `dependents[${k}].taxCode`, code: 'NS_NPT_TAX_SHARED', title: `Người phụ thuộc dòng ${k + 1} đã được nhân viên ${hit.employee_code} đăng ký giảm trừ trùng thời gian`, level: 'warn' });
     });
     const saved = await getEmployee(tx, id);
-    return { employee: { ...toEmployee(saved!), dependents: await dependentsOf(tx, id) }, warnings: warns(findings) };
+    if (bankChange) findings.push({ field: 'bankAccount', code: 'NS_STK_SUBMITTED', title: `Số tài khoản mới chờ duyệt — hồ sơ giữ số cũ tới khi người khác duyệt (yêu cầu ${bankChange.id})`, level: 'warn' });
+    return { employee: { ...toEmployee(saved!), dependents: await dependentsOf(tx, id) }, warnings: warns(findings), bankChange };
   });
 }
 

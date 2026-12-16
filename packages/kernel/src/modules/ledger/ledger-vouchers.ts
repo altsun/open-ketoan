@@ -176,7 +176,7 @@ export async function listVouchers(auth: AuthContext, q: VoucherQuery) {
       createdBy: head.created_by, docTotal: fromCents(docTotal), totalDebit: fromCents(debit), totalCredit: fromCents(credit),
       stockValue: fromCents(list.reduce((t, r) => t + cents(r.stock), 0)), diff: fromCents(diff),
       sourceDocumentId: head.event_id, sourceStatus: head.ev_status, sourceVersion: head.ev_version, sourceSystem: head.ev_source, linkProblem: problem,
-      canUnpost: Boolean(head.event_id && head.ev_source && head.ev_source !== 'manual' && head.ev_status !== 'cancelled'),
+      canUnpost: Boolean(head.event_id && head.ev_source && !['manual', 'erp', 'phieu-ban', 'pos'].includes(head.ev_source) && head.ev_status !== 'cancelled'),
     });
     if (rows.length >= VOUCHER_LIMIT) break;
   }

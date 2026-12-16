@@ -61,7 +61,7 @@ export async function commitmentsOf(tx: Tx, employeeIds: string[], year: number)
 type RawTax = {
   employee_id: string; code: string; full_name: string; tax_code: string | null; branch_code: string; is_active: boolean;
   run_id: string; period: string; kind: 'salary' | 'bonus'; tax_method: TaxMethod | null;
-  taxable: string; self: string; deps: string; ins: string; pit: string;
+  taxable: string; self: string; deps: string; ins: string; pit: string; exempt_ot: string;
 };
 
 /**
@@ -75,7 +75,8 @@ export async function taxRows(tx: Tx, from: string, to: string, branches: readon
            COALESCE((l.result->>'taxableIncome')::numeric, 0)::text AS taxable,
            COALESCE((l.result->'deductions'->>'self')::numeric, 0)::text AS self,
            COALESCE((l.result->'deductions'->>'dependents')::numeric, 0)::text AS deps,
-           COALESCE((l.result->'deductions'->>'insurance')::numeric, 0)::text AS ins, l.pit::text
+           COALESCE((l.result->'deductions'->>'insurance')::numeric, 0)::text AS ins, l.pit::text,
+           COALESCE((l.result->'exempt'->>'ot')::numeric, 0)::text AS exempt_ot
       FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id JOIN mod_nhan_su.employees e ON e.id = l.employee_id
      WHERE r.status IN ('posted', 'paid') AND r.period BETWEEN ${from} AND ${to}
        AND ${branches ? sql`r.branch_code = ANY(${branches as string[]})` : sql`true`}
@@ -84,7 +85,8 @@ export async function taxRows(tx: Tx, from: string, to: string, branches: readon
     employeeId: x.employee_id, employeeCode: x.code, employeeName: x.full_name, taxCode: x.tax_code, branchCode: x.branch_code, isActive: x.is_active,
     runId: x.run_id, period: x.period, kind: x.kind, taxMethod: x.tax_method ?? 'progressive',
     taxableIncome: Number(x.taxable), deductions: { self: Number(x.self), dependents: Number(x.deps), insurance: Number(x.ins) }, pit: Number(x.pit),
-  }) satisfies ListRow & { branchCode: string; isActive: boolean });
+    exemptOt: Number(x.exempt_ot), // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: phần làm thêm được miễn cho chỉ tiêu [24] (đóng góp)
+  }) satisfies ListRow & { branchCode: string; isActive: boolean; exemptOt: number });
 }
 
 /** Nhân viên đã uỷ quyền quyết toán năm. */

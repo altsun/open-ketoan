@@ -42,9 +42,11 @@ transitions:
     permission: documents:write
     ledger: true
     blocked: { '*': Phiếu chưa duyệt }
+  # [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — Huỷ cả phiếu đã ghi sổ: đảo bút toán rồi khoá (không còn bỏ ghi sổ) (đóng góp)
   cancel:
     title: Huỷ
-    from: [draft, pending_approval]
+    from: [draft, pending_approval, approved]
     to: cancelled
     permission: documents:write
-    blocked: { approved: 'Phiếu đã duyệt: bỏ duyệt trước khi huỷ' }
+    ledger: true
+    blocked: { cancelled: Phiếu đã huỷ }

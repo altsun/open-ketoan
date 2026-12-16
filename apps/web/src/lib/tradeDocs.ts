@@ -13,7 +13,8 @@ import { api } from './api';
 import { createMockStore, type MockPage } from './mockStore';
 
 export type TradeKind = 'sale' | 'sale_return' | 'purchase' | 'purchase_return' | 'transfer';
-export type TradeStatus = 'draft' | 'approved';
+// [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — cancelled: đã huỷ / đã được điều chỉnh (phiếu bán module phieu-ban) (đóng góp)
+export type TradeStatus = 'draft' | 'approved' | 'cancelled';
 
 export interface TradeLine {
   lineKey: string;

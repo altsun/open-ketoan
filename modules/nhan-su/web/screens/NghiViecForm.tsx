@@ -229,7 +229,7 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
           <HeadFields v={head} set={(k, val) => setHead({ ...head, [k]: val })} errs={errs} disabled={!(draft && canLap)} />
         </div>}
 
-        {t && <fieldset className="card" data-field="checklist"><legend><b>Bàn giao, thu hồi</b> <span className="muted">— mục chưa xong chặn đóng hồ sơ</span></legend>
+        {t && <fieldset className="card card-body" data-field="checklist"><legend><b>Bàn giao, thu hồi</b> <span className="muted">— mục chưa xong chặn đóng hồ sơ</span></legend>
           {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
           <DataGrid<CheckItem> rows={items} rowKey={(c) => c.key} storageKey="nhan-su-nghi-viec-ban-giao" exportName="ban-giao-nghi-viec" footerLabel={false}
             columns={[
@@ -243,14 +243,14 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
             ]} />
         </fieldset>}
 
-        {t && t.status !== 'draft' && t.status !== 'cancelled' && <fieldset className="card" data-field="salary"><legend><b>Lương đến ngày nghỉ</b> <span className="muted">— bảng lương tháng {t.lastDay.slice(0, 7)} (NSU04)</span></legend>
+        {t && t.status !== 'draft' && t.status !== 'cancelled' && <fieldset className="card card-body" data-field="salary"><legend><b>Lương đến ngày nghỉ</b> <span className="muted">— bảng lương tháng {t.lastDay.slice(0, 7)} (NSU04)</span></legend>
           {t.salary ? <div>Tổng thu nhập {money(t.salary.gross)} · thuế {money(t.salary.pit)} · thực lĩnh <b>{money(t.salary.net)}</b> · {RUN_STATUS[t.salary.status]} ·{' '}
             {t.salary.insured ? 'có đóng BH tháng nghỉ' : 'không đóng BH tháng nghỉ (không làm việc, không hưởng lương từ 14 ngày làm việc)'}</div>
             : <div className="muted">Chưa có dòng của nhân viên ở bảng lương tháng {t.lastDay.slice(0, 7)} — lập / tính bảng lương tháng; hạn 14 ngày đến trước ngày trả lương thì chi trước bằng tạm ứng (NSU05).</div>}
           {msg('salary')}
         </fieldset>}
 
-        {t && approved && st && <fieldset className="card" data-field="run"><legend><b>Bảng quyết toán nghỉ việc</b>{run ? <span className="muted"> — {RUN_STATUS[run.status]}{run.docNo ? ` · ${run.docNo}` : ''}</span> : null}</legend>
+        {t && approved && st && <fieldset className="card card-body" data-field="run"><legend><b>Bảng quyết toán nghỉ việc</b>{run ? <span className="muted"> — {RUN_STATUS[run.status]}{run.docNo ? ` · ${run.docNo}` : ''}</span> : null}</legend>
           {run && runDraft && run.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
             {settleInput('leaveDays', 'Ngày phép còn lại', `Sổ phép tới ngày nghỉ: ${t.suggest.leaveDays} ngày`)}
