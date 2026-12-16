@@ -3,17 +3,17 @@ silk: bizcity_silk_thread@1
 id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
-keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master]
+keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 68f6bc11f7cde7cae14d90d607bb6364b33868b7
+commit: 5add8df60519324c224b61ffc053399c445d2d71
 updated: 2026-12-16
 origin: native
 spec: mixed
 implementation: partial
 verification: run
-runs: [20261216T141800234Z-27c04fe2819a159c, 20261216T141941979Z-8d09a6523a043d61]
+runs: [20261216T154608836Z-4141698478ae20f3, 20261216T154617920Z-4c7c549f3552e4a0]
 acceptance: pending
 sharing: repo
 contributors: [khanhtd]
@@ -26,6 +26,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 có mã: R09 in 02-LĐTL / phiếu lương; ghim lại commit (đóng góp) -->
 <!-- [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 có mã: R10 tờ khai 05/KK-TNCN, lần nộp, khoá bỏ ghi sổ quý đã nộp; ghim lại commit (đóng góp) -->
 <!-- [2026-12-16 09:23 PM khanhtd] PHASE-044 — R11: hồ sơ NSU02 là gốc của Danh mục nhân viên DM04; ghim lại commit (đóng góp) -->
+<!-- [2026-12-16 11:06 PM khanhtd] PHASE-044 — R12: nhập Excel hồ sơ, người phụ thuộc, hợp đồng, ngày công; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -50,10 +51,11 @@ Bảng lương đã khoá mới sinh lệnh chi; số chi từng người = th�
 | R09 | In 02-LĐTL có cột ký nhận và phiếu lương từng người theo số đã lưu của bảng; bảng chưa duyệt in kèm "BẢN TÍNH THỬ"; dòng nhóm lương bảo mật người in không xem được thì không in; phiếu lương lưu PDF, nhân sự gửi riêng từng người (G06) | `modules/nhan-su/web/in-luong.ts#bang02LDTL` · `modules/nhan-su/web/in-luong.ts#phieuLuong` |
 | R10 | Tờ khai 05/KK-TNCN theo quý của cả đơn vị từ bảng lương / đợt thưởng đã ghi sổ: [16] = mọi người cư trú, [24] = phần làm thêm được miễn; [16] ≤ [15], [23] ≤ [20], [42] < [29] / [32] sai thì không ghi nhận nộp, 3335 thiếu chỉ cảnh báo; hạn = cuối tháng đầu quý sau; mỗi lần nộp lưu bản chụp (lần đầu / bổ sung lần n), số không đổi thì không bổ sung (`NS_TK_NO_CHANGE`); quý đã nộp thì bảng trong quý không bỏ ghi sổ (`NS_TK_DA_NOP`); chỉ huỷ ghi nhận lần mới nhất (G08) | `modules/nhan-su/api/domain/to-khai.ts#declare05KK` · `modules/nhan-su/api/domain/to-khai.ts#check05KK` · `modules/nhan-su/api/to-khai.ts#nopToKhai` · `modules/nhan-su/api/to-khai.ts#assertNotDeclared` |
 | R11 | Hồ sơ nhân viên NSU02 là gốc của Danh mục nhân viên DM04: mã hồ sơ = mã DM04; lưu / ngừng dùng / dùng lại hồ sơ thì tên và trạng thái dùng ở DM04 theo hồ sơ, ghi chú / cấp cha / thông tin thêm ở DM04 giữ nguyên; người lưu không có quyền danh mục thì hồ sơ vẫn lưu, báo DM04 chưa cập nhật; nhân viên đang dùng ở DM04 chưa có hồ sơ được liệt kê để lập hồ sơ. Ô chọn nhân viên ở phân hệ khác đọc DM04 | `modules/nhan-su/web/dm04.ts#dm04Body` · `modules/nhan-su/web/dm04.ts#chuaCoHoSo` · `modules/nhan-su/web/screens/NhanVienForm.tsx#syncDm04` |
+| R12 | Nhập Excel (hồ sơ, người phụ thuộc, hợp đồng, ngày công) đi đúng hàm lưu của form, mỗi dòng một savepoint: dòng sai không chặn dòng đúng, chạy thử không ghi gì; trùng khoá trong tệp chặn dòng sau. Hồ sơ: mã đã có → chỉ ô có giá trị đè lên, giữ người phụ thuộc; mã mới → thêm vào DM04 trước (quyền danh mục) rồi lập hồ sơ. Người phụ thuộc: trùng CCCD / MST / họ tên (không giấy tờ) → thay, không thì thêm. Hợp đồng: chỉ lập Nháp. Ngày công: chỉ ghi đè ngày có trong bảng công đang chấm | `modules/nhan-su/api/nhap-excel.ts#nhapNhanVien` · `modules/nhan-su/api/nhap-excel.ts#nhapNguoiPhuThuoc` · `modules/nhan-su/api/nhap-excel.ts#nhapHopDong` · `modules/nhan-su/api/nhap-excel.ts#nhapNgayCong` · `modules/nhan-su/web/nhap-excel.ts#nhapHoSo` |
 
 ## Màn và mockup
 
-NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng bộ DM04, lọc "Có ở DM04, chưa có hồ sơ" → Lập hồ sơ — `NhanVienPage.tsx`), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương (In 02-LĐTL, In phiếu lương — `in-luong.ts`), NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU11 thẻ Tờ khai 05/KK (bảng chỉ tiêu tách cư trú / không cư trú, kiểm, hạn nộp, các lần nộp — `ToKhaiTab.tsx`, `ToKhaiNopForm.tsx` theo mockup "Tờ khai 05/KK-TNCN"; chưa có nút Xuất XML, [14] phân bổ), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã.
+NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng bộ DM04, lọc "Có ở DM04, chưa có hồ sơ" → Lập hồ sơ — `NhanVienPage.tsx`), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương (In 02-LĐTL, In phiếu lương — `in-luong.ts`), NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU11 thẻ Tờ khai 05/KK (bảng chỉ tiêu tách cư trú / không cư trú, kiểm, hạn nộp, các lần nộp — `ToKhaiTab.tsx`, `ToKhaiNopForm.tsx` theo mockup "Tờ khai 05/KK-TNCN"; chưa có nút Xuất XML, [14] phân bổ), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Nút Nhập từ Excel ở NSU02 (hồ sơ; Thêm ▾ → người phụ thuộc), NSU03 (hợp đồng), NSU06 (ngày công của bảng đang chấm, tệp mẫu điền sẵn) — trình nhập 4 bước qua `@ketoan/ui-kit` (`modules/nhan-su/web/nhap-excel.ts`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã.
 
 ## Quyết định
 
@@ -63,6 +65,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 16/12/2026 (G04, G05, khanhtd): đơn vị BHXH khai ở NSU09 (mã đơn vị, tỉnh, cơ quan nhận, các chi nhánh; một chi nhánh một đơn vị); một phiếu nộp gộp các quỹ mỗi đơn vị × tháng (ghi sổ mỗi chi nhánh một chứng từ trong lúc lõi chưa có chi nhánh theo dòng); hạn nộp = cuối tháng của kỳ lương, nhắc trước 5 ngày; D02-LT: tăng = HĐ có đóng BH bắt đầu trong tháng, giảm = nghỉ việc / hết HĐ / nghỉ RO-Ô-TS ≥ 14 ngày làm việc, điều chỉnh = mức đóng đổi; tệp đúng mẫu QĐ 366 làm khi có mẫu.
 - 16/12/2026 (G08, khanhtd): tờ khai 05/KK-TNCN — [16] mọi người cư trú (gồm HĐ dưới 3 tháng); [24] = phần làm thêm / làm đêm cao hơn giờ thường đã miễn, chưa chia [25]–[28]; nộp 3335 thiếu chỉ cảnh báo; ghi nhận đã nộp thì chặn bỏ ghi sổ bảng trong quý, sửa bằng khai bổ sung.
 - 16/12/2026 (đồng bộ nhân viên, khanhtd): hồ sơ nhân sự là gốc của Danh mục nhân viên DM04 — lưu hồ sơ thì thêm / sửa tên / ngừng dùng ở DM04; NSU02 liệt kê nhân viên DM04 chưa có hồ sơ để lập; ô chọn nhân viên ở phân hệ khác giữ đọc DM04.
+- 16/12/2026 (nhập Excel, khanhtd — giao tự chọn mẫu hợp lý): nhập ở NSU02 hồ sơ, người phụ thuộc, NSU03 hợp đồng, NSU06 chấm công; dùng trình nhập 4 bước như DM04 qua ô ui-kit; hợp đồng nhập vào Nháp; cập nhật hồ sơ không xoá ô bằng ô trống.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
@@ -74,7 +77,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Test
 
-`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` · `modules/nhan-su/test/in-luong.test.ts` · `modules/nhan-su/test/to-khai.test.ts` · `apps/api/test/nhan-su-g08.test.ts` · `modules/nhan-su/test/dm04.test.ts` — run_id `20261216T141800234Z-27c04fe2819a159c` (module 147/147), `20261216T141941979Z-8d09a6523a043d61` (API 174/174, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
+`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` · `modules/nhan-su/test/in-luong.test.ts` · `modules/nhan-su/test/to-khai.test.ts` · `apps/api/test/nhan-su-g08.test.ts` · `modules/nhan-su/test/dm04.test.ts` · `modules/nhan-su/test/nhap-excel.test.ts` · `modules/nhan-su/test/nhap-excel-web.test.ts` · `apps/api/test/nhan-su-nhap-excel.test.ts` — run_id `20261216T154608836Z-4141698478ae20f3` (module 158/158), `20261216T154617920Z-4c7c549f3552e4a0` (API 180/180, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY
 
 ## Nghiệm thu
 
