@@ -1,3 +1,4 @@
+-- [2026-12-16 08:56 AM Johnny Chu - Chu Hoàng Anh] NT-KT-001 — duyệt migration 0252 phân bổ chi phí chung
 -- [2026-12-15 04:45 PM kiennt] NT-KT-001 — phân bổ chi phí chung xuống shop, kèm NT-DM-029 (đóng góp)
 --   Phiếu: docs/nghiem-thu/ke-toan/NT-KT-001-phan-bo-chi-phi-chung-xuong-shop.md, docs/nghiem-thu/danh-muc/NT-DM-029-khoan-muc-truc-tiep-chi-phi-chung.md
 --   - allocation_runs: lần chạy phân bổ của một kỳ (tháng): mã PB-YYYY-MM-NN, trạng thái Chạy thử → Chờ duyệt → Đã duyệt → Đã ghi sổ → Đã đảo,
