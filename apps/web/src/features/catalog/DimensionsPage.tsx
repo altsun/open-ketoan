@@ -22,10 +22,12 @@ import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/k
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
-import { ListPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 import { ChonSoDoToChuc } from '@/components/CayDonVi';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 06:00 PM kiennt] NT-DM-028 — khoản mục (ACC24): tài khoản chi phí 641 / 642 + loại phân bổ trực tiếp shop / chi phí chung (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Extra {
   /** [2026-11-26 10:55 AM Nguyễn Văn Thủy] HT — #60 tab Test: Loại hợp đồng = Khác thì ghi tên loại cụ thể (typeOther) (đóng góp) */
@@ -37,6 +39,8 @@ interface Extra {
   loai?: 'thu' | 'chi'; dinhKy?: boolean;
   /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
   orgUnitCode?: string;
+  /** Khoản mục (NT-DM-028): tài khoản chi phí 641 / 642 chi tiết, loại phân bổ (direct trực tiếp shop / shared chi phí chung). */
+  account?: string; allocation?: 'direct' | 'shared';
 }
 export interface DimRow { code: string; name: string; parentCode: string | null; note: string; isActive: boolean; extra: Extra }
 type Row = DimRow;
@@ -85,7 +89,7 @@ function asTree(rows: Row[]): (Row & { depth: number; hasKids: boolean })[] {
 
 const hiddenCol: Column<Row> = { key: 'hidden', header: 'Ẩn', type: 'check', width: 50, value: (r) => !r.isActive };
 
-function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf: Map<string, string> = new Map()): Column<Row>[] {
+function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf: Map<string, string> = new Map(), t: (k: string) => string = (k) => k): Column<Row>[] {
   const m = META[kind];
   const code: Column<Row> = { key: 'code', header: m.cols.code, type: 'code', width: 110 };
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] danh mục có cấp cha – con (phòng ban…): tên thụt theo cấp (đóng góp)
@@ -93,7 +97,10 @@ function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf
   const note: Column<Row> = { key: 'note', header: m.cols.note, width: 180 };
   const parent: Column<Row> = { key: 'parentCode', header: m.cols.parent ?? 'Thuộc', type: 'code', width: 130 };
   switch (kind) {
-    case 'cost_item': return [code, name, note, parent, { ...hiddenCol, hidden: true }];
+    case 'cost_item': return [code, name,
+      { key: 'account', header: t('ketoan:cost_alloc.expense_account'), type: 'code', width: 110, value: (r) => r.extra.account ?? '' },
+      { key: 'allocation', header: t('ketoan:cost_alloc.alloc_type'), width: 130, value: (r) => (r.extra.allocation === 'direct' ? t('ketoan:cost_alloc.alloc_direct') : r.extra.allocation === 'shared' ? t('ketoan:cost_alloc.alloc_shared') : '') },
+      note, parent, { ...hiddenCol, hidden: true }];
     case 'department': return [code, { ...name, width: 220 },
       // [2026-11-13 12:00 AM Nguyễn Văn Thủy] ánh xạ ngược: phòng ban này là của chi nhánh / shop nào (0129) (đóng góp)
       { key: 'branch', header: 'Chi nhánh', type: 'code', width: 120, title: 'Chi nhánh / shop gắn phòng ban này (đổi ở Danh mục chi nhánh)', value: (r) => branchOf.get(r.code) ?? '' },
@@ -149,7 +156,8 @@ export function DimensionsPage({ kind }: { kind: DimensionKind }) {
     for (const b of branchesQ.data ?? []) if (b.departmentCode) m.set(b.departmentCode, m.has(b.departmentCode) ? `${m.get(b.departmentCode)}, ${b.code}` : b.code);
     return m;
   }, [branchesQ.data]);
-  const columns = useMemo(() => columnsOf(kind, employees, branchOf), [kind, employees, branchOf]);
+  const { t } = useT();
+  const columns = useMemo(() => columnsOf(kind, employees, branchOf, t), [kind, employees, branchOf, t]);
   const rows = useMemo(() => asTree(showHidden ? q.data ?? [] : (q.data ?? []).filter((r) => r.isActive)), [q.data, showHidden]);
   const soAn = (q.data ?? []).filter((r) => !r.isActive).length;
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Xoá thành việc trên dòng đã tích; Xoá hết = tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
@@ -216,6 +224,7 @@ function generate(first: string, periods: number, months: number, amount: number
 }
 
 export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind: DimensionKind; value: Draft; parents: Row[]; onClose: () => void; /** Ghi xong: mã vừa ghi. */ onSaved?: (code: string) => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const meta = META[kind];
   const isContract = kind === 'contract';
@@ -292,6 +301,20 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
           <Field label="Nhóm"><input className="input" value={v.extra?.group ?? ''} onChange={(e) => setExtra({ group: e.target.value })} /></Field>
           <Field label="Làm việc tại CN"><ListPicker items={branches.map((b) => ({ code: b.code, name: b.name }))} value={v.extra?.branchCode ?? ''} onChange={(branchCode) => setExtra({ branchCode })} placeholder="Bấm để chọn" /></Field>
           <Field label="Mã phòng ban"><ListPicker items={departments.map((d) => ({ code: d.code, name: d.name }))} value={v.extra?.departmentCode ?? ''} onChange={(departmentCode) => setExtra({ departmentCode })} placeholder="Bấm để chọn" /></Field>
+        </>
+      )}
+      {kind === 'cost_item' && (
+        <>
+          <Field label={t('ketoan:cost_alloc.expense_account')} tip={t('ketoan:cost_alloc.expense_account_tip')}>
+            <AccountPicker postingOnly prefixes={['641', '642']} value={v.extra?.account ?? ''} onChange={(account) => setExtra({ account, allocation: account ? v.extra?.allocation : undefined })} placeholder={t('ketoan:action.click_to_select')} />
+          </Field>
+          <Field label={t('ketoan:cost_alloc.alloc_type')}>
+            <select className="input" value={v.extra?.allocation ?? ''} disabled={!v.extra?.account} title={!v.extra?.account ? t('ketoan:cost_alloc.tip_need_account') : undefined} onChange={(e) => setExtra({ allocation: (e.target.value || undefined) as Extra['allocation'] })}>
+              <option value="">{t('ketoan:cost_alloc.alloc_choose')}</option>
+              <option value="direct">{t('ketoan:cost_alloc.alloc_direct')}</option>
+              <option value="shared">{t('ketoan:cost_alloc.alloc_shared')}</option>
+            </select>
+          </Field>
         </>
       )}
       {kind === 'cash_item' && <Field label=" " full><label className="checkbox"><input type="checkbox" checked={Boolean(v.extra?.dinhKy)} onChange={(e) => setExtra({ dinhKy: e.target.checked })} /> Là khoản phát sinh định kỳ hàng tháng</label></Field>}

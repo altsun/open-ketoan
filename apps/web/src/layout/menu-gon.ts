@@ -159,7 +159,8 @@ export const GON_DEFS: GonDef[] = [
     // [2026-11-15 12:00 AM Nguyễn Văn Thủy] cổng chờ vào sổ (ACC14) về nhóm kế toán: kế toán nhìn một chỗ biết cái gì chưa vào sổ (đóng góp)
     the: ['/chung-tu', '/nghiep-vu/phieu-ke-toan', '/nghiep-vu/ket-chuyen', '/tong-hop/lap-bctc', '/cau-hinh/ky-ke-toan'],
     sections: [
-      { paths: ['/chung-tu', '/nghiep-vu/phieu-ke-toan', '/nghiep-vu/ket-chuyen', '/tong-hop/lap-bctc', '/cau-hinh/ky-ke-toan'], soon: ['Đề nghị quyết toán tạm ứng'] },
+      // [2026-12-15 06:00 PM kiennt] NT-KT-001 — Phân bổ chi phí chung (ACC11) đứng trước Kết chuyển: chạy sau phân bổ TK 242, trước kết chuyển, khoá sổ (đóng góp)
+      { paths: ['/chung-tu', '/nghiep-vu/phieu-ke-toan', '/nghiep-vu/phan-bo-chi-phi-chung', '/nghiep-vu/ket-chuyen', '/tong-hop/lap-bctc', '/cau-hinh/ky-ke-toan'], soon: ['Đề nghị quyết toán tạm ứng'] },
       { label: 'Công nợ', paths: ['/cong-no/khoan-cong-no', '/cong-no/phai-thu', '/cong-no/phai-tra', '/cong-no/dat-coc', '/cong-no/yeu-cau-thanh-toan', '/nghiep-vu/can-tru-cong-no', '/cong-no/chung-tu-nguon', '/cong-no/doi-chieu'] },
     ],
     reports: [

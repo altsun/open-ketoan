@@ -14,7 +14,8 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { CONTRACT_TYPE_DEFAULTS, DIMENSION_KINDS, DIMENSION_LABELS, dimensionInputSchema } from '@ketoan/contracts';
-import { db } from '../../db/client.js';
+import { db, type Db as Tx } from '../../db/client.js';
+import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
@@ -58,6 +59,24 @@ export async function dimensionRoutes(app: FastifyInstance): Promise<void> {
 // Mã cũ trong handler chạy trong giao dịch của action (sameTx); service tự mở giao dịch có bản *In.
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
+// [2026-12-15 05:00 PM kiennt] NT-DM-028 — khoản mục: tài khoản chi phí 641 / 642 + loại phân bổ (direct trực tiếp shop / shared chi phí chung) ở extra (đóng góp)
+/** Kiểm thông tin phân bổ của khoản mục (ACC24): tài khoản 641 / 642 chi tiết, loại bắt buộc khi có tài khoản. */
+async function kiemKhoanMuc(trx: Tx, tenantId: string, extra: Record<string, unknown>): Promise<void> {
+  const account = typeof extra.account === 'string' ? extra.account.trim() : '';
+  const allocation = extra.allocation;
+  if (allocation !== undefined && allocation !== null && allocation !== '' && allocation !== 'direct' && allocation !== 'shared') throw Errors.validation('Loại phân bổ là Trực tiếp shop hoặc Chi phí chung');
+  if (!account) {
+    if (allocation === 'direct' || allocation === 'shared') throw Errors.validation('Chọn tài khoản chi phí 641 / 642 trước khi chọn loại phân bổ');
+    return;
+  }
+  if (!/^64[12]/.test(account)) throw Errors.validation('Khoản mục phân bổ chỉ gắn tài khoản 641 / 642');
+  const acc = (await sql<{ is_posting: boolean }>`SELECT is_posting FROM accounts WHERE tenant_id = ${tenantId} AND code = ${account}`.execute(trx)).rows[0];
+  if (!acc) throw Errors.validation(`Tài khoản ${account} không có trong danh mục`);
+  if (!acc.is_posting) throw Errors.validation(`Tài khoản ${account} là tài khoản tổng hợp, chọn tài khoản chi tiết`);
+  if (allocation !== 'direct' && allocation !== 'shared') throw Errors.validation('Chọn Trực tiếp shop hoặc Chi phí chung');
+}
+
+
 export const dimensionWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.dimension.upsert', title: 'Thêm hoặc sửa một mã', tags,
@@ -80,6 +99,11 @@ export const dimensionWriteActions: AnyActionDef[] = [
       // [2026-11-20 03:30 PM khanhtd] MH29 — Danh mục hợp đồng: số hợp đồng MỚI không được có dấu cách (như MH29); hợp đồng đã có vẫn sửa được
       if (!cur && kind === 'contract' && /\s/.test(code)) throw Errors.validation('Số hợp đồng không được có dấu cách (dùng - hoặc /)');
       const { partnerName: _p, createdBy: _c, ...rest } = b.extra as Record<string, unknown>;
+      if (kind === 'cost_item') {
+        await kiemKhoanMuc(trx, auth.tenantId, rest);
+        if (typeof rest.account === 'string') rest.account = rest.account.trim();
+        if (!rest.account) { delete rest.account; delete rest.allocation; }
+      }
       const createdBy = (cur?.extra as { createdBy?: string } | undefined)?.createdBy ?? (cur ? undefined : auth.actorName);
       const values = { name: b.name, parent_code: b.parentCode || null, note: b.note, is_active: b.isActive, extra: JSON.stringify(createdBy ? { ...rest, createdBy } : rest) };
       await sameTx(trx, async (trx) => {
