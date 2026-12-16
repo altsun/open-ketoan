@@ -84,6 +84,10 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
 6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) tích dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
+7. **Nhập từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách mở trình nhập 4 bước (như DM04): **Tải tệp mẫu** (có sheet Hướng dẫn ghi cách điền từng cột) → chọn tệp, ghép cột → **Kiểm tra** (chạy đúng luật như lưu tay, chưa ghi gì) → ghi các dòng hợp lệ, tải tệp lỗi để sửa.
+   - **Hồ sơ**: mã đã có hồ sơ thì chỉ ô có giá trị được ghi đè, ô trống giữ nguyên (người phụ thuộc giữ nguyên); mã chưa có thì thêm hồ sơ. Chọn chế độ Thêm mới / Cập nhật / Cả hai. Mã chưa có ở DM04 được thêm vào DM04 khi bạn có quyền danh mục; không có quyền thì dòng đó báo lỗi. Sửa số tài khoản qua Excel cũng thành yêu cầu chờ duyệt (NSU14).
+   - **Người phụ thuộc**: **Thêm ▾ → Người phụ thuộc từ Excel**. Mỗi dòng một người của một nhân viên đã có hồ sơ; trùng CCCD (hoặc MST, không có giấy tờ thì trùng họ tên) với người đã khai thì thay thông tin, không thì thêm.
+   - Ngày ghi dd/mm/yyyy, tháng mm/yyyy; Có / Không ghi "Có", "Không" hoặc "x"; vùng ghi I–IV hoặc 1–4.
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -96,6 +100,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 3. Kế toán trưởng bấm **Duyệt**. Hợp đồng đã duyệt không sửa được; thay đổi thì lập hợp đồng mới. Hợp đồng sắp hết hạn trong 30 ngày có nhắc.
 
 Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bảng lương.
+
+**Nhập hợp đồng từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách. Mỗi dòng lập một hợp đồng **Nháp** (số hợp đồng không trùng), kiểm đủ luật như lập tay; kế toán trưởng vẫn duyệt từng hợp đồng.
 
 ## 4. Chấm công và đơn từ (NSU06, NSU07)
 
@@ -135,6 +141,7 @@ Luật của bản mô tả: **tổng công hưởng lương ≤ công chuẩn +
 2. Sửa mã công. Nghỉ nửa ngày: giữ mã nửa đầu, chọn **Nửa ngày sau** (ví dụ X + P = nửa ngày làm, nửa ngày phép).
 3. Nhập giờ làm thêm, giờ làm đêm, phần làm thêm rơi vào ban đêm. Chọn ca thì máy điền sẵn giờ đêm của ca.
 4. Ô đã sửa tô vàng. Bấm **Lưu ngày công**. Ô sai tô đỏ, rê chuột để xem lý do.
+5. **Chấm cả bảng bằng Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel ngày công (đóng góp) -->: ở danh sách bảng công, tích một bảng **Đang chấm**, bấm **Nhập Excel**. Tệp mẫu có sẵn mọi nhân viên × ngày của bảng với mã công hiện tại: sửa ô cần đổi (xoá dòng không đổi cũng được) rồi nhập lại. Chỉ ghi đè ngày đã có trong bảng; dòng sai (mã công lạ, ngày ngoài kỳ / ngoài hợp đồng) báo lỗi, dòng đúng vẫn ghi. Giờ làm đêm để trống thì máy tính theo ca.
 
 Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày lễ là làm thêm ngày lễ, ngày nghỉ tuần là làm thêm nghỉ tuần. Đi làm ngày nghỉ tuần thì giữ mã N, nhập giờ làm thêm.
 

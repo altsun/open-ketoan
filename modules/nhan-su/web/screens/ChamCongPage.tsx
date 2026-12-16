@@ -6,8 +6,10 @@
 import { useState } from 'react';
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ vào Bộ lọc, Lập bảng công vào Thêm, Xem / Chấm vào thanh "Đã chọn N";
 //   Ca làm việc có thanh riêng (+ Ca vào Thêm); bảng gọn (đóng góp)
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { M, P, TS_STATUS, WEEKDAY, type DanhMuc, type Shift, type Timesheet } from '../lib';
+import { nhapNgayCong } from '../nhap-excel';
 import { CaForm } from './CaForm';
 import { ChamCongForm, type CongMode } from './ChamCongForm';
 
@@ -19,6 +21,7 @@ export function ChamCongPage() {
   const [mode, setMode] = useState<CongMode | null>(null);
   const [shift, setShift] = useState<Shift | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
 
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
   const list = useQuery({
@@ -66,6 +69,7 @@ export function ChamCongPage() {
           )}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở bảng công đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setMode({ kind: 'open', id: sel.id })}>Xem / Chấm</button>
+            {can(P.ccLap) && <button type="button" className="btn btn-sm" disabled={!sel || sel.status !== 'open'} title={!sel ? 'Chọn một bảng công' : sel.status !== 'open' ? 'Bảng công đã chốt / huỷ — mở lại rồi nhập' : 'Nhập ngày công từ Excel vào bảng đang chọn (tệp mẫu có sẵn ngày công hiện tại)'} onClick={() => sel && setNhap(nhapNgayCong(api, sel, '/app/nhan-su/cham-cong'))}>Nhập Excel</button>}
           </> }} />
         <DataGrid<Timesheet> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(t) => t.id} storageKey="nhan-su-bang-cong" exportName="bang-cong"
           emptyText="Chưa có bảng công — kỳ không có bảng công thì bảng lương nhập công tay." onRowDoubleClick={(t) => setMode({ kind: 'open', id: t.id })} />
@@ -79,6 +83,7 @@ export function ChamCongPage() {
       </div>
       {mode && <ChamCongForm key={mode.kind === 'open' ? mode.id : 'new'} mode={mode} dm={dm.data} onClose={() => setMode(null)} onChanged={(m) => setNotice(m)}
         onOpen={(id) => setMode({ kind: 'open', id })} />}
+      {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void list.refetch(); }} />}
       {shift !== undefined && <CaForm shift={shift} onClose={() => setShift(undefined)} onDone={(m) => setNotice(m)} />}
     </div>
   );
