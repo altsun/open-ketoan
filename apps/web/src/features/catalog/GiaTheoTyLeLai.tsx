@@ -17,7 +17,7 @@ import { money } from '@/lib/format';
 /** Nguồn giá làm gốc (cùng kiểu máy chủ gia-ty-le-lai.ts NguonGia). */
 export type NguonGia =
   | { kind: 'ncc'; partnerCode: string | null; partnerName: string; branchCode: string; unit: string; price: number; incVat: boolean; rows: number }
-  | { kind: 'von'; period: string };
+  | { kind: 'von'; period: string; /** NT-DM-028: giá vốn của một chi nhánh. */ branchCode?: string };
 /** Đường dẫn màn gốc của nguồn giá: MH38 Bảng giá mua (lọc mã, NCC) hoặc ACC49 Tính giá vốn. */
 export function duongNguon(sku: string, s: NguonGia): string {
   if (s.kind === 'von') return '/nghiep-vu/tinh-gia-von';
@@ -29,7 +29,8 @@ export function duongNguon(sku: string, s: NguonGia): string {
 /** Câu nguồn + link "Xem" mở màn gốc ở thẻ mới. */
 export function NguonGiaLink({ sku, source, compact }: { sku: string; source: NguonGia; compact?: boolean }) {
   const { t } = useT();
-  const cau = source.kind === 'von' ? t('ketoan:price.src_avg_cost', { period: source.period })
+  // [2026-12-16 10:20 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): giá vốn của một chi nhánh ghi rõ CN (đóng góp)
+  const cau = source.kind === 'von' ? (source.branchCode ? t('ketoan:price.src_avg_cost_branch', { period: source.period, branch: source.branchCode }) : t('ketoan:price.src_avg_cost', { period: source.period }))
     : t(source.branchCode ? 'ketoan:price.src_supplier' : 'ketoan:price.src_supplier_all', {
       supplier: source.partnerCode ? `${source.partnerCode}${source.partnerName ? ` ${source.partnerName}` : ''}` : t('ketoan:price.src_general'),
       branch: source.branchCode, price: money(source.price), unit: source.unit,

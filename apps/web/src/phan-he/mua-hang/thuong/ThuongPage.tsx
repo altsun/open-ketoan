@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { POLICY_LABEL, brandShare } from '@bizcity/mua-hang-domain';
+import { CS_INFO, KT_NAME, POLICY_LABEL, REBATE_AS_OF_KT, REBATE_AS_TEXT, brandShare, chenhDoiSoat, csOf, ktOf, lyDoKhongLapPhieu, type Policy } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -61,7 +61,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
     try {
       const doc = await purchaseApi.save({
         id: `new-${Date.now()}`, kind: 'rebate', status: 'draft', docNo: '', docDate: r.to > today() ? today() : r.to, branchCode: r.parties?.receiver || cnMacDinh, partnerCode, brandCode: p.scope.brandCode, ...(p.scope.contractCode ? { contractCode: p.scope.contractCode } : {}),
-        priceIncludesVat: false, lines: [], amount: r.amount, taxCode: vat || undefined, rebate: { policyCode: p.code, period: per, base: r.base, rate: r.rate, detail: r.detail },
+        priceIncludesVat: false, lines: [], amount: r.amount, taxCode: vat || undefined, rebate: { policyCode: p.code, period: per, base: r.base, rate: r.rate, detail: r.detail, expected: r.amount, confirmed: r.amount },
         allocation: r.allocation.map((a) => ({ sku: a.sku, name: a.name, amount: a.amount })), note: `${p.name} — kỳ ${per}`,
       });
       setMsg({ ok: true, text: `Đã tạo phiếu thưởng ${doc.docNo} (nháp) — CN ${doc.branchCode} · ${nhanHdTxt(p.scope.contractCode ?? '')} — mở ở Chứng từ mua hàng → Chi phí / thưởng để duyệt (ghi sổ).` });
@@ -95,6 +95,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
           </div>
         )}
       </div>
+      {data && <BangTinhHoTro policies={data.policies} docs={data.docs} onDone={() => { void refresh(); void ov.refetch(); }} />}
       {isLoading ? <Loading /> : !p ? <div className="alert alert-info">Chưa có chính sách thưởng — thêm trong hợp đồng (thẻ Giá và chính sách): Thưởng doanh số theo kỳ / Thưởng theo chỉ tiêu nhãn / Thưởng theo giai đoạn.</div> : (
         <div className="mh-grid2" style={{ gridTemplateColumns: '360px minmax(0,1fr)' }}>
           <div className="card card-body">
@@ -172,5 +173,67 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
         </div>
       )}
     </>
+  );
+}
+
+// [2026-12-15 Nguyễn Văn Thủy] CSTM — BẢNG TÍNH HỖ TRỢ cho chính sách thương mại (trưng bày, marketing, vận chuyển…, đặc tả V1.1):
+//   kỳ · dự kiến · NCC xác nhận · chênh (dự kiến − xác nhận) + lý do → lập phiếu hỗ trợ (chứng từ Chi phí / thưởng, nháp; ghi sổ ở MH11 theo nhóm KT).
+//   Một chính sách + một kỳ chỉ một phiếu. KT00 chặn; KT06 nhận qua phiếu nhập hàng tặng; KT07 không sinh bút toán; KT01 lập ở MH11 kèm phiếu nhập (đóng góp)
+type MhDocs = NonNullable<ReturnType<typeof useMuaHang>['data']>['docs'];
+function BangTinhHoTro({ policies, docs, onDone }: { policies: Policy[]; docs: MhDocs; onDone: () => void }) {
+  const names = useNames();
+  const ds = policies.filter((p) => p.kind === 'trade_support' && p.isActive && (!p.docStatus || p.docStatus === 'approved'));
+  const [ky, setKy] = useState<Record<string, string>>({});
+  const [xn, setXn] = useState<Record<string, number | undefined>>({});
+  const [ly, setLy] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState('');
+  if (!ds.length) return null;
+  const kyOf = (p: Policy) => ky[p.code] ?? periodOf(String((p.rule as { period?: string }).period ?? 'month'));
+  const duKien = (p: Policy) => { const r = p.rule as { amount?: number; estimate?: { value?: number } }; return r.amount ? Number(r.amount) : r.estimate?.value !== undefined ? Number(r.estimate.value) : null; };
+  const daLap = (p: Policy) => docs.find((d) => d.kind === 'rebate' && d.status !== 'cancelled' && d.rebate?.policyCode === p.code && d.rebate?.period === kyOf(p));
+  const lap = async (p: Policy) => {
+    const kt = ktOf(p); const as = REBATE_AS_OF_KT[kt];
+    const e = duKien(p); const c = xn[p.code] ?? e ?? 0; const chenh = chenhDoiSoat(e, c);
+    if (chenh && !(ly[p.code] ?? '').trim()) { setMsg({ ok: false, text: `${p.code}: số NCC xác nhận lệch dự kiến ${vnd(chenh)} — ghi lý do chênh trước khi lập phiếu.` }); return; }
+    const branch = docs.find((d) => d.partnerCode === p.scope.partnerCode)?.branchCode ?? docs[0]?.branchCode ?? '';
+    setBusy(p.code); setMsg(null);
+    try {
+      const doc = await purchaseApi.save({
+        id: `new-${Date.now()}`, kind: 'rebate', status: 'draft', docNo: '', docDate: today(), branchCode: branch, partnerCode: p.scope.partnerCode ?? '', ...(p.scope.contractCode ? { contractCode: p.scope.contractCode } : {}),
+        priceIncludesVat: false, lines: [], amount: c, rebateAs: as ?? undefined,
+        rebate: { policyCode: p.code, period: kyOf(p), base: e ?? 0, rate: 0, detail: [`${csOf(p)} · ${CS_INFO[csOf(p)].name}`, `Dự kiến ${e === null ? '—' : vnd(e)} · NCC xác nhận ${vnd(c)} · chênh ${chenh === null ? '—' : vnd(chenh)}`], ...(e !== null ? { expected: e } : {}), confirmed: c, ...(ly[p.code]?.trim() ? { diffReason: ly[p.code]!.trim() } : {}) },
+        note: `${p.name} — kỳ ${kyOf(p)}`,
+      } as never);
+      setMsg({ ok: true, text: `Đã lập phiếu hỗ trợ ${doc.docNo} (nháp) — ${as ? REBATE_AS_TEXT[as] : ''}; ghi sổ ở Chứng từ mua hàng (MH11).` });
+      onDone();
+    } catch (err) { setMsg({ ok: false, text: errorText(err) }); } finally { setBusy(''); }
+  };
+  return (
+    <div className="card" style={{ marginBottom: 10 }}>
+      <div className="row" style={{ padding: '8px 12px', gap: 8, alignItems: 'center' }}>
+        <b>Bảng tính hỗ trợ — chính sách thương mại</b>
+        <span className="muted" style={{ fontSize: 12 }}>Trưng bày, marketing, vận chuyển, khai trương… Nhập số NCC xác nhận, chênh lệch = dự kiến − xác nhận; lập phiếu hỗ trợ ghi sổ theo nhóm bản chất kế toán.</span>
+        <Link to="/mua-hang/chinh-sach?the=hach-toan" style={{ marginLeft: 'auto', fontSize: 12.5 }}>Đối chiếu & hạch toán →</Link>
+      </div>
+      <BangNho rows={ds} rowKey={(p) => p.id} columns={[
+        { key: 'code', header: 'Chính sách', value: (p) => `${p.code} ${p.name}`, render: (p) => <><Link to={`/mua-hang/chinh-sach/chi-tiet?id=${p.id}`}>{p.code}</Link> <span className="muted">{p.name}</span></> },
+        { key: 'ncc', header: 'Nhà cung cấp', value: (p) => names.partnerName(p.scope.partnerCode ?? '') },
+        { key: 'kt', header: 'Nhóm KT', value: (p) => ktOf(p), render: (p) => <span title={KT_NAME[ktOf(p)]} className={ktOf(p) === 'KT00' ? 'mh-bad' : ''}>{ktOf(p)}</span> },
+        { key: 'ky', header: 'Kỳ', value: (p) => kyOf(p), render: (p) => <input className="input mono" style={{ width: 96 }} value={kyOf(p)} onChange={(e) => setKy({ ...ky, [p.code]: e.target.value.trim() })} /> },
+        { key: 'dk', header: 'Dự kiến', className: 'num', value: (p) => duKien(p), render: (p) => (duKien(p) === null ? <span className="muted" title="Chưa ước tính — không coi là 0">—</span> : vnd(duKien(p)!)) },
+        { key: 'xn', header: 'NCC xác nhận', className: 'num', value: (p) => xn[p.code] ?? duKien(p), render: (p) => <input className="input num" style={{ width: 120 }} value={(xn[p.code] ?? duKien(p) ?? 0).toLocaleString('vi-VN')} onChange={(e) => setXn({ ...xn, [p.code]: Number(e.target.value.replace(/\./g, '')) || 0 })} /> },
+        { key: 'chenh', header: 'Chênh lệch', className: 'num', value: (p) => chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)), render: (p) => { const c = chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)); return c === null ? <span className="muted">—</span> : <span className={c ? 'mh-bad' : 'mh-ok'}>{vnd(c)}</span>; } },
+        { key: 'ly', header: 'Lý do chênh', value: (p) => ly[p.code] ?? '', render: (p) => <input className="input" style={{ width: 180 }} placeholder={chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)) ? 'bắt buộc khi chênh' : ''} value={ly[p.code] ?? ''} onChange={(e) => setLy({ ...ly, [p.code]: e.target.value })} /> },
+        { key: 'lap', header: 'Phiếu hỗ trợ', value: (p) => daLap(p)?.docNo ?? '', render: (p) => {
+          const d = daLap(p); if (d) return <Link to={`/mua-hang/tong-hop?mo=${d.id}`}>{d.docNo} · {d.status === 'approved' ? <span className="mh-ok">đã ghi sổ</span> : <span className="mh-warn">nháp</span>}</Link>;
+          const kt = ktOf(p); const khong = lyDoKhongLapPhieu(kt);
+          if (khong) return <span className="muted" title={khong} style={{ fontSize: 12 }}>{kt === 'KT00' ? '⛔ chặn ghi sổ' : kt === 'KT06' ? 'nhận qua phiếu nhập' : 'chỉ theo dõi'}</span>;
+          if (kt === 'KT01') return <Link to="/mua-hang/tong-hop" title="Giảm giá hàng mua: lập phiếu Chi phí / thưởng ở MH11 và chọn phiếu nhập được giảm" style={{ fontSize: 12 }}>lập ở MH11 →</Link>;
+          return <button className="btn btn-primary btn-xs" disabled={busy === p.code} title={busy === p.code ? "Đang lập phiếu…" : undefined} onClick={() => void lap(p)}>Lập phiếu hỗ trợ</button>;
+        } },
+      ]} />
+      {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: 8 }}>{msg.text}</div>}
+    </div>
   );
 }

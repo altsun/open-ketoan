@@ -238,6 +238,37 @@
       "risk": "low"
     },
     {
+      "key": "ke-toan:phan-bo-chay",
+      "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:phan-bo-duyet",
+      "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:phan-bo-xem",
+      "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "ke-toan:ky-ke-toan-khoa",
       "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
       "roles": [
@@ -387,7 +418,11 @@
   "data": {
     "tables": [
       "cash_plans",
-      "cost_norms"
+      "cost_norms",
+      "allocation_runs",
+      "allocation_run_lines",
+      "cost_allocation_exceptions",
+      "cost_allocation_settings"
     ],
     "reads": [
       "bizcity_read.ledger_entries",
@@ -412,7 +447,17 @@
     "ke-toan.financial-statement.delete",
     "ke-toan.hang-shop.luu",
     "ke-toan.hang-shop.xoa",
-    "ke-toan.hang-shop.gan"
+    "ke-toan.hang-shop.gan",
+    "ke-toan.phan-bo.chay-thu",
+    "ke-toan.phan-bo.giai-trinh",
+    "ke-toan.phan-bo.gui-duyet",
+    "ke-toan.phan-bo.duyet",
+    "ke-toan.phan-bo.tra-lai",
+    "ke-toan.phan-bo.ghi-so",
+    "ke-toan.phan-bo.huy",
+    "ke-toan.phan-bo.cai-dat",
+    "ke-toan.chi-phi-chua-gan.chap-nhan",
+    "ke-toan.chi-phi-chua-gan.bo-chap-nhan"
   ],
   "ui": {
     "icon": "Calculator",

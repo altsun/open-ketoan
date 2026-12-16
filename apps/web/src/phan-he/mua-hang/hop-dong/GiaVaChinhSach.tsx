@@ -16,6 +16,10 @@ import { GoiY } from '@/components/GoiY';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
 import { Modal } from '@/components/ui';
+import { Link, useNavigate } from 'react-router-dom';
+import { NutThemCs, duongChiTietCs } from '../chinh-sach/NutThemCs';
+import { KIND_HINT } from '../chinh-sach/quyTac';
+import { TEN_TRANG_THAI, badgeTrangThai, trangThaiCs } from '../chinh-sach/trang-thai';
 import { nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
 import { price as donGia } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -23,6 +27,8 @@ import { dmy } from '../chung';
 import { Loading } from '@/components/ui';
 import { P, purchaseApi, today, useMuaHang } from '../du-lieu';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
+import { QuetCs } from '../chinh-sach/QuetCs';
+import { duongTaoDon, taoDonDuoc } from '../chinh-sach/don-dat';
 import { CONTRACT_KINDS, PolicyBlock } from '../chinh-sach/PolicyBlock';
 import { BangGiaMua } from '../thanh-phan/BangGiaMua';
 import { NutLichSuBangGia } from '../gia-mua/LichSuBangGia';
@@ -66,6 +72,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const qc = useQueryClient();
   const { data: mh, refresh } = useMuaHang();
   const [pol, setPol] = useState<Policy | null>(null);
+  const [quet, setQuet] = useState(false);
   // [2026-11-30 03:00 AM Nguyễn Văn Thủy] GĐ14 tài liệu 31 §2.1: một bảng một lúc — Giá mua | Chính sách (đóng góp)
   const [suaGia, setSuaGia] = useState<{ them?: boolean; excel?: boolean; sku?: string } | null>(null);
   // [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16: KHAI GIÁ VÀ CHÍNH SÁCH THEO HỢP ĐỒNG TỪ CẤP CHI NHÁNH — chọn đơn vị đang khai ('' = Công ty, áp mọi đơn vị);
@@ -87,7 +94,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const policies = mh.policies.filter((p) => p.scope.partnerCode === partnerCode && (p.scope.contractCode ?? '') === contractCode);
   const csHd = policies.filter((p) => KINDS.includes(p.kind));
   const moVaCuon = (id: string) => { setMoKhoi((s) => ({ ...s, [id === 'gvc-gia' ? 'gia' : 'cs']: true })); window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); };
-  const add = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}), ...(contractCode && donVi ? { branchCodes: [donVi] } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
+  const add = (k: PolicyKind, rule?: Record<string, unknown>) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}), ...(contractCode && donVi ? { branchCodes: [donVi] } : {}) }, rule), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
   if (contractCode) return (
     <div>
       {dau}
@@ -111,12 +118,13 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
       </div>
       <BangGiaGon partnerCode={partnerCode} contractCode={contractCode} readOnly={readOnly} donVi={donVi} tenDv={tenDv} onSua={(x) => setSuaGia(x)} mo={moKhoi.gia} onMo={(m) => setMoKhoi((s) => ({ ...s, gia: m }))} />
       <KhungDong id="gvc-cs" tieuDe="Chính sách mua hàng" dem={`${csHd.length} chính sách`} mo={moKhoi.cs} onMo={(m) => setMoKhoi((s) => ({ ...s, cs: m }))}
-        nut={!readOnly && <select className="select input hd-them" value="" title="Chọn loại chính sách cần thêm" onChange={(e) => { if (e.target.value) { setMoKhoi((s) => ({ ...s, cs: true })); add(e.target.value as PolicyKind); } }}><option value="">+ Thêm chính sách</option>{KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>}>
-        <BangChinhSachGon policies={csHd} donVi={donVi} tenDv={tenDv} onMo={(p) => setPol(p)} />
+        nut={!readOnly && <NutThemCs nho kinds={KINDS} hint={KIND_HINT} onPick={(k, rule) => { setMoKhoi((s) => ({ ...s, cs: true })); add(k, rule); }} onScan={() => setQuet(true)} />}>
+        <BangChinhSachGon policies={csHd} donVi={donVi} tenDv={tenDv} onSua={readOnly ? undefined : (p) => setPol(p)} />
       </KhungDong>
       {suaGia && <Modal wide title={`Giá mua — hợp đồng ${contractCode} · khai cho ${nhanDv}`} onClose={() => { setSuaGia(null); reload(); }} footer={<button type="button" className="btn" onClick={() => { setSuaGia(null); reload(); }}>Đóng</button>}>
         <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} batDauSua={suaGia.them} moExcel={suaGia.excel} timSan={suaGia.sku} donVi={donVi} tenDv={tenDv} chiGom={chiGom} /></div>
       </Modal>}
+      {quet && <QuetCs partnerCode={partnerCode} contractCode={contractCode} kinds={KINDS} all={mh.policies} onClose={() => setQuet(false)} onDone={reload} />}
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </div>
   );
@@ -134,9 +142,10 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
       <section className="hd-box">
         <h4 className="mh-h4">Chính sách mua <span className="muted" style={{ fontWeight: 400 }}>(chiết khấu, khuyến mại, thưởng, lô / hạn dùng — phiếu tự áp; công nợ &amp; hạn thanh toán khai riêng)</span></h4>
         <fieldset disabled={readOnly} title={readOnly ? 'Hợp đồng đã thanh lý — chỉ xem' : undefined} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-          <PolicyBlock policies={policies} kinds={KINDS} onAdd={(k) => add(k)} onEdit={(p) => setPol(p)} />
+          <PolicyBlock policies={policies} kinds={KINDS} onAdd={(k, _ks, rule) => add(k, rule)} onEdit={(p) => setPol(p)} onScan={() => setQuet(true)} />
         </fieldset>
       </section>
+      {quet && <QuetCs partnerCode={partnerCode} contractCode={contractCode} kinds={KINDS} all={mh.policies} onClose={() => setQuet(false)} onDone={reload} />}
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </div>
   );
@@ -229,8 +238,9 @@ function KhungDong({ id, tieuDe, dem, mo, onMo, nut, children }: { id: string; t
 }
 
 /** Bảng chính sách gọn: Loại · Nội dung · Phạm vi áp dụng · Hiệu lực · Trạng thái; nhấp đúp mở chính sách. */
-function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Policy[]; onMo: (p: Policy) => void; donVi?: string; tenDv?: (c: string) => string }) {
+function BangChinhSachGon({ policies, onSua, donVi = '', tenDv }: { policies: Policy[]; onSua?: (p: Policy) => void; donVi?: string; tenDv?: (c: string) => string }) {
   const hn = today();
+  const navigate = useNavigate();
   const [gomHet, setGomHet] = useState(false);
   // [2026-12-02 06:00 PM Nguyễn Văn Thủy] HD — chỉ giấu chính sách HẾT HẠN; chính sách nháp (Ngừng áp dụng, còn hạn — vd lập từ bản scan) vẫn hiện để kiểm rồi bật (đóng góp)
   const het = (p: Policy) => Boolean(p.validTo && p.validTo < hn);
@@ -240,23 +250,25 @@ function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Pol
       {policies.some(het) && <label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={gomHet} onChange={(e) => setGomHet(e.target.checked)} /> Gồm chính sách hết hiệu lực</label>}
       {!policies.length ? <div className="muted gvc-trong">Chưa thiết lập chính sách — chọn "+ Thêm chính sách".</div> : <>
       <table className="mh-mini hd-bang-gon">
-        <thead><tr><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th>Mã</th><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th><th /></tr></thead>
         <tbody>
           {ds.map((p) => {
             // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách nháp (chưa duyệt) trong hợp đồng (đóng góp)
-            const st = p.docStatus === 'draft' ? 'Nháp — chưa duyệt' : !p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < hn ? 'Hết hiệu lực' : p.validFrom && p.validFrom > hn ? 'Chưa hiệu lực' : 'Đang hiệu lực';
+            const st = trangThaiCs(p, hn);
             const dv = scopeBranches(p.scope);
             return (
-              <tr key={p.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chính sách" onDoubleClick={() => onMo(p)}>
+              <tr key={p.id} style={{ cursor: 'pointer' }} title="Bấm đúp để mở chi tiết chính sách (trình duyệt / duyệt ở đó)" onDoubleClick={() => navigate(duongChiTietCs(p))}>
+                <td className="mono" style={{ whiteSpace: 'nowrap' }}><Link to={duongChiTietCs(p)}>{p.code}</Link></td>
                 <td><b>{POLICY_LABEL[p.kind]}</b></td><td>{ruleText(p)}</td>
                 <td>{[p.scope.sku ? `Mã ${p.scope.sku}` : '', p.scope.brandCode ? `Nhãn ${p.scope.brandCode}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá'}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>{!dv.length ? (donVi ? <span className="muted">Công ty</span> : <b>Công ty</b>) : dv.map((c) => <div key={c} className={c === donVi ? '' : 'muted'}>{c === donVi ? <b>{c}</b> : c}{tenDv?.(c) ? ` — ${tenDv(c)}` : ''}</div>)}</td>
                 <td>{dmy(p.validFrom) || '—'} – {dmy(p.validTo) || 'Không thời hạn'}</td>
-                <td><span className={`badge ${st === 'Đang hiệu lực' ? 'badge-ok' : 'badge-gray'}`}>{st}</span></td>
+                <td><span className={`cstm-tt ${badgeTrangThai(st)}`}>{TEN_TRANG_THAI[st]}</span></td>
+                <td style={{ whiteSpace: 'nowrap' }}><span className="cs-nut-dong">{taoDonDuoc(p) && <Link className="cstm-link" to={duongTaoDon(p)} title="Lập đơn đặt hàng điền sẵn theo chính sách">Đặt hàng</Link>}{onSua && p.docStatus !== 'pending' && <button type="button" className="cstm-link" onClick={(e) => { e.stopPropagation(); onSua(p); }}>Sửa</button>}</span></td>
               </tr>
             );
           })}
-          {!ds.length && <tr><td colSpan={6} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
+          {!ds.length && <tr><td colSpan={8} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
         </tbody>
       </table>
       </>}

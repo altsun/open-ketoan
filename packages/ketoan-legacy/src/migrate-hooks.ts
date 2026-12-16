@@ -42,6 +42,9 @@ const RENAMED: Readonly<Record<string, string>> = {
   '0213_tai_san_vao_so_chung_tu.sql': '0212_tai_san_vao_so_chung_tu.sql',
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — trùng số 0248 với 0248_hang_shop.sql ở dev (R-DB-3): bản local đã áp tên cũ (đóng góp)
   '0249_vong_doi_chinh_sach_mua.sql': '0248_vong_doi_chinh_sach_mua.sql',
+  // [2026-12-16 Nguyễn Văn Thủy] CSTM — trùng số 0250 với 0250_khoa_tai_khoan_luong.sql ở main (R-DB-3): bản local đã áp tên cũ (đóng góp)
+  '0253_trinh_duyet_chinh_sach_mua.sql': '0250_trinh_duyet_chinh_sach_mua.sql',
+  '0254_nguon_but_toan_tu_sinh.sql': '0253_nguon_but_toan_tu_sinh.sql',
 };
 
 // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — migration LÕI (open-core packages/platform/db/migrations) mà dãy của open-ketoan đã có sẵn nội dung

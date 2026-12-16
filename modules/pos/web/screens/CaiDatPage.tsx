@@ -25,6 +25,8 @@ import { GiaoHangCaiDat } from './GiaoHangCaiDat';
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
 import { CanhBaoCaiDat } from './CanhBaoCaiDat';
 import { BillCaiDat } from './BillCaiDat';
+// [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126: khối Kết nối bot dưới công tắc Đơn online (đóng góp)
+import { KetNoiBot } from './KetNoiBot';
 
 type Values = {
   returnDays: number; requireOpenShift: boolean; shiftScope: 'branch' | 'device'; cashDiffAlert: number;
@@ -356,6 +358,7 @@ export function CaiDatPage() {
             )}
           </Field>
         ))}
+        {v.featureOnlineOrders && <KetNoiBot saved={q.data?.values.featureOnlineOrders === true} />}
       </Block>
 
       {/* [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì, áp cả máy bán và phiếu bán BH10 (đóng góp) */}

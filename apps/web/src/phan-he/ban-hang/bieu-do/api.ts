@@ -16,10 +16,11 @@ export type KhoiBanHang = {
   cuaHang: { chiSo: ChiSo; dau: DongCuaHang[]; cham: DongCuaHang[]; tong: number; keHoachMau: boolean };
   nhanHang: { dong: DongNhan[]; khac: { soNhan: number; soMa: number; spNgay: number; tyTrong: number } | null };
   luanChuyen: { theo: TheoLuanChuyen; tong: number; o: OLuanChuyen[] };
-  kenhBan: { dong: { ma: string; ten: string; phu: string; spNgay: number; cr: number | null; mau: boolean; tyTrong: number }[] };
+  // [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: đếm đơn theo nguồn bán từng cửa hàng; UPT; KH quay lại có SĐT (đóng góp)
+  kenhBan: { tu: string; den: string; soNgay: number; cuaHang: string[] | null };
   hoanThanh: {
     otd: { giaTri: number; mucTieu: number; chenh: number; mau: boolean }; tyLeTra: { giaTri: number; chenh: number | null };
-    chuKy: { giaTri: number; chenh: number; mau: boolean }; khachQuayLai: { giaTri: number; chenh: number | null }; nps: { giaTri: number; chenh: number; mau: boolean };
+    chuKy: { giaTri: number; chenh: number; mau: boolean }; khachQuayLai: { giaTri: number; chenh: number | null; soKhach: number; soQuayLai: number }; upt: { giaTri: number; chenh: number | null; soSp: number; soDon: number }; nps: { giaTri: number; chenh: number; mau: boolean };
   };
   vung: { capNhan: string; dong: { ma: string; ten: string; doanhThu: number; soCuaHang: number; yoy: TangGiam }[] };
 };
@@ -27,7 +28,7 @@ export type ChiSo = 'doanh-thu' | 'so-sp' | 'lai-gop';
 export type TheoLuanChuyen = 'nhom' | 'nhan' | 'cua-hang';
 export type DongCuaHang = { hang: number; ma: string; ten: string; phu: string; giaTri: number; soKeHoach: number | null; yoy: TangGiam };
 export type DongNhan = { ma: string; ten: string; soMa: number; spNgay: number; tyTrong: number; yoy: TangGiam };
-export type OLuanChuyen = { ma: string; ten: string; vongQuay: number; ngayTon: number | null; tonGiaTri: number; soMa: number; loai: 'nhanh' | 'on' | 'cham' | 'ton-dong'; muc: 'tot' | 'binh-thuong' | 'theo-doi' | 'nguy-cap' | 'ton-dong' };
+export type OLuanChuyen = { ma: string; ten: string; vongQuay: number; ngayTon: number | null; tonGiaTri: number; tonTb?: number; soMa: number; loai: 'nhanh' | 'on' | 'cham' | 'ton-dong'; muc: 'tot' | 'binh-thuong' | 'theo-doi' | 'nguy-cap' | 'ton-dong' };
 
 
 /** Gọi một nhóm khối của màn biểu đồ bán hàng. */

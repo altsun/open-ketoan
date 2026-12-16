@@ -553,3 +553,36 @@ html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
 html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
 html .hop-toan :is(table, .bang-dong-khung, .dgrid, .vf-grid-wrap) { background: #fff; }
+
+/* [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: nút sắp xếp ở tiêu đề cột DataGrid, cùng cỡ với phễu lọc; đang sắp thì tô màu (đóng góp) */
+.dgrid-sort { display: inline-flex; margin-left: 4px; padding: 2px; border: 0; border-radius: 3px; background: none; color: #b5c0cb; cursor: pointer; vertical-align: -1px; }
+.dgrid-sort:hover { background: var(--brand-100); color: var(--brand-700); }
+.dgrid-sort.on { color: var(--brand-700); }
+@media print { .dgrid-sort { display: none !important; } }
+
+/* [2026-12-16 10:20 AM Võ Hoàng] PHASE-047 MH-18 — màn nhỏ (≤ 640px, cùng mốc với CSS lõi @bizcity/web-shell): thanh nút danh sách, ngăn Bộ lọc,
+   hộp chọn kỳ, mũi tên Chức năng, thanh "Đã chọn N" của bộ khung chung. Ô bấm ≥ 40px; hộp bật chiếm bề ngang màn.
+   Bảng dữ liệu chuyển dạng thẻ là việc của lưới lõi (data-grid đã có) — đi cùng S047-45, không dựng bản thứ hai ở DataGrid của app. (đóng góp) */
+@media (max-width: 640px) {
+  .ct-toolbar { gap: 6px; }
+  .ct-toolbar .ct-chi-nhanh { flex: 1 1 100%; }
+  .ct-toolbar .ct-chi-nhanh .tlc-nut { width: 100%; max-width: none; height: 40px; }
+  .ct-toolbar .ct-ky-nut { flex: 1 1 auto; height: 40px; }
+  .ct-toolbar-phai { margin-left: 0; width: 100%; justify-content: flex-start; gap: 4px; }
+  .ct-toolbar .btn, .ct-toolbar .btn.btn-icon, .ct-toolbar .bz-views-btn { min-height: 40px; min-width: 40px; }
+  .ct-toolbar .ct-them .ct-them-mui { width: 40px; }
+  .ct-toolbar [data-tip]:hover::after, .ct-toolbar [data-tip]:hover::before { display: none; }
+  .ct-ngan-loc { right: 0; width: 100vw; }
+  .ct-ngan-loc .ct-ngan-chan .btn { min-height: 40px; }
+  .ct-hop { left: 8px !important; right: 8px; max-width: calc(100vw - 16px); overflow: auto; }
+  .ct-hop-ky { flex-direction: column; }
+  .ct-hop-ky .ct-ky-ds { flex-direction: row; flex-wrap: wrap; min-width: 0; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--line, #dfe4ec); }
+  .ct-hop-ky .ct-lich { width: 100%; }
+  .ct-hop-ky .ct-lich-luoi { grid-template-columns: repeat(7, minmax(36px, 1fr)); }
+  .ct-hop-ky .ct-lich-ngay { height: 40px; }
+  .ct-xem-mui { width: 36px; height: 36px; }
+  .ct-dong-menu { left: 8px !important; right: 8px; min-width: 0; }
+  .ct-dong-menu button, .ct-dong-muc { min-height: 40px; }
+  .uxc-chon-bar { flex-wrap: wrap; }
+  .uxc-chon-bar .btn { min-height: 40px; }
+}

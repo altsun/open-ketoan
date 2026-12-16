@@ -24,7 +24,7 @@ const TRANSFER = 'cash_transfer';
 
 const LABEL: Record<string, string> = {
   sale: 'Bán hàng', sale_return: 'Trả hàng', cash_transfer: 'Chuyển tiền', receipt: 'Phiếu thu', payment: 'Phiếu chi',
-  customer_payment: 'Thu tiền khách', supplier_payment: 'Trả tiền NCC', manual_journal: 'Phiếu kế toán',
+  customer_payment: 'Thu tiền khách', supplier_payment: 'Trả tiền NCC', manual_journal: 'Phiếu điều chỉnh kế toán',
 };
 
 const bookRow = z.object({

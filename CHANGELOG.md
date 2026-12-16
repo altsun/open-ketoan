@@ -12,6 +12,8 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
+
 ### Nhân sự – lương: miễn thuế tiền làm thêm chỉ phần chênh (PHASE-044 Q044-6) <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 (đóng góp) -->
 
 - **Đổi:** bảng lương, đợt thưởng, quyết toán nghỉ việc mặc định chỉ miễn thuế TNCN phần tiền làm thêm trả cao hơn giờ thường (kế toán trưởng chốt 2026-12-16), không theo cờ `TNCN_MIEN_LAM_THEM_BAN_DEM = 1` của thư viện nữa. Ví dụ §8: thuế 274.260 (trước 236.260).

@@ -12,10 +12,12 @@ import { useState, type ClipboardEvent } from 'react';
 import { chainText, refOf, sortUnits, suggestPrice, unitProblems } from '@ketoan/contracts';
 import { UnitNameInput } from './UnitNameInput';
 import { useUnitNames } from './UnitNamesPage';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { Field, Modal, NumInput } from '@/components/ui';
-import { giaTheoLai, NguonGiaLink, type GoiYLai } from './GiaTheoTyLeLai';
+import { giaTheoLai, NguonGiaLink, type GoiYLai, type NguonGia } from './GiaTheoTyLeLai';
+/** Giá làm gốc một mã của một chi nhánh (API cost-branches, NT-DM-028). */
+type GiaGocCn = { branchCode: string; name: string; cost: number | null; period: string; source: NguonGia | null };
 import { money } from '@/lib/format';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { BarChart3 } from 'lucide-react';
@@ -24,7 +26,7 @@ import './dvt-gia-ban.css';
 
 export interface UnitRow { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
 export interface PriceRow { priceListCode: string; unit: string; price: number | null; isDefaultUnit: boolean; note: string }
-export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[] }
+export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[]; /** NT-DM-028: bảng tự động của chi nhánh (rỗng = toàn công ty). */ autoBranchCode?: string }
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const num = (s: string): number | null => { const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
@@ -114,11 +116,19 @@ export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Prop
 export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, tyLe }: Pick<Props, 'units' | 'prices' | 'lists'> & { sku?: string; onlyCompany?: boolean; lai?: GoiYLai; tyLe?: { value: number | null; set: (n: number | null) => void } }) {
   const { t } = useT(); // [2026-12-15 03:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const lists = listsAll.filter((l) => !l.isAuto);
-  const tuDong = listsAll.find((l) => l.isAuto && l.isActive);
+  // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: bảng tự động toàn công ty + mỗi chi nhánh một dòng (khi giá theo chi nhánh) (đóng góp)
+  const tuDong = listsAll.find((l) => l.isAuto && l.isActive && !l.autoBranchCode);
   const all = sortUnits(units).filter((u) => u.unit.trim());
   const priceOf = (list: string, unit: string) => prices.find((p) => p.priceListCode === list && p.unit === unit)?.price;
   const coGia = (list: string) => all.some((u) => { const p = priceOf(list, u.unit); return p !== null && p !== undefined; });
   const company = lists.find((l) => l.isCompany);
+  const tuDongCn = listsAll.filter((l) => l.isAuto && l.isActive && l.autoBranchCode && coGia(l.code));
+  // [2026-12-16 10:20 AM Võ Hoàng] NGHIEM-THU — NT-DM-028 (góp ý 16/12): đang giá theo chi nhánh → dòng "Giá bán cố định" phía trên là của TOÀN CÔNG TY
+  //   (shop không thuộc chi nhánh); mỗi dòng "· CN …" hiện giá làm gốc + nguồn của chi nhánh đó (cùng luồng máy chủ ghi bảng TU-DONG-<CN>) (đóng góp)
+  const theoCn = listsAll.some((l) => l.isAuto && l.isActive && l.autoBranchCode);
+  const gocCn = useQuery({ queryKey: ['sale-markup-cost-branches', sku], enabled: theoCn && Boolean(sku),
+    queryFn: () => api.get<{ scope: 'company' | 'branch'; rows: GiaGocCn[] }>('/api/v1/catalog/sale-markups/cost-branches', { sku: sku! }) });
+  const gocCua = (bc?: string) => gocCn.data?.rows.find((r) => r.branchCode === bc);
   const [xemLai, setXemLai] = useState(false); // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — biểu đồ lãi thực tế của nhóm (đóng góp)
   const nutLai = lai?.node ? <button type="button" data-view-ok className="btn btn-xs" title="Xem lãi thực tế các mã cùng nhóm (biểu đồ)" onClick={() => setXemLai(true)}><BarChart3 size={13} /> Lãi thực tế</button> : null;
   const hang = [...(company ? [company] : []), ...lists.filter((l) => !l.isCompany && !onlyCompany && coGia(l.code))];
@@ -138,7 +148,7 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
               {t('ketoan:price.markup_label')} <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
             </label>
             {lai?.ok && all.length > 0 ? <span title={t('ketoan:price.fixed_tip', { base: money(Math.round(lai.cost)), list: tuDong?.name ?? t('ketoan:price.auto_list') })}>
-                {t('ketoan:price.fixed_head', { pct: lai.pct, from: lai.from })}{onlyCompany && <span className="muted"> {t('ketoan:price.main_item_note')}</span>}:
+                {t('ketoan:price.fixed_head', { pct: lai.pct, from: lai.from })}{theoCn && <b> {t('ketoan:price.fixed_scope_company')}</b>}{onlyCompany && <span className="muted"> {t('ketoan:price.main_item_note')}</span>}:
                 <span className="muted" style={{ display: 'block', marginLeft: 12 }}>{t('ketoan:price.base_from')} <NguonGiaLink sku={sku ?? ''} source={lai.costSource} /></span>
                 {all.map((u) => { const r = Number(u.ratio) || 1; const von = lai.cost * r; return (
                   <span key={u.unit} style={{ display: 'block', marginLeft: 12 }}>
@@ -169,16 +179,25 @@ export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, 
                 ))}
                 {tuDong && (
                   <tr>
-                    <td className="dvt-list"><b>Giá bán cố định</b><small>{tuDong.name} · phần mềm tự ghi</small></td>
+                    <td className="dvt-list"><b>{theoCn ? t('ketoan:price.fixed_row_company') : 'Giá bán cố định'}</b><small>{tuDong.name} · phần mềm tự ghi</small></td>
                     {all.map((u) => { const p = priceOf(tuDong.code, u.unit); return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}</td>; })}
                   </tr>
                 )}
+                {tuDongCn.map((l) => (
+                  <tr key={l.code}>
+                    <td className="dvt-list"><b>Giá bán cố định · CN {l.autoBranchCode}</b><small>{l.name} · phần mềm tự ghi</small>
+                      {(() => { const g = gocCua(l.autoBranchCode); if (!g) return null; return g.source
+                        ? <small style={{ display: 'block' }}>{t('ketoan:price.base_from')} <NguonGiaLink sku={sku ?? ''} source={g.source} /></small>
+                        : <small className="muted" style={{ display: 'block' }}>{t('ketoan:price.cn_no_base')}</small>; })()}</td>
+                    {all.map((u) => { const p = priceOf(l.code, u.unit); return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}</td>; })}
+                  </tr>
+                ))}
                 {!hang.length && !tuDong && <tr><td colSpan={all.length + 1} className="muted">Chưa có bảng giá nào — tạo bảng giá ở DM14 Bảng giá bán.</td></tr>}
               </tbody>
             </table>
           </div>
         )}
-        <div className="muted" style={{ fontSize: 12, padding: '6px 0' }}>{onlyCompany ? 'Hàng chính: bán theo giá công ty; chưa có giá công ty thì dùng giá bán cố định.' : 'Hàng thường: giá chi nhánh → giá bán cố định → giá công ty.'}</div>
+        <div className="muted" style={{ fontSize: 12, padding: '6px 0' }}>{onlyCompany ? 'Hàng chính: bán theo giá công ty; chưa có giá công ty thì dùng giá bán cố định.' : 'Hàng thường: giá chi nhánh → giá bán cố định → giá công ty.'}{theoCn && <> {t('ketoan:price.order_branch_note')}</>}</div>
       </section>
     </div>
   );
