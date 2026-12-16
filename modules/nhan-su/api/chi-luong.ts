@@ -8,9 +8,11 @@
  *   Tạm ứng ghi Nợ 334 (00 §8.1 B5, không dùng 141); bảng lương trừ tạm ứng khi tính (thực lĩnh − tạm ứng = còn phải chi).
  * - Nộp cơ quan mang `partner` = mã cơ quan (cài đặt remit_*), mã phải có sẵn ở danh mục đối tượng (module không tự thêm).
  * - Số phải chi / phải nộp còn lại tính từ bảng lương đã ghi sổ trừ phiếu còn hiệu lực; chi quá → chặn. Chi đủ mọi người → bảng "đã chi lương".
+ * - Chi lương còn lại của bảng chỉ đi qua lệnh chi duyệt hai cấp (G02, api/lenh-chi.ts); phiếu chi lương sinh khi lệnh "đã chuyển".
  * - Huỷ phiếu = huỷ chứng từ trong sổ (đảo bút toán), giữ bản ghi (ECP-13).
  */
 // [2026-12-11 10:40 AM khanhtd] PHASE-044 — B5 (S044-7): phiếu tạm ứng, chi lương, nộp cơ quan, huỷ phiếu, đối chiếu 334 (đóng góp)
+// [2026-12-16 01:45 PM khanhtd] PHASE-044 — G02 (S044-15): bỏ chi lương trực tiếp — chi lương còn lại chỉ qua lệnh chi; xuất hàm dùng chung cho api/lenh-chi.ts (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { bankHoldDays, settingText, type SettingName } from './cai-dat.js';
@@ -30,25 +32,25 @@ const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = 
 };
 const REMIT: Record<RemitKind, SettingName> = { bhxh: 'remitInsurance', bhyt: 'remitInsurance', bhtn: 'remitInsurance', kpcd: 'remitUnion', pit: 'remitTax' };
 
-const c = (n: number) => Math.round(n * 100);
-const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+export const c = (n: number) => Math.round(n * 100);
+export const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 /** Lý do của phiếu: người lập chọn, không thì theo cài đặt; không có → chặn (không đoán lý do). */
-function reasonOf(picked: string | undefined, fromSettings: string | null, what: string, setting: SettingName) {
+export function reasonOf(picked: string | undefined, fromSettings: string | null, what: string, setting: SettingName) {
   const r = picked?.trim() || fromSettings;
   if (!r) throw oneBlock('reasonCode', 'NS_CHI_REASON_MISSING', `Chưa chọn lý do chi cho "${what}" và chưa khai lý do mặc định (cài đặt ${setting}) — lý do loại journal Nợ phải trả / Có tiền, khai ở Lý do – tài khoản (ACC18)`);
   return r;
 }
 
 type PaymentDoc = ReturnType<typeof buildPaymentDoc>;
-type Pending = { id: string; doc: PaymentDoc };
+export type Pending = { id: string; doc: PaymentDoc };
 
 /**
  * Gửi các phiếu đã lưu vào sổ rồi ghi trạng thái sổ lên phiếu. Gọi sổ đứng NGOÀI ctx.data.module (vai trò CSDL của module không đọc được bảng
  * nhân mà trigger sổ cần) nhưng cùng giao dịch của runtime: sổ từ chối thì cả action huỷ, phiếu không còn (mẫu modules/phieu-ban/api/order-service.ts).
  */
 // [2026-12-11 02:45 PM khanhtd] PHASE-044 — B5: tách gọi sổ ra ngoài ctx.data.module (đóng góp)
-async function post(ctx: ActionContext, pending: readonly Pending[]) {
+export async function post(ctx: ActionContext, pending: readonly Pending[]) {
   const done: { id: string; status: string }[] = [];
   for (const p of pending) {
     const res = await ctx.port(LEDGER).submit(p.doc);
@@ -70,14 +72,14 @@ export type AdvanceManyInput = {
   branchCode?: string;
 };
 
-type Finding = { field: string; code: string; title: string; level: 'block' };
+export type Finding = { field: string; code: string; title: string; level: 'block' };
 
 /**
  * Kiểm chi chuyển khoản vào số tài khoản trên hồ sơ (G03): thiếu số → NS_CHI_BANK_MISSING; ngày đổi số nằm trong số ngày chặn trước ngày chi →
  * NS_CHI_BANK_HOLD. Tiền mặt (ngoại lệ) không kiểm.
  */
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (S044-16): chặn chi chuyển khoản khi thiếu số tài khoản / vừa đổi số tài khoản (đóng góp)
-function bankFindings(emp: EmployeeRow, method: PayMethod, payDate: string, holdDays: number, field: string): Finding[] {
+export function bankFindings(emp: EmployeeRow, method: PayMethod, payDate: string, holdDays: number, field: string): Finding[] {
   if (method !== 'bank') return [];
   if (!emp.bank_account?.trim()) {
     return [{ field, code: 'NS_CHI_BANK_MISSING', title: `${emp.code}: chưa có số tài khoản đã duyệt trên hồ sơ — thêm số tài khoản (chờ duyệt) hoặc chi tiền mặt`, level: 'block' }];
@@ -88,7 +90,7 @@ function bankFindings(emp: EmployeeRow, method: PayMethod, payDate: string, hold
   return [];
 }
 
-const throwFindings = (f: Finding[], many: string) => {
+export const throwFindings = (f: Finding[], many: string) => {
   if (f.length) throw Errors.validation(f.length === 1 ? f[0]!.title : many, { findings: f });
 };
 
@@ -203,7 +205,7 @@ type Due = {
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
 };
 
-async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
+export async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   const lines = await postingLines(tx, run.id);
   // Tạm ứng lương chỉ trừ vào bảng lương tháng; đợt thưởng (B8) không trừ tạm ứng
   const adv = run.kind === 'salary' ? await advancesOf(tx, run.period, run.branch_code) : new Map<string, number>();
@@ -231,7 +233,7 @@ async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   return { salary, remit };
 }
 
-async function postedRun(ctx: ActionContext, tx: Tx, runId: string, lock = false): Promise<RunRow> {
+export async function postedRun(ctx: ActionContext, tx: Tx, runId: string, lock = false): Promise<RunRow> {
   const run = await getRun(tx, runId, lock);
   if (!run) throw Errors.notFound(`bảng lương ${runId}`);
   assertBranch(ctx, run.branch_code);
@@ -252,71 +254,14 @@ export async function conPhaiChi(ctx: ActionContext, runId: string) {
 }
 
 /** Đổi trạng thái bảng theo số còn phải chi lương: hết → paid; còn → posted. */
-async function syncPaid(tx: Tx, run: RunRow, actor: string) {
+export async function syncPaid(tx: Tx, run: RunRow, actor: string) {
   const fresh = (await getRun(tx, run.id))!;
   const left = (await dueOf(tx, fresh)).salary.some((s) => c(s.due) > 0);
   const want = left ? 'posted' : 'paid';
   if (fresh.status !== want) await setRunState(tx, fresh.id, fresh.row_version, ['posted', 'paid'], { status: want }, actor);
 }
 
-// ── Chi lương ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export type SalaryInput = { runId: string; payDate: string; method?: PayMethod; reasonCode?: string; employeeIds?: string[]; note?: string };
-
-/** Chi lương cho các nhân viên chọn (mặc định: mọi người còn phải chi), mỗi người một phiếu đúng số còn phải chi. */
-export async function chiLuong(ctx: ActionContext, i: SalaryInput) {
-  const reason = reasonOf(i.reasonCode, await settingText(ctx, 'reasonSalaryPayment'), 'chi lương', 'reasonSalaryPayment');
-  const holdDays = await bankHoldDays(ctx);
-  const method: PayMethod = i.method ?? 'bank';
-  const { run, pending } = await ctx.data.module(async (tx) => {
-    const run = await postedRun(ctx, tx, i.runId, true);
-    if (!isDay(i.payDate)) throw oneBlock('payDate', 'NS_CHI_DATE', 'Ngày chi không đúng dạng YYYY-MM-DD');
-    const due = (await dueOf(tx, run)).salary;
-    const want = i.employeeIds?.length ? new Set(i.employeeIds) : null;
-    if (want) {
-      const stray = [...want].find((id) => !due.some((d) => d.employeeId === id));
-      if (stray) throw oneBlock('employeeIds', 'NS_BL_LINE_UNKNOWN', `Nhân viên ${stray} không có trong bảng lương này`);
-    }
-    const pick = due.filter((d) => (!want || want.has(d.employeeId)));
-    const over = pick.find((d) => c(d.due) < 0);
-    if (over) throw oneBlock('employeeIds', 'NS_CHI_OVERPAID', `${over.employeeCode}: đã chi / tạm ứng vượt thực lĩnh ${-over.due} — huỷ phiếu thừa hoặc thu lại`);
-    const todo = pick.filter((d) => c(d.due) > 0);
-    if (!todo.length) throw oneBlock('employeeIds', 'NS_CHI_NOTHING', 'Không còn ai phải chi lương trong bảng này');
-    // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: chuyển khoản — kiểm số tài khoản của mọi người trước khi lập phiếu nào (đóng góp)
-    const emps = new Map<string, EmployeeRow>();
-    const bad: Finding[] = [];
-    for (const d of todo) {
-      const emp = (await getEmployee(tx, d.employeeId))!;
-      emps.set(d.employeeId, emp);
-      bad.push(...bankFindings(emp, method, i.payDate, holdDays, 'employeeIds'));
-    }
-    throwFindings(bad, `Có ${bad.length} người chưa chi chuyển khoản được — xem danh sách; bỏ họ khỏi lần chi hoặc chi tiền mặt`);
-    const pending: Pending[] = [];
-    for (const d of todo) {
-      const emp = emps.get(d.employeeId)!;
-      const { id, docKey } = await insertPayment(tx, ctx.tenant.id, {
-        kind: 'salary', period: run.period, branchCode: run.branch_code, runId: run.id, employeeId: d.employeeId, partnerCode: null,
-        reasonCode: reason, payDate: i.payDate, amount: d.due, note: (i.note ?? '').trim(), docNo: `CL-${run.period}`, method,
-      }, ctx.actor.id);
-      const p = (await getPayment(tx, id))!;
-      pending.push({ id, doc: buildPaymentDoc({
-        docKey, docNo: p.doc_no, branchCode: run.branch_code, payDate: i.payDate, reasonCode: reason, amount: d.due,
-        description: `Chi lương kỳ ${run.period} — ${emp.code}`, employee: { code: emp.code, name: emp.full_name },
-      }) });
-    }
-    return { run, pending };
-  });
-  const done = await post(ctx, pending);
-  return ctx.data.module(async (tx) => {
-    const out = [];
-    for (const d of done) {
-      await setLedgerStatus(tx, d.id, d.status);
-      out.push(toPayment((await getPayment(tx, d.id))!));
-    }
-    await syncPaid(tx, run, ctx.actor.id);
-    return { payments: out, count: out.length };
-  });
-}
+// ── Chi lương: chỉ qua lệnh chi (G02, api/lenh-chi.ts) ───────────────────────────────────────────────────────────────────────────────
 
 // ── Nộp BH / KPCĐ / thuế ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

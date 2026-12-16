@@ -2,7 +2,7 @@
   "schema": "bizcity_failure_map@1",
   "screen": {
     "code": "NSU05",
-    "label": "NSU05 — Phiếu tạm ứng lương, chi lương, nộp BH / KPCĐ / thuế TNCN",
+    "label": "NSU05 — Phiếu tạm ứng lương, nộp BH / KPCĐ / thuế TNCN (chi lương: lệnh chi, LenhChiForm)",
     "file": "modules/nhan-su/web/screens/ChiLuongForm.tsx",
     "route": "/app/nhan-su/chi-luong",
     "entities": [
@@ -191,23 +191,6 @@
       ],
       "hint": "Thêm số tài khoản ở hồ sơ (chờ duyệt) hoặc chọn tiền mặt",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_BANK_MISSING",
-      "basis": "Q-NSU05-G03"
-    },
-    {
-      "id": "NSU05-G02",
-      "action": "them",
-      "code": "VALIDATION_ERROR",
-      "level": "block",
-      "when": "Chi chuyển khoản trong số ngày chặn sau khi đổi số tài khoản (NS_CHI_BANK_HOLD)",
-      "target": {
-        "kind": "field",
-        "path": "employeeIds"
-      },
-      "catchAt": [
-        "module"
-      ],
-      "hint": "Đợi tới ngày được chi hiện trong lời nhắc, hoặc chi tiền mặt",
-      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_BANK_HOLD",
       "basis": "Q-NSU05-G03"
     },
     {

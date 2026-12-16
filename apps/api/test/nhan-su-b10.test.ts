@@ -54,6 +54,17 @@ describe.skipIf(!HAS)('PHASE-044 B10 — nghỉ việc, quyết toán nghỉ vi�
     headers: { authorization: `Bearer ${who.token}`, ...(method === 'GET' ? {} : { 'idempotency-key': `nhan-su-b10-${++k}-${Date.now()}` }) },
   }) as Promise<Res>;
   const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
+  // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: chi lương chỉ qua lệnh chi — kế toán lập, KTT duyệt cấp 1, chủ duyệt cấp 2, kế toán ghi đã chuyển (đóng góp)
+  /** Chi lương còn phải chi của bảng qua lệnh chi đủ luồng (chỉ những người trong `only` nếu có); trả lệnh đã chuyển kèm phiếu. */
+  async function chiQuaLenh(runId: string, payDate: string, only?: string[]) {
+    const g = ok(await req(kt, 'GET', `${M}/bang-luong/${runId}/lenh-chi-goi-y?payDate=${payDate}`));
+    const lines = g.lines.filter((l: any) => l.due > 0 && (!only || only.includes(l.employeeId))).map((l: any) => ({ employeeId: l.employeeId, amount: l.due }));
+    let o = ok(await req(kt, 'POST', `${M}/bang-luong/${runId}/lenh-chi`, { payDate, lines }));
+    for (const [verb, who] of [['gui-duyet', kt], ['duyet', ktt], ['duyet', ctx], ['da-chuyen', kt]] as const) {
+      o = ok(await req(who, 'POST', `${M}/lenh-chi/${o.id}/${verb}`, { version: o.version }));
+    }
+    return o;
+  }
   const findings = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => f.code);
   const setting = async (name: string, value: unknown) => ok(await req(ctx, 'PUT', `/api/v1/settings/values/bizcity.nhan_su.${name}`, { value, reason: 'Cài đặt thử' }));
   const term = (who: TestCtx, t: Record<string, any>, verb: string, extra: Record<string, unknown> = {}) => req(who, 'POST', `${M}/nghi-viec/${t.id}/${verb}`, { version: t.version, ...extra });
@@ -181,7 +192,7 @@ describe.skipIf(!HAS)('PHASE-044 B10 — nghỉ việc, quyết toán nghỉ vi�
     s = ok(await req(kt, 'POST', `${M}/bang-luong/${s.id}/gui-duyet`, { version: s.version }));
     s = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/duyet`, { version: s.version }));
     ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/ghi-so`, { version: s.version }));
-    ok(await req(kt, 'POST', `${M}/bang-luong/${t.run.id}/chi-luong`, { payDate: '2026-12-20' }));
+    await chiQuaLenh(t.run.id, '2026-12-20');
     t = ok(await req(kt, 'GET', `${M}/nghi-viec/${t.id}`));
     expect(t.run.status).toBe('paid');
     expect(t.totalNet).toBe(t.salary.net + 807_692);

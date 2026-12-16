@@ -26,7 +26,6 @@ import bangLuongTraLai from './actions/bang-luong-tra-lai.js';
 import caList from './actions/ca-list.js';
 import caSave from './actions/ca-save.js';
 import caiDatGet from './actions/cai-dat-get.js';
-import chiLuongChi from './actions/chi-luong-chi.js';
 import chiLuongConPhaiChi from './actions/chi-luong-con-phai-chi.js';
 import chiLuongDoiChieu from './actions/chi-luong-doi-chieu.js';
 import chiLuongHuy from './actions/chi-luong-huy.js';
@@ -39,6 +38,17 @@ import soTaiKhoanDuyet from './actions/so-tai-khoan-duyet.js';
 import soTaiKhoanHuy from './actions/so-tai-khoan-huy.js';
 import soTaiKhoanList from './actions/so-tai-khoan-list.js';
 import soTaiKhoanTuChoi from './actions/so-tai-khoan-tu-choi.js';
+// [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: action lệnh chi lương; bỏ chi lương trực tiếp (nhan-su.chi-luong.chi) (đóng góp)
+import lenhChiGoiY from './actions/lenh-chi-goi-y.js';
+import lenhChiLap from './actions/lenh-chi-lap.js';
+import lenhChiSua from './actions/lenh-chi-sua.js';
+import lenhChiList from './actions/lenh-chi-list.js';
+import lenhChiXem from './actions/lenh-chi-xem.js';
+import lenhChiGuiDuyet from './actions/lenh-chi-gui-duyet.js';
+import lenhChiDuyet from './actions/lenh-chi-duyet.js';
+import lenhChiTraLai from './actions/lenh-chi-tra-lai.js';
+import lenhChiHuy from './actions/lenh-chi-huy.js';
+import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
@@ -132,7 +142,6 @@ export default defineModule({
     caList,
     caSave,
     caiDatGet,
-    chiLuongChi,
     chiLuongConPhaiChi,
     chiLuongDoiChieu,
     chiLuongHuy,
@@ -141,6 +150,7 @@ export default defineModule({
     chiLuongTamUng,
     danhMucGet,
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
+    lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen,
     donTuDuyet,
     donTuHuy,
     donTuLap,

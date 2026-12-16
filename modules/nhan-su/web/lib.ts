@@ -8,6 +8,8 @@ export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: duyệt đổi số tài khoản (đóng góp)
   stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị) (đóng góp)
+  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
@@ -135,6 +137,22 @@ export type Due = {
   salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; paid: number; due: number }[];
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
   payments: Payment[];
+};
+// [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: lệnh chi lương, bảng kê, gợi ý bảng kê (đóng góp)
+export type PayMethod = 'bank' | 'cash';
+export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'cancelled';
+/** `state` là trạng thái của luồng duyệt (approved1 = chờ duyệt cấp 2), `stateLabel` lấy từ máy chủ. */
+export type OrderLine = { id: string; employeeId: string; employeeCode: string; employeeName: string; amount: number; method: PayMethod; cashNote: string | null; bankAccount: string | null; bankName: string | null; paymentId: string | null };
+export type Order = {
+  id: string; runId: string; period: string; branchCode: string; docNo: string; payDate: string; reasonCode: string; cashReasonCode: string | null; note: string;
+  status: OrderStatus; state: string; stateLabel: string; total: number; lineCount: number; createdBy: string; createdAt: string;
+  submittedAt: string | null; approved1By: string | null; approved1At: string | null; approvedBy: string | null; approvedAt: string | null;
+  returnedReason: string | null; transferredBy: string | null; transferredAt: string | null; cancelledReason: string | null; version: number;
+  lines?: OrderLine[];
+};
+export type OrderSuggest = {
+  runId: string; period: string; branchCode: string; payDate: string; openOrder: Order | null;
+  lines: { employeeId: string; employeeCode: string; employeeName: string; bankAccount: string | null; bankName: string | null; net: number; advance: number; settlement: number; paid: number; due: number; bankCheck: { code: string; title: string } | null }[];
 };
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;

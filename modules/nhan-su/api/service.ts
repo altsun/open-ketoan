@@ -39,6 +39,8 @@ export const P = {
   nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: quyền duyệt đổi số tài khoản nhận lương (đóng góp)
   stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: quyền duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị / giám đốc tài chính) (đóng góp)
+  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)

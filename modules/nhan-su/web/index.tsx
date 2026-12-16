@@ -4,7 +4,7 @@
  * NSU07 Đơn từ (/app/nhan-su/don-tu), NSU08 Phép năm (/app/nhan-su/phep-nam), NSU09 Cài đặt (/app/nhan-su/cai-dat), NSU10 Thưởng (/app/nhan-su/thuong),
  * NSU11 Thuế TNCN, quyết toán năm (/app/nhan-su/thue-tncn), NSU12 Nghỉ việc, quyết toán nghỉ việc (/app/nhan-su/nghi-viec),
  * NSU13 Lương năng suất cửa hàng (/app/nhan-su/nang-suat), NSU14 Đổi số tài khoản nhận lương (/app/nhan-su/so-tai-khoan),
- * NSU15 Tạm ứng lương (/app/nhan-su/tam-ung).
+ * NSU15 Tạm ứng lương (/app/nhan-su/tam-ung), NSU16 Duyệt lệnh chi lương (/app/nhan-su/lenh-chi).
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): menu, route màn nhân sự (đóng góp)
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): menu, route NSU04 bảng lương tính thử (đóng góp)
@@ -22,6 +22,8 @@ import { CaiDatForm } from './screens/CaiDatForm';
 import { ChamCongPage } from './screens/ChamCongPage';
 import { ChiLuongPage } from './screens/ChiLuongPage';
 import { DoiStkPage } from './screens/DoiStkPage';
+import { LenhChiPage } from './screens/LenhChiPage';
+// [2026-12-16 02:02 PM khanhtd] PHASE-044 — G02: menu, route NSU16 duyệt lệnh chi lương (sau chi lương) (đóng góp)
 import { DonTuPage } from './screens/DonTuPage';
 import { HopDongPage } from './screens/HopDongPage';
 import { NangSuatPage } from './screens/NangSuatPage';
@@ -43,6 +45,7 @@ export default defineWebModule({
     { key: 'nhan-su-bang-luong', label: 'Bảng lương', path: '/app/nhan-su/bang-luong', code: 'NSU04', permission: P.blXem },
     { key: 'nhan-su-tam-ung', label: 'Tạm ứng lương', path: '/app/nhan-su/tam-ung', code: 'NSU15', permission: P.chiXem },
     { key: 'nhan-su-chi-luong', label: 'Chi lương, nộp BH / thuế', path: '/app/nhan-su/chi-luong', code: 'NSU05', permission: P.chiXem },
+    { key: 'nhan-su-lenh-chi', label: 'Duyệt lệnh chi lương', path: '/app/nhan-su/lenh-chi', code: 'NSU16', permission: P.chiXem },
     { key: 'nhan-su-cham-cong', label: 'Bảng công, ca làm việc', path: '/app/nhan-su/cham-cong', code: 'NSU06', permission: P.ccXem },
     { key: 'nhan-su-don-tu', label: 'Đơn từ (nghỉ, làm thêm)', path: '/app/nhan-su/don-tu', code: 'NSU07', permission: P.ccXem },
     { key: 'nhan-su-phep-nam', label: 'Phép năm', path: '/app/nhan-su/phep-nam', code: 'NSU08', permission: P.pnXem },
@@ -59,6 +62,7 @@ export default defineWebModule({
     { path: '/app/nhan-su/bang-luong', component: BangLuongPage, permission: P.blXem },
     { path: '/app/nhan-su/tam-ung', component: TamUngPage, permission: P.chiXem },
     { path: '/app/nhan-su/chi-luong', component: ChiLuongPage, permission: P.chiXem },
+    { path: '/app/nhan-su/lenh-chi', component: LenhChiPage, permission: P.chiXem },
     { path: '/app/nhan-su/cham-cong', component: ChamCongPage, permission: P.ccXem },
     { path: '/app/nhan-su/don-tu', component: DonTuPage, permission: P.ccXem },
     { path: '/app/nhan-su/phep-nam', component: PhepNamPage, permission: P.pnXem },

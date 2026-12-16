@@ -25,6 +25,8 @@ export const TIMESHEET_FLOW = load('bang-cong.workflow.yaml');
 export const REQUEST_FLOW = load('don-tu.workflow.yaml');
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: luồng duyệt đổi số tài khoản (đóng góp)
 export const BANK_FLOW = load('doi-stk.workflow.yaml');
+// [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: luồng lệnh chi lương duyệt hai cấp (đóng góp)
+export const ORDER_FLOW = load('lenh-chi.workflow.yaml');
 
 /** Bảng lương / đợt thưởng / quyết toán nghỉ việc → chứng từ cho Workflow. Người lập (tách nhiệm) = người tính lại lần cuối (D044-7). */
 export function runDoc(run: RunRow): WorkflowDoc {
