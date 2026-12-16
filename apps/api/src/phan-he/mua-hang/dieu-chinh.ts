@@ -1,3 +1,4 @@
+// @bizcity-layer D modules/mua-hang
 /**
  * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — chứng từ đã ghi sổ không bỏ ghi sổ (đóng góp)
  *
