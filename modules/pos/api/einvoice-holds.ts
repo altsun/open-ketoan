@@ -26,6 +26,8 @@ export type HoldStatus = 'waiting' | 'issuing' | 'issued' | 'error';
 export type Buyer = {
   name?: string | undefined; companyName?: string | undefined; taxCode?: string | undefined; address?: string | undefined; email?: string | undefined;
   phone?: string | undefined; noInvoice?: boolean | undefined;
+  /** [2026-12-16 03:15 PM Võ Hoàng] NGHIEM-THU — NT-BH-129: mã dòng hoá đơn (website) thu ngân bỏ ở màn Khách xuất hoá đơn — website phát hành đúng các dòng còn lại (đóng góp) */
+  excludedItemIds?: number[] | undefined;
 };
 // [2026-12-11 03:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ đơn máy bán — ghi vào hàng chờ; luật bắt buộc (MST → tên, địa chỉ; căn cước → email) kiểm lúc phát hành (đóng góp)
 const BUYER_KEYS = ['name', 'companyName', 'taxCode', 'address', 'email', 'phone'] as const;
@@ -75,6 +77,19 @@ function editBlock(r: Pick<HoldRow, 'status' | 'kind' | 'order_code'>, orderStat
   if (orderStatus === 'awaiting_payment') return { lock: 'awaiting_payment', message: `Đơn ${r.order_code} còn chờ tiền QR — tiền về rồi mới sửa` };
   if (orderStatus !== 'completed') return { lock: 'cancelled', message: `Đơn ${r.order_code} đã huỷ — không sửa / phát hành` };
   return null;
+}
+
+// [2026-12-16 03:15 PM Võ Hoàng] NGHIEM-THU — NT-BH-129 (chốt 16/12): thu ngân điền người mua ở CÙNG màn Khách xuất hoá đơn rồi in bill — máy bán lưu ngầm (pos.order.invoice-buyer);
+//   đơn đang chờ kế toán phát hành (waiting / error) nhận luôn bộ người mua đó (đè ô có chữ; tên công ty, SĐT, dòng bỏ đi đủ sang website) (đóng góp)
+/** Người mua thu ngân lưu ở đơn → hàng chờ phát hành (nếu đơn đang chờ). Trả true khi đã ghi. */
+export async function buyerFromCounter(tx: Tx, orderId: string, b: Record<string, unknown>): Promise<boolean> {
+  const base = draftBuyer(b) ?? {};
+  const ids = Array.isArray(b.excludedItemIds) ? [...new Set(b.excludedItemIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))] : null;
+  const patch: Buyer = { ...base, ...(ids ? { excludedItemIds: ids } : {}) };
+  if (!Object.keys(patch).length) return false;
+  const r = await sql`UPDATE mod_pos.einvoice_holds SET buyer = COALESCE(buyer, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb, updated_at = now()
+    WHERE order_id = ${orderId} AND status IN ('waiting', 'error')`.execute(tx);
+  return Number(r.numAffectedRows ?? 0) > 0;
 }
 
 /** Đơn mới vào hàng chờ — gọi trong giao dịch ghi đơn (order-service). */
@@ -210,7 +225,8 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
     };
     const paid = roundMoney(Number(h.paid_total) + (settleDoc ? (settleDoc.kind === 'collect' ? 1 : -1) * settleDoc.amount : 0));
     await sql`UPDATE mod_pos.einvoice_holds SET sale_doc = ${JSON.stringify(doc)}::jsonb, ledger_version = ${doc.version}, total = ${doc.totals.total},
-        paid_total = ${paid}, buyer = CASE WHEN ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb IS NULL THEN buyer ELSE COALESCE(buyer, '{}'::jsonb) || ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb END, status = 'waiting', error = NULL,
+        paid_total = ${paid}, buyer = (CASE WHEN ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb IS NULL THEN buyer ELSE COALESCE(buyer, '{}'::jsonb) || ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb END)
+          - ${plan.rebuilt ? 'excludedItemIds' : ''}::text, status = 'waiting', error = NULL, -- NT-BH-129: sửa dòng → bản sao website đổi mã dòng, bỏ danh sách dòng bỏ cũ
         edits = edits || ${JSON.stringify([edit])}::jsonb, updated_at = now()
       WHERE order_id = ${h.order_id}`.execute(tx);
     if (!plan.rebuilt) return null;
