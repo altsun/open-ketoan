@@ -37,6 +37,7 @@ import { ChonPhieuGoc, returnSources, type PickedReturn } from './ChonPhieuGoc';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT trên dòng phiếu bán (thay cột Z) — ô dùng chung XuatVatO (đóng góp)
 import { XuatVatO, MSG_XUAT_VAT_DA_KHOA } from '@/components/XuatVatO';
+import { LichSuDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
 /** NT-BH-124 AC5: câu của đặc tả khi mọi dòng bỏ tích Xuất VAT mà vẫn nhập hoá đơn (máy chủ báo cùng câu). */
 const MSG_KHONG_CO_HANG_XUAT_HD = 'Đơn hàng không có mặt hàng cần xuất hóa đơn.';
 // [2026-11-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-015 bước 2: giá theo cửa hàng, cảnh báo tồn cho phiếu bán / trả (đóng góp)
@@ -71,7 +72,7 @@ const lineKey = () => `L${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu }: {
   khoiPhuc?: GiuPhieuHang;
   /** Khoá giữ hộp thoại (màn chủ đặt); có thì phiếu được giữ qua tải lại trang. */
   giuKey?: string;
@@ -91,6 +92,10 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   onApprove?: (doc: TradeDoc, dirty: boolean) => void;
   /** Bỏ duyệt từ chân phiếu (phiếu đã duyệt). */
   onUnapprove?: () => void;
+  /** [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu bán: Lập điều chỉnh (phiếu đã ghi sổ), Huỷ (nháp / đã ghi sổ), mở phiếu khác trong chuỗi (đóng góp) */
+  onLapDieuChinh?: () => void;
+  onHuy?: () => void;
+  onMoPhieu?: (id: string) => void;
 }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
@@ -103,7 +108,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   /** Ô nhập khoá: phiếu đã duyệt, hoặc đang xem. */
   const ro = readOnly || viewing;
   /** Vì sao ô đang khoá + cách gỡ (R-BLOCK-1). */
-  const khoaTitle = !ro ? undefined : readOnly ? 'Phiếu đã duyệt — chỉ xem (bấm Bỏ duyệt ở chân phiếu rồi mới sửa)' : 'Đang xem — bấm Sửa (F2) để thay đổi';
+  const dcV = v as DocDc;
+  const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : onLapDieuChinh ? 'Phiếu đã ghi sổ — chỉ xem (bấm Lập điều chỉnh để sửa)' : 'Phiếu đã duyệt — chỉ xem (bấm Bỏ duyệt ở chân phiếu rồi mới sửa)') : 'Đang xem — bấm Sửa (F2) để thay đổi';
   const [headOpen, setHeadOpen] = useState(() => value.lines.filter((l) => l.sku).length < 4);
   const [tab, setTab] = useState<'hang' | 'thu' | 'hoa-don'>('hang');
   const set = (p: Partial<TradeDoc>) => setV((x) => recompute({ ...x, ...p }));
@@ -377,8 +383,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   return (
     <KhungPhieu
       giu={giuKey ? { key: giuKey, kind: 'phieu-hang', draft: (): GiuPhieuHang => ({ v, viewing, startEdit }) } : undefined}
-      title={`${info.label}${v.docNo ? ` ${v.docNo}` : ' (mới)'}`}
-      badges={<span className={`badge ${v.status === 'approved' ? 'badge-ok' : 'badge-gray'}`}>{v.status === 'approved' ? 'Đã duyệt' : 'Nháp'}</span>}
+      title={`${info.label}${v.docNo ? ` ${v.docNo}` : dcV.adjustOf ? ` điều chỉnh cho ${dcV.adjustOf.docNo}` : ' (mới)'}`}
+      badges={<><span className={`badge ${v.status === 'approved' && !dcV.adjustedBy ? 'badge-ok' : v.status === 'draft' ? 'badge-gray' : 'badge-warn'}`}>{onLapDieuChinh || onHuy ? nhanPhieuBan(dcV) : v.status === 'approved' ? 'Đã duyệt' : 'Nháp'}</span>
+        {dcV.adjustOf && <span className="badge badge-info" style={{ marginLeft: 4 }} title={dcV.adjustOf.reason}>Điều chỉnh cho {dcV.adjustOf.docNo}</span>}</>}
       totalLabel={totalLabel} total={v.totals.total} helpKey={helpKey}
       viewing={viewing && !readOnly} readOnly={readOnly} onEdit={() => setViewing(false)} onClose={onClose}
       sideTitle={useQuote ? 'Trợ lý bán hàng' : 'Trợ lý phiếu'}
@@ -395,17 +402,30 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
         {canApprove && onApprove && !readOnly && v.status !== 'approved' && (
           <button className="btn btn-primary" disabled={saving || approving || problems.length > 0}
             title={problems.length ? `Chưa duyệt được: ${problems.join('; ')}` : approving ? 'Đang duyệt…' : 'Ghi sổ phiếu (bút toán, công nợ, kho). Đang sửa chưa ghi thì tự Ghi rồi Duyệt'}
-            onClick={() => onApprove(saleInput(v), !value.id || (!viewing && v !== value))}>{approving ? 'Đang duyệt…' : 'Duyệt (ghi sổ)'}</button>
+            onClick={() => onApprove(saleInput(v), !value.id || (!viewing && v !== value))}>{approving ? 'Đang duyệt…' : dcV.adjustOf ? 'Ghi sổ điều chỉnh' : 'Duyệt (ghi sổ)'}</button>
+        )}
+        {onLapDieuChinh && readOnly && value.status === 'approved' && (
+          <button className="btn" disabled={approving || Boolean(dcV.adjustedBy)} title={dcV.adjustedBy ? `Đã có phiếu điều chỉnh ${dcV.adjustedBy.docNo}` : 'Lập phiếu điều chỉnh (số mới, tham chiếu phiếu này) — ghi sổ phiếu mới thì phiếu này bị đảo'} onClick={onLapDieuChinh}>Lập điều chỉnh</button>
+        )}
+        {onHuy && value.id && value.status !== 'cancelled' && (
+          <button className="btn btn-danger" disabled={approving || Boolean(dcV.adjustedBy)} title={dcV.adjustedBy ? `Đang có phiếu điều chỉnh ${dcV.adjustedBy.docNo} — huỷ phiếu đó trước` : value.status === 'approved' ? 'Huỷ: đảo bút toán, kho, công nợ; phiếu giữ trạng thái Đã huỷ' : 'Huỷ phiếu nháp'} onClick={onHuy}>Huỷ</button>
         )}
         {canApprove && onUnapprove && readOnly && (
           <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button>
         )}
-        <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
+        <button className="btn" onClick={onClose} title={dcV.adjustOf && !value.id ? 'Bỏ lập điều chỉnh — không có gì thay đổi' : undefined}>{dcV.adjustOf && !value.id ? 'Huỷ thao tác' : t('modal.exit')}</button>
       </>}
       side={<>
+        {(onLapDieuChinh || onHuy) && (dcV.adjustOf || value.id) && <div className="mh-panel">
+          <h4>Điều chỉnh</h4>
+          {dcV.adjustOf && <div style={{ fontSize: 12, marginBottom: 6 }}>Điều chỉnh cho phiếu {onMoPhieu ? <button type="button" className="lk mono" title="Mở phiếu trước (tham khảo)" onClick={() => onMoPhieu(dcV.adjustOf!.id)}>{dcV.adjustOf.docNo}</button> : <b className="mono">{dcV.adjustOf.docNo}</b>}{value.id ? '' : ' — số mới tự cấp khi Ghi; Ghi sổ phiếu này thì phiếu trước bị đảo, kho / doanh thu chỉ tính phiếu mới.'}
+            {!value.id ? <div className="field" style={{ marginTop: 4 }}><label>Lý do điều chỉnh</label><input className="input" value={dcV.adjustOf.reason} placeholder={`Điều chỉnh phiếu ${dcV.adjustOf.docNo}`} onChange={(e) => setV({ ...v, adjustOf: { ...dcV.adjustOf!, reason: e.target.value } } as TradeDoc)} /></div>
+              : dcV.adjustOf.reason ? <div className="muted">Lý do: {dcV.adjustOf.reason}</div> : null}</div>}
+          {value.id && <LichSuDieuChinhBan id={value.id} {...(onMoPhieu ? { onOpen: onMoPhieu } : {})} />}
+        </div>}
         <div className="mh-panel">
           <h4>Kiểm tra {ro ? null : problems.length ? <span className="badge badge-warn">{problems.length}</span> : <span className="badge badge-ok">ổn</span>}</h4>
-          {ro ? <div className="mh-check ok">✓ {v.status === 'approved' ? 'Phiếu đã duyệt (đã ghi sổ) — chỉ xem; Bỏ duyệt ở chân phiếu để sửa' : 'Phiếu đã ghi nháp — bấm Sửa để thay đổi; Duyệt (ghi sổ) ở chân phiếu'}</div>
+          {ro ? <div className="mh-check ok">✓ {v.status === 'cancelled' ? (dcV.adjustedBy ? `Phiếu đã được điều chỉnh bởi ${dcV.adjustedBy.docNo} — chỉ để tham chiếu` : `Phiếu đã huỷ${dcV.huy?.reason ? `: ${dcV.huy.reason}` : ''}`) : v.status === 'approved' ? (onLapDieuChinh ? 'Phiếu đã ghi sổ — chỉ xem; sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo)' : 'Phiếu đã duyệt (đã ghi sổ) — chỉ xem; Bỏ duyệt ở chân phiếu để sửa') : 'Phiếu đã ghi nháp — bấm Sửa để thay đổi; Duyệt (ghi sổ) ở chân phiếu'}</div>
             : problems.length ? problems.map((p) => <div key={p} className="mh-check warn">⚠ {p}</div>)
             : <div className="mh-check ok">✓ Đủ thông tin — bấm Ghi để lưu phiếu</div>}
           {giftWarnings.map((w) => <div key={w} className="mh-check warn" title="Chỉ cảnh báo — vẫn Ghi / Duyệt được; phiếu duyệt sẽ có dòng ở BH18 Tổng quan">⚠ {w}</div>)}

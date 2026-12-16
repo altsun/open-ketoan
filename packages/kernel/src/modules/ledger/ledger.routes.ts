@@ -245,7 +245,7 @@ export const ledgerWriteActions: AnyActionDef[] = [
         const eventId = e.event_id;
         // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — chứng từ do phân hệ ERP / lập tay sinh không bỏ định khoản ở đây: sửa bằng Lập điều chỉnh, huỷ bằng Huỷ ở chứng từ gốc (đóng góp)
         const nguon = await trx.selectFrom('accounting_events').select(['source_system']).where('tenant_id', '=', auth.tenantId).where('id', '=', eventId).executeTakeFirst();
-        if (nguon && (nguon.source_system === 'erp' || nguon.source_system === 'manual')) { results.push({ docNo: e.doc_no, ok: false, message: 'Chứng từ lập trong phần mềm: không bỏ định khoản — mở chứng từ gốc, bấm Lập điều chỉnh hoặc Huỷ' }); continue; }
+        if (nguon && ['erp', 'manual', 'phieu-ban', 'pos'].includes(nguon.source_system ?? '')) { results.push({ docNo: e.doc_no, ok: false, message: 'Chứng từ lập trong phần mềm: không bỏ định khoản — mở chứng từ gốc, bấm Lập điều chỉnh hoặc Huỷ' }); continue; }
         const x = await ctx.data.item((t) => documentService.unpostIn(t, auth, eventId, input.reason));
         results.push(x.ok ? { docNo: e.doc_no, ok: true, reversed: x.value.reversed } : { docNo: e.doc_no, ok: false, message: itemMessage(x.error) });
       }

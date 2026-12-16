@@ -426,6 +426,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.bank_change_hold_days",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.bank_change_hold_days",
+      "schema": "số ngày chặn chi chuyển khoản sau khi duyệt đổi số tài khoản nhận lương (tài liệu nghiệp vụ lương §5.1 bước 2, G03): chặn khi ngày đổi nằm trong N ngày trước ngày chi; 0 = không chặn; trống / sai = 3",
+      "valueType": "integer[0..30]",
+      "default": "3",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (tạm ứng, chi lương chuyển khoản)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }

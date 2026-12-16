@@ -9,7 +9,9 @@
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type LineInput, type PayItem, type Policy, type Run } from '../lib';
+import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
+// [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
+import { inBangLuong, inPhieuLuong } from '../in-luong';
 
 type NumKey = 'paidDays' | 'unpaidDays' | 'otWeekday' | 'otWeekend' | 'otHoliday' | 'nightHours' | 'otNightHours' | 'advance' | 'recovery' | 'otherDeductions';
 /** Một dòng đang sửa: ô số giữ chuỗi để gõ dở được; khoản nhập nhanh tách thành ô riêng, khoản khác giữ nguyên. */
@@ -56,6 +58,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'mot', id], queryFn: () => api.get<Run>(`${M}/bang-luong/${id}`) });
   const run = q.data;
+  const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
+  const donVi = (run && dm.data?.branches.find((b) => b.code === run.branchCode)?.name) || run?.branchCode || '';
   const [rows, setRows] = useState<(Edit | null)[]>([]);
   const [std, setStd] = useState('');
   const [policy, setPolicy] = useState<Policy | null>(null);
@@ -155,6 +159,12 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
       {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"
         onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại.')}>Bỏ ghi sổ</button>}
       {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ bảng nháp (giữ lại, không xoá)">Huỷ bảng</button>}
+      {run && (run.lines ?? []).length > 0 && <>
+        <button type="button" className="btn" disabled={busy} title="In Bảng thanh toán tiền lương mẫu 02-LĐTL có cột ký nhận (theo số đã lưu; bảng chưa duyệt in kèm dòng BẢN TÍNH THỬ)"
+          onClick={() => inBangLuong(run, donVi)}>In 02-LĐTL</button>
+        <button type="button" className="btn" disabled={busy} title="In phiếu lương từng người, mỗi người một trang — chọn Lưu PDF trong hộp in để gửi riêng từng nhân viên"
+          onClick={() => inPhieuLuong(run, donVi)}>In phiếu lương</button>
+      </>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>

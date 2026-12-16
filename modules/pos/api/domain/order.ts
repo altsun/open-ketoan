@@ -509,20 +509,23 @@ export function nhanVienLap(actor: { id: string; name?: string | null; kind?: st
   return { code: actor.id.slice(0, 64), name: (actor.name ?? '').trim().slice(0, 255) };
 }
 
+// [2026-12-16 02:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-128 (chốt 16/12 "như BH10"): dòng CÓ THU TIỀN mà không lên hoá đơn (Không khai thuế DM10 / bỏ tích
+//   Xuất VAT BH18) không kê khai thuế — cả tiền gồm thuế vào doanh thu, không 33311 (cùng cách phiếu số đuôi Z của BH10, NT-BH-125). Chỉ đổi chứng từ gửi
+//   sổ; tiền khách trả, bill, tổng đơn giữ nguyên. Dòng quà 0đ không đổi (thuế 0) (đóng góp)
+/** Dòng chứng từ bán: thuế gộp vào tiền chưa thuế (chiết khấu, đơn giá quy theo cùng tỉ lệ để đơn giá × SL − chiết khấu = tiền). */
+export function gopThueVaoDoanhThu<L extends SaleDocLine>(line: L): L {
+  if (!line.taxAmount) return line;
+  const gom = roundMoney(line.amountBeforeTax + line.taxAmount);
+  const k = line.amountBeforeTax ? gom / line.amountBeforeTax : 1;
+  const discount = roundMoney(line.discount * k);
+  return { ...line, amountBeforeTax: gom, discount, taxAmount: 0, unitPrice: roundMoney((gom + discount) / (line.unitQty || 1)) };
+}
+
 export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses; employee?: NhanVienLap }) {
   const { draft } = meta;
-  return {
-    docType: 'sale',
-    docKey: saleDocKey(meta.branchCode, draft.id),
-    version: 1,
-    branchCode: meta.branchCode,
-    docNo: meta.code,
-    docDate: draft.businessDate,
-    description: `Bán lẻ máy POS ${meta.code}`,
-    sourceRef: { type: 'pos.order', id: draft.id, label: meta.code },
-    ...(meta.employee ? { employee: meta.employee } : {}),
-    ...(o.customer ? { partner: { code: o.customer.code, name: o.customer.name, ...(o.customer.phone ? { phone: o.customer.phone } : {}) } } : {}),
-    lines: o.lines.flatMap((l) => lotLines(l, {
+  const khongHd = new Set(o.lines.filter((l) => !dongLenHoaDon(l)).map((l) => l.draft.lineId));
+  const lines = o.lines.flatMap((l) => {
+    const ls = lotLines(l, {
       lineKey: l.draft.lineId,
       sku: l.item.sku,
       // Kế toán khớp dòng theo định danh, mã chỉ để đọc. Riêng dòng quà theo chương trình: chỉ gửi mã (NT-BH-003) — khuôn BH12 chỉ biết
@@ -546,7 +549,22 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
       ...(l.draft.policyRef ? { policyRef: { key: l.draft.policyRef.key, version: l.draft.policyRef.version, line: l.draft.policyRef.line ?? (l.draft.isGift ? 'gift' : 'discount') } } : {}),
       // NT-BH-087 C8: quà tay / giảm tay mang lý do trên ghi chú dòng (Core chưa có lý do xuất theo dòng — giá vốn quà chung một tài khoản).
       ...(lineNote(l.draft) ? { note: lineNote(l.draft) } : {}),
-    })),
+    });
+    return khongHd.has(l.draft.lineId) ? ls.map(gopThueVaoDoanhThu) : ls;
+  });
+  const thueGop = roundMoney(o.lines.filter((l) => khongHd.has(l.draft.lineId)).reduce((t, l) => t + l.money.tax, 0));
+  return {
+    docType: 'sale',
+    docKey: saleDocKey(meta.branchCode, draft.id),
+    version: 1,
+    branchCode: meta.branchCode,
+    docNo: meta.code,
+    docDate: draft.businessDate,
+    description: `Bán lẻ máy POS ${meta.code}`,
+    sourceRef: { type: 'pos.order', id: draft.id, label: meta.code },
+    ...(meta.employee ? { employee: meta.employee } : {}),
+    ...(o.customer ? { partner: { code: o.customer.code, name: o.customer.name, ...(o.customer.phone ? { phone: o.customer.phone } : {}) } } : {}),
+    lines,
     // Bản chính sách đã áp (NT-BH-003): đúng mảng Core trả, chỉ các chương trình có dòng trên phiếu — cửa nạp kiểm lại (IN-POL-001..004).
     ...(usedRefs(o, draft).length ? { policyRefs: usedRefs(o, draft) } : {}),
     payments: o.payments,
@@ -555,7 +573,7 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     // [2026-12-14 11:25 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: dòng mặt hàng Không khai thuế (có thu tiền) cũng ghi sổ kho cờ không hoá đơn (đóng góp)
     // NT-BH-127: dòng hàng bỏ tích Xuất VAT theo chương trình cũng vậy (dongLenHoaDon)
     ...(o.lines.some((l) => laDongZ(l) || !dongLenHoaDon(l)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l) || !dongLenHoaDon(l)).map((l) => l.draft.lineId) } } : {}),
-    totals: { beforeTax: o.subtotal, tax: o.taxTotal, total: o.total },
+    totals: { beforeTax: roundMoney(o.subtotal + thueGop), tax: roundMoney(o.taxTotal - thueGop), total: o.total }, // NT-BH-128
   };
 }
 

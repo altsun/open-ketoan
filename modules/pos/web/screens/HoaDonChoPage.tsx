@@ -148,6 +148,21 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
   const [buyer, setBuyer] = useState<Buyer>({});
   const [reason, setReason] = useState('');
   const [method, setMethod] = useState('TM');
+  // [2026-12-16 03:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-129: tra MST điền tên công ty + địa chỉ (cùng API tra cứu của danh mục đối tượng) (đóng góp)
+  const [tra, setTra] = useState<{ busy: boolean; msg: string }>({ busy: false, msg: '' });
+  const traMst = async (mst: string) => {
+    const ma = mst.trim();
+    if (!ma) return setTra({ busy: false, msg: 'Gõ MST trước rồi bấm Tra MST' });
+    setTra({ busy: true, msg: '' });
+    try {
+      const r = await api.get<{ found: boolean; company: { name: string; address: string; active: boolean | null } | null }>(`/api/v1/partners/tax-lookup/${encodeURIComponent(ma)}`);
+      if (!r.found || !r.company) return setTra({ busy: false, msg: `Không tìm thấy doanh nghiệp có MST ${ma}` });
+      setBuyer((b) => ({ ...b, taxCode: ma, companyName: r.company!.name, address: r.company!.address }));
+      setTra({ busy: false, msg: r.company.active === false ? 'Doanh nghiệp đã ngừng hoạt động — kiểm lại trước khi phát hành' : 'Đã điền tên công ty, địa chỉ theo MST' });
+    } catch (e) {
+      setTra({ busy: false, msg: errorText(e) });
+    }
+  };
   const h = d.data;
   const work = lines ?? h?.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, unitName: l.unitName, unitQty: l.unitQty, unitPrice: l.unitPrice, isGift: l.isGift, name: l.name })) ?? [];
   const total = work.reduce((t, l) => t + (l.isGift ? 0 : l.unitPrice * l.unitQty), 0); // xem trước — máy chủ tính lại thuế / làm tròn
@@ -209,9 +224,13 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
                 <input className="input" placeholder={h.buyer?.name || h.customer?.name || 'Tên người mua'} value={buyer.name ?? ''} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
                 <input className="input" style={{ width: 240 }} placeholder={h.buyer?.companyName || 'Tên công ty'} value={buyer.companyName ?? ''} onChange={(e) => setBuyer({ ...buyer, companyName: e.target.value })} />
                 <input className="input" style={{ width: 130 }} placeholder={h.buyer?.taxCode || 'MST'} value={buyer.taxCode ?? ''} onChange={(e) => setBuyer({ ...buyer, taxCode: e.target.value })} />
+                <button type="button" className="btn btn-sm" disabled={tra.busy} title={tra.busy ? 'Đang tra cứu MST' : 'Tra doanh nghiệp theo MST, điền tên công ty và địa chỉ'}
+                  onClick={() => void traMst(buyer.taxCode ?? h.buyer?.taxCode ?? '')}>{tra.busy ? 'Đang tra…' : 'Tra MST'}</button>
                 <input className="input" style={{ width: 260 }} placeholder={h.buyer?.address || 'Địa chỉ'} value={buyer.address ?? ''} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} />
                 <input className="input" placeholder={h.buyer?.email || 'Email nhận hoá đơn'} value={buyer.email ?? ''} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} />
+                <input className="input" style={{ width: 140 }} placeholder={h.buyer?.phone || h.customer?.phone || 'Số điện thoại'} value={buyer.phone ?? ''} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />
               </div>
+              {tra.msg && <p className="muted" style={{ margin: '6px 0 0' }}>{tra.msg}</p>}
             </Field>
             <Field label="Lý do sửa" hint="Bắt buộc — ghi vào nhật ký sửa của đơn">
               <input className="input" style={{ width: 420 }} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: thu ngân nhập sai giá" />

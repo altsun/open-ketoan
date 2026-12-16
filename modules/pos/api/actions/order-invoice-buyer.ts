@@ -10,6 +10,7 @@ import { TAX_CODE_MESSAGE, TAX_CODE_RE, invoiceBuyerProblem } from '../domain/in
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
 import { findOrder } from '../return-service.js';
+import { buyerFromCounter } from '../einvoice-holds.js';
 
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 const text = (max: number) => z.string().trim().max(max).optional();
@@ -17,6 +18,8 @@ const buyer = z.object({
   name: text(200), companyName: text(300), address: text(500), phone: text(20), email: z.string().trim().email('Email không đúng khuôn').max(200).optional().or(z.literal('')),
   taxCode: z.string().trim().regex(TAX_CODE_RE, TAX_CODE_MESSAGE).optional().or(z.literal('')),
   excludedSkus: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
+  // [2026-12-16 03:15 PM Võ Hoàng] NGHIEM-THU — NT-BH-129: mã dòng hoá đơn (website) thu ngân bỏ — đi sang hàng chờ BH27 khi kế toán phát hành (đóng góp)
+  excludedItemIds: z.array(z.number().int().positive()).max(200).optional(),
   under24Confirmed: z.boolean().optional(),
 });
 
@@ -42,6 +45,8 @@ export default defineAction({
     const value = Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined && v !== ''));
     const prev = (fresh.snapshot as { invoiceBuyer?: unknown }).invoiceBuyer;
     // jsonb tự xếp lại thứ tự khoá: so theo dạng chuẩn (khoá sắp xếp), không so chuỗi JSON thô.
+    // NT-BH-129: đơn chờ kế toán phát hành → chép người mua sang hàng chờ BH27 (cả khi đơn đã có đúng bộ này — hàng chờ có thể chưa nhận)
+    await buyerFromCounter(tx, fresh.order_id, value);
     if (canon(prev ?? null) === canon(value)) return fresh.snapshot;
     const snapshot = { ...fresh.snapshot, invoiceBuyer: value };
     change = await saveOrderChange(tx, fresh, snapshot);

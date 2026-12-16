@@ -213,7 +213,7 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
           <HeadFields v={head} set={(k, val) => setHead({ ...head, [k]: val })} errs={errs} disabled={!edit} />
         </div>}
 
-        {f && <fieldset className="card" data-field="lines"><legend><b>Chia quỹ</b> <span className="muted">— hệ số chức danh × (công thực tế + giờ hỗ trợ / giờ làm việc ngày)</span></legend>
+        {f && <fieldset className="card card-body" data-field="lines"><legend><b>Chia quỹ</b> <span className="muted">— hệ số chức danh × (công thực tế + giờ hỗ trợ / giờ làm việc ngày)</span></legend>
           {msg('lines')}
           {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; data-field giữ trong ô để focusFirst vẫn cuộn tới lỗi (đóng góp) */}
           <DataGrid<Line> rows={lines} rowKey={(l) => l.employeeId} storageKey="nhan-su-nang-suat-chia" exportName="chia-quy-nang-suat" footerLabel="Tổng (số chia của lần lưu gần nhất)"

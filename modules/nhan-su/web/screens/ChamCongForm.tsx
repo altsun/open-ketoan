@@ -261,7 +261,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
           />
           <div className="muted">Bấm vào ô để sửa ngày. Tổng ở cuối dòng tính theo dữ liệu đã lưu. Mã: {Object.entries(DAY_CODE).map(([c, l]) => `${c} ${l}`).join(' · ')}.</div>
         </div>}
-        {ts && cell && sel && <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
+        {ts && cell && sel && <div className="card card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div style={{ gridColumn: 'span 4' }}><b>{selEmp?.employeeCode} {selEmp?.employeeName} — {cell.date} ({WEEKDAY[wd(cell.date)]}{hol.has(cell.date) ? ', ngày lễ' : ''})</b></div>
           <Field label="Mã công"><select className="input" value={sel.code} disabled={!canEdit} title="Mã công cả ngày (hoặc nửa ngày đầu)"
             onChange={(e) => edit(cell.employeeId, cell.date, { code: e.target.value as DayCode })}>

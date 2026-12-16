@@ -42,13 +42,14 @@ import { BangNho } from '@/components/khung';
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
 interface Phieu { ref: string; docKey: string; docNo: string; docDate: string; branchCode: string; partner: string; total: number; status: string; lines: number; source: string; reason: string; purposeCode: string | null; direct: boolean; parents: Parent[]; unpriced: number; parentNo: string;
-  /** DIEUCHINH: phiếu này điều chỉnh cho phiếu số …; phiếu điều chỉnh của phiếu này (posted = đã ghi sổ). */ adjustOfNo?: string | null; adjustedBy?: { docNo: string; posted: boolean } | null }
+  /** DIEUCHINH: phiếu này điều chỉnh cho phiếu số …; phiếu điều chỉnh của phiếu này (posted = đã ghi sổ). */ adjustOfNo?: string | null; adjustedBy?: { docNo: string; posted: boolean } | null;
+  /** NT-KHO-016: chứng từ nghiệp vụ kiêm phiếu nhập (0227) — chỉ xem, mở chứng từ gốc. */ kiem?: boolean }
 interface Lot { lotNo: string; expDate: string | null; qty: number }
 interface Dong { movementId: string; lineNo: number; sku: string; itemId: string | null; branch: string; name: string; unit: string; warehouse: string; qty: number; amount: number | null; lots: Lot[] }
 interface DieuChinhKho { docKey: string; docNo: string; rootKey: string; rootDocNo: string; reason: string }
 interface DongLsKho { docKey: string; ref: string; docNo: string; docDate: string; trangThai: 'draft' | 'posted' | 'adjusting' | 'adjusted' | 'cancelled'; total: number; createdBy: string; at: string | null; truoc: { docKey: string; docNo: string } | null; reason: string; sau: { docKey: string; docNo: string; posted: boolean } | null; goc: boolean }
 interface TonAm { sku: string; name: string; warehouseCode: string; truoc: number; thayDoi: number; sau: number }
-interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct' | 'unpriced' | 'parentNo'> {
+interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct' | 'unpriced' | 'parentNo' | 'kiem'> {
   type: string; lines: Dong[];
   /** NT-KHO-010 — phiếu lập ở Kho: người lập, trạng thái sổ, nội dung đã lưu (form sửa khi chờ duyệt). */
   createdBy?: string; eventStatus?: string; adjustOf?: DieuChinhKho | null;
@@ -100,6 +101,8 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
   const [xemCt, setXemCt] = useState<string | null>(null);
   /** Mở chứng từ nguồn: thẳng form gốc của phân hệ; loại chưa có màn mở theo đường dẫn → hộp xem của Sổ chứng từ. */
   const moCt = (ref: string) => { const u = duongDanChungTu(ref); if (u) nav(u); else setXemCt(ref); };
+  // [2026-12-16 04:00 PM kiennt] NT-KHO-016 — dòng kiêm phiếu nhập (mua hàng, chuyển kho…): Xem / bấm đúp mở thẳng chứng từ gốc, không mở form phiếu kho (đóng góp)
+  const moPhieu = (r: Phieu) => { const g = r.kiem ? r.parents[0] : undefined; if (g) moCt(g.ref); else setSel(r); };
   const nb = useNutBang();
   const params = { huong, from: f.from, to: f.to, ...(f.branchCodes && f.branchCodes !== '-' ? { branchCodes: f.branchCodes } : {}) };
   const q = useQuery({ queryKey: ['kho-phieu', params], queryFn: () => api.get<Phieu[]>('/api/v1/kho/phieu', params) });
@@ -134,7 +137,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
       value: (r) => (r.unpriced ? `Chưa định giá ${r.unpriced} dòng` : ''), render: (r) => (r.unpriced ? <span className="text-warn">Chưa định giá ({r.unpriced})</span> : null) },
     { key: 'status', header: 'Trạng thái', width: 130, value: (r) => nhanTT(r)[0], render: (r) => <span className={`badge ${nhanTT(r)[1]}`} title={r.adjustedBy ? `Phiếu điều chỉnh: ${r.adjustedBy.docNo}` : r.adjustOfNo ? `Điều chỉnh cho phiếu ${r.adjustOfNo}` : undefined}>{nhanTT(r)[0]}</span> },
     { key: 'adjustOfNo', header: 'Điều chỉnh cho', title: 'Phiếu này là phiếu điều chỉnh của phiếu số…', width: 120, hidden: true, value: (r) => r.adjustOfNo ?? '' },
-    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => setSel(r)} /> },
+    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => moPhieu(r)} /> },
   ];
   const lapKhac = { key: 'khac', label: nhap ? 'Phiếu nhập kho khác' : 'Phiếu xuất kho khác', onClick: () => setLap(true) };
   const luaChon = nhap
@@ -156,13 +159,13 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
               <option value="cancelled">Đã huỷ ({dem('cancelled')})</option>
             </select></div>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac:
-            <button type="button" className="btn btn-sm" disabled={ch.so !== 1} title={ch.so === 1 ? undefined : 'Chọn đúng một phiếu'} onClick={() => { const r = ch.daChon[0]; if (r) setSel(r); }}>Xem</button> }}
+            <button type="button" className="btn btn-sm" disabled={ch.so !== 1} title={ch.so === 1 ? undefined : 'Chọn đúng một phiếu'} onClick={() => { const r = ch.daChon[0]; if (r) moPhieu(r); }}>Xem</button> }}
           // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tạm bỏ lập phiếu nhập kho riêng (KHO08): hàng nhập đi qua Nhập mua; nút Thêm mở Mua hàng nhập kho (đóng góp)
           them={{ chinh: nhap ? luaChon[0] : coLap ? lapKhac : undefined, luaChon: coLap && !nhap ? [lapKhac, ...luaChon] : luaChon }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (<>
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`kho-phieu-${huong}-v2`} exportName={`${nhap ? 'phieu-nhap' : 'phieu-xuat'}-${f.from}-${f.to}`}
-            rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)} maxHeight={xemNhanh.maxHeight}
+            rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={moPhieu} rowClassName={(r) => dongChungTu(r.status)} maxHeight={xemNhanh.maxHeight}
             emptyText={`Chưa có ${title.toLowerCase()} trong khoảng này`} columns={[ch.cot, ...cols]} />
           {xemNhanh.vach}
           <XemNhanhPhieuKho phieu={xem && rows.some((r) => r.ref === xem.ref) ? xem : null} />

@@ -6,6 +6,12 @@
 export const M = '/api/v1/m/nhan-su';
 export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: duyệt đổi số tài khoản (đóng góp)
+  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị) (đóng góp)
+  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khai đơn vị BHXH (đóng góp)
+  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
@@ -28,6 +34,13 @@ export type Employee = {
   personalTaxCode: string | null; socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: EmpStatus;
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
   costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
+  bankChangedOn?: string | null;
+};
+/** Yêu cầu đổi số tài khoản nhận lương (G03). */
+export type BankChange = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; oldAccount: string | null; oldBank: string | null;
+  newAccount: string | null; newBank: string | null; status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; statusLabel: string; note: string;
+  decidedReason: string | null; createdBy: string; createdAt: string; version: number;
 };
 export type CostGroup = 'production' | 'production_overhead' | 'selling' | 'admin';
 export const COST_GROUP: Record<CostGroup, string> = {
@@ -119,7 +132,7 @@ export const PAY_KIND: Record<PayKind, string> = {
 export type Payment = {
   id: string; kind: PayKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; employeeCode: string | null;
   employeeName: string | null; partnerCode: string | null; reasonCode: string; payDate: string; amount: number; note: string; docKey: string; docNo: string;
-  ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null;
+  ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; method?: 'bank' | 'cash';
 };
 export type Due = {
   runId: string; period: string; branchCode: string; status: RunStatus;
@@ -127,10 +140,56 @@ export type Due = {
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
   payments: Payment[];
 };
+// [2026-12-16 03:28 PM khanhtd] PHASE-044 — G04 / G05: đơn vị BHXH, BH phải nộp theo đơn vị × kỳ, phiếu nộp gộp, D02-LT (đóng góp)
+export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[] };
+export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
+export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
+/** Hạn nộp: con-han · sap-han (còn ≤ 5 ngày) · qua-han (quá hạn chưa nộp đủ) · da-nop. */
+export type DeadlineState = 'da-nop' | 'con-han' | 'sap-han' | 'qua-han';
+export type UnitDue = {
+  unit: InsUnit; period: string; branches: BranchInsDue[]; funds: FundDue[]; total: number; paid: number; due: number;
+  deadline: string; daysLeft: number; state: DeadlineState; notPosted: string[];
+};
+export type InsRemit = {
+  id: string; unitId: string; unitCode: string; unitName: string; partnerCode: string; period: string; payDate: string; docNo: string; amount: number;
+  note: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;
+  lines?: { id: string; kind: string; label: string; branchCode: string; runId: string; amount: number; docKey: string; ledgerStatus: string; status: string }[];
+};
+export type D02Row = {
+  employeeId: string; employeeCode: string; employeeName: string; socialInsuranceNo: string | null; branchCode: string;
+  kind: 'tang' | 'giam' | 'dieu-chinh'; reason: string; from: string; oldWage: number | null; newWage: number | null; contractNo: string;
+};
+export const D02_KIND: Record<D02Row['kind'], string> = { tang: 'Tăng', giam: 'Giảm', 'dieu-chinh': 'Điều chỉnh mức đóng' };
+export const DEADLINE: Record<DeadlineState, { label: string; style: { background: string; color: string } }> = {
+  'da-nop': { label: 'Đã nộp đủ', style: { background: '#EAF6EF', color: '#165C35' } },
+  'con-han': { label: 'Còn hạn', style: { background: '#F3F4F6', color: '#374151' } },
+  'sap-han': { label: 'Sắp đến hạn', style: { background: '#FFF4DB', color: '#5C3B00' } },
+  'qua-han': { label: 'Quá hạn', style: { background: '#FDECEA', color: '#8C1D18' } },
+};
+// [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: lệnh chi lương, bảng kê, gợi ý bảng kê (đóng góp)
+export type PayMethod = 'bank' | 'cash';
+export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'cancelled';
+/** `state` là trạng thái của luồng duyệt (approved1 = chờ duyệt cấp 2), `stateLabel` lấy từ máy chủ. */
+export type OrderLine = { id: string; employeeId: string; employeeCode: string; employeeName: string; amount: number; method: PayMethod; cashNote: string | null; bankAccount: string | null; bankName: string | null; paymentId: string | null };
+export type Order = {
+  id: string; runId: string; period: string; branchCode: string; docNo: string; payDate: string; reasonCode: string; cashReasonCode: string | null; note: string;
+  status: OrderStatus; state: string; stateLabel: string; total: number; lineCount: number; createdBy: string; createdAt: string;
+  submittedAt: string | null; approved1By: string | null; approved1At: string | null; approvedBy: string | null; approvedAt: string | null;
+  returnedReason: string | null; transferredBy: string | null; transferredAt: string | null; cancelledReason: string | null; version: number;
+  lines?: OrderLine[];
+};
+export type OrderSuggest = {
+  runId: string; period: string; branchCode: string; payDate: string; openOrder: Order | null;
+  lines: { employeeId: string; employeeCode: string; employeeName: string; bankAccount: string | null; bankName: string | null; net: number; advance: number; settlement: number; paid: number; due: number; bankCheck: { code: string; title: string } | null }[];
+};
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' }[] }[] = [
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
+  { title: 'Chi lương chuyển khoản', note: 'Đổi số tài khoản nhận lương phải được người khác duyệt (NSU02). Ngày đổi nằm trong số ngày này trước ngày chi thì không chi chuyển khoản được (tạm ứng, chi lương); tiền mặt không kiểm.', items: [
+    { name: 'bankHoldDays', label: 'Số ngày chặn sau khi đổi số tài khoản', hint: 'Số nguyên 0–30; trống = 3 (đổi ngày 10 → chi chuyển khoản được từ ngày 14); 0 = không chặn', kind: 'days' },
+  ] },
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường (đóng góp)
   { title: 'Thuế TNCN', note: 'Miễn thuế tiền làm thêm giờ, làm đêm chỉ cho giờ trong giới hạn của Bộ luật Lao động. Đổi cài đặt chỉ áp cho lần tính sau; bảng đã tính giữ cách cũ (ghi trên bảng).', items: [
     { name: 'pitOtExempt', label: 'Miễn thuế tiền làm thêm', hint: 'Mặc định: chỉ phần trả cao hơn giờ thường (kế toán trưởng chốt 16/12/2026)', kind: 'otExempt' },
@@ -283,6 +342,33 @@ export type TaxList = {
   period: string; from: string; to: string; lines: TaxListLine[];
   summary: { people: number; withheldPeople: number; taxableIncome: number; pit: number; byMethod: Record<TaxMethod, { people: number; taxableIncome: number; pit: number }> };
 };
+// [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): kiểu tờ khai 05/KK-TNCN (đóng góp)
+export type PitFigureKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c29' | 'c30' | 'c31' | 'c32' | 'c33' | 'c34' | 'c35' | 'c36' | 'c42' | 'c43' | 'c44' | 'c45';
+export type PitFigures = Record<PitFigureKey, number>;
+export type PitDeclaration = {
+  id: string; period: string; seq: number; figures: PitFigures; submittedDate: string; note: string; status: 'submitted' | 'cancelled';
+  cancelledReason: string | null; createdBy: string; createdAt: string; updatedBy: string; rowVersion: number;
+};
+export type PitDeclView = {
+  period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
+  history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
+};
+/** Dòng hiển thị tờ khai 05/KK: chỉ tiêu tổng, cột cư trú / không cư trú (null = không tách), cột cộng. Thứ tự theo mẫu TT 89/2026. */
+export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; non: PitFigureKey | null; total: PitFigureKey; count?: boolean; note?: string }[] = [
+  { no: '[15]', label: 'Tổng số người lao động', res: null, non: null, total: 'c15', count: true },
+  { no: '[16]', label: 'Trong đó: cá nhân cư trú có hợp đồng lao động', res: 'c16', non: null, total: 'c16', count: true },
+  { no: '[17]–[19]', label: 'Số cá nhân đã khấu trừ thuế', res: 'c18', non: 'c19', total: 'c17', count: true },
+  { no: '[20]–[22]', label: 'Tổng thu nhập chịu thuế đã trả cho cá nhân', res: 'c21', non: 'c22', total: 'c20' },
+  { no: '[23]', label: 'Phí bảo hiểm nhân thọ / không bắt buộc của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c23', note: 'chưa có dữ liệu nguồn' },
+  { no: '[24]', label: 'Thu nhập được miễn (làm thêm, làm đêm cao hơn giờ thường)', res: null, non: null, total: 'c24', note: '[25]–[28] chưa phân loại' },
+  { no: '[29]–[31]', label: 'Thu nhập chịu thuế thuộc diện khấu trừ', res: 'c30', non: 'c31', total: 'c29' },
+  { no: '[32]–[34]', label: 'Thu nhập tính thuế', res: 'c33', non: 'c34', total: 'c32' },
+  { no: '[35]', label: 'Thuế TNCN khấu trừ phát sinh trong kỳ', res: null, non: null, total: 'c35' },
+  { no: '[36]', label: 'Thuế được miễn', res: null, non: null, total: 'c36', note: 'chưa có cờ miễn' },
+  { no: '[42]–[44]', label: 'Tổng thuế TNCN đã khấu trừ', res: 'c43', non: 'c44', total: 'c42' },
+  { no: '[45]', label: 'Thuế trên phí bảo hiểm nước ngoài', res: null, non: null, total: 'c45', note: 'chưa có dữ liệu nguồn' },
+];
+
 export type SettleStatus = 'draft' | 'posted' | 'cancelled';
 export const SETTLE_STATUS: Record<SettleStatus, string> = { draft: 'Nháp', posted: 'Đã ghi sổ', cancelled: 'Đã huỷ' };
 export type SettleLine = {

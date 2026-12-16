@@ -203,7 +203,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 
-interface ChiTiet { id: string; code: string; status: string; total: number; canhBao: string[]; chungTuNguon: { entryId: string; docNo: string; postingDate: string; unit: string; account: string; costItem: string | null; amount: number; chiaTai: string | null; khongChia: string | null }[]; bienDong: { shop: string; pct: number; giaiTrinh: string }[]; dong: { source: string; shop: string; account: string; amount: number; tuHo: boolean; chiNhanh: string }[] }
+interface ChiTiet { id: string; code: string; status: string; total: number; canhBao: string[]; hachToan: { entryId: string; docNo: string; isReversal: boolean; status: string; account: string; unit: string | null; debit: number; credit: number }[]; chungTuNguon: { entryId: string; docNo: string; postingDate: string; unit: string; account: string; costItem: string | null; amount: number; chiaTai: string | null; khongChia: string | null }[]; bienDong: { shop: string; pct: number; giaiTrinh: string }[]; dong: { source: string; shop: string; account: string; amount: number; tuHo: boolean; chiNhanh: string }[] }
 
 describe('NT-KT-001 chạy phân bổ trên sổ', () => {
   let a: ChiTiet;
@@ -238,6 +238,11 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
     expect(await soDu('BAC-01', '641')).toBe(40_000_000);
     const ct: ChiTiet = await ok(ktt, 'GET', `${P}/${a.id}`);
     expect(ct).toMatchObject({ status: 'posted', canhBao: [] });
+    // [2026-12-16 02:30 PM kiennt] thẻ Hạch toán: đủ dòng bút toán của 3 chứng từ, Nợ = Có, dòng Có ở đơn vị nguồn (đóng góp)
+    expect(new Set(ct.hachToan.map((h) => h.docNo))).toEqual(new Set(['PB-2026-11-01/CN-BAC', 'PB-2026-11-01/CN-NAM', 'PB-2026-11-01/HO']));
+    expect(ct.hachToan.every((h) => h.status === 'posted' && !h.isReversal)).toBe(true);
+    expect(ct.hachToan.reduce((s, h) => s + h.debit, 0)).toBeCloseTo(ct.hachToan.reduce((s, h) => s + h.credit, 0), 2);
+    expect(ct.hachToan.find((h) => h.docNo === 'PB-2026-11-01/HO' && h.account === '64211' && h.credit > 0)).toMatchObject({ unit: 'HO', credit: 300_000_000 });
     // dòng Nợ mang đơn vị chịu chi phí ở chiều phân tích
     const { db } = await import('../src/db/client.js');
     const { sql } = await import('kysely');
@@ -272,6 +277,10 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
     await loi(ktqt, `${P}/huy`, { id: a.id, reason: ' ' }, 400, /VALIDATION/);
     const h = await ok(ktqt, 'POST', `${P}/huy`, { id: a.id, reason: 'Bổ sung hoá đơn quảng cáo CN-NAM' });
     expect(h).toMatchObject({ status: 'reversed', reversed: 3 });
+    // lần đã huỷ: thẻ Hạch toán có cả bút toán gốc (đã đảo) và bút toán đảo
+    const daHuy: ChiTiet = await ok(ktqt, 'GET', `${P}/${a.id}`);
+    expect(daHuy.hachToan.filter((x) => x.isReversal).length).toBe(daHuy.hachToan.filter((x) => !x.isReversal).length);
+    expect(daHuy.hachToan.filter((x) => !x.isReversal).every((x) => x.status === 'reversed')).toBe(true);
     expect(await soDu('HO', '642')).toBe(350_000_000);
     const b: ChiTiet = await ok(ktqt, 'POST', `${P}/chay-thu`, { ky: '2026-11' });
     expect(b.code).toBe('PB-2026-11-02');
