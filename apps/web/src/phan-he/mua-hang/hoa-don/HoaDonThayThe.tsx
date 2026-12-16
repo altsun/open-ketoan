@@ -1,6 +1,6 @@
 /**
  * HOÁ ĐƠN THAY THẾ / ĐIỀU CHỈNH — băng cảnh báo ở MH22, hộp xử lý (chuỗi HĐ gốc → phiếu nhập → HĐ mới) và màn báo cáo MH40.
- * Xử lý = bỏ ghi sổ phiếu nhập đang giữ HĐ gốc (đảo bút toán + kho, phiếu về nháp), thay HĐ trong tab Hoá đơn của phiếu,
+ * Xử lý = lập phiếu điều chỉnh (nháp, số mới) cho phiếu nhập đang giữ HĐ gốc, thay HĐ trong tab Hoá đơn của phiếu điều chỉnh (DIEUCHINH 16/12 — không bỏ ghi sổ),
  * rồi mở phiếu để kế toán sửa dòng theo gợi ý — phần mềm KHÔNG tự sửa dòng. Ngày hạch toán giữ ngày cũ.
  */
 // [2026-12-12 Nguyễn Văn Thủy] HDTT — hoá đơn thay thế / điều chỉnh: cảnh báo chưa xử lý, hộp chuỗi, một bấm mở phiếu cũ, màn MH40 (đóng góp)
@@ -101,7 +101,7 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
     <Modal title={<>Xử lý hoá đơn {qh.ten.toLowerCase()} <NhanQuanHe q={dong.quanHe} /></>} onClose={onClose} wide
       footer={<>
         {dong.trangThai === 'chua_xu_ly' && <button type="button" className="btn btn-primary" disabled={!phieu || dang} onClick={xuLy}
-          title="Bỏ ghi sổ phiếu (đảo bút toán và kho), thay hoá đơn trong tab Hoá đơn, mở phiếu để sửa rồi Ghi sổ lại">{dang ? 'Đang xử lý…' : 'Xử lý và mở phiếu'}</button>}
+          title="Phiếu đã ghi sổ: lập phiếu điều chỉnh mang hoá đơn mới (phiếu cũ giữ nguyên tới khi ghi sổ phiếu điều chỉnh); mở phiếu để sửa rồi Ghi sổ điều chỉnh">{dang ? 'Đang xử lý…' : 'Xử lý và mở phiếu'}</button>}
         {dong.phieuMoi[0] && <button type="button" className="btn" onClick={() => nav(`/mua-hang/tong-hop?loai=receipt&mo=${dong.phieuMoi[0]!.id}`)}>Mở phiếu {dong.phieuMoi[0]!.docNo}</button>}
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
       </>}>
@@ -122,7 +122,7 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
         {dong.phieuGoc.length > 1 && <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>Phiếu cần sửa:
           {dong.phieuGoc.map((p) => <label key={p.id}><input type="radio" checked={phieu === p.id} onChange={() => setPhieu(p.id)} /> {p.docNo}</label>)}</div>}
         <div className="muted" style={{ marginBottom: 8 }}>
-          Bấm <b>Xử lý</b>: phiếu {chon?.docNo} {chon?.status === 'approved' ? 'được bỏ ghi sổ (đảo bút toán, kho), ' : ''}
+          Bấm <b>Xử lý</b>: phiếu {chon?.docNo} {chon?.status === 'approved' ? 'đã ghi sổ → lập phiếu điều chỉnh (số mới), ' : ''}
           {dong.quanHe === 'thay_the' ? `hoá đơn ${dong.goc.label} đổi thành ${dong.label}` : `thêm hoá đơn ${dong.label}`} trong tab Hoá đơn.
           Ngày hạch toán giữ {chon ? dmy(chon.docDate) : ''}. Sửa dòng theo gợi ý rồi Ghi sổ.
         </div>

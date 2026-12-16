@@ -10,7 +10,7 @@ import { dongTuPhieuNhap, dsPhieuNhapCho } from './NhapTruoc';
 import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
-import { nhanBanPhieu } from '../du-lieu/nhan-ban';
+import { nhanBanPhieu, phieuDieuChinh } from '../du-lieu/nhan-ban';
 import { laCongNo } from './TraTienTheoHoaDon';
 import { TraTienChung } from '@/features/vouchers/TraTienChung';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
@@ -349,15 +349,13 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     void refresh();
   };
   const chonDs = () => (data?.docs ?? []).filter((d) => chon.has(d.id));
-  /** Xoá (mềm) các phiếu: phiếu đã ghi sổ không xoá được — báo bỏ ghi sổ trước; còn lại hỏi Có / Không. */
-  const xoaPhieu = async (ds: StoredDoc[]) => {
-    const daGhi = ds.filter((d) => d.status === 'approved');
-    const xoaDuoc = ds.filter((d) => d.status !== 'approved' && d.status !== 'cancelled');
-    const canh = daGhi.length ? <p style={{ margin: '0 0 8px' }}>Chứng từ đã ghi sổ không xoá được: <b>{daGhi.map((d) => d.docNo).join(', ')}</b>. Bấm <b>Bỏ ghi</b> trước (đảo bút toán, về nháp) rồi mới xoá.</p> : null;
-    if (!xoaDuoc.length) { await thongBao({ tieuDe: 'Cảnh báo', noiDung: canh ?? 'Không có chứng từ nào xoá được.' }); return; }
-    const ok = await hoiXacNhan({ tieuDe: 'Cảnh báo', dongY: 'Có', huy: 'Không', nguyHiem: true,
-      noiDung: <>{canh}<p style={{ margin: 0 }}>Bạn có muốn xoá {xoaDuoc.length > 1 ? `${xoaDuoc.length} chứng từ` : `chứng từ ${xoaDuoc[0]!.docNo || '(nháp)'}`} này không? Chứng từ chuyển sang Đã huỷ, vẫn giữ trong sổ chứng từ để tra lại.</p></> });
-    if (ok) await lamHangLoat('xoá', xoaDuoc, (d) => purchaseApi.xoa(d.id));
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không xoá, không bỏ ghi sổ: Huỷ (phiếu đã ghi sổ: đảo bút toán rồi khoá) (đóng góp)
+  const huyPhieu = async (r: StoredDoc) => {
+    const ok = await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${r.docNo || '(nháp)'}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
+      noiDung: r.status === 'approved'
+        ? <>Phần mềm <b>đảo toàn bộ bút toán, tồn kho, công nợ</b> của chứng từ (ghi số âm, xem ở Hạch toán), chứng từ chuyển <b>Đã huỷ</b> và khoá — không sửa / ghi sổ lại được.<br />Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</>
+        : <>Chứng từ chưa ghi sổ chuyển <b>Đã huỷ</b> và khoá; vẫn giữ trong danh sách để tra lại.</> });
+    if (ok) await lamHangLoat('huỷ', [r], (d) => purchaseApi.cancel(d.id, `Huỷ chứng từ ${d.docNo}`));
   };
 
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — chứng từ LẬP trong kỳ đang lọc nhưng ngày hạch toán ngoài kỳ (lập từ hoá đơn tháng trước ở MH22: ngày hạch toán =
@@ -557,11 +555,12 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
                 {nut === 'tra-tien' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
                 {nut === 'lap-nhap' && chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
                 {nut === 'lap-nhap' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
-                {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — mũi tên Chức năng: Nhân bản · Ghi sổ / Bỏ ghi sổ · Xoá (phiếu đã ghi sổ: báo phải bỏ ghi trước) (đóng góp) */}
+                {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — mũi tên Chức năng: Nhân bản · Ghi sổ · Lập điều chỉnh · Huỷ (không Bỏ ghi sổ / Xoá) (đóng góp) */}
                 {phu.nhanBan && <button type="button" className="ct-dong-muc" onClick={() => setEditing(nhanBanPhieu(r))}>Nhân bản</button>}
                 {phu.ghiSo && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
-                {phu.boGhi && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('bỏ ghi sổ', [r], (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ ${d.docNo}`))}>Bỏ ghi sổ</button>}
-                {phu.xoa && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void xoaPhieu([r])}>Xoá</button>}
+                {phu.dieuChinh && <button type="button" className="ct-dong-muc" title="Lập phiếu điều chỉnh (số mới) sao từ phiếu này — chưa Ghi / Ghi sổ thì phiếu này giữ nguyên" onClick={() => setEditing(phieuDieuChinh(r))}>Lập điều chỉnh</button>}
+                {r.adjustedBy && data?.docs.some((d) => d.id === r.adjustedBy!.id) && <button type="button" className="ct-dong-muc" onClick={() => setEditing(data.docs.find((d) => d.id === r.adjustedBy!.id)!)}>Mở phiếu điều chỉnh {r.adjustedBy.docNo}</button>}
+                {phu.huy && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Huỷ</button>}
                 <PrintButton bare label="In phiếu" screen="MH03" memoryKey={`MH03:${r.kind}`} templates={mauInCua(r)} title={`In ${KIND_LABEL[r.kind].toLowerCase()} ${r.docNo}`}
                   getDocs={async () => [await layPhieuIn(r.id, { names, docs: data?.docs ?? [] })]} />
               </>} />
@@ -572,9 +571,12 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
   /** Trạng thái gộp (MH11 gọn): phiếu chưa duyệt theo trạng thái phiếu; đã duyệt theo trạng thái sổ. */
   function trangThaiGon(r: StoredDoc): { text: string; cls: string; title?: string } {
     if (r.adjust) return { text: 'Đang điều chỉnh', cls: 'badge-warn', title: `Lý do: ${r.adjust.reason}` };
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — chuỗi điều chỉnh (đóng góp)
+    if (r.status === 'cancelled' && r.adjustedBy?.posted) return { text: 'Đã được điều chỉnh', cls: 'badge-warn', title: `Đã đảo bút toán — điều chỉnh bởi phiếu ${r.adjustedBy.docNo}${r.adjustOf ? `; phiếu gốc ${r.adjustOf.rootDocNo}` : ''}` };
+    if (r.status === 'approved' && r.adjustedBy) return { text: 'Đang điều chỉnh', cls: 'badge-warn', title: `Phiếu điều chỉnh ${r.adjustedBy.docNo} còn nháp — phiếu này vẫn ghi sổ tới khi phiếu điều chỉnh ghi sổ` };
     if (r.status === 'draft') return { text: 'Nháp', cls: 'ct-tt-nhap' };
     if (r.status === 'pending_approval') return { text: 'Chờ duyệt', cls: 'badge-warn' };
-    if (r.status === 'cancelled') return { text: 'Đã huỷ', cls: 'badge-gray' };
+    if (r.status === 'cancelled') return { text: 'Đã huỷ', cls: 'badge-gray', title: r.huy ? `${r.huy.reason} — ${r.huy.by}${r.huy.docNos?.length ? ` (đã đảo ${r.huy.docNos.join(', ')})` : ''}` : undefined };
     const l = r.ledger ?? 'not_sent';
     if (l === 'none' || l === 'not_sent') return { text: 'Đã duyệt', cls: 'ct-tt-duyet', title: l === 'none' ? 'Đơn đặt hàng không ghi sổ' : 'Đã duyệt, chưa vào sổ' };
     return { text: LEDGER_LABEL[l] ?? 'Đã duyệt', cls: LEDGER_CLS[l] ?? 'badge-gray' };
@@ -649,10 +651,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             <button type="button" className="lk" onClick={() => setChon(new Set())}>Bỏ chọn</button>
             {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt)"
               onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
-            {quyen.boDuyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Bỏ ghi sổ các phiếu đã ghi sổ đã chọn: đảo bút toán, về nháp"
-              onClick={() => void lamHangLoat('bỏ ghi sổ', daChon.filter((d) => d.status === 'approved' && d.kind !== 'order'), (d) => purchaseApi.unapprove(d.id, `Bỏ ghi sổ hàng loạt ${d.docNo}`))}>Bỏ ghi</button>}
-            {quyen.huy && <button type="button" className="btn btn-sm" disabled={dangLam} style={{ color: '#d92d20' }} title="Xoá các phiếu chưa ghi sổ đã chọn (không xoá cứng: chuyển Đã huỷ)"
-              onClick={() => void xoaPhieu(daChon)}>Xoá</button>}
+            {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — hàng loạt chỉ Ghi sổ; điều chỉnh / huỷ làm từng phiếu (đóng góp) */}
+            <span className="muted" title="Theo quy định: chứng từ đã ghi sổ không bỏ ghi sổ, không xoá — mở từng phiếu để Lập điều chỉnh hoặc Huỷ">Lập điều chỉnh / Huỷ hàng loạt: đang phát triển theo nghiệp vụ</span>
             {dangLam && <span className="muted">Đang làm…</span>}
           </div>
         );

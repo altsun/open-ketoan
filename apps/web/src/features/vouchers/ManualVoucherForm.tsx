@@ -12,6 +12,9 @@
  * Ghi sổ: mỗi tài khoản đối ứng thành một cặp Nợ / Có với tài khoản của dòng (dòng ghi Nợ → đối ứng ghi Có và ngược lại).
  * Các cặp nhớ `group` + `mainSide` để mở lại phiếu hiện đúng như lúc nhập.
  */
+import { DieuChinhPhieu, banSaoDieuChinhPhieu, useLichSuDcPhieu } from './DieuChinhPhieu';
+import { ChanChungTu, trangThaiCua } from '@/components/chung-tu/ChanChungTu';
+import { hoiXacNhan } from '@/components/khung/HopXacNhan';
 import { NutMenu } from '@/components/NutMenu';
 import { cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { useMemo, useState, type ClipboardEvent } from 'react';
@@ -20,7 +23,7 @@ import { ngay } from '@/lib/nhapExcel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, Plus, Trash2, X } from 'lucide-react';
 import type { VoucherInput, VoucherLine, VoucherTemplateInput } from '@ketoan/contracts';
-import { api } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
 import { money, today } from '@/lib/format';
 import { BranchPicker, useBranches } from '@/components/filters';
@@ -115,7 +118,10 @@ function rowsFromLines(lines: VoucherLine[], headPartner = ''): Row[] {
   });
 }
 
-export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
+export function ManualVoucherForm({ existing, initial, onClose, onSaved, onLapDieuChinh, onReload }: {
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — mở phiếu điều chỉnh (bản sao chưa ghi) / mở phiếu khác trong chuỗi (đóng góp) */
+  onLapDieuChinh?: (initial: VoucherInput) => void;
+  onReload?: (id: string) => void;
   existing?: ExistingVoucher;
   initial?: VoucherTemplateInput;
   onClose: () => void;
@@ -128,7 +134,20 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
   const cancelled = existing?.status === 'cancelled';
   // [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do chứng từ nghiệp vụ tự sinh (mua hàng, tài sản…): chỉ xem, sửa ở chứng từ gốc (đóng góp)
   const nguon = (p as { sourceRef?: { label?: string; url?: string } } | undefined)?.sourceRef;
-  const dis = cancelled || existing?.canModify === false || Boolean(nguon);
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ không sửa tại chỗ: chỉ xem; sửa = Lập điều chỉnh (phiếu mới) (đóng góp)
+  const dis = cancelled || existing?.canModify === false || Boolean(nguon) || existing?.status === 'posted';
+  const [adjustOf, setAdjustOf] = useState(pv?.adjustOf);
+  const dcMoi = !existing && Boolean(adjustOf);
+  const lsDc = useLichSuDcPhieu(existing?.id);
+  const banDc = lsDc.data?.rows.find((r) => r.id === existing?.id);
+  const [loiHuy, setLoiHuy] = useState<string | null>(null);
+  const huyPhieu = async () => {
+    if (!existing) return;
+    if (!(await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${existing.docNo}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
+      noiDung: <>Phần mềm <b>đảo toàn bộ bút toán</b> của phiếu <b>{existing.docNo}</b> (ghi số âm), phiếu chuyển <b>Đã huỷ</b> và khoá. Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</> }))) return;
+    try { await api.post(`/api/v1/vouchers/${existing.id}/cancel`, { reason: `Huỷ chứng từ ${existing.docNo}` }); void qc.invalidateQueries({ queryKey: ['documents'] }); onReload ? onReload(existing.id) : onClose(); }
+    catch (e) { setLoiHuy(errorText(e)); }
+  };
 
   const { data: branches } = useBranches();
   const { data: accounts = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
@@ -313,7 +332,8 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
     });
     return {
       docType: 'manual', branchCode, docDate: h.docDate,
-      docNo: existing ? undefined : h.docNo.trim() || undefined,
+      docNo: existing || adjustOf ? undefined : h.docNo.trim() || undefined,
+      ...(!existing && adjustOf ? { adjustOf } : {}),
       description: h.description.trim() || reason?.name || meta.title,
       counterparty: existing?.payload.counterparty ?? '',
       partnerCode: existing?.payload.partnerCode,
@@ -361,9 +381,16 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
     <VoucherModal
       title={nguon ? `Bút toán của ${nguon.label ?? 'chứng từ gốc'}` : 'Phiếu điều chỉnh kế toán'} existing={existing} readOnly={dis} saving={saving}
       titleExtra={nguon?.url ? <Link className="btn btn-xs" to={nguon.url} onClick={onClose}>Mở chứng từ gốc</Link> : undefined}
-      onSave={() => doSave(false)} onSaveNew={() => doSave(true)} printSlot={<PrintButton bare screen={VOUCHER_SCREEN['manual']} templates={VOUCHER_TEMPLATES['manual']} disabled={!existing} getDocs={(): PrintSheet[] => (existing ? [{ type: 'manual', docNo: existing.docNo, voucher: existing.payload, signatures, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }] : [])} />} onExport={exportRows} onDelete={doDelete} onClose={onClose}
+      onSave={() => doSave(false)} onSaveNew={() => doSave(true)} printSlot={<PrintButton bare screen={VOUCHER_SCREEN['manual']} templates={VOUCHER_TEMPLATES['manual']} disabled={!existing} getDocs={(): PrintSheet[] => (existing ? [{ type: 'manual', docNo: existing.docNo, voucher: existing.payload, signatures, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }] : [])} />} onExport={exportRows} onDelete={() => void huyPhieu()} onClose={onClose}
+      chan={!nguon && <ChanChungTu lop="kinh-te" tt={trangThaiCua(existing?.status)} ban={saving} loi={loiHuy ? <span className="mh-bad">{loiHuy}</span> : null}
+        chiXem={existing?.canModify === false ? readOnlyReason(existing, { external: false }) : null}
+        onGhiSo={!existing ? () => doSave(false) : undefined} nhanGhiSo={adjustOf ? 'Ghi sổ điều chỉnh' : undefined}
+        onLapDieuChinh={existing && onLapDieuChinh && existing.status === 'posted' && !banDc?.sau ? () => onLapDieuChinh(banSaoDieuChinhPhieu(existing)) : undefined}
+        onHuy={existing && existing.status === 'posted' && !(banDc?.sau && !banDc.sau.posted) ? () => void huyPhieu() : undefined}
+        onHuyThaoTac={dcMoi ? onClose : undefined} onThoat={onClose} />}
       error={error} readOnlyText={nguon ? `Bút toán tự sinh từ ${nguon.label ?? 'chứng từ gốc'} — sửa, bỏ ghi sổ ở chứng từ gốc` : readOnlyReason(existing, { external: false })} advisories={advisories}
     >
+          {(adjustOf || existing) && <DieuChinhPhieu id={existing?.id} adjustOf={adjustOf} moi={dcMoi} onReason={(r) => setAdjustOf((a) => (a ? { ...a, reason: r } : a))} onOpen={onReload} />}
           <div className="vf-head-grid vf-head-grid-3">
             <L c={1} r={1} req>Số chứng từ</L>
             <C c={1} r={1}><input className="input mono" value={h.docNo} disabled={dis || Boolean(existing)} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value })} /></C>

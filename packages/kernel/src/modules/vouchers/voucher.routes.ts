@@ -18,7 +18,8 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { openingInputSchema, voucherInputSchema } from '@ketoan/contracts';
+import { VOUCHER_TYPES, openingInputSchema, voucherInputSchema } from '@ketoan/contracts';
+import { Errors } from '@bizcity/platform/core/errors';
 import { idParamSchema } from '@bizcity/platform/core/http';
 import { voucherService } from './voucher.service.js';
 import { defineAction, inSavepoint, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
@@ -80,7 +81,30 @@ export const manualWriteActions: AnyActionDef[] = [
     input: voucherInputSchema.extend({ id: idParamSchema.shape.id }), output: docOut,
     expose: { http: { method: 'PUT', path: '/api/v1/vouchers/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'source_document', objectId: (_i, o) => o.docKey },
-    handler: (ctx, { id, ...input }) => voucherService.updateIn(ctx.data.tx, ctx.legacyAuth, id, input),
+    handler: async (ctx, { id, ...input }) => {
+      // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu thu / chi / phiếu kế toán đã ghi sổ không sửa tại chỗ: Lập điều chỉnh (đóng góp)
+      const cu = await ctx.data.tx.selectFrom('accounting_events').select(['doc_no', 'posted_version', 'source_system']).where('tenant_id', '=', ctx.legacyAuth.tenantId).where('id', '=', id).executeTakeFirst();
+      if (cu && cu.source_system === 'manual' && cu.posted_version !== null && (VOUCHER_TYPES as readonly string[]).includes(input.docType)) throw Errors.conflict(`${cu.doc_no}: phiếu đã ghi sổ không sửa tại chỗ — bấm Lập điều chỉnh (phiếu mới tham chiếu phiếu này)`);
+      return voucherService.updateIn(ctx.data.tx, ctx.legacyAuth, id, input);
+    },
+  }),
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — Huỷ phiếu (đã ghi sổ: đảo bút toán rồi khoá) và lịch sử điều chỉnh (đóng góp)
+  defineAction({
+    id: 'core.voucher.cancel', title: 'Huỷ phiếu thu / chi / phiếu kế toán (đã ghi sổ: đảo bút toán rồi khoá; body { reason })', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: z.object({ id: idParamSchema.shape.id, reason: z.string().trim().max(500).default('') }),
+    output: z.custom<object>((v) => typeof v === 'object' && v !== null),
+    expose: { http: { method: 'POST', path: '/api/v1/vouchers/:id/cancel' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'source_document', objectId: (_i, o) => (o as { docKey: string }).docKey },
+    handler: (ctx, { id, reason }) => voucherService.cancelIn(ctx.data.tx, ctx.legacyAuth, id, reason),
+  }),
+  defineAction({
+    id: 'core.voucher.lich-su-dieu-chinh', title: 'Lịch sử điều chỉnh của phiếu (phiếu gốc → phiếu cuối)', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ id: idParamSchema.shape.id }),
+    output: z.custom<object>((v) => typeof v === 'object' && v !== null),
+    expose: { http: { method: 'GET', path: '/api/v1/vouchers/:id/lich-su-dieu-chinh' }, mcp: false, ai: 'read' },
+    handler: (ctx, { id }) => voucherService.lichSuDieuChinh(ctx.legacyAuth, id),
   }),
   // [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — vòng đời như chứng từ mua: lưu nháp, sửa nháp (không ghi sổ), bỏ ghi sổ về nháp;
   //   ghi sổ nháp = POST /api/v1/vouchers/:id/approve; xoá nháp = POST /api/v1/documents/cancel (đóng góp)

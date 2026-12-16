@@ -26,6 +26,7 @@ import { currentRequest } from '@bizcity/platform/core/request-context';
 import { CONTROL_CHECK_CODES, contractTermsAt } from './kiem-soat-hop-dong.js';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { apXuatVat, xuatVatMacDinhDong } from './xuat-vat-mua.js';
+import { daoChungTuKeToan, lichSuDieuChinh } from './dieu-chinh.js';
 
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — đơn đặt: kho giao / kho dòng được là kho của chính chi nhánh nhận HOẶC của mọi chi nhánh con cháu bên trong (đệ quy theo cây chi nhánh) (đóng góp)
 /** Kho của đơn đặt: phải đang dùng và thuộc một trong các chi nhánh `goc` hoặc chi nhánh con cháu của chúng. */
@@ -199,7 +200,18 @@ export const purchaseService = {
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: opts.boKiemXuatVat — lượt lưu nội bộ (tách hàng không xuất VAT) không xét quyền / khoá ô Xuất VAT (đóng góp)
   async saveIn(trx: ActionTx, auth: AuthContext, raw: unknown, id?: string, opts: { boKiemXuatVat?: boolean } = {}): Promise<StoredDoc> {
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lập phiếu điều chỉnh: thân yêu cầu mang adjustOf { id, reason } của phiếu đã ghi sổ (đóng góp)
+    const dcYeuCau = !id ? (raw as { adjustOf?: { id?: unknown; reason?: unknown } } | null)?.adjustOf : undefined;
+    const dcId = dcYeuCau && /^[1-9][0-9]*$/.test(String(dcYeuCau.id ?? '')) ? String(dcYeuCau.id) : undefined;
     const parsed = docInputSchema.parse(thueTrongDong(raw));
+    let dcGoc: StoredDoc | undefined;
+    if (dcId) {
+      dcGoc = await getDoc(trx, auth.tenantId, dcId, true);
+      if (dcGoc.status !== 'approved') throw Errors.conflict(`Phiếu ${dcGoc.docNo} chưa ghi sổ (hoặc đã huỷ / đã được điều chỉnh) — không lập điều chỉnh được`);
+      if (dcGoc.adjustedBy) throw Errors.conflict(`Phiếu ${dcGoc.docNo} đã có phiếu điều chỉnh ${dcGoc.adjustedBy.docNo} — mở phiếu đó`);
+      if (dcGoc.kind !== parsed.kind) throw Errors.validation('Phiếu điều chỉnh phải cùng loại chứng từ với phiếu được điều chỉnh');
+      if (parsed.docNo === dcGoc.docNo) parsed.docNo = '';
+    }
     let doiSo: { from: string; to: string } | undefined;
     const saved = await sameTx(trx, async (trx) => {
       const input = await withBrands(trx, auth.tenantId, parsed);
@@ -207,7 +219,7 @@ export const purchaseService = {
       const docs = await listDocsFor(trx, auth.tenantId, { ...input, id });
       const cur = id ? docs.find((d) => d.id === id) : undefined;
       if (id && !cur) throw Errors.notFound('chứng từ mua hàng');
-      if (cur && LOCKED.has(cur.status)) throw Errors.conflict(cur.status === 'approved' ? 'Phiếu đã duyệt: bỏ duyệt rồi mới sửa được' : 'Phiếu đã huỷ');
+      if (cur && LOCKED.has(cur.status)) throw Errors.conflict(cur.status === 'approved' ? (cur.kind === 'order' ? 'Đơn đã duyệt: Mở lại đơn rồi mới sửa được' : 'Phiếu đã ghi sổ: bấm Lập điều chỉnh để sửa') : 'Phiếu đã huỷ');
       if (cur && cur.kind !== input.kind) throw Errors.validation('Không đổi được loại chứng từ');
       const doc = toPDoc(input, id ?? 'new');
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — PHIẾU NHẬP NHIỀU HOÁ ĐƠN: danh sách invoices là chuẩn (gửi lên kể cả rỗng), invoice = hoá đơn đầu;
@@ -308,7 +320,7 @@ export const purchaseService = {
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — chi nhánh đang làm việc ghi một lần lúc lập; phân kho từng dòng phải thuộc chi nhánh nhận của dòng (đóng góp)
       doc.workBranchCode = cur?.workBranchCode ?? doc.workBranchCode ?? currentRequest()?.workBranch ?? doc.branchCode;
       // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: chứng từ mua hoàn thiện phiếu nhập kho có sẵn — kiểm cùng chi nhánh / NCC, phiếu chưa có chứng từ mua khác (đóng góp)
-      if (doc.kind === 'receipt' && doc.stockReceiptKey) await kiemNhapTruoc(trx, auth.tenantId, { id, stockReceiptKey: doc.stockReceiptKey, branchCode: doc.branchCode, partnerCode: doc.partnerCode });
+      if (doc.kind === 'receipt' && doc.stockReceiptKey) await kiemNhapTruoc(trx, auth.tenantId, { id, stockReceiptKey: doc.stockReceiptKey, branchCode: doc.branchCode, partnerCode: doc.partnerCode, boQua: dcGoc?.id ?? cur?.adjustOf?.id });
       else delete doc.stockReceiptKey;
       const isOrder = doc.kind === 'order';
       // Đơn đặt: "Giao tại kho" có thể là kho của chi nhánh con → deliveryBranch = chi nhánh đó (phiếu nhập lập ở chi nhánh con).
@@ -367,12 +379,22 @@ export const purchaseService = {
       if (cur?.adjust) extra.adjust = cur.adjust;
       if (cur?.adjustments) extra.adjustments = cur.adjustments;
       if (cur?.boGhiSo) extra.boGhiSo = cur.boGhiSo; // [2026-12-13 Nguyễn Văn Thủy] MH — giữ lịch sử bỏ ghi sổ khi sửa phiếu (đóng góp)
+      // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh mang phiếu trước + phiếu gốc; sửa nháp giữ nguyên (đóng góp)
+      if (cur?.adjustOf) extra.adjustOf = cur.adjustOf;
+      else if (dcGoc) extra.adjustOf = { id: dcGoc.id, docNo: dcGoc.docNo, rootId: dcGoc.adjustOf?.rootId || dcGoc.id, rootDocNo: dcGoc.adjustOf?.rootDocNo || dcGoc.docNo,
+        reason: String(dcYeuCau?.reason ?? '').trim().slice(0, 500) || `Điều chỉnh phiếu ${dcGoc.docNo}` };
       const values = rowValues(doc, a.calc, extra);
       const dupNo = docs.find((d) => d.kind === doc.kind && d.docNo === doc.docNo && d.id !== id);
       if (dupNo) throw Errors.conflict(`Số phiếu ${doc.docNo} đã có`);
       let newId = id;
       if (id) await trx.updateTable('purchase_documents').set({ ...values, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
       else newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
+      // Phiếu cũ: Đang điều chỉnh (vẫn ghi sổ tới khi phiếu điều chỉnh ghi sổ).
+      if (dcGoc && !id) {
+        const sau = { id: newId!, docNo: doc.docNo, by: auth.actorName, at: new Date().toISOString(), posted: false };
+        await sql`UPDATE purchase_documents SET data = data || jsonb_build_object('adjustedBy', ${JSON.stringify(sau)}::jsonb), updated_at = now()
+          WHERE tenant_id = ${auth.tenantId} AND id = ${dcGoc.id}`.execute(trx);
+      }
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
       // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)
       if (doc.kind === 'receipt') {
@@ -396,6 +418,7 @@ export const purchaseService = {
     const vp = saved.a.checks.filter((c) => CONTROL_CHECK_CODES.has(c.code) && c.level !== 'info');
     if (vp.length) await ghiKiem(auth.tenantId, { entity: 'purchase/documents', key: saved.doc.docNo, action: saved.before ? 'update' : 'create', ok: true, draft: vp.some((c) => c.blocking), source: 'server',
       failed: vp.map((c) => ({ code: c.code, level: c.blocking ? 'block' : 'warn', title: c.text })), user: auth.actorName || auth.actor });
+    if (dcGoc) await logEvents(auth.tenantId, [{ event: 'doc_adjust_started', docNo: dcGoc.docNo, user: auth.actorName, data: { reason: saved.doc.adjustOf?.reason, adjustDocNo: saved.doc.docNo } }]);
     if (doiSo) await logEvents(auth.tenantId, [{ event: 'doc_renumbered', docNo: doiSo.to, user: auth.actorName, data: { from: doiSo.from, to: doiSo.to, hoaDon: saved.doc.invoicePlan?.mode ?? 'with_goods' } }]);
     await logEvents(auth.tenantId, [{ event: saved.before ? 'doc_saved' : 'doc_created', docNo: saved.doc.docNo, user: auth.actorName, data: { kind: saved.doc.kind, partnerCode: saved.doc.partnerCode, payable: saved.doc.totals.total, errors: saved.a.checks.filter((c) => c.level === 'error').length, warnings: saved.a.checks.filter((c) => c.level === 'warn').length, changes: saved.before ? docChanges(saved.before, saved.doc) : [] } }]);
     return saved.doc;
@@ -458,7 +481,11 @@ export const purchaseService = {
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   async approveIn(trx: ActionTx, auth: AuthContext, id: string, override?: { reason: string }): Promise<StoredDoc> {
     const out = await sameTx(trx, async (trx: Db) => {
-      const docs = await listDocsFor(trx, auth.tenantId, await getDoc(trx, auth.tenantId, id, true));
+      const d0 = await getDoc(trx, auth.tenantId, id, true);
+      // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — ghi sổ phiếu điều chỉnh: đảo bút toán phiếu trước (số âm), phiếu trước → Đã được điều chỉnh;
+      //   cùng giao dịch — phiếu điều chỉnh không ghi sổ được thì phiếu trước giữ nguyên (đóng góp)
+      if (d0.adjustOf && (d0.status === 'draft' || d0.status === 'pending_approval')) await apDieuChinh(trx, auth, d0);
+      const docs = await listDocsFor(trx, auth.tenantId, d0);
       const d = docs.find((x) => x.id === id);
       if (!d) throw Errors.notFound('chứng từ mua hàng');
       // Duyệt ngoại lệ: quyền payments:approve + lý do bắt buộc (khai ở workflow).
@@ -495,7 +522,7 @@ export const purchaseService = {
       if (ov) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'purchase.override_credit', objectType: 'purchase_document', objectId: id, after: { docNo: d.docNo, reason: ov.reason, credit: a.credit } });
       // [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — PHIẾU NHẬP TRẢ NGAY: lập + duyệt phiếu trả tiền con trong cùng giao dịch, số tiền = số còn nợ
       //   của chính phiếu nhập (sau đối trừ ứng trước); phiếu con trỏ refIds về phiếu nhập → payVoucher trừ đúng khoản nợ đó (docs/nghiep-vu/42) (đóng góp)
-      if ((d.kind === 'receipt' || d.kind === 'cost') && d.payNow && !d.adjust && !docs.some((x) => x.kind === 'payment' && x.status !== 'cancelled' && (x.refIds ?? []).includes(id))) {
+      if ((d.kind === 'receipt' || d.kind === 'cost') && d.payNow && !d.adjust && !d.adjustOf && !docs.some((x) => x.kind === 'payment' && x.status !== 'cancelled' && (x.refIds ?? []).includes(id))) {
         const conNo = await payableLeft(trx, auth.tenantId, links.map((l) => l.eventId));
         if (conNo > 0) {
           const con = await purchaseService.saveIn(trx as unknown as ActionTx, auth, {
@@ -541,8 +568,9 @@ export const purchaseService = {
   //   Huỷ điều chỉnh: trả phiếu về đúng bản đã duyệt (bản chụp), sổ không đổi.
   /** Lập bản điều chỉnh cho phiếu đã duyệt (đã ghi sổ). */
   async startAdjustIn(trx: ActionTx, auth: AuthContext, id: string, reason: string): Promise<StoredDoc> {
-    // [2026-12-13 Nguyễn Văn Thủy] MH — luồng mới: sửa phiếu đã ghi sổ = BỎ GHI SỔ (đảo bút toán + tồn, về nháp), không còn bản điều chỉnh song song (đóng góp)
-    return purchaseService.unapproveIn(trx, auth, id, reason);
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không còn bỏ ghi sổ: lập phiếu điều chỉnh (nháp, số mới) từ bản sao phiếu đã ghi sổ (đóng góp)
+    const goc = await getDoc(trx, auth.tenantId, id);
+    return purchaseService.saveIn(trx, auth, banSaoDieuChinh(goc, reason));
   },
   /** (cũ) Lập điều chỉnh giữ sổ bản cũ — không dùng nữa, giữ để đọc dữ liệu cũ. */
   async startAdjustOldIn(trx: ActionTx, auth: AuthContext, id: string, reason: string): Promise<StoredDoc> {
@@ -580,18 +608,20 @@ export const purchaseService = {
     const label = `${inv.series ? `${inv.series}-` : ''}${inv.no}`;
     if (invoicesOf(d).some((i) => invoiceKey(i).toLowerCase() === label.toLowerCase())) throw Errors.conflict(`Hoá đơn ${label} đã có trên phiếu ${d.docNo}`);
     const approved = d.status === 'approved';
-    if (approved) await purchaseService.startAdjustIn(trx, auth, id, `Gắn hoá đơn ${label} nhận sau hàng`);
-    const cur = await getDoc(trx, auth.tenantId, id);
+    if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — gắn hoá đơn vào phiếu đó`);
     // Gắn = THÊM vào danh sách hoá đơn của phiếu (một phiếu nhiều hoá đơn), không thay hoá đơn cũ.
     // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — phiếu Z / chờ hoá đơn có hoá đơn → thành Nhận kèm hoá đơn, số cấp lại ở dải chính (đóng góp)
-    const zSang = cur.invoicePlan?.mode === 'none' || cur.invoicePlan?.mode === 'later' ? { invoicePlan: undefined, receivedDate: cur.receivedDate || inv.date } : {};
-    await purchaseService.saveIn(trx, auth, { ...cur, ...zSang, invoices: [...invoicesOf(cur), invoice] }, id);
+    const zSang = d.invoicePlan?.mode === 'none' || d.invoicePlan?.mode === 'later' ? { invoicePlan: undefined, receivedDate: d.receivedDate || inv.date } : {};
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ: lập phiếu điều chỉnh có hoá đơn rồi ghi sổ ngay (phiếu cũ đảo, Đã được điều chỉnh) (đóng góp)
+    let outId = id;
     if (approved) {
-      try { await purchaseService.approveIn(trx, auth, id); }
-      catch (e) { throw Errors.conflict(`Không duyệt lại được phiếu ${d.docNo} sau khi gắn hoá đơn: ${(e as Error).message} — mở phiếu, Lập điều chỉnh để xử lý`); }
-    }
+      const moi = await purchaseService.saveIn(trx, auth, { ...banSaoDieuChinh(d, `Gắn hoá đơn ${label} nhận sau hàng`), ...zSang, invoices: [...invoicesOf(d), invoice] });
+      outId = moi.id;
+      try { await purchaseService.approveIn(trx, auth, moi.id); }
+      catch (e) { throw Errors.conflict(`Không ghi sổ được phiếu điều chỉnh của ${d.docNo} sau khi gắn hoá đơn: ${(e as Error).message} — mở phiếu, Lập điều chỉnh để xử lý`); }
+    } else await purchaseService.saveIn(trx, auth, { ...d, ...zSang, invoices: [...invoicesOf(d), invoice] }, id);
     await logEvents(auth.tenantId, [{ event: 'invoice_attached', docNo: d.docNo, user: auth.actorName, data: { invoice: label, invoiceId, reposted: approved } }]);
-    return getDoc(trx, auth.tenantId, id);
+    return getDoc(trx, auth.tenantId, outId);
   },
 
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn của phiếu nhập (Z / chờ hoá đơn → đã nhận hoá đơn / kèm bảng kê, hoặc ngược lại):
@@ -604,15 +634,18 @@ export const purchaseService = {
     if ((d.invoicePlan?.mode ?? 'with_goods') === mode) return d;
     const approved = d.status === 'approved';
     const nhan = { with_goods: 'Đã nhận hoá đơn', list: 'Kèm bảng kê', later: 'Nhận hoá đơn sau', none: 'Z — không hoá đơn' }[mode];
-    if (approved) await purchaseService.startAdjustIn(trx, auth, id, `Đánh dấu hoá đơn: ${nhan}`);
-    const cur = await getDoc(trx, auth.tenantId, id);
-    await purchaseService.saveIn(trx, auth, { ...cur, invoicePlan: mode === 'with_goods' ? undefined : { ...(cur.invoicePlan ?? {}), mode },
-      receivedDate: mode === 'with_goods' || mode === 'list' ? receivedDate || cur.receivedDate || cur.docDate : mode === 'none' ? undefined : cur.receivedDate }, id);
+    if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — đánh dấu trên phiếu đó`);
+    const doi = { invoicePlan: mode === 'with_goods' ? undefined : { ...(d.invoicePlan ?? {}), mode },
+      receivedDate: mode === 'with_goods' || mode === 'list' ? receivedDate || d.receivedDate || d.docDate : mode === 'none' ? undefined : d.receivedDate };
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ: phiếu điều chỉnh (số mới đúng dải) ghi sổ ngay (đóng góp)
+    let outId = id;
     if (approved) {
-      try { await purchaseService.approveIn(trx, auth, id); }
-      catch (e) { throw Errors.conflict(`Không duyệt lại được phiếu ${d.docNo} sau khi đánh dấu hoá đơn: ${(e as Error).message}`); }
-    }
-    const out = await getDoc(trx, auth.tenantId, id);
+      const moi = await purchaseService.saveIn(trx, auth, { ...banSaoDieuChinh(d, `Đánh dấu hoá đơn: ${nhan}`), ...doi });
+      outId = moi.id;
+      try { await purchaseService.approveIn(trx, auth, moi.id); }
+      catch (e) { throw Errors.conflict(`Không ghi sổ được phiếu điều chỉnh của ${d.docNo} sau khi đánh dấu hoá đơn: ${(e as Error).message}`); }
+    } else await purchaseService.saveIn(trx, auth, { ...d, ...doi }, id);
+    const out = await getDoc(trx, auth.tenantId, outId);
     await logEvents(auth.tenantId, [{ event: 'invoice_marked', docNo: out.docNo, user: auth.actorName, data: { from: d.invoicePlan?.mode ?? 'with_goods', to: mode, docNoBefore: d.docNo, reposted: approved } }]);
     return out;
   },
@@ -639,6 +672,8 @@ export const purchaseService = {
   // chứng từ con ở giao dịch riêng rồi mới về nháp — lỗi giữa chừng để lại phiếu đã duyệt mà chứng từ con đã huỷ)
   async unapproveIn(trx: ActionTx, auth: AuthContext, id: string, reason = 'Bỏ duyệt phiếu mua hàng'): Promise<StoredDoc> {
     const d = await getDoc(trx, auth.tenantId, id);
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — theo quy định: chứng từ đã ghi sổ KHÔNG bỏ ghi sổ; chỉ đơn đặt (không phát sinh kế toán) mở lại được (đóng góp)
+    if (d.kind !== 'order') throw Errors.conflict(`Chứng từ ${d.docNo} đã ghi sổ không được bỏ ghi sổ — bấm Lập điều chỉnh (phiếu mới tham chiếu phiếu này) hoặc Huỷ (đảo bút toán)`);
     const step = wf.plan('unapprove', d, workflowActor(auth));
     const dependents = (await dependentsOf(trx, auth.tenantId, id)).filter((x) => x.kind !== 'payment');
     // Đơn đặt: phiếu nhập theo đơn còn nháp / chờ duyệt cũng giữ đơn (mở lại đơn thì phiếu nhập mất đơn gốc đã duyệt).
@@ -676,15 +711,30 @@ export const purchaseService = {
   },
 
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
-  async cancelIn(trx: ActionTx, auth: AuthContext, id: string): Promise<StoredDoc> {
-    const d = await getDoc(trx, auth.tenantId, id);
+  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — Huỷ: phiếu đã ghi sổ thì đảo bút toán (số âm) rồi khoá ở Đã huỷ; phiếu điều chỉnh còn nháp
+  //   bị huỷ thì phiếu trước hết "Đang điều chỉnh" (vẫn ghi sổ như cũ) (đóng góp)
+  async cancelIn(trx: ActionTx, auth: AuthContext, id: string, reason = ''): Promise<StoredDoc> {
+    const d = await getDoc(trx, auth.tenantId, id, true);
     if (d.status === 'cancelled') return d;
-    // Phiếu đang điều chỉnh còn chứng từ kế toán bản cũ trong sổ: huỷ điều chỉnh trước (rồi mới quyết định huỷ / sửa).
+    // Phiếu đang điều chỉnh (luồng cũ) còn chứng từ kế toán bản cũ trong sổ: huỷ điều chỉnh trước.
     if (d.adjust) throw Errors.conflict('Phiếu đang điều chỉnh (sổ còn bản đã duyệt): bấm Huỷ điều chỉnh trước');
+    if (d.adjustedBy && !d.adjustedBy.posted) throw Errors.conflict(`Phiếu ${d.docNo} đang có phiếu điều chỉnh nháp ${d.adjustedBy.docNo} — huỷ hoặc ghi sổ phiếu đó trước`);
     const step = wf.plan('cancel', d, workflowActor(auth));
-    await trx.updateTable('purchase_documents').set({ status: step.to, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
-    await logEvents(auth.tenantId, [{ event: 'doc_cancelled', docNo: d.docNo, user: auth.actorName, data: {} }]);
+    const lyDo = reason.trim() || `Huỷ chứng từ ${d.docNo}`;
+    const docNos = d.status === 'approved' ? await daoChungTuKeToan(trx, auth, d, 'Huỷ') : [];
+    const huy = { by: auth.actorName ?? '', at: new Date().toISOString(), reason: lyDo, ...(docNos.length ? { docNos } : {}) };
+    await trx.updateTable('purchase_documents').set({ status: step.to, links: '[]', updated_at: new Date(),
+      data: sql`(data - 'override') || jsonb_build_object('huy', ${JSON.stringify(huy)}::jsonb)` }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
+    if (d.adjustOf) await sql`UPDATE purchase_documents SET data = data - 'adjustedBy', updated_at = now()
+      WHERE tenant_id = ${auth.tenantId} AND id = ${d.adjustOf.id} AND data->'adjustedBy'->>'id' = ${d.id} AND coalesce((data->'adjustedBy'->>'posted')::boolean, false) = false`.execute(trx);
+    await logEvents(auth.tenantId, [{ event: 'doc_cancelled', docNo: d.docNo, user: auth.actorName, data: { reason: lyDo, cancelled: docNos, posted: d.status === 'approved', total: d.totals.total } }]);
     return getDoc(trx, auth.tenantId, id);
+  },
+
+  /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh của phiếu: phiếu gốc + mọi phiếu điều chỉnh (đóng góp) */
+  async lichSuDieuChinh(auth: AuthContext, id: string) {
+    const d = await getDoc(db, auth.tenantId, id);
+    return lichSuDieuChinh(db, auth.tenantId, d);
   },
 
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ: chỉ phiếu chưa ghi sổ (nháp / đã bỏ ghi sổ); không xoá cứng — phiếu chuyển Đã huỷ kèm dấu
@@ -692,6 +742,8 @@ export const purchaseService = {
   /** Xoá (mềm) chứng từ chưa ghi sổ. Phiếu đã ghi sổ: báo phải Bỏ ghi sổ trước. */
   async xoaIn(trx: ActionTx, auth: AuthContext, id: string): Promise<StoredDoc> {
     const d = await getDoc(trx, auth.tenantId, id);
+    // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không xoá chứng từ (kể cả nháp): dùng Huỷ — chứng từ còn trong sổ để truy vết (đóng góp)
+    throw Errors.conflict(`Không xoá chứng từ ${d.docNo || '(nháp)'} — dùng Huỷ (phiếu đã ghi sổ: đảo bút toán rồi khoá)`);
     if (d.status === 'approved') throw Errors.conflict(`Chứng từ ${d.docNo} đã ghi sổ — bấm Bỏ ghi sổ trước rồi mới xoá được`);
     if (d.status !== 'cancelled') await purchaseService.cancelIn(trx, auth, id);
     const dau = { by: auth.actorName ?? '', at: new Date().toISOString() };
@@ -704,6 +756,36 @@ export const purchaseService = {
   /** Tính tiền nhanh không cần cơ sở dữ liệu (dùng cho dữ liệu mẫu). */
   compute: (d: PDoc) => computeDoc(d, []),
 };
+
+/**
+ * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — bản sao phiếu đã ghi sổ làm phiếu điều chỉnh (nháp): số mới (trống → cấp số tiếp theo của dải),
+ * mang adjustOf { id, reason } để saveIn gắn phiếu trước / phiếu gốc (đóng góp)
+ */
+export function banSaoDieuChinh(goc: StoredDoc, reason: string): Record<string, unknown> {
+  const bo = new Set(['id', 'status', 'docNo', 'links', 'checks', 'policyTrace', 'adjust', 'adjustments', 'boGhiSo', 'daXoa', 'override', 'adjustOf', 'adjustedBy', 'huy',
+    'approvedAt', 'approvedBy', 'approvedActor', 'approvedByLabel', 'createdAt', 'createdBy', 'createdByName', 'createdByLabel', 'updatedAt', 'totals', 'ledger', 'debt', 'revision', 'isDemo']);
+  const ban = Object.fromEntries(Object.entries(goc as unknown as Record<string, unknown>).filter(([k]) => !bo.has(k)));
+  return { ...ban, docNo: '', adjustOf: { id: goc.id, reason } };
+}
+
+/** Đảo phiếu trước của phiếu điều chỉnh (lúc ghi sổ phiếu điều chỉnh): bút toán âm, Đã được điều chỉnh; phiếu trả tiền trỏ phiếu cũ chuyển sang phiếu mới. */
+async function apDieuChinh(trx: Db, auth: AuthContext, moi: StoredDoc): Promise<void> {
+  const goc = await getDoc(trx, auth.tenantId, moi.adjustOf!.id, true);
+  if (goc.status !== 'approved') {
+    if (goc.adjustedBy?.posted && goc.adjustedBy.id !== moi.id) throw Errors.conflict(`Phiếu ${goc.docNo} đã được điều chỉnh bởi ${goc.adjustedBy.docNo} — huỷ phiếu điều chỉnh này`);
+    if (goc.status === 'cancelled' && !goc.adjustedBy?.posted) throw Errors.conflict(`Phiếu ${goc.docNo} đã huỷ — phiếu điều chỉnh không còn tác dụng, huỷ phiếu này`);
+    return;
+  }
+  if (goc.adjustedBy && goc.adjustedBy.id !== moi.id) throw Errors.conflict(`Phiếu ${goc.docNo} đang có phiếu điều chỉnh khác ${goc.adjustedBy.docNo}`);
+  const docNos = await daoChungTuKeToan(trx, auth, goc, `Điều chỉnh bởi ${moi.docNo}:`);
+  const sau = { id: moi.id, docNo: moi.docNo, by: goc.adjustedBy?.by ?? auth.actorName, at: goc.adjustedBy?.at ?? new Date().toISOString(), posted: true, postedAt: new Date().toISOString(), docNos };
+  await trx.updateTable('purchase_documents').set({ status: 'cancelled', links: '[]', updated_at: new Date(),
+    data: sql`data || jsonb_build_object('adjustedBy', ${JSON.stringify(sau)}::jsonb)` }).where('tenant_id', '=', auth.tenantId).where('id', '=', goc.id).execute();
+  // Phiếu trả tiền NCC trỏ phiếu cũ: chuyển sang phiếu điều chỉnh (khoản đã trả đối trừ lại vào phiếu mới).
+  await sql`UPDATE purchase_documents SET ref_ids = array_replace(ref_ids, ${goc.id}::bigint, ${moi.id}::bigint), updated_at = now()
+    WHERE tenant_id = ${auth.tenantId} AND kind = 'payment' AND status <> 'cancelled' AND ${goc.id}::bigint = ANY(ref_ids)`.execute(trx);
+  await logEvents(auth.tenantId, [{ event: 'doc_adjusted', docNo: goc.docNo, user: auth.actorName, data: { by: moi.docNo, reason: moi.adjustOf!.reason, cancelled: docNos, total: goc.totals.total, docDate: goc.docDate } }]);
+}
 
 /** Phiếu nhập lập từ đơn: dòng hàng mới của đơn (chưa có mã) vừa được gắn mã ở phiếu nhập → ghi ngược mã vào dòng của đơn. */
 async function linkNewItems(trx: Db, tenantId: string, doc: PDoc): Promise<void> {
