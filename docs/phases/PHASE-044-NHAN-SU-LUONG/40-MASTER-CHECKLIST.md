@@ -24,8 +24,8 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S044-14 | G01 — một ủy nhiệm chi gộp cho cả bảng lương, kèm bảng kê từng người (Q4); giữ chiều nhân viên trên 33411 từng dòng (cần lõi: nhân viên theo dòng của `manual_journal` — đề xuất A) <!-- [2026-12-16 09:26 AM khanhtd] PHASE-044 — G01–G24 từ tài liệu nghiệp vụ lương, ưu tiên theo mốc chạy 01/01/2027 (đóng góp) --> | W10 | P1 | có | ☐ |
 | S044-15 | G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi) <!-- [2026-12-16 02:45 PM khanhtd] PHASE-044 — G02 xong ở nhánh, chờ #1908 (đóng góp) --> | W10 | P1 | có | 🟡 2026-12-16 |
 | S044-16 | G03 — kiểm số tài khoản: thiếu STK chặn chi chuyển khoản; đổi STK phải được duyệt, chặn chi 3 ngày sau khi đổi | W10 | P1 | có | 🟡 2026-12-16 |
-| S044-17 | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔) | W10 | P1 | có | ☐ |
-| S044-18 | G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung) | W10 | P1 | có | ☐ |
+| S044-17 | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 xong ở nhánh (danh sách + Excel cột chung), tệp đúng mẫu chờ mẫu (đóng góp) --> | W10 | P1 | có | 🟡 2026-12-16 |
+| S044-18 | G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G05 xong ở nhánh, chờ #1908 (đóng góp) --> | W10 | P1 | có | 🟡 2026-12-16 |
 | S044-19 | G06 — in 02-LĐTL có cột ký nhận, phiếu lương từng người (in / PDF, HR gửi) | W10 | P1 | có | ☐ |
 | S044-20 | G07 — tạm ứng nhiều người một lần; chặn vượt công đã làm × lương ngày, chặn người có quyết định nghỉ việc | W10 | P1 | có | 🟡 2026-12-16 |
 | S044-21 | G08 — tờ khai 05/KK-TNCN theo chỉ tiêu (Q1), lưu lần nộp; XML chờ XSD TT 89/2026 ⛔ | W11 | P2 | có | ☐ |
@@ -50,6 +50,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 - 2026-12-16 — S044-16 (G03) và S044-20 (G07) code xong: đổi số tài khoản qua duyệt + chặn chi 3 ngày, tạm ứng nhiều người có trần theo công; menu NSU14 / NSU15. Phiếu NT-NS-001 còn Nháp, chờ nghiệm thu. <!-- [2026-12-16 10:24 AM khanhtd] PHASE-044 — nhật ký G03 / G07 (đóng góp) -->
 - 2026-12-16 — S044-15 (G02) code xong: lệnh chi lương duyệt hai cấp (NSU05 lập, NSU16 duyệt / ghi đã chuyển), bỏ chi lương trực tiếp; tạm mỗi người một chứng từ chờ G01. 14 màn danh sách nhân sự theo khuôn MH11. Đã lên `dev` (#1931, #1935, #1936); chờ #1908 vào `main`. <!-- [2026-12-16 02:45 PM khanhtd] PHASE-044 — G02 (đóng góp) -->
+- 2026-12-16 — S044-17 (G04), S044-18 (G05) code xong: đơn vị BHXH ở NSU09, NSU17 nộp BH gộp theo đơn vị × tháng (mỗi chi nhánh một chứng từ, chờ G01 / obs-0006 để gộp), hạn nộp cuối tháng, D02-LT xuất Excel cột chung; tệp đúng mẫu QĐ 366 chờ mẫu. <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (đóng góp) -->
 - 2026-12-16 — Tài liệu nghiệp vụ lương (bản 15/12) liệt kê G01–G24; thêm S044-14..37. Q1–Q4 đã chốt 15/12; xuất tệp theo mẫu nhà nước chờ mẫu / XSD. <!-- [2026-12-16 09:26 AM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-09 — Nhận bản mô tả nghiệp vụ chuỗi bán lẻ (khanhtd); đối chiếu ở [00 §8](00-MASTER-PLAN.md), thêm S044-8..13, Q044-6..8. <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-05 — W0: chủ dự án chốt Q030-1 (một module `nhan-su`, khanhtd chuyển lời). Mở phase, viết chữ chốt khuôn `payroll`.

@@ -1,0 +1,131 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU17",
+    "label": "NSU17 — Nộp BH theo đơn vị BHXH (G05)",
+    "file": "modules/nhan-su/web/screens/NopBhForm.tsx",
+    "route": "/app/nhan-su/nop-bh",
+    "entities": [
+      "nhan-su/nop-bh",
+      "nhan-su/don-vi-bhxh",
+      "nhan-su/bang-luong"
+    ]
+  },
+  "actions": [
+    "them",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:chi-luong-xem. Nộp: :chi-luong-lap. Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). D02-LT: :bang-luong-xem. Không quyền → ẩn nút, máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Phiếu đã ghi sổ không sửa — huỷ cả phiếu (đảo mọi chứng từ chi nhánh), giữ bản ghi. Huỷ lẻ một dòng ở NSU05 bị chặn NS_BH_GROUPED."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Nộp khoá các bảng lương của đơn vị: người nộp sau thấy số còn phải nộp = 0 → NS_CHI_NOTHING."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày nộp thuộc kỳ sổ đã khoá → sổ từ chối khi ghi (PERIOD_LOCKED), cả phiếu không được lập."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Khoá idempotency của action; lần bấm sau không còn số phải nộp → NS_CHI_NOTHING, không sinh phiếu thứ hai."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Ngày nộp bắt buộc (báo trước). Số nộp = đúng số còn phải nộp, không sửa tay."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ ngày, ghi chú. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chỉ đơn vị đang dùng; chỉ bảng lương tháng đã ghi sổ của chi nhánh trong đơn vị. Chi nhánh chưa ghi sổ báo ở form, không nằm trong phiếu."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU17-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn vị không còn số BH phải nộp kỳ này (NS_CHI_NOTHING)",
+      "target": {
+        "kind": "field",
+        "path": "unitId"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Đã nộp đủ — xem thẻ Phiếu nộp",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_CHI_NOTHING",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU17-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Nộp BH lẻ theo bảng ở NSU05 khi chi nhánh đã thuộc đơn vị BHXH (NS_BH_USE_UNIT)",
+      "target": {
+        "kind": "field",
+        "path": "kind"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nộp ở NSU17 — một phiếu gộp cho cả đơn vị",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_BH_USE_UNIT",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU17-03",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ lẻ một dòng của phiếu nộp gộp ở NSU05 (NS_BH_GROUPED)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Huỷ cả phiếu ở thẻ Phiếu nộp của NSU17",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_BH_GROUPED",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU17-04",
+      "action": "huy",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có nhan-su:chi-luong-huy) huỷ phiếu nộp",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng huỷ",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

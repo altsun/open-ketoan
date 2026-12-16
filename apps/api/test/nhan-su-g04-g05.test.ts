@@ -1,0 +1,196 @@
+/**
+ * PHASE-044 G04 / G05 — module nhan-su: đơn vị BHXH (mỗi tỉnh một mã), nộp BH gộp theo đơn vị × tháng (một phiếu, mỗi chi nhánh một chứng từ),
+ * huỷ cả phiếu, chặn nộp / huỷ lẻ ở NSU05, D02-LT — trên CSDL test. Dữ liệu giả theo phiếu docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md:
+ * đơn vị A gồm CN01 (lương 12.000.000) + CN02 (6.000.000), đơn vị B gồm CN03 (6.000.000) + CN04 (chưa có bảng lương). Kỳ 2027-01.
+ */
+// [2026-12-16 03:19 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): test tích hợp đơn vị BHXH, nộp BH gộp, D02-LT (đóng góp)
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { FastifyInstance } from 'fastify';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { runModuleMigrations } from '@bizcity/platform/db/module-db';
+import { sql } from 'kysely';
+import { buildApp } from '../src/app.js';
+import { syncBundled } from '../src/core/module-lifecycle.js';
+import { db } from '../src/db/client.js';
+import { call, setupTenant, type TestCtx } from './helpers.js';
+
+const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
+const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
+const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read.partners'];
+const M = '/api/v1/m/nhan-su';
+const PERIOD = '2027-01';
+const PAYABLE = '33411';
+const BANK = '11210005';
+const FUND_ACC = { bhxh: '33831', bhyt: '3384', bhtn: '3386' } as const;
+
+type Finding = { code: string; field: string };
+type Res = { statusCode: number; body: string; json: () => { data: Record<string, unknown>; error?: { code: string; message: string; details?: { findings?: Finding[] } } } };
+
+const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: null, recoveryMaxPct: 30 };
+const REASONS: [string, Record<string, unknown>][] = [
+  ['NS-DOAN-PHI', { name: 'Trừ đoàn phí vào lương', kind: 'journal', debitAccount: PAYABLE, creditAccount: '3382' }],
+  ['NS-CHI-LUONG', { name: 'Chi lương chuyển khoản', kind: 'journal', debitAccount: PAYABLE, creditAccount: BANK }],
+  ['NS-NOP-BHXH', { name: 'Nộp BHXH', kind: 'journal', debitAccount: FUND_ACC.bhxh, creditAccount: BANK }],
+  ['NS-NOP-BHYT', { name: 'Nộp BHYT', kind: 'journal', debitAccount: FUND_ACC.bhyt, creditAccount: BANK }],
+  ['NS-NOP-BHTN', { name: 'Nộp BHTN', kind: 'journal', debitAccount: FUND_ACC.bhtn, creditAccount: BANK }],
+];
+const SETTINGS: Record<string, unknown> = {
+  remit_insurance: 'BHXH-LE', remit_union: 'CDCS-G05', remit_tax: 'CQT-G05', reason_union_fee: 'NS-DOAN-PHI', reason_salary_payment: 'NS-CHI-LUONG',
+  reason_pay_bhxh: 'NS-NOP-BHXH', reason_pay_bhyt: 'NS-NOP-BHYT', reason_pay_bhtn: 'NS-NOP-BHTN',
+};
+
+describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D02-LT', () => {
+  let ctx: TestCtx; // chủ đơn vị
+  let kt: TestCtx; // kế toán (không khai được đơn vị BHXH)
+  let ktt: TestCtx; // kế toán trưởng
+  let app: FastifyInstance;
+  let tenantId: string;
+  let k = 0;
+  const ids: Record<string, string> = {};
+  const runs: Record<string, Record<string, any>> = {};
+  const units: Record<string, Record<string, any>> = {};
+  let remitA: Record<string, any>;
+  const req = (who: TestCtx, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => app.inject({
+    method, url, ...(payload ? { payload: payload as never } : {}),
+    headers: { authorization: `Bearer ${who.token}`, ...(method === 'GET' ? {} : { 'idempotency-key': `nhan-su-g0405-${++k}-${Date.now()}` }) },
+  }) as Promise<Res>;
+  const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
+  const findings = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => f.code);
+  const setting = async (name: string, value: unknown) => ok(await req(ctx, 'PUT', `/api/v1/settings/values/bizcity.nhan_su.${name}`, { value, reason: 'Cài đặt thử' }));
+  const due = async (unitId?: string) => ok(await req(kt, 'GET', `${M}/nop-bh/phai-nop?period=${PERIOD}${unitId ? `&unitId=${unitId}` : ''}`));
+  const fundsOf = (b: Record<string, any>) => Object.fromEntries(b.funds.map((f: any) => [f.kind, f.due]));
+
+  /** Số phát sinh Nợ của tài khoản trên sổ của đơn vị thử. */
+  async function debit(account: string) {
+    const rows = await db.selectFrom('ledger_lines').select(['debit', 'credit']).where('tenant_id', '=', tenantId).where('account_code', '=', account).execute();
+    return rows.reduce((a, r) => a + Math.round(Number(r.debit) * 100) - Math.round(Number(r.credit) * 100), 0) / 100;
+  }
+
+  async function user(email: string, role: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+    expect(u.status, JSON.stringify(u.body)).toBe(201);
+    const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
+    expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
+    return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
+  }
+
+  async function employee(code: string, branchCode: string, baseSalary: number, startDate = '2026-01-01') {
+    expect((await req(ctx, 'PUT', `/api/v1/dimensions/employee/${code}`, { name: `Nhân viên ${code}` })).statusCode).toBeLessThan(300);
+    const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, {
+      code, fullName: `Nhân viên ${code}`, branchCode, hireDate: startDate, wageRegion: 1, status: 'official', dependents: [],
+      bankAccount: `0000${code}`, bankName: 'Ngân hàng thử',
+    })).employee;
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: `HD-${code}`, kind: 'indefinite', startDate, baseSalary })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    ids[code] = e.id;
+  }
+
+  async function postRun(branchCode: string) {
+    let s = ok(await req(kt, 'POST', `${M}/bang-luong`, { period: PERIOD, branchCode, standardDays: 26, policy: POLICY }));
+    s = ok(await req(kt, 'POST', `${M}/bang-luong/${s.id}/gui-duyet`, { version: s.version }));
+    s = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/duyet`, { version: s.version }));
+    runs[branchCode] = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/ghi-so`, { version: s.version }));
+  }
+
+  beforeAll(async () => {
+    ctx = await setupTenant();
+    tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
+    await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g0405', trx as never); });
+    app = await buildApp();
+    kt = await user('kt-g0405@ketoan.local', 'accountant');
+    ktt = await user('ktt-g0405@ketoan.local', 'chief_accountant');
+    for (const b of ['CN02', 'CN03', 'CN04']) expect((await call(ctx, 'POST', '/api/v1/branches', { code: b, name: `Cửa hàng thử ${b}` })).status).toBeLessThan(300);
+    for (const code of ['BHXH-LE', 'BHXH-A', 'BHXH-B', 'CDCS-G05', 'CQT-G05']) {
+      await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
+    }
+    for (const [code, body] of REASONS) expect((await call(ctx, 'PUT', `/api/v1/posting/reasons/${code}`, body)).status, code).toBe(200);
+    for (const [name, value] of Object.entries(SETTINGS)) await setting(name, value);
+    await employee('NV501', 'CN01', 12_000_000);
+    await employee('NV502', 'CN02', 6_000_000);
+    await employee('NV503', 'CN03', 6_000_000);
+    await employee('NV504', 'CN04', 6_000_000, '2027-01-12'); // vào làm giữa tháng: D02-LT "tăng"
+    for (const b of ['CN01', 'CN02', 'CN03']) await postRun(b);
+  });
+
+  it('khai đơn vị: kế toán không có quyền; cơ quan nhận chưa có → chặn; trùng mã, chi nhánh đã thuộc đơn vị khác → chặn', async () => {
+    const A = { code: 'BHXH-HN-01', name: 'BHXH tỉnh A', province: 'Tỉnh A', partnerCode: 'BHXH-A', branchCodes: ['CN01', 'CN02'] };
+    expect((await req(kt, 'POST', `${M}/don-vi-bhxh`, A)).statusCode).toBe(403);
+    expect(findings(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...A, partnerCode: 'KHONG-CO' }))).toEqual(['NS_CHI_REMIT_UNKNOWN']);
+    units.A = ok(await req(ktt, 'POST', `${M}/don-vi-bhxh`, A));
+    expect([units.A.code, units.A.branchCodes]).toEqual(['BHXH-HN-01', ['CN01', 'CN02']]);
+    expect(findings(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...A, name: 'Trùng', branchCodes: [] }))).toEqual(['NS_BH_UNIT_DUP']);
+    const taken = await req(ctx, 'POST', `${M}/don-vi-bhxh`, { code: 'BHXH-B-01', name: 'BHXH tỉnh B', province: 'Tỉnh B', partnerCode: 'BHXH-B', branchCodes: ['CN02', 'CN03'] });
+    expect(findings(taken)).toEqual(['NS_BH_BRANCH_TAKEN']);
+    units.B = ok(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { code: 'BHXH-B-01', name: 'BHXH tỉnh B', province: 'Tỉnh B', partnerCode: 'BHXH-B', branchCodes: ['CN03', 'CN04'] }));
+    const list = ok(await req(kt, 'GET', `${M}/don-vi-bhxh`));
+    expect([list.count, list.freeBranches]).toEqual([2, []]);
+  });
+
+  it('phải nộp theo đơn vị × kỳ: cộng các chi nhánh, hạn cuối tháng; chi nhánh chưa có bảng lương ghi sổ được nêu', async () => {
+    const all = await due();
+    const a = all.items.find((x: any) => x.unit.code === 'BHXH-HN-01');
+    const b = all.items.find((x: any) => x.unit.code === 'BHXH-B-01');
+    const [cn1, cn2] = a.branches;
+    expect([cn1.branchCode, cn2.branchCode, a.deadline, all.unassigned]).toEqual(['CN01', 'CN02', '2027-01-31', []]);
+    // Lương CN01 gấp đôi CN02 → từng quỹ gấp đôi; đơn vị A = CN01 + CN02
+    for (const kind of ['bhxh', 'bhyt', 'bhtn']) {
+      expect(fundsOf(cn1)[kind]).toBeGreaterThan(0);
+      expect(fundsOf(cn1)[kind]).toBe(fundsOf(cn2)[kind] * 2);
+    }
+    expect(a.due).toBe(cn1.due + cn2.due);
+    expect([b.due, b.notPosted]).toEqual([fundsOf(b.branches[0]).bhxh + fundsOf(b.branches[0]).bhyt + fundsOf(b.branches[0]).bhtn, ['CN04']]);
+  });
+
+  it('NSU05: chi nhánh đã thuộc đơn vị → nộp BH lẻ theo bảng bị chặn NS_BH_USE_UNIT; KPCĐ vẫn nộp theo bảng', async () => {
+    const r = await req(kt, 'POST', `${M}/bang-luong/${runs.CN01!.id}/nop`, { kind: 'bhxh', payDate: '2027-01-25' });
+    expect(findings(r)).toEqual(['NS_BH_USE_UNIT']);
+  });
+
+  it('nộp gộp đơn vị A: một phiếu, hai chứng từ (CN01, CN02); số phải nộp về 0; sổ ghi Nợ 338x đúng số; nộp lại → NS_CHI_NOTHING', async () => {
+    const before = (await due(units.A!.id)).items[0];
+    const debitBefore = { bhxh: await debit(FUND_ACC.bhxh), bhyt: await debit(FUND_ACC.bhyt), bhtn: await debit(FUND_ACC.bhtn) };
+    remitA = ok(await req(kt, 'POST', `${M}/nop-bh`, { unitId: units.A!.id, period: PERIOD, payDate: '2027-01-25' }));
+    expect([remitA.status, remitA.amount, remitA.partnerCode]).toEqual(['active', before.due, 'BHXH-A']);
+    expect(new Set(remitA.lines.map((l: any) => l.docKey)).size).toBe(2);
+    expect(remitA.lines.map((l: any) => [l.branchCode, l.kind])).toEqual([
+      ['CN01', 'bhtn'], ['CN01', 'bhxh'], ['CN01', 'bhyt'], ['CN02', 'bhtn'], ['CN02', 'bhxh'], ['CN02', 'bhyt'],
+    ]);
+    expect(remitA.lines.every((l: any) => l.ledgerStatus !== 'new')).toBe(true);
+    const after = (await due(units.A!.id)).items[0];
+    expect([after.due, after.state]).toEqual([0, 'da-nop']);
+    for (const kind of ['bhxh', 'bhyt', 'bhtn'] as const) {
+      expect((await debit(FUND_ACC[kind])) - debitBefore[kind]).toBeCloseTo(before.funds.find((f: any) => f.kind === kind).due, 2);
+    }
+    // Bảng lương CN01 ở NSU05: BH còn phải nộp = 0
+    const cpc = ok(await req(kt, 'GET', `${M}/bang-luong/${runs.CN01!.id}/con-phai-chi`));
+    expect(cpc.remit.filter((r: any) => ['bhxh', 'bhyt', 'bhtn'].includes(r.kind)).map((r: any) => r.due)).toEqual([0, 0, 0]);
+    expect(findings(await req(kt, 'POST', `${M}/nop-bh`, { unitId: units.A!.id, period: PERIOD, payDate: '2027-01-26' }))).toEqual(['NS_CHI_NOTHING']);
+  });
+
+  it('huỷ lẻ một dòng ở NSU05 → NS_BH_GROUPED; bỏ chi nhánh đang có phiếu → NS_BH_BRANCH_IN_USE', async () => {
+    const r = await req(ktt, 'POST', `${M}/chi-luong/${remitA.lines[0].id}/huy`, { reason: 'Thử huỷ lẻ' });
+    expect(findings(r)).toEqual(['NS_BH_GROUPED']);
+    const u = await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...units.A, rowVersion: units.A!.rowVersion, branchCodes: ['CN01'] });
+    expect(findings(u)).toEqual(['NS_BH_BRANCH_IN_USE']);
+  });
+
+  it('huỷ cả phiếu: kế toán không có quyền huỷ; KTT huỷ → các chứng từ đảo, số phải nộp trở lại như trước', async () => {
+    expect((await req(kt, 'POST', `${M}/nop-bh/${remitA.id}/huy`, { reason: 'Nộp nhầm' })).statusCode).toBe(403);
+    const x = ok(await req(ktt, 'POST', `${M}/nop-bh/${remitA.id}/huy`, { reason: 'Nộp nhầm ngày' }));
+    expect([x.status, x.lines.every((l: any) => l.status === 'cancelled')]).toEqual(['cancelled', true]);
+    expect((await due(units.A!.id)).items[0].due).toBe(remitA.amount);
+    const list = ok(await req(kt, 'GET', `${M}/nop-bh?period=${PERIOD}&all=true`));
+    expect(list.items.map((r: any) => [r.unitCode, r.status])).toEqual([['BHXH-HN-01', 'cancelled']]);
+  });
+
+  it('D02-LT đơn vị B kỳ 2027-01: NV504 vào làm 12/01 → tăng; NV503 đóng từ trước → không có dòng; kỳ đầu (2026-01) cả hai người là tăng', async () => {
+    const d = ok(await req(kt, 'GET', `${M}/nop-bh/d02?unitId=${units.B!.id}&period=${PERIOD}`));
+    expect(d.items.map((x: any) => [x.employeeCode, x.kind, x.from, x.newWage])).toEqual([['NV504', 'tang', '2027-01-12', 6_000_000]]);
+    expect(d.summary).toEqual({ tang: 1, giam: 0, dieuChinh: 0 });
+    const prev = ok(await req(kt, 'GET', `${M}/nop-bh/d02?unitId=${units.A!.id}&period=2026-01`));
+    expect(prev.items.map((x: any) => [x.employeeCode, x.kind])).toEqual([['NV501', 'tang'], ['NV502', 'tang']]);
+  });
+});

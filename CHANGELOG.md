@@ -14,6 +14,12 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
+### Nhân sự – lương: nộp BH theo đơn vị BHXH, D02-LT (PHASE-044 G04, G05) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (đóng góp) -->
+
+- **Thêm:** đơn vị BHXH ở NSU09 (mã đơn vị mỗi tỉnh, cơ quan nhận, các chi nhánh nộp chung; quyền `nhan-su:don-vi-bhxh-sua`). Màn NSU17 Nộp BH theo đơn vị BHXH: số phải nộp theo đơn vị × kỳ, hạn nộp cuối tháng (tô vàng / đỏ), một phiếu nộp gộp BHXH + BHYT + BHTN (mỗi chi nhánh một chứng từ trong sổ), huỷ cả phiếu; thẻ D02-LT (tăng / giảm / điều chỉnh mức đóng, xuất Excel cột chung).
+- **Đổi:** chi nhánh đã thuộc đơn vị BHXH thì không nộp BH lẻ theo bảng ở NSU05 (`NS_BH_USE_UNIT`); dòng của phiếu nộp gộp không huỷ lẻ (`NS_BH_GROUPED`).
+- **Nâng cấp cần làm:** migration nhan-su `0013`. Khai đơn vị BHXH ở NSU09 để dùng NSU17; chưa khai thì nộp BH như cũ ở NSU05.
+
 ### Nhân sự – lương: lệnh chi lương duyệt hai cấp (PHASE-044 G02) <!-- [2026-12-16 02:09 PM khanhtd] PHASE-044 — G02 (đóng góp) -->
 
 - **Thêm:** lệnh chi lương (NSU05 Lập lệnh chi, NSU16 Duyệt lệnh chi lương): kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2, người lập không duyệt, một người không duyệt cả hai cấp (Workflow lõi, quyền `nhan-su:lenh-chi-duyet`, `nhan-su:lenh-chi-duyet-2`). Dòng tiền mặt bắt buộc lý do. Ghi sổ khi bấm Ghi đã chuyển, tạm mỗi người một chứng từ.
