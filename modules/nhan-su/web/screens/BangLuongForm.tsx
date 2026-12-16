@@ -137,7 +137,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
 
   const lib = run?.params;
-  const otFull = lib?.params?.TNCN_MIEN_LAM_THEM_BAN_DEM === 1;
+  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; bảng tính trước khi có cài đặt (không có params.otExempt) đã theo thư viện (đóng góp)
+  const otFull = (lib?.otExempt ?? 'library') === 'library' && lib?.params?.TNCN_MIEN_LAM_THEM_BAN_DEM === 1;
   const tot = (run?.totals ?? {}) as Record<string, number>;
   const title = run ? `Bảng lương ${run.period} — ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng lương';
   return (
@@ -162,7 +163,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
           {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? `Chờ duyệt${run.approvalLevels === 2 ? (run.approved1By ? ' cấp 2 (đã duyệt cấp 1)' : ' cấp 1 / 2') : ''} — bảng đã khoá.`
             : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.' : st === 'posted' ? `Đã ghi sổ (chứng từ ${run.docNo ?? ''}, phiên bản ${run.ledgerVersion ?? 1}) — chi lương, nộp BH / thuế ở NSU05.`
             : st === 'paid' ? `Đã chi đủ lương (chứng từ ${run.docNo ?? ''}).` : ''}{' '} Tham số pháp lý: thư viện {lib?.library} {lib?.libraryVersion ? `bản ${lib.libraryVersion}` : ''} tại ngày {lib?.at}, <b>chưa được kế toán trưởng xác nhận</b>.
-          Miễn thuế tiền làm thêm, làm đêm: {otFull ? 'miễn toàn bộ (theo thư viện)' : 'chỉ phần trả cao hơn giờ thường'} — câu Q044-6 đang chờ kế toán trưởng.
+          Miễn thuế tiền làm thêm, làm đêm: {otFull ? 'miễn toàn bộ (theo thư viện)' : 'chỉ phần trả cao hơn giờ thường'} (cài đặt NSU09).
         </div>}
         {run && (fromTs
           ? <div className="muted" role="note">Công chuẩn, công, làm thêm, giờ đêm lấy từ bảng công đã chốt (NSU06). Muốn sửa: mở lại công, sửa, chốt rồi bấm Tính lại.</div>

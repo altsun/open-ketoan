@@ -9,7 +9,8 @@
  *   đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ tại lúc tính. Tính lại là tính lại cả bảng với dữ liệu hiện hành.
  * - Có bảng công ĐÃ CHỐT của kỳ × chi nhánh (B6): công chuẩn, công hưởng lương / không lương, giờ làm thêm, giờ đêm lấy từ bảng công;
  *   các ô đó gửi lên bị bỏ qua. Bảng công chưa chốt: vẫn tính thử với công nhập tay, nhưng không gửi duyệt được. Không có bảng công: nhập tay như B2.
- * - Q044-6 (miễn thuế toàn bộ tiền làm thêm hay chỉ phần chênh) theo TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện; màn ghi "chưa được kế toán trưởng xác nhận".
+ * - Q044-6 (kế toán trưởng 2026-12-16): chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; cài đặt bizcity.nhan_su.pit_ot_exempt = 'library'
+ *   thì theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. Cách đã dùng lưu ở params.otExempt của bảng.
  * - Kế toán trưởng 2026-12-11: chỉ miễn thuế phần giờ làm thêm trong giới hạn BLLĐ — ngày (từ bảng công đã chốt), tháng, năm (cộng bảng lương các kỳ trước);
  *   người vào / nghỉ giữa tháng đóng BH khi công hưởng lương ≥ ngưỡng của chính sách (14).
  */
@@ -31,6 +32,7 @@ import { commitmentsOf } from './store-qt.js';
 import { approvedProdPay } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
+import { otExemptMode, type OtExemptMode } from './cai-dat.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
   updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
@@ -48,7 +50,7 @@ export type LineInput = {
 };
 
 type Staff = Awaited<ReturnType<typeof payrollStaff>>[number];
-export type ParamSnap = { values: Record<PayParamCode, number>; snapshot: { library: string; libraryVersion: string; at: string; params: Record<string, number> } };
+export type ParamSnap = { values: Record<PayParamCode, number>; snapshot: { library: string; libraryVersion: string; at: string; params: Record<string, number>; otExempt: OtExemptMode } };
 
 /** Đọc toàn bộ tham số bộ tính tại ngày `at`. Gọi NGOÀI ctx.data.module. */
 export async function payParams(ctx: ActionContext, at: string): Promise<ParamSnap> {
@@ -63,7 +65,8 @@ export async function payParams(ctx: ActionContext, at: string): Promise<ParamSn
     values[code] = v;
     version = r.library.version;
   }
-  return { values, snapshot: { library: LIB, libraryVersion: version, at, params: { ...values } } };
+  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường: đọc cài đặt cùng lúc với thư viện, lưu vào căn cứ của bảng (đóng góp)
+  return { values, snapshot: { library: LIB, libraryVersion: version, at, params: { ...values }, otExempt: await otExemptMode(ctx) } };
 }
 
 const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
@@ -79,7 +82,7 @@ const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
 function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance: number,
   ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax; commitment: boolean }) {
   const findings: PayFinding[] = [];
-  const params = buildPayParams(snap.values, s.wage_region, policy);
+  const params = buildPayParams(snap.values, s.wage_region, policy, snap.snapshot.otExempt);
   const base = computePay({
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
     standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays, holidayDays: inp.holidayDays ?? 0,
