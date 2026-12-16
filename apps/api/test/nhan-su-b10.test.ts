@@ -78,7 +78,7 @@ describe.skipIf(!HAS)('PHASE-044 B10 — nghỉ việc, quyết toán nghỉ vi�
   async function employee(code: string, hireDate: string, contract: Record<string, unknown>) {
     expect((await req(ctx, 'PUT', `/api/v1/dimensions/employee/${code}`, { name: `Nhân viên ${code}` })).statusCode).toBeLessThan(300);
     const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, {
-      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate, wageRegion: 1, status: 'official', dependents: [], costGroup: 'selling',
+      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate, wageRegion: 1, status: 'official', dependents: [], bankAccount: `0000${code}`, bankName: 'Ngân hàng thử', costGroup: 'selling',
     })).employee;
     // Thư viện tham số của CSDL test có từ 2026: hợp đồng trong phần mềm bắt đầu 2026, ngày vào làm sớm hơn
     const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: `HD-${code}`, kind: 'indefinite', startDate: hireDate < '2026-01-01' ? '2026-01-01' : hireDate, ...contract })).contract;

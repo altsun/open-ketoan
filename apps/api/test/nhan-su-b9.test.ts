@@ -78,7 +78,7 @@ describe.skipIf(!HAS)('PHASE-044 B9 — thuế TNCN, bảng kê, quyết toán n
   async function employee(code: string, over: Record<string, unknown>, contract: Record<string, unknown>) {
     expect((await req(ctx, 'PUT', `/api/v1/dimensions/employee/${code}`, { name: `Nhân viên ${code}` })).statusCode).toBeLessThan(300);
     const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, {
-      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [], costGroup: 'selling', ...over,
+      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [], bankAccount: `0000${code}`, bankName: 'Ngân hàng thử', costGroup: 'selling', ...over,
     })).employee;
     const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: `HD-${code}`, kind: 'indefinite', startDate: '2026-01-01', ...contract })).contract;
     ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));

@@ -6,6 +6,8 @@
 export const M = '/api/v1/m/nhan-su';
 export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: duyệt đổi số tài khoản (đóng góp)
+  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
@@ -28,6 +30,13 @@ export type Employee = {
   personalTaxCode: string | null; socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: EmpStatus;
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
   costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
+  bankChangedOn?: string | null;
+};
+/** Yêu cầu đổi số tài khoản nhận lương (G03). */
+export type BankChange = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; oldAccount: string | null; oldBank: string | null;
+  newAccount: string | null; newBank: string | null; status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; statusLabel: string; note: string;
+  decidedReason: string | null; createdBy: string; createdAt: string; version: number;
 };
 export type CostGroup = 'production' | 'production_overhead' | 'selling' | 'admin';
 export const COST_GROUP: Record<CostGroup, string> = {
@@ -130,7 +139,11 @@ export type Due = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' }[] }[] = [
+  // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
+  { title: 'Chi lương chuyển khoản', note: 'Đổi số tài khoản nhận lương phải được người khác duyệt (NSU02). Ngày đổi nằm trong số ngày này trước ngày chi thì không chi chuyển khoản được (tạm ứng, chi lương); tiền mặt không kiểm.', items: [
+    { name: 'bankHoldDays', label: 'Số ngày chặn sau khi đổi số tài khoản', hint: 'Số nguyên 0–30; trống = 3 (đổi ngày 10 → chi chuyển khoản được từ ngày 14); 0 = không chặn', kind: 'days' },
+  ] },
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường (đóng góp)
   { title: 'Thuế TNCN', note: 'Miễn thuế tiền làm thêm giờ, làm đêm chỉ cho giờ trong giới hạn của Bộ luật Lao động. Đổi cài đặt chỉ áp cho lần tính sau; bảng đã tính giữ cách cũ (ghi trên bảng).', items: [
     { name: 'pitOtExempt', label: 'Miễn thuế tiền làm thêm', hint: 'Mặc định: chỉ phần trả cao hơn giờ thường (kế toán trưởng chốt 16/12/2026)', kind: 'otExempt' },

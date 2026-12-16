@@ -2,6 +2,7 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): đăng ký action B1 (đóng góp)
 // [2026-12-09 11:15 AM khanhtd] PHASE-044 — B2 (S044-4): đăng ký action bảng lương (đóng góp)
 // [2026-12-12 11:05 AM khanhtd] PHASE-044 — B6 (S044-8): đăng ký action ca, bảng công, đơn từ (đóng góp)
+// [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: đăng ký action đổi số tài khoản, tạm ứng nhiều người (đóng góp)
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
 import bangCongChot from './actions/bang-cong-chot.js';
@@ -33,6 +34,11 @@ import chiLuongList from './actions/chi-luong-list.js';
 import chiLuongNop from './actions/chi-luong-nop.js';
 import chiLuongTamUng from './actions/chi-luong-tam-ung.js';
 import danhMucGet from './actions/danh-muc-get.js';
+import chiLuongTamUngNhieu from './actions/chi-luong-tam-ung-nhieu.js';
+import soTaiKhoanDuyet from './actions/so-tai-khoan-duyet.js';
+import soTaiKhoanHuy from './actions/so-tai-khoan-huy.js';
+import soTaiKhoanList from './actions/so-tai-khoan-list.js';
+import soTaiKhoanTuChoi from './actions/so-tai-khoan-tu-choi.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
@@ -134,6 +140,7 @@ export default defineModule({
     chiLuongNop,
     chiLuongTamUng,
     danhMucGet,
+    chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donTuDuyet,
     donTuHuy,
     donTuLap,

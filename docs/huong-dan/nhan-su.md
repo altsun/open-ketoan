@@ -26,7 +26,7 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU12 | Nghỉ việc, quyết toán nghỉ việc | `/app/nhan-su/nghi-viec` | kế toán / nhân sự lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ, đóng hồ sơ |
 | NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
 
-Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương.
+Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương; riêng tạm ứng qua phần mềm cần bảng công kỳ đó (để biết công đã làm). <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (đóng góp) -->
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -58,7 +58,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
-3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I), cách miễn thuế tiền làm thêm (nhóm *Thuế TNCN*: mặc định chỉ miễn phần trả cao hơn giờ thường — kế toán trưởng chốt 16/12/2026; chọn "Theo thư viện tham số pháp lý" khi chính sách đổi; bảng đã tính giữ cách cũ, bấm Tính lại để áp cách mới). <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 đã chốt (đóng góp) --> Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
+3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I), số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (nhóm *Chi lương chuyển khoản*, trống = 3) <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->, cách miễn thuế tiền làm thêm (nhóm *Thuế TNCN*: mặc định chỉ miễn phần trả cao hơn giờ thường — kế toán trưởng chốt 16/12/2026; chọn "Theo thư viện tham số pháp lý" khi chính sách đổi; bảng đã tính giữ cách cũ, bấm Tính lại để áp cách mới). <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 đã chốt (đóng góp) --> Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
 4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Đặt khoá **phải trả người lao động = 33411** và **KPCĐ = 3382** theo chốt của kế toán trưởng. Các khoá khác chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
@@ -76,6 +76,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Phép năm cơ bản**: 12 ngày (bình thường), 14 (nặng nhọc, độc hại, chưa thành niên, khuyết tật), 16 (đặc biệt nặng nhọc). Thâm niên đủ 5 năm cộng 1 ngày, máy tự tính từ ngày vào làm.
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
+6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở khung **Yêu cầu đổi số tài khoản chờ duyệt** dưới danh sách. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) chọn dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -195,11 +196,22 @@ Năm đã chốt thì không lập phiếu điều chỉnh cho năm đó, không
 
 ### Bước 1: Tạm ứng giữa tháng (NSU05, nếu có)
 
-1. Vào **Chi lương, nộp BH / thuế**, bấm **+ Tạm ứng**.
-2. Chọn nhân viên, kỳ lương sẽ trừ, số tiền, ngày chi. Lý do để trống thì dùng lý do chi lương ở NSU09.
-3. Bấm **Lập phiếu**. Phiếu ghi sổ ngay: Nợ 334 của nhân viên, Có tiền.
+<!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: tạm ứng nhiều người, trần theo công đã làm, cách chi (đóng góp) -->
+1. Vào **Chi lương, nộp BH / thuế**, bấm **+ Tạm ứng**. Kỳ đó phải có bảng công (NSU06) để biết công đã làm.
+2. Bảng hiện nhân viên đang dùng của chi nhánh. Nhập số tạm ứng ở dòng từng người; dòng để trống thì không tạm ứng.
+3. Chọn kỳ lương sẽ trừ, ngày chi, **cách chi** (chuyển khoản hoặc tiền mặt). Lý do để trống thì dùng lý do chi lương ở NSU09.
+4. Bấm **Lập phiếu**. Mỗi người một phiếu ghi sổ ngay: Nợ 334 của nhân viên, Có tiền.
 
-Bảng lương kỳ đó đã gửi duyệt thì không lập tạm ứng được nữa. Khi đó chọn kỳ sau, hoặc nhờ người duyệt trả bảng về nháp.
+Phần mềm kiểm hết các dòng trước khi lập. **Một dòng sai thì không phiếu nào được lập**; lỗi hiện ở cột **Lỗi** của dòng đó. Các trường hợp bị chặn:
+
+| Trường hợp | Cách xử lý |
+|---|---|
+| Bảng lương kỳ đó đã gửi duyệt | Chọn kỳ sau, hoặc nhờ người duyệt trả bảng về nháp |
+| Tạm ứng trong kỳ (đã có + lần này) vượt công đã làm tới ngày chi × lương ngày | Giảm số; lời nhắc ghi số còn tạm ứng được. Lương ngày = (lương hợp đồng + phụ cấp tính BHXH) / công chuẩn của bảng công. Công đã làm = công hưởng lương (làm, phép, lễ, việc riêng có lương) tới ngày chi |
+| Người có hồ sơ nghỉ việc đã duyệt | Bỏ người đó; tiền còn lại trả ở bảng quyết toán nghỉ việc (NSU12) |
+| Chuyển khoản mà hồ sơ chưa có số tài khoản đã duyệt, hoặc số vừa đổi trong 3 ngày | Chờ tới ngày lời nhắc ghi, hoặc chọn tiền mặt |
+
+Ví dụ: lương hợp đồng 26.000.000, công chuẩn 26, tới ngày 12/11 đã làm 10 công → tạm ứng tối đa 10.000.000 trong kỳ.
 
 ### Bước 2: Lập và tính bảng lương (NSU04, kế toán)
 
@@ -256,7 +268,7 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 ### Bước 5: Chi lương (NSU05)
 
 1. Chọn bảng đã ghi sổ. Bảng trên cùng hiện từng người: thực lĩnh, tạm ứng, đã chi, **còn phải chi**.
-2. Bấm **Chi lương**, bỏ chọn người chưa chi, chọn ngày và lý do (tiền mặt hay chuyển khoản), bấm **Lập phiếu**.
+2. Bấm **Chi lương**, bỏ chọn người chưa chi, chọn ngày, cách chi và lý do (tiền mặt hay chuyển khoản), bấm **Lập phiếu**. Chuyển khoản: người chưa có số tài khoản đã duyệt hoặc vừa đổi số trong 3 ngày làm cả lần chi bị chặn — bỏ chọn người đó hoặc chi tiền mặt. <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->
 3. Mỗi người một phiếu, đúng số còn phải chi (Nợ 334 / Có tiền). Chi đủ mọi người thì bảng chuyển sang **Đã chi lương**.
 
 ### Bước 6: Nộp BH, KPCĐ, thuế (NSU05)

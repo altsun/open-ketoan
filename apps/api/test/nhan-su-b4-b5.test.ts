@@ -85,7 +85,8 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
   async function employee(code: string, over: Record<string, unknown>, contract: Record<string, unknown>) {
     expect((await req(ctx, 'PUT', `/api/v1/dimensions/employee/${code}`, { name: `Nhân viên ${code}` })).statusCode).toBeLessThan(300);
     const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, {
-      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [], ...over,
+      code, fullName: `Nhân viên ${code}`, branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [],
+      bankAccount: `0000${code}`, bankName: 'Ngân hàng thử', ...over, // G03: chi chuyển khoản cần số tài khoản
     })).employee;
     const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: `HD-${code}`, kind: 'indefinite', startDate: '2026-01-01', ...contract })).contract;
     ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
@@ -113,7 +114,10 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
 
   it('lập + tạm ứng lúc bảng còn nháp: tạm ứng ghi sổ Nợ 334 theo nhân viên, tính lại thì trừ vào số chuyển khoản', async () => {
     run = ok(await req(kt, 'POST', `${M}/bang-luong`, { period: PERIOD, branchCode: 'CN01', standardDays: 26, policy: POLICY }));
+    // G07: tạm ứng cần bảng công để biết công đã làm; huỷ bảng công sau đó để bảng lương thử tiếp chế độ nhập công tay
+    const ts = ok(await req(ctx, 'POST', `${M}/bang-cong`, { period: PERIOD, branchCode: 'CN01' }));
     const adv = ok(await req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids.NV201, period: PERIOD, payDate: '2026-11-15', amount: 2_000_000 }));
+    ok(await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/huy`, { version: ts.version, reason: 'Thử nhập công tay' }));
     expect([adv.kind, adv.amount, adv.status]).toEqual(['advance', 2_000_000, 'active']);
     expect(await balance(PAYABLE, 'NV201')).toBe(2_000_000);
     run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [] }));
@@ -190,6 +194,17 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     const due = ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}/con-phai-chi`));
     const d201 = due.salary.find((s: any) => s.employeeCode === 'NV201');
     expect([d201.recordedAdvance, d201.due]).toEqual([2_000_000, d201.net - 2_000_000]);
+    // G03: số tài khoản vừa đổi ngày 03/12 (giả lập ngày áp) → chi chuyển khoản ngày 05/12 bị chặn, không phiếu nào được lập
+    await db.transaction().execute(async (trx) => {
+      await sql`SET LOCAL ROLE NONE`.execute(trx);
+      await sql`UPDATE mod_nhan_su.employees SET bank_changed_on = '2026-12-03' WHERE id = ${ids.NV201}::bigint`.execute(trx);
+    });
+    const held = await req(kt, 'POST', `${M}/bang-luong/${run.id}/chi-luong`, { payDate: '2026-12-05', reasonCode: 'NS-CHI-LUONG-CK', employeeIds: [ids.NV201] });
+    expect([held.statusCode, findings(held)]).toEqual([400, ['NS_CHI_BANK_HOLD']]);
+    await db.transaction().execute(async (trx) => {
+      await sql`SET LOCAL ROLE NONE`.execute(trx);
+      await sql`UPDATE mod_nhan_su.employees SET bank_changed_on = '2026-12-01' WHERE id = ${ids.NV201}::bigint`.execute(trx);
+    });
     const paid = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/chi-luong`, { payDate: '2026-12-05', reasonCode: 'NS-CHI-LUONG-CK', employeeIds: [ids.NV201] }));
     expect(paid.count).toBe(1);
     expect(paid.payments[0]).toMatchObject({ kind: 'salary', amount: d201.due, reasonCode: 'NS-CHI-LUONG-CK' });

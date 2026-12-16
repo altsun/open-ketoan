@@ -118,7 +118,8 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
           <div data-field="idNumber"><Field label="Số CCCD" hint="12 số — cần khi tính lương, khai bảo hiểm">{input('idNumber', 'Số căn cước công dân')}</Field>{msg('idNumber')}</div>
           <div data-field="personalTaxCode"><Field label="MST cá nhân" hint="10 hoặc 12 số">{input('personalTaxCode', 'Mã số thuế cá nhân')}</Field>{msg('personalTaxCode')}</div>
           <div><Field label="Số sổ BHXH">{input('socialInsuranceNo', 'Số sổ bảo hiểm xã hội')}</Field></div>
-          <div><Field label="Số tài khoản nhận lương">{input('bankAccount', 'Số tài khoản ngân hàng')}</Field></div>
+          {/* [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: hồ sơ đã có — đổi số tài khoản thành yêu cầu chờ người khác duyệt (đóng góp) */}
+          <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? undefined : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
           <div><Field label="Ngân hàng">{input('bankName', 'Tên ngân hàng')}</Field></div>
           <div><Field label="Ghi chú">{input('note', 'Ghi chú')}</Field></div>
           <div><Field label="Công đoàn" hint="Đoàn viên thì bảng lương trừ đoàn phí">
