@@ -166,13 +166,16 @@ const KIEU: Record<OLuanChuyen['muc'], { mau: string; chip: string; chu: string 
 const LOAI: Record<OLuanChuyen['loai'], string> = { nhanh: 'Luân chuyển nhanh', on: 'Luân chuyển ổn', cham: 'Luân chuyển chậm', 'ton-dong': 'Hàng tồn đọng' };
 
 export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['luanChuyen']; theo: TheoLuanChuyen; onTheo: (v: TheoLuanChuyen) => void; dangTai: boolean }) {
+  // [2026-12-16 09:40 PM Nguyễn Văn Thủy] BIEU-DO — số luân chuyển còn đang rà (tồn trung bình, giá vốn): mặc định thu gọn, bấm nút nhỏ mới mở; nhớ lựa chọn trên máy (đóng góp)
+  const [mo, setMo] = useState(() => localStorage.getItem('bh29.luan-chuyen.mo') === '1');
+  const doiMo = () => { const v = !mo; setMo(v); localStorage.setItem('bh29.luan-chuyen.mo', v ? '1' : '0'); };
   return (
-    <div className="card dem" style={{ padding: 20, marginBottom: 20 }}>
-      <div className="the-dau" style={{ marginBottom: 16 }}>
-        <div className="tieu-de-the" title="Vòng quay = (giá vốn hàng bán trong kỳ × 365) ÷ (số ngày kỳ × tồn kho trung bình của nhãn / nhóm / cửa hàng theo bộ lọc); tồn TB = (tồn đầu kỳ + tồn cuối kỳ) ÷ 2. Ngày tồn = 365 ÷ vòng quay">Tốc độ luân chuyển hàng hóa theo {THEO.find((t) => t.ma === theo)!.chu}</div>
-        <PhanDoan ds={THEO} chon={theo} onChon={onTheo} />
+    <div className="card dem" style={{ padding: mo ? 20 : '12px 20px', marginBottom: 20 }}>
+      <div className="the-dau" style={{ marginBottom: mo ? 16 : 0 }}>
+        <div className="tieu-de-the" title="Vòng quay = (giá vốn hàng bán trong kỳ × 365) ÷ (số ngày kỳ × tồn kho trung bình của nhãn / nhóm / cửa hàng theo bộ lọc); tồn TB = (tồn đầu kỳ + tồn cuối kỳ) ÷ 2. Ngày tồn = 365 ÷ vòng quay"><button type="button" className="lc-mo" onClick={doiMo} aria-expanded={mo} title={mo ? 'Thu gọn khối luân chuyển' : 'Mở khối luân chuyển — số liệu đang thử nghiệm, kiểm lại trước khi dùng'}>{mo ? '▾' : '▸'}</button>Tốc độ luân chuyển hàng hóa theo {THEO.find((t) => t.ma === theo)!.chu}</div>
+        {mo ? <PhanDoan ds={THEO} chon={theo} onChon={onTheo} /> : <span className="muted" style={{ fontSize: 12 }}>đang thử nghiệm · bấm ▸ để xem</span>}
       </div>
-      <div className={`luoi-lc${dangTai ? ' dang-tai' : ''}`}>
+      {mo && <div className={`luoi-lc${dangTai ? ' dang-tai' : ''}`}>
         {d?.o.map((o, i) => {
           const k = KIEU[o.muc]; const mauLoai = o.muc === 'tot' && i > 0 ? '#0F766E' : k.mau;
           return (
@@ -191,9 +194,9 @@ export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['l
             </div>
           );
         })}
-      </div>
-      {d && !d.o.length && <div className="trong">Không có hàng tồn trong phạm vi</div>}
-      {!d && <div className="trong">Đang tải…</div>}
+      </div>}
+      {mo && d && !d.o.length && <div className="trong">Không có hàng tồn trong phạm vi</div>}
+      {mo && !d && <div className="trong">Đang tải…</div>}
     </div>
   );
 }

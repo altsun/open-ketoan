@@ -140,3 +140,4 @@ table.ss-xh { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ss-tang-pop .ss-tang-dong + .ss-tang-dong { border-top: 1px solid #F2F4F7; }
 .ss-loc .ss-ncc { width: 240px; } .ss-loc .ss-ncc .input { height: 32px; }
 .ss-km-loc .tlc-nut { height: 32px; border-color: #D0D5DD; border-radius: 8px; font-size: 13px; } .ss-km-loc .tlc-tha { z-index: 50; }
+.ss-nhom-hang .tlc-nut { height: 32px; border-color: #D0D5DD; border-radius: 8px; font-size: 13px; } .ss-nhom-hang .tlc-tha { z-index: 50; } .ss-nhom-hang .tlc-nhan { display: none; }

@@ -87,7 +87,7 @@ export async function bieuDoRoutes(app: FastifyInstance): Promise<void> {
     preHandler: pre,
     schema: {
       tags, summary: 'Báo cáo biểu đồ bán hàng (BH29) — tốc độ bán, cửa hàng, nhãn, luân chuyển, kênh, vùng',
-      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), tu: ngay.optional(), den: ngay.optional(), donVi: ma, chiNhanh: z.string().trim().max(8000).optional().transform((s) => s || undefined), nhan: ma, nhom: ma, khoi: z.string().max(200).optional(), chiSo: ma, theo: ma }),
+      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), tu: ngay.optional(), den: ngay.optional(), donVi: ma, chiNhanh: z.string().trim().max(8000).optional().transform((s) => s || undefined), nhan: ma, nhom: z.string().trim().max(4000).optional().transform((s) => s || undefined), khoi: z.string().max(200).optional(), chiSo: ma, theo: ma }),
     },
     handler: async (req) => {
       const auth = authOf(req); const q = req.query;

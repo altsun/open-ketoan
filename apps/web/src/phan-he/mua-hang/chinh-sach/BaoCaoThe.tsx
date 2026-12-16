@@ -4,10 +4,9 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CS_INFO, CS_LIST, KT_LIST, KT_NAME, csOf, giftItemsOf, ktOf, scopeBranches, type CsCode, type KtCode, type Policy } from '@bizcity/mua-hang-domain';
-import { ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
-import { api } from '@/lib/api';
+import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { NgayInput } from '@/components/NgayInput';
-import { OChiNhanh } from '@/components/ThanhLocChuan';
+import { OChiNhanh, ONhom } from '@/components/ThanhLocChuan';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { purchaseApi, useNames } from '../du-lieu';
 import { duongChiTietCs } from './NutThemCs';
@@ -97,7 +96,7 @@ function neuHang(p: Policy, sku: string, nhan: string | null): boolean {
   return p.kind === 'promo_gift' && giftItemsOf({ rule: r, scope: p.scope ?? {} }).some((i) => i.sku === sku || i.giftSku === sku);
 }
 /** Chính sách có nêu nhóm hàng này (mức hỗ trợ / dòng theo nhóm). */
-const neuNhom = (p: Policy, nhom: string) => { const r = (p.rule ?? {}) as Rr; return r.nhom === nhom || [...((r.items as Rr[] | undefined) ?? []), ...((r.rates as Rr[] | undefined) ?? [])].some((x) => x.nhom === nhom); };
+const neuNhom = (p: Policy, nhom: string[]) => { const r = (p.rule ?? {}) as Rr; const sc = p.scope as { groupCodes?: string[] }; return nhom.includes(String(r.nhom ?? '')) || (sc.groupCodes ?? []).some((g) => nhom.includes(g)) || [...((r.items as Rr[] | undefined) ?? []), ...((r.rates as Rr[] | undefined) ?? [])].some((x) => nhom.includes(String(x.nhom ?? ''))); };
 const NHOM_CS = [...new Set(CS_LIST.map((c) => c.group))];
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -126,7 +125,6 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
   const dat = (x: Partial<LocBc>) => setLoc((c) => ({ ...c, ...x }));
   const hangQ = useQuery({ queryKey: ['mua-hang', 'nhan-cua-ma', loc.sku], enabled: Boolean(loc.sku), staleTime: 300_000, queryFn: () => purchaseApi.lookupProducts([loc.sku]) });
   const nhanCuaMa = hangQ.data?.[0]?.brandCode ?? null;
-  const nhomQ = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 300_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/item-classes/group') });
   const ds = useMemo(() => {
     const q = loc.tim.trim().toLowerCase(); const cn = loc.cn && loc.cn !== '-' ? loc.cn.split(',') : loc.cn === '-' ? [] : null;
     return rows.filter((p) => {
@@ -141,7 +139,7 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
       if (loc.den && p.validFrom && p.validFrom > loc.den) return false;
       if (cn) { const b = scopeBranches(p.scope); if (b.length && !b.some((x) => cn.includes(x))) return false; }
       if (loc.sku && !neuHang(p, loc.sku, nhanCuaMa)) return false;
-      if (loc.nhomHang && !neuNhom(p, loc.nhomHang)) return false;
+      if (loc.nhomHang && !neuNhom(p, loc.nhomHang.split(','))) return false;
       if (q && !`${p.code} ${p.name} ${p.scope.partnerCode ? names.partnerName(p.scope.partnerCode) : ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -164,7 +162,7 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
         <label className="cs-bc-o cs-bc-rong"><span>Từ khoá</span><input className="input" value={loc.tim} onChange={(e) => dat({ tim: e.target.value })} placeholder="Tên chính sách, mã chính sách, nhà cung cấp…" /></label>
         {chon('Loại chính sách (chi tiết)', loc.loai, CS_LIST.map((c) => [c.code, `${c.code} · ${c.name}`]), 'Mọi loại chính sách')}
         <label className="cs-bc-o" title="Chính sách có nêu mã này: phạm vi, chiết khấu theo mã, mức hỗ trợ, mua – tặng, hoặc nhãn hàng của mã"><span>Sản phẩm</span><ItemPicker value={loc.sku} onChange={(v) => dat({ sku: v })} placeholder="Mọi mặt hàng" /></label>
-        <label className="cs-bc-o" title="Chính sách có mức / dòng tính theo nhóm hàng này"><span>Nhóm hàng</span><ListPicker value={loc.nhomHang} onChange={(v) => dat({ nhomHang: v })} placeholder="Mọi nhóm hàng" strict items={(nhomQ.data ?? []).filter((g) => g.isActive).map((g) => ({ code: g.code, name: g.name }))} /></label>
+        <label className="cs-bc-o" title="Chính sách có mức / dòng tính theo nhóm hàng này"><span>Nhóm hàng</span><ONhom nguon={{ value: loc.nhomHang, onChange: (v) => dat({ nhomHang: v }) }} /></label>
         <label className="cs-bc-o"><span>Đơn vị áp dụng</span><OChiNhanh nguon={{ value: loc.cn, onChange: (v) => dat({ cn: v }) }} /></label>
         <label className="cs-bc-o"><span>Nguồn</span><Doan ds={NGUON} chon={nguon} onChon={setNguon} /></label>
       </div>}

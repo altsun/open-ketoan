@@ -162,3 +162,7 @@
 .bd .loc-co-cau .tlc-tha { z-index: 40; }
 .bd .loc-co-cau .tlc-o { width: 100%; }
 .bd .loc-co-cau .tlc-nhan { display: none; }
+/* [2026-12-16 09:40 PM Nguyễn Văn Thủy] BIEU-DO — nút nhỏ mở / thu gọn khối luân chuyển (đóng góp) */
+.bd .lc-mo { width: 24px; height: 24px; margin-right: 8px; border: 1px solid var(--bd-line); border-radius: 6px; background: #fff; color: var(--bd-teal); font-size: 12px; cursor: pointer; line-height: 1; flex: none; }
+.bd .lc-mo:hover { border-color: var(--bd-teal); background: #F0FDFA; }
+.bd .tieu-de-the .lc-mo { vertical-align: middle; }

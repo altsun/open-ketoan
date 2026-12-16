@@ -51,6 +51,8 @@ export type PhamVi = {
   donVi: { code: string; name: string; path: string; levelLabel: string } | null;
   nhan: { code: string; name: string } | null;
   nhom: { code: string; name: string } | null;
+  /** Nhiều nhóm hàng (ô nhóm hàng dạng cây) — có thì thay nhom.code khi lọc. */
+  nhomDs?: string[];
 };
 
 export type HoiBieuDo = { donVi?: string; chiNhanh?: string; nhan?: string; nhom?: string };
@@ -80,7 +82,9 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
     return r;
   };
   pv.nhan = await lop('brand', q.nhan);
-  pv.nhom = await lop('group', q.nhom);
+  // [2026-12-16 09:20 PM Nguyễn Văn Thủy] NHOM — ô nhóm hàng dạng cây chung chọn nhiều nhóm (đóng góp)
+  const dsNhom = q.nhom ? q.nhom.split(',').filter(Boolean) : [];
+  if (dsNhom.length > 1) { pv.nhom = { code: dsNhom[0]!, name: `${dsNhom.length} nhóm hàng` }; pv.nhomDs = dsNhom; } else pv.nhom = await lop('group', q.nhom);
   return pv;
 }
 
@@ -89,7 +93,7 @@ export const MA_HANG = (a = 'l') => sql`bizcity_item_current_sku(${sql.ref(`${a}
 
 /** Nhóm hàng con cháu của nhóm đã chọn (đệ quy). */
 const nhomCon = (pv: PhamVi) => sql`(WITH RECURSIVE g(code) AS (
-      SELECT code FROM item_classes WHERE tenant_id = ${pv.tenantId} AND kind = 'group' AND code = ${pv.nhom!.code}
+      SELECT code FROM item_classes WHERE tenant_id = ${pv.tenantId} AND kind = 'group' AND code = ANY(${pv.nhomDs ?? [pv.nhom!.code]})
       UNION SELECT c.code FROM item_classes c JOIN g ON c.parent_code = g.code WHERE c.tenant_id = ${pv.tenantId} AND c.kind = 'group')
     SELECT code FROM g)`;
 

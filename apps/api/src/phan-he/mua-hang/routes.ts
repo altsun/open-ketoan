@@ -138,7 +138,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await hieuQuaKhuyenMai(db, authOf(req).tenantId, req.query)) });
   r.get('/api/v1/purchase/reports/promo-compare', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: mọi chương trình KM giao kỳ (đóng góp)
     schema: { tags, summary: 'So sánh hiệu quả các chương trình khuyến mại theo chi nhánh',
-      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(64).optional() }) },
+      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(4000).optional() }) },
     handler: async (req) => ok(await soSanhKhuyenMai(db, authOf(req).tenantId, { ...req.query, group: req.query.group || undefined })) });
   r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)

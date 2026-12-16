@@ -8,7 +8,7 @@ import { errorText } from '@/lib/api';
 import { luuExcel, type O } from '@/lib/excelChuan';
 import { KY, useBoLoc, useKhoiBanHang, type ChiSo, type KhoiBanHang, type KyMa, type Loc, type TheoLuanChuyen } from './api';
 import { BoLocCoCau, LOC_TRONG, type ChonLocCoCau } from '@/components/bieu-do/bo-loc';
-import { OChiNhanh } from '@/components/ThanhLocChuan';
+import { OChiNhanh, ONhom } from '@/components/ThanhLocChuan';
 import { DuongXuHuong } from '@/components/bieu-do/DuongXuHuong';
 import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
@@ -45,7 +45,7 @@ export function BieuDoBanHangPage() {
     if (!bl.data) return [];
     const p: string[] = !cn ? [] : cn === '-' ? ['Chưa chọn chi nhánh'] : cn.includes(',') ? [`${cn.split(',').length} chi nhánh`] : [bl.data.donVi.find((d) => d.ma === cn)?.ten ?? cn];
     if (chon.nhan) p.push(`Nhãn ${bl.data.nhan.find((n) => n.ma === chon.nhan)?.ten ?? chon.nhan}`);
-    if (chon.nhom) p.push(bl.data.nhom.find((n) => n.ma === chon.nhom)?.ten ?? chon.nhom);
+    if (chon.nhom) p.push(chon.nhom.includes(',') ? `${chon.nhom.split(',').length} nhóm hàng` : bl.data.nhom.find((n) => n.ma === chon.nhom)?.ten ?? chon.nhom);
     return p;
   }, [bl.data, chon, cn]);
 
@@ -75,7 +75,7 @@ export function BieuDoBanHangPage() {
         </div>
       </div>
 
-      {hienLoc && bl.data && <BoLocCoCau bl={bl.data} chon={chon} onDoi={setChon} coCau={<OChiNhanh nguon={{ value: cn, onChange: setCn }} />} />}
+      {hienLoc && bl.data && <BoLocCoCau bl={bl.data} chon={chon} onDoi={setChon} coCau={<OChiNhanh nguon={{ value: cn, onChange: setCn }} />} nhomO={<ONhom nguon={{ value: chon.nhom, onChange: (v) => setChon((c) => ({ ...c, nhom: v })) }} />} />}
       {phamVi.length > 0 && (
         <div className="scope-banner"><span style={{ fontWeight: 600 }}>● Phạm vi:</span><span>{phamVi.join(' › ')}</span>
           {chinh.data?.phamVi.soDonVi !== null && chinh.data?.phamVi.soDonVi !== undefined && <span style={{ color: '#64748B' }}>· {so(chinh.data.phamVi.soDonVi)} đơn vị trong nhánh</span>}
