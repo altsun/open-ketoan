@@ -2,8 +2,10 @@
  * PHASE-044 B2 — module nhan-su: bảng lương tính thử (lập, nhập công, tính lại, huỷ) trên CSDL test.
  * Dữ liệu giả: chi nhánh CN01 (vùng I), NV101 dựng theo ví dụ §8 của bản mô tả nghiệp vụ (lương 18.200.000, phụ cấp tính BHXH 1.560.000,
  * đoàn viên, 1 người phụ thuộc), NV102 lương 6.000.000. Tham số đọc từ thư viện vn.tham-so-phap-ly của repo tại 2026-11-30
- * (TNCN_MIEN_LAM_THEM_BAN_DEM = 1: miễn toàn bộ tiền làm thêm — Q044-6 chờ kế toán trưởng).
+ * (TNCN_MIEN_LAM_THEM_BAN_DEM = 1: miễn toàn bộ tiền làm thêm). Q044-6 kế toán trưởng chốt 2026-12-16: mặc định chỉ miễn phần trả cao hơn giờ thường
+ * (cài đặt bizcity.nhan_su.pit_ot_exempt = 'premium'); 'library' thì theo cờ thư viện.
  */
+// [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6: golden theo phần chênh (274.260); thêm ca cài đặt theo thư viện (236.260) (đóng góp)
 // [2026-12-09 11:30 AM khanhtd] PHASE-044 — B2 (S044-4): test tích hợp bảng lương tính thử trên CSDL test (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -108,7 +110,7 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     expect(findings(r)).toEqual([['NS_BL_EXISTS', 'period']]);
   });
 
-  it('tính lại với đầu vào ví dụ §8: khớp golden (miễn toàn bộ làm thêm theo thư viện — Q044-6)', async () => {
+  it('tính lại với đầu vào ví dụ §8: khớp golden (Q044-6 mặc định: chỉ miễn phần làm thêm trả cao hơn giờ thường)', async () => {
     run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [golden(ids.NV101!)] }));
     const x = lineOf(run, 'NV101').result;
     expect(x.gross).toBe(30_750_000);
@@ -116,13 +118,24 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     expect(x.employerIns.total).toBe(4_643_600);
     expect(x.unionFee).toBe(197_600);
     expect(x.deductions.dependents).toBeGreaterThan(0);
-    expect(x.pit).toBe(236_260);
-    expect(x.net).toBe(28_241_340);
-    expect(x.transfer).toBe(23_241_340);
+    expect(x.pit).toBe(274_260);
+    expect(x.net).toBe(28_203_340);
+    expect(x.transfer).toBe(23_203_340);
     expect(x.employerCost).toBe(35_393_600);
+    expect(run.params.otExempt).toBe('premium');
     // Dòng không gửi lên giữ đầu vào cũ; tổng bảng cộng đúng.
     expect(lineOf(run, 'NV102').inputs.paidDays).toBe(26);
-    expect(run.totals.net).toBe(28_241_340 + lineOf(run, 'NV102').result.net);
+    expect(run.totals.net).toBe(28_203_340 + lineOf(run, 'NV102').result.net);
+  });
+
+  it('Q044-6: cài đặt pit_ot_exempt = library → miễn toàn bộ theo thư viện (236.260); đổi lại premium → 274.260', async () => {
+    const setting = async (value: string) => ok(await req(ctx, 'PUT', '/api/v1/settings/values/bizcity.nhan_su.pit_ot_exempt', { value, reason: 'Cài đặt thử' }));
+    await setting('library');
+    run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [golden(ids.NV101!)] }));
+    expect([lineOf(run, 'NV101').result.pit, lineOf(run, 'NV101').result.net, run.params.otExempt]).toEqual([236_260, 28_241_340, 'library']);
+    await setting('premium');
+    run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [golden(ids.NV101!)] }));
+    expect([lineOf(run, 'NV101').result.pit, run.params.otExempt]).toEqual([274_260, 'premium']);
   });
 
   it('NS_LUONG_PAID_DAYS: lỗi chặn trỏ đúng dòng, không ghi gì (làm thêm quá 40 giờ chỉ nhắc)', async () => {

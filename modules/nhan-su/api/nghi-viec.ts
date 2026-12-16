@@ -270,7 +270,7 @@ async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap,
   const deps = await dependentCounts(tx, [r.employee_id], period);
   const prior = await priorTaxOf(tx, [r.employee_id], period, runId);
   const committed = await commitmentsOf(tx, [r.employee_id], Number(period.slice(0, 4)));
-  const p = buildPayParams(snap.values, e.wage_region, TERM_POLICY);
+  const p = buildPayParams(snap.values, e.wage_region, TERM_POLICY, snap.snapshot.otExempt);
   const base = computePay({
     baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
     items: settleItems(settle), unionMember: false, dependents: deps.get(r.employee_id) ?? 0, advance: 0,

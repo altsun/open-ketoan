@@ -62,7 +62,7 @@ async function computeBonus(tx: Tx, staff: Staff[], amounts: Map<string, number>
     const amount = amounts.get(s.employee_id) ?? 0;
     if (!(amount > 0)) return;
     const tag = (f: PayFinding): PayFinding => ({ ...f, field: `lines[${k}].${f.field ?? 'amount'}`, title: `${s.code} ${s.full_name}: ${f.title}` });
-    const p = buildPayParams(snap.values, s.wage_region, BONUS_POLICY);
+    const p = buildPayParams(snap.values, s.wage_region, BONUS_POLICY, snap.snapshot.otExempt);
     const base = computePay({
       baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
       items: [{ code: 'THUONG', label: head.title, amount, tax: head.exemptCategory ? 'exempt' : 'taxable' }],
