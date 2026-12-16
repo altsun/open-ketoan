@@ -11,6 +11,24 @@ import { NhanVienForm } from './NhanVienForm';
 
 type Show = 'true' | 'false' | 'all' | 'dm04';
 
+const cotHoSo = (chon: GridColumn<Employee>): GridColumn<Employee>[] => [
+  chon,
+  { key: 'code', header: <span title="Mã nhân viên (DM04)">Mã NV</span>, type: 'code', width: 110 },
+  { key: 'fullName', header: <span title="Họ và tên">Họ tên</span>, width: 220 },
+  { key: 'branchCode', header: <span title="Chi nhánh làm việc">Chi nhánh</span>, type: 'code', width: 100 },
+  { key: 'hireDate', header: <span title="Ngày vào làm">Ngày vào làm</span>, type: 'date', width: 110 },
+  { key: 'wageRegion', header: <span title="Vùng lương tối thiểu">Vùng</span>, width: 70, value: (r) => REGION[r.wageRegion - 1] ?? '' },
+  { key: 'status', header: <span title="Tình trạng làm việc">Tình trạng</span>, width: 110, value: (r) => EMP_STATUS[r.status] },
+  { key: 'isActive', header: <span title="Đang dùng / ngừng dùng">Dùng</span>, width: 90, value: (r) => (r.isActive ? 'Đang dùng' : 'Ngừng dùng') },
+  { key: 'note', header: <span title="Ghi chú">Ghi chú</span>, width: 220 },
+];
+const cotDm04 = (chon: GridColumn<Dm04Row>): GridColumn<Dm04Row>[] => [
+  chon,
+  { key: 'code', header: <span title="Mã ở Danh mục nhân viên DM04">Mã NV</span>, type: 'code', width: 110 },
+  { key: 'name', header: <span title="Tên ở DM04 — điền sẵn vào hồ sơ">Tên ở DM04</span>, width: 260 },
+  { key: 'note', header: <span title="Ghi chú ở DM04">Ghi chú</span>, width: 260 },
+];
+
 export function NhanVienPage() {
   const api = useApi();
   const can = useCan();
@@ -39,23 +57,8 @@ export function NhanVienPage() {
   const lapTuDm04 = (d: Dm04Row) => { setNotice(null); setOpen({ employee: null, preset: { code: d.code, fullName: d.name } }); };
   const openOne = async (e: Employee) => { setNotice(null); setOpen({ employee: await api.get<Employee>(`${M}/nhan-vien/${e.id}`) }); };
 
-  const columns: GridColumn<Employee>[] = [
-    ch.cot,
-    { key: 'code', header: <span title="Mã nhân viên (DM04)">Mã NV</span>, type: 'code', width: 110 },
-    { key: 'fullName', header: <span title="Họ và tên">Họ tên</span>, width: 220 },
-    { key: 'branchCode', header: <span title="Chi nhánh làm việc">Chi nhánh</span>, type: 'code', width: 100 },
-    { key: 'hireDate', header: <span title="Ngày vào làm">Ngày vào làm</span>, type: 'date', width: 110 },
-    { key: 'wageRegion', header: <span title="Vùng lương tối thiểu">Vùng</span>, width: 70, value: (r) => REGION[r.wageRegion - 1] ?? '' },
-    { key: 'status', header: <span title="Tình trạng làm việc">Tình trạng</span>, width: 110, value: (r) => EMP_STATUS[r.status] },
-    { key: 'isActive', header: <span title="Đang dùng / ngừng dùng">Dùng</span>, width: 90, value: (r) => (r.isActive ? 'Đang dùng' : 'Ngừng dùng') },
-    { key: 'note', header: <span title="Ghi chú">Ghi chú</span>, width: 220 },
-  ];
-  const colsThieu: GridColumn<Dm04Row>[] = [
-    chThieu.cot,
-    { key: 'code', header: <span title="Mã ở Danh mục nhân viên DM04">Mã NV</span>, type: 'code', width: 110 },
-    { key: 'name', header: <span title="Tên ở DM04 — điền sẵn vào hồ sơ">Tên ở DM04</span>, width: 260 },
-    { key: 'note', header: <span title="Ghi chú ở DM04">Ghi chú</span>, width: 260 },
-  ];
+  const columns = cotHoSo(ch.cot);
+  const colsThieu = cotDm04(chThieu.cot);
 
   return (
     <div>
