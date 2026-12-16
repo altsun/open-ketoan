@@ -10985,7 +10985,7 @@
       "phase": "PHASE-044",
       "title": "G03 — kiểm số tài khoản: thiếu STK chặn chi chuyển khoản; đổi STK phải được duyệt, chặn chi 3 ngày sau khi đổi",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
@@ -11073,7 +11073,7 @@
       "phase": "PHASE-044",
       "title": "G07 — tạm ứng nhiều người một lần; chặn vượt công đã làm × lương ngày, chặn người có quyết định nghỉ việc",
       "priority": "P1",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
