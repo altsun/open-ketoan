@@ -27,6 +27,14 @@ import {
   type DocRow, type Tx,
 } from './store.js';
 import { LEDGER } from '@ketoan/ledger-port';
+// [2026-12-16 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: nhân viên bán mặc định, ship thu hộ (đóng góp)
+import { huyShipThuHo, nopShipThuHo, type ShipThuHo } from './ship-thu-ho.js';
+
+/** Nhân viên bán mặc định = người lập (tài khoản người dùng; khoá API / AI không phải nhân viên → không gán) — như máy bán NT-BH-105. */
+export function nhanVienMacDinh(actor: { id: string; name?: string | null; kind?: string }): { code: string; name: string } | undefined {
+  if (!actor.id || (actor.kind && actor.kind !== 'user')) return undefined;
+  return { code: actor.id.slice(0, 64), name: (actor.name ?? '').trim().slice(0, 255) };
+}
 
 const fail = (problems: string[]): never => { throw Errors.validation(problems.join(' · '), { items: problems }); };
 
@@ -368,6 +376,11 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
     input = { ...input, lines };
   } else input = { ...input, lines: input.lines.map(({ xuatVat: _x, ...l }) => l) };
   if (cur && cur.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới sửa');
+  // NT-BH-130 P1: phiếu bán chưa chọn nhân viên bán → người lập (giữ nhân viên đã lưu khi sửa).
+  if (kind === 'sale' && !input.employee) {
+    const nv = cur?.body.employee ?? nhanVienMacDinh(ctx.actor);
+    if (nv) input = { ...input, employee: nv };
+  }
   const order = opts.order ?? cur?.body.order;
   const prepared = await prepare(tx, kind, { ...input, order }, cur?.doc_id);
   if (prepared.problems.length) fail(prepared.problems);
@@ -524,14 +537,22 @@ export async function approve(ctx: ActionContext, id: string) {
     if (st && st.status !== 'cancelled') throw Errors.conflict(`Chứng từ trong sổ đang ở trạng thái "${st.status}" — chờ huỷ xong ở Trạm chứng từ ACC14 rồi duyệt lại`);
   }
   const version = prepared.r.ledger_version + 1;
+  // NT-BH-130 P1: phiếu bán cũ / phiếu giao từ đơn chưa có nhân viên bán → người duyệt.
+  const nv = prepared.r.kind === 'sale' && !body.employee ? nhanVienMacDinh(ctx.actor) : undefined;
+  const body1: Body = nv ? { ...body, employee: nv } : body;
   const submitted = await ctx.port(LEDGER).submit(toLedgerDoc({
-    docId: id, kind: prepared.r.kind, branchCode: prepared.r.branch_code, docNo: prepared.r.doc_no, docDate: prepared.r.doc_date, body,
+    docId: id, kind: prepared.r.kind, branchCode: prepared.r.branch_code, docNo: prepared.r.doc_no, docDate: prepared.r.doc_date, body: body1,
     version, originalDocId: prepared.original?.doc_id ?? null, catalog: prepared.catalog, reasonCode,
   }));
+  // NT-BH-130 P1: ship thu hộ — phiếu thu + phiếu kế toán 1311 / 33888 (lỗi sổ không chặn duyệt, trạng thái lưu trên phiếu).
+  const ship = prepared.r.kind === 'sale' ? await nopShipThuHo(ctx, {
+    docId: id, branchCode: prepared.r.branch_code, docNo: prepared.r.doc_no, docDate: prepared.r.doc_date, version, partner: body1.partner ?? null,
+  }, body1.shipCollect) : undefined;
+  const bodyOut: Body = ship ? { ...body1, shipCollect: ship } : body1;
   return ctx.data.module(async (tx) => {
     await saveDoc(tx, {
       docId: id, tenantId: ctx.tenant.id, kind: prepared.r.kind, branchCode: prepared.r.branch_code, warehouseCode: prepared.r.warehouse_code, docNo: prepared.r.doc_no,
-      docDate: prepared.r.doc_date, partnerCode: prepared.body.partner?.code ?? null, originalDocId: prepared.original?.doc_id ?? null, body, actor: ctx.actor.id, insert: false,
+      docDate: prepared.r.doc_date, partnerCode: prepared.body.partner?.code ?? null, originalDocId: prepared.original?.doc_id ?? null, body: bodyOut, actor: ctx.actor.id, insert: false,
     });
     await setStatus(tx, id, { status: 'approved', ledgerVersion: version, ledgerStatus: submitted.status, actor: ctx.actor.id });
     return toTradeDoc(await getDoc(tx, id));
@@ -558,13 +579,26 @@ export async function unapprove(ctx: ActionContext, id: string, reason: string) 
     return row;
   });
   const res = await ctx.port(LEDGER).cancel(docKeyOf(id), reason);
+  // NT-BH-130 P1: bỏ duyệt → huỷ phiếu thu tiền ship + phiếu kế toán 33888; phiếu giữ số tiền / hình thức để duyệt lại nộp lại.
+  const ship = (r.body as Body).shipCollect;
+  if (ship?.docs?.length) await huyShipThuHo(ctx, ship, reason);
   return ctx.data.module(async (tx) => {
     await setStatus(tx, id, { status: 'draft', ledgerStatus: res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : r.ledger_status, actor: ctx.actor.id });
+    if (ship?.docs?.length) {
+      const { docs: _d, ...giu } = ship as ShipThuHo;
+      const fresh = await getDoc(tx, id, true);
+      await saveDoc(tx, {
+        docId: id, tenantId: ctx.tenant.id, kind: fresh.kind, branchCode: fresh.branch_code, warehouseCode: fresh.warehouse_code, docNo: fresh.doc_no, docDate: fresh.doc_date,
+        partnerCode: fresh.partner_code, originalDocId: fresh.original_doc_id, body: { ...(fresh.body as Body), shipCollect: giu }, actor: ctx.actor.id, insert: false,
+      });
+    }
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: phiếu về nháp → gỡ phần voucher đã áp (giữ mã ở nháp); module voucher trả mã theo sự kiện (đóng góp)
     if ((r.body as VoucherBody).vouchers?.length) {
+      // NT-BH-130 P1: đọc thân phiếu mới (đã gỡ phiếu ship ở trên) rồi gỡ voucher.
+      const cur = await getDoc(tx, id, true);
       await saveDoc(tx, {
         docId: id, tenantId: ctx.tenant.id, kind: r.kind, branchCode: r.branch_code, warehouseCode: r.warehouse_code, docNo: r.doc_no, docDate: r.doc_date,
-        partnerCode: r.partner_code, originalDocId: r.original_doc_id, body: stripVouchers(r.body as VoucherBody) as Body, actor: ctx.actor.id, insert: false,
+        partnerCode: r.partner_code, originalDocId: r.original_doc_id, body: stripVouchers(cur.body as VoucherBody) as Body, actor: ctx.actor.id, insert: false,
       });
     }
     return { ...toTradeDoc(await getDoc(tx, id)), reversed: res.reversed };
