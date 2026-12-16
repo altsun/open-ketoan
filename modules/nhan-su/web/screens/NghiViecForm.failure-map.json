@@ -16,7 +16,7 @@
     "sua",
     "duyet",
     "ghi-so",
-    "bo-ghi-so",
+    "x-bo-ghi-so",
     "huy"
   ],
   "questions": [
@@ -61,12 +61,12 @@
       "answer": "Nhân viên: hồ sơ đang dùng của chi nhánh chọn, phải có hợp đồng đang hiệu lực vào ngày làm việc cuối (NS_NV_NO_CONTRACT). Không thêm tại chỗ — nhân viên mới lập ở NSU02."
     },
     {
-      "id": "Q-NSU12-01",
+      "id": "Q-NSUL-01",
       "ask": "Quyết toán nghỉ việc gồm những khoản nào, hạch toán ra sao?",
       "answer": "Bản mô tả §11.3–11.4: lương đến ngày nghỉ ở bảng lương tháng (BH theo quy tắc 14 ngày); bảng quyết toán: tiền phép chưa nghỉ = lương HĐ / công chuẩn × ngày phép còn (chịu thuế), trợ cấp thôi việc (Điều 46 — phần luật không thuế, phần vượt chịu thuế), bồi thường nghỉ trái luật (Có 711), thiếu hụt có biên bản (Có 1388); thuế gộp tháng. Phép, trợ cấp: Nợ 641/642 / Có 334; chi: Nợ 334 / Có 112 ở NSU05. Các điểm chưa có trả lời của kế toán trưởng ghi ở hướng dẫn mục Còn chờ."
     },
     {
-      "id": "Q-NSU12-02",
+      "id": "Q-NSUL-02",
       "ask": "Khi nào được đóng hồ sơ?",
       "answer": "§11 nguyên tắc: bàn giao / thu hồi xong hết (NS_NV_CHECKLIST_OPEN), bảng lương tháng nghỉ đã ghi sổ (NS_NV_SALARY_OPEN), bảng quyết toán đã chi đủ (NS_NV_SETTLE_OPEN). Đóng xong hồ sơ nhân viên ngừng dùng."
     }

@@ -60,22 +60,22 @@
       "answer": "Không có danh sách chọn. Dòng bảng = nhân viên đang dùng của chi nhánh có hợp đồng đã duyệt trong kỳ; tính lại thì nhân viên ngừng dùng / hết hợp đồng ra khỏi bảng, nhân viên mới đủ điều kiện vào bảng. Dòng lạ → NS_BL_LINE_UNKNOWN."
     },
     {
-      "id": "Q-NSU04-02",
+      "id": "Q-NSUD-02",
       "ask": "Miễn thuế TNCN tiền làm thêm giờ, làm đêm: miễn toàn bộ hay chỉ phần trả cao hơn giờ thường?",
       "answer": "Kế toán trưởng chốt 2026-12-16 (Q044-6): chỉ miễn phần trả cao hơn giờ thường. Cài đặt bizcity.nhan_su.pit_ot_exempt (NSU09) = library thì theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. Màn ghi rõ bảng đang tính theo cách nào."
     },
     {
-      "id": "Q-NSU04-03",
+      "id": "Q-NSUD-03",
       "ask": "Ai được duyệt bảng lương, mấy cấp? Người tính / người gửi có tự duyệt được không?",
       "answer": "Cài đặt bizcity.nhan_su.approval_levels (NSU09): 1 hoặc 2 cấp. Người tính lại lần cuối và người gửi duyệt không được duyệt; 2 cấp thì hai người duyệt khác nhau (NS_BL_SOD, 403). Mặc định 1 cấp — kế toán trưởng chốt (00 §8.1)."
     },
     {
-      "id": "Q-NSU04-04",
+      "id": "Q-NSUD-04",
       "ask": "Ghi sổ bảng lương thiếu lý do khoản trừ / cơ quan nhận thì sao?",
       "answer": "Bảng có đoàn phí / thu hồi / khoản trừ khác mà chưa khai lý do ở NSU09 → chặn trước khi gửi sổ (NS_SO_REASON_MISSING), không gì được ghi. Cơ quan nhận BH / KPCĐ / thuế chưa khai hoặc chưa có ở danh mục đối tượng → sổ từ chối (tài khoản 338x / 3335 bắt buộc đối tượng)."
     },
     {
-      "id": "Q-NSU04-B6",
+      "id": "Q-NSUD-06",
       "ask": "Kỳ có bảng công thì công trên bảng lương lấy ở đâu, sửa thế nào?",
       "answer": "Bảng công đã chốt (NSU06): công chuẩn, công, làm thêm, giờ đêm lấy từ đó, ô trên NSU04 chỉ xem; muốn sửa thì mở lại công, sửa, chốt, Tính lại. Bảng công chưa chốt / đổi sau lần tính thì không gửi duyệt được. Kỳ không có bảng công: nhập tay như B2."
     }
@@ -89,7 +89,7 @@
       "when": "Công hưởng lương vượt công chuẩn + ngày lễ (NS_LUONG_PAID_DAYS)",
       "target": {
         "kind": "field",
-        "path": "lines[].paidDays"
+        "path": "lines.*.paidDays"
       },
       "catchAt": [
         "ui",
@@ -107,7 +107,7 @@
       "when": "Giờ làm thêm vượt giới hạn BLLĐ (tháng NS_LUONG_OT_CAP, ngày NS_LUONG_OT_DAY_CAP, năm NS_LUONG_OT_YEAR_CAP): vẫn trả lương, phần vượt không được miễn thuế TNCN (kế toán trưởng 2026-12-11)",
       "target": {
         "kind": "field",
-        "path": "lines[].otHours"
+        "path": "lines.*.otHours"
       },
       "catchAt": [
         "module"
@@ -122,7 +122,7 @@
       "level": "block",
       "when": "Gửi dòng của nhân viên không thuộc bảng (NS_BL_LINE_UNKNOWN)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -138,7 +138,7 @@
       "level": "block",
       "when": "Tính lại với phiên bản cũ, hoặc bảng đã huỷ",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -154,7 +154,7 @@
       "level": "block",
       "when": "Người không có quyền nhan-su:bang-luong-huy bấm huỷ bảng",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -171,14 +171,14 @@
       "level": "block",
       "when": "Người tính lại lần cuối / người gửi duyệt / người đã duyệt cấp 1 bấm duyệt (NS_BL_SOD)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Nhờ người khác có quyền duyệt",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_BL_SOD",
-      "basis": "Q-NSU04-03"
+      "basis": "Q-NSUD-03"
     },
     {
       "id": "NSU04-11",
@@ -187,7 +187,7 @@
       "level": "block",
       "when": "Kế toán (không có quyền nhan-su:bang-luong-duyet) bấm duyệt",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "ui",
@@ -204,14 +204,14 @@
       "level": "block",
       "when": "Ghi sổ khi bảng có khoản trừ mà chưa khai lý do (NS_SO_REASON_MISSING)",
       "target": {
-        "kind": "form"
+        "kind": "flow", "step": "khai-ly-do-ghi-so"
       },
       "catchAt": [
         "module"
       ],
       "hint": "Khai lý do ở Cài đặt nhân sự – lương (NSU09) rồi ghi sổ lại",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_SO_REASON_MISSING",
-      "basis": "Q-NSU04-04"
+      "basis": "Q-NSUD-04"
     },
     {
       "id": "NSU04-13",
@@ -220,7 +220,7 @@
       "level": "block",
       "when": "Ghi sổ bảng chưa duyệt / tính lại bảng đã gửi duyệt",
       "target": {
-        "kind": "form"
+        "kind": "flow", "step": "duyet-bang-luong"
       },
       "catchAt": [
         "ui",
@@ -237,7 +237,7 @@
       "level": "block",
       "when": "Bỏ ghi sổ khi bảng đã có phiếu chi / nộp (NS_BL_HAS_PAYMENTS)",
       "target": {
-        "kind": "form"
+        "kind": "state"
       },
       "catchAt": [
         "module"
@@ -279,7 +279,7 @@
       ],
       "hint": "Chốt công ở NSU06, bấm Tính lại rồi gửi duyệt",
       "test": "apps/api/test/nhan-su-b6.test.ts#NS_BL_TIMESHEET_OPEN",
-      "basis": "Q-NSU04-B6"
+      "basis": "Q-NSUD-06"
     },
     {
       "id": "NSU04-17",
@@ -296,7 +296,7 @@
       ],
       "hint": "Bấm Tính lại rồi gửi duyệt",
       "test": "apps/api/test/nhan-su-b6.test.ts#NS_BL_TIMESHEET_STALE",
-      "basis": "Q-NSU04-B6"
+      "basis": "Q-NSUD-06"
     }
   ]
 }
