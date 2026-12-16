@@ -17,7 +17,7 @@ const nhom = 'Kế toán';
 
 const MANUAL = ['manual'];
 dangKyManHinh({
-  key: 'ke-toan.phieu-ke-toan', ma: 'ACC16', nhom, nhan: 'Phiếu kế toán', duongDan: '/nghiep-vu/phieu-ke-toan',
+  key: 'ke-toan.phieu-ke-toan', ma: 'ACC16', nhom, nhan: 'Phiếu điều chỉnh kế toán', duongDan: '/nghiep-vu/phieu-ke-toan',
   thaoTac: {
     xem: T('phieu-ke-toan-xem', 'Xem', 'xem', [L('GET', '/api/v1/documents', MANUAL)]),
     them: T('phieu-ke-toan-lap', 'Thêm', 'ghi', [L('POST', '/api/v1/vouchers', MANUAL)]),

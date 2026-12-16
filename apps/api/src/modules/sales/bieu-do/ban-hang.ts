@@ -17,21 +17,24 @@ import { sql } from 'kysely';
 import { db } from '../../../db/client.js';
 import { tangGiam, tron, type Khoi } from './khung.js';
 import { banTheoChieu, soMaTheoNhan, tenTheoChieu, theoMoc, tonTheoChieu, tongBan, type Chieu } from './nguon-ban-hang.js';
-import { giaoNhanMau, KENH_MAU, mucTieuTam, HE_SO_KE_HOACH } from './du-lieu-mau.js';
+import { giaoNhanMau, mucTieuTam, HE_SO_KE_HOACH } from './du-lieu-mau.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const ngayThang = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
-/** Vòng quay / năm = giá vốn quy năm ÷ giá trị tồn; null khi không có tồn. */
-const vongQuay = (giaVon: number, soNgay: number, ton: number) => (ton > 0 ? (giaVon / soNgay) * 365 / ton : null);
+/** Vòng quay / năm = (giá vốn hàng bán trong kỳ × 365) ÷ (số ngày kỳ × tồn kho trung bình); null khi không có tồn.
+ *  [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: tồn kho trung bình = (tồn đầu kỳ + tồn cuối kỳ) ÷ 2 theo giá trị (đóng góp) */
+const vongQuay = (giaVon: number, soNgay: number, ton: number) => (ton > 0 ? (giaVon * 365) / (soNgay * ton) : null);
+const truNgay = (s: string, n = 1) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return iso(d); };
+const tonTb = (dau: Map<string, { giaTri: number }>, cuoi: Map<string, { giaTri: number }>, ma: string) => ((dau.get(ma)?.giaTri ?? 0) + (cuoi.get(ma)?.giaTri ?? 0)) / 2;
 
 // ── 5 thẻ số ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const kpi: Khoi = async ({ ky, pv }) => {
-  const [nay, truoc, tonNay, tonTruoc] = await Promise.all([
+  const [nay, truoc, tonNay, tonDau, tonTruoc, tonTruocDau] = await Promise.all([
     tongBan(pv, ky.tu, ky.den), tongBan(pv, ky.truocTu, ky.truocDen),
-    tonTheoChieu(pv, null, ky.den), tonTheoChieu(pv, null, ky.truocDen),
+    tonTheoChieu(pv, null, ky.den), tonTheoChieu(pv, null, truNgay(ky.tu)), tonTheoChieu(pv, null, ky.truocDen), tonTheoChieu(pv, null, truNgay(ky.truocTu)),
   ]);
-  const vqNay = vongQuay(nay.giaVon, ky.soNgay, tonNay.get('')?.giaTri ?? 0);
-  const vqTruoc = vongQuay(truoc.giaVon, ky.soNgay, tonTruoc.get('')?.giaTri ?? 0);
+  const vqNay = vongQuay(nay.giaVon, ky.soNgay, tonTb(tonDau, tonNay, ''));
+  const vqTruoc = vongQuay(truoc.giaVon, ky.soNgay, tonTb(tonTruocDau, tonTruoc, ''));
   const ngayTon = (v: number | null) => (v && v > 0 ? Math.round(365 / v) : null);
   const aov = (t: typeof nay) => (t.soDon ? t.tienBan / t.soDon : 0);
   return {
@@ -147,10 +150,11 @@ function xepLoai(vq: number): { loai: 'nhanh' | 'on' | 'cham' | 'ton-dong'; muc:
 const luanChuyen: Khoi = async ({ ky, pv, tuyChon }) => {
   const theo = THEO[tuyChon.theo ?? ''] ? (tuyChon.theo as string) : 'nhom';
   const chieu = THEO[theo]!;
-  const [ban, ton] = await Promise.all([banTheoChieu(pv, chieu, ky.tu, ky.den), tonTheoChieu(pv, chieu, ky.den)]);
-  const dong = [...ton.values()].filter((t) => t.giaTri > 0).map((t) => {
-    const vq = vongQuay(ban.get(t.ma)?.giaVon ?? 0, ky.soNgay, t.giaTri) ?? 0;
-    return { ma: t.ma, vongQuay: tron(Math.max(0, vq)), ngayTon: vq > 0 ? Math.round(365 / vq) : null, tonGiaTri: Math.round(t.giaTri), soMa: t.soMa, ...xepLoai(vq) };
+  const [ban, ton, tonDau] = await Promise.all([banTheoChieu(pv, chieu, ky.tu, ky.den), tonTheoChieu(pv, chieu, ky.den), tonTheoChieu(pv, chieu, truNgay(ky.tu))]);
+  const ma = new Set([...ton.keys(), ...tonDau.keys()]);
+  const dong = [...ma].map((m) => ({ ma: m, tb: tonTb(tonDau, ton, m), soMa: ton.get(m)?.soMa ?? tonDau.get(m)?.soMa ?? 0, cuoi: ton.get(m)?.giaTri ?? 0 })).filter((t) => t.tb > 0).map((t) => {
+    const vq = vongQuay(ban.get(t.ma)?.giaVon ?? 0, ky.soNgay, t.tb) ?? 0;
+    return { ma: t.ma, vongQuay: tron(Math.max(0, vq)), ngayTon: vq > 0 ? Math.round(365 / vq) : null, tonGiaTri: Math.round(t.cuoi), tonTb: Math.round(t.tb), soMa: t.soMa, ...xepLoai(vq) };
   }).sort((a, b) => b.vongQuay - a.vongQuay);
   // 6 ô trải đều từ nhanh nhất tới chậm nhất (như mẫu: nhanh → ổn → chậm → tồn đọng).
   const chon = dong.length <= 6 ? dong : Array.from({ length: 6 }, (_, i) => dong[Math.round((i * (dong.length - 1)) / 5)]!);
@@ -159,26 +163,27 @@ const luanChuyen: Khoi = async ({ ky, pv, tuyChon }) => {
 };
 
 // ── Kênh bán ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: từng cửa hàng chọn nguồn bán → đếm đơn theo nguồn ở từng cửa hàng.
+//   Số đơn theo kênh lấy từ báo cáo Bán hàng theo kênh (module máy bán: đơn máy bán + phiếu BH10); khối này trả kỳ + cửa hàng trong phạm vi (đóng góp)
 const kenhBan: Khoi = async ({ ky, pv }) => {
-  const nay = await tongBan(pv, ky.tu, ky.den);
-  const cuaHangNgay = nay.soSp / ky.soNgay;
-  const rows = [{ ma: 'cua-hang', ten: 'Cửa hàng', phu: 'Offline', spNgay: tron(cuaHangNgay), cr: null as number | null, mau: false },
-    ...KENH_MAU.map((k) => ({ ma: k.ma, ten: k.ten, phu: k.phu, spNgay: tron(cuaHangNgay * k.tiLe), cr: k.cr, mau: true }))];
-  const tong = rows.reduce((s, r) => s + r.spNgay, 0) || 1;
-  return { dong: rows.map((r) => ({ ...r, tyTrong: Math.round((r.spNgay / tong) * 100) })) };
+  const ch = pv.branchIds ? (await sql<{ code: string }>`SELECT code FROM branches WHERE tenant_id = ${pv.tenantId} AND id = ANY(${pv.branchIds}::bigint[]) AND NOT EXISTS (SELECT 1 FROM branches c WHERE c.tenant_id = branches.tenant_id AND c.parent_id = branches.id)`.execute(db)).rows.map((r) => r.code) : null;
+  return { tu: ky.tu, den: ky.den, soNgay: ky.soNgay, cuaHang: ch };
 };
 
 // ── Hoàn thành đơn ───────────────────────────────────────────────────────────────────────────────────────────────────
 const hoanThanh: Khoi = async ({ ky, pv }) => {
   const [nay, truoc] = await Promise.all([tongBan(pv, ky.tu, ky.den), tongBan(pv, ky.truocTu, ky.truocDen)]);
   const tra = (t: typeof nay) => (t.tienBan ? (t.tienTra / t.tienBan) * 100 : 0);
-  const quay = (t: typeof nay) => (t.soKhach ? (t.khachQuayLai / t.soKhach) * 100 : 0);
+  // [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: KH quay lại = khách (có SĐT) mua > 2 đơn ÷ tổng khách có SĐT × 100; UPT = SP bán ra ÷ số giao dịch (đóng góp)
+  const quay = (t: typeof nay) => (t.khachSdt ? (t.quayLaiSdt / t.khachSdt) * 100 : 0);
+  const upt = (t: typeof nay) => (t.soDon ? t.spBan / t.soDon : 0);
   const mau = giaoNhanMau(`${pv.donVi?.code ?? ''}|${ky.ma}`);
   return {
     otd: { ...mau.otd, mau: true },
     tyLeTra: { giaTri: tron(tra(nay)), chenh: truoc.tienBan ? tron(tra(nay) - tra(truoc)) : null },
     chuKy: { ...mau.chuKy, mau: true },
-    khachQuayLai: { giaTri: tron(quay(nay)), chenh: truoc.soKhach ? tron(quay(nay) - quay(truoc)) : null },
+    khachQuayLai: { giaTri: tron(quay(nay)), chenh: truoc.khachSdt ? tron(quay(nay) - quay(truoc)) : null, soKhach: nay.khachSdt, soQuayLai: nay.quayLaiSdt },
+    upt: { giaTri: tron(upt(nay)), chenh: truoc.soDon ? tron(upt(nay) - upt(truoc)) : null, soSp: Math.round(nay.spBan), soDon: nay.soDon },
     nps: { ...mau.nps, mau: true },
   };
 };
@@ -189,7 +194,7 @@ const vung: Khoi = async ({ ky, pv }) => {
   const sau = pv.donVi ? pv.donVi.path.split('/').length : 0;
   const cap = Math.max(2, sau + 1);
   const [nay, namTruoc] = await Promise.all([banTheoChieu(pv, 'vung', ky.tu, ky.den, cap), banTheoChieu(pv, 'vung', ky.namTruocTu, ky.namTruocDen, cap)]);
-  const xep = [...nay.values()].sort((a, b) => b.doanhThu - a.doanhThu).slice(0, 4);
+  const xep = [...nay.values()].sort((a, b) => b.doanhThu - a.doanhThu).slice(0, 3); // công thức sửa đổi: top 3 vùng / chi nhánh doanh thu cao nhất
   const ten = await tenTheoChieu(pv.tenantId, 'vung', xep.map((r) => r.ma).filter(Boolean));
   const cap1 = xep.find((r) => r.ma)?.ma;
   const capNhan = cap1 ? (await sql<{ level_label: string }>`SELECT level_label FROM branches WHERE tenant_id = ${pv.tenantId} AND code = ${cap1}`.execute(db)).rows[0]?.level_label ?? '' : '';

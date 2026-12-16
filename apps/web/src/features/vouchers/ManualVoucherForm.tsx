@@ -34,6 +34,7 @@ import { C, L, VoucherModal, readOnlyReason, useVoucherSave } from '@/components
 import { useDimension } from '@/components/voucher/lookups';
 import { LOAI_KE_TOAN } from './loaiPhieu';
 import { NgayInput } from '@/components/NgayInput';
+import { Link } from 'react-router-dom';
 
 interface Account { code: string; name: string; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean }
 interface Dimension { code: string; name: string; isActive: boolean }
@@ -125,7 +126,9 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
   const p = existing?.payload ?? initial;
   const pv = p as Partial<VoucherInput> | undefined;
   const cancelled = existing?.status === 'cancelled';
-  const dis = cancelled || existing?.canModify === false;
+  // [2026-12-16 Nguyễn Văn Thủy] PDCKT — bút toán do chứng từ nghiệp vụ tự sinh (mua hàng, tài sản…): chỉ xem, sửa ở chứng từ gốc (đóng góp)
+  const nguon = (p as { sourceRef?: { label?: string; url?: string } } | undefined)?.sourceRef;
+  const dis = cancelled || existing?.canModify === false || Boolean(nguon);
 
   const { data: branches } = useBranches();
   const { data: accounts = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
@@ -356,9 +359,10 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
   return (
     <>
     <VoucherModal
-      title="Phiếu kế toán khác" existing={existing} readOnly={dis} saving={saving}
+      title={nguon ? `Bút toán của ${nguon.label ?? 'chứng từ gốc'}` : 'Phiếu điều chỉnh kế toán'} existing={existing} readOnly={dis} saving={saving}
+      titleExtra={nguon?.url ? <Link className="btn btn-xs" to={nguon.url} onClick={onClose}>Mở chứng từ gốc</Link> : undefined}
       onSave={() => doSave(false)} onSaveNew={() => doSave(true)} printSlot={<PrintButton bare screen={VOUCHER_SCREEN['manual']} templates={VOUCHER_TEMPLATES['manual']} disabled={!existing} getDocs={(): PrintSheet[] => (existing ? [{ type: 'manual', docNo: existing.docNo, voucher: existing.payload, signatures, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }] : [])} />} onExport={exportRows} onDelete={doDelete} onClose={onClose}
-      error={error} readOnlyText={readOnlyReason(existing, { external: false })} advisories={advisories}
+      error={error} readOnlyText={nguon ? `Bút toán tự sinh từ ${nguon.label ?? 'chứng từ gốc'} — sửa, bỏ ghi sổ ở chứng từ gốc` : readOnlyReason(existing, { external: false })} advisories={advisories}
     >
           <div className="vf-head-grid vf-head-grid-3">
             <L c={1} r={1} req>Số chứng từ</L>

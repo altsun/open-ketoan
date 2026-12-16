@@ -25,7 +25,7 @@ import { ok } from '../../core/http.js';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { assetService, soDuChoGhiTang, ungVienGhiTang } from './asset.service.js';
+import { assetService, nguonTaiSan, soDuChoGhiTang, ungVienGhiTang } from './asset.service.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { voucherLineSchema } from '@ketoan/contracts';
 import { voucherService } from '../../kernel/public.js';
@@ -200,7 +200,7 @@ export const assetWriteActions: AnyActionDef[] = [
       if (!ghiTang) return assetService.createIn(trx, auth, input);
       if (ghiTang.lines[0]?.debitAccount !== (input.kind === 'fixed_asset' ? input.assetAccount : input.depreciationAccount)) throw Errors.validation('Dòng đầu chứng từ ghi tăng phải Nợ đúng TK của thẻ (TK nguyên giá / TK chờ phân bổ)');
       const created = await voucherService.createIn(trx, auth, {
-        docType: 'manual', branchCode: input.branchCode, docDate: ghiTang.docDate, description: ghiTang.description, counterparty: '', reference: `Tài sản ${input.code}`,
+        docType: 'manual', branchCode: input.branchCode, docDate: ghiTang.docDate, description: ghiTang.description, counterparty: '', reference: `Tài sản ${input.code}`, sourceRef: nguonTaiSan(input.kind, input.code),
         partnerCode: ghiTang.partnerCode, lines: ghiTang.lines,
       } as Parameters<typeof voucherService.createIn>[2]);
       const kq = await assetService.createIn(trx, auth, { ...input, source: { eventId: String(created.id), lineNo: 1 } });

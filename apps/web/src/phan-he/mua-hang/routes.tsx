@@ -12,6 +12,8 @@ import { TongHopTheoChiNhanhPage, TongHopTheoHangPage } from './tong-hop/TongHop
 import { SoKhoTheoMatHangPage, TonKhoTheoMatHangPage } from './bao-cao-kho/BaoCaoKhoPages';
 import { ChinhSachPage } from './chinh-sach/ChinhSachPage';
 import { ChiTietChinhSachPage } from './chinh-sach/ChiTietChinhSachPage';
+import { ChiTietCsPage } from './chinh-sach/ChiTietCsPage';
+
 import { HanMucPage } from './han-muc/HanMucPage';
 import { ThuongPage } from './thuong/ThuongPage';
 import { PhanBoPage } from './phan-bo/PhanBoPage';
@@ -71,6 +73,8 @@ export const muaHangRoutes = (
     <Route path="mua-hang/hoa-don-ncc" element={<HoaDonNccPage />} />
     <Route path="mua-hang/hoa-don-thay-the" element={<HoaDonThayThePage />} />
     <Route path="mua-hang/chinh-sach" element={<ChinhSachPage />} />
+    <Route path="mua-hang/chinh-sach/chi-tiet" element={<ChiTietCsPage />} />
+    <Route path="mua-hang/bao-cao-chinh-sach" element={<Navigate to="/mua-hang/chinh-sach?the=bao-cao" replace />} />
     <Route path="mua-hang/chi-tiet-chinh-sach" element={<ChiTietChinhSachPage />} />
     <Route path="mua-hang/han-muc" element={<HanMucPage />} />
     <Route path="mua-hang/thuong" element={<ThuongPage />} />

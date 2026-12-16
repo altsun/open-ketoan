@@ -19,6 +19,7 @@ import type { Policy, SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
+import { kiemDieuKhoan, type DieuKhoan } from './dieu-khoan-bo-sung.js';
 import { contractTermsAt } from './kiem-soat-hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -71,7 +72,8 @@ export const contractInput = z.object({
   /** Giá trị: dự kiến (cảnh báo khi vượt) hay hạn mức cứng (chặn chứng từ vượt). */
   valueMode: z.enum(['estimate', 'cap']).default('estimate'),
   /** Điều khoản khác ngoài điều khoản chuẩn (hợp tác truyền thông, Ecom, trưng bày…). */
-  otherTerms: z.array(z.object({ title: z.string().trim().min(1).max(200), content: z.string().trim().max(2000).default('') })).max(50).default([]),
+  // [2026-12-16 Nguyễn Văn Thủy] HD-DK — giới hạn 50 dòng / 200 / 2.000 ký tự, bắt tiêu đề + nội dung ở kiemDieuKhoan (báo lỗi theo dòng, cùng quy tắc với phụ lục) (đóng góp)
+  otherTerms: z.array(z.object({ title: z.string().max(1000).default(''), content: z.string().max(10000).default('') })).max(500).default([]),
   /** Đổi trả: tối đa % giá trị hàng đã mua, trong số ngày kể từ ngày nhận. */
   returnPct: z.number().min(0).max(100).nullish(),
   returnDays: z.number().int().min(0).max(3650).nullish(),
@@ -317,13 +319,14 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     const bad = b.skus.filter((s) => !b.brandCodes.includes(rows.find((r) => r.sku === s)?.brand_code ?? ''));
     if (bad.length) throw Errors.validation(`Mặt hàng không thuộc nhãn của hợp đồng (${b.brandCodes.join(', ')}): ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? '…' : ''}`);
   }
+  const dieuKhoan = kiemDieuKhoan(b.otherTerms, Array.isArray(old.otherTerms) ? (old.otherTerms as DieuKhoan[]) : []);
   const extra = Object.fromEntries(Object.entries({
     ...old, type: b.type, partnerCode: b.partnerCode || undefined, signedDate: b.signedDate ?? undefined, startDate: b.startDate ?? undefined, endDate: b.endDate ?? undefined,
     status: b.status, branchCodes: b.branchCodes, brandCodes: b.brandCodes, skus: [...new Set(b.skus)], value: b.value ?? undefined, pricesIncludeVat: b.pricesIncludeVat || undefined, vatRate: b.pricesIncludeVat ? (b.vatRate ?? undefined) : undefined, paymentTermDays: b.paymentTermDays ?? undefined,
     signerSeller: b.signerSeller, signerBuyer: b.signerBuyer, deliveryPlace: b.deliveryPlace, freightBy: b.freightBy, returnTerms: b.returnTerms,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
-    signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
+    signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: dieuKhoan.length ? dieuKhoan : undefined,
     returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, returnDateMin: b.returnDateMin ?? undefined, returnDateMax: b.returnDateMax ?? undefined, returnBrandPct: Object.keys(b.returnBrandPct).length ? b.returnBrandPct : undefined, returnQtyPct: b.returnQtyPct ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     planMode: b.planMode || undefined, planValues: b.planMode && Object.keys(b.planValues).length ? b.planValues : undefined,

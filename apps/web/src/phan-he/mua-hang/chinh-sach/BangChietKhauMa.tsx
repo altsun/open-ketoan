@@ -19,6 +19,7 @@ import { P, purchaseApi } from '../du-lieu';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
 import { XuatVatO } from '@/components/XuatVatO';
+import { ChonTim } from './ChonTim';
 
 const COLS: GuideColumn[] = [
   { name: 'Mã hàng', required: true, aliases: 'Mã SP, SKU', example: '130181002', note: 'Mã trong danh mục mặt hàng (mã chưa có báo đỏ, không lấy)' },
@@ -122,11 +123,11 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
                   <td>{(() => {
                     const us = units.data?.[it.sku] ?? [];
                     const cur = us.find((u) => u.unit.toLowerCase() === (it.unit ?? '').toLowerCase())?.unit ?? it.unit ?? '';
-                    return <select className="select input" value={cur} title="Trống = mọi ĐVT; chọn ĐVT thì chỉ áp khi dòng phiếu đúng ĐVT đó" onChange={(e) => set(idx, { unit: e.target.value || undefined })}>
+                    return <ChonTim className="input" value={cur} title="Trống = mọi ĐVT; chọn ĐVT thì chỉ áp khi dòng phiếu đúng ĐVT đó" onChange={(e) => set(idx, { unit: e.target.value || undefined })}>
                       <option value="">mọi ĐVT</option>
                       {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa thiết lập)</option>}
                       {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` ×${u.ratio}` : ''}</option>)}
-                    </select>;
+                    </ChonTim>;
                   })()}</td>
                   <td><input className="input num" value={it.minQty ?? ''} onChange={(e) => set(idx, { minQty: n(e.target.value) })} /></td>
                   <td><input className="input" value={it.note ?? ''} onChange={(e) => set(idx, { note: e.target.value })} /></td>

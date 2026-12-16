@@ -36,7 +36,9 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { api, errorText } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
-import { GOODS_KINDS, KIND_LABEL, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
+import type { Policy } from '@bizcity/mua-hang-domain';
+import { donTuChinhSach } from '../chinh-sach/don-dat';
+import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 import { NhapLoi } from './NhapLoi';
@@ -404,9 +406,14 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     const hd = params.get('hd');
     // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trả tiền NCC mọi lối đều mở màn Trả tiền theo hoá đơn (một màn, đồng nhất) (đóng góp)
     if (k === 'payment') { setTraTien({ ncc: ncc ?? '', chon: [] }); return; }
-    setEditing({ ...newDoc(k, ncc ?? undefined), ...(hd ? { contractCode: hd } : {}) });
+    // [2026-12-16 Nguyễn Văn Thủy] CSTM — ?cs=<id chính sách>: đơn đặt điền sẵn hàng tặng / hàng mua, chi nhánh, ngày giao, ghi chú theo chính sách (khai trương, mua X tặng Y…) (đóng góp)
+    const cs = params.get('cs'); const cn = params.get('cn') ?? '';
+    const moi = { ...newDoc(k, ncc ?? undefined), ...(hd ? { contractCode: hd } : {}) };
+    if (cs) void (async () => {
+      try { const p = (await api.get<Policy[]>(`${P}/policies`)).find((x) => x.id === cs); setEditing(p ? { ...moi, ...(await donTuChinhSach(p, cn)) } : moi); } catch (e) { setNotice(errorText(e)); setEditing(moi); }
+    })(); else setEditing(moi);
     // [2026-11-25 Nguyễn Văn Thủy] lệnh ?moi đã chạy: bỏ khỏi địa chỉ (replace) — quay lại thẻ / bấm lại menu không mở phiếu mới đè phiếu đang dở (đóng góp)
-    if (!embedded) { const p = new URLSearchParams(params); p.delete('moi'); p.delete('hd'); const q = p.toString(); navigate({ search: q ? `?${q}` : '' }, { replace: true }); }
+    if (!embedded) { const p = new URLSearchParams(params); p.delete('moi'); p.delete('hd'); p.delete('cs'); p.delete('cn'); const q = p.toString(); navigate({ search: q ? `?${q}` : '' }, { replace: true }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, navKey]);
 
