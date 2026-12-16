@@ -262,3 +262,36 @@ Kết quả máy dev, **LOCAL_ONLY**. CI trên GitHub vẫn khoá vì billing (B
 - Test: `quyenDong.test.ts` 6 ca (đủ quyền giữ hành vi cũ; chỉ xem; thiếu từng quyền). `apps/api/test/mh12-quyen-xem.test.ts` 2 ca: Cấm `mua-hang:chung-tu-xem` thì GET danh sách và GET một phiếu 403; chỉ có Thêm / Sửa thì `xoa` và `unapprove` 403. Cả bộ `test/phan-quyen*` đạt trên CSDL test riêng.
 - Còn thiếu: test vẽ màn MH11 với người chỉ có quyền xem (bước 1 §4.8); form phiếu mở bằng Xem chưa khoá ô theo quyền (máy chủ vẫn chặn lưu).
 - **Đề xuất điểm MH-12: 3 → 4** (có test đã chạy cho logic và máy chủ, chưa test giao diện). Điểm do người kiểm độc lập chấm lại; bảng §4.8 giữ nguyên.
+
+### 4.10 MH-17 lưu bộ lọc, MH-18 màn nhỏ
+
+<!-- [2026-12-16 10:24 AM Võ Hoàng] PHASE-047 — §4.10: MH-17 bộ lọc MH11 trên URL + Bộ lọc của tôi (SavedViews lõi), MH-18 CSS ≤ 640px; đề xuất điểm (đóng góp) -->
+
+Kết quả máy dev, **LOCAL_ONLY** (CI khoá vì billing).
+
+**Tra trước khi viết.** Lõi `@bizcity/web-shell` 0.9.0 đã có: `parseListUrl` / `listUrl` (trạng thái danh sách trên URL `?q=&f.<trường>.<phép>=`), `SavedViews` + `saved-views-model` (bộ lọc của tôi, trùng tên thì thay, trần 20), bố cục thẻ của lưới ≤ 640px (`data-grid`). Dùng lại, không viết bản thứ hai.
+
+**MH-17 — đã làm:**
+
+- `chung-tu/mh11Url.ts`: `MH11_META` (chỉ `list.filters`: `doc_date` gte / lte, `branch` in, `wh` in, `status` eq, `partner` eq), `boLocTuUrl`, `chuoiBoLoc`, `ganBoLoc`. Liên kết cũ `?trang-thai`, `?ncc` vẫn nhận; khi ghi khoá lõi thì bỏ hai tham số đó để F5 không quay về giá trị cũ.
+- `ChungTuPage.tsx` (MH11 gọn): mở màn đọc bộ lọc từ URL; đổi bộ lọc ghi lại URL bằng `navigate(…, { replace: true })` — TabWorkspace giữ khoá thẻ khi cùng đường dẫn, nên lệnh `?mo` / `?moi` không chạy lại; thẻ lưu `search` nên F5 khôi phục đủ.
+- `components/khung/BoLocCuaToi.tsx`: `SavedViews` của lõi qua cửa khung, nút "Bộ lọc của tôi ▾" cạnh phễu (`ThanhDanhSach` thêm `boLocDaLuu`). Bộ chuyển `boLocCall` nhận `core.me.meta.list` / `set` và lưu ở bộ nhớ trình duyệt theo đơn vị × người dùng. Bộ lọc dùng chung của đơn vị (`core.views.shared.*`) chưa có máy chủ ⇒ lõi tự ẩn phần đó.
+- Test: `mh11Url.test.ts` 6 ca; `BoLocCuaToi.test.tsx` 5 ca chạy cùng `withView` / `savedViewsOf` / `currentView` / `sharedViewsOff` của lõi.
+
+**MH-17 — còn thiếu:** máy chủ chưa có `core.me.meta` (bộ lọc chỉ ở trình duyệt đang dùng, không theo người sang máy khác); sắp xếp cột và cỡ trang chưa lên URL (DataGrid của app tự giữ, đi cùng S047-45); chưa test vẽ màn (web không có DOM giả — thêm jsdom / testing-library là thêm phụ thuộc, cần PR chốt thiết kế).
+
+**MH-18 — đã làm:** `khung.css` khối `@media (max-width: 640px)` (mốc của lõi) cho thanh nút, ngăn Bộ lọc, hộp chọn kỳ (danh sách kỳ nằm trên lịch), mũi tên Chức năng, thanh "Đã chọn N": ô bấm ≥ 40px, hộp bật chiếm bề ngang màn.
+
+**MH-18 — còn thiếu:** bảng dữ liệu vẫn cuộn ngang; dạng thẻ là của lưới lõi, đến khi MH11 dùng lưới lõi (S047-45). Repo không có công cụ test trình duyệt (Playwright), nên **chưa có bằng chứng chạy** cho bố cục — chỉ build đạt.
+
+**Đề xuất điểm** (người kiểm độc lập chấm lại, bảng §4.8 giữ nguyên): MH-17 2 → 4 (có test đã chạy cho URL và bộ lọc đã lưu, chưa test giao diện, chưa lưu máy chủ); MH-09 3 → 4 (bộ lọc còn sau F5, cùng test `mh11Url`); MH-18 2 → 3 (có mã, chưa test).
+
+| Cổng | Kết quả |
+|---|---|
+| typecheck | 0 lỗi |
+| test web | 148 / 148 |
+| `vite build` | đạt |
+| `kiem-chuan.sh` | ĐẠT |
+| i18n-check | 1452 mới, bằng `dev` gốc (không tăng) |
+| lint `--changed origin/dev` | 0 phát hiện |
+
