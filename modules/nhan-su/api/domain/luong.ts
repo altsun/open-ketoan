@@ -36,7 +36,7 @@ export type PayParams = {
     brackets: { upTo: number | null; ratePct: number }[];       // TNCN_BAC_n_DEN / TNCN_THUE_SUAT_n, theo tháng
     selfDeduction: number;                   // TNCN_GIAM_TRU_BAN_THAN
     dependentDeduction: number;              // TNCN_GIAM_TRU_NPT
-    otExemptFull: boolean;                   // TNCN_MIEN_LAM_THEM_BAN_DEM = 1: miễn toàn bộ; 0: chỉ phần trả cao hơn giờ thường (Q044-6)
+    otExemptFull: boolean;                   // true: miễn toàn bộ; false: chỉ phần trả cao hơn giờ thường (Q044-6, mặc định — kế toán trưởng 2026-12-16)
     mealExemptMax: number | null;            // mức miễn tiền ăn giữa ca (kế toán thuế xác nhận); null = không miễn
     nonResidentPct: number;                  // TNCN_THUE_SUAT_KHONG_CU_TRU — trên thu nhập chịu thuế, không giảm trừ
     casualPct: number;                       // TNCN_TY_LE_VANG_LAI — trên thu nhập mỗi lần chi
@@ -263,7 +263,8 @@ export type PayPolicy = {
 const REGION_CODE: PayParamCode[] = ['LUONG_TOI_THIEU_VUNG_I', 'LUONG_TOI_THIEU_VUNG_II', 'LUONG_TOI_THIEU_VUNG_III', 'LUONG_TOI_THIEU_VUNG_IV'];
 
 /** Tham số bộ tính cho một nhân viên (vùng lương 1–4) từ giá trị thư viện và chính sách đơn vị. */
-export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: number, policy: PayPolicy): PayParams {
+// [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường — mặc định không miễn toàn bộ dù thư viện = 1 (đóng góp)
+export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: number, policy: PayPolicy, otExempt: 'premium' | 'library' = 'premium'): PayParams {
   return {
     hoursPerDay: v.GIO_LAM_VIEC_NGAY,
     otRatePct: { weekday: v.LAM_THEM_NGAY_THUONG, weekend: v.LAM_THEM_NGHI_TUAN, holiday: v.LAM_THEM_LE_TET },
@@ -283,7 +284,7 @@ export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: numb
         { upTo: null, ratePct: v.TNCN_THUE_SUAT_5 },
       ],
       selfDeduction: v.TNCN_GIAM_TRU_BAN_THAN, dependentDeduction: v.TNCN_GIAM_TRU_NPT,
-      otExemptFull: v.TNCN_MIEN_LAM_THEM_BAN_DEM === 1, mealExemptMax: policy.mealExemptMax,
+      otExemptFull: otExempt === 'library' && v.TNCN_MIEN_LAM_THEM_BAN_DEM === 1, mealExemptMax: policy.mealExemptMax,
       nonResidentPct: v.TNCN_THUE_SUAT_KHONG_CU_TRU, casualPct: v.TNCN_TY_LE_VANG_LAI, casualThreshold: v.TNCN_NGUONG_KHAU_TRU_VANG_LAI,
     },
     recoveryMaxPct: policy.recoveryMaxPct,

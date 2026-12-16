@@ -141,9 +141,13 @@ describe('PHASE-044 B2 — ghép tham số kỳ lương từ thư viện', () =>
   it('mã thư viện + chính sách → đúng bộ tham số của golden (BHXH doanh nghiệp = tổng ba quỹ)', () => {
     expect(buildPayParams(lib, 1, policy)).toEqual(P);
   });
-  it('vùng lương chọn đúng lương tối thiểu; TNCN_MIEN_LAM_THEM_BAN_DEM = 1 → miễn toàn bộ', () => {
+  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: mặc định chỉ miễn phần chênh dù thư viện = 1 (đóng góp)
+  it('vùng lương chọn đúng lương tối thiểu; Q044-6: mặc định chỉ miễn phần chênh, cài đặt library + thư viện = 1 → miễn toàn bộ', () => {
     expect(buildPayParams(lib, 3, policy).minWage).toBe(2);
-    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 1 }, 1, policy).pit.otExemptFull).toBe(true);
+    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 1 }, 1, policy).pit.otExemptFull).toBe(false);
+    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 1 }, 1, policy, 'premium').pit.otExemptFull).toBe(false);
+    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 1 }, 1, policy, 'library').pit.otExemptFull).toBe(true);
+    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 0 }, 1, policy, 'library').pit.otExemptFull).toBe(false);
   });
   it('ngày cuối kỳ: tháng 2 năm nhuận / không nhuận, tháng 12', () => {
     expect([periodEnd('2028-02'), periodEnd('2026-02'), periodEnd('2026-12')]).toEqual(['2028-02-29', '2026-02-28', '2026-12-31']);
