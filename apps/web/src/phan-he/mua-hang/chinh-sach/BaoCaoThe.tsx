@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CS_INFO, CS_LIST, KT_LIST, KT_NAME, csOf, ktOf, scopeBranches, type CsCode, type KtCode, type Policy } from '@bizcity/mua-hang-domain';
-import { PartnerPicker } from '@/components/pickers';
+import { CS_INFO, CS_LIST, KT_LIST, KT_NAME, csOf, giftItemsOf, ktOf, scopeBranches, type CsCode, type KtCode, type Policy } from '@bizcity/mua-hang-domain';
+import { ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
+import { api } from '@/lib/api';
 import { NgayInput } from '@/components/NgayInput';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -85,8 +86,18 @@ function BangTung({ rows, g, st }: { rows: Policy[]; g: Gi; st: St }) {
 }
 
 const KHAC: [string, string][] = [['/mua-hang/chi-tiet-chinh-sach', 'Từng dòng ưu đãi'], ['/mua-hang/chinh-sach-theo-hop-dong', 'Theo hợp đồng'], ['/mua-hang/thuc-hien-chinh-sach', 'Tình hình thực hiện'], ['/mua-hang/so-sanh-chinh-sach', 'So sánh chính sách']];
-interface LocBc { ncc: string; kt: string; nhom: string; tt: string; tim: string; loai: string; cn: string; tu: string; den: string }
-const LOC0: LocBc = { ncc: '', kt: '', nhom: '', tt: '', tim: '', loai: '', cn: '', tu: '', den: '' };
+interface LocBc { ncc: string; kt: string; nhom: string; tt: string; tim: string; loai: string; cn: string; tu: string; den: string; sku: string; nhomHang: string }
+const LOC0: LocBc = { ncc: '', kt: '', nhom: '', tt: '', tim: '', loai: '', cn: '', tu: '', den: '', sku: '', nhomHang: '' };
+type Rr = Record<string, unknown>;
+/** [2026-12-16 09:00 PM Nguyễn Văn Thủy] CSTM — chính sách có nêu mặt hàng này (phạm vi, dòng chiết khấu theo mã, mức hỗ trợ, mua – tặng) hoặc nhãn hàng của nó (đóng góp) */
+function neuHang(p: Policy, sku: string, nhan: string | null): boolean {
+  const r = (p.rule ?? {}) as Rr; const arr = (k: string) => ((r[k] as Rr[] | undefined) ?? []);
+  if (p.scope.sku === sku || (nhan && p.scope.brandCode === nhan)) return true;
+  if ([...arr('items'), ...arr('rates')].some((x) => x.sku === sku)) return true;
+  return p.kind === 'promo_gift' && giftItemsOf({ rule: r, scope: p.scope ?? {} }).some((i) => i.sku === sku || i.giftSku === sku);
+}
+/** Chính sách có nêu nhóm hàng này (mức hỗ trợ / dòng theo nhóm). */
+const neuNhom = (p: Policy, nhom: string) => { const r = (p.rule ?? {}) as Rr; return r.nhom === nhom || [...((r.items as Rr[] | undefined) ?? []), ...((r.rates as Rr[] | undefined) ?? [])].some((x) => x.nhom === nhom); };
 const NHOM_CS = [...new Set(CS_LIST.map((c) => c.group))];
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -113,6 +124,9 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
   const names = useNames();
   const [loc, setLoc] = useState<LocBc>(LOC0); const [an, setAn] = useState(false);
   const dat = (x: Partial<LocBc>) => setLoc((c) => ({ ...c, ...x }));
+  const hangQ = useQuery({ queryKey: ['mua-hang', 'nhan-cua-ma', loc.sku], enabled: Boolean(loc.sku), staleTime: 300_000, queryFn: () => purchaseApi.lookupProducts([loc.sku]) });
+  const nhanCuaMa = hangQ.data?.[0]?.brandCode ?? null;
+  const nhomQ = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 300_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/item-classes/group') });
   const ds = useMemo(() => {
     const q = loc.tim.trim().toLowerCase(); const cn = loc.cn && loc.cn !== '-' ? loc.cn.split(',') : loc.cn === '-' ? [] : null;
     return rows.filter((p) => {
@@ -126,10 +140,12 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
       if (loc.tu && p.validTo && p.validTo < loc.tu) return false;
       if (loc.den && p.validFrom && p.validFrom > loc.den) return false;
       if (cn) { const b = scopeBranches(p.scope); if (b.length && !b.some((x) => cn.includes(x))) return false; }
+      if (loc.sku && !neuHang(p, loc.sku, nhanCuaMa)) return false;
+      if (loc.nhomHang && !neuNhom(p, loc.nhomHang)) return false;
       if (q && !`${p.code} ${p.name} ${p.scope.partnerCode ? names.partnerName(p.scope.partnerCode) : ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [rows, nguon, loc, names]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, nguon, loc, names, nhanCuaMa]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
   const so = { tong: ds.length, dang: ds.filter((p) => st(p) === 'active').length, sap: ds.filter((p) => st(p) === 'upcoming' && (!p.validFrom || p.validFrom <= congNgay(now, 7))).length,
     dung: ds.filter((p) => st(p) === 'off').length, het: ds.filter((p) => st(p) === 'expired').length, gt: ds.reduce((t, p) => t + (g(p).duKien ?? 0), 0) };
@@ -147,6 +163,8 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
         {chon('Tình trạng', loc.tt, (['active', 'upcoming', 'off', 'expired'] as TrangThaiCs[]).map((x) => [x, TEN_TRANG_THAI[x]]), 'Tất cả')}
         <label className="cs-bc-o cs-bc-rong"><span>Từ khoá</span><input className="input" value={loc.tim} onChange={(e) => dat({ tim: e.target.value })} placeholder="Tên chính sách, mã chính sách, nhà cung cấp…" /></label>
         {chon('Loại chính sách (chi tiết)', loc.loai, CS_LIST.map((c) => [c.code, `${c.code} · ${c.name}`]), 'Mọi loại chính sách')}
+        <label className="cs-bc-o" title="Chính sách có nêu mã này: phạm vi, chiết khấu theo mã, mức hỗ trợ, mua – tặng, hoặc nhãn hàng của mã"><span>Sản phẩm</span><ItemPicker value={loc.sku} onChange={(v) => dat({ sku: v })} placeholder="Mọi mặt hàng" /></label>
+        <label className="cs-bc-o" title="Chính sách có mức / dòng tính theo nhóm hàng này"><span>Nhóm hàng</span><ListPicker value={loc.nhomHang} onChange={(v) => dat({ nhomHang: v })} placeholder="Mọi nhóm hàng" strict items={(nhomQ.data ?? []).filter((g) => g.isActive).map((g) => ({ code: g.code, name: g.name }))} /></label>
         <label className="cs-bc-o"><span>Đơn vị áp dụng</span><OChiNhanh nguon={{ value: loc.cn, onChange: (v) => dat({ cn: v }) }} /></label>
         <label className="cs-bc-o"><span>Nguồn</span><Doan ds={NGUON} chon={nguon} onChon={setNguon} /></label>
       </div>}
