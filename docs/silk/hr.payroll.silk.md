@@ -7,7 +7,7 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 57ff065943806718dfe48515de432c23bebd8bed
+commit: 793b63343457e24439c82461cf2c5f09b88d6842
 updated: 2026-12-16
 origin: native
 spec: mixed
@@ -44,7 +44,7 @@ Bảng lương đã khoá mới sinh lệnh chi; số chi từng người = th�
 
 ## Màn và mockup
 
-NSU02 hồ sơ nhân viên (khung yêu cầu đổi số tài khoản chờ duyệt — `modules/nhan-su/web/screens/DoiStkPanel.tsx`), NSU04 bảng lương, NSU05 chi lương / nộp BH (tạm ứng nhiều người, cách chi — `ChiLuongForm.tsx`), NSU09 cài đặt (số ngày chặn). Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; phần lệnh chi gộp, duyệt lệnh chi, nộp BH theo tỉnh chưa có mã.
+NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương, NSU05 chi lương / nộp BH (cách chi — `ChiLuongForm.tsx`), NSU09 cài đặt (số ngày chặn). Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; phần lệnh chi gộp, duyệt lệnh chi, nộp BH theo tỉnh chưa có mã.
 
 ## Quyết định
 
