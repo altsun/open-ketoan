@@ -36,7 +36,7 @@ export async function voucherRoutes(app: FastifyInstance): Promise<void> {
 // (nhật ký nghiệp vụ <loại>.create / .update vẫn do service ghi; bằng chứng action do runtime). Lập mới bắt buộc khoá idempotency.
 const docOut = z.custom<{ id: string; docKey: string; docNo: string; version: number; entryIds: string[] }>((v) => typeof v === 'object' && v !== null && 'docKey' in v);
 
-// [2026-11-11 Nguyễn Văn Thủy] nhập Excel phiếu thu / chi / báo có / báo nợ / phiếu kế toán thành phiếu nháp chờ duyệt (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] VOUCHER — nhập Excel phiếu thu / chi / báo có / báo nợ / phiếu kế toán thành phiếu nháp chờ duyệt (đóng góp)
 const THU_LAI = Symbol('chạy thử: huỷ phiếu vừa lưu');
 const importVoucherInput = z.object({
   dryRun: z.boolean().default(true),

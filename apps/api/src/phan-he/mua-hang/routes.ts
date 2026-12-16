@@ -404,7 +404,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ chưa ghi sổ (mềm: Đã huỷ + dấu đã xoá) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-xoa', title: '(đã bỏ) Xoá chứng từ — không xoá chứng từ nữa, dùng Huỷ', tags,
-    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'huy'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/xoa' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
