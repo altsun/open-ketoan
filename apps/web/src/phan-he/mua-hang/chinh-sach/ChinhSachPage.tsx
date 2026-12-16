@@ -7,7 +7,7 @@
  *  - Dự kiến do người lập ước tính; đã hạch toán đọc từ chứng từ đã ghi sổ (không bảng riêng).
  */
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { CS_INFO, CS_LIST, KT_LIST, KT_NAME, csOf, ktOf, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
@@ -29,7 +29,10 @@ import { QuetCs } from './QuetCs';
 import { NutThemCs, duongChiTietCs } from './NutThemCs';
 import { duongTaoDon, taoDonDuoc } from './don-dat';
 import { hieuLuc, loaiText } from './loai-text';
+import { MaTranMua } from './so-sanh/MaTranMua';
+import { useWorkBranchName } from '@/components/ChiNhanhLamViec';
 import '../mua-hang.css';
+import './so-sanh/so-sanh.css';
 import './chinh-sach.css';
 
 export { loaiText };
@@ -38,7 +41,7 @@ const KHAI_O_DAY: PolicyKind[] = ALL_KINDS.filter((k) => k !== 'payment_term' &&
 type Tab = 'tong-quan' | 'ds' | 'duyet' | 'thuc-hien' | 'bao-cao';
 const TABS: [Tab, string][] = [['tong-quan', 'Tổng quan'], ['ds', 'Chính sách'], ['duyet', 'Chờ duyệt'], ['thuc-hien', 'Thực hiện & đối chiếu'], ['bao-cao', 'Báo cáo']];
 /** Địa chỉ cũ (liên kết đã lưu, màn khác dẫn tới) → thẻ Báo cáo. */
-const THE_CU: Record<string, KieuBc> = { ncc: 'ncc', loai: 'loai', kt: 'kt', 'hach-toan': 'tung' };
+const THE_CU: Record<string, KieuBc> = { ncc: 'ncc', loai: 'nhom', kt: 'kt', 'hach-toan': 'tung' };
 
 export function ChinhSachPage() {
   const navigate = useNavigate();
@@ -49,11 +52,15 @@ export function ChinhSachPage() {
   const theThuc = params.get('the') ?? '';
   const ncc = params.get('ncc') ?? ''; const ttLoc = (params.get('tt') ?? '') as TrangThaiCs | ''; const nguon = (params.get('nguon') ?? '') as Nguon; const loaiLoc = params.get('loai') ?? ''; const ktLoc = params.get('kt') ?? ''; const hdLoc = params.get('hd') ?? '';
   const tab: Tab = THE_CU[theThuc] ? 'bao-cao' : (TABS.some(([k]) => k === theThuc) ? theThuc : ncc || ttLoc ? 'ds' : 'tong-quan') as Tab;
-  const kieu = (THE_CU[theThuc] ?? params.get('xem') ?? 'ncc') as KieuBc;
+  const kieu = (THE_CU[theThuc] ?? (['ds', 'ncc', 'nhom', 'kt', 'tung'].includes(params.get('xem') ?? '') ? params.get('xem') : 'ds')) as KieuBc;
   /** Sang thẻ khác với đúng các điều kiện lọc đưa vào (điều kiện cũ bỏ). */
   const denThe = (the: string, loc: Record<string, string> = {}) => setParams(new URLSearchParams({ ...(the === 'tong-quan' ? {} : { the }), ...Object.fromEntries(Object.entries(loc).filter(([, v]) => v)) }), { replace: the === tab });
   const doi = (x: Record<string, string>) => setParams((cu) => { const n = new URLSearchParams(cu); n.set('the', tab); for (const [k, v] of Object.entries(x)) if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
 
+  // [2026-12-16 07:45 PM Nguyễn Văn Thủy] CSTM — thẻ Chính sách mở ma trận so sánh trước (dễ nhìn NCC nào cho gì ở đâu); danh sách đầy đủ ở nút Danh sách / khi đang lọc (đóng góp)
+  const coLoc = Boolean(ncc || ttLoc || params.get('loai') || params.get('kt') || params.get('hd') || nguon);
+  const kieuDs = (params.get('kieu') ?? (coLoc ? 'ds' : 'so-sanh')) as 'ds' | 'so-sanh';
+  const cnLv = useWorkBranchName(); const xuatMt = useRef<(() => void) | null>(null);
   const [editing, setEditing] = useState<Policy | null>(null);
   const [quet, setQuet] = useState(false);
   const [giaNgoai, setGiaNgoai] = useState(false);
@@ -121,8 +128,17 @@ export function ChinhSachPage() {
 
       {isLoading || !data ? <Loading /> : <>
         {tab === 'tong-quan' && <TongQuanCs policies={all} docs={data.docs} denThe={denThe} />}
-        {tab === 'ds' && <>
+        {tab === 'ds' && kieuDs === 'so-sanh' && <>
           <div className="cs-thanh-loc">
+            <Doan<'ds' | 'so-sanh'> ds={[['so-sanh', 'So sánh chính sách'], ['ds', 'Danh sách', all.length]]} chon={kieuDs} onChon={(v) => doi({ kieu: v })} />
+            <span style={{ flex: 1 }} />
+            <button type="button" className="btn btn-sm" onClick={() => xuatMt.current?.()}>Xuất Excel</button>
+          </div>
+          <div className="ss-page cs-ma-tran"><MaTranMua policies={all} docs={data.docs} cua={cnLv.code} tenCua={cnLv.name} xuatRef={xuatMt} /></div>
+        </>}
+        {tab === 'ds' && kieuDs === 'ds' && <>
+          <div className="cs-thanh-loc">
+            <Doan<'ds' | 'so-sanh'> ds={[['so-sanh', 'So sánh chính sách'], ['ds', 'Danh sách', all.length]]} chon={kieuDs} onChon={(v) => doi({ kieu: v })} />
             <span className="cs-loc-ncc"><PartnerPicker kind="supplier" value={ncc} onChange={(v) => doi({ ncc: v })} placeholder="Mọi nhà cung cấp" /></span>
             <Doan ds={NGUON} chon={nguon} onChon={(v) => doi({ nguon: v })} />
             <Doan<TrangThaiCs | ''> ds={[['', 'Mọi trạng thái', dem('')], ...CAC_TRANG_THAI.filter((s) => dem(s) || s === ttLoc).map((s) => [s, TEN_TRANG_THAI[s], dem(s)] as [TrangThaiCs, string, number])]} chon={ttLoc} onChon={(v) => doi({ tt: v })} />
@@ -133,8 +149,7 @@ export function ChinhSachPage() {
         </>}
         {tab === 'duyet' && <ChoDuyet policies={all} onOpen={(p) => navigate(duongChiTietCs(p))} />}
         {tab === 'thuc-hien' && <TheoDoiThucHien policies={all} docs={data.docs} buoc0={params.get('buoc') ?? ''} onDone={() => void refresh()} />}
-        {tab === 'bao-cao' && <BaoCaoThe rows={all} g={g} st={st} kieu={kieu} setKieu={(k) => denThe('bao-cao', { xem: k, nguon })} nguon={nguon} setNguon={(n) => denThe('bao-cao', { xem: kieu, nguon: n })}
-          onPick={(k, v) => denThe('ds', k === 'ncc' ? { ncc: v, nguon } : k === 'loai' ? { loai: v, nguon } : k === 'kt' ? { kt: v, nguon } : v ? { hd: v } : { nguon: 'ngoai' })} />}
+        {tab === 'bao-cao' && <BaoCaoThe rows={all} g={g} st={st} kieu={kieu} setKieu={(k) => denThe('bao-cao', { xem: k, nguon })} nguon={nguon} setNguon={(n) => denThe('bao-cao', { xem: kieu, nguon: n })} />}
       </>}
 
       {editing && <PolicyForm ngoaiHopDong value={editing} all={all} kinds={editing.id.startsWith('new-') ? KHAI_O_DAY : ALL_KINDS} onClose={() => setEditing(null)} onSaved={(_code, stay) => { if (!stay) setEditing(null); void refresh(); }} />}

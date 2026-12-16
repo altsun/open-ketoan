@@ -478,3 +478,22 @@
 .cs-them-ds { position: fixed; z-index: 91; min-width: 170px; background: #fff; border: 1px solid #E4E7EC; border-radius: 8px; box-shadow: 0 10px 24px rgba(16,24,40,.14); padding: 4px; display: flex; flex-direction: column; }
 .cs-them-ds button { text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; color: #344054; }
 .cs-them-ds button:hover { background: #F2F4F7; color: #3B5BDB; }
+/* [2026-12-16 08:30 PM Nguyễn Văn Thủy] CSTM — thẻ Báo cáo theo mockup 06: khối bộ lọc + hàng tổng quan (đóng góp) */
+.cs-bc-loc { border: 1px solid var(--line, #e4e7ec); border-radius: 10px; background: #fff; padding: 10px 14px 12px; margin-bottom: 10px; }
+.cs-bc-loc-dau { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13.5px; }
+.cs-link { background: none; border: 0; color: var(--primary, #1d5fd1); cursor: pointer; font-size: 12.5px; padding: 0; }
+.cs-bc-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; align-items: end; }
+.cs-bc-o { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12.5px; }
+.cs-bc-o > span:first-child { color: #5d6b82; font-size: 12px; }
+.cs-bc-o .input, .cs-bc-o .tlc-nut { width: 100%; max-width: none; height: 32px; }
+.cs-bc-o .tlc-o { width: 100%; }
+.cs-bc-o .tlc-nhan { display: none; }
+.cs-bc-rong { grid-column: span 2; }
+.cs-bc-tq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.5fr); gap: 10px; margin-bottom: 10px; }
+.cs-bc-tq > div { border: 1px solid var(--line, #e4e7ec); border-radius: 10px; background: #fff; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.cs-bc-tq span { font-size: 12px; color: #5d6b82; }
+.cs-bc-tq b { font-size: 22px; line-height: 1.1; color: #101828; font-variant-numeric: tabular-nums; }
+.cs-bc-tq .ok b { color: #067647; } .cs-bc-tq .sap b { color: #b54708; } .cs-bc-tq .dung b { color: #c4320a; } .cs-bc-tq .het b { color: #667085; }
+.cs-bc-tq .gt { background: #f5f8ff; border-color: #c7d7fe; } .cs-bc-tq .gt b { color: #1d5fd1; }
+@media (max-width: 1100px) { .cs-bc-tq { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cs-bc-o .o-tg { width: 100%; height: 32px; box-sizing: border-box; }

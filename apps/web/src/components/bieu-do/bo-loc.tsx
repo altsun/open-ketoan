@@ -1,6 +1,7 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — bộ lọc báo cáo biểu đồ: mỗi cấp của cây cơ cấu (DM16) một ô chọn nối tầng, cộng nhãn hàng
 //   và nhóm hàng (cây DM11); ô chọn có ô tìm (không dấu), phím mũi tên / Enter / Esc; hàng "Đang áp dụng" với chip bỏ từng lọc (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
 import type { BoLoc, DonVi } from './api';
 
 /** Bỏ dấu để tìm không dấu. */
@@ -73,7 +74,8 @@ export function donViChon(bl: BoLoc | undefined, c: ChonLocCoCau): DonVi | undef
 const trongNhanh = (d: DonVi, cha?: DonVi) => !cha || d.duong.startsWith(`${cha.duong}/`);
 
 /** Bộ lọc: một ô mỗi cấp cơ cấu (nối tầng: chọn cấp trên thì cấp dưới chỉ còn đơn vị thuộc nhánh), nhãn, nhóm hàng; hàng chip. */
-export function BoLocCoCau({ bl, chon, onDoi, hienChip = true }: { bl: BoLoc; chon: ChonLocCoCau; onDoi: (c: ChonLocCoCau) => void; hienChip?: boolean }) {
+/** coCau: ô chọn chi nhánh dạng cây chung (thay các ô Công ty / Chi nhánh / Cửa hàng) — [2026-12-16 07:00 PM Nguyễn Văn Thủy] BIEU-DO (đóng góp) */
+export function BoLocCoCau({ bl, chon, onDoi, hienChip = true, coCau, nhomO }: { bl: BoLoc; chon: ChonLocCoCau; onDoi: (c: ChonLocCoCau) => void; hienChip?: boolean; coCau?: React.ReactNode; nhomO?: React.ReactNode }) {
   const [mo, setMo] = useState<string | null>(null);
   const LA = bl.cap[bl.cap.length - 1]!;
   const dvTheoMa = useMemo(() => new Map(bl.donVi.map((d) => [d.ma, d])), [bl]);
@@ -113,20 +115,21 @@ export function BoLocCoCau({ bl, chon, onDoi, hienChip = true }: { bl: BoLoc; ch
     return out;
   }, [bl]);
   const nhanDs = useMemo<Muc[]>(() => bl.nhan.map((n) => ({ ma: n.ma, ten: n.ten, phai: `${n.soMa} mã` })), [bl]);
-  const tenNhom = (ma: string) => bl.nhom.find((n) => n.ma === ma)?.ten ?? ma;
+  const tenNhom = (ma: string) => (ma.includes(',') ? `${ma.split(',').length} nhóm` : bl.nhom.find((n) => n.ma === ma)?.ten ?? ma);
   const tenNhan = (ma: string) => bl.nhan.find((n) => n.ma === ma)?.ten ?? ma;
 
   const chips: { text: string; bo: () => void }[] = [];
-  bl.cap.forEach((c, i) => { const m = chon.cap[c]; if (m) chips.push({ text: `${c}: ${dvTheoMa.get(m)?.ten ?? m}`, bo: () => doiCap(i, '') }); });
+  if (!coCau) bl.cap.forEach((c, i) => { const m = chon.cap[c]; if (m) chips.push({ text: `${c}: ${dvTheoMa.get(m)?.ten ?? m}`, bo: () => doiCap(i, '') }); });
   if (chon.nhan) chips.push({ text: `Nhãn: ${tenNhan(chon.nhan)}`, bo: () => onDoi({ ...chon, nhan: '' }) });
   if (chon.nhom) chips.push({ text: `Nhóm: ${tenNhom(chon.nhom)}`, bo: () => onDoi({ ...chon, nhom: '' }) });
-  const soO = bl.cap.length + 2;
+  const soO = coCau ? 3 : bl.cap.length + 2;
 
   return (
     <div className="card loc">
       {mo && <button type="button" className="overlay" aria-label="Đóng danh sách" onClick={() => setMo(null)} />}
       <div className="loc-luoi" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${soO > 6 ? 150 : 170}px, 1fr))` }}>
-        {bl.cap.map((c, i) => {
+        {coCau && <div className="filter loc-co-cau"><div className="filter-label">Chi nhánh, cửa hàng</div>{coCau}</div>}
+        {!coCau && bl.cap.map((c, i) => {
           const cha = chaCua(i);
           const ds = bl.donVi.filter((d) => d.cap === c && !d.dong && trongNhanh(d, cha));
           const muc: Muc[] = ds.map((d) => ({ ma: d.ma, ten: d.ten, phai: c === LA ? '' : soLa.get(d.ma) ? `${soLa.get(d.ma)} CH` : '', phu: d.duong.split('/').slice(0, -1).map((x) => dvTheoMa.get(x)?.ten ?? x).join(' › ') }));
@@ -136,7 +139,8 @@ export function BoLocCoCau({ bl, chon, onDoi, hienChip = true }: { bl: BoLoc; ch
           );
         })}
         <ChonLoc nhan="Nhãn hàng" tatCa="Tất cả nhãn hàng" dau="Chọn nhãn hàng" ds={nhanDs} giaTri={chon.nhan} onChon={(ma) => onDoi({ ...chon, nhan: ma })} mo={mo === '#nhan'} onMo={(v) => setMo(v ? '#nhan' : null)} benPhai />
-        <ChonLoc nhan="Nhóm hàng" tatCa="Tất cả nhóm hàng" dau="Chọn nhóm hàng" ds={nhomDs} giaTri={chon.nhom} onChon={(ma) => onDoi({ ...chon, nhom: ma })} mo={mo === '#nhom'} onMo={(v) => setMo(v ? '#nhom' : null)} benPhai />
+        {nhomO && <div className="filter loc-co-cau"><div className="filter-label">Nhóm hàng</div>{nhomO}</div>}
+        {!nhomO && <ChonLoc nhan="Nhóm hàng" tatCa="Tất cả nhóm hàng" dau="Chọn nhóm hàng" ds={nhomDs} giaTri={chon.nhom} onChon={(ma) => onDoi({ ...chon, nhom: ma })} mo={mo === '#nhom'} onMo={(v) => setMo(v ? '#nhom' : null)} benPhai />}
       </div>
       {hienChip && (
         <div className="dang-ap">

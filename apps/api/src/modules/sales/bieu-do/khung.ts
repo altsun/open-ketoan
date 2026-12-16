@@ -51,9 +51,11 @@ export type PhamVi = {
   donVi: { code: string; name: string; path: string; levelLabel: string } | null;
   nhan: { code: string; name: string } | null;
   nhom: { code: string; name: string } | null;
+  /** Nhiều nhóm hàng (ô nhóm hàng dạng cây) — có thì thay nhom.code khi lọc. */
+  nhomDs?: string[];
 };
 
-export type HoiBieuDo = { donVi?: string; nhan?: string; nhom?: string };
+export type HoiBieuDo = { donVi?: string; chiNhanh?: string; nhan?: string; nhom?: string };
 
 /** Tra mã đơn vị (một nút bất kỳ của cây cơ cấu) → id mọi đơn vị thuộc nhánh đó; mã nhãn / nhóm hàng → tên để hiện. */
 export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi> {
@@ -68,6 +70,11 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
       SELECT id FROM branches WHERE tenant_id = ${auth.tenantId}
          AND (code = ${n.code} OR unit_path = ${path} OR unit_path LIKE ${`${path}/%`})`.execute(db)).rows.map((r) => r.id);
   }
+  // [2026-12-16 07:00 PM Nguyễn Văn Thủy] BIEU-DO — lọc nhiều chi nhánh theo ô chi nhánh dạng cây chung (mã cách dấu phẩy; '-' = không chi nhánh nào) (đóng góp)
+  if (q.chiNhanh && !q.donVi) {
+    const ma = q.chiNhanh === '-' ? [] : q.chiNhanh.split(',').map((s) => s.trim()).filter(Boolean);
+    pv.branchIds = ma.length ? (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ANY(${ma})`.execute(db)).rows.map((r) => r.id) : [];
+  }
   const lop = async (kind: 'brand' | 'group', code?: string) => {
     if (!code) return null;
     const r = (await sql<{ code: string; name: string }>`SELECT code, name FROM item_classes WHERE tenant_id = ${auth.tenantId} AND kind = ${kind} AND code = ${code}`.execute(db)).rows[0];
@@ -75,7 +82,9 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
     return r;
   };
   pv.nhan = await lop('brand', q.nhan);
-  pv.nhom = await lop('group', q.nhom);
+  // [2026-12-16 09:20 PM Nguyễn Văn Thủy] NHOM — ô nhóm hàng dạng cây chung chọn nhiều nhóm (đóng góp)
+  const dsNhom = q.nhom ? q.nhom.split(',').filter(Boolean) : [];
+  if (dsNhom.length > 1) { pv.nhom = { code: dsNhom[0]!, name: `${dsNhom.length} nhóm hàng` }; pv.nhomDs = dsNhom; } else pv.nhom = await lop('group', q.nhom);
   return pv;
 }
 
@@ -84,7 +93,7 @@ export const MA_HANG = (a = 'l') => sql`bizcity_item_current_sku(${sql.ref(`${a}
 
 /** Nhóm hàng con cháu của nhóm đã chọn (đệ quy). */
 const nhomCon = (pv: PhamVi) => sql`(WITH RECURSIVE g(code) AS (
-      SELECT code FROM item_classes WHERE tenant_id = ${pv.tenantId} AND kind = 'group' AND code = ${pv.nhom!.code}
+      SELECT code FROM item_classes WHERE tenant_id = ${pv.tenantId} AND kind = 'group' AND code = ANY(${pv.nhomDs ?? [pv.nhom!.code]})
       UNION SELECT c.code FROM item_classes c JOIN g ON c.parent_code = g.code WHERE c.tenant_id = ${pv.tenantId} AND c.kind = 'group')
     SELECT code FROM g)`;
 

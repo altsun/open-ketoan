@@ -10,7 +10,7 @@ import { NgayInput } from '@/components/NgayInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CS_INFO, TAX_RATE, csOf, scopeBranches, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
+import { CS_INFO, TAX_RATE, csOf, giftItemsOf, scopeBranches, type GiftItem, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { luuExcel } from '@/lib/excelChuan';
@@ -18,6 +18,8 @@ import { useCayDonVi } from '@/lib/cayDonVi';
 import { purchaseApi, today, useNames, type StoredDoc } from '../../du-lieu';
 import { ruleText } from '../quyTac';
 import { docStatusOf } from '../trang-thai';
+import { OChiNhanh } from '@/components/ThanhLocChuan';
+import { PartnerPicker } from '@/components/pickers';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Nhom = 'ck' | 'gia' | 'cn';
@@ -28,7 +30,7 @@ const tr = (n: number) => (n >= 1e9 ? `${vn(n / 1e9, 1)} tỷ` : n >= 1e6 ? `${v
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
 /** Một chính sách quy về tiêu chí so sánh: ô hiện gì, điểm để xếp hạng (càng lớn càng tốt), điều kiện. */
-interface Tieu { key: string; nhan: string; nhom: Nhom; ghi?: string; o: string; diem?: number; dk?: string }
+interface Tieu { key: string; nhan: string; nhom: Nhom; ghi?: string; o: string; diem?: number; dk?: string; tang?: GiftItem[] }
 /** Có điều kiện (đặc tả 2.5.2): đơn / SL tối thiểu, bậc, điều kiện kích hoạt, áp riêng, chỉ theo hợp đồng — ô có "!" và không xếp hạng. */
 function coDk(p: Policy): boolean { const r = p.rule as R; return Boolean(r.minOrder || r.minQty || r.activation || (r.tiers ?? []).length > 1 || (r.stages ?? []).length || (p as R).apply === 'exclusive' || p.kind === 'stage_rebate' || (p.kind === 'payment_term' && r.basis === 'fixed')); }
 function tieuChi(p: Policy): Tieu | null {
@@ -39,7 +41,8 @@ function tieuChi(p: Policy): Tieu | null {
     case 'qty_tier': { const ti = (r.tiers ?? []) as R[]; const mx = Math.max(0, ...ti.map((x) => Number(x.pct ?? 0))); return { key: 'ck-bac', nhan: 'Chiết khấu bậc thang', nhom: 'ck', o: `đến ${pct(mx)}`, dk: t0 }; }
     case 'payment_discount': return { key: 'cktt', nhan: 'Chiết khấu thanh toán', nhom: 'ck', o: r.pct ? pct(Number(r.pct)) : '—', diem: Number(r.pct ?? 0) || undefined, dk: t };
     case 'period_rebate': case 'target_rebate': case 'stage_rebate': { const ti = ((r.tiers ?? r.stages ?? []) as R[])[0]; return { key: 'thuong', nhan: 'Thưởng doanh số', nhom: 'ck', o: ti ? `${pct(Number(ti.pct ?? 0))}${ti.from ? ` khi đạt ≥ ${tr(Number(ti.from))}` : ti.min ? ` khi đạt ≥ ${tr(Number(ti.min))}` : ''}` : t0, dk: t }; }
-    case 'promo_gift': return { key: 'tang', nhan: 'Khuyến mại hàng tặng', nhom: 'ck', o: `${((r.items ?? []) as R[]).length || 1} dòng tặng`, dk: t0 };
+    // [2026-12-16 07:30 PM Nguyễn Văn Thủy] SSCS2 — ô hàng tặng ghi luôn mua gì tặng gì; nhiều dòng rê chuột mở danh sách nhỏ (đóng góp)
+    case 'promo_gift': { const it = giftItemsOf({ rule: r, scope: p.scope ?? {} }); return { key: 'tang', nhan: 'Khuyến mại hàng tặng', nhom: 'ck', o: it.length ? `${it.length} dòng tặng` : 'Hàng tặng', dk: t0, tang: it }; }
     case 'payment_term': return r.days ? { key: 'hantt', nhan: 'Điều khoản thanh toán', nhom: 'cn', o: `${vn(Number(r.days))} ngày${r.workingDays || r.dayType === 'working' ? ' làm việc' : ''}`, diem: Number(r.days) } : null;
     case 'credit_limit': return { key: 'hanmuc', nhan: 'Hạn mức công nợ', nhom: 'cn', ghi: r.warnPct ? `cảnh báo từ ${r.warnPct}%` : undefined, o: r.limit ? `${tr(Number(r.limit))}` : '—', diem: Number(r.limit ?? 0) || undefined };
     case 'trade_support': {
@@ -53,7 +56,7 @@ function tieuChi(p: Policy): Tieu | null {
 }
 
 interface Cot { code: string; ten: string; cua?: boolean }
-interface O { has: boolean; text: string; diem?: number; dk?: string; best?: boolean; p?: Policy; contract?: string }
+interface O { has: boolean; text: string; diem?: number; dk?: string; best?: boolean; p?: Policy; contract?: string; tang?: GiftItem[] }
 interface Dong { key: string; nhan: string; nhom: Nhom; ghi?: string; o: Record<string, O> }
 interface NhomNcc { ncc: string; ten: string; dong: Dong[]; goiY?: { cot: string; gia: string; tien: number | null; chenh: number; dongKey: string } }
 
@@ -83,6 +86,11 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
   const [chon, setChon] = useState<Record<string, true>>({});
   const [dk, setDk] = useState<string | null>(null);
   const [moDon, setMoDon] = useState(false);
+  // tên hàng mua / hàng tặng để ô "Khuyến mại hàng tặng" ghi rõ tặng gì
+  const maTang = useMemo(() => [...new Set(policies.filter((p) => p.kind === 'promo_gift').flatMap((p) => giftItemsOf({ rule: p.rule as R, scope: p.scope ?? {} })).flatMap((i) => [i.sku, i.giftSku ?? '']).filter(Boolean))].sort(), [policies]);
+  const tenHangQ = useQuery({ queryKey: ['mua-hang', 'ten-hang-tang', maTang], enabled: maTang.length > 0, staleTime: 300_000, queryFn: () => purchaseApi.lookupProducts(maTang) });
+  const tenHang = (sku: string) => tenHangQ.data?.find((x) => x.sku === sku)?.name || sku;
+  const dongTang = (i: GiftItem) => `Mua ${i.buyQty} ${i.buyUnit || ''} ${i.sku ? tenHang(i.sku) : 'hàng trong phạm vi'} → tặng ${i.getQty} ${i.getUnit || i.buyUnit || ''} ${i.giftSku && i.giftSku !== i.sku ? tenHang(i.giftSku) : 'cùng mã'}`.replace(/\s+/g, ' ');
   const giaQ = useQuery({ queryKey: ['mua-hang', 'supplier-products', 'all'], queryFn: () => purchaseApi.supplierProducts({ all: true }), staleTime: 120_000 });
 
   // Chính sách đã duyệt, đang dùng, có hiệu lực trong khoảng thời gian
@@ -115,7 +123,7 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
           if (!apCho(p, c.code)) continue;
           const cu = d.o[c.code]; const rieng = scopeBranches(p.scope).length > 0;
           const giaTri = p.kind === 'credit_limit' && (p.rule as R).branches?.[c.code] ? Number((p.rule as R).branches[c.code]) : undefined;
-          const o: O = { has: true, text: giaTri ? tr(giaTri) : t.o, diem: giaTri ?? t.diem, dk: t.dk, p, contract: p.scope.contractCode };
+          const o: O = { has: true, text: giaTri ? tr(giaTri) : t.o, diem: giaTri ?? t.diem, dk: t.dk, p, contract: p.scope.contractCode, tang: t.tang };
           // Cùng tiêu chí nhiều chính sách: chính sách khai riêng chi nhánh thắng chính sách chung; cùng loại thì lấy mức cao hơn
           if (!cu || (rieng && !scopeBranches(cu.p!.scope).length) || ((cu.diem ?? -Infinity) < (o.diem ?? -Infinity) && rieng === scopeBranches(cu.p!.scope).length > 0)) d.o[c.code] = o;
         }
@@ -183,8 +191,11 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
   const presets: [string, string, string][] = [['Tháng này', thangNay[0], thangNay[1]], ['30 ngày', congNgay(now, -29), now], ['Quý này', `${now.slice(0, 5)}${String(Math.floor((Number(now.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`, now]];
   return <>
     <div className="ss-loc">
-      <ChonNhieu nhan="NCC" ds={tatCaNcc} chon={nccs} onChon={setNccChon} />
-      <ChonNhieu nhan="Chi nhánh" ds={tatCaCot.map((c) => ({ code: c.code, ten: c.ten, phu: c.cua ? '(chi nhánh của bạn)' : undefined }))} chon={cotCodes} onChon={setCotChon} them={{ chu: '4 tốt nhất', lam: () => setCotChon(null) }} rong={180} />
+      {/* [2026-12-16 08:30 PM Nguyễn Văn Thủy] SSCS2 — ô NCC cùng kiểu các bộ lọc khác: gõ tìm, trống = mọi NCC (đóng góp) */}
+      <span className="ss-ncc"><PartnerPicker kind="supplier" value={nccChon?.[0] ?? ""} onChange={(v) => setNccChon(v ? [v] : null)} placeholder="Mọi nhà cung cấp" /></span>
+      {/* [2026-12-16 07:15 PM Nguyễn Văn Thủy] SSCS2 — ô chi nhánh dạng cây chung như mọi màn; cột so sánh = chi nhánh có cửa hàng con đã tích (đóng góp) */}
+      <OChiNhanh nguon={{ value: cotChon === null ? cotCodes.join(',') : cotChon.length ? cotChon.join(',') : '-', onChange: (v) => setCotChon(v === '' ? tatCaCot.map((c) => c.code) : v === '-' ? [] : v.split(',')) }} />
+      <button type="button" className={`ss-seg nho${cotChon === null ? ' on' : ''}`} onClick={() => setCotChon(null)} title="4 chi nhánh được mức tốt nhất nhiều lần nhất (luôn gồm chi nhánh của bạn)">4 tốt nhất</button>
       <div className="ss-tg" role="group" aria-label="Khoảng thời gian">Thời gian
         <NgayInput className={`ss-di${sai ? ' err' : ''}`} value={tu} onChange={(e) => setTu(e.target.value)} aria-label="Từ ngày" />
         <span aria-hidden>–</span>
@@ -217,7 +228,8 @@ export function MaTranMua({ policies, docs, cua, tenCua, xuatRef }: { policies: 
               {cots.map((c) => { const o = d.o[c.code]!; const k = chonKey(g.ncc, d.key, c.code); const kdk = `dk:${k}`;
                 return <td key={c.code}><div className="ss-o">
                   <button type="button" className={`ss-cell${o.best ? ' best' : ''}${chon[k] ? ' pk' : ''}`} disabled={!o.has} aria-pressed={Boolean(chon[k])} title={`${d.nhan}, ${c.ten}: ${o.has ? o.text : 'Chưa có'}${o.best ? ', tốt nhất' : ''}${o.has ? '. Bấm để chọn tạo đơn mua' : ''}`}
-                    onClick={() => { const x = { ...chon }; if (x[k]) delete x[k]; else x[k] = true; setChon(x); }}>{o.has ? o.text : <i>Chưa có</i>}</button>
+                    onClick={() => { const x = { ...chon }; if (x[k]) delete x[k]; else x[k] = true; setChon(x); }}>{!o.has ? <i>Chưa có</i> : o.tang?.length ? <span className="ss-tang"><span className="ss-tang-tt">{dongTang(o.tang[0]!)}{o.tang.length > 1 && <span className="ss-tang-them">+{o.tang.length - 1}</span>}</span>
+                      <span className="ss-tang-pop" role="tooltip">{o.tang.map((i, n) => <span key={n} style={{ display: 'block' }} className="ss-tang-dong">{dongTang(i)}</span>)}</span></span> : o.text}</button>
                   {o.dk && <><button type="button" className="ss-cond" aria-expanded={dk === kdk} aria-label={`Xem điều kiện: ${d.nhan} tại ${c.ten}`} onClick={() => setDk(dk === kdk ? null : kdk)}>!</button>
                     {dk === kdk && <div /* vf-ngoai-le: ô nổi điều kiện áp dụng cạnh ô giá, không phải hộp thoại */ role="dialog" className="ss-cpop"><b>Điều kiện áp dụng</b><span>{o.dk}</span>{o.p && <small className="muted">{o.p.code}{o.contract ? ` · hợp đồng ${o.contract}` : ' · ngoài hợp đồng'}</small>}</div>}</>}
                 </div></td>; })}</tr>),

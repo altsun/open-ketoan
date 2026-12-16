@@ -121,9 +121,11 @@ export async function soSanhKhuyenMai(trx: Db, tenantId: string, q: { kmFrom: st
     const skus = [...maTrong(p)]; const brands = sc.brandCodes ?? []; const groups = sc.groupCodes ?? [];
     const vFrom = typeof p.validFrom === 'string' ? p.validFrom : i.effectiveFrom ?? null; const vTo = typeof p.validTo === 'string' ? p.validTo : i.effectiveTo ?? null;
     if ((vFrom && vFrom > q.kmTo) || (vTo && vTo < q.kmFrom)) continue;
-    if (q.group && !groups.includes(q.group)) {
+    // [2026-12-16 09:20 PM Nguyễn Văn Thủy] NHOM — ô nhóm hàng dạng cây chung chọn nhiều nhóm (đóng góp)
+    const dsNhom = q.group ? q.group.split(',').filter(Boolean) : [];
+    if (dsNhom.length && !groups.some((g) => dsNhom.includes(g))) {
       if (!skus.length) continue;
-      const co = await sql<{ n: string }>`SELECT count(*) AS n FROM products WHERE tenant_id = ${tenantId} AND sku = ANY(${skus}::text[]) AND group_code = ${q.group}`.execute(trx);
+      const co = await sql<{ n: string }>`SELECT count(*) AS n FROM products WHERE tenant_id = ${tenantId} AND sku = ANY(${skus}::text[]) AND group_code = ANY(${dsNhom}::text[])`.execute(trx);
       if (!Number(co.rows[0]?.n)) continue;
     }
     const cn = (i.scope as { branchCodes?: string[] }).branchCodes ?? [];
