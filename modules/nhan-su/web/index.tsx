@@ -39,7 +39,8 @@ export default defineWebModule({
   key: 'nhan-su',
   label: 'Nhân sự',
   menu: [
-    { key: 'nhan-su-nhan-vien', label: 'Hồ sơ nhân viên', path: '/app/nhan-su', code: 'NSU02', permission: P.nvXem },
+    // [2026-12-16 02:19 PM khanhtd] PHASE-044 — NSU02 ở /app/nhan-su/nhan-vien: đường /app/nhan-su là tiền tố của mọi màn nhân sự nên thẻ nhóm tô nhầm "Hồ sơ nhân viên"; /app/nhan-su giữ làm đường cũ (đóng góp)
+    { key: 'nhan-su-nhan-vien', label: 'Hồ sơ nhân viên', path: '/app/nhan-su/nhan-vien', code: 'NSU02', permission: P.nvXem },
     { key: 'nhan-su-so-tai-khoan', label: 'Đổi số tài khoản nhận lương', path: '/app/nhan-su/so-tai-khoan', code: 'NSU14', permission: P.nvXem },
     { key: 'nhan-su-hop-dong', label: 'Hợp đồng lao động', path: '/app/nhan-su/hop-dong', code: 'NSU03', permission: P.hdXem },
     { key: 'nhan-su-bang-luong', label: 'Bảng lương', path: '/app/nhan-su/bang-luong', code: 'NSU04', permission: P.blXem },
@@ -56,6 +57,7 @@ export default defineWebModule({
     { key: 'nhan-su-cai-dat', label: 'Cài đặt nhân sự – lương', path: '/app/nhan-su/cai-dat', code: 'NSU09', permission: P.blXem },
   ],
   routes: [
+    { path: '/app/nhan-su/nhan-vien', component: NhanVienPage, permission: P.nvXem },
     { path: '/app/nhan-su', component: NhanVienPage, permission: P.nvXem },
     { path: '/app/nhan-su/so-tai-khoan', component: DoiStkPage, permission: P.nvXem },
     { path: '/app/nhan-su/hop-dong', component: HopDongPage, permission: P.hdXem },
