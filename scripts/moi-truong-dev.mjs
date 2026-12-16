@@ -244,7 +244,7 @@ function kiemHoiQuy(base, full = false) {
   if (dung.status !== 0) return { status: 'warn', message: `dựng gói test lỗi (${HOI_QUY_DUNG_GOI}) — UNKNOWN, CHƯA ĐẠT`, lines: `${dung.stdout ?? ''}${dung.stderr ?? ''}`.trim().split('\n').slice(-5) };
   const setup = `npm ci --prefer-offline --no-audit --no-fund && ${HOI_QUY_DUNG_GOI}`;
   const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', setup, '--json', '--', ...cmd.argv],
-    { cwd: ROOT, encoding: 'utf8', timeout: full ? 7_200_000 : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
+    { cwd: ROOT, encoding: 'utf8', timeout: full ? undefined : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
   const hq = tomTatHoiQuy(r.stdout ?? '');
   return hq.status === 'pass' && soCaLuotMoi(r.stdout) === 0 ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
 }
