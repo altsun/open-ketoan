@@ -45,7 +45,7 @@ import { lookupTaxCode } from './modules/partners/tra-mst.js';
 import { provideKeToanPorts } from './phan-he/ke-toan/ports.js';
 import { provideThuePorts } from './phan-he/thue/ports.js';
 import { provideMuaHangPorts } from './phan-he/mua-hang/ports.js';
-import { assetService } from './modules/assets/asset.service.js';
+import { assetService, xemTruocThang } from './modules/assets/asset.service.js';
 import { valuedMovements } from './modules/inventory/inventory-report.service.js';
 import { discoverSdkModules, importSdkModule, sdkModuleSettings } from './core/sdk-modules.js';
 import { registerModuleSettings } from '@bizcity/platform/core/settings';
@@ -140,7 +140,11 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   // [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: cổng phiên lõi cho vé SSO (lớp quyền gọi qua wpCoreSessionPort)
   provideWpCoreSession(wpTicketCoreSession);
   // phân hệ dùng phân hệ khác qua cổng do phía dùng khai (Kế toán, Thuế ← Tài sản; Mua hàng ← Kho)
-  provideKeToanPorts({ prepaidSplit: (trx, t, asOf) => assetService.prepaidSplit(trx, t, asOf) });
+  provideKeToanPorts({
+    prepaidSplit: (trx, t, asOf) => assetService.prepaidSplit(trx, t, asOf),
+    // [2026-12-15 07:10 PM kiennt] NT-KT-001 — phân bổ chi phí chung hỏi Tài sản số thẻ tháng chưa ghi sổ (đóng góp)
+    theChuaGhiSo: async (trx, auth, year, month) => (await xemTruocThang(trx, auth, { year, month })).items.filter((i) => i.amount > 0 && Math.abs(i.amount - i.posted) >= 1).length,
+  });
   provideThuePorts({ assetRegister: (auth, q) => assetService.register(auth, q) });
   provideMuaHangPorts({ valuedMovements });
   registerDiagnostics(LEDGER_DIAGNOSTICS);
