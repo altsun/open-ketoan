@@ -10,7 +10,7 @@
  *   - Quyết định xử lý: số, ngày, người ký, lý do phiếu kế toán cho từng hướng → phiếu kế toán tất toán 1381 / 3381.
  * Huỷ quyết định / Bỏ ghi nhận = huỷ chứng từ đã sinh (bút toán đảo), không xoá biên bản.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { today } from '@/lib/format';
@@ -21,7 +21,8 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useThaoTac } from '@/lib/manHinh';
-import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkInput, type KkLine, type KkMember } from './api';
+import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkHang, type KkInput, type KkLine, type KkMember } from './api';
+import { OQuetMa } from './OQuetMa';
 import { NgayInput } from '@/components/NgayInput';
 import { FileUp, HelpCircle, Plus } from 'lucide-react';
 import { HopThoaiChung, NutBieuTuong } from '@/components/khung/HopThoaiChung';
@@ -54,6 +55,26 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
     let info: { sku: string; name: string; unit?: string } | undefined;
     try { info = (await api.get<{ sku: string; name: string; unit?: string }[]>('/api/v1/inventory/items', { search: sku, limit: 5 })).find((x) => x.sku === sku); } catch { /* nuot-loi: tra tên hàng chỉ để điền sẵn — lỗi thì giữ mã người dùng gõ, tên = mã */ }
     setLine(i, { sku, name: info?.name ?? sku, unit: info?.unit ?? '' });
+  };
+  // [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét: hàng chưa có trên biên bản → thêm dòng (như "+ Thêm dòng", điền sẵn mã / tên / ĐVT);
+  // đã có (kể cả nhiều lô) → nhảy tới dòng đầu của mã đó, không đổi số. Con trỏ vào ô Theo kiểm kê; Enter ở ô đó → về ô quét (đóng góp)
+  const quetRef = useRef<HTMLInputElement>(null);
+  const [nhay, setNhay] = useState<{ key: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!nhay) return;
+    const el = document.querySelector<HTMLInputElement>(`[data-kk-dem="${CSS.escape(nhay.key)}"] input`);
+    el?.scrollIntoView({ block: 'center' }); el?.focus(); el?.select();
+    const t = window.setTimeout(() => setNhay((o) => (o?.n === nhay.n ? null : o)), 2500);
+    return () => window.clearTimeout(t);
+  }, [nhay]);
+  const quetDuoc = (h: KkHang) => {
+    setErr('');
+    const co = v.lines.find((l) => l.sku === h.sku);
+    if (co) { setNhay({ key: co.lineKey, n: Date.now() }); setMsg(`${h.sku} — ${h.name} đã có trên biên bản: nhập số đếm ở dòng đang sáng.`); return; }
+    const lineKey = `Q${Date.now().toString(36)}`;
+    setV((o) => ({ ...o, lines: [...o.lines, { lineKey, sku: h.sku, name: h.name, unit: h.unit, lotNo: '', bookQty: 0, newLot: true, countedQty: 0, poorQty: 0, lostQty: 0, note: 'Thêm khi quét mã' }] }));
+    setNhay({ key: lineKey, n: Date.now() });
+    setMsg(`Đã thêm dòng ${h.sku} — ${h.name}.`);
   };
   /** Dòng thêm tay chưa chọn mã / trùng mã + lô với dòng khác → không cho ghi. */
   const loiDong = (() => {
@@ -177,9 +198,10 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
               <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.branchCode} onClick={() => void layTon()} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê'}>Lấy số tồn</button>
               {/* [2026-11-27 kiennt] NT-KHO-008 — thêm tay một dòng: mã hàng / số lô / HSD chưa có hoặc đã hết trong sổ nhưng thực tế còn ở cửa hàng (đóng góp) */}
               <button type="button" className="btn btn-sm" disabled={!v.branchCode} onClick={themDong} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Hàng có thực tế nhưng sổ không có — số theo sổ = 0, ghi nhận chênh lệch thì nhập thừa đúng lô / HSD'}><Plus size={13} /> Thêm dòng</button>
+              <OQuetMa disabled={!v.branchCode} inputRef={quetRef} onPick={quetDuoc} onMsg={(m) => { setErr(m.err ?? ''); setMsg(m.msg ?? ''); }} />
             </>}
             phai={draft && <NutBieuTuong ten="Nhập kết quả từ Excel" disabled={!v.lines.length} title="Chưa có dòng — bấm Lấy số tồn" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
-          <BangDong<KkLine> rows={v.lines} rowKey={(l) => l.lineKey} rowClass={(l) => (diffOf(l) ? 'kk-diff' : undefined)} rongToiThieu={1250}
+          <BangDong<KkLine> rows={v.lines} rowKey={(l) => l.lineKey} rowClass={(l) => [diffOf(l) ? 'kk-diff' : '', nhay?.key === l.lineKey ? 'kk-nhay' : ''].filter(Boolean).join(' ') || undefined} rongToiThieu={1250} className="kk-bang"
             trong="Chưa có dòng — chọn chi nhánh, kho, ngày rồi bấm Lấy số tồn" cot={[
             { key: 'stt', ten: '#', o: (l, i) => (tayOf(l) ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span> : i + 1), cong: 'Cộng' },
             { key: 'sku', ten: 'Mã hàng', o: (l, i) => (tayOf(l) ? <ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /> : <span className="mono">{l.sku}</span>) },
@@ -189,7 +211,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
             { key: 'exp', ten: 'HSD sổ', title: 'HSD ghi trên sổ (lô)', o: (l, i) => (tayOf(l) ? <NgayInput className="input" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /> : viDate(l.expDate)) },
             { key: 'actExp', ten: 'HSD thực tế', title: 'HSD thực tế trên hàng; khác sổ thì đánh dấu (chưa đổi HSD của lô trong sổ)', o: (l, i) => <NgayInput className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /> },
             { key: 'book', ten: 'Theo sổ', so: true, title: 'Tồn theo sổ đến hết ngày kiểm kê', o: (l) => qty(l.bookQty), cong: qty(totals.book) },
-            { key: 'counted', ten: 'Theo kiểm kê', so: true, title: 'Số đếm thực tế (gồm cả hàng không đủ chất lượng)', o: (l, i) => <NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} />, cong: qty(totals.counted) },
+            { key: 'counted', ten: 'Theo kiểm kê', so: true, title: 'Số đếm thực tế (gồm cả hàng không đủ chất lượng)', o: (l, i) => <span data-kk-dem={l.lineKey} onKeyDown={(e) => { if (e.key === 'Enter' && draft) { e.preventDefault(); quetRef.current?.focus(); } }}><NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} /></span>, cong: qty(totals.counted) },
             { key: 'diff', ten: 'Chênh lệch', so: true, title: 'Kiểm kê − sổ: âm = thiếu, dương = thừa', oClass: (l) => (diffOf(l) < 0 ? 'kk-neg' : diffOf(l) > 0 ? 'kk-pos' : undefined), o: (l) => lechSo(diffOf(l)), cong: lechSo(totals.diff) },
             { key: 'poor', ten: 'Không đủ chất lượng', so: true, title: 'Hàng kém hoặc mất phẩm chất (hỏng, móp, hết hạn…) — chuyển kho cách ly chờ xử lý, không ghi giảm 156', o: (l, i) => <NumInput value={(l.poorQty ?? 0) + (l.lostQty ?? 0)} disabled={!draft} onChange={(n) => setLine(i, { poorQty: n ?? 0, lostQty: 0 })} />, cong: qty(totals.poor) },
             { key: 'note', ten: 'Ghi chú', o: (l, i) => <input className="input" disabled={!draft} value={l.note ?? ''} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /> },

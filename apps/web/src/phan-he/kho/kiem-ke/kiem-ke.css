@@ -16,3 +16,9 @@
 /* [2026-11-27 kiennt] NT-KHO-008 — nút xoá dòng thêm tay (đóng góp) */
 .kk-xoa { border: 0; background: transparent; color: #b42318; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .kk-xoa:hover { background: #fde8e8; border-radius: 4px; }
+/* [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét mã cạnh "+ Thêm dòng"; dòng vừa quét tới tô sáng một lúc (đóng góp) */
+.kk-quet { width: 320px; height: 28px; }
+.kk-nhay > td { background: #bfdbfe !important; transition: background .3s; }
+/* [2026-12-17 10:15 PM kiennt] NT-KHO-017 — bảng hàng hoá rộng (≥ 1250px) tự cuộn ngang / dọc trong khung của nó; trước đây khung để tràn
+   nên cả thân hộp thoại trượt ngang (mất nhãn "Thông tin phiếu", cột Mã hàng bị cắt). Quy tắc tự cuộn chung chỉ áp cho .hop-phieu (đóng góp) */
+.bang-dong-khung.kk-bang { overflow: auto; min-width: 0; max-height: calc(100vh - 300px); }
