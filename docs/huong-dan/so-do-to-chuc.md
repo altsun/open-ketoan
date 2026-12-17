@@ -41,7 +41,10 @@ Màn mở sẵn ở **giao diện đơn giản**: một bảng, cấp dưới th
 
 - Bấm **+ / −** trước mã để mở hoặc thu một nhánh. Bấm **Mở rộng** / **Thu gọn** để làm cả bảng.
 - **Mã số thuế** chữ nhạt là lấy theo cấp trên, chữ đậm màu là đơn vị tự khai.
-- Bấm **Sửa** để mở form bên phải. Mũi tên cạnh nút Sửa: thêm đơn vị con, phân kho, bộ phận; xem chi tiết; xoá.
+- Bấm **Sửa** để mở form bên phải. Mũi tên cạnh nút Sửa: thêm đơn vị con, phân kho, bộ phận; xem dữ liệu phát sinh; xoá.
+- **Xem dữ liệu phát sinh**: số chứng từ theo từng phân hệ, gồm cả các đơn vị bên trong. Bấm số chứng từ để mở Sổ chứng từ đã lọc sẵn.
+- **Xem sơ đồ**: sơ đồ đơn giản, mở sẵn hai cấp. Bấm một ô để mở hoặc thu nhánh.
+- **Xoá mục đã có chứng từ**: nhập mật khẩu xoá danh mục (khai ở Cấu hình hệ thống, HT13). Mục đó mất khỏi danh mục; chứng từ và sổ sách cũ giữ nguyên.
 - Tích **Phân kho**, **Bộ phận**, **Ngừng hoạt động** để hiện các dòng đó; phân kho, bộ phận nằm ngay dưới đơn vị của nó.
 
 Bấm **Giao diện đầy đủ** ở góc trên để dùng kiểu cũ (Cây, Sơ đồ, Danh sách). Máy nhớ kiểu bạn chọn. Phần dưới đây viết cho giao diện đầy đủ.

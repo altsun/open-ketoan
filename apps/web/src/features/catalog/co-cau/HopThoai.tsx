@@ -210,15 +210,18 @@ export function BoPhanModal({ cc, code, donVi, cha, onClose, onSaved }: { cc: CC
 
 /* ------------------------------------------------------------------ xoá */
 
-export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean }
+export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean; chiGo?: boolean }
 export function XoaModal({ cc, hop, onClose, onDone }: { cc: CC; hop: { key: string; ten: string; ma: string }; onClose: () => void; onDone: (text: string, cha: string | null) => void }) {
   const lamMoi = useLamMoi();
   const [go, setGo] = useState('');
+  // [2026-12-17 09:50 PM Nguyễn Văn Thủy] DM16-GON — đã có chứng từ: nhập mật khẩu để gỡ khỏi danh mục, sổ sách giữ nguyên (đóng góp)
+  const [mk, setMk] = useState('');
   const xem = useQuery({ queryKey: ['co-cau-xoa', hop.key], queryFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: true }), gcTime: 0 });
   const cha = hop.key.startsWith('u:') ? cc.byCode.get(hop.ma)?.parentCode ?? null : null;
+  const biChan = (xem.data?.chan.length ?? 0) > 0;
   const xoa = useMutation({
-    mutationFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: false }),
-    onSuccess: (r) => { lamMoi(); onDone(`Đã xoá vĩnh viễn ${r.ten}: ${r.dem.donVi} đơn vị, ${r.dem.kho} phân kho, ${r.dem.boPhan} bộ phận`, cha); },
+    mutationFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: false, ...(biChan ? { force: true, password: mk } : {}) }),
+    onSuccess: (r) => { lamMoi(); onDone(r.chiGo ? `Đã xoá ${r.ten} khỏi danh mục, chứng từ cũ giữ nguyên` : `Đã xoá vĩnh viễn ${r.ten}: ${r.dem.donVi} đơn vị, ${r.dem.kho} phân kho, ${r.dem.boPhan} bộ phận`, cha); },
   });
   const r = xem.data;
   const dong = (ic: ReactNode, ten: string, list: string[]) => (list.length ? (
@@ -227,21 +230,22 @@ export function XoaModal({ cc, hop, onClose, onDone }: { cc: CC; hop: { key: str
   return (
     <Modal title={<span className="ccm-md-dau"><span className="ccm-o-ic ccx-ic"><Trash2 /></span><span><span className="ccm-md-ten">Xoá vĩnh viễn {hop.ma}</span><span className="ccm-md-mo">{hop.ten}</span></span></span>}
       onClose={onClose} helpKey="so-do-to-chuc"
-      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-danger" disabled={!r || r.chan.length > 0 || xoa.isPending || go.trim() !== hop.ma} onClick={() => xoa.mutate()}><Trash2 size={14} /> Xoá vĩnh viễn</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-danger" disabled={!r || xoa.isPending || (biChan ? !mk : go.trim() !== hop.ma)} title={biChan && !mk ? 'Nhập mật khẩu xoá danh mục' : !biChan && go.trim() !== hop.ma ? `Gõ mã ${hop.ma} để xác nhận` : undefined} onClick={() => xoa.mutate()}><Trash2 size={14} /> {biChan ? 'Vẫn xoá' : 'Xoá vĩnh viễn'}</button></>}>
       <div className="full">
         {xem.isLoading ? <div className="muted">Đang kiểm tra ảnh hưởng…</div> : xem.error ? <div className="alert alert-bad">{errorText(xem.error)}</div> : r && (
           <>
-            <div className="ccx-canh">Xoá <b>{r.ten}</b> sẽ xoá luôn mọi thứ dưới đây, <b>không khôi phục được</b>:</div>
+            <div className="ccx-canh">Xoá <b>{r.ten}</b> sẽ xoá luôn mọi thứ dưới đây{biChan ? ':' : <>, <b>không khôi phục được</b>:</>}</div>
             {dong(<Network />, 'đơn vị (gồm chính nó và mọi đơn vị con)', r.donVi)}
             {dong(<WarehouseIcon />, 'phân kho', r.kho)}
             {dong(<Users />, 'bộ phận', r.boPhan)}
-            {r.chan.length > 0 ? (
+            {r.chan.length > 0 ? (<>
               <div className="alert alert-bad" style={{ marginTop: 10 }}>
-                <b>Không xoá được</b> vì đã có dữ liệu phát sinh:
+                <b>Đã có dữ liệu phát sinh:</b>
                 <ul style={{ margin: '4px 0 0 18px' }}>{r.chan.map((x) => <li key={x}>{x}</li>)}</ul>
-                Hãy bỏ tích <b>Đang hoạt động</b> để ngừng dùng thay vì xoá.
+                Vẫn xoá thì mục này mất khỏi danh mục, không chọn được nữa. Chứng từ và sổ sách cũ giữ nguyên.
               </div>
-            ) : (
+              <Field label="Mật khẩu xoá danh mục" full><input className="input" type="password" autoComplete="new-password" value={mk} onChange={(e) => setMk(e.target.value)} autoFocus /></Field>
+            </>) : (
               <Field label={`Gõ mã ${hop.ma} để xác nhận`} full><input className="input mono" value={go} onChange={(e) => setGo(e.target.value)} placeholder={hop.ma} autoFocus /></Field>
             )}
           </>

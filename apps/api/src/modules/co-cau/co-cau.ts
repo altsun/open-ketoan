@@ -29,6 +29,8 @@ import { appendRunLog, readRunLog } from '@bizcity/platform/core/run-log';
 import { usedDimensionCodes } from '@ketoan/kernel';
 import { sameTx, type ActionTx, defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { branchService } from '../branches/branch.service.js';
+import { khoaCoCau, phatSinhCoCau, phatSinhOut } from './phat-sinh.js';
+import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { orgTree, purchaseUnits, syncBranchLevels } from './cay-tuong-thich.js';
 
 const tags = ['Danh mục: Cơ cấu tổ chức'];
@@ -60,8 +62,15 @@ async function loadUnits(trx: Db, tenantId: string): Promise<URow[]> {
      WHERE b.tenant_id = ${tenantId} ORDER BY b.unit_path`.execute(trx)).rows;
 }
 
+// [2026-12-17 09:50 PM Nguyễn Văn Thủy] DM16-GON — mục đã có chứng từ mà xoá bằng mật khẩu: sổ sách không xoá được nên chỉ gỡ khỏi danh mục (ngừng dùng + ghi catalog_trash, catalog = 'co-cau', row_key = u:/w:/d:MÃ) (đóng góp)
+const THUNG_RAC = 'co-cau';
+async function daGo(trx: Db, tenantId: string): Promise<Set<string>> {
+  return new Set((await sql<{ k: string }>`SELECT row_key AS k FROM catalog_trash WHERE tenant_id = ${tenantId} AND catalog = ${THUNG_RAC}`.execute(trx)).rows.map((r) => r.k));
+}
+
 export async function coCau(trx: Db, tenantId: string) {
-  const rows = await loadUnits(trx, tenantId);
+  const go = await daGo(trx, tenantId);
+  const rows = (await loadUnits(trx, tenantId)).filter((r) => !go.has(`u:${r.code}`));
   const byId = new Map(rows.map((r) => [String(r.id), r]));
   // MST: của mình, trống thì cấp gần nhất có khai.
   const mst = (r: URow): [string, string | null] => {
@@ -89,7 +98,7 @@ export async function coCau(trx: Db, tenantId: string) {
            d.created_by AS "createdBy", d.created_at AS "createdAt", d.updated_by AS "updatedBy", d.updated_at AS "updatedAt"
       FROM dimensions d LEFT JOIN branches b ON b.id = d.branch_id
      WHERE d.tenant_id = ${tenantId} AND d.kind = 'department' ORDER BY d.code`.execute(trx)).rows;
-  return { units, warehouses, departments };
+  return { units, warehouses: warehouses.filter((w) => !go.has(`w:${w.code}`)), departments: departments.filter((d) => !go.has(`d:${d.code}`)) };
 }
 
 /* ------------------------------------------------------------------ đồng bộ */
@@ -236,9 +245,9 @@ export const coCauService = {
 
 /* ------------------------------------------------------------------ xoá cả nhánh */
 
-export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean }
+export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean; /** Đã có chứng từ: chỉ gỡ khỏi danh mục, sổ sách giữ nguyên. */ chiGo?: boolean }
 
-async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: boolean): Promise<XoaKQ> {
+async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: boolean, batChap?: { password?: string }): Promise<XoaKQ> {
   return sameTx(trx, async (trx) => {
     const tid = auth.tenantId;
     const [loai, ...rest] = key.split(':');
@@ -289,6 +298,22 @@ async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: bool
     const nhan = (x: { code: string; name: string }) => `${x.code} · ${x.name}`;
     const kq: XoaKQ = { ten, dem: { donVi: units.length, kho: whs.length, boPhan: deps.length }, donVi: units.map(nhan), kho: whs.map(nhan), boPhan: deps.map(nhan), chan, daXoa: false };
     if (dryRun) return kq;
+    if (chan.length && batChap) {
+      await checkConfigPassword(trx, tid, batChap.password, 'xoá mục đã có dữ liệu phát sinh', 'wipePassword', ['CATALOG_WIPE_PASSWORD']);
+      const muc = [
+        ...units.map((x) => ({ bang: 'branches', k: `u:${x.code}`, x })), ...whs.map((x) => ({ bang: 'warehouses', k: `w:${x.code}`, x })), ...deps.map((x) => ({ bang: 'dimensions', k: `d:${x.code}`, x })),
+      ];
+      for (const m of muc) {
+        await sql`INSERT INTO catalog_trash (tenant_id, catalog, row_key, label, payload, deleted_by)
+          SELECT ${tid}, ${THUNG_RAC}, ${m.k}, ${nhan(m.x)}, to_jsonb(t), ${auth.actor} FROM ${sql.table(m.bang)} t WHERE t.id = ${m.x.id}
+             AND NOT EXISTS (SELECT 1 FROM catalog_trash c WHERE c.tenant_id = ${tid} AND c.catalog = ${THUNG_RAC} AND c.row_key = ${m.k})`.execute(trx);
+        await sql`UPDATE ${sql.table(m.bang)} SET is_active = false WHERE tenant_id = ${tid} AND id = ${m.x.id}`.execute(trx);
+      }
+      if (units.length) await dongBoCoCau(trx, tid);
+      await writeAudit(trx, { tenantId: tid, actor: auth.actor, action: 'co_cau.remove_used', objectType: 'co_cau', objectId: key, before: kq });
+      await appendRunLog('xoa-co-cau', tid, { key, nguoi: auth.actorName || auth.actor, dem: kq.dem, chiGo: true, chan });
+      return { ...kq, daXoa: true, chiGo: true };
+    }
     if (chan.length) throw Errors.conflict(`Không xoá được ${ten}: ${chan.join('; ')} — dùng "Ngừng hoạt động" thay vì xoá`);
     const chup = async (bang: string, ids: string[]) => (ids.length ? (await sql<{ r: unknown }>`SELECT to_jsonb(t) AS r FROM ${sql.table(bang)} t WHERE t.id = ANY(${ids}::bigint[])`.execute(trx)).rows.map((x) => x.r) : []);
     const anh = { branches: await chup('branches', units.map((u) => u.id)), warehouses: await chup('warehouses', whs.map((w) => w.id)), dimensions: await chup('dimensions', deps.map((d) => d.id)) };
@@ -334,9 +359,14 @@ export const coCauActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'core.co-cau.delete', title: 'Xoá vĩnh viễn đơn vị và mọi thứ bên trong', tags, permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({ key: z.string().regex(/^[uwd]:.+$/).max(80), dryRun: z.boolean().default(true) }), output: anyOut,
+    input: z.object({ key: z.string().regex(/^[uwd]:.+$/).max(80), dryRun: z.boolean().default(true), force: z.boolean().default(false), password: z.string().max(200).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/co-cau/delete' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'co_cau', objectId: (i) => String(i.key) }, handler: (ctx, input) => xoaIn(ctx.data.tx, ctx.legacyAuth, input.key, input.dryRun),
+    evidence: { objectType: 'co_cau', objectId: (i) => String(i.key) }, handler: (ctx, input) => xoaIn(ctx.data.tx, ctx.legacyAuth, input.key, input.dryRun, input.force ? { password: input.password } : undefined),
+  }),
+  defineAction({
+    id: 'core.co-cau.phat-sinh', title: 'Dữ liệu phát sinh của đơn vị, phân kho, bộ phận', tags, permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ key: khoaCoCau }), output: phatSinhOut, expose: { http: { method: 'GET', path: '/api/v1/co-cau/phat-sinh' }, mcp: false, ai: 'deny' },
+    handler: (ctx, input) => phatSinhCoCau(ctx.data.tx as unknown as Db, ctx.tenant.id, input.key),
   }),
 ];
 

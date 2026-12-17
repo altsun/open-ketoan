@@ -1,10 +1,12 @@
 // [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — Cơ cấu tổ chức kiểu đơn giản: MỘT bảng thụt cấp (đơn vị, phân kho, bộ phận), ít cột, ít chữ. Kiểu đầy đủ (Cây / Sơ đồ / Danh sách) giữ nguyên. (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Search, SquareMinus, SquarePlus, Users, Warehouse as WarehouseIcon, X } from 'lucide-react';
+import { ChevronDown, List, Network, Search, SquareMinus, SquarePlus, Users, Warehouse as WarehouseIcon, X } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { NutTao } from '@/components/NutTao';
 import { plain } from '@/components/pickers';
 import { type CC, type HopThoai, ngung } from './du-lieu';
+import { PhatSinhModal } from './PhatSinh';
+import { SoDo } from './SoDo';
 
 export interface DongGon { key: string; k: 'u' | 'w' | 'b'; code: string; name: string; donVi: string; sau: number; coCon: boolean; mo: boolean; cap: string; mst: string; mstTu: string; ngung: boolean }
 export interface LocGon { q: string; kho: boolean; boPhan: boolean; hienNgung: boolean }
@@ -40,7 +42,7 @@ export function traiCay(cc: Pick<CC, 'units' | 'roots' | 'kids' | 'khoCua' | 'bp
   return out;
 }
 
-export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: string | null; canWrite: boolean; mo: (h: HopThoai) => void; onChiTiet: (donVi: string) => void }) {
+export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null; canWrite: boolean; mo: (h: HopThoai) => void }) {
   const [loc, setLoc] = useState<LocGon>({ q: '', kho: false, boPhan: false, hienNgung: false });
   const [nhanh, setNhanh] = useState<Set<string>>(() => new Set(cc.roots.filter((u) => cc.kids.get(u.code)?.length).map((u) => u.code)));
   // Vừa lưu một đơn vị: mở các cấp trên để thấy ngay dòng đó.
@@ -48,6 +50,8 @@ export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: str
     const u = sel ? cc.byCode.get(sel) : null;
     if (u) setNhanh((o) => new Set([...o, ...cc.pathOf(u).slice(0, -1).map((x) => x.code)]));
   }, [sel, cc]);
+  const [soDo, setSoDo] = useState(false);
+  const [phatSinh, setPhatSinh] = useState<DongGon | null>(null);
   const [menu, setMenu] = useState<{ d: DongGon; x: number; y: number } | null>(null);
   useEffect(() => {
     if (!menu) return;
@@ -58,7 +62,7 @@ export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: str
   const rows = useMemo(() => traiCay(cc, nhanh, loc), [cc, nhanh, loc]);
   const bat = (c: string) => setNhanh((o) => { const s = new Set(o); if (!s.delete(c)) s.add(c); return s; });
   const sua = (d: DongGon) => {
-    if (!canWrite) { onChiTiet(d.donVi); return; }
+    if (!canWrite) { setPhatSinh(d); return; }
     mo(d.k === 'u' ? { loai: 'donvi', code: d.code, cha: null } : d.k === 'w' ? { loai: 'kho', code: d.code, donVi: d.donVi } : { loai: 'bophan', code: d.code, donVi: d.donVi });
   };
   const chay = (f: () => void) => () => { setMenu(null); f(); };
@@ -75,7 +79,7 @@ export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: str
     { key: 'tt', header: 'Trạng thái', width: 140, ...khongLoc, value: (d) => (d.ngung ? 'Ngừng hoạt động' : 'Đang hoạt động') },
     { key: '_cn', header: 'Chức năng', width: 110, ...khongLoc, noExport: true, ghim: 'phai', value: () => '', render: (d) => (
       <span className="ccg-cn">
-        <button type="button" className="ccm-link" onClick={(e) => { e.stopPropagation(); sua(d); }}>{canWrite ? 'Sửa' : 'Xem'}</button>
+        <button type="button" className="ccm-link" onClick={(e) => { e.stopPropagation(); sua(d); }}>{canWrite ? 'Sửa' : 'Phát sinh'}</button>
         {canWrite && <button type="button" className="ccm-link ccg-mui" aria-label={`Thao tác khác với ${d.name}`} title="Thao tác khác" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ d, x: window.innerWidth - r.right, y: Math.min(r.bottom + 4, window.innerHeight - 200) }); }}><ChevronDown size={15} /></button>}
       </span>) },
   ];
@@ -88,14 +92,17 @@ export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: str
     <div className="ccm-the-trang ccg">
       <div className="ccg-thanh">
         {canWrite && <NutTao onClick={() => mo({ loai: 'donvi', code: null, cha: goc })} menu={[{ key: 'kho', label: 'Thêm phân kho', onClick: () => mo({ loai: 'kho', code: null, donVi: goc }) }, { key: 'bp', label: 'Thêm bộ phận', onClick: () => mo({ loai: 'bophan', code: null, donVi: goc }) }]}>Thêm</NutTao>}
-        <div className="ccm-tim"><Search size={15} /><input placeholder="Tìm kiếm" aria-label="Tìm theo mã, tên, MST" value={loc.q} onChange={(e) => setLoc((x) => ({ ...x, q: e.target.value }))} />{loc.q && <button type="button" onClick={() => setLoc((x) => ({ ...x, q: '' }))} title="Xoá ô tìm"><X size={13} /></button>}</div>
+        <button type="button" className="btn btn-sm" onClick={() => setSoDo((x) => !x)}>{soDo ? <List size={15} /> : <Network size={15} />} {soDo ? 'Xem bảng' : 'Xem sơ đồ'}</button>
+        {!soDo && <><div className="ccm-tim"><Search size={15} /><input placeholder="Tìm kiếm" aria-label="Tìm theo mã, tên, MST" value={loc.q} onChange={(e) => setLoc((x) => ({ ...x, q: e.target.value }))} />{loc.q && <button type="button" onClick={() => setLoc((x) => ({ ...x, q: '' }))} title="Xoá ô tìm"><X size={13} /></button>}</div>
         <span className="spacer" />
         {tick('kho', 'Phân kho')}{tick('boPhan', 'Bộ phận')}{tick('hienNgung', 'Ngừng hoạt động')}
-        <button type="button" className="ccm-link" onClick={() => setNhanh(new Set(daMo ? cc.roots.map((u) => u.code) : coNhanh))}>{daMo ? 'Thu gọn' : 'Mở rộng'}</button>
+        <button type="button" className="ccm-link" onClick={() => setNhanh(new Set(daMo ? cc.roots.map((u) => u.code) : coNhanh))}>{daMo ? 'Thu gọn' : 'Mở rộng'}</button></>}
       </div>
+      {soDo ? <SoDo gon cc={cc} sel={null} onChon={() => undefined} /> : <>
       <DataGrid compact rows={rows} columns={cot} rowKey={(d) => d.key} footerLabel={false} maxHeight="calc(100vh - 290px)" onRowDoubleClick={sua}
         rowClassName={(d) => `ccg-${d.k}${d.k === 'u' && d.coCon && cc.kids.get(d.code)?.length ? ' ccg-cha' : ''}${d.ngung ? ' ccg-ngung' : ''}`} emptyText={loc.q ? 'Không tìm thấy' : 'Chưa có đơn vị nào'} />
-      <div className="ccg-chan">Đơn vị đang hiện: <b>{dem}</b> / {cc.units.length}</div>
+      <div className="ccg-chan">Đơn vị đang hiện: <b>{dem}</b> / {cc.units.length}</div></>}
+      {phatSinh && <PhatSinhModal khoa={phatSinh.key} ma={phatSinh.code} onClose={() => setPhatSinh(null)} />}
       {menu && (
         <div className="ccm-menu ccg-menu" style={{ position: 'fixed', right: menu.x, left: 'auto', top: menu.y }}>
           {menu.d.k === 'u' && <>
@@ -103,7 +110,7 @@ export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: str
             <button type="button" onClick={chay(() => mo({ loai: 'kho', code: null, donVi: menu.d.code }))}>Thêm phân kho</button>
             <button type="button" onClick={chay(() => mo({ loai: 'bophan', code: null, donVi: menu.d.code }))}>Thêm bộ phận</button>
           </>}
-          <button type="button" onClick={chay(() => onChiTiet(menu.d.donVi))}>Xem chi tiết</button>
+          <button type="button" onClick={chay(() => setPhatSinh(menu.d))}>Xem dữ liệu phát sinh</button>
           <button type="button" onClick={chay(() => mo({ loai: 'xoa', key: menu.d.key, ten: menu.d.name, ma: menu.d.code }))}>Xoá</button>
         </div>
       )}
