@@ -25,7 +25,10 @@ export function voucherCode(prefix: string, orderId: string, index: string, n: n
 }
 
 export type QuoteInput = { orderId: string; orderTotal: number; redeem: readonly string[]; storeId: number; now: string };
-export type Quote = { tierKey: string; tierName: string; available: number; rewards: QuotedReward[]; points: number; problems: string[] };
+// [2026-12-17 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: danh sách phần thưởng khách đổi được (màn BH10 chọn đổi điểm) (đóng góp)
+/** Phần thưởng khách chọn được (theo hạng, đơn, thời hạn); canRedeem = đủ điểm. */
+export type RewardChoice = { index: string; kind: 'gift' | 'voucher'; name: string; points: number; sku?: string; quantity: number; canRedeem: boolean };
+export type Quote = { tierKey: string; tierName: string; available: number; rewards: QuotedReward[]; points: number; problems: string[]; choices: RewardChoice[] };
 
 export function quoteRedeem(program: LoyaltyProgram, history: readonly LedgerEntry[], q: QuoteInput): Quote {
   const tierKey = determineTier(program.tiers, totalEarnedOf(history));
@@ -71,7 +74,11 @@ export function quoteRedeem(program: LoyaltyProgram, history: readonly LedgerEnt
   const min = Number(program.settings.minRedeemPoints ?? 0);
   if (points > 0 && min > 0 && available < min) problems.push(`Cần tối thiểu ${min} điểm mới được đổi (khách có ${available})`);
   if (points > available) problems.push(`Không đủ điểm: cần ${points}, khách có ${available} điểm dùng được`);
-  return { tierKey, tierName, available, rewards, points, problems };
+  const choices: RewardChoice[] = list.map((r) => ({
+    index: r.index, kind: r.rewardType === 'voucher' ? 'voucher' : 'gift', name: r.productName, points: r.points,
+    ...(r.rewardType === 'voucher' ? {} : { sku: r.sku }), quantity: r.quantity, canRedeem: r.canRedeem,
+  }));
+  return { tierKey, tierName, available, rewards, points, problems, choices };
 }
 
 export type VoucherRow = VoucherSpec & { code: string; name: string; partnerCode: string | null; expiresAt: string | null; status: 'active' | 'used'; usedOrderCode?: string | null };
