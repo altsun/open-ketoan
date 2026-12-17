@@ -1,0 +1,153 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU17",
+    "label": "NSU17 — Đối chiếu C12-TS của cơ quan BHXH (G11)",
+    "file": "modules/nhan-su/web/screens/C12Form.tsx",
+    "route": "/app/nhan-su/nop-bh",
+    "entities": [
+      "nhan-su/c12",
+      "nhan-su/nop-bh",
+      "nhan-su/don-vi-bhxh"
+    ]
+  },
+  "actions": [
+    "sua",
+    "duyet"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Nhập / sửa số C12-TS: nhan-su:chi-luong-lap. Chấp nhận lệch: nhan-su:chi-luong-huy (kế toán trưởng, chủ đơn vị). Không quyền → ô khoá, nút ẩn; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Số C12 không phải chứng từ ghi sổ; sửa được bất cứ lúc nào, sửa thì bỏ lý do chấp nhận cũ (phải chấp nhận lại). Không xoá (ECP-13)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Bản ghi có row_version: người lưu sau nhận CONFLICT, tải lại rồi sửa. Mỗi đơn vị × kỳ một bản C12."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không ghi sổ nên không chạm kỳ khoá. Kỳ sai dạng thì chặn."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Lưu là ghi đè một bản đơn vị × kỳ (khoá duy nhất), có Idempotency-Key; bấm hai lần không sinh hai bản."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "BHXH, BHYT, BHTN bắt buộc, không âm, tối đa 2 số lẻ (báo trước ở ô); còn phải nộp cuối kỳ, ghi chú tuỳ chọn; chấp nhận lệch bắt buộc lý do."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Không nháp; bị từ chối thì giữ số đang nhập, tô ô lỗi."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Không có danh sách chọn; số tài khoản xem số dư người xem tự nhập (module không tự biết tài khoản)."
+    },
+    {
+      "id": "Q-NSUP-14",
+      "ask": "Số C12-TS đưa vào thế nào? Lệch với số trích thì sao?",
+      "answer": "Nhập tay theo quỹ; còn lệch chưa chấp nhận thì chặn nộp BH của đơn vị × kỳ (chốt 2026-12-17, NT-NS-005). Chưa nhập C12 thì không chặn (đề xuất)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU17C-01",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số BHXH / BHYT / BHTN trống, âm hoặc quá 2 số lẻ",
+      "target": {
+        "kind": "field",
+        "path": "bhxh"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập đúng số trên C12-TS",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#VALIDATION_ERROR",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU17C-02",
+      "action": "sua",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Số C12 vừa được người khác sửa (phiên bản cũ)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Tải lại rồi sửa",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#409",
+      "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "NSU17C-03",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có quyền huỷ chi lương chấp nhận lệch",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU17C-04",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chấp nhận lệch khi số đang khớp / đã chấp nhận (NS_C12_NOT_MISMATCH)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Không cần chấp nhận",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_C12_NOT_MISMATCH",
+      "basis": "Q-NSUP-14"
+    },
+    {
+      "id": "NSU17C-05",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chấp nhận lệch thiếu lý do",
+      "target": {
+        "kind": "field",
+        "path": "reason"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi lý do chấp nhận",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#VALIDATION_ERROR",
+      "basis": "Q-CHUNG-06"
+    }
+  ]
+}

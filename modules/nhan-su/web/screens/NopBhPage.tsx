@@ -7,9 +7,11 @@
  * - D02-LT: tăng / giảm / điều chỉnh mức đóng của đơn vị × kỳ; xuất Excel ở nút Xuất của bảng (cột chung; tệp đúng mẫu QĐ 366 làm khi có mẫu).
  */
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): màn nộp BH theo đơn vị BHXH, phiếu nộp, D02-LT (đóng góp)
+// [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: cột C12-TS ở Phải nộp, nút Đối chiếu C12 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { D02_KIND, DEADLINE, M, P, money, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
+import { C12_STATUS, D02_KIND, DEADLINE, M, P, money, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
+import { C12Form } from './C12Form';
 import { NopBhForm } from './NopBhForm';
 import { ViecCanLam } from './ViecCanLam';
 
@@ -25,6 +27,7 @@ export function NopBhPage() {
   const [period, setPeriod] = useState(thisMonth());
   const [unitId, setUnitId] = useState('');
   const [paying, setPaying] = useState<UnitDue | null>(null);
+  const [c12, setC12] = useState<UnitDue | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,8 +89,10 @@ export function NopBhPage() {
             </select></label>}
           </>)}
           chon={tab === 'phai-nop'
-            ? { so: chDue.so, boChon: chDue.boChon, thaoTac: pick && can(P.chiLap) && pick.due > 0
-              ? <button type="button" className="btn btn-sm btn-primary" onClick={() => setPaying(pick)} title="Lập một phiếu nộp gộp BHXH + BHYT + BHTN cho đơn vị">Nộp BH</button> : null }
+            ? { so: chDue.so, boChon: chDue.boChon, thaoTac: pick ? <>
+              <button type="button" className="btn btn-sm" onClick={() => setC12(pick)} title="Nhập số trên thông báo C12-TS của cơ quan BHXH, so với số trích trên bảng lương">Đối chiếu C12</button>
+              {can(P.chiLap) && pick.due > 0 && <button type="button" className="btn btn-sm btn-primary" onClick={() => setPaying(pick)} title="Lập một phiếu nộp gộp BHXH + BHYT + BHTN cho đơn vị">Nộp BH</button>}
+            </> : null }
             : tab === 'phieu'
               ? { so: chRemit.so, boChon: chRemit.boChon, thaoTac: pickRemit && pickRemit.status === 'active' && can(P.chiHuy)
                 ? <button type="button" className="btn btn-sm" style={{ color: '#B3261E' }} disabled={busy} onClick={() => void huy(pickRemit)} title="Huỷ cả phiếu (đảo mọi chứng từ chi nhánh)">Huỷ phiếu</button> : null }
@@ -107,6 +112,8 @@ export function NopBhPage() {
             { key: 'deadline', header: 'Hạn nộp', width: 170, value: (r) => `${r.deadline} · ${DEADLINE[r.state].label}`,
               render: (r) => <span className="badge" style={DEADLINE[r.state].style} title={r.state === 'da-nop' ? '' : r.daysLeft < 0 ? `Quá hạn ${-r.daysLeft} ngày` : `Còn ${r.daysLeft} ngày`}>{r.deadline} · {DEADLINE[r.state].label}</span> },
             { key: 'notPosted', header: 'Chưa ghi sổ lương', width: 150, value: (r) => r.notPosted.join(', ') },
+            { key: 'c12', header: 'C12-TS', width: 170, value: (r) => C12_STATUS[r.c12?.status ?? 'none'].label,
+              render: (r) => <span className="badge" style={C12_STATUS[r.c12?.status ?? 'none'].style}>{C12_STATUS[r.c12?.status ?? 'none'].label}</span> },
           ]} />}
         {tab === 'phieu' && <DataGrid<InsRemit> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={remitRows} rowKey={(r) => r.id} storageKey="nhan-su-nop-bh-phieu"
           exportName={`phieu-nop-bh-${period}`} emptyText="Chưa có phiếu nộp BH kỳ này." onRowDoubleClick={(r) => { chRemit.boChon(); setOpen(r.id); }}
@@ -155,6 +162,7 @@ export function NopBhPage() {
             { key: 'ledgerStatus', header: 'Sổ', width: 110 },
           ]} />
       </div>}
+      {c12 && <C12Form unitId={c12.unit.id} unitCode={c12.unit.code} period={c12.period} onClose={() => setC12(null)} onDone={(m) => setNotice(m)} />}
       {paying && <NopBhForm due={paying} onClose={() => setPaying(null)} onDone={(m, id) => { setNotice(m); chDue.boChon(); setTab('phieu'); setOpen(id); }} />}
     </div>
   );

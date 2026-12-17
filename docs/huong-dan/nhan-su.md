@@ -334,9 +334,14 @@ Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung
 
 1. **Khai đơn vị (NSU09, khối Đơn vị BHXH — kế toán trưởng / chủ đơn vị):** bấm **+ Thêm đơn vị**, nhập mã đơn vị do BHXH cấp, tên, tỉnh, cơ quan nhận (mã đối tượng có sẵn ở danh mục đối tượng), tích các chi nhánh nộp chung. Một chi nhánh chỉ thuộc một đơn vị. Mã không đổi sau khi lập; đơn vị không dùng nữa thì bỏ tích *Còn dùng*.
 2. **Xem phải nộp (NSU17, thẻ Phải nộp):** chọn kỳ ở Bộ lọc. Mỗi đơn vị một dòng: BHXH, BHYT, BHTN còn phải nộp (phần người lao động + doanh nghiệp) của các bảng lương tháng đã ghi sổ thuộc chi nhánh trong đơn vị. **Hạn nộp** = ngày cuối tháng của kỳ: vàng khi còn ≤ 5 ngày, đỏ khi quá hạn mà chưa nộp đủ. Cột *Chưa ghi sổ lương* nêu chi nhánh chưa ghi sổ bảng lương kỳ đó.
-3. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
-4. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
-5. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung). Tệp đúng mẫu D02-LT của BHXH (QĐ 366) làm khi có mẫu.
+3. **Đối chiếu C12-TS (trước khi nộp):** <!-- [2026-12-17 02:46 PM khanhtd] PHASE-044 — G11 / NT-NS-005: đối chiếu C12-TS, chặn nộp khi lệch (đóng góp) --> cơ quan BHXH gửi thông báo kết quả đóng (mẫu C12-TS) theo mã đơn vị hằng tháng. Tích đơn vị, bấm **Đối chiếu C12**, nhập số **phải đóng phát sinh trong kỳ** của BHXH (gồm TNLĐ-BNN), BHYT, BHTN trên C12 (phần doanh nghiệp + người lao động), bấm **Lưu số C12**.
+   - Màn so từng quỹ với số trích trên bảng lương (đúng số tổng phải nộp của đơn vị × kỳ): cột **Chênh** = C12 − bảng lương. Cột **C12-TS** ở thẻ Phải nộp: Chưa nhập C12 / Khớp C12 / Lệch — đã chấp nhận / **Lệch C12 — chặn nộp**.
+   - **Còn lệch thì không nộp được.** Thường do người tăng / giảm chưa báo D02-LT, sai mức đóng, hoặc truy đóng: sửa ở hồ sơ / hợp đồng / bảng lương kỳ sau, rồi nhập lại số C12. Lệch có lý do (vd C12 đã tính người tăng tháng sau) thì **kế toán trưởng / chủ đơn vị** ghi **Lý do chấp nhận lệch** → nộp được theo số trên bảng lương. Sửa số C12 sau khi chấp nhận thì phải chấp nhận lại.
+   - Chưa nhập C12 của kỳ thì vẫn nộp được (cột ghi "Chưa nhập C12").
+   - Ô **Số dư sổ — tài khoản** (vd `33831,3384,3386`) → **Xem số dư**: số dư Có tới cuối kỳ của các chi nhánh trong đơn vị, đặt cạnh số *Còn phải nộp cuối kỳ* trên C12 để tham khảo; không chặn.
+4. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
+5. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
+6. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung). Tệp đúng mẫu D02-LT của BHXH (QĐ 366) làm khi có mẫu.
 
 Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bảng ở NSU05 (bước 7); NSU17 nêu các chi nhánh đó dưới bảng.
 
@@ -592,6 +597,8 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_LC_OPEN | Bảng lương đã có lệnh chi đang mở | Mở lệnh đó ở NSU16: sửa, duyệt hoặc huỷ |
 | NS_LC_DUP | Một người hai dòng trong lệnh | Gộp thành một dòng |
 | NS_LC_CASH_NOTE / NS_LC_CASH_REASON | Dòng tiền mặt thiếu lý do, hoặc chưa chọn lý do chi tiền mặt | Ghi lý do ở dòng; chọn lý do chi tiền mặt |
+| NS_C12_MISMATCH | Số trên C12-TS lệch số trích trên bảng lương, chưa chấp nhận | Bấm Đối chiếu C12 ở NSU17: sửa nguyên nhân rồi nhập lại số, hoặc kế toán trưởng ghi lý do chấp nhận lệch |
+| NS_C12_NOT_MISMATCH | Chấp nhận lệch khi số đang khớp / đã chấp nhận | Không cần làm gì |
 | NS_LC_BOUNCE_DATE | Ngày ngân hàng trả về trước ngày chi của lệnh | Chọn ngày từ ngày chi trở đi |
 | NS_LC_USE_BOUNCE | Huỷ lẻ phiếu chi lương thuộc lệnh chi đã chuyển | Mở lệnh ở NSU16, bấm Ngân hàng trả về (huỷ cả lệnh) |
 | NS_LC_SOD | Người lập tự duyệt, hoặc một người duyệt cả hai cấp | Nhờ người khác có quyền duyệt cấp đó |

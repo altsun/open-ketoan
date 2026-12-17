@@ -63,6 +63,10 @@ import lenhChiHuy from './actions/lenh-chi-huy.js';
 // [2026-12-17 02:17 PM khanhtd] PHASE-044 — G13 / NT-NS-004: ngân hàng trả về lệnh chi, danh sách lương treo (đóng góp)
 import lenhChiTraVe from './actions/lenh-chi-tra-ve.js';
 import luongTreoList from './actions/luong-treo-list.js';
+// [2026-12-17 02:42 PM khanhtd] PHASE-044 — G11 / NT-NS-005: đối chiếu C12-TS (đóng góp)
+import c12Xem from './actions/c12-xem.js';
+import c12Luu from './actions/c12-luu.js';
+import c12ChapNhan from './actions/c12-chap-nhan.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -185,6 +189,7 @@ export default defineModule({
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
+    c12Xem, c12Luu, c12ChapNhan,
     donTuDuyet,
     donTuHuy,
     donTuLap,

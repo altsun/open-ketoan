@@ -180,6 +180,21 @@ export type DeadlineState = 'da-nop' | 'con-han' | 'sap-han' | 'qua-han';
 export type UnitDue = {
   unit: InsUnit; period: string; branches: BranchInsDue[]; funds: FundDue[]; total: number; paid: number; due: number;
   deadline: string; daysLeft: number; state: DeadlineState; notPosted: string[];
+  /** G11: trạng thái đối chiếu C12-TS của đơn vị × kỳ (mismatch = chặn nộp). */
+  c12?: { status: C12Status; funds: C12Fund[] };
+};
+// [2026-12-17 02:44 PM khanhtd] PHASE-044 — G11 / NT-NS-005: đối chiếu C12-TS (đóng góp)
+export type C12Status = 'none' | 'matched' | 'accepted' | 'mismatch';
+export type C12Fund = { kind: 'bhxh' | 'bhyt' | 'bhtn'; notice: number | null; payroll: number; diff: number | null };
+export type C12Notice = { id: string; unitId: string; period: string; bhxh: number; bhyt: number; bhtn: number; closingDue: number | null; note: string;
+  acceptedReason: string | null; acceptedBy: string | null; acceptedAt: string | null; updatedBy: string; updatedAt: string; rowVersion: number };
+export type C12View = { unit: { id: string; code: string; name: string; branchCodes: string[] }; period: string; status: C12Status; funds: C12Fund[];
+  notice: C12Notice | null; notPosted: string[]; ledger: { account: string; balance: number }[] | null; ledgerTotal?: number };
+export const C12_STATUS: Record<C12Status, { label: string; style: { background: string; color: string } }> = {
+  none: { label: 'Chưa nhập C12', style: { background: '#F3F4F6', color: '#374151' } },
+  matched: { label: 'Khớp C12', style: { background: '#EAF6EF', color: '#165C35' } },
+  accepted: { label: 'Lệch — đã chấp nhận', style: { background: '#FFF4DB', color: '#5C3B00' } },
+  mismatch: { label: 'Lệch C12 — chặn nộp', style: { background: '#FDECEA', color: '#8C1D18' } },
 };
 export type InsRemit = {
   id: string; unitId: string; unitCode: string; unitName: string; partnerCode: string; period: string; payDate: string; docNo: string; amount: number;

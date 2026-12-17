@@ -126,6 +126,24 @@
       "hint": "Nhờ kế toán trưởng huỷ",
       "test": "apps/api/test/nhan-su-g04-g05.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU17-05",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số trên C12-TS của đơn vị × kỳ lệch số trích trên bảng lương, chưa có lý do chấp nhận (NS_C12_MISMATCH)",
+      "target": {
+        "kind": "field",
+        "path": "unitId"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bấm Đối chiếu C12 để kiểm lại số, hoặc nhờ kế toán trưởng ghi lý do chấp nhận lệch",
+      "test": "apps/api/test/nhan-su-g04-g05.test.ts#NS_C12_MISMATCH",
+      "basis": "Q-CHUNG-01"
     }
   ]
 }

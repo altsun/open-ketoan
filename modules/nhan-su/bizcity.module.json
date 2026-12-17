@@ -84,6 +84,9 @@
     "nhan-su.bang-luong.tra-lai",
     "nhan-su.bao-cao.nguoi-phu-thuoc",
     "nhan-su.bao-cao.trich-bh",
+    "nhan-su.c12.chap-nhan",
+    "nhan-su.c12.luu",
+    "nhan-su.c12.xem",
     "nhan-su.ca.list",
     "nhan-su.ca.save",
     "nhan-su.cai-dat.get",
@@ -262,6 +265,8 @@
           "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem số phải nộp, hạn nộp, phiếu nộp", "kind": "xem" },
           "them": { "permission": "nhan-su:chi-luong-lap", "label": "Nộp BH gộp theo đơn vị", "kind": "ghi" },
           "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu nộp", "kind": "huy" },
+          "c12": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập số C12-TS của cơ quan BHXH (G11)", "kind": "ghi" },
+          "c12-chap-nhan": { "permission": "nhan-su:chi-luong-huy", "label": "Chấp nhận lệch C12-TS để nộp BH", "kind": "ghi" },
           "d02": { "permission": "nhan-su:bang-luong-xem", "label": "Xem, xuất D02-LT", "kind": "xem" } } },
       { "key": "nhan-su.cham-cong", "code": "NSU06", "group": "Nhân sự", "label": "Bảng công, ca làm việc", "path": "/app/nhan-su/cham-cong",
         "operations": {

@@ -186,6 +186,50 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     expect(list.items.map((r: any) => [r.unitCode, r.status])).toEqual([['BHXH-HN-01', 'cancelled']]);
   });
 
+  // [2026-12-17 02:42 PM khanhtd] PHASE-044 — G11 / NT-NS-005: nhập C12-TS, lệch chặn nộp BH, chấp nhận lệch, sửa số bỏ chấp nhận (đóng góp)
+  it('C12-TS: chưa nhập → không chặn; lệch → NS_C12_MISMATCH; kế toán không chấp nhận được; KTT chấp nhận → nộp được; sửa số bỏ chấp nhận', async () => {
+    const A = units.A!.id;
+    const c12 = async (q = '') => ok(await req(kt, 'GET', `${M}/c12?unitId=${A}&period=${PERIOD}${q}`));
+    const none = await c12();
+    expect([none.status, none.notice]).toEqual(['none', null]);
+    const list = ok(await req(kt, 'GET', `${M}/c12?period=${PERIOD}`));
+    expect(list.items.map((x: any) => [x.unit.code, x.status])).toEqual([['BHXH-B-01', 'none'], ['BHXH-HN-01', 'none']]);
+    const pay = Object.fromEntries(none.funds.map((f: any) => [f.kind, f.payroll]));
+    const before = (await due(A)).items[0];
+    expect(pay.bhxh + pay.bhyt + pay.bhtn).toBeCloseTo(before.total, 2); // số trích = tổng phải nộp của đơn vị × kỳ ở NSU17
+    expect(before.c12.status).toBe('none');
+    // Số âm, kỳ sai dạng → chặn
+    const neg = await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: PERIOD, bhxh: -1, bhyt: pay.bhyt, bhtn: pay.bhtn });
+    expect([neg.statusCode, neg.json().error?.code]).toEqual([400, 'VALIDATION_ERROR']);
+    expect((await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: '2027-13', ...pay })).statusCode).toBe(400);
+    // C12 BHXH cao hơn 75.000 (có người tăng chưa báo) → lệch, chặn nộp
+    let n = ok(await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: PERIOD, ...pay, bhxh: pay.bhxh + 75_000, note: 'C12 tháng 01' }));
+    expect([n.status, n.funds.map((f: any) => f.diff)]).toEqual(['mismatch', [75_000, 0, 0]]);
+    expect((await due(A)).items[0].c12.status).toBe('mismatch');
+    expect(findings(await req(kt, 'POST', `${M}/nop-bh`, { unitId: A, period: PERIOD, payDate: '2027-01-27' }))).toEqual(['NS_C12_MISMATCH']);
+    const blank = await req(ktt, 'POST', `${M}/c12/chap-nhan`, { unitId: A, period: PERIOD, reason: '  ', rowVersion: n.notice.rowVersion });
+    expect([blank.statusCode, blank.json().error?.code]).toEqual([400, 'VALIDATION_ERROR']); // thiếu lý do
+    // Chấp nhận lệch: kế toán 403; KTT ghi lý do → nộp được
+    expect((await req(kt, 'POST', `${M}/c12/chap-nhan`, { unitId: A, period: PERIOD, reason: 'C12 tính cả người tăng tháng sau', rowVersion: n.notice.rowVersion })).statusCode).toBe(403);
+    n = ok(await req(ktt, 'POST', `${M}/c12/chap-nhan`, { unitId: A, period: PERIOD, reason: 'C12 tính cả người tăng tháng sau', rowVersion: n.notice.rowVersion }));
+    expect([n.status, n.notice.acceptedReason]).toEqual(['accepted', 'C12 tính cả người tăng tháng sau']);
+    // Sửa số sau khi chấp nhận → bỏ chấp nhận, còn lệch thì chặn lại; phiên bản cũ → 409
+    expect((await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: PERIOD, ...pay, bhxh: pay.bhxh + 50_000, rowVersion: 1 })).statusCode).toBe(409);
+    n = ok(await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: PERIOD, ...pay, bhxh: pay.bhxh + 50_000, rowVersion: n.notice.rowVersion }));
+    expect([n.status, n.notice.acceptedReason]).toEqual(['mismatch', null]);
+    expect(findings(await req(kt, 'POST', `${M}/nop-bh`, { unitId: A, period: PERIOD, payDate: '2027-01-27' }))).toEqual(['NS_C12_MISMATCH']);
+    // Nhập đúng số → khớp; chấp nhận khi khớp → NS_C12_NOT_MISMATCH; nộp được
+    n = ok(await req(kt, 'PUT', `${M}/c12`, { unitId: A, period: PERIOD, ...pay, rowVersion: n.notice.rowVersion }));
+    expect(n.status).toBe('matched');
+    expect(findings(await req(ktt, 'POST', `${M}/c12/chap-nhan`, { unitId: A, period: PERIOD, reason: 'Thử', rowVersion: n.notice.rowVersion }))).toEqual(['NS_C12_NOT_MISMATCH']);
+    const r = ok(await req(kt, 'POST', `${M}/nop-bh`, { unitId: A, period: PERIOD, payDate: '2027-01-27' }));
+    expect(r.amount).toBe(before.due);
+    // Số dư sổ theo tài khoản người xem nhập: chỉ tham khảo
+    const withLedger = await c12(`&accounts=${FUND_ACC.bhxh},${FUND_ACC.bhyt},${FUND_ACC.bhtn}`);
+    expect(withLedger.ledger.map((x: any) => x.account)).toEqual([FUND_ACC.bhxh, FUND_ACC.bhyt, FUND_ACC.bhtn]);
+    expect(typeof withLedger.ledgerTotal).toBe('number');
+  });
+
   it('D02-LT đơn vị B kỳ 2027-01: NV504 vào làm 12/01 → tăng; NV503 đóng từ trước → không có dòng; kỳ đầu (2026-01) cả hai người là tăng', async () => {
     const d = ok(await req(kt, 'GET', `${M}/nop-bh/d02?unitId=${units.B!.id}&period=${PERIOD}`));
     expect(d.items.map((x: any) => [x.employeeCode, x.kind, x.from, x.newWage])).toEqual([['NV504', 'tang', '2027-01-12', 6_000_000]]);
