@@ -48,6 +48,11 @@ export interface TradeLine {
   note?: string;
   /** Kho riêng của dòng (máy chủ gán, vd dòng quà ở kho quà KKM); trống = kho của phiếu. */
   warehouseCode?: string;
+  // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: lý do giảm tay, dòng quà đổi điểm của phiếu bán (đóng góp)
+  /** Phiếu bán: lý do giảm tay (dòng có chiết khấu không theo chương trình). */
+  manualReason?: string;
+  /** Phiếu bán: dòng quà đổi điểm (mã phần thưởng) — máy chủ thêm / bỏ lúc Ghi. */
+  loyaltyReward?: string;
 }
 export interface TradePayment { methodCode: string; amount: number; reference?: string }
 export interface TradeDoc {
