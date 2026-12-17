@@ -31,7 +31,7 @@ import './co-cau-moi.css';
 export type Xem = 'cay' | 'sodo' | 'ds';
 // [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — hai kiểu giao diện: đơn giản (mặc định) và đầy đủ (kiểu cũ); máy nhớ kiểu đã chọn (đóng góp)
 const KHOA_KIEU = 'ketoan.co-cau.kieu';
-const docKieu = (): 'gon' | 'du' => { try { return localStorage.getItem(KHOA_KIEU) === 'du' ? 'du' : 'gon'; } catch { return 'gon'; } };
+const docKieu = (): 'gon' | 'du' => { try { return localStorage.getItem(KHOA_KIEU) === 'du' ? 'du' : 'gon'; } catch { /* nuot-loi: trình duyệt không cho đọc thì dùng kiểu đơn giản */ return 'gon'; } };
 
 export function CoCauToChucPage() {
   const { can } = useAuth();
@@ -40,7 +40,7 @@ export function CoCauToChucPage() {
   const [sel, setSel] = useState<string | null>(null);
   const [xem, setXem] = useState<Xem>('cay');
   const [kieu, setKieu] = useState(docKieu);
-  const doiKieu = (k: 'gon' | 'du') => { setKieu(k); try { localStorage.setItem(KHOA_KIEU, k); } catch { /* không lưu được thì chỉ đổi lần này */ } };
+  const doiKieu = (k: 'gon' | 'du') => { setKieu(k); try { localStorage.setItem(KHOA_KIEU, k); } catch { /* nuot-loi: trình duyệt không cho lưu thì chỉ đổi kiểu lần này */ } };
   const gon = kieu === 'gon';
   const [hop, setHop] = useState<HopThoai | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
