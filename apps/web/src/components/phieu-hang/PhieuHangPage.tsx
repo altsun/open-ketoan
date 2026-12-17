@@ -38,7 +38,6 @@ import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
-import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt', cancelled: 'Đã huỷ / đã được điều chỉnh' };
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
@@ -153,19 +152,12 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     onSuccess: (d) => { if (!d) return; setEditing(null); void refresh(); },
   });
   const open = async (row: TradeDoc) => setEditing(await svc.get(row.id));
-  // NT-BH-104: phiếu đã duyệt (đã vào sổ) → bấm đúp mở chứng từ kế toán như BH01; nút "Mở phiếu" trong đó mở form phiếu (in, bỏ duyệt).
-  // Phiếu nháp chưa có bút toán → mở form như cũ. Mã chứng từ nguồn của module phieu-ban: phieu-ban:<id>.
-  const [keToan, setKeToan] = useState<TradeDoc | null>(null);
   // [2026-12-17 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5 (góp ý 17/12): một giao diện — bấm dòng nào cũng mở form phiếu; chứng từ kế toán
-  // (Chứng từ · Bút toán · Nhật ký định khoản) mở bằng nút "Xem định khoản" trong form (đóng góp)
+  // [2026-12-17 07:30 PM Võ Hoàng] góp ý tiếp: bỏ hẳn màn chứng từ riêng — Bút toán, Nhật ký định khoản là thẻ trong form (dinhKhoanKey = phieu-ban:<id>) (đóng góp)
   const moDong = (r: TradeDoc) => {
     setStartEdit(false);
     void open(r);
   };
-  // [2026-12-17 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5 (góp ý thử tay): Xem định khoản: tạm đóng form (phiếu đã ghi sổ chỉ xem — không mất gì), hiện chứng từ kế toán; đóng chứng từ kế toán thì mở lại form phiếu
-  // (trước: chứng từ kế toán nằm dưới khung phiếu, đóng phiếu mới thấy) (đóng góp)
-  const xemDinhKhoan = () => { if (!editing) return; setKeToan(editing); setEditing(null); setKhoiPhuc(undefined); };
-  const dongDinhKhoan = () => { const d = keToan; setKeToan(null); if (d) void open(d).then(() => setFormKey((x) => x + 1)); };
 
   const rows = q.data?.data ?? [];
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
@@ -247,9 +239,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
-        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { setKeToan(null); void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
-        {...(svc.source === 'api' ? { onXemDinhKhoan: xemDinhKhoan } : {})} />}
-      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={dongDinhKhoan} />}
+        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
+        {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})} />}
     </>
   );
 }

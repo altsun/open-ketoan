@@ -8,74 +8,35 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, RefreshCcw } from 'lucide-react';
+import { CheckCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { ACTION_TEXT, statusText, type LogRow } from './DocumentsPage';
-import { PostingPreview } from './PostingPreview';
+// [2026-12-17 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5: trạng thái + nút định khoản, bút toán, nhật ký tách sang DinhKhoanChungTu — form phiếu BH10 dùng chung (đóng góp)
+import { DanhSachButToan, NhatKyDinhKhoan, TrangThaiDinhKhoan, timChungTuTheoKhoa, useChungTu, type DocDetail } from './DinhKhoanChungTu';
 import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, dateTime, money } from '@/lib/format';
 import { Drawer, ErrorBox, Loading, Money, StatusBadge } from '@/components/ui';
-import { type EntryLine } from '../ledger/EntryLinesTable';
-import { EntryLinesById } from '../ledger/EntryDetailGrid';
 import { canOpenSource, openSource } from '@/lib/sourceDoc';
-import { FORM_DOC_TYPES, SaleDocumentForm, type FormDocType, type LinkedPayment, type Offset, type OffsetBy } from './SaleDocumentForm';
+import { FORM_DOC_TYPES, SaleDocumentForm, type FormDocType } from './SaleDocumentForm';
 import { FormTabs } from '@/components/FormBlocks';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { BangNho } from '@/components/khung';
 
-interface DocDetail {
-  id: string;
-  docKey: string;
-  sourceSystem: string;
-  cancelRequestedAt?: string | null;
-  /** Chuyển tiền nội bộ: kế toán xác nhận nơi nhận đã nhận tiền (valid = còn khớp nội dung mới nhất). */
-  receiptConfirmation?: { amount: number; toBranchCode: string; toBankCode: string; note: string; confirmedBy: string; confirmedAt: string; valid: boolean } | null;
-  cancelReason?: string | null;
-  linkedPayments?: LinkedPayment[];
-  offsets?: Offset[];
-  offsetBy?: OffsetBy[];
-  /** Phiếu thanh toán: hoá đơn mà phiếu này thanh toán. */
-  linkedInvoices?: { id: string | null; docKey: string; docNo: string | null; docDate: string | null; docType: string | null; invoiceNo: string | null; total: number | null; status: string | null; amount: number }[];
-  version: number;
-  docType: DocType;
-  docNo: string;
-  docDate: string;
-  invoiceNo: string | null;
-  total: number;
-  status: string;
-  postedVersion: number | null;
-  errorMessage: string | null;
-  branch: { code: string; name: string } | null;
-  payload: any;
-  receivedAt: string;
-  postedAt: string | null;
-  entries: { id: string; entryNo: string; postingDate: string; status: string; isReversal: boolean; description: string; total: number; sourceVersion: number; lines: EntryLine[] }[];
-}
+export { timChungTuTheoKhoa, type DocDetail };
 
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: actions — nút của màn gọi (vd "Mở phiếu" ở BH10 / BH11) cạnh nút Định khoản (đóng góp)
 export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: () => void; actions?: ReactNode }) {
-  const q = useQuery({ queryKey: ['document', id], queryFn: () => api.get<DocDetail>(`/api/v1/documents/${id}`) });
-  const log = useQuery({ queryKey: ['posting-log', 'doc', id], queryFn: () => api.get<LogRow[]>(`/api/v1/documents/${id}/posting-log`) });
+  const q = useChungTu(id);
   const qc = useQueryClient();
   // Chứng từ liên quan đang mở chồng lên (hoá đơn ↔ phiếu thanh toán ↔ đối trừ).
   const [subId, setSubId] = useState<string | null>(null);
   const [tab, setTab] = useState<'doc' | 'entries' | 'log'>('doc');
   const canPost = useAuth().can('documents:write');
-  const post = useMutation({
-    mutationFn: (repost: boolean) => api.post<{ posted: number; unchanged?: number; skipped: { message: string }[]; errors: { message: string }[] }>('/api/v1/documents/post', { ids: [id], repost }),
-    onSettled: () => { void qc.invalidateQueries(); },
-  });
   // Chuyển tiền nội bộ: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
   const receipt = useMutation({
     mutationFn: (confirm: boolean) => (confirm ? api.post(`/api/v1/documents/${id}/confirm-receipt`, {}) : api.delete(`/api/v1/documents/${id}/confirm-receipt`)),
     onSettled: () => { void qc.invalidateQueries(); },
   });
-  const postResult = post.data
-    ? (post.data.posted ? 'Đã ghi vào sổ nhật ký chung.'
-      : post.data.unchanged ? 'Không có thay đổi — bút toán dựng lại giống hệt bút toán đang có hiệu lực, giữ nguyên (không ghi số âm).'
-      : [...post.data.skipped, ...post.data.errors].map((x) => x.message).join('; '))
-    : null;
   const d = q.data;
   const p = d?.payload ?? {};
   /** Chứng từ lập trong phần mềm (phiếu thu chi, báo nợ có, phiếu kế toán, số dư đầu, kết chuyển): không có dòng hàng. */
@@ -100,18 +61,7 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
       {d && (
         <>
           {/* Trạng thái định khoản + nút định khoản riêng chứng từ này */}
-          <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-            <b>{statusText(d)}</b>
-            <span className="muted">phiên bản {d.version}{d.postedVersion ? ` · sổ theo phiên bản ${d.postedVersion}` : ''}</span>
-            <span className="spacer" />
-            {actions}
-            {d.status !== 'cancelled' && d.status !== 'posted' && <button className="btn btn-sm btn-primary" disabled={!canPost || post.isPending} onClick={() => window.confirm(d.cancelRequestedAt ? 'Phiếu đã xoá ở hệ thống nguồn. Huỷ chứng từ này (ghi số âm các bút toán đang có)?' : 'Định khoản chứng từ này vào sổ nhật ký chung?') && post.mutate(false)}><CheckCheck size={14} /> {d.cancelRequestedAt ? 'Định khoản huỷ' : 'Định khoản'}</button>}
-            {d.status === 'posted' && <button className="btn btn-sm" disabled={!canPost || post.isPending} onClick={() => window.confirm('Định khoản lại chứng từ này theo cấu hình hiện tại?\nBút toán nào thay đổi thì ghi số âm để đảo rồi ghi bút toán mới; bút toán không đổi giữ nguyên.') && post.mutate(true)}><RefreshCcw size={14} /> Định khoản lại</button>}
-          </div>
-          {postResult && <div className={post.data?.posted ? 'alert alert-ok' : 'alert alert-warn'} style={{ marginBottom: 8 }}>{postResult}</div>}
-          {post.error && <div className="alert alert-bad" style={{ marginBottom: 8 }}>{errorText(post.error)}</div>}
-          {d.status === 'error' && <div className="alert alert-bad" style={{ marginBottom: 12 }}>{d.errorMessage} — sửa cấu hình rồi bấm Định khoản.</div>}
-          {d.status !== 'cancelled' && d.sourceSystem !== 'manual' && <PostingPreview key={`${d.status}-${d.version}`} id={id} version={d.version} auto={d.status !== 'posted'} docLabel={p.extra?.exportAdjust ? (p.sourceRef?.label ?? 'Phiếu xuất điều chỉnh') : undefined} />}
+          <TrangThaiDinhKhoan d={d} actions={actions} />
           <FormTabs tabs={[['doc', 'Chứng từ'], ['entries', `Bút toán (${d.entries.length})`], ['log', 'Nhật ký định khoản']]} value={tab} onChange={setTab} />
           <div style={{ marginTop: 6 }}>
           {tab === 'doc' && <>
@@ -198,48 +148,9 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
 
           </>}
 
-          {tab === 'entries' && <>
-          <div className="muted" style={{ margin: '2px 0 8px', fontSize: 12 }}>Kể cả bút toán đã đảo (ghi số âm) của các phiên bản trước.</div>
-          {d.entries.length === 0 && (
-            <div className="muted">
-              {d.status === 'posted'
-                // Đã định khoản mà 0 bút toán: phiếu không có giá trị (chuyển kho, điều chỉnh chưa có giá) — chỉ ghi thẻ kho;
-                // giá trị theo giá vốn vào phiếu "Giá vốn hàng xuất" tháng khi tính giá vốn (ACC49).
-                ? 'Phiếu không có giá trị nên không có bút toán — hàng đã ghi vào thẻ kho; giá trị theo giá vốn nằm trong phiếu giá vốn tháng khi tính giá vốn (ACC49).'
-                : 'Chưa có bút toán — chứng từ chưa định khoản.'}
-            </div>
-          )}
-          {d.entries.map((e) => (
-            <div key={e.id} className="card" style={{ marginBottom: 12 }}>
-              <div className="card-body row" style={{ paddingBottom: 8 }}>
-                <span className="mono">{e.entryNo}</span>
-                {e.isReversal ? <span className="badge badge-warn">Ghi số âm</span> : <StatusBadge status={e.status} />}
-                <span className="muted">phiên bản {e.sourceVersion}</span>
-                <span className="spacer" />
-                <span className="muted">{date(e.postingDate)}</span>
-              </div>
-              {/* Đủ cột như "Thông tin hạch toán chi tiết" / sổ nhật ký chung: bộ phận, mã hàng, tên hàng, nhân viên, KH/NCC… */}
-              <EntryLinesById id={e.id} />
-            </div>
-          ))}
+          {tab === 'entries' && <DanhSachButToan d={d} />}
 
-          </>}
-
-          {tab === 'log' && ((log.data ?? []).length === 0 ? <div className="muted">Chưa có.</div> : (
-            <>
-            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-            <BangNho rows={log.data!} rowKey={(x) => x.id} columns={[
-              { key: 'createdAt', header: 'Thời gian', render: (x) => dateTime(x.createdAt) },
-              { key: 'action', header: 'Hành động', value: (x) => ACTION_TEXT[x.action], render: (x) => <span className={x.action === 'error' ? 'text-bad' : undefined}>{ACTION_TEXT[x.action]}</span> },
-              { key: 'version', header: 'Phiên bản', className: 'num', render: (x) => x.version },
-              { key: 'entryNos', header: 'Bút toán ghi', className: 'mono', value: (x) => x.entryNos.join(', ') },
-              { key: 'reversed', header: 'Đảo', className: 'num', render: (x) => x.reversed || '' },
-              { key: 'total', header: 'Tổng tiền', className: 'num', render: (x) => (x.total !== null ? money(x.total) : '') },
-              { key: 'actorName', header: 'Người làm' },
-              { key: 'message', header: 'Ghi chú', value: (x) => x.message ?? '' },
-            ]} />
-            </>
-          ))}
+          {tab === 'log' && <NhatKyDinhKhoan id={id} />}
           </div>
         </>
       )}
@@ -255,12 +166,6 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
  * Tra chứng từ bằng GET /api/v1/documents?search=<docKey> (khớp đúng doc_key). Chưa có (phiếu còn nháp, chưa gửi sổ, hoặc người dùng
  * không có quyền xem loại chứng từ này) → báo rõ, không lỗi.
  */
-export async function timChungTuTheoKhoa(docKey: string): Promise<string | null> {
-  const res = await api.getPage<{ id: string; docKey: string }[]>('/api/v1/documents', { search: docKey, pageSize: 5 });
-  const hit = (res.data ?? []).find((x) => x.docKey === docKey);
-  return hit ? String(hit.id) : null;
-}
-
 export function ChungTuTheoKhoa({ docKey, onClose, actions, title }: { docKey: string; onClose: () => void; actions?: ReactNode; title?: string }) {
   const q = useQuery({ queryKey: ['document-by-key', docKey], queryFn: () => timChungTuTheoKhoa(docKey) });
   if (q.data) return <DocumentDetail id={q.data} onClose={onClose} actions={actions} />;
