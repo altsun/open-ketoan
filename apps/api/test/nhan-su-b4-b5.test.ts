@@ -315,15 +315,42 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect(findings(none)).toEqual(['NS_CHI_NOTHING']);
   });
 
-  it('huỷ phiếu chi lương: kế toán không có quyền; chủ huỷ → đảo bút toán, bảng về "đã ghi sổ", số còn phải chi trở lại', async () => {
+  // [2026-12-17 02:00 PM khanhtd] PHASE-044 — G13 / NT-NS-004: phiếu chi của lệnh không huỷ lẻ; ngân hàng trả về → huỷ cả lệnh, lương treo, Việc cần làm (đóng góp)
+  it('phiếu chi sinh từ lệnh chi không huỷ lẻ; ngân hàng trả về → huỷ cả lệnh, bảng về "đã ghi sổ", số còn phải chi trở lại, lương treo', async () => {
     const list = ok(await req(kt, 'GET', `${M}/chi-luong?runId=${run.id}&kind=salary`));
     const p = list.items.find((x: any) => x.employeeId === ids.NV202);
+    expect(p.orderNo).toMatch(/\S/); // phiếu mang số lệnh chi giữ nó — màn NSU05 báo trước, không gửi huỷ lẻ
     expect((await req(kt, 'POST', `${M}/chi-luong/${p.id}/huy`, { reason: 'Chi nhầm' })).statusCode).toBe(403);
-    const c = ok(await req(ctx, 'POST', `${M}/chi-luong/${p.id}/huy`, { reason: 'Chi nhầm' }));
-    expect([c.status, c.ledgerStatus]).toEqual(['cancelled', 'cancelled']);
+    expect(findings(await req(ctx, 'POST', `${M}/chi-luong/${p.id}/huy`, { reason: 'Chi nhầm' }))).toEqual(['NS_LC_USE_BOUNCE']);
+    // Lệnh chuyển khoản của NV201 bị ngân hàng trả về
+    const orders = ok(await req(kt, 'GET', `${M}/lenh-chi?runId=${run.id}&status=transferred`)).items;
+    let o: Record<string, any> | null = null;
+    for (const x of orders) { const full = ok(await req(kt, 'GET', `${M}/lenh-chi/${x.id}`)); if (full.lines.some((l: any) => l.employeeId === ids.NV201)) o = full; }
+    expect(o).not.toBeNull();
+    const amount = o!.lines[0].amount;
+    const bankBefore = await balance(BANK);
+    expect((await lc(o!, 'tra-ve', kt, { bouncedOn: '2026-12-06', reason: 'Sai số tài khoản' })).statusCode).toBe(403); // kế toán không có quyền huỷ
+    expect(findings(await lc(o!, 'tra-ve', ctx, { bouncedOn: '2026-12-04', reason: 'Sai số tài khoản' }))).toEqual(['NS_LC_BOUNCE_DATE']);
+    const noReason = await lc(o!, 'tra-ve', ctx, { bouncedOn: '2026-12-06', reason: '' });
+    expect([noReason.statusCode, noReason.json().error?.code]).toEqual([400, 'VALIDATION_ERROR']); // thiếu lý do
+    const b = ok(await lc(o!, 'tra-ve', ctx, { bouncedOn: '2026-12-06', reason: 'Sai số tài khoản' }));
+    expect([b.status, b.stateLabel, b.bouncedOn, b.bouncedReason]).toEqual(['bounced', 'Ngân hàng trả về', '2026-12-06', 'Sai số tài khoản']);
+    const pays = ok(await req(kt, 'GET', `${M}/chi-luong?runId=${run.id}&kind=salary&all=true`)).items.filter((x: any) => x.employeeId === ids.NV201 && x.method === 'bank');
+    expect(pays.every((x: any) => x.status === 'cancelled')).toBe(true);
+    expect(await balance(BANK)).toBe(bankBefore + amount);
+    expect(await balance(PAYABLE, 'NV201')).toBe(-amount);
     expect((await reload()).status).toBe('posted');
-    expect(await balance(PAYABLE, 'NV202')).toBe(-lineOf(run, 'NV202').result.net);
-    const due = ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}/con-phai-chi`));
-    expect(due.salary.find((s: any) => s.employeeCode === 'NV202').due).toBe(lineOf(run, 'NV202').result.net);
+    expect((await lc(b, 'tra-ve', ctx, { bouncedOn: '2026-12-06', reason: 'Lần hai' })).statusCode).toBe(409); // đã trả về
+    // Lương treo: NV201, số còn phải chi = số trên lệnh; Việc cần làm có việc "lương bị trả về" của lệnh
+    const treo = ok(await req(kt, 'GET', `${M}/luong-treo`));
+    expect(treo.items.map((x: any) => [x.docNo, x.employeeId, x.amount, x.due, x.bouncedOn])).toEqual([[o!.docNo, ids.NV201, amount, amount, '2026-12-06']]);
+    const todo = ok(await req(kt, 'GET', `${M}/viec-can-lam?kinds=luong`));
+    expect(todo.items.filter((x: any) => x.key === `treo:${o!.id}`).map((x: any) => [x.level, x.title])).toEqual([['qua-han', `Lương bị ngân hàng trả về — lệnh ${o!.docNo}`]]);
+    // Chi lại bằng lệnh mới → bảng "đã chi lương", hết lương treo
+    const again = await approve(ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, { payDate: '2026-12-08', reasonCode: 'NS-CHI-LUONG-CK', lines: [{ employeeId: ids.NV201, amount }] })));
+    expect(ok(await lc(again, 'da-chuyen', kt)).status).toBe('transferred');
+    expect((await reload()).status).toBe('paid');
+    expect(ok(await req(kt, 'GET', `${M}/luong-treo`)).count).toBe(0);
+    expect(await balance(PAYABLE, 'NV201')).toBe(0);
   });
 });

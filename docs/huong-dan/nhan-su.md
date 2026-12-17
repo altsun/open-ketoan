@@ -323,6 +323,10 @@ Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người 
    - Sai thì bấm **Trả lại người lập** (nhập lý do): lệnh về nháp, các cấp đã duyệt bị xoá. Người lập sửa (**Sửa**) rồi gửi lại, hoặc **Huỷ lệnh** nháp.
 3. **Chuyển tiền:** làm tay ở ngân hàng theo bảng kê (nút Xuất của bảng). Xuất file theo mẫu từng ngân hàng làm sau.
 4. **Ghi đã chuyển (NSU16):** ngân hàng chuyển xong, bấm **Ghi đã chuyển**. Phần mềm kiểm lại số còn phải chi và số tài khoản (đổi số sau khi lập lệnh → chặn, trả lại để lập lại), rồi ghi mỗi người một phiếu chi lương (Nợ 334 / Có tiền theo lý do). Chi đủ mọi người thì bảng chuyển sang **Đã chi lương**.
+5. **Ngân hàng trả về (NSU16, kế toán trưởng / chủ đơn vị):** <!-- [2026-12-17 02:10 PM khanhtd] PHASE-044 — G13 / NT-NS-004: ngân hàng trả về, huỷ cả lệnh, lương treo (đóng góp) --> ngân hàng báo không chuyển được (sai số tài khoản, tài khoản đã đóng…) thì mở lệnh đã chuyển, bấm **Ngân hàng trả về**, nhập ngày ngân hàng trả về (không trước ngày chi của lệnh) và lý do.
+   - **Cả lệnh** được huỷ: mọi phiếu chi lương của lệnh bị đảo bút toán, số còn phải chi của từng người trở lại, bảng lương về **Đã ghi sổ**. Lệnh vẫn còn, trạng thái "Ngân hàng trả về", để tra lại.
+   - Phiếu chi sinh từ lệnh đã chuyển **không huỷ lẻ** ở NSU05; muốn huỷ thì làm ở bước này.
+   - Những người của lệnh bị trả về hiện ở khối **Lương treo** cuối màn NSU16 (số bị trả về, còn phải chi, số ngày treo) và ở **Việc cần làm** (mức quá hạn). Kiểm lại số tài khoản (NSU02), lập lệnh chi mới ở NSU05; lệnh mới chuyển đủ thì tự rời danh sách.
 
 ### Bước 6: Nộp BH theo đơn vị BHXH (NSU17) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): nộp BH theo mã đơn vị BHXH × tháng, D02-LT (đóng góp) -->
 
@@ -374,7 +378,7 @@ Bảng lương nháp, đang duyệt, đã huỷ, đợt thưởng và quyết to
 
 ### Huỷ phiếu (NSU05, kế toán trưởng)
 
-Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
+Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**. Phiếu chi lương sinh từ lệnh chi đã chuyển không huỷ ở đây: ghi **Ngân hàng trả về** ở NSU16 (huỷ cả lệnh).
 
 ## 7. Thưởng, lương tháng 13, trích trước (NSU10)
 
@@ -588,6 +592,8 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_LC_OPEN | Bảng lương đã có lệnh chi đang mở | Mở lệnh đó ở NSU16: sửa, duyệt hoặc huỷ |
 | NS_LC_DUP | Một người hai dòng trong lệnh | Gộp thành một dòng |
 | NS_LC_CASH_NOTE / NS_LC_CASH_REASON | Dòng tiền mặt thiếu lý do, hoặc chưa chọn lý do chi tiền mặt | Ghi lý do ở dòng; chọn lý do chi tiền mặt |
+| NS_LC_BOUNCE_DATE | Ngày ngân hàng trả về trước ngày chi của lệnh | Chọn ngày từ ngày chi trở đi |
+| NS_LC_USE_BOUNCE | Huỷ lẻ phiếu chi lương thuộc lệnh chi đã chuyển | Mở lệnh ở NSU16, bấm Ngân hàng trả về (huỷ cả lệnh) |
 | NS_LC_SOD | Người lập tự duyệt, hoặc một người duyệt cả hai cấp | Nhờ người khác có quyền duyệt cấp đó |
 | NS_LC_BANK_CHANGED | Số tài khoản đổi sau khi lập lệnh | Trả lại người lập, lập lại dòng đó |
 | NS_CHI_REASON_MISSING | Chưa chọn lý do và chưa có lý do mặc định | Khai ở NSU09 hoặc chọn lý do trên phiếu |

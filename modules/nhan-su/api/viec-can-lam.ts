@@ -13,7 +13,8 @@
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { unitDue } from './bao-hiem.js';
 import { remindDays } from './cai-dat.js';
-import { firstDayOf, lastDayOf } from './domain/bao-hiem.js';
+import { daysBetween, firstDayOf, lastDayOf } from './domain/bao-hiem.js';
+import { bouncedOpen } from './store-lenh-chi.js';
 import { checkRounds, payDateOf, periodsToCheck, prevQuarter, remindLevel, type PayRound, type RemindLevel } from './domain/nhac-han.js';
 import { periodRange } from './domain/thue-tncn.js';
 import { quarterDeadline, quarterOf } from './domain/to-khai.js';
@@ -158,6 +159,17 @@ export async function collectTodo(tx: Tx, o: CollectOpts): Promise<TodoItem[]> {
           title: `Đợt ${r.seq} — ${r.label} kỳ ${vnMonth(period)}`, detail: `Ngày trả ${vnDate(due)}, ${levelText(level, daysLeft)}; ${what}`,
         });
       }
+    }
+  }
+  // [2026-12-17 01:58 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lương bị ngân hàng trả về chưa chi lại — luôn quá hạn, không ngưỡng ngày (đóng góp)
+  if (o.kinds.includes('luong')) {
+    for (const b of await bouncedOpen(tx, o.branches)) {
+      const days = Math.max(0, daysBetween(b.bounced_on!, o.today));
+      out.push({
+        key: `treo:${b.id}`, kind: 'luong', level: 'qua-han', due: b.bounced_on!, daysLeft: -days, permission: P.chiXem, link: '/app/nhan-su/lenh-chi',
+        title: `Lương bị ngân hàng trả về — lệnh ${b.doc_no}`,
+        detail: `Kỳ ${vnMonth(b.period)}, chi nhánh ${b.branch_code}: ${b.line_count} người, treo ${days} ngày từ ${vnDate(b.bounced_on!)}; lập lệnh chi mới để chi lại`,
+      });
     }
   }
   const rank: Record<RemindLevel, number> = { 'tra-lai': 0, 'qua-han': 1, 'sap-han': 2 };

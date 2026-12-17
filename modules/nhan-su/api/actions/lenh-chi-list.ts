@@ -8,7 +8,7 @@ export default defineAction({
   id: 'nhan-su.lenh-chi.list', title: 'Lệnh chi lương', tags: ['Nhân sự'],
   permission: P.chiXem, effect: 'read', idempotency: 'none',
   errors: ['NOT_FOUND', 'FORBIDDEN', 'VALIDATION_ERROR'],
-  input: z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(), status: z.enum(['draft', 'submitted', 'approved', 'transferred', 'cancelled']).optional(), runId: z.string().regex(/^\d{1,18}$/).optional(), branchCodes: z.string().max(2000).optional() }),
+  input: z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(), status: z.enum(['draft', 'submitted', 'approved', 'transferred', 'bounced', 'cancelled']).optional(), runId: z.string().regex(/^\d{1,18}$/).optional(), branchCodes: z.string().max(2000).optional() }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/lenh-chi' }, mcp: false, ai: 'deny' },
   handler: async (ctx, i) => dsLenhChi(ctx, i),

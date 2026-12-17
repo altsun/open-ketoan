@@ -13,16 +13,21 @@ export type PaymentRow = {
   id: string; kind: PaymentKind; period: string; branch_code: string; run_id: string | null; employee_id: string | null; employee_code: string | null;
   employee_name: string | null; partner_code: string | null; reason_code: string; pay_date: string; amount: string; note: string;
   doc_key: string; doc_no: string; ledger_status: string; status: 'active' | 'cancelled'; cancelled_reason: string | null; created_by: string; created_at: Date; method: PayMethod;
+  order_no: string | null;
 };
 const COLS = sql`p.id::text, p.kind, p.period, p.branch_code, p.run_id::text, p.employee_id::text, e.code AS employee_code, e.full_name AS employee_name,
   p.partner_code, p.reason_code, p.pay_date::text, p.amount::text, p.note, p.doc_key, p.doc_no, p.ledger_status, p.status, p.cancelled_reason,
-  p.created_by, p.created_at, p.method`;
+  p.created_by, p.created_at, p.method,
+  (SELECT o.doc_no FROM mod_nhan_su.payroll_order_lines ol JOIN mod_nhan_su.payroll_orders o ON o.id = ol.order_id
+    WHERE ol.payment_id = p.id AND o.status = 'transferred' LIMIT 1) AS order_no`;
+// [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: orderNo = lệnh chi đã chuyển giữ phiếu này; có thì không huỷ lẻ (NS_LC_USE_BOUNCE) (đóng góp)
 
 export const toPayment = (r: PaymentRow) => ({
   id: r.id, kind: r.kind, period: r.period, branchCode: r.branch_code, runId: r.run_id, employeeId: r.employee_id, employeeCode: r.employee_code,
   employeeName: r.employee_name, partnerCode: r.partner_code, reasonCode: r.reason_code, payDate: r.pay_date,
   amount: Number(r.amount), note: r.note, docKey: r.doc_key, docNo: r.doc_no, ledgerStatus: r.ledger_status, status: r.status,
   cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), method: r.method,
+  orderNo: r.order_no,
 });
 
 export async function listPayments(tx: Tx, f: { runId?: string; period?: string; kind?: PaymentKind; branches: readonly string[] | null; employeeId?: string; all?: boolean }) {

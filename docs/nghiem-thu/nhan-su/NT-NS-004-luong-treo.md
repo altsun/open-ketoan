@@ -16,7 +16,7 @@ Lệnh chi lương đã ghi "đã chuyển" nhưng ngân hàng trả về (sai t
 
 ## 2. Quy tắc
 
-1. Chỉ lệnh chi ở trạng thái **đã chuyển** mới ghi được "bị trả về". Nhập **ngày ngân hàng trả về** (không trước ngày chi của lệnh, không sau hôm nay) và **lý do** (bắt buộc).
+1. Chỉ lệnh chi ở trạng thái **đã chuyển** mới ghi được "bị trả về". Nhập **ngày ngân hàng trả về** (không trước ngày chi của lệnh) và **lý do** (bắt buộc).
 2. **Huỷ cả lệnh**: mọi phiếu chi lương của lệnh được huỷ trong sổ (bút toán đảo); lệnh sang trạng thái **ngân hàng trả về**, giữ lại để xem, không sửa / chuyển lại. Bảng lương của lệnh quay về "đã ghi sổ, còn phải chi" nếu trước đó đã chi đủ.
 3. Chi lại: lập **lệnh chi mới** cho bảng đó (số còn phải chi đã tăng lại), duyệt hai cấp như thường. Sửa số tài khoản qua yêu cầu đổi số tài khoản (G03) trước khi lập lệnh mới nếu cần.
 4. Phiếu chi lương sinh từ lệnh chi **không huỷ lẻ** ở màn phiếu chi; ngân hàng trả về thì ghi "bị trả về" ở lệnh (huỷ cả lệnh).
@@ -34,7 +34,7 @@ Lệnh chi lương đã ghi "đã chuyển" nhưng ngân hàng trả về (sai t
 |---|---|---|
 | 1 | Lệnh chi kỳ 01/2027 CN01, 2 người, đã chuyển; bảng đã chi | Ghi bị trả về ngày hôm nay, lý do "sai số tài khoản": 2 phiếu đã huỷ trong sổ, lệnh "ngân hàng trả về", bảng về "đã ghi sổ", còn phải chi lại đủ 2 người |
 | 2 | Ghi bị trả về cho lệnh chưa chuyển / đã huỷ | Chặn (trạng thái) |
-| 3 | Thiếu lý do / ngày trả về sau hôm nay hoặc trước ngày chi | Chặn đúng ô |
+| 3 | Thiếu lý do / ngày trả về trước ngày chi | Chặn đúng ô |
 | 4 | Huỷ lẻ phiếu chi lương sinh từ lệnh chi | Chặn, hướng dẫn ghi bị trả về ở lệnh |
 | 5 | Sau 1: danh sách lương treo | 2 người, số ngày treo = hôm nay − ngày trả về |
 | 6 | Sau 1: Việc cần làm / chuông | Có việc "lương bị trả về" của lệnh; chạy chuông 2 lần chỉ một thông báo |

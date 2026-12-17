@@ -53,6 +53,8 @@ export function ChiLuongPage() {
 
   async function huy() {
     if (!selPay) return;
+    // [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: phiếu của lệnh chi đã chuyển không huỷ lẻ — báo trước, máy chủ vẫn chặn NS_LC_USE_BOUNCE (đóng góp)
+    if (selPay.orderNo) { setError(`Phiếu ${selPay.docNo} thuộc lệnh chi ${selPay.orderNo} đã chuyển — không huỷ lẻ. Ngân hàng trả lại tiền thì mở Duyệt lệnh chi (NSU16), bấm "Ngân hàng trả về" để huỷ cả lệnh.`); return; }
     const reason = window.prompt(`Huỷ ${PAY_KIND[selPay.kind]} ${selPay.docNo} (${money(selPay.amount)})? Nhập lý do — bút toán sẽ bị đảo.`);
     if (!reason?.trim()) return;
     setError(null);

@@ -60,6 +60,9 @@ import lenhChiGuiDuyet from './actions/lenh-chi-gui-duyet.js';
 import lenhChiDuyet from './actions/lenh-chi-duyet.js';
 import lenhChiTraLai from './actions/lenh-chi-tra-lai.js';
 import lenhChiHuy from './actions/lenh-chi-huy.js';
+// [2026-12-17 02:17 PM khanhtd] PHASE-044 — G13 / NT-NS-004: ngân hàng trả về lệnh chi, danh sách lương treo (đóng góp)
+import lenhChiTraVe from './actions/lenh-chi-tra-ve.js';
+import luongTreoList from './actions/luong-treo-list.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -181,7 +184,7 @@ export default defineModule({
     danhMucGet,
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
-    lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen,
+    lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
     donTuDuyet,
     donTuHuy,
     donTuLap,

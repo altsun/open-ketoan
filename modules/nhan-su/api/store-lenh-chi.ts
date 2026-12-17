@@ -6,7 +6,7 @@ import { sql } from '@bizcity/module-sdk';
 import type { PayMethod } from './store-chi.js';
 import type { Tx } from './store.js';
 
-export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'cancelled';
+export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'bounced' | 'cancelled';
 
 export type OrderRow = {
   id: string; run_id: string; period: string; branch_code: string; doc_no: string; pay_date: string; reason_code: string;
@@ -14,10 +14,12 @@ export type OrderRow = {
   submitted_by: string | null; submitted_at: Date | null; approved1_by: string | null; approved1_at: Date | null;
   approved_by: string | null; approved_at: Date | null; returned_reason: string | null; transferred_by: string | null;
   transferred_at: Date | null; cancelled_reason: string | null; row_version: number; total: string; line_count: number;
+  bounced_on: string | null; bounced_reason: string | null; bounced_by: string | null; bounced_at: Date | null;
 };
 const COLS = sql`o.id::text, o.run_id::text, o.period, o.branch_code, o.doc_no, o.pay_date::text, o.reason_code, o.cash_reason_code, o.note,
   o.status, o.created_by, o.created_at, o.submitted_by, o.submitted_at, o.approved1_by, o.approved1_at, o.approved_by, o.approved_at,
   o.returned_reason, o.transferred_by, o.transferred_at, o.cancelled_reason, o.row_version,
+  o.bounced_on::text, o.bounced_reason, o.bounced_by, o.bounced_at,
   (SELECT COALESCE(sum(l.amount), 0)::text FROM mod_nhan_su.payroll_order_lines l WHERE l.order_id = o.id) AS total,
   (SELECT count(*)::int FROM mod_nhan_su.payroll_order_lines l WHERE l.order_id = o.id) AS line_count`;
 
@@ -42,6 +44,7 @@ export const toOrder = (r: OrderRow, label: (s: string) => string) => {
     createdBy: r.created_by, createdAt: iso(r.created_at), submittedBy: r.submitted_by, submittedAt: iso(r.submitted_at),
     approved1By: r.approved1_by, approved1At: iso(r.approved1_at), approvedBy: r.approved_by, approvedAt: iso(r.approved_at),
     returnedReason: r.returned_reason, transferredBy: r.transferred_by, transferredAt: iso(r.transferred_at), cancelledReason: r.cancelled_reason,
+    bouncedOn: r.bounced_on, bouncedReason: r.bounced_reason, bouncedBy: r.bounced_by, bouncedAt: iso(r.bounced_at),
     version: r.row_version,
   };
 };
@@ -113,10 +116,10 @@ export async function replaceLines(tx: Tx, tenantId: string, orderId: string, li
 export type OrderPatch = Partial<{
   status: OrderStatus; submitted_by: string | null; submitted_at: 'now' | null; approved1_by: string | null; approved1_at: 'now' | null;
   approved_by: string | null; approved_at: 'now' | null; returned_reason: string | null; transferred_by: string | null; transferred_at: 'now' | null;
-  cancelled_reason: string | null;
+  cancelled_reason: string | null; bounced_on: string | null; bounced_reason: string | null; bounced_by: string | null; bounced_at: 'now' | null;
 }>;
 
-const TIME_COLS = new Set(['submitted_at', 'approved1_at', 'approved_at', 'transferred_at']);
+const TIME_COLS = new Set(['submitted_at', 'approved1_at', 'approved_at', 'transferred_at', 'bounced_at']);
 
 /** Đổi trạng thái / cột duyệt có khoá phiên bản; false = lệnh vừa bị người khác đổi. */
 export async function setOrder(tx: Tx, id: string, version: number, from: readonly OrderStatus[], patch: OrderPatch, actor: string): Promise<boolean> {
@@ -134,4 +137,23 @@ export async function linkPayment(tx: Tx, lineId: string, paymentId: string): Pr
 /** Chi nhánh của lệnh cho `branchOf`. */
 export async function branchOfOrder(tx: Tx, id: string): Promise<string | undefined> {
   return (await getOrder(tx, id))?.branch_code;
+}
+
+// [2026-12-17 01:57 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lệnh của phiếu chi; lệnh bị trả về mà bảng chưa chi lại xong (lương treo) (đóng góp)
+
+/** Lệnh chi (chưa huỷ) mà phiếu chi lương này sinh ra — phiếu của lệnh không huỷ lẻ. */
+export async function orderOfPayment(tx: Tx, paymentId: string): Promise<{ id: string; doc_no: string } | null> {
+  return (await sql<{ id: string; doc_no: string }>`
+    SELECT o.id::text, o.doc_no FROM mod_nhan_su.payroll_order_lines l JOIN mod_nhan_su.payroll_orders o ON o.id = l.order_id
+     WHERE l.payment_id = ${paymentId}::bigint AND o.status = 'transferred'`.execute(tx)).rows[0] ?? null;
+}
+
+/** Lệnh ngân hàng trả về mà bảng lương của lệnh chưa ở "đã chi" (lương treo), theo phạm vi chi nhánh. */
+export async function bouncedOpen(tx: Tx, branches: readonly string[] | null): Promise<OrderRow[]> {
+  if (branches && !branches.length) return [];
+  return (await sql<OrderRow>`
+    SELECT ${COLS} FROM mod_nhan_su.payroll_orders o JOIN mod_nhan_su.payroll_runs r ON r.id = o.run_id
+     WHERE o.status = 'bounced' AND r.status = 'posted'
+       AND ${branches ? sql`o.branch_code = ANY(${[...branches]})` : sql`true`}
+     ORDER BY o.bounced_on, o.id`.execute(tx)).rows;
 }

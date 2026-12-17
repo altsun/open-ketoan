@@ -156,6 +156,8 @@ export type Payment = {
   id: string; kind: PayKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; employeeCode: string | null;
   employeeName: string | null; partnerCode: string | null; reasonCode: string; payDate: string; amount: number; note: string; docKey: string; docNo: string;
   ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; method?: 'bank' | 'cash';
+  /** G13: lệnh chi đã chuyển giữ phiếu này — không huỷ lẻ, ghi "Ngân hàng trả về" ở NSU16. */
+  orderNo?: string | null;
 };
 export type Due = {
   runId: string; period: string; branchCode: string; status: RunStatus;
@@ -197,7 +199,7 @@ export const DEADLINE: Record<DeadlineState, { label: string; style: { backgroun
 };
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: lệnh chi lương, bảng kê, gợi ý bảng kê (đóng góp)
 export type PayMethod = 'bank' | 'cash';
-export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'cancelled';
+export type OrderStatus = 'draft' | 'submitted' | 'approved' | 'transferred' | 'cancelled' | 'bounced';
 /** `state` là trạng thái của luồng duyệt (approved1 = chờ duyệt cấp 2), `stateLabel` lấy từ máy chủ. */
 export type OrderLine = { id: string; employeeId: string; employeeCode: string; employeeName: string; amount: number; method: PayMethod; cashNote: string | null; bankAccount: string | null; bankName: string | null; paymentId: string | null };
 export type Order = {
@@ -205,7 +207,14 @@ export type Order = {
   status: OrderStatus; state: string; stateLabel: string; total: number; lineCount: number; createdBy: string; createdAt: string;
   submittedAt: string | null; approved1By: string | null; approved1At: string | null; approvedBy: string | null; approvedAt: string | null;
   returnedReason: string | null; transferredBy: string | null; transferredAt: string | null; cancelledReason: string | null; version: number;
+  /** G13: ngân hàng trả về (huỷ cả lệnh). */
+  bouncedOn?: string | null; bouncedReason?: string | null; bouncedBy?: string | null; bouncedAt?: string | null;
   lines?: OrderLine[];
+};
+// [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lương treo — từng người của lệnh chi bị ngân hàng trả về, bảng lương chưa chi lại đủ (đóng góp)
+export type HangingPay = {
+  orderId: string; docNo: string; runId: string; period: string; branchCode: string; bouncedOn: string; reason: string; days: number;
+  employeeId: string; employeeCode: string; employeeName: string; amount: number; due: number;
 };
 export type OrderSuggest = {
   runId: string; period: string; branchCode: string; payDate: string; openOrder: Order | null;
