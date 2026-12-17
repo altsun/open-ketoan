@@ -34,6 +34,8 @@ import customerSummary from './actions/customer-summary.js';
 import expireDaily from './subscribers/expire-daily.js';
 import orderEarn from './subscribers/order-recorded.js';
 import returnReverse from './subscribers/return-recorded.js';
+// [2026-12-16 09:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: điểm cho phiếu bán BH10 / phiếu trả BH11 (đóng góp)
+import phieuBanDoc from './subscribers/phieu-ban-doc.js';
 
 export default defineModule({ manifest, actions: [programPut, programGet, customerGet, redeemQuote, voucherGet, openingImport, reportGet, orderPoints,
-  draftList, draftGet, draftCreate, draftUpdate, draftApprove, draftReject, adjustmentList, adjustmentGet, adjustmentCreate, adjustmentApprove, adjustmentReject, memberList, memberHistory, policyOverview, policySave, customerSummary], subscribers: [orderEarn, returnReverse, expireDaily] });
+  draftList, draftGet, draftCreate, draftUpdate, draftApprove, draftReject, adjustmentList, adjustmentGet, adjustmentCreate, adjustmentApprove, adjustmentReject, memberList, memberHistory, policyOverview, policySave, customerSummary], subscribers: [orderEarn, returnReverse, expireDaily, phieuBanDoc] });

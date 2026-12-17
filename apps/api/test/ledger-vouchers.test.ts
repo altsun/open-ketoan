@@ -97,11 +97,12 @@ describe('Xoá = bỏ định khoản', () => {
     expect((await list('all', '&docNo=HDV1')).rows).toHaveLength(1);
   });
 
-  it('phiếu lập tay không bỏ định khoản ở đây; bắt buộc lý do', async () => {
+  // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu lập tay không bỏ định khoản ở đây: chỉ Lập điều chỉnh / Huỷ ở chứng từ gốc (đóng góp)
+  it('phiếu lập tay không bỏ định khoản ở đây (Lập điều chỉnh / Huỷ ở chứng từ gốc); bắt buộc lý do', async () => {
     const manual = (await list('all', '&docType=manual')).rows[0];
     const res = await call(ctx, 'POST', '/api/v1/ledger/vouchers/unpost', { entryIds: manual.entryIds, reason: 'Thử' });
     expect(res.body.data).toMatchObject({ done: 0, failed: 1 });
-    expect(res.body.data.results[0].message).toContain('phiếu lập tay');
+    expect(res.body.data.results[0].message).toMatch(/Chứng từ lập trong phần mềm.*Lập điều chỉnh hoặc Huỷ/);
     expect((await call(ctx, 'POST', '/api/v1/ledger/vouchers/unpost', { entryIds: manual.entryIds, reason: '' })).status).toBe(400);
   });
 

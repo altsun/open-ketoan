@@ -10,6 +10,7 @@ import { saleTypeField, saleTypeInput } from './ban-buon.js';
 // [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: người mua hoá đơn, nhân viên bán, ship thu hộ trên phiếu (đóng góp)
 import { gonNguoiMua, nguoiMuaInput, type NguoiMua } from './nguoi-mua.js';
 import type { ShipThuHo } from '../ship-thu-ho.js';
+import type { DiemPhieu } from '../diem.js';
 
 export type Kind = 'sale' | 'sale_return';
 export const KINDS = ['sale', 'sale_return'] as const;
@@ -46,6 +47,8 @@ export const lineInput = z.object({
   giaGomThue: z.boolean().optional(),
   /** [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: lý do giảm tay của dòng (dòng có chiết khấu không theo chương trình) — như máy bán; ghi vào ghi chú dòng ở sổ. */
   manualReason: z.string().trim().max(200).optional(),
+  /** [2026-12-16 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: dòng quà đổi điểm — mã phần thưởng (index) của chính sách tích điểm. */
+  loyaltyReward: z.string().trim().max(120).optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -79,6 +82,8 @@ export const docInput = z.object({
   buyer: nguoiMuaInput,
   /** Ship thu hộ: tiền ship khách trả giữ hộ bên vận chuyển (không doanh thu, không hoá đơn) + hình thức thu. */
   shipCollect: z.object({ amount: z.number().finite().min(0), methodCode: z.string().trim().min(1).max(32) }).optional(),
+  /** [2026-12-16 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: điểm — phần thưởng khách đổi (index), mã voucher đổi điểm khách dùng. Báo trước / đã áp do máy chủ ghi. */
+  loyalty: z.object({ redeem: z.array(z.string().trim().min(1).max(120)).max(50).optional(), voucher: z.string().trim().max(64).optional() }).passthrough().optional(),
 }).passthrough();
 export type PolicyRef = { key: string; version: number; line: 'gift' | 'discount' };
 export type DocInput = z.infer<typeof docInput>;
@@ -101,6 +106,8 @@ export type Line = {
   giaGomThue?: boolean;
   /** NT-BH-130 P1: lý do giảm tay. */
   manualReason?: string;
+  /** NT-BH-130 P2: dòng quà đổi điểm (index phần thưởng). */
+  loyaltyReward?: string;
 };
 
 /** TACHZ / NT-BH-124: phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng `xuatVat: false`. */
@@ -142,6 +149,8 @@ export type Body = {
   buyer?: NguoiMua;
   /** NT-BH-130 P1: ship thu hộ (+ phiếu đã nộp lúc duyệt). */
   shipCollect?: ShipThuHo;
+  /** NT-BH-130 P2: điểm thành viên của phiếu. */
+  loyalty?: DiemPhieu;
 };
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh mặc định của phiếu không mang kênh — trùng kênh mặc định của module pos (đóng góp)
@@ -211,7 +220,10 @@ export function computeDoc(input: DocInput, ctx: {
     const heSo = 1 + (rate ?? 0) / 100;
     const veChuaThue = l.giaGomThue ? heSo : 1;
     const giaChuaThue = isGift ? 0 : (l.unitPrice ?? 0) / veChuaThue;
-    const ckChuaThue = isGift ? 0 : (l.discount ?? 0) / veChuaThue;
+    // [2026-12-16 11:50 PM Võ Hoàng] NT-BH-130 P2: dòng chép từ phiếu đã ghi sổ (Lập điều chỉnh) còn phần voucher đổi điểm đã áp → lấy chiết khấu trước voucher;
+    //   phiếu mới áp lại voucher lúc ghi sổ (không trừ hai lần) (đóng góp)
+    const truocDiem = (l as { beforeDiem?: { discount?: number } }).beforeDiem;
+    const ckChuaThue = isGift ? 0 : (truocDiem?.discount ?? l.discount ?? 0) / veChuaThue;
     const net = l.qty * giaChuaThue - ckChuaThue;
     if (roundMoney(net) < 0) problems.push(`${at}: chiết khấu lớn hơn tiền hàng`);
     const tien = tienDong(net, rate ?? 0, khongThue);
@@ -228,6 +240,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(l.xuatVat === false ? { xuatVat: false as const } : {}),
       ...(gomThue ? { giaGomThue: true } : {}),
       ...(l.manualReason && !isGift && !policyRef ? { manualReason: l.manualReason } : {}),
+      ...(isGift && l.loyaltyReward ? { loyaltyReward: l.loyaltyReward } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).
@@ -254,6 +267,12 @@ export function computeDoc(input: DocInput, ctx: {
   const ship = input.shipCollect && input.shipCollect.amount > 0 ? { amount: roundMoney(input.shipCollect.amount), methodCode: input.shipCollect.methodCode } : null;
   if (ship && !ctx.methods.has(ship.methodCode)) problems.push(`Hình thức thu tiền ship ${ship.methodCode} không có / ngừng dùng`);
   const buyer = gonNguoiMua(input.buyer);
+  // NT-BH-130 P2: điểm — chỉ phần khách chọn + báo trước (máy chủ ghi lúc Ghi); phần đã áp chỉ có sau Duyệt.
+  const l0 = input.loyalty as DiemPhieu | undefined;
+  const redeem = [...new Set((l0?.redeem ?? []).map((x) => x.trim()).filter(Boolean))];
+  const voucherDiem = l0?.voucher?.trim().toUpperCase();
+  const loyalty: DiemPhieu | null = redeem.length || voucherDiem || l0?.quote
+    ? { ...(redeem.length ? { redeem } : {}), ...(voucherDiem ? { voucher: voucherDiem } : {}), ...(l0?.quote ? { quote: l0.quote } : {}) } : null;
   const body: Body = {
     ...(input.warehouseCode ? { warehouseCode: input.warehouseCode } : {}),
     ...(ctx.partner ? { partner: { code: ctx.partner.code, name: ctx.partner.name, ...(ctx.partner.taxCode ? { taxCode: ctx.partner.taxCode } : {}) } } : {}),
@@ -271,6 +290,7 @@ export function computeDoc(input: DocInput, ctx: {
     ...(input.employee ? { employee: { code: input.employee.code, name: input.employee.name ?? '' } } : {}),
     ...(buyer ? { buyer } : {}),
     ...(ship ? { shipCollect: ship } : {}),
+    ...(loyalty ? { loyalty } : {}),
   };
   return { body, problems };
 }

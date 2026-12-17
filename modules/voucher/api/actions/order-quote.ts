@@ -26,6 +26,8 @@ export default defineAction({
     codes: z.array(z.string().trim().min(1).max(64)).max(10).default([]),
     items: z.array(z.object({ sku: z.string().max(64), qty: z.number(), amount: z.number() })).max(500).default([]),
     issue: z.boolean().default(false),
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: mã đang dùng ở phiếu trước (sẽ bị đảo khi ghi sổ) coi như của chính phiếu này (đóng góp)
+    priorRefIds: z.array(z.string().trim().min(1).max(64)).max(10).default([]),
   }),
   output: z.object({ vouchers: z.array(z.record(z.string(), z.unknown())), problems: z.array(z.record(z.string(), z.unknown())), issue: z.array(z.record(z.string(), z.unknown())) }),
   expose: { mcp: false, ai: 'deny' },
@@ -35,12 +37,13 @@ export default defineAction({
     const cart = await cartOf(tx, i.items);
     const rows = await codesByCode(tx, codes);
     const camps = await campaignsByIds(tx, [...rows.values()].map((r) => r.campaignId));
-    const used = await usedByCustomer(tx, [...camps.values()].filter((c) => c.perCustomer).map((c) => c.id), phones, i.customer, i.refId);
+    const used = await usedByCustomer(tx, [...camps.values()].filter((c) => c.perCustomer).map((c) => c.id), phones, i.customer, i.refId, i.priorRefIds);
     const inOrder = new Map<string, number>();
     const vouchers: Record<string, unknown>[] = [];
     const problems: Problem[] = [];
     for (const code of codes) {
-      const row = rows.get(code) ?? null;
+      const row0 = rows.get(code) ?? null;
+      const row = row0?.usedRefId && i.priorRefIds.includes(row0.usedRefId) ? { ...row0, usedRefId: i.refId } : row0;
       const c = row ? camps.get(row.campaignId) ?? null : null;
       const sameOrder = c ? inOrder.get(c.id) ?? 0 : 0;
       const customerUsed = c ? (used.get(c.id) ?? 0) + sameOrder : 0;

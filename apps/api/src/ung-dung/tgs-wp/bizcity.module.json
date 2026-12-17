@@ -21,6 +21,7 @@
       { "type": "pos.einvoice.requested", "version": 1 },
       { "type": "phieu-ban.doc.recorded", "version": 1 },
       { "type": "phieu-ban.doc.cancelled", "version": 1 },
+      { "type": "phieu-ban.einvoice.requested", "version": 1 },
       { "type": "bizcity.masterdata.catalog.changed", "version": 1 }
     ]
   },

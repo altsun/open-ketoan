@@ -85,7 +85,7 @@ describe('Mua hàng kiêm nhập kho (0227): không phiếu nhập kho con, tồ
 
 describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục đích nhập xuất)', () => {
   const key = 'thu-nk-0001-abcdef';
-  it('Ghi = chờ duyệt (tồn, sổ chưa đổi), sửa khi chờ, chỉ người có quyền duyệt mới duyệt; Duyệt: tồn tăng, Nợ 156 / Có TK của lý do; huỷ đã ghi sổ chặn; bỏ duyệt về chờ; huỷ phiếu chờ', async () => {
+  it('Ghi = chờ duyệt (tồn, sổ chưa đổi), sửa khi chờ, chỉ người có quyền duyệt mới duyệt; Duyệt: tồn tăng, Nợ 156 / Có TK của lý do; đã ghi sổ: Lập điều chỉnh 2 lần (tồn chỉ phiếu cuối), Huỷ = đảo; huỷ phiếu chờ', async () => {
     const truoc = await ton('PK1');
     const body = { key, docDate: '2026-10-21', branchCode: 'CN-NA', purposeCode: 'NK-THUA', lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 2, price: 40_000, lotNo: 'LOT-PK', expDate: '2027-06-30' }] };
     const r = await call(t, 'POST', '/api/v1/kho/phieu-nhap', body);
@@ -135,22 +135,41 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
     // HT18 tra theo lô: chỉ phiếu có lô đó.
     const theoLo = await call(t, 'GET', '/api/v1/business-documents?lot=LOT-PK&from=2026-01-01&to=2026-12-31');
     expect(theoLo.body.data.items.map((x: { docRef: string }) => x.docRef)).toEqual([ref]);
-    // Đã ghi sổ: huỷ / sửa chặn — bỏ duyệt trước.
-    expect((await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(409);
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: đã ghi sổ không sửa / không bỏ ghi; sửa = Lập điều chỉnh (phiếu mới, số mới) — ghi sổ thì
+    //   phiếu trước đảo hết, tồn chỉ tính phiếu cuối; Huỷ = đảo (đóng góp)
     expect((await call(t, 'POST', '/api/v1/kho/phieu-nhap', { ...body, sua: true })).status).toBe(409);
-    // Bỏ duyệt: phải có lý do; đảo bút toán, gỡ tồn, về chờ duyệt.
-    expect((await call(kt, 'POST', '/api/v1/kho/phieu-nhap/bo-duyet', { docKey: r.body.data.docKey, reason: '' })).status).toBe(400);
     const bo = await call(kt, 'POST', '/api/v1/kho/phieu-nhap/bo-duyet', { docKey: r.body.data.docKey, reason: 'Kiểm lại' });
-    expect(bo.status, JSON.stringify(bo.body)).toBe(200);
-    expect(await ton('PK1') - truoc).toBe(0);
+    expect(bo.status).toBe(409);
+    expect(JSON.stringify(bo.body)).toContain('Lập điều chỉnh');
+    const dc1 = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { ...body, key: 'thu-nk-0001-dc-01', adjustOf: { docKey: r.body.data.docKey, reason: 'Kiểm lại thực nhận 4 hộp' }, lines: [{ ...body.lines[0], qty: 4 }] });
+    expect(dc1.status, JSON.stringify(dc1.body)).toBe(200);
+    expect(dc1.body.data.docNo).not.toBe(r.body.data.docNo);
+    expect(await ton('PK1') - truoc).toBe(3); // chờ duyệt: phiếu cũ còn hiệu lực
+    await duyet('nhap', dc1.body.data.docKey);
+    expect(await ton('PK1') - truoc).toBe(4); // phiếu cũ đảo hết, chỉ phiếu điều chỉnh
     expect(await butToan([r.body.data.docKey])).toEqual([]);
-    expect(await bd(ref)).toMatchObject({ status: 'pending', doc_no: r.body.data.docNo });
-    // Huỷ phiếu chờ.
-    const h = await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' });
+    expect(await butToan([dc1.body.data.docKey])).toEqual([['156', 160_000], ['711', -160_000]]);
+    // điều chỉnh lần 2 từ phiếu cuối: 4 → 1
+    const dc2 = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { ...body, key: 'thu-nk-0001-dc-02', adjustOf: { docKey: dc1.body.data.docKey, reason: 'Trả lại NCC 3 hộp hỏng' }, lines: [{ ...body.lines[0], qty: 1 }] });
+    expect(dc2.status, JSON.stringify(dc2.body)).toBe(200);
+    await duyet('nhap', dc2.body.data.docKey);
+    expect(await ton('PK1') - truoc).toBe(1);
+    expect(await butToan([r.body.data.docKey, dc1.body.data.docKey])).toEqual([]);
+    const ls = await call(t, 'GET', `/api/v1/kho/phieu/lich-su-dieu-chinh?docKey=${encodeURIComponent(dc2.body.data.docKey)}`);
+    expect(ls.status, JSON.stringify(ls.body)).toBe(200);
+    expect(JSON.stringify(ls.body.data)).toContain(r.body.data.docNo);
+    // Huỷ phiếu cuối đã ghi sổ = đảo: tồn về như trước khi nhập
+    const h = await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: dc2.body.data.docKey, reason: 'Lập nhầm' });
     expect(h.status, JSON.stringify(h.body)).toBe(200);
     expect(await ton('PK1') - truoc).toBe(0);
-    expect((await bd(ref))!.status).toBe('cancelled');
-    expect((await call(kt, 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: r.body.data.docKey })).status).toBe(409);
+    expect(await butToan([dc2.body.data.docKey])).toEqual([]);
+    // Huỷ phiếu chờ: không đụng tồn, không duyệt lại được
+    const cho = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { ...body, key: 'thu-nk-0001-cho-01' });
+    const hc = await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: cho.body.data.docKey, reason: 'Lập nhầm' });
+    expect(hc.status, JSON.stringify(hc.body)).toBe(200);
+    expect(await ton('PK1') - truoc).toBe(0);
+    expect((await bd(cho.body.data.ref))!.status).toBe('cancelled');
+    expect((await call(kt, 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: cho.body.data.docKey })).status).toBe(409);
   });
 
   it('phiếu nhập chưa có giá: ghi được, đánh dấu Chưa định giá (không coi 0 là giá nhập)', async () => {
@@ -170,7 +189,7 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
 });
 
 describe('Nhập trước, hoàn thiện mua sau (NHAP-CHO-MUA)', () => {
-  it('phiếu nhập chờ chứng từ (có NCC, giá tạm tính) → chứng từ mua lấy từ phiếu nhập: tồn không đổi, giá kho = giá mua, 33888 về 0, phải trả đủ thuế; bỏ duyệt trả giá tạm tính', async () => {
+  it('phiếu nhập chờ chứng từ (có NCC, giá tạm tính) → chứng từ mua lấy từ phiếu nhập: tồn không đổi, giá kho = giá mua, 33888 về 0, phải trả đủ thuế; huỷ chứng từ mua trả giá tạm tính', async () => {
     // Thiếu NCC → chặn.
     const thieu = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nkcm-0000-abcd', docDate: '2026-10-25', branchCode: 'CN-NA', purposeCode: 'NHAP-CHO-MUA', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
     expect(thieu.status).toBe(400);
@@ -224,9 +243,8 @@ describe('Nhập trước, hoàn thiện mua sau (NHAP-CHO-MUA)', () => {
     expect((await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: nkKey, reason: 'thử' })).status).toBe(409);
     const boNk = await call(kt, 'POST', '/api/v1/kho/phieu-nhap/bo-duyet', { docKey: nkKey, reason: 'thử' });
     expect(boNk.status, JSON.stringify(boNk.body)).toBe(409);
-    expect(JSON.stringify(boNk.body)).toContain('chứng từ mua');
-    // Bỏ duyệt chứng từ mua: hàng vẫn trong kho, phiếu nhập về giá tạm tính, công nợ đảo.
-    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${mua.body.data.id}/unapprove`, { reason: 'Sai hoá đơn' });
+    // luật 16/12: Huỷ chứng từ mua (đảo): hàng vẫn trong kho, phiếu nhập về giá tạm tính, công nợ đảo.
+    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${mua.body.data.id}/cancel`, { reason: 'Sai hoá đơn' });
     expect(bo.status, JSON.stringify(bo.body)).toBe(200);
     expect(await ton('PK1') - truoc).toBe(10);
     expect(await tienKho(nkKey)).toBe(400_000);
@@ -235,7 +253,7 @@ describe('Nhập trước, hoàn thiện mua sau (NHAP-CHO-MUA)', () => {
 });
 
 describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
-  it('ghi sổ: tồn giảm theo phân kho, số XK riêng, giá vốn lõi tính; quá tồn chặn; gửi lại cùng khoá không ghi hai lần; huỷ trả tồn', async () => {
+  it('ghi sổ: tồn giảm theo phân kho, số XK riêng, giá vốn lõi tính; quá tồn chặn; gửi lại cùng khoá không ghi hai lần; điều chỉnh / huỷ (đảo) trả tồn', async () => {
     await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'XK-HUY', 'Huỷ hàng', 'decrease', '6328', true) ON CONFLICT DO NOTHING`.execute(db);
     const truoc = await ton('PK1');
     const qua = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xk-0000-abcdef', docDate: '2026-11-02', branchCode: 'CN-NA', purposeCode: 'XK-HUY', lines: [{ lineKey: '1', sku: 'PK1', qty: truoc + 100 }] });
@@ -256,10 +274,13 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect(truoc - await ton('PK1')).toBe(2);
     const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat');
     expect(ds.body.data.find((x: { ref: string }) => x.ref === ref)).toMatchObject({ reason: 'Huỷ hàng', direct: true });
-    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(409);
-    expect((await call(kt, 'POST', '/api/v1/kho/phieu-xuat/bo-duyet', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(200);
-    expect(await ton('PK1')).toBe(truoc);
-    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(200);
+    // luật 16/12: không bỏ ghi; Lập điều chỉnh xuất 2 → 1 (tồn chỉ tính phiếu cuối), Huỷ phiếu cuối = đảo trả tồn
+    expect((await call(kt, 'POST', '/api/v1/kho/phieu-xuat/bo-duyet', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(409);
+    const dcx = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { ...body, key: 'thu-xk-0001-dc-01', adjustOf: { docKey: r.body.data.docKey, reason: 'Huỷ thực tế 1 hộp' }, lines: [{ ...body.lines[0], qty: 1 }] });
+    expect(dcx.status, JSON.stringify(dcx.body)).toBe(200);
+    if (dcx.body.data.status === 'pending') await duyet('xuat', dcx.body.data.docKey);
+    expect(truoc - await ton('PK1')).toBe(1);
+    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: dcx.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(200);
     expect(await ton('PK1')).toBe(truoc);
     // Duyệt kiểm tồn lại: phiếu chờ xuất hết tồn, trước lúc duyệt tồn đã bị xuất → chặn.
     const ton0 = await ton('PK1');
@@ -269,7 +290,7 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     const qua2 = await call(kt, 'POST', '/api/v1/kho/phieu-xuat/duyet', { docKey: a.body.data.docKey });
     expect(qua2.status).toBe(400);
     expect(JSON.stringify(qua2.body)).toContain('Xuất quá tồn');
-    expect((await call(kt, 'POST', '/api/v1/kho/phieu-xuat/bo-duyet', { docKey: 'kho:xk:thu-xk-0010-abcdef', reason: 'trả lại' })).status).toBe(200);
+    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: 'kho:xk:thu-xk-0010-abcdef', reason: 'trả lại' })).status).toBe(200);
     expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: a.body.data.docKey, reason: 'thử' })).status).toBe(200);
     expect(await ton('PK1')).toBe(ton0);
   });

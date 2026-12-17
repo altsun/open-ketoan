@@ -127,28 +127,45 @@ describe.skipIf(!HAS)('NT-BH-021 — chặn bán quá tồn', () => {
     expect(rows[0]!.stockShortOffline).toEqual([{ sku: SKU2, need: 4, have: 2 }]);
   });
 
-  it('BH10: công tắc tắt (mặc định) → bán quá tồn vẫn duyệt được như trước; bật → PHIEU_BAN_STOCK_SHORT; sửa còn đủ → duyệt được', async () => {
+  it('BH10: công tắc tắt (mặc định) → bán quá tồn vẫn duyệt được như trước; bật → PHIEU_BAN_STOCK_SHORT; sửa còn đủ → duyệt được; điều chỉnh kiểm tồn tính lại phiếu trước', async () => {
     await nhapTon(ctx, 'CN01', [[SKU, 5, 'Hộp']], '2026-10-02', 'NHAP-TON-CN01-2');
     const sale = (qty: number) => ({ docType: 'sale', docDate: DAY, branchCode: 'CN01', partner: { code: 'KH001' }, lines: [{ lineKey: 'L1', sku: SKU, qty, unitPrice: 10_000 }], payments: [] });
-    // Tắt: duyệt được (tồn 5, bán 6), rồi bỏ duyệt để tồn về 5.
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Huỷ (đảo) trả tồn; phiếu điều chỉnh kiểm tồn có cộng lại hàng của phiếu trước (đóng góp)
+    // Tắt: duyệt được (tồn 5, bán 6), rồi Huỷ (đảo) để tồn về 5.
     const a = await req('POST', '/api/v1/m/phieu-ban/docs', sale(6));
     expect(a.statusCode, a.body).toBe(200);
-    const id = a.json().data.id as string;
-    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id}/approve`, {})).statusCode).toBe(200);
-    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id}/unapprove`, { reason: 'thử công tắc' })).statusCode).toBe(200);
+    const id0 = a.json().data.id as string;
+    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id0}/approve`, {})).statusCode).toBe(200);
+    expect(await stock(SKU)).toBe(-1);
+    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id0}/unapprove`, { reason: 'thử công tắc' })).statusCode).toBe(409);
+    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id0}/cancel`, { reason: 'thử công tắc' })).statusCode).toBe(200);
     expect(await stock(SKU)).toBe(5);
     // Bật công tắc riêng của phiếu bán (BH17).
     const key = 'bizcity.phieu_ban.block_negative_stock';
     const put = await req('PUT', `/api/v1/settings/values/${key}`, { key, value: true });
     expect(put.statusCode, put.body).toBeLessThan(300);
+    const b = await req('POST', '/api/v1/m/phieu-ban/docs', sale(6));
+    const id = b.json().data.id as string;
     const blocked = await req('POST', `/api/v1/m/phieu-ban/docs/${id}/approve`, {});
     expect(blocked.statusCode, blocked.body).toBe(400);
     expect(blocked.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_STOCK_SHORT', items: [{ sku: SKU, need: 6, have: 5 }] });
-    // Sửa thành 5 → duyệt được.
+    // Sửa nháp thành 5 → duyệt được.
     const upd = await req('PUT', `/api/v1/m/phieu-ban/docs/${id}`, sale(5));
     expect(upd.statusCode, upd.body).toBe(200);
     const ok = await req('POST', `/api/v1/m/phieu-ban/docs/${id}/approve`, {});
     expect(ok.statusCode, ok.body).toBe(200);
     expect(await stock(SKU)).toBe(0);
+    // Lập điều chỉnh 5 → 6: tồn kiểm = 0 + 5 của phiếu trước = 5 → chặn; sửa nháp điều chỉnh thành 4 → ghi sổ, tồn chỉ theo phiếu cuối = 1.
+    const dc = await req('POST', '/api/v1/m/phieu-ban/docs', { ...sale(6), adjustOf: { id, reason: 'Thêm 1 hộp' } });
+    expect(dc.statusCode, dc.body).toBe(200);
+    const idDc = dc.json().data.id as string;
+    const bl2 = await req('POST', `/api/v1/m/phieu-ban/docs/${idDc}/approve`, {});
+    expect(bl2.statusCode, bl2.body).toBe(400);
+    expect(bl2.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_STOCK_SHORT', items: [{ sku: SKU, need: 6, have: 5 }] });
+    expect(await stock(SKU)).toBe(0);
+    expect((await req('PUT', `/api/v1/m/phieu-ban/docs/${idDc}`, sale(4))).statusCode).toBe(200);
+    const ok2 = await req('POST', `/api/v1/m/phieu-ban/docs/${idDc}/approve`, {});
+    expect(ok2.statusCode, ok2.body).toBe(200);
+    expect(await stock(SKU)).toBe(1);
   });
 });

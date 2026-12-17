@@ -168,8 +168,8 @@ describe('Đợt test KB', () => {
     expect(back.totals.total).toBe(2160000);
     const due = (await call(t, 'GET', '/api/v1/purchase/due?partnerCode=NCC-KB23&asOf=2026-10-26')).body.data;
     expect(due.rows.map((x: { docNo: string; remaining: number }) => [x.docNo, x.remaining])).toEqual([[rd.docNo, 78840000]]);
-    // bỏ duyệt phiếu trả → đối trừ được gỡ, hoá đơn gốc còn nợ đủ
-    const un = await call(t, 'POST', `/api/v1/purchase/documents/${ret.id}/unapprove`, { reason: 'Lập sai' });
+    // luật 16/12: Huỷ phiếu trả (đảo) → đối trừ được gỡ, hoá đơn gốc còn nợ đủ
+    const un = await call(t, 'POST', `/api/v1/purchase/documents/${ret.id}/cancel`, { reason: 'Lập sai' });
     expect(un.status, JSON.stringify(un.body)).toBe(200);
     const due2 = (await call(t, 'GET', '/api/v1/purchase/due?partnerCode=NCC-KB23&asOf=2026-10-26')).body.data;
     expect(due2.rows.map((x: { docNo: string; remaining: number }) => [x.docNo, x.remaining])).toEqual([[rd.docNo, 81000000]]);

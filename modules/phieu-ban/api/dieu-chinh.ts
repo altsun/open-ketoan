@@ -10,8 +10,10 @@
 import { Errors, sql } from '@bizcity/module-sdk';
 import type { Body, Kind } from './domain/doc.js';
 import { approvedReturnsOf, getDoc, type DocRow, type Tx } from './store.js';
+import { daXuatHoaDon } from './domain/xuat-vat.js';
+import { chanHoaDon } from './hoa-don.js';
 
-export type DieuChinhBan = { id: string; docNo: string; rootId: string; rootDocNo: string; reason: string };
+export type DieuChinhBan = { id: string; docNo: string; rootId: string; rootDocNo: string; reason: string; hoaDon?: string };
 export type PhieuSauBan = { id: string; docNo: string; posted: boolean; at?: string; by?: string };
 export type HuyBan = { reason: string; at: string; by: string; byName?: string };
 export type BodyDc = Body & { adjustOf?: DieuChinhBan; adjustedBy?: PhieuSauBan; huy?: HuyBan };
@@ -34,8 +36,12 @@ export async function chuanBiDieuChinh(tx: Tx, kind: Kind, yc: { id: string; rea
   const sau = await phieuSauCua(tx, goc.doc_id);
   if (sau) throw Errors.conflict(`Phiếu ${goc.doc_no} đã có phiếu điều chỉnh ${sau.doc_no} — mở phiếu đó`);
   await chanPhieuTra(tx, goc, 'lập điều chỉnh');
+  // [2026-12-17 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P3: hoá đơn đang / đã phát hành → không lập điều chỉnh (đóng góp)
+  chanHoaDon(goc, 'lập điều chỉnh');
   const t = dcCua(goc.body);
-  return { id: goc.doc_id, docNo: goc.doc_no, rootId: t?.rootId ?? goc.doc_id, rootDocNo: t?.rootDocNo ?? goc.doc_no, reason: yc.reason?.trim() || `Điều chỉnh phiếu ${goc.doc_no}` };
+  return { id: goc.doc_id, docNo: goc.doc_no, rootId: t?.rootId ?? goc.doc_id, rootDocNo: t?.rootDocNo ?? goc.doc_no, reason: yc.reason?.trim() || `Điều chỉnh phiếu ${goc.doc_no}`,
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh giữ số hoá đơn đã xuất của phiếu trước: khoá Xuất VAT như phiếu trước, so dòng với phiếu trước (đóng góp)
+    ...(daXuatHoaDon(goc) && goc.body.invoice?.no ? { hoaDon: goc.body.invoice.no } : {}) };
 }
 
 /** Phiếu bán đã có phiếu trả đã duyệt → không đảo được (đảo phiếu trả trước). */

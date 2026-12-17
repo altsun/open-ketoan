@@ -95,14 +95,22 @@ describe('Chờ ghi tăng: phiếu mua Nợ 2411, lập thẻ sau Nợ 211 / 242
     expect(so[0]!.nguyenGiaSo).toBeNull(); // thẻ từ dòng chờ ghi tăng không so nguyên giá với dòng nguồn (một dòng nhiều thẻ)
   }, 120_000);
 
-  it('thẻ đã ghi tăng không sửa nguyên giá; phiếu mua có thẻ không bỏ duyệt; xoá thẻ thì đảo bút toán, dòng quay lại', async () => {
+  it('thẻ đã ghi tăng không sửa nguyên giá; phiếu mua có thẻ không Huỷ / không ghi sổ điều chỉnh được; xoá thẻ thì đảo bút toán, dòng quay lại', async () => {
     const a1 = ((await call(t, 'GET', '/api/v1/assets?kind=fixed_asset&code=TS-A1')).body.data as Record<string, unknown>[])[0]!;
     const sua = await call(t, 'PUT', '/api/v1/assets/TS-A1', { ...theTs('TS-A1', uvA, 17_000_000), source: undefined, status: a1.status });
     expect(sua.status, JSON.stringify(sua.body)).toBe(409);
 
-    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${idA}/unapprove`, {});
-    expect(bo.status).toBe(409);
-    expect(JSON.stringify(bo.body)).toContain('TS-A1');
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12 không còn Bỏ ghi: Huỷ và ghi sổ phiếu điều chỉnh (đều đảo phiếu cũ) phải chặn khi đã có thẻ ghi tăng (đóng góp)
+    const huy = await call(t, 'POST', `/api/v1/purchase/documents/${idA}/cancel`, { reason: 'thử' });
+    expect(huy.status).toBe(409);
+    expect(JSON.stringify(huy.body)).toContain('TS-A1');
+    const dc = await call(t, 'POST', `/api/v1/purchase/documents/${idA}/adjust`, { reason: 'Thử điều chỉnh phiếu có thẻ' });
+    expect(dc.status, JSON.stringify(dc.body)).toBe(200);
+    const ghi = await call(t, 'POST', `/api/v1/purchase/documents/${dc.body.data.id}/approve`, {});
+    expect(ghi.status).toBe(409);
+    expect(JSON.stringify(ghi.body)).toContain('TS-A1');
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${dc.body.data.id}/cancel`, { reason: 'bỏ thử' })).status).toBe(200);
+    expect((await call(t, 'GET', `/api/v1/purchase/documents/${idA}`)).body.data.doc.status).toBe('approved');
 
     const d2411 = await du('2411');
     expect((await call(t, 'DELETE', '/api/v1/assets/TS-A2')).status).toBe(200);

@@ -166,7 +166,8 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     const pay = await save({ kind: 'payment', docDate: '2026-10-10', branchCode: 'CN-ND', partnerCode: 'NCC-THANGBAO', amount: 60000000, method: 'bank', lines: [] });
     await approve(pay.id);
     expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(0);
-    await call(t, 'POST', `/api/v1/purchase/documents/${pay.id}/unapprove`);
+    const huy = await call(t, 'POST', `/api/v1/purchase/documents/${pay.id}/cancel`, { reason: 'Thử: NCC chưa nhận tiền' }); // luật 16/12: Huỷ (đảo), không Bỏ ghi
+    expect(huy.status, JSON.stringify(huy.body)).toBe(200);
     expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(58000000);
     const ov = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
@@ -511,8 +512,8 @@ describe('Sổ chứng từ HT18 — vòng đời + cha / con', () => {
 });
 // [2026-12-12 Nguyễn Văn Thủy] LUỒNG MỚI (khong-bo-ghi-so) — mọi phiếu đã ghi sổ của 25 tình huống (gồm bill Z, quà, trả lại, chi phí):
 // Bỏ ghi sổ (đảo bút toán + kho, về nháp) rồi Ghi sổ lại → sổ cái theo tài khoản và tồn kho theo mã / kho phải y như trước (đóng góp)
-describe('Luồng mới: Bỏ ghi sổ → Ghi sổ lại từng phiếu, số không đổi', () => {
-  it('mọi phiếu đã ghi sổ (cả bill Z) bỏ ghi sổ về nháp, ghi sổ lại ra đúng số cũ; lịch sử bỏ ghi sổ được giữ', async () => {
+describe('Luật 16/12: phiếu đã ghi sổ không Bỏ ghi — Lập điều chỉnh (số mới) ghi sổ, số liệu không đổi', () => {
+  it('mọi phiếu đã ghi sổ (cả bill Z): Bỏ ghi bị chặn; Lập điều chỉnh không sửa gì → ghi sổ: phiếu cũ Đã được điều chỉnh, sổ cái + tồn như cũ', async () => {
     const tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
     const soCai = async () => (await sql<{ k: string; v: string }>`SELECT l.account_code AS k, (SUM(l.debit) - SUM(l.credit))::numeric(18,2)::text AS v
       FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE l.tenant_id = ${tid} AND e.status IN ('posted', 'reversed')
@@ -527,17 +528,20 @@ describe('Luồng mới: Bỏ ghi sổ → Ghi sổ lại từng phiếu, số k
     const boQua: string[] = [];
     let vong = 0;
     for (const d of ghiSo) {
-      const u = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: `Thử bỏ ghi sổ ${d.docNo}` });
-      if (u.status !== 200) { boQua.push(`${d.docNo}: ${u.body?.error?.message ?? u.status}`); continue; }
-      expect(u.body.data.status).toBe('draft');
-      const a = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
-      expect(a.status, `${d.docNo}: ${JSON.stringify(a.body).slice(0, 300)}`).toBe(200);
-      const h = (await get(d.id)).doc as Doc & { boGhiSo?: { reason: string }[] };
-      expect(h.boGhiSo?.at(-1)?.reason).toBe(`Thử bỏ ghi sổ ${d.docNo}`);
+      const u = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: 'thử' });
+      expect(u.status, d.docNo).toBe(409);
+      const dc = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/adjust`, { reason: `Thử điều chỉnh ${d.docNo}` });
+      if (dc.status !== 200) { boQua.push(`${d.docNo}: ${dc.body?.error?.message ?? dc.status}`); continue; }
+      expect(dc.body.data.docNo, d.docNo).not.toBe(d.docNo);
+      const a = await call(t, 'POST', `/api/v1/purchase/documents/${dc.body.data.id}/approve`);
+      if (a.status !== 200) { boQua.push(`${d.docNo} → ${dc.body.data.docNo}: ${JSON.stringify(a.body).slice(0, 200)}`); await call(t, 'POST', `/api/v1/purchase/documents/${dc.body.data.id}/cancel`, { reason: 'bỏ thử' }); continue; }
+      const cu = (await get(d.id)).doc as Doc & { adjustedBy?: { docNo: string } };
+      expect([cu.status, cu.adjustedBy?.docNo], d.docNo).toEqual(['cancelled', a.body.data.docNo]);
       vong++;
     }
-    // Phiếu có chứng từ con đã ghi sổ (trả tiền / trả lại theo phiếu) được chặn bỏ ghi sổ — đúng, phải bỏ con trước.
     if (process.env.IN_VONG) console.log('VONG', vong, '/', ghiSo.length, boQua);
+    // chỉ được chặn vì có chứng từ con dựa vào (phải điều chỉnh con trước) — không chặn vì trùng kỳ chính sách với chính phiếu gốc
+    expect(boQua.filter((x) => !x.includes('đang dựa trên phiếu')), boQua.join('\n')).toEqual([]);
     expect(vong, boQua.join('\n')).toBeGreaterThan(ghiSo.length / 2);
     expect(await soCai()).toEqual(sc0);
     expect(await ton()).toEqual(ton0);

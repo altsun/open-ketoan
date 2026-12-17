@@ -34,7 +34,7 @@ import {
   orderByNo, orderEvents, partnerByPhone, partnerTerms, shipmentByDoc, shipmentsOf, shippingOf, takeOrderNo, toOrder, toShipment, updateOrder, updateShipment,
   stockByWarehouse, warehousesOf, writeOf, type OrderFilter, type OrderRow, type ShipLog,
 } from './order-store.js';
-import { chinhSachKhongVatOf, giftWarehouseOf, policyKeysOf, saveDraftIn, withChannel, xuatVatLines, type XuatVatOpts } from './service.js';
+import { baoTruocDiem, chinhSachKhongVatOf, giftWarehouseOf, policyKeysOf, saveDraftIn, withChannel, xuatVatLines, type XuatVatOpts } from './service.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kênh bán của đơn / phiếu cho khuyến mại theo kênh (đóng góp)
 import { channelInfo, checkPromoChannel } from './service.js';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn — loại đơn khi tính khuyến mại, quyền bán buôn, kế thừa khi giao / copy (đóng góp)
@@ -543,7 +543,9 @@ async function syncLinkedEdit(tx: Tx, ctx: ActionContext, d: { docId: string; or
 /** Lưu phiếu bán / trả nháp (action doc.create / doc.update): phiếu nối đơn thì báo đơn số lượng mới của lần giao. */
 export async function saveSaleDraft(ctx: ActionContext, kind: Kind, input0: DocInput, id?: string) {
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán chọn từ danh mục của module pos (đóng góp)
-  const input = await withChannel(ctx, input0, id);
+  const input1 = await withChannel(ctx, input0, id);
+  // [2026-12-16 10:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: điểm — báo trước, thêm / bỏ dòng quà đổi điểm (phiếu bán) (đóng góp)
+  const input = kind === 'sale' ? await baoTruocDiem(ctx, input1, id) : input1;
   // NT-BH-079 §2.5: phiếu Bán buôn cần quyền Lập phiếu bán buôn.
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): khuyến mại theo kênh phải khớp kênh của phiếu khi Ghi (đóng góp)

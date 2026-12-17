@@ -36,6 +36,8 @@ export default defineAction({
   errors: ['VALIDATION_ERROR'],
   input: z.object({
     branch: z.string().trim().max(32).optional(), keys: z.string().trim().max(4000).default(''), exclude: z.string().trim().max(64).optional(),
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — loại thêm lượt của phiếu trước trong chuỗi điều chỉnh (phiếu đó vừa đảo, sự kiện trả lượt chưa tới) (đóng góp)
+    excludePrior: z.string().trim().max(64).optional(),
     lines: z.string().max(100_000).optional(),
   }),
   output: z.object({
@@ -46,14 +48,15 @@ export default defineAction({
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const b = await resolveBranch(tx, i.branch || undefined);
     const keys = i.keys.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
-    const items = await quotaState(tx, b.code, keys, i.exclude || undefined);
+    const excl = [i.exclude, i.excludePrior].filter((x): x is string => Boolean(x));
+    const items = await quotaState(tx, b.code, keys, excl);
     // NT-BH-088: hạn mức số lượng — SL dòng × tỉ lệ ĐVT (bảng giá) theo chương trình của dòng.
     const lines = parseLines(i.lines);
     if (!lines.length) return { branch: b.code, items, limits: [] };
     const ratioOf = await unitRatios(tx, [...new Set(lines.map((l) => l.sku))]);
     const uses = usesOf(lines.map((l) => ({ policyRef: { key: l.key }, isGift: l.isGift, qty: l.qty, discount: l.discount, ratio: ratioOf(l.sku, l.unit) })));
     const need = new Map(uses.map((u) => [u.key, { gift: u.giftBaseQty, discountQty: u.discountQty }]));
-    const shorts = limitShorts(await limitState(tx, b.code, [...need.keys()], i.exclude || undefined), need);
+    const shorts = limitShorts(await limitState(tx, b.code, [...need.keys()], excl), need);
     return { branch: b.code, items, limits: shorts.map(({ policyKey, kind, remaining, need: n }) => ({ policyKey, kind, remaining, need: n })) };
   }),
 });
