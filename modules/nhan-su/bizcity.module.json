@@ -81,6 +81,8 @@
     "nhan-su.bang-luong.list",
     "nhan-su.bang-luong.tinh",
     "nhan-su.bang-luong.tra-lai",
+    "nhan-su.bao-cao.nguoi-phu-thuoc",
+    "nhan-su.bao-cao.trich-bh",
     "nhan-su.ca.list",
     "nhan-su.ca.save",
     "nhan-su.cai-dat.get",
@@ -291,7 +293,12 @@
       { "key": "nhan-su.cai-dat", "code": "NSU09", "group": "Nhân sự", "label": "Cài đặt nhân sự – lương", "path": "/app/nhan-su/cai-dat",
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem cài đặt (ghi cần settings:write)", "kind": "xem" },
-          "don-vi-bhxh": { "permission": "nhan-su:don-vi-bhxh-sua", "label": "Thêm / sửa đơn vị BHXH", "kind": "ghi" } } }
+          "don-vi-bhxh": { "permission": "nhan-su:don-vi-bhxh-sua", "label": "Thêm / sửa đơn vị BHXH", "kind": "ghi" } } },
+      { "key": "nhan-su.bao-cao", "code": "NSU18", "group": "Nhân sự", "label": "Báo cáo nhân sự – lương", "path": "/app/nhan-su/bao-cao",
+        "operations": {
+          "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem bảng trích bảo hiểm", "kind": "xem" },
+          "bao-mat": { "permission": "nhan-su:luong-bao-mat-xem", "label": "Xem số của nhóm lương bảo mật", "kind": "xem" },
+          "npt": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem danh sách người phụ thuộc", "kind": "xem" } } }
     ]
   },
   "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }

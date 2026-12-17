@@ -5,6 +5,9 @@
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: đăng ký action đổi số tài khoản, tạm ứng nhiều người (đóng góp)
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
+// [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: đăng ký action báo cáo bảng trích bảo hiểm, người phụ thuộc (đóng góp)
+import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
+import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
 import bangCongChot from './actions/bang-cong-chot.js';
 import bangCongGet from './actions/bang-cong-get.js';
 import bangCongHuy from './actions/bang-cong-huy.js';
@@ -139,6 +142,8 @@ import trichTruocList from './actions/trich-truoc-list.js';
 export default defineModule({
   manifest,
   actions: [
+    baoCaoNguoiPhuThuoc,
+    baoCaoTrichBh,
     bangCongChot,
     bangCongGet,
     bangCongHuy,

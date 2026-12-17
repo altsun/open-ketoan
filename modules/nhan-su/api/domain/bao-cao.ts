@@ -1,0 +1,107 @@
+/**
+ * Báo cáo nhân sự – lương (PHASE-044 G15; bản mô tả nghiệp vụ 4.6 mục 6, 6.6 mục 4): hàm thuần, không đọc CSDL.
+ *
+ * - Bảng trích bảo hiểm: từng người của bảng lương tháng đã ghi sổ — lương đóng, phần người lao động, phần doanh nghiệp, đoàn phí.
+ *   Số lấy nguyên từ kết quả bộ tính đã lưu ở dòng bảng lương (domain/luong.ts), không tính lại.
+ * - Danh sách người phụ thuộc: trạng thái giảm trừ của từng người tại một tháng (đang giảm trừ, sắp hết hạn, đã hết, chưa tới tháng),
+ *   chưa có MST, MST trùng giữa hai nhân viên cùng giảm trừ trong tháng.
+ */
+// [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: hàm thuần bảng trích bảo hiểm, trạng thái người phụ thuộc (đóng góp)
+
+/** Phần bảo hiểm của một dòng bảng lương, đọc từ `payroll_lines.result` (PayResult). */
+export type InsAmounts = {
+  insSalary: number; insSalaryBhtn: number; contributes: boolean;
+  employee: { bhxh: number; bhyt: number; bhtn: number; total: number };
+  employer: { bhxh: number; bhyt: number; bhtn: number; kpcd: number; total: number };
+  unionFee: number;
+};
+
+const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v ?? 0) || 0);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+
+/** Tách phần bảo hiểm khỏi kết quả bộ tính đã lưu. Thiếu khoá thì là 0 (bảng lập trước khi có khoá đó). */
+export function insOf(result: unknown): InsAmounts {
+  const r = obj(result);
+  const s = obj(r.insSalary);
+  const e = obj(r.employeeIns);
+  const d = obj(r.employerIns);
+  return {
+    insSalary: n(s.bhxh), insSalaryBhtn: n(s.bhtn), contributes: s.contributes !== false,
+    employee: { bhxh: n(e.bhxh), bhyt: n(e.bhyt), bhtn: n(e.bhtn), total: n(e.total) },
+    employer: { bhxh: n(d.bhxh), bhyt: n(d.bhyt), bhtn: n(d.bhtn), kpcd: n(d.kpcd), total: n(d.total) },
+    unionFee: n(r.unionFee),
+  };
+}
+
+/** Cộng phần bảo hiểm của nhiều dòng (gồm cả dòng nhóm lương bảo mật bị che số chi tiết). */
+export function insTotals(rows: readonly InsAmounts[]) {
+  const s = (f: (r: InsAmounts) => number) => rows.reduce((a, r) => a + f(r), 0);
+  return {
+    people: rows.length, contributing: rows.filter((r) => r.contributes).length,
+    insSalary: s((r) => r.insSalary),
+    employee: { bhxh: s((r) => r.employee.bhxh), bhyt: s((r) => r.employee.bhyt), bhtn: s((r) => r.employee.bhtn), total: s((r) => r.employee.total) },
+    employer: {
+      bhxh: s((r) => r.employer.bhxh), bhyt: s((r) => r.employer.bhyt), bhtn: s((r) => r.employer.bhtn), kpcd: s((r) => r.employer.kpcd),
+      total: s((r) => r.employer.total),
+    },
+    unionFee: s((r) => r.unionFee),
+    all: s((r) => r.employee.total + r.employer.total),
+  };
+}
+
+// ── Người phụ thuộc ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type DependentState = 'active' | 'expiring' | 'ended' | 'upcoming';
+
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const isMonth = (m: string) => PERIOD.test(m);
+
+/** Cộng / trừ tháng trên chuỗi YYYY-MM. */
+export function addMonths(m: string, by: number): string {
+  const [y, mo] = m.split('-').map(Number) as [number, number];
+  const t = y * 12 + (mo - 1) + by;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Trạng thái giảm trừ tại tháng `month`:
+ * - upcoming: tháng bắt đầu sau `month`;
+ * - ended: tháng kết thúc trước `month`;
+ * - expiring: đang giảm trừ và tháng kết thúc nằm trong `within` tháng tính từ `month` (gồm cả `month`);
+ * - active: đang giảm trừ, chưa tới hạn kết thúc hoặc không có tháng kết thúc.
+ */
+export function dependentState(d: { fromMonth: string; toMonth: string | null }, month: string, within: number): DependentState {
+  if (d.fromMonth > month) return 'upcoming';
+  if (d.toMonth && d.toMonth < month) return 'ended';
+  if (d.toMonth && within > 0 && d.toMonth <= addMonths(month, within - 1)) return 'expiring';
+  return 'active';
+}
+
+export type DependentIn = {
+  id: string; employeeId: string; fromMonth: string; toMonth: string | null; taxCode: string | null;
+};
+
+/**
+ * Gắn trạng thái, cờ chưa có MST và cờ MST trùng (cùng MST ở hai nhân viên khác nhau, cả hai đang giảm trừ trong `month`).
+ * Trùng là cảnh báo để kế toán kiểm: một người phụ thuộc chỉ được tính giảm trừ cho một người nộp thuế trong cùng tháng.
+ */
+export function classifyDependents<T extends DependentIn>(list: readonly T[], month: string, within: number) {
+  const withState = list.map((d) => ({ ...d, state: dependentState(d, month, within), missingTaxCode: !d.taxCode?.trim() }));
+  const owners = new Map<string, Set<string>>();
+  for (const d of withState) {
+    if (d.missingTaxCode || (d.state !== 'active' && d.state !== 'expiring')) continue;
+    const k = d.taxCode!.trim();
+    owners.set(k, (owners.get(k) ?? new Set()).add(d.employeeId));
+  }
+  const rows = withState.map((d) => ({ ...d, duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1 }));
+  const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
+  return {
+    rows,
+    totals: {
+      all: rows.length, active: count((r) => r.state === 'active'), expiring: count((r) => r.state === 'expiring'),
+      ended: count((r) => r.state === 'ended'), upcoming: count((r) => r.state === 'upcoming'),
+      missingTaxCode: count((r) => r.missingTaxCode && (r.state === 'active' || r.state === 'expiring')),
+      duplicateTaxCode: count((r) => r.duplicateTaxCode),
+    },
+  };
+}

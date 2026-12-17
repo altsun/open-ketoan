@@ -29,6 +29,7 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU11 | Thuế TNCN, tờ khai, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán, ghi nhận nộp tờ khai 05/KK |
 | NSU12 | Nghỉ việc, quyết toán nghỉ việc | `/app/nhan-su/nghi-viec` | kế toán / nhân sự lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ, đóng hồ sơ |
 | NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
+| NSU18 | Báo cáo nhân sự – lương | `/app/nhan-su/bao-cao` | kế toán, kế toán trưởng (chỉ xem); thẻ người phụ thuộc cần quyền xem thuế TNCN |
 
 Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương; riêng tạm ứng qua phần mềm cần bảng công kỳ đó (để biết công đã làm). <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (đóng góp) -->
 
@@ -330,6 +331,12 @@ Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bả
 Nhập tài khoản phải trả người lao động (33411), bấm **Đối chiếu 334**. Máy so số còn phải chi của từng người với số dư sổ theo nhân viên; dòng lệch được tô màu.
 Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút toán 334 lập tay không gắn nhân viên.
 
+### Bảng trích bảo hiểm (NSU18) <!-- [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp) -->
+
+Mở **Báo cáo nhân sự – lương**, thẻ **Bảng trích bảo hiểm**, chọn kỳ và chi nhánh. Mỗi dòng là một người của bảng lương tháng **đã ghi sổ / đã chi**: lương đóng BH (đã giới hạn trần), phần người lao động (BHXH, BHYT, BHTN), phần doanh nghiệp (BHXH, BHYT, BHTN, KPCĐ), đoàn phí. Số lấy đúng như lúc ghi sổ, không tính lại. Cột **Đóng** = Không khi tháng đó người này không đóng BH (nghỉ không lương từ số ngày cài đặt trở lên).
+
+Bảng lương nháp, đang duyệt, đã huỷ, đợt thưởng và quyết toán nghỉ việc không có trong báo cáo. Người thuộc nhóm lương bảo mật: không có quyền xem lương bảo mật thì chỉ thấy tên, không thấy số; dòng tổng vẫn gồm những người đó. Bấm **Xuất** để lấy Excel.
+
 ### Huỷ phiếu (NSU05, kế toán trưởng)
 
 Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
@@ -426,6 +433,16 @@ Thiết lập một lần: lý do **Thu thuế còn thiếu** (Nợ 33411 / Có 
 8. **Bỏ ghi sổ** (cần lý do) đảo các phiếu, bản về nháp. Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế thì chặn (NS_QT_APPLIED): huỷ phiếu ở NSU05 trước.
 
 Người được hoàn / phải thu phải có dòng trong bảng lương kỳ bù trừ của chi nhánh mình; người đã chuyển chi nhánh hoặc nghỉ trước kỳ đó thì chi / thu bằng phiếu tay.
+
+### Danh sách người phụ thuộc (NSU18)
+
+Mở **Báo cáo nhân sự – lương**, thẻ **Người phụ thuộc** (cần quyền xem thuế TNCN). Chọn **Tháng** để xem trạng thái giảm trừ tại tháng đó:
+
+- **Đang giảm trừ**: tháng bắt đầu đã tới, chưa qua tháng kết thúc.
+- **Sắp hết hạn**: đang giảm trừ và tháng kết thúc nằm trong số tháng ở ô **Sắp hết hạn trong** (tính cả tháng đang xem; mặc định 3, gõ 0 để tắt).
+- **Đã hết**, **Chưa tới tháng**: ngoài khoảng giảm trừ.
+
+Cột **Cần xử lý** báo người đang giảm trừ mà **chưa có MST**, và **MST trùng** (cùng MST đang giảm trừ cho hai nhân viên khác nhau trong tháng — một người phụ thuộc chỉ được tính cho một người nộp thuế). Sửa ở hồ sơ nhân viên (NSU02) hoặc nhập Excel người phụ thuộc. Báo cáo không hiện số CCCD / giấy khai sinh.
 
 ## 9. Nghỉ việc, quyết toán nghỉ việc (NSU12)
 
