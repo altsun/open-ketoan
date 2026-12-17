@@ -98,8 +98,19 @@ export type Policy = { unionFeePct: number; unionFeeCapPctOfBaseRef: number; noC
 export type LineInput = {
   employeeId: string; paidDays: number; unpaidDays: number; holidayDays?: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   items: PayItem[]; advance: number; recovery: number; otherDeductions: number;
+  adjustments?: Adjustment[];
 };
+// [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): dòng truy lĩnh / truy thu có kỳ gốc; truy đóng BH theo bảng gốc (đóng góp)
+/** Truy lĩnh (+) / truy thu (−) cho bảng lương đã khoá của kỳ gốc. */
+export type Adjustment = { originPeriod: string; amount: number; reason: string; insBase: boolean };
+export type BackIns = {
+  period: string; oldWage: number; newWage: number;
+  employee: { bhxh: number; bhyt: number; bhtn: number }; employer: { bhxh: number; bhyt: number; bhtn: number; kpcd: number };
+};
+/** Mã khoản máy chủ sinh từ dòng truy lĩnh / truy thu — màn không cho sửa trực tiếp. */
+export const ADJUST_CODES = new Set(['TRUY_LINH', 'TRUY_THU']);
 export type PayResult = {
+  backIns?: BackIns[];
   earnings: { code: string; label: string; amount: number }[]; gross: number; hourRate: number;
   insSalary: { bhxh: number; bhtn: number; contributes: boolean };
   employeeIns: { total: number; bhxh: number; bhyt: number; bhtn: number }; employerIns: { total: number; bhxh: number; bhyt: number; bhtn: number; kpcd: number };

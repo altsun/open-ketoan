@@ -262,6 +262,20 @@ Tham số pháp lý (lương cơ sở, tối thiểu vùng, tỷ lệ bảo hi�
 
 Giới hạn ngày chỉ kiểm được khi kỳ có bảng công đã chốt (máy đếm từng ngày). Kỳ nhập công tay chỉ kiểm tháng và năm. Giờ đã làm trong năm lấy từ các bảng lương trước của năm đó chưa huỷ.
 
+### Truy lĩnh / truy thu cho tháng đã khoá (NSU04) <!-- [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 / NT-NS-003: truy lĩnh / truy thu kỳ sau (đóng góp) -->
+
+Bảng lương tháng đã ghi sổ hoặc đã chi không sửa được. Phát hiện sai sau đó (thiếu công, quên phụ cấp, tăng lương hồi tố, trả thừa) thì điều chỉnh ở bảng lương **kỳ đang làm**:
+
+1. Mở bảng lương nháp của kỳ này, ở khối **Truy lĩnh / truy thu cho bảng lương đã khoá** chọn nhân viên, bấm **Thêm dòng**.
+2. Nhập **kỳ gốc** (tháng của bảng sai), **số tiền** (dương = truy lĩnh, âm = truy thu), **lý do**. Kỳ gốc phải trước kỳ này và người đó phải có dòng trong bảng lương tháng đã ghi sổ / đã chi của kỳ gốc; bảng gốc còn nháp, chờ duyệt, đã duyệt thì sửa ngay bảng gốc.
+3. Khoản truy lĩnh là phần **lương đóng BH** tăng (tăng lương hồi tố, phụ cấp tính BH) thì đánh dấu ô **Lương đóng BH**: máy truy đóng BHXH, BHYT, BHTN, KPCĐ trên phần tăng, theo tỷ lệ và trần của **bảng gốc** (lương đóng kỳ gốc đã chạm trần thì không truy đóng; kỳ gốc không đóng BH thì báo). Số truy đóng cộng vào BH của bảng kỳ này, nộp cùng kỳ này, và D02-LT của kỳ này (NSU17) có dòng **điều chỉnh** từ tháng gốc, mức cũ → mức mới.
+4. Bấm **Tính lại**. Khoản hiện trên bảng và phiếu lương là "Truy lĩnh kỳ MM/YYYY: lý do" / "Truy thu kỳ …".
+
+- Thuế TNCN tính vào thu nhập của **kỳ chi trả** (kỳ này): truy lĩnh cộng vào, truy thu trừ ra.
+- Truy thu làm thực lĩnh âm thì không lưu được: nhập số trừ kỳ này nhỏ hơn, phần còn lại nhập ở kỳ sau. Tổng truy thu vượt trần thu hồi của chính sách (30%) thu nhập kỳ thì chỉ cảnh báo.
+- Truy thu không đánh dấu "Lương đóng BH" được (giảm lương đóng BH hồi tố chưa hỗ trợ — điều chỉnh với cơ quan BHXH riêng). Lãi chậm đóng khi truy đóng phần mềm chưa tính.
+- Bảng gốc giữ nguyên số.
+
 ### Bước 3: Gửi duyệt và duyệt (NSU04)
 
 1. Kế toán bấm **Gửi duyệt**. Bảng bị khoá, không tính lại được. Kỳ có bảng công thì công phải đã chốt và bảng lương phải tính lại sau lần chốt cuối. Quỹ năng suất của cửa hàng trong kỳ phải đã duyệt (hoặc huỷ) và bảng lương tính lại sau lần duyệt / bỏ duyệt quỹ.

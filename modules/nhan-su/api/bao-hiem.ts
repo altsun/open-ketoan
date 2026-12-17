@@ -15,6 +15,7 @@ import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { remindDays, settingText, type SettingName } from './cai-dat.js';
 import { c, dueOf, isDay, post, reasonOf, type Pending } from './chi-luong.js';
+import { backInsD02 } from './truy-linh.js';
 import { FUNDS, buildRemitDoc, d02Changes, deadlineState, firstDayOf, lastDayOf, shiftPeriod, type Coverage, type FundKind } from './domain/bao-hiem.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { REMIT_LABEL } from './domain/so-sach.js';
@@ -293,6 +294,8 @@ export async function d02(ctx: ActionContext, input: { unitId?: string; period?:
         });
       }
     }
+    // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): truy đóng BH trong bảng lương kỳ này → dòng điều chỉnh từ kỳ gốc (đóng góp)
+    items.push(...(await backInsD02(tx, i.period, bs)).map((r) => ({ ...r, oldWage: roundMoney(r.oldWage), newWage: roundMoney(r.newWage) })));
     const order = { tang: 0, giam: 1, 'dieu-chinh': 2 } as const;
     items.sort((a, b) => order[a.kind] - order[b.kind] || a.employeeCode.localeCompare(b.employeeCode));
     return {
