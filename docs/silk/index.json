@@ -208,7 +208,15 @@
         "bảng trích bảo hiểm",
         "insurance contribution report",
         "người phụ thuộc",
-        "dependents report"
+        "dependents report",
+        "nhắc hạn",
+        "deadline reminder",
+        "đợt trả lương",
+        "pay round",
+        "trả lương chậm",
+        "late salary",
+        "vùng lương",
+        "wage zone"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -219,7 +227,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "6d17b71d098e4f8f2e6d0963e6e57e97f8f4adad",
+      "commit": "1678cd74d45021a086a558f996898a44b3d3a990",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -630,6 +638,49 @@
         "related": [],
         "supersedes": [],
         "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.action-authorization",
+      "title": "Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu",
+      "intent": "Mọi action có quyền của open-ketoan từ chối người gọi thiếu quyền hoặc gọi qua trợ lý tới action không mở, và không để lại hiệu ứng.",
+      "keywords": [
+        "SI-02",
+        "phân quyền",
+        "quyền",
+        "từ chối",
+        "FORBIDDEN",
+        "trợ lý",
+        "authorization",
+        "permission",
+        "inherit"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "75ef550d7b4a96f049c716e846ddb2afdc92a12b",
+      "path": "docs/silk/trust.action-authorization.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [
+          "hoanganh8389/open-silk:trust.authorization"
+        ],
         "composed_of": []
       },
       "inbound": {
