@@ -7,7 +7,7 @@
  * - Số dư sổ các tài khoản BH (người xem nhập số tài khoản, module không tự biết tài khoản) theo chi nhánh của đơn vị tới cuối kỳ: chỉ tham khảo.
  */
 // [2026-12-17 02:41 PM khanhtd] PHASE-044 — G11 / NT-NS-005: nhập C12-TS, đối chiếu, chấp nhận lệch, chặn nộp BH (đóng góp)
-import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { unitDue } from './bao-hiem.js';
 import { FUNDS, lastDayOf } from './domain/bao-hiem.js';
@@ -69,7 +69,7 @@ export async function xemC12(ctx: ActionContext, input: { unitId?: string; perio
   if (!accounts.length || !r.unit.branchCodes.length) return { ...r, ledger: null };
   const rows = await ctx.port(LEDGER).query({ to: lastDayOf(i.period), accounts, branchCodes: r.unit.branchCodes, groupBy: ['account'] });
   const ledger = accounts.map((a) => ({ account: a, balance: -rows.filter((x) => x.accountCode === a).reduce((s, x) => s + x.closing, 0) })); // phải nộp: số dư Có dương
-  return { ...r, ledger, ledgerTotal: ledger.reduce((s, x) => s + Math.round(x.balance * 100), 0) / 100 };
+  return { ...r, ledger, ledgerTotal: roundMoney(ledger.reduce((s, x) => s + x.balance, 0)) };
 }
 
 export type C12Input = { unitId: string; period: string; bhxh: number; bhyt: number; bhtn: number; closingDue?: number | null; note?: string; rowVersion?: number };
