@@ -6,25 +6,33 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { POLICY_LABEL, type CsCode, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
-import { a, aiApi, d, n, o, s, tepBase64, type J, type KetQuaNhanDien } from '@/lib/ai';
+import { TienDoAi } from '@/components/TienDoAi';
+import { a, aiApi, d, n, o, s, taoMaTienDo, tepBase64, type J, type KetQuaNhanDien } from '@/lib/ai';
 import { PartnerPicker } from '@/components/pickers';
 import { api } from '@/lib/api';
 import { P, purchaseApi, useNames } from '../du-lieu';
 import { PolicyForm, newPolicy } from './PolicyForm';
-import { ruleText } from './quyTac';
+import { defaultRule, ruleText } from './quyTac';
 import { mauCs } from './NutThemCs';
+
 import { hieuLuc, loaiText } from './loai-text';
 import { dmy } from '../chung';
 
 /** AI chỉ trả "khac" / loại chung: đoán loại hỗ trợ thương mại theo chữ trong tên, mô tả. */
 const TU_KHOA: [RegExp, CsCode][] = [[/khai trương/i, 'CS12'], [/trưng bày/i, 'CS09'], [/mặt kệ|kệ|quầy|standee/i, 'CS10'], [/\bPG\b|marketing|tiếp thị|quảng c|livestream|KOL|sampling/i, 'CS11'], [/vận chuyển|cước|giao hàng/i, 'CS13'], [/bảo vệ giá|chênh giá|giảm giá tồn/i, 'CS06']];
+// [2026-12-17 11:45 AM Nguyễn Văn Thủy] CSTM — AI không đọc ra số thì để trống, KHÔNG lấy số của mẫu điền nhanh (trước đây mục không ghi tiền hiện 900.000 đ của mẫu) (đóng góp)
+const KHUNG_TRONG: Partial<Record<PolicyKind, Record<string, unknown>>> = {
+  trade_discount: { pct: 0 }, payment_discount: { pct: 0 }, qty_tier: { tiers: [] }, period_rebate: { period: 'month', tiers: [] }, target_rebate: { period: 'month', target: 0, tiers: [] },
+  stage_rebate: { mode: 'stage', stages: [] }, credit_limit: { limit: 0, warnPct: 90, branches: {} }, payment_term: { basis: 'receipt_date', days: 0, workingDays: false }, gift_budget: { program: '', amount: 0 },
+};
 export function tuScan(x: J, kq: J, ncc: string, hd: string): Policy | null {
   const chu = [x.ten, x.mo_ta, x.dieu_kien].map(s).join(' ');
   const doan = TU_KHOA.find(([re]) => re.test(chu))?.[1];
   let kind = s(x.loai_de_xuat) as PolicyKind; let rule: Record<string, unknown> | undefined = Object.keys(o(x.rule)).length ? o(x.rule) : undefined;
   if (!(kind in POLICY_LABEL)) { if (!doan) kind = n(x.ty_le) !== null ? 'trade_discount' : 'trade_support'; else kind = 'trade_support'; rule = undefined; }
-  if (kind === 'trade_support') rule = { ...mauCs((s(rule?.cs) as CsCode) || doan || 'CS20'), ...(rule ?? {}), ...(n(x.so_tien) ? { amount: n(x.so_tien) } : {}), note: [s(x.mo_ta), s(x.dieu_kien)].filter(Boolean).join(' · ').slice(0, 900) || undefined };
+  if (kind === 'trade_support') rule = { cs: (s(rule?.cs) as CsCode) || doan || 'CS20', cadence: mauCs((s(rule?.cs) as CsCode) || doan || 'CS20').cadence ?? 'month', ...(rule ?? {}), ...(n(x.so_tien) ? { amount: n(x.so_tien) } : {}), note: [s(x.mo_ta), s(x.dieu_kien)].filter(Boolean).join(' · ').slice(0, 900) || undefined };
   else if (!rule && kind === 'trade_discount' && n(x.ty_le) !== null) rule = { pct: n(x.ty_le) };
+  rule ??= KHUNG_TRONG[kind] ?? defaultRule(kind);
   const p = newPolicy(kind, { ...(ncc ? { partnerCode: ncc } : {}), ...(hd ? { contractCode: hd } : {}) }, rule);
   const tu = d(x.tu) ?? d(o(kq.hieu_luc).tu); const den = d(x.den) ?? d(o(kq.hieu_luc).den);
   return { ...p, ...(s(x.ten) ? { name: s(x.ten).slice(0, 250) } : {}), ...(tu ? { validFrom: tu } : {}), ...(den ? { validTo: den } : {}) };
@@ -52,7 +60,7 @@ function truongDoc(cu: Policy | undefined, moi: Policy, x: J, tenNcc: (c: string
 export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo, onDien, onClose, onDone }: { /** Đang mở từ form: chính sách đang khai — xem lại xong thì điền vào đó. */ hienCo?: Policy; onDien?: (p: Policy, tep: File[]) => void; partnerCode?: string; contractCode?: string; kinds: PolicyKind[]; all: Policy[]; onClose: () => void; onDone?: () => void }) {
   const names = useNames();
   const tt = useQuery({ queryKey: ['ai', 'trang-thai'], queryFn: aiApi.trangThai, staleTime: 10_000 });
-  const [tep, setTep] = useState<File[]>([]); const [keo, setKeo] = useState(false); const [giay, setGiay] = useState(0);
+  const [tep, setTep] = useState<File[]>([]); const [keo, setKeo] = useState(false); const [giay, setGiay] = useState(0); const [ma, setMa] = useState('');
   const [ncc, setNcc] = useState(partnerCode);
   const [mo, setMo] = useState<{ i: number; p: Policy } | null>(null);
   const [xong, setXong] = useState<Record<number, string>>({});
@@ -61,7 +69,7 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
   const chon = useRef<HTMLInputElement>(null);
   const them = (ds: FileList | null) => { const moi = ds ? [...ds].filter((f) => /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name)) : []; if (moi.length) setTep((x) => [...x, ...moi]); };
   const run = useMutation({
-    mutationFn: async (): Promise<KetQuaNhanDien> => aiApi.nhanDien({ goiY: 'Chỉ cần đọc kỹ phần chính sách: chiết khấu, khuyến mại, thưởng, trưng bày, hỗ trợ, khai trương, vận chuyển.', tep: await Promise.all(tep.map(async (f) => ({ ten: f.name, mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), base64: await tepBase64(f) }))) }),
+    mutationFn: async (): Promise<KetQuaNhanDien> => { const maTienDo = taoMaTienDo(); setMa(maTienDo); return aiApi.nhanDien({ maTienDo, goiY: 'Chỉ cần đọc kỹ phần chính sách: chiết khấu, khuyến mại, thưởng, trưng bày, hỗ trợ, khai trương, vận chuyển.', tep: await Promise.all(tep.map(async (f) => ({ ten: f.name, mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), base64: await tepBase64(f) }))) }); },
     onSuccess: (kq) => { if (!partnerCode) setNcc(kq.goiY?.doiTac?.khop?.code ?? ''); },
   });
   useEffect(() => { if (!run.isPending) return; setGiay(0); const t = setInterval(() => setGiay((x) => x + 1), 1000); return () => clearInterval(t); }, [run.isPending]);
@@ -110,7 +118,7 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
           <input ref={chon} type="file" multiple hidden accept="image/*,.pdf" onChange={(e) => { them(e.target.files); e.target.value = ''; }} />
         </div>
         {tep.map((f, i) => <div key={`${f.name}-${i}`} className="cs-quet-tep">{f.name} <span className="muted">{(f.size / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB</span>{!run.isPending && <button type="button" className="cstm-link" onClick={() => setTep((x) => x.filter((_, j) => j !== i))}>Bỏ</button>}</div>)}
-        {run.isPending && <div className="muted">Đang đọc từng trang, thường 1–3 phút.</div>}
+        {run.isPending && <TienDoAi ma={ma} giay={giay} />}
         {run.error && <div className="alert alert-bad">{errorText(run.error)}</div>}
       </>}
       {kq && <>

@@ -11,6 +11,8 @@ import { invoiceLabel, type InvoiceLine } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { NgayInput } from '@/components/NgayInput';
 import { PartnerPicker } from '@/components/pickers';
+import { TienDoAi } from '@/components/TienDoAi';
+import { taoMaTienDo } from '@/lib/ai';
 import { errorText } from '@/lib/api';
 import { vnd } from '../du-lieu';
 import { BangDongHoaDon } from './BangDongHoaDon';
@@ -30,7 +32,7 @@ interface Hd {
   loi?: string;
   dangGhi?: boolean;
 }
-interface Tep { key: string; file: File; url: string; base64?: string; trangThai: 'cho' | 'dang' | 'xong' | 'loi'; loi?: string; kq?: KetQuaDocAi; hd: Hd[] }
+interface Tep { key: string; file: File; url: string; base64?: string; trangThai: 'cho' | 'dang' | 'xong' | 'loi'; loi?: string; kq?: KetQuaDocAi; hd: Hd[]; maTienDo?: string }
 
 const TRUONG: { k: keyof Prepared; ten: string; so?: boolean; rong?: number }[] = [
   { k: 'form', ten: 'Mẫu số' }, { k: 'series', ten: 'Ký hiệu' }, { k: 'no', ten: 'Số hoá đơn' }, { k: 'date', ten: 'Ngày' },
@@ -68,11 +70,12 @@ export function DocHoaDonAi({ tepBanDau = [], onClose, onDone, onMoHoaDon }: { t
     if (!t) return;
     hangDoi.current = true;
     void (async () => {
-      sua(t.key, (x) => ({ ...x, trangThai: 'dang' }));
+      const maTienDo = taoMaTienDo();
+      sua(t.key, (x) => ({ ...x, trangThai: 'dang', maTienDo }));
       try {
         if (t.file.size > 18 * 1024 * 1024) throw new Error('Tệp quá 18 MB');
         const base64 = await toBase64(t.file);
-        const kq = await invoiceApi.aiDoc({ ten: t.file.name, mime: t.file.type || (t.file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'), base64 });
+        const kq = await invoiceApi.aiDoc({ ten: t.file.name, mime: t.file.type || (t.file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'), base64, maTienDo });
         sua(t.key, (x) => ({ ...x, base64, kq, trangThai: 'xong', hd: kq.hoaDon.map((de) => ({ de, form: { ...de.prepared, partnerCode: de.ncc?.code ?? '' }, ncc: de.ncc?.code ?? '', taoNcc: !de.ncc && !de.nccUngVien.length })) }));
       } catch (e) {
         sua(t.key, (x) => ({ ...x, trangThai: 'loi', loi: e instanceof Error && !('code' in e) ? e.message : errorText(e) }));
@@ -143,7 +146,8 @@ export function DocHoaDonAi({ tepBanDau = [], onClose, onDone, onMoHoaDon }: { t
               {/pdf/i.test(t.file.type) || /\.pdf$/i.test(t.file.name) ? <iframe title="Bản gốc" src={`${t.url}#navpanes=0&view=FitH`} /> : <img alt="Bản gốc" src={t.url} />}
             </div>
             <div className="dai-xem-lai">
-              {t.trangThai === 'dang' || t.trangThai === 'cho' ? <div className="dai-trong">AI đang đọc hoá đơn…</div>
+              {t.trangThai === 'dang' ? <TienDoAi key={t.maTienDo} ma={t.maTienDo ?? ''} />
+                : t.trangThai === 'cho' ? <div className="dai-trong">Đang chờ tới lượt, đọc lần lượt từng tệp</div>
                 : t.trangThai === 'loi' ? <div className="alert alert-bad">{t.loi}</div>
                 : !t.hd.length ? <div className="alert alert-warn">AI không thấy hoá đơn nào trong tệp này.</div>
                 : t.hd.map((h, i) => <TheXemLai key={i} t={t} h={h} nhieu={t.hd.length > 1} onSua={(f) => suaHd(t.key, i, f)} onGhi={() => void ghi(t, i)} onGan={() => void ganTep(t, i)} onMo={onMoHoaDon} />)}
