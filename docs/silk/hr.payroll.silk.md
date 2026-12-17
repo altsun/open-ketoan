@@ -3,11 +3,11 @@ silk: bizcity_silk_thread@1
 id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
-keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone]
+keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: ce5fd58bb1013c55136bcd5305c5f6270d8c4a83
+commit: 5a10023cdf20195c91235280d3f5b41828376977
 updated: 2026-12-17
 origin: native
 spec: mixed
@@ -30,6 +30,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-17 09:12 AM khanhtd] PHASE-044 — R13 (G15): bảng trích bảo hiểm, danh sách người phụ thuộc, màn NSU18; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 10:34 AM khanhtd] PHASE-044 — G14 + danh mục vùng: quyết định 17/12 (đợt trả lương, số ngày nhắc, thông báo hằng ngày, vùng gắn vùng pháp lý) theo NT-NS-002; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 01:20 PM khanhtd] PHASE-044 — G14 có mã: R14 nhắc hạn / thông báo hằng ngày, R15 danh mục vùng lương; màn NSU09, khối Việc cần làm; ghim lại commit (đóng góp) -->
+<!-- [2026-12-17 11:06 AM khanhtd] PHASE-044 — G17: quyết định 17/12 (truy lĩnh / truy thu nhập tay có kỳ gốc, thuế kỳ chi, BH theo kỳ gốc, chặn âm / cảnh báo 30%) theo NT-NS-003; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -74,6 +75,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 16/12/2026 (nhập Excel, khanhtd — giao tự chọn mẫu hợp lý): nhập ở NSU02 hồ sơ, người phụ thuộc, NSU03 hợp đồng, NSU06 chấm công; dùng trình nhập 4 bước như DM04 qua ô ui-kit; hợp đồng nhập vào Nháp; cập nhật hồ sơ không xoá ô bằng ô trống.
 - 17/12/2026 (G14, khanhtd): đợt trả lương khai ở NSU09 (ngày, cùng tháng / tháng sau, loại tạm ứng / chi lương); doanh nghiệp đang trả 2 đợt: ngày 30 cùng tháng tạm ứng lương cứng, ngày 15 tháng sau chi phần còn lại; tạm ứng giữ cách tính G07. Nhắc trước N ngày (cài đặt, mặc định 5) chung cho BH, thuế, lương; quá hạn cảnh báo, trả lương chậm từ 15 ngày → "phải trả lãi" (BLLĐ Điều 97.4). Có cả khối "Việc cần làm" trên màn lẫn thông báo tự động hằng ngày, mỗi việc × mức một lần.
 - 17/12/2026 (vùng lương, khanhtd): danh mục vùng doanh nghiệp tự khai ở NSU09 (mã, tên, vùng pháp lý I–IV); mức tối thiểu vẫn từ thư viện; hồ sơ chọn mục danh mục thì vùng pháp lý theo mục, sửa vùng pháp lý của mục thì hồ sơ gắn mục đổi theo.
+- 17/12/2026 (G17, khanhtd): bảng lương đã khoá điều chỉnh ở bảng kỳ sau bằng dòng truy lĩnh / truy thu nhập tay (kỳ gốc, số tiền, lý do), không tự tính lại kỳ gốc; thuế TNCN tính vào kỳ chi trả; phần thuộc lương đóng BH truy đóng theo tỷ lệ, trần của bảng gốc, nộp cùng kỳ này, lên D02-LT là điều chỉnh từ kỳ gốc; truy thu làm thực lĩnh âm thì chặn (chia sang kỳ sau), vượt 30% thu nhập kỳ thì cảnh báo.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
@@ -82,6 +84,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - G15: báo cáo tổng hợp quỹ lương (nhóm theo gì, "cố định / biến động" gồm khoản nào) và biến động lương kỳ này – kỳ trước (ngưỡng chênh lệch lớn) — chờ kế toán định nghĩa, chưa có mã.
 - G14: số ngày nhắc chung hay tách từng loại BH / thuế / lương (NT-NS-002 §5).
 - Vùng lương: đổi vùng pháp lý của mục đang dùng khi có hợp đồng thấp hơn mức tối thiểu vùng mới — chặn hay chỉ cảnh báo (NT-NS-002 §5).
+- G17: giảm lương đóng BH hồi tố (thoái thu) qua truy thu chưa hỗ trợ; lãi chậm đóng khi truy đóng chưa tính; trần BHTN khi truy đóng theo vùng hiện tại của hồ sơ (NT-NS-003 §5).
 - Q044-10: tách phiếu nộp đoàn phí.
 - Chia [24] vào [25]–[28] theo loại thu nhập miễn (G08) — chờ kế toán.
 - Chặn 3 ngày tính theo ngày duyệt đổi số tài khoản (phiếu NT-NS-001 dòng ví dụ) — chờ kế toán xác nhận.
@@ -93,7 +96,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Nghiệm thu
 
-`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp).
+`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp).
 
 ## Dùng lại
 

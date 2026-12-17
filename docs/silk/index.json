@@ -216,7 +216,12 @@
         "trả lương chậm",
         "late salary",
         "vùng lương",
-        "wage zone"
+        "wage zone",
+        "truy lĩnh",
+        "truy thu",
+        "back pay",
+        "salary clawback",
+        "truy đóng BH"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -227,7 +232,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "ce5fd58bb1013c55136bcd5305c5f6270d8c4a83",
+      "commit": "5a10023cdf20195c91235280d3f5b41828376977",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
