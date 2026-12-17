@@ -34,6 +34,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — trả chỗ (feat/uiu-07b-migrate-meta): xong trong PR mã này — lõi open-silk 0.9.5, migrations.meta.json cho 7 thư mục, bước Migration theo bản (chỉ báo) ở hook; giữ chỗ #2001 -->
 <!-- [2026-12-17 12:17 AM Johnny Chu - Chu Hoàng Anh] STAB-P3 — trả chỗ (feat/stab-p3-inherit): #1981 vào main (ed26e62f); giữ chỗ #1980 -->
 <!-- [2026-12-16 11:49 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — trả chỗ silk/pricing-branch-scope (#1919): sợi dẫn tệp chỉ có ở dev (NT-DM-028) nên SC-DOC-4 không qua trên nhánh từ main; cập nhật sợi sau khi dev vào main -->
 <!-- [2026-12-15 06:05 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — trả chỗ (feat/lint-14-tu-chay): xong trong PR mã này — bước OpenSilk Lint chỉ báo ở hook pre-push, `npm run lint:opensilk`; giữ chỗ #1866 -->
@@ -206,7 +207,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| UIU-07b — open-silk 0.9.5 + siêu dữ liệu migration theo bản (`migrations.meta.json`: since, reversible, sha256 lúc phát hành; 7 tệp đã phát hành có dòng dấu duyệt ghi vào accepted_changes), bước chỉ báo ở hook trước khi đẩy, `npm run kiem:migration` <!-- [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — giữ chỗ theo R-FLOW-1 --> | — | `package.json`; `package-lock.json`; `scripts/moi-truong-dev.mjs`; `scripts/moi-truong-dev.test.mjs`; `CHANGELOG.md`; `db/migrations/migrations.meta.json`; `db/control-migrations/migrations.meta.json`; `modules/{de-nghi-dieu-chuyen,hoa-don-dien-tu,loyalty,phieu-ban,pos}/migrations/migrations.meta.json` | hoanganh8389 (phiên Claude, uiu-07b) | `feat/uiu-07b-migrate-meta` | đang làm | 2026-12-17 |
 <!-- [2026-12-15 02:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-25 lát 1 (feat/s047-25-thanh-phan-chung); giữ chỗ #1847. Checklist S047-25 chờ S047-6 trả thư mục tài liệu PHASE-047 -->
 <!-- [2026-12-15 02:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-24 (docs/s047-24-cong-cu-chuyen); giữ chỗ #1844 -->
 <!-- [2026-12-16 11:55 PM Nguyễn Văn Thủy] DIEUCHINH — PHASE-044 B3–B11 nhường tạm `packages/kernel/src/modules/documents/document.service.ts` cho DIEUCHINH theo chỉ đạo chủ dự án 16/12 (chỉ thêm chặn bỏ ghi sổ chứng từ phieu-ban / pos); trả lại khi DIEUCHINH lên main (đóng góp) -->
