@@ -1,0 +1,58 @@
+/* [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 — phân tích chuyển kho (khung .bd của báo cáo biểu đồ) (đóng góp) */
+.ptck-loc { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ptck-loc label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--bd-muted); }
+.ptck-loc select { min-width: 200px; max-width: 280px; }
+.bd.ptck .ptck-kpi { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.bd.ptck .ptck-kpi > .kpi { grid-column: auto; padding: 14px 16px; }
+.bd.ptck .ptck-kpi .kpi-so { font-size: 24px; margin-top: 4px; }
+.bd.ptck button.ptck-bam { display: block; width: 100%; height: auto; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.bd.ptck button.ptck-bam:hover { border-color: #94A3B8; }
+.ptck-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.bd .ptck-the { padding: 14px 16px; min-width: 0; }
+.ptck-the .the-dau { margin-bottom: 8px; }
+.ptck-cg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bd-muted); }
+.ptck-cg i { width: 10px; height: 10px; border-radius: 3px; }
+.ptck-cg i:not(:first-child) { margin-left: 8px; }
+.ptck i.h { background: #DC2626; }
+.ptck i.n { background: #F59E0B; }
+.ptck i.i { background: #CBD5E1; }
+.ptck i.d { background: #0F766E; }
+.ptck .ptck-dong { display: grid; grid-template-columns: minmax(120px, 42%) 1fr 52px; align-items: center; gap: 10px; width: 100%; height: auto; padding: 5px 4px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: var(--bd-ink); text-align: left; }
+.ptck button.ptck-dong { cursor: pointer; }
+.ptck .ptck-dong:hover { background: #F8FAFC; }
+.ptck-dong .ten { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptck-dong .thanh > span { display: flex; gap: 2px; height: 14px; }
+.ptck-dong .thanh i { flex: 1 1 0; min-width: 3px; }
+.ptck-dong .thanh i:last-child { border-radius: 0 4px 4px 0; }
+.ptck-dong .so { text-align: right; font-weight: 600; }
+.ptck-trong { padding: 20px; text-align: center; color: var(--bd-muted); font-size: 13px; }
+.ptck-ghi { font-size: 12px; margin-top: 8px; }
+.ptck-ton { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 8px; }
+.ptck-ton .mono { text-align: right; }
+.bd .ptck-nut { border: 0; height: auto; cursor: pointer; font-family: inherit; }
+.bd .ptck-nut:hover { text-decoration: underline; }
+.ptck-dau { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ptck-thanh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; }
+.ptck-phai { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
+.ptck .ptck-sl { width: 76px; height: 26px; padding: 0 6px; text-align: right; }
+.ptck tr.ptck-chon td { background: #F0FDFA; }
+@media (max-width: 900px) { .ptck-hai { grid-template-columns: 1fr; } }
+
+/* Lịch chuyển kho */
+.ptck-lich-ds { max-height: 216px; overflow-y: auto; }
+.ptck .ptck-den { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 52px 96px; align-items: center; gap: 10px; width: 100%; height: auto; padding: 6px 4px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: var(--bd-ink); text-align: left; cursor: pointer; }
+.ptck .ptck-den:hover:not(:disabled) { background: #F8FAFC; }
+.ptck .ptck-den:disabled { cursor: default; opacity: .65; }
+.ptck-den .ten { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptck-den .so { text-align: right; font-weight: 600; }
+.ptck-den .chip { justify-content: center; }
+.ptck .tabs { margin-bottom: 12px !important; }
+.ptck-thu { width: 32px; height: 26px; border: 1px solid var(--bd-line); border-radius: 6px; background: #fff; cursor: pointer; color: transparent; font-weight: 700; padding: 0; }
+.ptck-thu:hover:not(:disabled) { border-color: var(--bd-teal); }
+.ptck-thu.on { background: var(--bd-teal); border-color: var(--bd-teal); color: #fff; }
+.ptck-thu:disabled { cursor: default; }
+.ptck .ptck-o { width: 100%; height: 26px; padding: 0 6px; }
+.ptck .ptck-gio { display: flex; gap: 4px; align-items: center; }
+.ptck .ptck-gio input { width: 92px; height: 26px; padding: 0 4px; }
+.ptck .ptck-hom-nay { color: var(--bd-teal); font-weight: 700; }
+.ptck-ten { display: block; max-width: 205px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

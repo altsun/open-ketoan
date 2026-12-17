@@ -122,9 +122,10 @@ export const GON_DEFS: GonDef[] = [
     // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
     // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 Đề nghị điều chuyển (module de-nghi-dieu-chuyen) cạnh Chuyển kho (đóng góp)
     // [2026-12-07 Nguyễn Văn Thủy] Nhập kho / Xuất kho chung đứng đầu; BH06 là cách lập phiếu xuất khác (đóng góp)
-    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
+    // [2026-12-17 10:50 PM Nguyễn Văn Thủy] KHO13 — Phân tích chuyển kho đứng ngay trước Chuyển kho ở menu, hàng thẻ và sơ đồ quy trình (đóng góp)
+    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/phan-tich-chuyen-kho', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
     sections: [
-      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
+      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/phan-tich-chuyen-kho', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
       { label: 'Danh mục', paths: ['/danh-muc/mat-hang', '/danh-muc/so-do-to-chuc', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh'] },
     ],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] #56 tab Test: Sổ kho (MH24) và Tồn kho theo mặt hàng (MH25) về báo cáo của Kho — đủ mọi luồng nhập / xuất, không riêng mua hàng (đóng góp)

@@ -112,7 +112,7 @@ export async function treeOf(trx: Db, tenantId: string, parentCode: string) {
   return { parent, shops, all: [parent, ...shops] };
 }
 
-const defaultWh = (b: BranchNode) => b.warehouses.find((w) => w.isDefault)?.code ?? b.warehouses[0]?.code ?? '';
+export const defaultWh = (b: BranchNode) => b.warehouses.find((w) => w.isDefault)?.code ?? b.warehouses[0]?.code ?? '';
 
 /* ------------------------------------------------------------------ số liệu kho */
 
@@ -173,7 +173,7 @@ export async function inTransitRows(trx: Db, tenantId: string, branchIds: string
 }
 
 /** Quy cách thùng của mã: ĐVT mua mặc định (tỉ lệ > 1), không có thì ĐVT lớn nhất. */
-function packOf(us: ProductUnit[] | undefined): { pack?: number; packUnit?: string; baseUnit: string } {
+export function packOf(us: ProductUnit[] | undefined): { pack?: number; packUnit?: string; baseUnit: string } {
   const list = us ?? [];
   const base = list.find((u) => Number(u.ratio) === 1)?.unit ?? list[0]?.unit ?? '';
   const buy = list.find((u) => u.isPurchaseDefault && u.ratio > 1) ?? [...list].filter((u) => u.ratio > 1).sort((a, b) => b.ratio - a.ratio)[0];
@@ -257,7 +257,7 @@ export async function saveSkuSettings(trx: Db, tenantId: string, actor: string, 
 
 export async function getFormula(trx: Db, tenantId: string, branchCode: string): Promise<{ config: FormulaConfig; saved: boolean; updatedBy: string; updatedAt: string | null }> {
   const r = await trx.selectFrom('order_formulas').selectAll().where('tenant_id', '=', tenantId).where('branch_code', '=', branchCode).executeTakeFirst();
-  return { config: normalizeFormula(r ? json<Partial<FormulaConfig>>(r.config) : null), saved: Boolean(r), updatedBy: r?.updated_by ?? '', updatedAt: r ? new Date(r.updated_at as unknown as string).toISOString() : null };
+  return { config: normalizeFormula(r ? json<Partial<FormulaConfig>>(r.config) : null), saved: Boolean(r) && Object.keys(json<object>(r!.config)).some((k) => k !== 'lichChuyen'), updatedBy: r?.updated_by ?? '', updatedAt: r ? new Date(r.updated_at as unknown as string).toISOString() : null };
 }
 const termSchema = z.object({ key: z.enum(['maxKho', 'minKho', 'tonKho', 'diDuongKho', 'diDuongShop', 'maxShop', 'tonShop', 'banShop', 'banThangTruoc', 'dangDat']), sign: z.union([z.literal(1), z.literal(-1)]), on: z.boolean(), factor: z.number().min(0).max(100).optional(), days: z.number().int().min(1).max(90).optional() });
 export const formulaSchema = z.object({
@@ -270,7 +270,9 @@ export async function saveFormula(trx: Db, tenantId: string, actor: string, bran
   await treeOf(trx, tenantId, branchCode);
   const config = JSON.stringify(normalizeFormula(cfg as FormulaConfig));
   await trx.insertInto('order_formulas').values({ tenant_id: tenantId, branch_code: branchCode, config, updated_by: actor })
-    .onConflict((oc) => oc.columns(['tenant_id', 'branch_code']).doUpdateSet({ config, updated_by: actor, updated_at: new Date() })).execute();
+    .onConflict((oc) => oc.columns(['tenant_id', 'branch_code']).doUpdateSet({
+      // [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 — giữ lịch chuyển kho ("lichChuyen", phan-tich-chuyen-kho.ts) nằm cùng cấu hình kho tổng khi lưu công thức (đóng góp)
+      config: sql<string>`${config}::jsonb || jsonb_strip_nulls(jsonb_build_object('lichChuyen', order_formulas.config->'lichChuyen'))`, updated_by: actor, updated_at: new Date() })).execute();
   return getFormula(trx, tenantId, branchCode);
 }
 
@@ -290,7 +292,7 @@ interface Snapshot {
   window: number;
 }
 
-async function snapshot(trx: Db, tenantId: string, parentCode: string, asOf = today(), opts: { skus?: string[] } = {}): Promise<Snapshot> {
+export async function snapshot(trx: Db, tenantId: string, parentCode: string, asOf = today(), opts: { skus?: string[] } = {}): Promise<Snapshot> {
   const tree = await treeOf(trx, tenantId, parentCode);
   const { config: cfg } = await getFormula(trx, tenantId, parentCode);
   const ids = tree.all.map((b) => b.id);

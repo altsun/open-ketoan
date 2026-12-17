@@ -77,10 +77,11 @@ export function SoDoBoPhan({ cc, u, onMo, onThem }: { cc: CC; u: DonVi; onMo?: (
 
 /* ------------------------------------------------------------------ sơ đồ */
 
-export function SoDo({ cc, sel, onChon }: { cc: CC; sel: string | null; onChon: (c: string) => void }) {
-  const [goc, setGoc] = useState('');
-  const [h, setH] = useState({ kho: true, bp: false, ngung: false });
-  const [thu, setThu] = useState<Set<string>>(new Set());
+export function SoDo({ cc, sel, onChon, gon }: { cc: CC; /** [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — vẽ đơn giản: ô trắng viền xám, chỉ tên và mã; mở sẵn hai cấp, bấm ô để mở / thu nhánh (đóng góp) */ gon?: boolean; sel: string | null; onChon: (c: string) => void }) {
+  const [goc, setGoc] = useState(gon ? cc.roots[0]?.code ?? '' : '');
+  const [h, setH] = useState({ kho: !gon, bp: false, ngung: false });
+  const tuCap2 = () => new Set(cc.units.filter((u) => u.parentCode && cc.byCode.has(u.parentCode)).map((u) => u.code));
+  const [thu, setThu] = useState<Set<string>>(() => (gon ? tuCap2() : new Set()));
   const [moBp, setMoBp] = useState<Set<string>>(new Set());
   const latBp = (c: string) => setMoBp((s) => { const x = new Set(s); if (x.has(c)) x.delete(c); else x.add(c); return x; });
   const hien = (u: DonVi) => h.ngung || !ngung(u);
@@ -89,6 +90,13 @@ export function SoDo({ cc, sel, onChon }: { cc: CC; sel: string | null; onChon: 
   const oDv = (u: DonVi) => {
     const kids = kidsOf(u.code);
     const so = kids.length + (h.kho ? (cc.khoCua.get(u.code) ?? []).length : 0) + (h.bp ? (cc.bpCua.get(u.code) ?? []).length : 0);
+    if (gon) {
+      return (
+        <button type="button" className={`ccsg-o${kids.length ? ' cha' : ''}${ngung(u) ? ' muted' : ''}`} disabled={!so} aria-expanded={so ? !thu.has(u.code) : undefined} title={so ? (thu.has(u.code) ? 'Mở nhánh' : 'Thu nhánh') : u.name} onClick={() => lat(u.code)}>
+          <span className="ccsg-ten">{u.name}</span><span className="ccsg-ma">{u.code}{so > 0 && thu.has(u.code) ? ` · +${so}` : ''}</span>
+        </button>
+      );
+    }
     return (
       <div role="button" tabIndex={0} className={`ccs-o lv${Math.min(u.level, 5)}${sel === u.code ? ' on' : ''}${ngung(u) ? ' muted' : ''}`} onClick={() => onChon(u.code)} onKeyDown={(e) => { if (e.key === 'Enter') onChon(u.code); }} title={`${u.path} · bấm để xem chi tiết`}>
         <span className="ccs-o-ic">{iconDonVi(u, kids.length > 0)}</span>
@@ -97,7 +105,7 @@ export function SoDo({ cc, sel, onChon }: { cc: CC; sel: string | null; onChon: 
       </div>
     );
   };
-  const la = (ic: ReactNode, cls: string, ma: string, ten: string, nhan: string) => (
+  const la = (ic: ReactNode, cls: string, ma: string, ten: string, nhan: string) => gon ? <div className="ccsg-o la"><span className="ccsg-ten">{ic}{ten}</span><span className="ccsg-ma">{ma}</span></div> : (
     <div className={`ccs-o ${cls}`}><span className="ccs-o-ic">{ic}</span><span className="ccs-o-chu"><span className="ccs-o-loai">{nhan} · <span className="mono">{ma}</span></span><span className="ccs-o-ten">{ten}</span></span></div>
   );
   // Bộ phận có con: thu gọn sẵn, bấm ô để mở / đóng (moBp), "Mở hết" mở tất cả.
@@ -140,7 +148,7 @@ export function SoDo({ cc, sel, onChon }: { cc: CC; sel: string | null; onChon: 
     if (!kho.length && !bp.length) return null;
     return (
       <div className="cc-center"><div className="ccs-rieng">
-        <div className="ccs-rieng-dau">Riêng của {u.name}: {kho.length ? `${kho.length} phân kho` : ''}{kho.length && bp.length ? ', ' : ''}{bp.length ? `${bp.length} bộ phận gốc` : ''}</div>
+        {!gon && <div className="ccs-rieng-dau">Riêng của {u.name}: {kho.length ? `${kho.length} phân kho` : ''}{kho.length && bp.length ? ', ' : ''}{bp.length ? `${bp.length} bộ phận gốc` : ''}</div>}
         <ul className="ccs-con">
           {kho.map((w) => <li key={`w${w.code}`}>{la(<WarehouseIcon />, 'k-kho', w.code, w.name, 'Phân kho')}</li>)}
           {bp.map((d) => <li key={`d${d.code}`}>{bpNut(d)}</li>)}
@@ -172,14 +180,14 @@ export function SoDo({ cc, sel, onChon }: { cc: CC; sel: string | null; onChon: 
   const gocU = goc ? cc.byCode.get(goc) : null;
   const roots = gocU ? [gocU] : cc.roots.filter(hien);
   return (
-    <div className="ccm-the-trang ccs">
+    <div className={gon ? 'ccs-gon' : 'ccm-the-trang ccs'}>
       <div className="ccs-loc">
         <span className="ccs-goc"><ListPicker items={chonDonVi(cc)} value={goc} onChange={setGoc} placeholder="Xem từ: toàn bộ (gõ để chọn một nhánh)" /></span>
-        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.kho} onChange={(e) => setH({ ...h, kho: e.target.checked })} /> Hiện phân kho</label>
-        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.bp} onChange={(e) => setH({ ...h, bp: e.target.checked })} /> Hiện bộ phận</label>
-        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.ngung} onChange={(e) => setH({ ...h, ngung: e.target.checked })} /> Hiện ngừng hoạt động</label>
-        <button type="button" className="btn btn-sm" onClick={() => setThu(new Set(cc.units.filter((u) => u.level >= 3 && cc.kids.get(u.code)?.length).map((u) => u.code)))}>Thu gọn từ cấp 3</button>
-        <button type="button" className="btn btn-sm" onClick={() => { setThu(new Set()); setMoBp(new Set(cc.bpCon.keys())); }}>Mở hết</button>
+        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.kho} onChange={(e) => setH({ ...h, kho: e.target.checked })} /> {gon ? 'Phân kho' : 'Hiện phân kho'}</label>
+        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.bp} onChange={(e) => setH({ ...h, bp: e.target.checked })} /> {gon ? 'Bộ phận' : 'Hiện bộ phận'}</label>
+        <label className="checkbox ccm-menu-o"><input type="checkbox" checked={h.ngung} onChange={(e) => setH({ ...h, ngung: e.target.checked })} /> {gon ? 'Ngừng hoạt động' : 'Hiện ngừng hoạt động'}</label>
+        {gon ? <button type="button" className="btn btn-sm" onClick={() => setThu(tuCap2())}>Thu gọn</button> : <button type="button" className="btn btn-sm" onClick={() => setThu(new Set(cc.units.filter((u) => u.level >= 3 && cc.kids.get(u.code)?.length).map((u) => u.code)))}>Thu gọn từ cấp 3</button>}
+        <button type="button" className="btn btn-sm" onClick={() => { setThu(new Set()); setMoBp(new Set(cc.bpCon.keys())); }}>{gon ? 'Mở rộng' : 'Mở hết'}</button>
       </div>
       <div className="cc-chart ccs-khung">
         {roots.length ? <div className="cc-chart-in">{roots.map((r) => <div key={r.code} className="cc-chart-root">{ve(r, 0)}</div>)}</div> : <div className="ccm-rong">Chưa có đơn vị nào.</div>}

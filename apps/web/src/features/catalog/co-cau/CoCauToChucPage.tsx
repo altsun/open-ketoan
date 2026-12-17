@@ -7,7 +7,7 @@
  * Dữ liệu: GET /api/v1/co-cau; ghi qua /api/v1/co-cau/* và /api/v1/warehouses.
  */
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, FileUp, LayoutList, List, ListTree, MoreHorizontal, Network, Plus, Printer, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, FileUp, LayoutList, List, ListTree, MoreHorizontal, Network, Plus, Printer, RefreshCw } from 'lucide-react';
 import { errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { NutTao } from '@/components/NutTao';
@@ -42,6 +42,7 @@ export function CoCauToChucPage() {
   const [kieu, setKieu] = useState(docKieu);
   const doiKieu = (k: 'gon' | 'du') => { setKieu(k); try { localStorage.setItem(KHOA_KIEU, k); } catch { /* nuot-loi: trình duyệt không cho lưu thì chỉ đổi kiểu lần này */ } };
   const gon = kieu === 'gon';
+  const [rong, setRong] = useState(false);
   const [hop, setHop] = useState<HopThoai | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [menu, setMenu] = useState(false);
@@ -87,7 +88,7 @@ export function CoCauToChucPage() {
       </div>}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'} ccm-bao`}>{msg.text}</div>}
       <ErrorBox error={cc.error ? errorText(cc.error) : null} />
-      {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} canWrite={canWrite} mo={mo} onChiTiet={(c) => { setSel(c); setXem('cay'); setKieu('du'); }} />
+      {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} canWrite={canWrite} mo={mo} />
         : xem === 'sodo' ? <SoDo cc={cc} sel={dangChon?.code ?? null} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : xem === 'ds' ? <DanhSachTat cc={cc} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : (
@@ -97,7 +98,8 @@ export function CoCauToChucPage() {
               : <div className="ccm-phai"><div className="ccm-the-trang ccm-rong">Chưa có đơn vị nào. Bấm <b>Thêm đơn vị</b> để bắt đầu.</div></div>}
           </div>
         )}
-      <div className={gon ? 'ccg-ngan' : undefined}>
+      <div className={gon ? `ccg-ngan${rong ? ' rong' : ''}` : undefined}>
+      {gon && hop && <button type="button" className="ccg-keo" title={rong ? 'Thu hẹp' : 'Mở rộng'} aria-label={rong ? 'Thu hẹp khung' : 'Mở rộng khung'} onClick={() => setRong((x) => !x)}>{rong ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>}
       {hop?.loai === 'donvi' && <DonViModal gon={gon} cc={cc} code={hop.code} cha={hop.cha} onClose={() => setHop(null)} onSaved={(c, t, tiep) => { thongBao(t); setSel(c); if (!tiep) setHop(null); }} />}
       {hop?.loai === 'kho' && <PhanKhoModal cc={cc} code={hop.code} donVi={hop.donVi} onClose={() => setHop(null)} onSaved={(t) => { thongBao(t); setHop(null); }} />}
       {hop?.loai === 'bophan' && <BoPhanModal cc={cc} code={hop.code} donVi={hop.donVi} cha={hop.cha ?? null} onClose={() => setHop(null)} onSaved={(t) => { thongBao(t); setHop(null); }} />}

@@ -18,12 +18,14 @@ import { GrossProfitPage, ProfitByDepartmentPage, StockTransfersPage } from './r
 // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — tồn theo lô (đóng góp)
 import { TonTheoLoPage } from '@/features/lots/TonTheoLoPage';
 import { TonTheoHoaDonPage } from './inventory/TonTheoHoaDonPage'; // [2026-12-12 12:00 PM Nguyễn Văn Thủy] HOADONZ — KHO11 (đóng góp)
+import { PhanTichChuyenKhoPage } from './phan-tich-chuyen/PhanTichChuyenKhoPage'; // [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 — phân tích chuyển kho, lịch chuyển kho (đóng góp)
 
 export const khoRoutes = (
   <>
     <Route path="kho/phieu-nhap" element={<PhieuKhoPage key="nhap" huong="nhap" />} />
     <Route path="kho/phieu-xuat" element={<PhieuKhoPage key="xuat" huong="xuat" />} />
     <Route path="kho/chuyen-kho" element={<ChuyenKhoPage />} />
+    <Route path="kho/phan-tich-chuyen-kho" element={<PhanTichChuyenKhoPage />} />
     <Route path="kho/kiem-ke" element={<KiemKePage />} />
     <Route path="kho/cho-nhap-xuat" element={<ChoNhapXuatPage />} />
     <Route path="kho/kiem-soat-noi-bo" element={<VanHanhKhoPage />} />
