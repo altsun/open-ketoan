@@ -13,6 +13,9 @@
  *                                                   #   + Silk CHỈ NHẮC: PR chạm nghiệp vụ đã có quyết định Silk chưa (bizcity_silk_thread@1 §5c)
  *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
  *                                                   #   + OpenSilk Lint CHỈ BÁO: phát hiện mới ở tệp đổi (bizcity_lint@1, luật shadow) — in ra, không chặn
+ *                                                   #   + hồi quy theo ca: vitest related <tệp mã nhánh đổi> ở điểm rẽ và ở nhánh (bizcity-evidence gate); ca MỚI hỏng ⇒ chặn
+ *   node scripts/moi-truong-dev.mjs --hoi-quy      # npm run kiem:hoi-quy — như trên nhưng CẢ bộ test API (lâu; chạy tay trước PR)
+ *   node scripts/moi-truong-dev.mjs --hoi-quy --lien-quan  # chỉ test liên quan tệp mã đổi — đúng bước hồi quy của hook, chạy riêng
  *   node scripts/moi-truong-dev.mjs --lint          # OpenSilk Lint quét CẢ repo (npm run lint:opensilk); thoát 1 khi KHÔNG ĐẠT / BỊ CHẶN / CHƯA ĐO
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
@@ -145,6 +148,43 @@ export function aiSkipRequested(env = process.env) {
   return String(env?.[AI_SKIP_ENV] ?? '').trim() === '1';
 }
 
+// [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo từng ca ở hook (open-silk PHASE-009, chủ chốt 16/12): `bizcity-evidence gate` (@bizcity/testing ≥ 0.9.4) chạy CÙNG một lệnh
+//   vitest ở điểm rẽ khỏi main (worktree tách, dùng lại lượt nền nếu đã có) và ở nhánh, so ca hỏng: MỚI ⇒ chặn; hỏng sẵn vẫn liệt kê, không chặn; UNKNOWN chỉ báo.
+export const HOI_QUY_MAX_TEP = 100;
+const MA_NGUON = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
+// [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — chỉ tệp test API với tới được (apps/api, packages, modules); scripts/ tools/ apps/web… không có ca nào ⇒ lượt nền 0 ca, gate UNKNOWN (gặp khi đẩy chính nhánh UIU-06b)
+const TOI_DUOC = /^(apps\/api|packages|modules)\//;
+/** Tệp mã nhánh đổi (đường dẫn repo, dạng posix) mà test API với tới ⇒ đường dẫn tính từ apps/api — giống hệt ở worktree nền và ở nhánh, để hai lượt cùng lệnh. */
+export function tepMaDoi(names) {
+  return [...new Set(names.map((n) => n.trim().replace(/\\/g, '/')).filter((n) => MA_NGUON.test(n) && TOI_DUOC.test(n) && !/(^|\/)(docs|node_modules|dist)\//.test(n)))]
+    .sort().map((n) => path.posix.relative('apps/api', n));
+}
+/** Lệnh vitest của bước hồi quy: `related` theo tệp đổi, hoặc cả bộ (files = null). JUnit ghi vào .bizcity/junit/ (gitignore). */
+export function lenhHoiQuy(files) {
+  const junit = `.bizcity/junit/vitest-${files ? 'related' : 'full'}.xml`;
+  const sub = files ? ['related', '--run', '--passWithNoTests'] : ['run'];
+  return { junit, name: files ? 'vitest-related' : 'vitest-full',
+    argv: ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', ...sub, '--reporter=default', '--reporter=junit', `--outputFile.junit=../../${junit}`, ...(files ?? [])] };
+}
+/** Gói workspace mà test API cần bản dựng (exports không có điều kiện 'development') — giống job test của CI. */
+export const HOI_QUY_DUNG_GOI = 'npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain';
+/** Khối JSON cuối của stdout gate (từ dòng cuối chỉ có `{`) — @bizcity/testing 0.9.4 để đầu ra của --setup lẫn vào stdout. */
+export function jsonCuoi(out) {
+  const lines = String(out ?? '').split(/\r?\n/);
+  const i = lines.map((l) => l.trim()).lastIndexOf('{');
+  return i < 0 ? String(out ?? '') : lines.slice(i).join('\n');
+}
+/** Kết quả JSON của gate ⇒ { status: pass | fail | warn, message, lines }. Không đọc được ⇒ warn (không phải đạt). */
+export function tomTatHoiQuy(json) {
+  let r; try { r = JSON.parse(jsonCuoi(json)); } catch { return { status: 'warn', message: 'không đọc được kết quả gate (UNKNOWN)', lines: [] }; }
+  const c = r.comparison ?? { new: [], existing: [], fixed: [] };
+  const lines = [...c.new.map((x) => `MỚI hỏng   ${x}`), ...c.existing.map((x) => `hỏng sẵn   ${x}`), ...c.fixed.map((x) => `hết hỏng   ${x}`), ...(r.reasons ?? []).map((x) => `? ${x}`)];
+  const nen = `nền ${r.baseline_reused ? 'dùng lại' : 'chạy mới'} @ ${String(r.base_commit ?? '?').slice(0, 8)}`;
+  if (r.status === 'CLEAR') return { status: 'pass', message: `không có ca MỚI hỏng (${nen}; hỏng sẵn ${c.existing.length}, hết hỏng ${c.fixed.length})`, lines };
+  if (r.status === 'REGRESSION') return { status: 'fail', message: `${c.new.length} ca MỚI hỏng do nhánh này (${nen})`, lines };
+  return { status: 'warn', message: 'UNKNOWN — không so được (xem ?); cho đẩy nhưng CHƯA ĐẠT', lines };
+}
+
 /* ── chạy lệnh ── */
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: opts.cwd ?? ROOT, encoding: 'utf8', shell: WIN && /^(npm|npx|docker)$/.test(cmd), timeout: opts.timeout ?? 600_000, stdio: opts.inherit ? 'inherit' : 'pipe' });
@@ -192,6 +232,44 @@ function nhacSilk(base) {
   const r = run(process.execPath, [tool, 'gate', '--repo', ROOT, '--base', base], { timeout: 60_000 });
   return r.ok ? r.out.trimEnd().split('\n') : ['· BỎ QUA — bizcity-platform là bản cũ, chưa có lệnh gate (kéo main)'];
 }
+
+// [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — dựng gói test như CI (nhánh + nền); chạy gate; thiếu @bizcity/testing / không có tệp mã đổi / quá nhiều tệp ⇒ BỎ QUA (không phải đạt).
+function kiemHoiQuy(base, full = false) {
+  const ev = path.join(ROOT, 'node_modules', '@bizcity', 'testing', 'bin', 'bizcity-evidence.mjs');
+  if (!existsSync(ev)) return { status: 'skip', message: 'chưa có @bizcity/testing ≥ 0.9.4 (npm ci)', lines: [] };
+  const mb = run('git', ['merge-base', 'HEAD', base]);
+  const files = full ? null : tepMaDoi(mb.ok ? run('git', ['diff', '--name-only', '--diff-filter=d', mb.out]).out.split('\n') : []);
+  if (files && !files.length) return { status: 'skip', message: `nhánh không đổi tệp mã mà test API với tới (apps/api, packages, modules) so với ${base} — không có ca nào để so`, lines: [] };
+  if (files && files.length > HOI_QUY_MAX_TEP) return { status: 'skip', message: `${files.length} tệp mã đổi (> ${HOI_QUY_MAX_TEP}) — chạy tay: npm run kiem:hoi-quy`, lines: [] };
+  const cmd = lenhHoiQuy(files);
+  // Lượt nhánh chạy ngay trong repo ⇒ dựng gói ở đây; lượt nền dựng trong worktree tách qua --setup.
+  const dung = spawnSync(HOI_QUY_DUNG_GOI, { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 600_000, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (dung.status !== 0) return { status: 'warn', message: `dựng gói test lỗi (${HOI_QUY_DUNG_GOI}) — UNKNOWN, CHƯA ĐẠT`, lines: `${dung.stdout ?? ''}${dung.stderr ?? ''}`.trim().split('\n').slice(-5) };
+  const setup = `npm ci --prefer-offline --no-audit --no-fund && ${HOI_QUY_DUNG_GOI}`;
+  const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', setup, '--json', '--', ...cmd.argv],
+    { cwd: ROOT, encoding: 'utf8', timeout: full ? undefined : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
+  const hq = tomTatHoiQuy(r.stdout ?? '');
+  return hq.status !== 'fail' && khongCoCa(r.stdout) ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
+}
+// [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — lượt nền 0 ca (gate báo UNKNOWN) cũng là "không có gì để so", không phải đạt
+/** Lượt mới hoặc lượt nền (sổ .bizcity/evidence) có 0 ca ⇒ không có gì để so. Không đọc được ⇒ false (giữ kết luận của gate). */
+function khongCoCa(json) {
+  let g; try { g = JSON.parse(jsonCuoi(json)); } catch { return false; } // nuot-loi: không đọc được ⇒ giữ kết luận của gate
+  const nen = (g.reasons ?? []).join(' ').match(/baseline run (\S+) is UNKNOWN/)?.[1];
+  return [g.candidate, nen].filter(Boolean).some((id) => soCa(id) === 0);
+}
+/** Số ca của một lượt; lệnh thoát 0 mà không có báo cáo ca ⇒ 0; không đọc được ⇒ null. */
+function soCa(id) {
+  try {
+    const m = JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8'));
+    return m.counts?.total ?? (m.exit_code === 0 ? 0 : null);
+  } catch { return null; } // nuot-loi: thiếu manifest ⇒ không kết luận
+}
+const inHoiQuy = (hq) => {
+  console.log(`${{ pass: '✔', fail: '✘', warn: '!', skip: '·' }[hq.status]} hồi quy theo ca (vitest, bizcity-evidence gate): ${hq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${hq.message}`);
+  for (const l of hq.lines.slice(0, 20)) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+  if (hq.lines.length > 20) console.log(`      … còn ${hq.lines.length - 20}`);
+};
 
 /* ── các mục kiểm ── */
 const PKGS = [
@@ -439,9 +517,18 @@ function main() {
     const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
     for (const l of silk.slice(1)) console.log(`    ${l}`);
-    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
+    // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca: chỉ REGRESSION chặn
+    const hq = kiemHoiQuy(choDev ? 'origin/dev' : 'origin/main');
+    inHoiQuy(hq);
+    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status) && hq.status !== 'fail';
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
+  }
+  if (args.includes('--hoi-quy')) { // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — npm run kiem:hoi-quy: cả bộ test API qua gate
+    const bi = args.indexOf('--base');
+    const hq = kiemHoiQuy(bi >= 0 && args[bi + 1] ? args[bi + 1] : 'origin/main', !args.includes('--lien-quan')); // [2026-12-16 10:36 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — --lien-quan: đúng phạm vi của hook
+    inHoiQuy(hq);
+    process.exit(hq.status === 'fail' ? 1 : 0);
   }
   if (args.includes('--lint')) {
     // [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — quét cả repo, in nguyên kết quả của lint.mjs; thiếu bizcity-platform ⇒ thoát 2 (không bao giờ coi là đạt)
