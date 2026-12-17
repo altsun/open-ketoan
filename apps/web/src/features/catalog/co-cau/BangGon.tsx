@@ -41,7 +41,7 @@ export function traiCay(cc: Pick<CC, 'units' | 'roots' | 'kids' | 'khoCua' | 'bp
 }
 
 export function BangGon({ cc, sel, canWrite, mo, onChiTiet }: { cc: CC; sel: string | null; canWrite: boolean; mo: (h: HopThoai) => void; onChiTiet: (donVi: string) => void }) {
-  const [loc, setLoc] = useState<LocGon>({ q: '', kho: true, boPhan: false, hienNgung: false });
+  const [loc, setLoc] = useState<LocGon>({ q: '', kho: false, boPhan: false, hienNgung: false });
   const [nhanh, setNhanh] = useState<Set<string>>(() => new Set(cc.roots.filter((u) => cc.kids.get(u.code)?.length).map((u) => u.code)));
   // Vừa lưu một đơn vị: mở các cấp trên để thấy ngay dòng đó.
   useEffect(() => {

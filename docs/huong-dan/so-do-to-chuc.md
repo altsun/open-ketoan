@@ -37,12 +37,12 @@ Báo cáo và định mức chi phí theo đơn vị → bộ phận → khoản
 ## Giao diện đơn giản và đầy đủ
 <!-- [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — thêm kiểu giao diện đơn giản (đóng góp) -->
 
-Màn mở sẵn ở **giao diện đơn giản**: một bảng, cấp dưới thụt vào trong cấp trên, phân kho nằm ngay dưới đơn vị của nó.
+Màn mở sẵn ở **giao diện đơn giản**: một bảng, cấp dưới thụt vào trong cấp trên. Phân kho và bộ phận ẩn sẵn.
 
 - Bấm **+ / −** trước mã để mở hoặc thu một nhánh. Bấm **Mở rộng** / **Thu gọn** để làm cả bảng.
 - **Mã số thuế** chữ nhạt là lấy theo cấp trên, chữ đậm màu là đơn vị tự khai.
 - Bấm **Sửa** để mở form bên phải. Mũi tên cạnh nút Sửa: thêm đơn vị con, phân kho, bộ phận; xem chi tiết; xoá.
-- Tích **Phân kho**, **Bộ phận**, **Ngừng hoạt động** để hiện hoặc ẩn các dòng đó.
+- Tích **Phân kho**, **Bộ phận**, **Ngừng hoạt động** để hiện các dòng đó; phân kho, bộ phận nằm ngay dưới đơn vị của nó.
 
 Bấm **Giao diện đầy đủ** ở góc trên để dùng kiểu cũ (Cây, Sơ đồ, Danh sách). Máy nhớ kiểu bạn chọn. Phần dưới đây viết cho giao diện đầy đủ.
 
