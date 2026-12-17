@@ -125,8 +125,15 @@ describe('25 tình huống — luồng mua hiện tại', () => {
     expect((await no()).some((x) => x.docNo === p.docNo)).toBe(true);
     const m = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/mark-invoice`, { mode: 'with_goods' });
     expect(m.status, JSON.stringify(m.body)).toBeLessThan(300);
-    const sau = (await call(t, 'GET', `/api/v1/purchase/documents/${p.id}`)).body.data.doc as Doc;
+    // luật 16/12: phiếu đã ghi sổ → phiếu điều chỉnh số mới (dải chính); phiếu cũ Đã được điều chỉnh (đã đảo)
+    const sau = m.body.data as Doc;
+    expect(sau.id).not.toBe(p.id);
+    expect(sau.status).toBe('approved');
     expect(sau.docNo).not.toMatch(/Z$/);
+    const cu = (await call(t, 'GET', `/api/v1/purchase/documents/${p.id}`)).body.data.doc as Doc & { adjustedBy?: { docNo: string } };
+    expect([cu.status, cu.adjustedBy?.docNo]).toEqual(['cancelled', sau.docNo]);
+    expect((await coKho(cu)).reduce((s, x) => s + Number(x.qty), 0)).toBe(0);
+    expect((await no()).filter((x) => x.docNo === p.docNo).every((x) => x.remaining === 0)).toBe(true);
     expect((await coKho(sau)).map((x) => x.hoa_don)).toEqual(['co_hoa_don']);
   });
 });

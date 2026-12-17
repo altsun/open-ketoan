@@ -123,13 +123,13 @@ export function limitShortMessage(short: readonly LimitShort[], branch: string):
  * (NOT_FOUND) → không có hạn mức, bỏ qua. Lượt của phiếu được module pos ghi khi nhận sự kiện phieu-ban.doc.recorded.
  * NT-BH-088: kèm dòng phiếu → module pos trả chương trình vượt hạn mức số lượng → PHIEU_BAN_PROMO_QUOTA { policyKey, kind, remaining, items }.
  */
-async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readonly PromoLine[], docId: string) {
+async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readonly PromoLine[], docId: string, priorId?: string) {
   const keys = [...new Set(lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k)))];
   if (!keys.length) return;
   const limitLines = limitLinesOf(lines);
   let st: QuotaState;
   try {
-    st = await ctx.actions.call<QuotaState>('pos.promo.quota', { branch, keys: keys.join(','), exclude: docId, ...(limitLines.length ? { lines: JSON.stringify(limitLines) } : {}) });
+    st = await ctx.actions.call<QuotaState>('pos.promo.quota', { branch, keys: keys.join(','), exclude: docId, ...(priorId ? { excludePrior: priorId } : {}), ...(limitLines.length ? { lines: JSON.stringify(limitLines) } : {}) });
   } catch (e) {
     if ((e as { code?: string }).code === 'NOT_FOUND') return;
     throw e;
@@ -431,7 +431,9 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   // NT-BH-124: ô Xuất VAT — phiếu bán điền / kiểm (phiếu số đuôi Z: mọi dòng bỏ tích); phiếu trả không mang ô.
   if (kind === 'sale') {
     const no0 = input.docNo?.trim() || (cur && cur.branch_code === input.branchCode ? cur.doc_no : '');
-    const lines = await xuatVatLines(tx, ctx, { lines: input.lines, truoc: cur?.body.lines ?? null, policyRefs: input.policyRefs, khoa: Boolean(cur && daXuatHoaDon(cur)), laZ: laPhieuZ(no0) || Boolean(!no0 && dc && laPhieuZ(dc.docNo)), opts: opts.xuatVat });
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh giữ số hoá đơn đã xuất của phiếu trước: khoá Xuất VAT như phiếu trước, so dòng với phiếu trước (đóng góp)
+    const truocDc = !cur && dc ? (await getDoc(tx, dc.id)).body.lines : null;
+    const lines = await xuatVatLines(tx, ctx, { lines: input.lines, truoc: cur?.body.lines ?? truocDc, policyRefs: input.policyRefs, khoa: dc?.hoaDon && !(cur && (cur.status === 'approved' || Number(cur.ledger_version ?? 0) > 0)) ? dc.hoaDon === input.invoice?.no : Boolean(cur && daXuatHoaDon(cur)), laZ: laPhieuZ(no0) || Boolean(!no0 && dc && laPhieuZ(dc.docNo)), opts: opts.xuatVat });
     if (input.invoice?.no && khongCoHangXuatHd(lines)) throw Errors.validation(MSG_KHONG_CO_HANG_XUAT_HD, { field: 'invoice' });
     input = { ...input, lines };
   } else input = { ...input, lines: input.lines.map(({ xuatVat: _x, ...l }) => l) };
@@ -496,6 +498,8 @@ async function applyDocVouchers(ctx: ActionContext, r: Pick<DocRow, 'kind' | 'do
   try {
     q = await ctx.actions.call<VoucherQuote>('voucher.order.quote', {
       customer: body.partner.code, branch: r.branch_code, refId: r.doc_id, date: r.doc_date, orderTotal: body.totals.total, codes, issue: false,
+      // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh giữ mã của phiếu trước (phiếu trước vừa đảo, module voucher chưa nhận sự kiện trả mã) (đóng góp)
+      ...(dcCua(body)?.id ? { priorRefIds: [dcCua(body)!.id] } : {}),
       items: body.lines.filter((l) => !l.isGift).map((l) => ({ sku: l.sku, qty: l.qty, amount: l.amountBeforeTax + l.taxAmount })),
     });
   } catch (e) {
@@ -596,7 +600,8 @@ export async function approve(ctx: ActionContext, id: string) {
   const dcP = dcCua(prepared.r.body);
   if (dcP) await daoPhieuTruoc(ctx, dcP, prepared.r);
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: chương trình khuyến mại có hạn mức lượt theo cửa hàng — hỏi lượt còn ở module pos (đóng góp)
-  if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id);
+  // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: lượt của phiếu trước (vừa đảo) không tính (đóng góp)
+  if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id, dcP?.id);
   // NT-BH-067 (C3): phiếu sinh từ đơn đặt hàng (giao) không qua bước Ghi — kiểm kênh lần cuối lúc duyệt.
   const promoPolicies = prepared.r.kind === 'sale' ? await checkPromoChannel(ctx, prepared.r.doc_date, prepared.body.saleChannel, prepared.body.lines, { source: 'doc', saleType: prepared.body.saleType }) : null;
   // NT-BH-100 (D2, D3): kiểm tặng thừa / dòng giá 0 lúc duyệt — chỉ gửi kèm sự kiện cho cảnh báo BH18, không chặn.

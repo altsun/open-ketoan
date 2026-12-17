@@ -15,7 +15,7 @@ import { todayVn } from './read.js';
 import { channelCondOf, channelMismatch, type ChannelCond, type PromoChannelIssue } from './domain/promo.js';
 import { listChannels } from './channels.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách đặt lúc duyệt; lượt dùng ghi số lượng quy ĐVT nhỏ nhất; báo cáo hạn mức có cột chi nhánh (đóng góp)
-import { branchGroupsOf, limitState, saveLimits } from './promo-limits.js';
+import { branchGroupsOf, limitState, refsLoai, saveLimits } from './promo-limits.js';
 import { unitOf } from './domain/promo-limits.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
@@ -242,7 +242,8 @@ export { skusOf };
 
 // ── Hạn mức lượt ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Hạn mức + lượt đã dùng (chưa trả) của các chương trình ở một cửa hàng; chỉ chương trình có hạn mức. `excludeRef`: bỏ đơn / phiếu đang xét. */
-export async function quotaState(tx: Tx, branch: string, keys: readonly string[], excludeRef?: string): Promise<{ key: string; quota: number; used: number; left: number }[]> {
+// [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — loại thêm lượt của phiếu trước trong chuỗi điều chỉnh (phiếu đó vừa đảo, sự kiện trả lượt chưa tới) (đóng góp)
+export async function quotaState(tx: Tx, branch: string, keys: readonly string[], excludeRef?: string | readonly string[]): Promise<{ key: string; quota: number; used: number; left: number }[]> {
   const list = [...new Set(keys)].sort();
   if (!list.length) return [];
   const qs = (await sql<{ policy_key: string; branch_code: string; quota: number }>`
@@ -252,7 +253,7 @@ export async function quotaState(tx: Tx, branch: string, keys: readonly string[]
     const quota = quotaFor(qs.filter((q) => q.policy_key === key), branch);
     if (quota === undefined) continue;
     const used = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_pos.promo_uses
-      WHERE policy_key = ${key} AND branch_code = ${branch} AND released_at IS NULL ${excludeRef ? sql`AND ref_id <> ${excludeRef}` : sql``}`.execute(tx)).rows[0]!.n);
+      WHERE policy_key = ${key} AND branch_code = ${branch} AND released_at IS NULL ${refsLoai(excludeRef)}`.execute(tx)).rows[0]!.n);
     out.push({ key, quota, used, left: Math.max(0, quota - used) });
   }
   return out;

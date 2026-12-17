@@ -270,7 +270,7 @@ describe.skipIf(!HAS)('NT-BH-030 — trả lại hàng bán đợt 3', () => {
     expect(await docCount()).toBe(before);
   });
 
-  it('§3 dòng 9: BH11 trả cả phiếu bán có khuyến mại hạn mức 2 lượt (đã dùng 2) → còn 1 lượt; trả một phần không trả lượt; bỏ duyệt phiếu trả → lấy lại lượt', async () => {
+  it('§3 dòng 9: BH11 trả cả phiếu bán có khuyến mại hạn mức 2 lượt (đã dùng 2) → còn 1 lượt; trả một phần không trả lượt; Huỷ phiếu trả → lấy lại lượt; điều chỉnh phiếu bán không tốn thêm lượt', async () => {
     const key = 'KM-030';
     const draft = await post('/promo/drafts', {
       key, ruleContract: 'sale.promo.tiered@1', effectiveFrom: vnDate(-1), branchCodes: ['CN01'], reason: 'Giảm 10 % SUA900', quota: { branches: { CN01: 2 } }, submit: true,
@@ -327,8 +327,20 @@ describe.skipIf(!HAS)('NT-BH-030 — trả lại hàng bán đợt 3', () => {
     const rows = (await get(`/promo/report/orders?key=${key}&branch=CN01&from=${TODAY}&to=${TODAY}`)).json().data as { refId: string; released: boolean; releaseReason: string }[];
     expect(rows.find((r) => r.refId === sales[0]!.id)).toMatchObject({ released: true, releaseReason: 'return' });
     expect(rows.find((r) => r.refId === sales[1]!.id)).toMatchObject({ released: false });
-    // Bỏ duyệt phiếu trả cả phiếu → lượt tính lại.
-    expect((await req(ctx, 'POST', `${PB_M}/docs/${full}/unapprove`, { reason: 'Lập nhầm' })).statusCode).toBe(200);
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Huỷ phiếu trả cả phiếu → lượt tính lại; điều chỉnh phiếu bán giữ khuyến mại không tốn thêm lượt (đóng góp)
+    expect((await req(ctx, 'POST', `${PB_M}/docs/${full}/unapprove`, { reason: 'Lập nhầm' })).statusCode).toBe(409);
+    const h = await req(ctx, 'POST', `${PB_M}/docs/${full}/cancel`, { reason: 'Lập nhầm' });
+    expect(h.statusCode, h.body).toBe(200);
+    await deliver();
+    expect(await left()).toMatchObject({ used: 2, left: 0 });
+    // Lập điều chỉnh phiếu bán 1 (3 hộp, vẫn KM-030): phiếu cũ đảo trả lượt, phiếu mới dùng lượt → vẫn 2 lượt, không báo hết lượt.
+    const dc = await req(ctx, 'POST', `${PB_M}/docs`, {
+      docType: 'sale', docDate: TODAY, branchCode: 'CN01', partner: { code: 'KH001' }, payments: [], policyRefs: refs, adjustOf: { id: sales[0]!.id, reason: 'Khách lấy thêm 1' },
+      lines: [{ lineKey: 'L1', sku: 'SUA900', qty: 3, unitPrice: 900_000, discount: 270_000, policyRef: { key, version: 1, line: 'discount' } }],
+    });
+    expect(dc.statusCode, dc.body).toBe(200);
+    const okDc = await req(ctx, 'POST', `${PB_M}/docs/${dc.json().data.id}/approve`, {});
+    expect(okDc.statusCode, okDc.body).toBe(200);
     await deliver();
     expect(await left()).toMatchObject({ used: 2, left: 0 });
   });

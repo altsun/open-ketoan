@@ -10,7 +10,7 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
 let tenantId: string;
-type Doc = { id: string; status: string; ledger?: string; lines: { qty: number }[]; links: { eventId: string; docKey: string }[]; boGhiSo?: { reason: string; ban: { lines: { qty: number }[] } }[] };
+type Doc = { id: string; docNo: string; status: string; ledger?: string; lines: { qty: number }[]; links: { eventId: string; docKey: string }[]; boGhiSo?: { reason: string; ban: { lines: { qty: number }[] } }[] };
 const body = (qty: number, extra: Record<string, unknown> = {}) => ({
   kind: 'receipt', outsideOrder: { reason: 'Phép thử: điều chỉnh' }, docDate: '2026-10-08', branchCode: 'CN-NA', partnerCode: 'NCC-DIEUCHINH', priceIncludesVat: false, orderDiscount: {},
   lines: [{ lineKey: 'a', sku: '110154028', name: 'Anlene Gold 5X hương vani 400g', unit: 'Lon', qty, price: 250000, taxCode: 'V08', lineType: 'buy', lotNo: 'L1', expDate: '2028-01-01' }], ...extra,
@@ -34,37 +34,40 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await t.app.close(); });
 
-describe('Phiếu mua đã ghi sổ — Bỏ ghi sổ rồi sửa', () => {
-  it('bỏ ghi sổ: về nháp, sổ đảo hết; sửa rồi ghi sổ lại cùng chứng từ kế toán; lịch sử bỏ ghi sổ giữ bản cũ', async () => {
+// [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không Bỏ ghi sổ; sửa phiếu đã ghi sổ = Lập điều chỉnh (phiếu mới, số mới), ghi sổ thì phiếu
+//   trước đảo âm hết (Đã được điều chỉnh); chỉ phiếu cuối có hiệu lực trên sổ, tồn, doanh số thưởng (đóng góp)
+const lapDc = async (id: string, reason: string) => { const s = await call(t, 'POST', `/api/v1/purchase/documents/${id}/adjust`, { reason });
+  expect(s.status, JSON.stringify(s.body).slice(0, 400)).toBe(200); return s.body.data as Doc; };
+const suaDc = async (id: string, b: Record<string, unknown>) => { const cur = await get(id);
+  const p = await call(t, 'PUT', `/api/v1/purchase/documents/${id}`, { ...b, adjustOf: (cur as Doc & { adjustOf?: unknown }).adjustOf });
+  expect(p.status, JSON.stringify(p.body).slice(0, 400)).toBe(200); };
+
+describe('Phiếu mua đã ghi sổ — Lập điều chỉnh (phiếu mới), phiếu cũ đảo', () => {
+  it('Bỏ ghi bị chặn; Lập điều chỉnh: phiếu mới nháp, sổ bản cũ còn nguyên tới khi ghi sổ phiếu mới; ghi sổ → bản cũ đảo về 0, phiếu mới = 12 lon', async () => {
     const d = await approve(((await call(t, 'POST', '/api/v1/purchase/documents', body(10))).body.data as Doc).id);
     const ev = d.links[0]!.eventId;
     const before = await ledger(ev);
     expect(before.net).toBeGreaterThan(0);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: 'thử' })).status).toBe(409);
 
-    const s = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/adjust`, { reason: 'NCC giao thêm 2 lon theo biên bản' });
-    expect(s.status, JSON.stringify(s.body).slice(0, 400)).toBe(200);
-    expect((s.body.data as Doc).status).toBe('draft');
-    expect((await ledger(ev)).net).toBe(0); // không còn bản cũ chạy song song
-
-    const put = await call(t, 'PUT', `/api/v1/purchase/documents/${d.id}`, body(12));
-    expect(put.status, JSON.stringify(put.body).slice(0, 400)).toBe(200);
-    expect((await ledger(ev)).net).toBe(0);
-
-    const done = await approve(d.id);
-    expect(done.links[0]!.eventId).toBe(ev);
-    const after = await ledger(ev);
-    expect(after.reversals).toBeGreaterThan(0);
-    expect(after.net).toBeCloseTo(before.net * 1.2, 0);
-    const h = await get(d.id);
-    expect(h.boGhiSo?.[0]?.reason).toBe('NCC giao thêm 2 lon theo biên bản');
-    expect(h.boGhiSo?.[0]?.ban.lines[0]?.qty).toBe(10);
+    const dc = await lapDc(d.id, 'NCC giao thêm 2 lon theo biên bản');
+    expect([dc.status, dc.docNo === d.docNo]).toEqual(['draft', false]);
+    expect((await ledger(ev)).net).toBe(before.net); // nháp điều chỉnh chưa đụng sổ
+    await suaDc(dc.id, body(12));
+    const done = await approve(dc.id);
+    expect(done.links[0]!.eventId).not.toBe(ev);
+    const cu = await ledger(ev);
+    expect([cu.net, cu.reversals > 0]).toEqual([0, true]); // bút toán cũ + đảo âm
+    expect((await ledger(done.links[0]!.eventId)).net).toBeCloseTo(before.net * 1.2, 0);
+    const goc = await get(d.id) as Doc & { adjustedBy?: { docNo: string; reason?: string } };
+    expect([goc.status, goc.adjustedBy?.docNo]).toEqual(['cancelled', done.docNo]);
+    expect((await get(done.id) as Doc & { adjustOf?: { id: string; reason: string } }).adjustOf).toMatchObject({ id: d.id, reason: 'NCC giao thêm 2 lon theo biên bản' });
   });
 
-  it('phiếu nháp sau bỏ ghi sổ huỷ được, sổ không còn gì', async () => {
+  it('nhập nhầm: Huỷ phiếu đã ghi sổ (đảo bút toán), sổ không còn gì', async () => {
     const d = await approve(((await call(t, 'POST', '/api/v1/purchase/documents', body(5, { docDate: '2026-10-09' }))).body.data as Doc).id);
     const ev = d.links[0]!.eventId;
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: 'Nhập nhầm' })).status).toBe(200);
-    const c = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/cancel`);
+    const c = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/cancel`, { reason: 'Nhập nhầm' });
     expect(c.status, JSON.stringify(c.body).slice(0, 400)).toBe(200);
     expect((c.body.data as Doc).status).toBe('cancelled');
     expect((await ledger(ev)).net).toBe(0);
@@ -79,7 +82,7 @@ describe('Phiếu mua đã ghi sổ — Bỏ ghi sổ rồi sửa', () => {
     expect(rows.find((x) => x.id === o.id)?.ledger).toBe('none');
   });
 
-  it('bỏ ghi sổ: phiếu nháp không vào doanh số thưởng; ghi sổ lại thì tính lại', async () => {
+  it('doanh số thưởng chỉ tính phiếu cuối: nháp điều chỉnh chưa đổi doanh số; ghi sổ điều chỉnh 10 → 12 lon thì doanh số tính theo 12, phiếu cũ không cộng thêm', async () => {
     await call(t, 'PUT', '/api/v1/partners/NCC-DC-THUONG', { name: 'NCC điều chỉnh thưởng', kind: 'supplier' });
     const pol = await call(t, 'POST', '/api/v1/purchase/policies', { code: 'DC-THUONG', kind: 'period_rebate', name: 'Thưởng tháng thử', scope: { partnerCode: 'NCC-DC-THUONG' }, rule: { period: 'month', tiers: [{ from: 1000000, pct: 2 }] }, validFrom: '2026-10-01', isActive: true });
     expect(pol.status, JSON.stringify(pol.body).slice(0, 300)).toBeLessThan(300);
@@ -87,9 +90,10 @@ describe('Phiếu mua đã ghi sổ — Bỏ ghi sổ rồi sửa', () => {
     const xem = async () => (await call(t, 'POST', '/api/v1/purchase/rebates/preview', { policyCode: 'DC-THUONG', period: '2026-10' })).body.data as { base: number };
     const truoc = await xem();
     expect(truoc.base).toBeGreaterThan(0);
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: 'Sửa giá theo biên bản' })).status).toBe(200);
-    expect((await xem()).base).toBe(0);
-    await approve(d.id);
+    const dc = await lapDc(d.id, 'Sửa SL theo biên bản');
     expect((await xem()).base).toBe(truoc.base);
+    await suaDc(dc.id, body(12, { partnerCode: 'NCC-DC-THUONG', docDate: '2026-10-10' }));
+    await approve(dc.id);
+    expect((await xem()).base).toBeCloseTo(truoc.base * 1.2, 0);
   });
 });

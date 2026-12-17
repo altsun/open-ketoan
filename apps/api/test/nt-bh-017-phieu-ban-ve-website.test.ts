@@ -48,7 +48,7 @@ describe.skipIf(!HAS)('NT-BH-017 — phiếu kế toán lập phát sự kiện 
     await ctx?.app.close();
   });
 
-  it('§5 dòng 1, 3, 4: duyệt → recorded (TradeDoc, phiên bản 1); bỏ duyệt → cancelled; sửa + duyệt lại → recorded phiên bản 2', async () => {
+  it('§5 dòng 1, 3, 4: duyệt → recorded (TradeDoc, phiên bản 1); bỏ duyệt bị chặn; Lập điều chỉnh → phiếu cũ cancelled, phiếu mới recorded (adjustOf); Huỷ → cancelled', async () => {
     const c = await req('POST', '/docs', { docType: 'sale', docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'L1', sku: 'SUA330', qty: 2, unitPrice: 300_000 }], payments: [{ methodCode: 'TM', amount: 648_000 }] });
     expect(c.statusCode, c.body).toBe(200);
     const id = c.json().data.id as string;
@@ -60,12 +60,20 @@ describe.skipIf(!HAS)('NT-BH-017 — phiếu kế toán lập phát sự kiện 
     expect(e1[0]!.data).toMatchObject({ docId: id, docKey: `phieu-ban:${id}`, version: 1, kind: 'sale', branchCode: 'CN01', doc: { docNo: c.json().data.docNo, status: 'approved', totals: { total: 648_000 }, payments: [{ methodCode: 'TM', amount: 648_000 }] } });
     expect(e1[0]!.data.doc.lines[0]).toMatchObject({ sku: 'SUA330', qty: 2, amountBeforeTax: 600_000, taxAmount: 48_000 });
 
-    expect((await req('POST', `/docs/${id}/unapprove`, {})).statusCode).toBe(200);
-    expect((await req('PUT', `/docs/${id}`, { docType: 'sale', docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'L1', sku: 'SUA330', qty: 3, unitPrice: 300_000 }], payments: [{ methodCode: 'TM', amount: 972_000 }] })).statusCode).toBe(200);
-    expect((await req('POST', `/docs/${id}/approve`)).statusCode).toBe(200);
-    const e2 = await events(id);
-    expect(e2.map((e) => [e.type, e.data.version])).toEqual([['phieu-ban.doc.recorded', 1], ['phieu-ban.doc.cancelled', 1], ['phieu-ban.doc.recorded', 2]]);
-    expect(e2[2]!.data.doc.totals.total).toBe(972_000);
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Lập điều chỉnh → phiếu mới phát recorded (mang adjustOf), phiếu cũ phát cancelled; Huỷ → cancelled (đóng góp)
+    expect((await req('POST', `/docs/${id}/unapprove`, {})).statusCode).toBe(409);
+    const dc = await req('POST', '/docs', { docType: 'sale', docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'L1', sku: 'SUA330', qty: 3, unitPrice: 300_000 }], payments: [{ methodCode: 'TM', amount: 972_000 }], adjustOf: { id, reason: 'Sai số lượng' } });
+    expect(dc.statusCode, dc.body).toBe(200);
+    const id2 = dc.json().data.id as string;
+    expect(await events(id2)).toEqual([]);
+    expect((await req('POST', `/docs/${id2}/approve`)).statusCode).toBe(200);
+    expect((await events(id)).map((e) => [e.type, e.data.version])).toEqual([['phieu-ban.doc.recorded', 1], ['phieu-ban.doc.cancelled', 1]]);
+    const e2 = await events(id2);
+    expect(e2.map((e) => [e.type, e.data.version])).toEqual([['phieu-ban.doc.recorded', 1]]);
+    expect(e2[0]!.data).toMatchObject({ docKey: `phieu-ban:${id2}`, doc: { docNo: dc.json().data.docNo, totals: { total: 972_000 }, adjustOf: { id, docNo: c.json().data.docNo } } });
+    // Huỷ phiếu cuối → cancelled cho bản sao website.
+    expect((await req('POST', `/docs/${id2}/cancel`, { reason: 'Khách không lấy' })).statusCode).toBe(200);
+    expect((await events(id2)).map((e) => e.type)).toEqual(['phieu-ban.doc.recorded', 'phieu-ban.doc.cancelled']);
   });
 
   it('§5 dòng 5: phiếu trả nối gốc mang originalDocKey; app tgs-wp nghe đủ sự kiện của module phieu-ban', async () => {

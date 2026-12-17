@@ -370,7 +370,9 @@ export const purchaseService = {
         if (receipts.length) extra.allocation = spreadOverMany(receipts, doc.amount ?? 0, doc.basis ?? 'value').rows.map((p) => ({ sku: p.sku, name: p.name, amount: p.amount }));
       }
       if (doc.kind === 'rebate' && doc.rebate) {
-        const dup = docs.find((d) => d.id !== id && d.kind === 'rebate' && d.status !== 'cancelled' && d.rebate?.policyCode === doc.rebate!.policyCode && d.rebate?.period === doc.rebate!.period
+        // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh của phiếu thưởng không tính trùng với chính phiếu gốc đang được điều chỉnh (đóng góp)
+        const gocDc = dcGoc?.id ?? cur?.adjustOf?.id;
+        const dup = docs.find((d) => d.id !== id && d.id !== gocDc && d.kind === 'rebate' && d.status !== 'cancelled' && d.rebate?.policyCode === doc.rebate!.policyCode && d.rebate?.period === doc.rebate!.period
           // [2026-12-16] CSTM — trưng bày / mặt kệ / khai trương: mỗi cửa hàng một phiếu trong kỳ (một chính sách + kỳ + chi nhánh)
           && (!doc.rebate!.thucHien || d.branchCode === doc.branchCode));
         if (dup) throw Errors.conflict(`Chính sách ${doc.rebate.policyCode} kỳ ${doc.rebate.period}${doc.rebate.thucHien ? ` (${doc.branchCode})` : ''} đã có phiếu ${dup.docNo} — sửa phiếu đó hoặc huỷ nếu cần tính lại`);
@@ -613,7 +615,9 @@ export const purchaseService = {
     if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — gắn hoá đơn vào phiếu đó`);
     // Gắn = THÊM vào danh sách hoá đơn của phiếu (một phiếu nhiều hoá đơn), không thay hoá đơn cũ.
     // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — phiếu Z / chờ hoá đơn có hoá đơn → thành Nhận kèm hoá đơn, số cấp lại ở dải chính (đóng góp)
-    const zSang = d.invoicePlan?.mode === 'none' || d.invoicePlan?.mode === 'later' ? { invoicePlan: undefined, receivedDate: d.receivedDate || inv.date } : {};
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu Z có hoá đơn: các dòng tích lại Xuất VAT (dòng phiếu Z mang xuatVat false — không tích lại thì phiếu điều chỉnh bị chặn "chưa tách") (đóng góp)
+    const zSang = d.invoicePlan?.mode === 'none' || d.invoicePlan?.mode === 'later'
+      ? { invoicePlan: undefined, receivedDate: d.receivedDate || inv.date, ...(d.invoicePlan?.mode === 'none' ? { lines: d.lines.map((l) => ({ ...l, xuatVat: true })) } : {}) } : {};
     // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ: lập phiếu điều chỉnh có hoá đơn rồi ghi sổ ngay (phiếu cũ đảo, Đã được điều chỉnh) (đóng góp)
     let outId = id;
     if (approved) {
@@ -638,7 +642,10 @@ export const purchaseService = {
     const nhan = { with_goods: 'Đã nhận hoá đơn', list: 'Kèm bảng kê', later: 'Nhận hoá đơn sau', none: 'Z — không hoá đơn' }[mode];
     if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — đánh dấu trên phiếu đó`);
     const doi = { invoicePlan: mode === 'with_goods' ? undefined : { ...(d.invoicePlan ?? {}), mode },
-      receivedDate: mode === 'with_goods' || mode === 'list' ? receivedDate || d.receivedDate || d.docDate : mode === 'none' ? undefined : d.receivedDate };
+      receivedDate: mode === 'with_goods' || mode === 'list' ? receivedDate || d.receivedDate || d.docDate : mode === 'none' ? undefined : d.receivedDate,
+      // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — cờ Xuất VAT trên dòng theo ô Hoá đơn mới: Z → mọi dòng bỏ tích; từ Z sang có hoá đơn / bảng kê → tích lại (đóng góp)
+      ...(mode === 'none' ? { lines: d.lines.map((l) => ({ ...l, xuatVat: false })) }
+        : d.invoicePlan?.mode === 'none' && (mode === 'with_goods' || mode === 'list') ? { lines: d.lines.map((l) => ({ ...l, xuatVat: true })) } : {}) };
     // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu đã ghi sổ: phiếu điều chỉnh (số mới đúng dải) ghi sổ ngay (đóng góp)
     let outId = id;
     if (approved) {

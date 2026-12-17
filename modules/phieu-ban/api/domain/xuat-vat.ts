@@ -78,5 +78,6 @@ export const khongCoHangXuatHd = (lines: readonly { xuatVat?: boolean | null }[]
  * Chứng từ đã xuất hoá đơn (BR-07, US-HANG0-01 AC6): có số hoá đơn và đã duyệt / đã từng ghi sổ (bỏ duyệt vẫn giữ số hoá đơn đã kê). Kỳ đã
  * lưu tờ khai GTGT: module không đọc được bảng tờ khai của Core (chưa có action / khung nhìn đọc) — chưa xét.
  */
-export const daXuatHoaDon = (r: { status: string; ledger_version?: number | null; body: { invoice?: { no?: string } | null } }) =>
-  Boolean(r.body.invoice?.no) && (r.status === 'approved' || Number(r.ledger_version ?? 0) > 0);
+// [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh giữ số hoá đơn đã xuất của phiếu trước: khoá Xuất VAT như phiếu trước, so dòng với phiếu trước (đóng góp)
+export const daXuatHoaDon = (r: { status: string; ledger_version?: number | null; body: { invoice?: { no?: string } | null; adjustOf?: { hoaDon?: string } | null } }) =>
+  Boolean(r.body.invoice?.no) && (r.status === 'approved' || Number(r.ledger_version ?? 0) > 0 || r.body.adjustOf?.hoaDon === r.body.invoice?.no);

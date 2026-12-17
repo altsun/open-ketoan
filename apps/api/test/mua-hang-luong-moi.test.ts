@@ -43,13 +43,15 @@ describe('Luồng mới — hàng về trước, hoá đơn về sau (Nhận ho�
     const g = await call(t, 'POST', `/api/v1/purchase/documents/${pn.id}/attach-invoice`, { invoiceId: hd.body.data.id });
     expect(g.status, JSON.stringify(g.body)).toBe(200);
     expect(g.body.data.status).toBe('approved');
-    expect(g.body.data.revision).toBeGreaterThan(1);
+    expect(g.body.data.id).not.toBe(pn.id); // luật 16/12: phiếu điều chỉnh mới mang hoá đơn
+    const cu = (await call(t, 'GET', `/api/v1/purchase/documents/${pn.id}`)).body.data.doc;
+    expect([cu.status, cu.adjustedBy?.docNo]).toEqual(['cancelled', g.body.data.docNo]);
     expect((g.body.data.invoices ?? []).map((i: { no: string }) => i.no)).toEqual(['0000777']);
     const so = (await sql<{ n: string }>`SELECT count(*)::text AS n FROM tax_invoices WHERE tenant_id = ${tid} AND direction = 'input' AND ltrim(invoice_no, '0') = '777'`.execute(db)).rows[0]!.n;
     expect(Number(so)).toBe(1);
     const sau = (await call(t, 'GET', `/api/v1/purchase/invoices?partnerCode=${NCC}`)).body.data.find((x: { no: string }) => x.no === '0000777');
     expect(sau.daLap).toBe(true);
-    expect(sau.receipts.map((x: { id: string }) => x.id)).toEqual([pn.id]);
+    expect(sau.receipts.map((x: { id: string }) => x.id)).toEqual([g.body.data.id]); // hoá đơn gắn với phiếu điều chỉnh (phiếu cũ đã đảo)
   });
 });
 
@@ -79,12 +81,14 @@ describe('Luồng mới — TH21 cước vận chuyển: ba lối, cùng một c
     const pn = await phieuNhap({ docDate: '2026-10-23' });
     await duyet(pn.id);
     const truoc = await giaTriKho();
-    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${cp.body.data.id}/unapprove`, { reason: 'Phân bổ vào phiếu nhập' });
-    expect(bo.status, JSON.stringify(bo.body)).toBe(200);
-    const cur = (await call(t, 'GET', `/api/v1/purchase/documents/${cp.body.data.id}`)).body.data.doc;
-    const gan = await call(t, 'PUT', `/api/v1/purchase/documents/${cp.body.data.id}`, { ...cur, status: 'draft', refIds: [pn.id] });
+    // luật 16/12: không Bỏ ghi — Lập điều chỉnh chứng từ chi phí, gắn phiếu nhập, ghi sổ phiếu điều chỉnh (phiếu cũ đảo)
+    const dc = await call(t, 'POST', `/api/v1/purchase/documents/${cp.body.data.id}/adjust`, { reason: 'Phân bổ vào phiếu nhập' });
+    expect(dc.status, JSON.stringify(dc.body)).toBe(200);
+    const cur = dc.body.data;
+    const gan = await call(t, 'PUT', `/api/v1/purchase/documents/${cur.id}`, { ...cur, status: 'draft', refIds: [pn.id] });
     expect(gan.status, JSON.stringify(gan.body)).toBe(200);
-    await duyet(cp.body.data.id);
+    await duyet(cur.id);
+    expect((await call(t, 'GET', `/api/v1/purchase/documents/${cp.body.data.id}`)).body.data.doc.status).toBe('cancelled');
     expect(await giaTriKho() - truoc).toBe(90_000);
   });
 });

@@ -395,7 +395,7 @@ export async function issueBatch(tx: Tx, ctx: ActionContext, campaignId: string,
  * V2: số mã của đợt khách này đã dùng ở đơn / phiếu KHÁC (SĐT lúc dùng thuộc khách, hoặc mã khách trùng) — kiểm "mỗi khách tối đa".
  * Đếm cả mã gắn SĐT khách đã dùng. `refId`: đơn / phiếu đang kiểm (dùng lại ở chính nó không tính).
  */
-export async function usedByCustomer(tx: Tx, campaignIds: readonly string[], phones: ReadonlySet<string>, customer: string | null | undefined, refId: string) {
+export async function usedByCustomer(tx: Tx, campaignIds: readonly string[], phones: ReadonlySet<string>, customer: string | null | undefined, refId: string, priorRefIds: readonly string[] = []) {
   const out = new Map<string, number>();
   const ids = [...new Set(campaignIds)];
   if (!ids.length || (!phones.size && !customer)) return out;
@@ -405,7 +405,7 @@ export async function usedByCustomer(tx: Tx, campaignIds: readonly string[], pho
   ];
   const rows = (await sql<{ campaign_id: string; n: string }>`
     SELECT campaign_id::text AS campaign_id, count(*) AS n FROM mod_voucher.codes
-     WHERE status = 'used' AND campaign_id::text IN (${sql.join(ids)}) AND COALESCE(used_ref_id, '') <> ${refId} AND (${sql.join(who, sql` OR `)})
+     WHERE status = 'used' AND campaign_id::text IN (${sql.join(ids)}) AND COALESCE(used_ref_id, '') NOT IN (${sql.join([refId, ...priorRefIds])}) AND (${sql.join(who, sql` OR `)})
      GROUP BY 1`.execute(tx)).rows;
   for (const r of rows) out.set(r.campaign_id, Number(r.n));
   return out;

@@ -176,8 +176,11 @@ describe.skipIf(!HAS)('NT-BH-025 — CTKM duyệt, cảnh báo trùng, hạn m�
     await deliver();
     expect((await left()).left).toBe(0);
     expect((await req(ctx, 'POST', `${M}/orders`, order())).json().error?.details?.reason).toBe('POS_PROMO_QUOTA');
-    // Bỏ duyệt phiếu → trả lượt.
-    expect((await req(ctx, 'POST', `/api/v1/m/phieu-ban/docs/${docId}/unapprove`, { reason: 'Thử trả lượt' })).statusCode).toBe(200);
+    // Luật 16/12: không bỏ duyệt phiếu đã ghi sổ — Huỷ (đảo bút toán) → trả lượt.
+    expect((await req(ctx, 'POST', `/api/v1/m/phieu-ban/docs/${docId}/unapprove`, { reason: 'Thử trả lượt' })).statusCode).toBe(409);
+    const huy = await req(ctx, 'POST', `/api/v1/m/phieu-ban/docs/${docId}/cancel`, { reason: 'Thử trả lượt' });
+    expect(huy.statusCode, huy.body).toBe(200);
+    expect(huy.json().data.status).toBe('cancelled');
     await deliver();
     expect((await left()).left).toBe(1);
   });
@@ -196,7 +199,7 @@ describe.skipIf(!HAS)('NT-BH-025 — CTKM duyệt, cảnh báo trùng, hạn m�
     const r = await req(ctx, 'GET', `${M}/promo/report?from=${TODAY}&to=${TODAY}&branches=CN01`);
     expect(r.statusCode, r.body).toBe(200);
     const row = (r.json().data as { key: string }[]).find((x) => x.key === 'KM-BAC');
-    // Còn tính: đơn 2, đơn đồng thời được nhận, đơn mất mạng = 3; đã trả lượt: đơn 1 (trả cả đơn), phiếu bán (bỏ duyệt).
+    // Còn tính: đơn 2, đơn đồng thời được nhận, đơn mất mạng = 3; đã trả lượt: đơn 1 (trả cả đơn), phiếu bán (huỷ — lý do lượt vẫn ghi 'unapprove').
     expect(row).toMatchObject({ key: 'KM-BAC', name: 'Bậc SUA900', branchCode: 'CN01', orders: 3, released: 2, discount: 270_000, used: 3, quota: 2, left: 0, offlineOver: 1 });
     const list = await req(ctx, 'GET', `${M}/promo/report/orders?key=KM-BAC&branch=CN01&from=${TODAY}&to=${TODAY}`);
     const rows = list.json().data as { source: string; released: boolean; releaseReason: string; code: string }[];
