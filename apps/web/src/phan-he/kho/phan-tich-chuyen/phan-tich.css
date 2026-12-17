@@ -55,3 +55,4 @@
 .ptck .ptck-gio { display: flex; gap: 4px; align-items: center; }
 .ptck .ptck-gio input { width: 92px; height: 26px; padding: 0 4px; }
 .ptck .ptck-hom-nay { color: var(--bd-teal); font-weight: 700; }
+.ptck-ten { display: block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

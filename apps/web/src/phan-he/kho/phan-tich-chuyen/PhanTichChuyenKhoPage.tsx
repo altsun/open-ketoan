@@ -53,7 +53,6 @@ export function PhanTichChuyenKhoPage() {
             <select className="select input" value={cn} onChange={(e) => doiCn(e.target.value)}>{ds.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select></label>
           <label>Kho xuất
             <select className="select input" value={d?.fromWarehouse ?? kho} onChange={(e) => setKho(e.target.value)}>{(d?.warehouses ?? []).map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}</select></label>
-          <button type="button" className="btn" onClick={() => void q.refetch()}>Làm mới</button>
         </div>
         <ErrorBox error={kt.error ?? q.error ? errorText(kt.error ?? q.error) : null} />
         {kt.data && !ds.length && <div className="card ptck-trong">Chưa có kho tổng. Khai ở Đơn vị mua hàng (MH15).</div>}

@@ -25,25 +25,27 @@ export function ChiTietCuaHang({ d, shop, duocLap, onVe, onKho, onPhieu, onMoPhi
   const phieu = d.phieu.filter((p) => p.shopCode === shop.code);
   const lich = d.lich.find((l) => l.code === shop.code)?.lich;
   const thieu = d.lines.filter((l) => l.can > 0);
-  const rows = [...(xem === 'thieu' ? thieu : d.lines)].sort((a, b) => MUC[a.muc].thuTu - MUC[b.muc].thuTu || b.can - a.can || a.sku.localeCompare(b.sku));
+  const rows = [...(xem === 'thieu' ? thieu : d.lines)].sort((a, b) => MUC[a.muc].thuTu - MUC[b.muc].thuTu || Number(b.capDuoc > 0) - Number(a.capDuoc > 0) || b.can - a.can || a.sku.localeCompare(b.sku));
   const sl = (l: Dong) => sua[l.sku] ?? l.capDuoc;
   const chon = d.lines.filter((l) => tich.has(l.sku) && sl(l) > 0);
   const tongSl = chon.reduce((s, l) => s + sl(l), 0);
-  const tichNhanh = (f: (l: Dong) => boolean) => setTich(new Set(thieu.filter((l) => sl(l) > 0 && f(l)).map((l) => l.sku)));
+  const capDuoc = thieu.filter((l) => sl(l) > 0), hetCap = capDuoc.filter((l) => l.muc === 'het');
+  const tichNhanh = (ds: Dong[]) => setTich(new Set(ds.map((l) => l.sku)));
+  const lyDo = (ds: Dong[]) => (ds.length ? 'Chọn các mặt hàng kho xuất còn hàng' : 'Kho xuất không còn hàng để chuyển');
   const doiTich = (sku: string) => setTich((o) => { const n = new Set(o); if (n.has(sku)) n.delete(sku); else n.add(sku); return n; });
   const goSl = (sku: string, n: number) => { setSua((o) => ({ ...o, [sku]: n })); setTich((o) => { const s = new Set(o); if (n > 0) s.add(sku); else s.delete(sku); return s; }); };
   const cols: Column<Dong>[] = [
     { key: 'pick', header: '', width: 36, noFilter: true, noSort: true, noExport: true, render: (l) => <input type="checkbox" aria-label={`Chọn ${l.sku}`} checked={tich.has(l.sku)} onClick={(e) => e.stopPropagation()} onChange={() => doiTich(l.sku)} /> },
     { key: 'muc', header: 'Tình trạng', width: 104, value: (l) => MUC[l.muc].ten, render: (l) => <NhanMuc muc={l.muc} /> },
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
-    { key: 'name', header: 'Tên hàng', width: 270 },
+    { key: 'name', header: 'Tên hàng', width: 250, render: (l) => <span className="ptck-ten" title={l.name}>{l.name}</span> },
     { key: 'max', header: 'Tồn max', type: 'qty', width: 84 },
     { key: 'ton', header: 'Tồn cửa hàng', width: 140, render: (l) => <ThanhTon pt={(Math.max(0, l.ton) / l.max) * 100} chu={so(l.ton, 3)} /> },
     { key: 'dangVe', header: 'Đang về', type: 'qty', width: 80, title: 'Đã xuất chưa nhận và đề nghị đã chốt' },
     { key: 'nhap', header: 'Phiếu nháp', type: 'qty', width: 90, title: 'Đã lên phiếu chuyển kho nháp — đã trừ khỏi số cần chuyển' },
     { key: 'can', header: 'Cần chuyển', type: 'qty', width: 94, sum: true, bold: true },
     { key: 'khoTon', header: 'Kho xuất còn', type: 'qty', width: 100, title: 'Đã trừ đề nghị đã chốt và phiếu nháp', render: (l) => <span className={l.khoTon < l.can ? 'neg' : undefined}>{so(l.khoTon, 3)}</span> },
-    { key: 'sl', header: 'SL chuyển', type: 'qty', width: 96, noFilter: true, value: sl, render: (l) => <input className="input ptck-sl" inputMode="decimal" aria-label={`Số lượng chuyển ${l.sku}`} value={sl(l) ? so(sl(l), 3) : ''} onClick={(e) => e.stopPropagation()} onChange={(e) => goSl(l.sku, docSo(e.target.value))} /> },
+    { key: 'sl', header: 'SL chuyển', type: 'qty', width: 96, ghim: 'phai', noFilter: true, value: sl, render: (l) => <input className="input ptck-sl" inputMode="decimal" aria-label={`Số lượng chuyển ${l.sku}`} value={sl(l) ? so(sl(l), 3) : ''} onClick={(e) => e.stopPropagation()} onChange={(e) => goSl(l.sku, docSo(e.target.value))} /> },
   ];
   return (
     <>
@@ -57,8 +59,8 @@ export function ChiTietCuaHang({ d, shop, duocLap, onVe, onKho, onPhieu, onMoPhi
       <div className="card ptck-bang">
         <div className="ptck-thanh">
           <PhanDoan ds={[{ ma: 'thieu', nhan: `Đang thiếu (${thieu.length})` }, { ma: 'tat', nhan: `Tất cả (${d.lines.length})` }]} chon={xem} onChon={setXem} />
-          <button type="button" className="btn" onClick={() => tichNhanh(() => true)}>Chọn tất cả</button>
-          <button type="button" className="btn" onClick={() => tichNhanh((l) => l.muc === 'het')}>Chọn hết hàng</button>
+          <button type="button" className="btn" disabled={!capDuoc.length} title={lyDo(capDuoc)} onClick={() => tichNhanh(capDuoc)}>Chọn tất cả ({capDuoc.length})</button>
+          <button type="button" className="btn" disabled={!hetCap.length} title={lyDo(hetCap)} onClick={() => tichNhanh(hetCap)}>Chọn hết hàng ({hetCap.length})</button>
           {tich.size > 0 && <button type="button" className="btn" onClick={() => { setTich(new Set()); setSua({}); }}>Bỏ chọn</button>}
           <span className="ptck-phai">{chon.length > 0 && <span><b>{so(chon.length)}</b> mặt hàng · SL <b>{so(tongSl, 3)}</b></span>}
             <button type="button" className="btn btn-primary" disabled={!duocLap || !chon.length} title={!duocLap ? 'Chưa có quyền lập phiếu chuyển kho (KHO01)' : !chon.length ? 'Tích mặt hàng cần chuyển trước' : undefined} onClick={() => setDuyet(true)}>Tạo phiếu</button></span>
