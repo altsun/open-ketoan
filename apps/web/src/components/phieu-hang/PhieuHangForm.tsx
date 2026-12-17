@@ -75,7 +75,7 @@ const lineKey = () => `L${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, onXemDinhKhoan }: {
   khoiPhuc?: GiuPhieuHang;
   /** Khoá giữ hộp thoại (màn chủ đặt); có thì phiếu được giữ qua tải lại trang. */
   giuKey?: string;
@@ -99,6 +99,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   onLapDieuChinh?: () => void;
   onHuy?: () => void;
   onMoPhieu?: (id: string) => void;
+  /** NT-BH-130 P5: mở chứng từ kế toán của phiếu đã ghi sổ (Chứng từ · Bút toán · Nhật ký định khoản). */
+  onXemDinhKhoan?: () => void;
 }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
@@ -221,7 +223,13 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   // NT-BH-035 §3.1: kênh bán + mã voucher (chỉ phiếu bán của module phieu-ban). Voucher trừ lúc duyệt; nút Kiểm voucher hỏi trước số được giảm.
   const isSale = v.docType === 'sale';
   const sx = v as TradeDoc & SaleExtra;
-  const canWholesale = useAuth().can('phieu-ban:ban-buon');
+  const auth = useAuth();
+  const canWholesale = auth.can('phieu-ban:ban-buon');
+  // NT-BH-130 P5: phiếu bán mới — Nhân viên bán điền sẵn tài khoản đang đăng nhập (đổi được); máy chủ cũng mặc định người lập.
+  useEffect(() => {
+    if (!isSale || value.id || readOnly || (v as TradeDoc & BanThem).employee || !auth.user) return;
+    setV((x) => ({ ...x, employee: { code: auth.user!.id, name: auth.user!.fullName } } as TradeDoc));
+  }, [auth.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const channels = useQuery({
     queryKey: ['pos-channels'], enabled: isSale, staleTime: 300_000,
     queryFn: () => api.get<{ items: SaleChannel[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as SaleChannel[]),
@@ -422,6 +430,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       footNote={error ? <span className="mh-bad">{errorText(error)}</span> : problems.length > 0 && !ro ? <span className="muted">Chưa ghi được: {problems.join(' · ')}</span> : null}
       footer={<>
         {printScreen && TRADE_TEMPLATES[v.docType] && value.id && <span data-view-ok><PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /></span>}
+        {onXemDinhKhoan && value.id && value.status !== 'draft' && <button type="button" className="btn" data-view-ok title={t('ketoan:sale.view_posting_hint')} onClick={onXemDinhKhoan}>{t('ketoan:sale.view_posting')}</button>}
         {/* [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-045: chân phiếu như phiếu mua — Ghi nút phụ, Duyệt (ghi sổ) nút chính đậm; Sửa (đang xem) nút phụ
             khi có Duyệt bên cạnh để chỉ một nút chính (đóng góp) */}
         {!ro && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} disabled={saving || problems.length > 0} title={problems.length ? `Chưa ghi được: ${problems.join('; ')}` : 'Lưu nháp (chưa ghi sổ)'} onClick={() => onSave(saleInput(v))}>{t('ketoan:action.save')}</button>}

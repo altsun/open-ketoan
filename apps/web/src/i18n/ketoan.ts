@@ -607,6 +607,8 @@ export const CHU_KETOAN = {
     'price.fix.he-so': 'Sửa hệ số quy đổi ở thẻ Đơn vị tính (DM10)',
     'price.fix.chenh-ncc': 'Vẫn ghi theo giá cao nhất — kiểm lại dòng giá ở MH38',
     // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: chữ phần riêng phiếu bán BH10 (đóng góp)
+    'sale.view_posting': 'Xem định khoản',
+    'sale.view_posting_hint': 'Chứng từ kế toán của phiếu: Chứng từ · Bút toán · Nhật ký định khoản (định khoản lại ở đó)',
     'sale.locked': 'Đang xem — bấm Sửa (F2) để thay đổi (phiếu đã ghi sổ: Lập điều chỉnh)',
     'sale.employee.label': 'Nhân viên bán',
     'sale.employee.creator': '— người lập —',
@@ -1245,6 +1247,8 @@ export const CHU_KETOAN = {
     'price.fix.he-so': 'Fix the conversion ratio in the Units tab (DM10)',
     'price.fix.chenh-ncc': 'Still written at the highest price — check the price lines in MH38',
     // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: chữ phần riêng phiếu bán BH10 (đóng góp)
+    'sale.view_posting': 'View posting',
+    'sale.view_posting_hint': 'Accounting document of this sale: Document · Entries · Posting log (re-post there)',
     'sale.locked': 'Viewing — press Edit (F2) to change (posted document: create an adjustment)',
     'sale.employee.label': 'Sales staff',
     'sale.employee.creator': '— document creator —',
