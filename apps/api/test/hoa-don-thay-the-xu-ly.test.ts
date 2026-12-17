@@ -28,6 +28,7 @@ type Dong = { id: string; label: string; quanHe: string; trangThai: string; goc:
 const ds = async () => (await call<{ data: Dong[] }>(t, 'GET', '/api/v1/purchase/invoices/thay-the')).body.data;
 let ncc = '';
 let phieu = '';
+let phieuCu = '';
 
 beforeAll(async () => {
   t = await setupTenant();
@@ -59,32 +60,42 @@ describe('Hoá đơn thay thế / điều chỉnh → phiếu nhập cũ', () =>
     expect(x.phieuGoc.map((p) => p.id)).toEqual([phieu]);
   });
 
-  it('Xử lý: bỏ ghi sổ phiếu, thay hoá đơn, ngày hạch toán giữ, gợi ý lệch SL; sửa + ghi sổ lại', async () => {
+  // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: Xử lý = Lập điều chỉnh (phiếu mới nháp mang hoá đơn mới), phiếu cũ còn hiệu lực tới khi ghi sổ phiếu mới (đóng góp)
+  it('Xử lý: lập phiếu điều chỉnh (số mới, nháp) thay hoá đơn, ngày hạch toán giữ, gợi ý lệch SL; sửa + ghi sổ → phiếu cũ đảo, tồn chỉ còn phiếu mới', async () => {
     const x = (await ds()).find((d) => d.label === 'C26TTX-201')!;
-    const r = await call<{ data: { doc: { status: string; docDate: string; invoices: { no: string; date: string; note?: string }[]; boGhiSo: unknown[] }; goiY: { ok: boolean; issues: string[] } } }>(t, 'POST', `/api/v1/purchase/invoices/${x.id}/xu-ly-thay-the`, { receiptId: phieu });
+    const r = await call<{ data: { doc: { id: string; docNo: string; status: string; docDate: string; invoices: { no: string; date: string; note?: string }[]; adjustOf?: { id: string } }; goiY: { ok: boolean; issues: string[] } } }>(t, 'POST', `/api/v1/purchase/invoices/${x.id}/xu-ly-thay-the`, { receiptId: phieu });
     expect(r.status, JSON.stringify(r.body).slice(0, 600)).toBe(200);
     const d = r.body.data.doc;
-    expect(d).toMatchObject({ status: 'draft', docDate: '2026-11-03' });
+    expect(d.id).not.toBe(phieu);
+    expect(d).toMatchObject({ status: 'draft', docDate: '2026-11-03', adjustOf: { id: phieu } });
     expect(d.invoices.map((h) => [h.no, h.date])).toEqual([['201', '2026-12-05']]);
     expect(d.invoices[0]!.note).toContain('Thay thế cho HĐ C26TTX-200');
-    expect(d.boGhiSo).toHaveLength(1);
     expect(r.body.data.goiY.ok).toBe(false);
-    expect(await ton()).toEqual([]);
-    const cur = (await call(t, 'GET', `/api/v1/purchase/documents/${phieu}`)).body.data.doc;
-    expect((await call(t, 'PUT', `/api/v1/purchase/documents/${phieu}`, { ...cur, lines: cur.lines.map((l: Record<string, unknown>) => ({ ...l, qty: 8 })) })).status).toBe(200);
-    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${phieu}/approve`, {});
+    expect(await ton()).toEqual([{ d: '2026-11-03', q: '10' }]); // nháp điều chỉnh chưa đụng tồn
+    const cur = (await call(t, 'GET', `/api/v1/purchase/documents/${d.id}`)).body.data.doc;
+    expect((await call(t, 'PUT', `/api/v1/purchase/documents/${d.id}`, { ...cur, lines: cur.lines.map((l: Record<string, unknown>) => ({ ...l, qty: 8 })) })).status).toBe(200);
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`, {});
     expect(ap.status, JSON.stringify(ap.body).slice(0, 500)).toBe(200);
     expect(await ton()).toEqual([{ d: '2026-11-03', q: '8' }]);
-    expect((await ds()).find((y) => y.label === 'C26TTX-201')).toMatchObject({ trangThai: 'da_xu_ly' });
+    const cu = (await call(t, 'GET', `/api/v1/purchase/documents/${phieu}`)).body.data.doc;
+    expect([cu.status, cu.adjustedBy?.docNo]).toEqual(['cancelled', ap.body.data.docNo]);
+    const sau = (await ds()).find((y) => y.label === 'C26TTX-201')!;
+    expect(sau).toMatchObject({ trangThai: 'da_xu_ly' });
+    expect(sau.phieuMoi.map((p) => p.id)).toEqual([d.id]);
+    phieuCu = phieu; phieu = d.id;
   });
 
-  it('HĐ điều chỉnh cho HĐ thay thế: thêm vào phiếu (adjusts), giữ HĐ 201', async () => {
+  it('HĐ điều chỉnh cho HĐ thay thế: chọn nhầm phiếu cũ bị chỉ sang phiếu cuối; vào phiếu cuối → phiếu điều chỉnh mới (adjusts), giữ HĐ 201', async () => {
     await gui(xml({ no: '202', date: '2026-12-10', qty: 1, them: lq({ no: '201', kind: '2' }) }), 3);
     const x = (await ds()).find((d) => d.label === 'C26TTX-202')!;
     expect(x).toMatchObject({ quanHe: 'dieu_chinh', trangThai: 'chua_xu_ly' });
-    const r = await call<{ data: { doc: { status: string; docDate: string; invoices: { no: string; adjusts?: string }[] } } }>(t, 'POST', `/api/v1/purchase/invoices/${x.id}/xu-ly-thay-the`, { receiptId: phieu });
+    expect(x.phieuGoc.map((p) => p.id)).toEqual([phieu]); // chỉ phiếu cuối đang giữ HĐ 201
+    const nham = await call(t, 'POST', `/api/v1/purchase/invoices/${x.id}/xu-ly-thay-the`, { receiptId: phieuCu });
+    expect(nham.status).toBe(409);
+    expect(JSON.stringify(nham.body)).toContain('đã có phiếu điều chỉnh');
+    const r = await call<{ data: { doc: { id: string; status: string; docDate: string; invoices: { no: string; adjusts?: string }[]; adjustOf?: { id: string } } } }>(t, 'POST', `/api/v1/purchase/invoices/${x.id}/xu-ly-thay-the`, { receiptId: phieu });
     expect(r.status, JSON.stringify(r.body).slice(0, 600)).toBe(200);
     expect(r.body.data.doc.invoices.map((h) => [h.no, h.adjusts ?? ''])).toEqual([['201', ''], ['202', 'C26TTX-201']]);
-    expect(r.body.data.doc).toMatchObject({ status: 'draft', docDate: '2026-11-03' });
+    expect(r.body.data.doc).toMatchObject({ status: 'draft', docDate: '2026-11-03', adjustOf: { id: phieu } });
   });
 });

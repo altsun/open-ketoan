@@ -36,8 +36,10 @@ describe('Duyệt điều chỉnh phiếu nhập có chính sách', () => {
     expect(ap.status, JSON.stringify(ap.body).slice(0, 600)).toBe(200);
     const s = await call(t, 'POST', `/api/v1/purchase/documents/${id}/adjust`, { reason: 'NCC giao thêm 1 thùng' });
     expect(s.status, JSON.stringify(s.body).slice(0, 600)).toBe(200);
-    expect((await call(t, 'PUT', `/api/v1/purchase/documents/${id}`, body(6))).status).toBe(200);
-    const ap2 = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
+    const dcId = s.body.data.id; // luật 16/12: phiếu điều chỉnh là phiếu mới
+    expect(dcId).not.toBe(id);
+    expect((await call(t, 'PUT', `/api/v1/purchase/documents/${dcId}`, { ...body(6), adjustOf: s.body.data.adjustOf })).status).toBe(200);
+    const ap2 = await call(t, 'POST', `/api/v1/purchase/documents/${dcId}/approve`, {});
     expect(ap2.status, JSON.stringify(ap2.body).slice(0, 900)).toBe(200);
   });
 });

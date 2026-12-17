@@ -106,16 +106,12 @@ describe.skipIf(!HAS)('NT-BH-130 P1 — BH10 chứng từ đủ nghiệp vụ', 
     expect(emp).toBeTruthy();
   });
 
-  it('T3: Bỏ duyệt — huỷ phiếu thu + phiếu kế toán ship (33888 về như trước); phiếu giữ số tiền ship; duyệt lại nộp lại (khoá mới)', async () => {
+  it('T3: Huỷ phiếu (DIEUCHINH — không còn bỏ duyệt) → huỷ phiếu thu + phiếu kế toán ship (33888 về như trước)', async () => {
     const ship0 = await acc('3388');
-    const u = await req('POST', `/docs/${id}/unapprove`, { reason: 'Sửa ship' });
+    const u = await req('POST', `/docs/${id}/cancel`, { reason: 'Khách huỷ' });
     expect(u.statusCode, u.body).toBe(200);
     expect(await acc('3388') - ship0).toBe(30_000);
     const g = await req('GET', `/docs/${id}`);
-    expect(g.json().data.shipCollect).toEqual({ amount: 30_000, methodCode: 'TM' });
-    const a = await req('POST', `/docs/${id}/approve`);
-    expect(a.statusCode, a.body).toBe(200);
-    expect(a.json().data.shipCollect.docs[0].docKey).toMatch(/:ship:v2$/);
-    expect(await acc('3388') - ship0).toBe(0);
+    expect(g.json().data).toMatchObject({ status: 'cancelled', shipCollect: { amount: 30_000, methodCode: 'TM' } });
   });
 });

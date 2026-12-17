@@ -31,11 +31,13 @@ export async function limitRowsOf(tx: Tx, keys?: readonly string[]): Promise<Map
 }
 
 /** Số lượng đã dùng (chưa trả) theo chương trình × cửa hàng; `excludeRef`: bỏ đơn / phiếu đang xét. */
-async function usedRows(tx: Tx, keys: readonly string[], excludeRef?: string) {
+/** Điều kiện bỏ lượt của các đơn / phiếu đang xét. */
+export const refsLoai = (x?: string | readonly string[]) => { const a = (typeof x === 'string' ? [x] : x ?? []).filter(Boolean); return a.length ? sql`AND ref_id NOT IN (${sql.join([...a])})` : sql``; };
+async function usedRows(tx: Tx, keys: readonly string[], excludeRef?: string | readonly string[]) {
   if (!keys.length) return [];
   return (await sql<{ policy_key: string; branch_code: string; gift: string; dq: string }>`
     SELECT policy_key, branch_code, sum(gift_base_qty) AS gift, sum(discount_qty) AS dq FROM mod_pos.promo_uses
-     WHERE released_at IS NULL AND policy_key IN (${sql.join([...keys])}) ${excludeRef ? sql`AND ref_id <> ${excludeRef}` : sql``}
+     WHERE released_at IS NULL AND policy_key IN (${sql.join([...keys])}) ${refsLoai(excludeRef)}
      GROUP BY policy_key, branch_code`.execute(tx)).rows.map((r) => ({ key: r.policy_key, branch: r.branch_code, gift: Number(r.gift), discountQty: Number(r.dq) }));
 }
 
@@ -51,7 +53,7 @@ const usedOf = (rows: Awaited<ReturnType<typeof usedRows>>, key: string, branch:
 };
 
 /** Trạng thái hạn mức số lượng của các chương trình ở một cửa hàng (chỉ chương trình có hạn mức số lượng). */
-export async function limitState(tx: Tx, branch: string, keys?: readonly string[], excludeRef?: string): Promise<LimitState[]> {
+export async function limitState(tx: Tx, branch: string, keys?: readonly string[], excludeRef?: string | readonly string[]): Promise<LimitState[]> {
   const rowsBy = await limitRowsOf(tx, keys ? [...new Set(keys)].sort() : undefined);
   const list = [...rowsBy].filter(([, rows]) => hasQtyLimit(rows)).map(([k]) => k).sort();
   const used = await usedRows(tx, list, excludeRef);

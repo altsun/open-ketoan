@@ -74,6 +74,8 @@ export async function xuLyThayThe(trx: Db, auth: AuthContext, invoiceId: string,
   if (!row) throw Errors.notFound('hoá đơn thay thế / điều chỉnh');
   const inv = (await loadInvoices(trx, auth.tenantId, { id: invoiceId }))[0]!;
   const d = await getDoc(trx, auth.tenantId, receiptId);
+  // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — chọn nhầm phiếu đã được điều chỉnh: chỉ thẳng phiếu điều chỉnh (phiếu cuối mới có hiệu lực) (đóng góp)
+  if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — xử lý hoá đơn vào phiếu đó`);
   if (d.kind !== 'receipt' || d.status === 'cancelled') throw Errors.conflict('Chỉ xử lý vào phiếu nhập mua chưa huỷ');
   const hds = invoicesOf(d);
   const gocTren = hds.find((h) => row.goc.no && sameInvoice({ no: h.no, series: h.serial }, { no: row.goc.no, series: row.goc.series }));
@@ -81,7 +83,6 @@ export async function xuLyThayThe(trx: Db, auth: AuthContext, invoiceId: string,
   if (hds.some((h) => sameInvoice({ no: h.no, series: h.serial }, inv))) throw Errors.conflict(`Hoá đơn ${row.label} đã có trên phiếu ${d.docNo}`);
   const ten = row.quanHe === 'thay_the' ? 'thay thế' : 'điều chỉnh';
   const lyDo = `Hoá đơn ${ten} ${row.label} (ngày ${row.date.split('-').reverse().join('/')}) cho hoá đơn ${row.goc.label}`;
-  if (d.adjustedBy) throw Errors.conflict(`Phiếu ${d.docNo} đã có phiếu điều chỉnh ${d.adjustedBy.docNo} — xử lý hoá đơn vào phiếu đó`);
   const moi: DocInvoice = { no: inv.no, ...(inv.series ? { serial: inv.series } : {}), date: inv.date, total: inv.total, supplierInvoiceId: String(inv.id),
     note: `${row.quanHe === 'thay_the' ? 'Thay thế' : 'Điều chỉnh'} cho HĐ ${invoiceKey(gocTren)}`, by: auth.actorName, at: new Date().toISOString(),
     ...(row.quanHe === 'dieu_chinh' ? { adjusts: invoiceKey(gocTren) } : {}) };

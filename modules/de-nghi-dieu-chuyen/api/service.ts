@@ -20,8 +20,9 @@
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: nghiệp vụ đề nghị điều chuyển (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { STATUS_LABEL, canChange, checkLines, receiveCandidates, vnToday, type Finding, type LineIn } from './domain/rules.js';
+import type { LoTon } from './store.js';
 import {
-  branches, decide, defaultWarehouse, getPhieu, insertPhieu, markApproved, partnerByCode, products, setIntent, setTransfer, stockOf, takeNo, toPhieu, updatePhieu,
+  branches, decide, defaultWarehouse, getPhieu, insertPhieu, lotsOf, markApproved, partnerByCode, products, setIntent, setTransfer, stockOf, takeNo, toPhieu, updatePhieu,
   warehousesOf, type Header, type Tx,
 } from './store.js';
 
@@ -51,6 +52,42 @@ export async function danhMuc(ctx: ActionContext, branch: string) {
       receiveBranches, receiveWarehouses: await warehousesOf(tx, receiveBranches.map((b) => b.code)), canApprove: isApprover(ctx), canApproveReceive: ctx.can(P_DUYET_NHAN), canCreateTransfer: ctx.can(KHO_TRANSFER_PERMISSION),
       statuses: STATUS_LABEL,
     };
+  });
+}
+
+// [2026-12-17 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-131 (chốt 16/12 phương án B): lô tự lấy hạn gần trước; chọn lô thì chọn trong lô đang còn tồn của shop — không gõ tay (đóng góp)
+/**
+ * Kiểm lô trên dòng: dòng không chọn lô → để trống (kế toán duyệt → phiếu chuyển kho, sổ tự lấy lô hạn gần trước), bỏ hạn dùng gõ tay; dòng chọn lô
+ * → lô phải có trong tồn của kho xuất (cùng mã), hạn dùng lấy theo lô (không theo ô gõ), số lượng các dòng cùng lô không vượt tồn lô.
+ */
+export function kiemLo<L extends { sku: string; qty: number; lotNo: string; expDate: string | null }>(lines: readonly L[], lots: readonly LoTon[]): { lines: L[]; findings: Finding[] } {
+  const findings: Finding[] = [];
+  const fold = (x: string) => x.trim().toUpperCase();
+  const dung = new Map<string, number>();
+  const out = lines.map((l, i) => {
+    if (!l.lotNo.trim()) return { ...l, lotNo: '', expDate: null };
+    const lo = lots.find((x) => x.sku === l.sku && fold(x.lotNo) === fold(l.lotNo));
+    if (!lo) {
+      findings.push({ field: `lines[${i}].lotNo`, code: 'DNDC_LOT_UNKNOWN', title: `Dòng ${i + 1}: lô ${l.lotNo} của ${l.sku} không có trong tồn của shop — bấm Chọn lô để chọn lô đang còn`, level: 'block' });
+      return l;
+    }
+    const k = `${lo.sku}|${lo.lotNo}`;
+    dung.set(k, Math.round(((dung.get(k) ?? 0) + Number(l.qty)) * 10_000) / 10_000);
+    if ((dung.get(k) ?? 0) > lo.qty + 1e-9) {
+      findings.push({ field: `lines[${i}].qty`, code: 'DNDC_LOT_OVER', title: `Dòng ${i + 1}: lô ${lo.lotNo} của ${l.sku} chỉ còn ${lo.qty}`, level: 'block' });
+    }
+    return { ...l, lotNo: lo.lotNo, expDate: lo.expDate };
+  });
+  return { lines: out, findings };
+}
+
+/** Lô đang còn tồn ở kho xuất mặc định của chi nhánh, theo mã, hạn gần trước (lô đầu = lô tự lấy). */
+export async function loHang(ctx: ActionContext, branch: string, skus: string[]) {
+  if (!branch || !skus.length) return { warehouseCode: '', items: [] as { sku: string; lots: Omit<LoTon, 'sku'>[] }[] };
+  return ctx.data.module(async (tx) => {
+    const wh = await defaultWarehouse(tx, branch);
+    const lots = wh ? await lotsOf(tx, branch, wh, true, skus) : [];
+    return { warehouseCode: wh ?? '', items: skus.map((sku) => ({ sku, lots: lots.filter((x) => x.sku === sku).map(({ sku: _s, ...x }) => x) })) };
   });
 }
 
@@ -90,7 +127,11 @@ async function build(tx: Tx, i: SaveInput, docDate: string): Promise<Header> {
   if (!wh) throw findingsError(`Chi nhánh ${me.code} chưa có kho đang dùng — khai kho ở Danh mục kho`, [{ field: 'branchCode', code: 'DNDC_NO_WAREHOUSE', title: 'Chi nhánh chưa có kho', level: 'block' }]);
   const skus = i.lines.map((l) => l.sku.trim()).filter(Boolean);
   const [names, stock] = await Promise.all([products(tx, skus), stockOf(tx, me.code, wh, true, skus, true)]);
-  const c = checkLines(i.lines, names, stock);
+  const c0 = checkLines(i.lines, names, stock);
+  // NT-BH-131: lô chọn phải có trong tồn của kho xuất; hạn dùng theo lô.
+  const loSkus = c0.lines.filter((l) => l.lotNo).map((l) => l.sku);
+  const lo = kiemLo(c0.lines, loSkus.length ? await lotsOf(tx, me.code, wh, true, loSkus) : []);
+  const c = { ...c0, lines: lo.lines, findings: [...c0.findings, ...lo.findings] };
   let partner: { code: string; name: string } | null = null;
   const pc = (i.partnerCode ?? '').trim();
   // Khách chỉ để tham khảo (không bắt buộc, không vào KHO01): mã có trong danh mục đối tượng thì lấy tên ở đó; mã khách của website

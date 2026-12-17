@@ -108,21 +108,39 @@ describe.skipIf(!HAS)('NT-BH-015 — phiếu bán / trả nhập tay vào sổ t
     expect((await req('DELETE', `/docs/${saleId}`)).statusCode).toBe(409);
   });
 
-  it('§5 dòng 6: bỏ duyệt → đảo bút toán (số dư về 0), phiếu về nháp; sửa rồi duyệt lại → phiên bản 2', async () => {
+  // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; sửa = Lập điều chỉnh (phiếu mới số mới), ghi sổ thì phiếu cũ đảo về 0 (đóng góp)
+  it('§5 dòng 6 (luật 16/12): bỏ duyệt bị chặn; Lập điều chỉnh → phiếu mới số mới tham chiếu phiếu cũ; ghi sổ → phiếu cũ đảo về 0, Đã được điều chỉnh; sổ chỉ còn phiếu mới', async () => {
     const u = await req('POST', `/docs/${saleId}/unapprove`, { reason: 'Sai giá' });
-    expect(u.statusCode, u.body).toBe(200);
-    expect(u.json().data.status).toBe('draft');
-    expect(await net(`phieu-ban:${saleId}`)).toEqual({});
-    const e = await req('PUT', `/docs/${saleId}`, sale({ id: saleId, lines: [{ lineKey: 'L1', sku: 'SUA330', qty: 3, unitPrice: 300_000 }] }));
+    expect(u.statusCode).toBe(409);
+    expect(u.json().error.message).toContain('Lập điều chỉnh');
+    const e = await req('POST', '/docs', sale({ lines: [{ lineKey: 'L1', sku: 'SUA330', qty: 3, unitPrice: 300_000 }], adjustOf: { id: saleId, reason: 'Sai số lượng' } }));
     expect(e.statusCode, e.body).toBe(200);
-    expect(e.json().data.docNo).toBe(saleNo);
-    const a = await req('POST', `/docs/${saleId}/approve`);
+    const moi = e.json().data;
+    expect(moi.status).toBe('draft');
+    expect(moi.id).not.toBe(saleId);
+    expect(moi.docNo).not.toBe(saleNo);
+    expect(moi.adjustOf).toMatchObject({ id: saleId, docNo: saleNo, rootId: saleId, reason: 'Sai số lượng' });
+    // Chưa ghi sổ điều chỉnh: phiếu cũ vẫn trong sổ; lập thêm điều chỉnh thứ hai → chặn.
+    expect(Object.entries(await net(`phieu-ban:${saleId}`)).find(([x]) => x.startsWith('131'))?.[1]).toBe(648_000);
+    expect((await req('POST', '/docs', sale({ adjustOf: { id: saleId } }))).statusCode).toBe(409);
+    const a = await req('POST', `/docs/${moi.id}/approve`);
     expect(a.statusCode, a.body).toBe(200);
-    expect(await event(`phieu-ban:${saleId}`)).toMatchObject({ status: 'posted', version: 2 });
-    expect(Object.entries(await net(`phieu-ban:${saleId}`)).find(([x]) => x.startsWith('131'))?.[1]).toBe(972_000);
+    const cu = (await app.inject({ method: 'GET', url: `${M}/docs/${saleId}`, headers: auth() })).json().data;
+    expect(cu.status).toBe('cancelled');
+    expect(cu.adjustedBy).toMatchObject({ id: moi.id, docNo: moi.docNo, posted: true });
+    expect(await net(`phieu-ban:${saleId}`)).toEqual({});
+    expect(await event(`phieu-ban:${saleId}`)).toMatchObject({ status: 'cancelled' });
+    expect(Object.entries(await net(`phieu-ban:${moi.id}`)).find(([x]) => x.startsWith('131'))?.[1]).toBe(972_000);
+    // Phiếu cũ không điều chỉnh / huỷ lại được.
+    expect((await req('POST', '/docs', sale({ adjustOf: { id: saleId } }))).statusCode).toBe(409);
+    expect((await req('POST', `/docs/${saleId}/cancel`, { reason: 'x' })).statusCode).toBe(409);
+    const ls = (await app.inject({ method: 'GET', url: `${M}/docs/${moi.id}/lich-su-dieu-chinh`, headers: auth() })).json().data;
+    expect(ls.rows.map((r: { docNo: string; trangThai: string }) => [r.docNo, r.trangThai])).toEqual([[saleNo, 'adjusted'], [moi.docNo, 'approved']]);
+    saleId = moi.id;
+    saleNo = moi.docNo;
   });
 
-  it('§5 dòng 7, §6 dòng 6: trả nối phiếu gốc (originalDocKey), không trả quá số còn trả; bỏ duyệt phiếu bán còn phiếu trả → chặn', async () => {
+  it('§5 dòng 7, §6 dòng 6: trả nối phiếu gốc (originalDocKey), không trả quá số còn trả; huỷ / điều chỉnh phiếu bán còn phiếu trả → chặn', async () => {
     // [2026-11-26 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: dòng trả nối dòng L1 của phiếu gốc; trả quá còn trả bị chặn ngay lúc Ghi (trước: lúc duyệt) (đóng góp)
     const ret = (qty: number) => ({ docType: 'sale_return', docDate: TODAY, branchCode: 'CN01', partner: { code: 'KH001' }, originalDocNo: saleNo, lines: [{ lineKey: 'R1', sku: 'SUA330', qty, originalLineKey: 'L1' }] });
     const r1 = await req('POST', '/docs', ret(1));
@@ -136,9 +154,13 @@ describe.skipIf(!HAS)('NT-BH-015 — phiếu bán / trả nhập tay vào sổ t
     const r2 = await req('POST', '/docs', ret(3));
     expect(r2.statusCode).toBe(400);
     expect(r2.json().error.message).toContain('còn trả được 2');
-    const u = await req('POST', `/docs/${saleId}/unapprove`, {});
-    expect(u.statusCode).toBe(400);
-    expect(u.json().error.message).toContain('bỏ duyệt phiếu trả trước');
+    // Luật 16/12: phiếu bán còn phiếu trả đã duyệt → không huỷ / không lập điều chỉnh được (xử lý phiếu trả trước).
+    const u = await req('POST', `/docs/${saleId}/cancel`, { reason: 'Thử huỷ' });
+    expect(u.statusCode).toBe(409);
+    expect(u.json().error.message).toContain('phiếu trả đã duyệt');
+    const dc = await req('POST', '/docs', sale({ adjustOf: { id: saleId } }));
+    expect(dc.statusCode).toBe(409);
+    expect(dc.json().error.message).toContain('phiếu trả đã duyệt');
   });
 
   // [2026-11-14 03:20 PM Võ Hoàng] NGHIEM-THU — bước 2: giá theo cửa hàng + tồn sổ cho form (đóng góp)

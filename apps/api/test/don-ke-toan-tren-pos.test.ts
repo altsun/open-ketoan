@@ -106,7 +106,7 @@ describe.skipIf(!HAS)('Phiếu BH10 Bán lẻ đã duyệt → sự kiện cho b
     await ctx?.app.close();
   });
 
-  it('nháp không phát; duyệt Bán lẻ → recorded (sale, chi nhánh, không saleType); bỏ duyệt → cancelled; sửa + duyệt lại → recorded bản 2', async () => {
+  it('nháp không phát; duyệt Bán lẻ → recorded (sale, chi nhánh, không saleType); bỏ duyệt bị chặn; Lập điều chỉnh → cũ cancelled, mới recorded', async () => {
     const d = await create(doc('CN02', 2));
     expect(await events(d.id)).toEqual([]);
 
@@ -116,14 +116,16 @@ describe.skipIf(!HAS)('Phiếu BH10 Bán lẻ đã duyệt → sự kiện cho b
     expect(e1[0]!.data).toMatchObject({ docId: d.id, version: 1, kind: 'sale', branchCode: 'CN02', doc: { docNo: d.docNo, status: 'approved', totals: { total: 216_000 } } });
     expect(e1[0]!.data.doc.saleType).toBeUndefined();
 
-    expect((await req('POST', `/docs/${d.id}/unapprove`, {})).statusCode).toBe(200);
-    expect((await req('PUT', `/docs/${d.id}`, doc('CN02', 3))).statusCode).toBe(200);
-    expect((await req('POST', `/docs/${d.id}/approve`)).statusCode).toBe(200);
-    const e2 = await events(d.id);
-    expect(e2.map((e) => [e.type, e.data.version, e.data.branchCode])).toEqual([
-      ['phieu-ban.doc.recorded', 1, 'CN02'], ['phieu-ban.doc.cancelled', 1, 'CN02'], ['phieu-ban.doc.recorded', 2, 'CN02'],
-    ]);
-    expect(e2[2]!.data.doc.totals.total).toBe(324_000);
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Lập điều chỉnh → phiếu cũ cancelled, phiếu mới recorded (cùng chi nhánh, mang adjustOf) (đóng góp)
+    expect((await req('POST', `/docs/${d.id}/unapprove`, {})).statusCode).toBe(409);
+    const dc = await req('POST', '/docs', { ...doc('CN02', 3), adjustOf: { id: d.id, reason: 'Sửa số lượng' } });
+    expect(dc.statusCode, dc.body).toBe(200);
+    const id2 = dc.json().data.id as string;
+    expect((await req('POST', `/docs/${id2}/approve`)).statusCode).toBe(200);
+    expect((await events(d.id)).map((e) => [e.type, e.data.version, e.data.branchCode])).toEqual([['phieu-ban.doc.recorded', 1, 'CN02'], ['phieu-ban.doc.cancelled', 1, 'CN02']]);
+    const e2 = await events(id2);
+    expect(e2.map((e) => [e.type, e.data.version, e.data.branchCode])).toEqual([['phieu-ban.doc.recorded', 1, 'CN02']]);
+    expect(e2[0]!.data.doc).toMatchObject({ totals: { total: 324_000 }, adjustOf: { id: d.id, docNo: d.docNo } });
   });
 
   it('Bán buôn: sự kiện mang doc.saleType = wholesale (website không đưa lên máy bán)', async () => {

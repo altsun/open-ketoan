@@ -55,7 +55,7 @@ describe.skipIf(!HAS)('NT-BH-045 — Duyệt trong phiếu, ô Khách chỉ khá
     expect(codes).toEqual(['DT001', 'KH001']);
   });
 
-  it('§5 Duyệt trong phiếu: Ghi rồi Duyệt → Đã duyệt, danh sách có người lập / người duyệt / ngày duyệt; Bỏ duyệt → Nháp, người duyệt ẩn', async () => {
+  it('§5 Duyệt trong phiếu: Ghi rồi Duyệt → Đã duyệt, danh sách có người lập / người duyệt / ngày duyệt; Bỏ duyệt bị chặn; Huỷ → Đã huỷ', async () => {
     const c = await req('POST', `${M}/docs`, { docType: 'sale', docDate: TODAY, branchCode: 'CN01', partner: { code: 'KH001' }, payments: [], lines: [{ lineKey: 'L1', sku: '1001', qty: 2, unitPrice: 100_000 }] });
     expect(c.statusCode, c.body).toBe(200);
     const id = c.json().data.id as string;
@@ -67,8 +67,12 @@ describe.skipIf(!HAS)('NT-BH-045 — Duyệt trong phiếu, ô Khách chỉ khá
     const row = list.find((x) => x.id === id)!;
     expect(row.approvedBy).toBe(row.createdBy);
     expect(row.approvedAt?.slice(0, 4)).toBe(TODAY.slice(0, 4));
-    const u = await req('POST', `${M}/docs/${id}/unapprove`, { reason: 'NT-BH-045 bỏ duyệt' });
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Huỷ → Đã huỷ, giữ người lập / người duyệt để tra cứu (đóng góp)
+    expect((await req('POST', `${M}/docs/${id}/unapprove`, { reason: 'NT-BH-045 bỏ duyệt' })).statusCode).toBe(409);
+    const u = await req('POST', `${M}/docs/${id}/cancel`, { reason: 'NT-BH-045 huỷ' });
     expect(u.statusCode, u.body).toBe(200);
-    expect(u.json().data.status).toBe('draft');
+    expect(u.json().data.status).toBe('cancelled');
+    const sau = ((await req('GET', `${M}/docs?docType=sale&from=${TODAY}&to=${TODAY}`)).json().data as { id: string; status: string; createdBy?: string }[]).find((x) => x.id === id)!;
+    expect(sau).toMatchObject({ status: 'cancelled', createdBy: row.createdBy });
   });
 });

@@ -20,7 +20,7 @@
   "data": {
     "schema": "mod_de_nghi_dieu_chuyen",
     "tables": ["phieu", "code_counters"],
-    "reads": ["bizcity_read.branches", "bizcity_read.warehouses", "bizcity_read.products", "bizcity_read.stock_on_hand", "bizcity_read.partners"]
+    "reads": ["bizcity_read.branches", "bizcity_read.warehouses", "bizcity_read.products", "bizcity_read.stock_on_hand", "bizcity_read.partners", "bizcity_read.lot_on_hand"]
   },
   "actions": [
     "de-nghi-dieu-chuyen.phieu.list",
@@ -32,7 +32,8 @@
     "de-nghi-dieu-chuyen.phieu.reject-nhan",
     "de-nghi-dieu-chuyen.phieu.approve-nhan",
     "de-nghi-dieu-chuyen.danh-muc.get",
-    "de-nghi-dieu-chuyen.hang.get"
+    "de-nghi-dieu-chuyen.hang.get",
+    "de-nghi-dieu-chuyen.lo.get"
   ],
   "extensions": {
     "screens": [

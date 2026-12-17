@@ -372,9 +372,17 @@ describe('NT-KT-001 chạy phân bổ trên sổ', () => {
       expect(k.status, `${duongDan}: ${JSON.stringify(k.body)}`).toBe(200);
     }
     const sua = await phieu('HO', '64278', 10_000_000, 'KM-QL-KHAC', '2026-10-10');
-    const r = await call(ctx, 'PUT', `/api/v1/vouchers/${sua.id}`, { docType: 'manual', branchCode: 'HO', docDate: '2026-10-10', description: 'Chi phí HO sửa số',
-      lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 12_000_000, costItem: 'KM-QL-KHAC' }] });
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu kế toán đã ghi sổ không sửa tại chỗ: Lập điều chỉnh (phiếu mới 12tr), phiếu 10tr đảo về 0 (đóng góp)
+    expect((await call(ctx, 'PUT', `/api/v1/vouchers/${sua.id}`, { docType: 'manual', branchCode: 'HO', docDate: '2026-10-10', description: 'Chi phí HO sửa số',
+      lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 12_000_000, costItem: 'KM-QL-KHAC' }] })).status).toBe(409);
+    const r = await call(ctx, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'HO', docDate: '2026-10-10', description: 'Chi phí HO sửa số',
+      lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 12_000_000, costItem: 'KM-QL-KHAC' }], adjustOf: { id: String(sua.id), reason: 'Sửa số tiền' } });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.data.docNo).not.toBe(sua.docNo);
+    {
+      const { db } = await import('../src/db/client.js');
+      expect((await db.selectFrom('accounting_events').select('status').where('id', '=', String(sua.id)).executeTakeFirstOrThrow()).status).toBe('cancelled');
+    }
     const huy = await phieu('HO', '64278', 7_000_000, 'KM-QL-KHAC', '2026-10-12');
     expect((await call(ctx, 'POST', '/api/v1/documents/cancel', { docKey: huy.docKey, reason: 'Nhập nhầm' })).status).toBe(200);
     // Bút toán đảo lập trước PHASE-044 B5 (11/12/2026) không mang chiều phân tích — giả lập dữ liệu cũ đó (sổ chặn sửa nên tắt trigger trong giao dịch).

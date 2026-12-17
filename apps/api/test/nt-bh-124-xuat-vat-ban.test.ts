@@ -167,19 +167,30 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       expect(z.json().error.message).toBe(MSG_KHONG_HD);
     });
 
-    it('AC6 chứng từ đã xuất hoá đơn: không đổi Xuất VAT (đã duyệt, hoặc bỏ duyệt mà còn số hoá đơn) — báo đúng câu; màn được cờ khoá', async () => {
+    it('AC6 chứng từ đã xuất hoá đơn: không đổi Xuất VAT (đã duyệt, hoặc phiếu điều chỉnh giữ số hoá đơn) — báo đúng câu; màn được cờ khoá', async () => {
       const lines = chinh.lines.map((l) => (l.sku === 'C124' ? { ...l, xuatVat: false } : l));
       const r1 = await req(ctx, 'PUT', `${M}/docs/${chinh.id}`, { ...sale(lines), docNo: chinh.docNo, invoice: { no: 'HD124001', date: TODAY } });
       expect(r1.statusCode).toBe(409);
       expect(r1.json().error.message).toBe(MSG_DA_KHOA);
-      const back = await ok<Doc>(req(ctx, 'POST', `${M}/docs/${chinh.id}/unapprove`, { reason: 'Thử NT-BH-124' }));
-      expect(back.status).toBe('draft');
-      expect(back.xuatVatKhoa).toBe(true);
-      const r2 = await req(ctx, 'PUT', `${M}/docs/${chinh.id}`, { ...sale(lines), docNo: chinh.docNo, invoice: { no: 'HD124001', date: TODAY } });
+      // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; phiếu điều chỉnh giữ số hoá đơn đã xuất vẫn khoá Xuất VAT; đổi hoá đơn (thay thế) thì được đổi (đóng góp)
+      expect((await req(ctx, 'POST', `${M}/docs/${chinh.id}/unapprove`, { reason: 'Thử NT-BH-124' })).statusCode).toBe(409);
+      const dcBody = (ls: typeof lines, inv: string, note?: string) => ({ ...sale(ls), invoice: { no: inv, date: TODAY }, adjustOf: { id: chinh.id, reason: 'Thử NT-BH-124' }, ...(note ? { note } : {}) });
+      const r2 = await req(ctx, 'POST', `${M}/docs`, dcBody(lines, 'HD124001'));
       expect(r2.statusCode).toBe(409);
       expect(r2.json().error.message).toBe(MSG_DA_KHOA);
-      // Không đổi ô thì sửa khác vẫn được (ghi chú).
-      await ok(req(ctx, 'PUT', `${M}/docs/${chinh.id}`, { ...sale(chinh.lines), docNo: chinh.docNo, invoice: { no: 'HD124001', date: TODAY }, note: 'Sửa ghi chú' }));
+      // Không đổi ô thì điều chỉnh khác vẫn được (ghi chú); nháp điều chỉnh mang cờ khoá, sửa nháp đổi ô vẫn chặn.
+      const hienTai = await ok<Doc>(req(ctx, 'GET', `${M}/docs/${chinh.id}`));
+      const dc = await ok<Doc>(req(ctx, 'POST', `${M}/docs`, dcBody(hienTai.lines, 'HD124001', 'Sửa ghi chú')));
+      expect(dc.status).toBe('draft');
+      expect(dc.xuatVatKhoa).toBe(true);
+      const r3 = await req(ctx, 'PUT', `${M}/docs/${dc.id}`, { ...sale(lines), docNo: dc.docNo, invoice: { no: 'HD124001', date: TODAY } });
+      expect(r3.statusCode).toBe(409);
+      expect(r3.json().error.message).toBe(MSG_DA_KHOA);
+      // Hoá đơn thay thế (số mới) → đổi được Xuất VAT.
+      const dc2 = await ok<Doc>(req(ctx, 'PUT', `${M}/docs/${dc.id}`, { ...sale(lines), docNo: dc.docNo, invoice: { no: 'HD124009', date: TODAY } }));
+      expect(dc2.lines.find((l) => l.sku === 'C124')).toMatchObject({ xuatVat: false });
+      expect(dc2.xuatVatKhoa).toBeUndefined();
+      await ok(req(ctx, 'POST', `${M}/docs/${dc.id}/cancel`, { reason: 'Thử xong' }));
     });
   });
 

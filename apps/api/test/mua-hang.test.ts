@@ -125,7 +125,7 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     expect(JSON.stringify(ck.entries)).toMatch(/515/);
   });
 
-  it('trả hàng, nhận quà (711), chi phí phân bổ (SL 0, tổng khớp), thưởng; bỏ duyệt đảo sổ', async () => {
+  it('trả hàng, nhận quà (711), chi phí phân bổ (SL 0, tổng khớp), thưởng; huỷ phiếu trả đảo sổ', async () => {
     const ret = await save(receipt({ kind: 'return', docDate: '2026-10-15', refIds: [th1], orderDiscount: { pct: 7 }, lines: [line(V, 4, 431000)] }));
     const retOk = await approve(ret.id);
     expect(retOk.links[0].role).toBe('Trả lại hàng mua');
@@ -159,11 +159,12 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     expect((await approve(rb.id)).links[0].role).toBe('Thưởng / CK giảm giá vốn');
     expect((await call(ctx, 'POST', '/api/v1/purchase/documents', { kind: 'rebate', docDate: '2026-10-31', branchCode: 'CN01', partnerCode: 'NCC-TH', amount: pv.amount, rebate: { policyCode: 'TH-THUONG', period: '2026-10', base: 1, rate: 1, detail: [] }, allocation: pv.allocation, lines: [] })).status).toBe(409);
 
-    // Phiếu nhập đang có phiếu trả hàng dựa vào: không bỏ duyệt được.
+    // luật 16/12: không Bỏ ghi. Phiếu nhập đang có phiếu trả dựa vào: không Huỷ được; Huỷ phiếu trả thì đảo bút toán + kho
     expect((await call(ctx, 'POST', `/api/v1/purchase/documents/${th1}/unapprove`)).status).toBe(409);
-    const un = await call(ctx, 'POST', `/api/v1/purchase/documents/${ret.id}/unapprove`);
+    expect((await call(ctx, 'POST', `/api/v1/purchase/documents/${th1}/cancel`, { reason: 'thử' })).status).toBe(409);
+    const un = await call(ctx, 'POST', `/api/v1/purchase/documents/${ret.id}/cancel`, { reason: 'Lập sai' });
     expect(un.status, JSON.stringify(un.body)).toBe(200);
-    expect(un.body.data).toMatchObject({ status: 'draft', links: [] });
+    expect(un.body.data).toMatchObject({ status: 'cancelled' });
     expect((await call(ctx, 'GET', `/api/v1/documents/${retOk.links[0].eventId}`)).body.data.status).toBe('cancelled');
     expect(await moves(retOk.links[0].eventId)).toEqual([]);
   });
