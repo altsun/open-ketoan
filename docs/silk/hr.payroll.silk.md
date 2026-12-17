@@ -3,11 +3,11 @@ silk: bizcity_silk_thread@1
 id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
-keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH, lương treo, bị trả về, bounced salary transfer, unpaid salary]
+keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH, lương treo, bị trả về, bounced salary transfer, unpaid salary, C12-TS, ốm đau, thai sản, trợ cấp BHXH, sickness benefit, maternity benefit]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: caf5110ad6b75de39d98b3d7991081a099844cac
+commit: 779a81b3a99067d58a168cbc2d81195b93c7eacf
 updated: 2026-12-17
 origin: native
 spec: mixed
@@ -36,6 +36,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-17 02:20 PM khanhtd] PHASE-044 — G13 có mã: R17 ngân hàng trả về → huỷ cả lệnh chi, lương treo; màn NSU16 (nút Ngân hàng trả về, khối Lương treo), NSU05 chặn huỷ lẻ; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 02:38 PM khanhtd] PHASE-044 — G11: quyết định 17/12 (nhập tay C12-TS theo quỹ, còn lệch chưa chấp nhận thì chặn nộp BH) theo NT-NS-005; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 02:53 PM khanhtd] PHASE-044 — G11 có mã: R18 đối chiếu C12-TS, chặn nộp BH khi lệch chưa chấp nhận; màn NSU17 (cột C12-TS, form Đối chiếu C12); ghim lại commit (đóng góp) -->
+<!-- [2026-12-17 02:59 PM khanhtd] PHASE-044 — G12: quyết định 17/12 (trợ cấp ốm đau / thai sản BHXH trả thay lương: trả và ghi sổ cùng bảng lương tháng kỳ trả, Nợ 3383 / Có 334 theo lý do; tiền BHXH về lập phiếu thu ở Quỹ) theo NT-NS-006; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -86,6 +87,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 17/12/2026 (G17, khanhtd): bảng lương đã khoá điều chỉnh ở bảng kỳ sau bằng dòng truy lĩnh / truy thu nhập tay (kỳ gốc, số tiền, lý do), không tự tính lại kỳ gốc; thuế TNCN tính vào kỳ chi trả; phần thuộc lương đóng BH truy đóng theo tỷ lệ, trần của bảng gốc, nộp cùng kỳ này, lên D02-LT là điều chỉnh từ kỳ gốc; truy thu làm thực lĩnh âm thì chặn (chia sang kỳ sau), vượt 30% thu nhập kỳ thì cảnh báo.
 - 17/12/2026 (G13, khanhtd): lệnh chi đã chuyển mà ngân hàng trả về thì ghi "bị trả về" (ngày, lý do) và huỷ cả lệnh — đảo mọi phiếu chi của lệnh, bảng lương về còn phải chi, chi lại bằng lệnh mới; phiếu chi sinh từ lệnh không huỷ lẻ; lương treo (lệnh trả về mà bảng chưa chi lại xong) hiện ở Việc cần làm và chuông hằng ngày, không ngưỡng ngày.
 - 17/12/2026 (G11, khanhtd): số trên thông báo C12-TS nhập tay theo đơn vị BHXH × kỳ, từng quỹ BHXH / BHYT / BHTN; lệch với số trích trên bảng lương mà chưa có lý do chấp nhận (kế toán trưởng / chủ đơn vị ghi) thì chặn nộp BH của đơn vị × kỳ đó.
+- 17/12/2026 (G12, khanhtd): trợ cấp ốm đau / thai sản / dưỡng sức do BHXH duyệt nhập theo từng người (loại, số quyết định, ngày, số ngày, số tiền, kỳ trả); trả cùng bảng lương tháng của kỳ trả — số còn phải chi cộng thêm, lệnh chi trả luôn; ghi sổ cùng lúc ghi sổ bảng lương đó, mỗi dòng một phiếu Nợ 3383 / Có 334 theo lý do khai ở NSU09 (không vào chi phí); tiền BHXH chuyển về lập phiếu thu ở Quỹ như thường, module không ghi.
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 ## Chưa quyết
@@ -97,6 +99,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - G17: giảm lương đóng BH hồi tố (thoái thu) qua truy thu chưa hỗ trợ; lãi chậm đóng khi truy đóng chưa tính; trần BHTN khi truy đóng theo vùng hiện tại của hồ sơ (NT-NS-003 §5).
 - G13: ngân hàng chỉ trả về vài dòng — có cần trả về từng dòng thay vì huỷ cả lệnh; phí ngân hàng của giao dịch trả về (NT-NS-004 §5).
 - G11: chưa nhập C12 thì không chặn nộp (đề xuất); số dư sổ tài khoản BH chỉ tham khảo, không chặn (đề xuất); nhập file C12 từ cổng BHXH; sai số làm tròn của C12 (NT-NS-005 §5).
+- G12: trợ cấp không vào thu nhập chịu thuế / BH (đề xuất theo luật); chặn trùng số quyết định cùng người cùng loại (đề xuất); hiện trên phiếu lương, nhập file C70a-HD, đối chiếu tiền BHXH chuyển về — để sau (NT-NS-006 §5).
 - Q044-10: tách phiếu nộp đoàn phí.
 - Chia [24] vào [25]–[28] theo loại thu nhập miễn (G08) — chờ kế toán.
 - Chặn 3 ngày tính theo ngày duyệt đổi số tài khoản (phiếu NT-NS-001 dòng ví dụ) — chờ kế toán xác nhận.
@@ -108,7 +111,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Nghiệm thu
 
-`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp).
+`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-006-bhxh-tra-thay.md` (Nháp).
 
 ## Dùng lại
 

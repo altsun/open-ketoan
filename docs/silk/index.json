@@ -225,7 +225,13 @@
         "lương treo",
         "bị trả về",
         "bounced salary transfer",
-        "unpaid salary"
+        "unpaid salary",
+        "C12-TS",
+        "ốm đau",
+        "thai sản",
+        "trợ cấp BHXH",
+        "sickness benefit",
+        "maternity benefit"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -236,7 +242,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "caf5110ad6b75de39d98b3d7991081a099844cac",
+      "commit": "779a81b3a99067d58a168cbc2d81195b93c7eacf",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
