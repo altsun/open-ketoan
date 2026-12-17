@@ -11,6 +11,7 @@
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): service tờ khai 05/KK-TNCN, ghi nhận lần nộp, khoá bỏ ghi sổ quý đã nộp (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { remindDays } from './cai-dat.js';
 import { deadlineState } from './domain/bao-hiem.js';
 import { changedFigures, check05KK, declare05KK, quarterDeadline, quarterOf } from './domain/to-khai.js';
 import { periodRange } from './domain/thue-tncn.js';
@@ -42,12 +43,13 @@ async function compute(tx: Tx, period: string) {
 export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
   assertAllBranches(ctx);
   const period = i.period || currentQuarter();
+  const within = await remindDays(ctx);
   return ctx.data.module(async (tx) => {
     const { range, figures, paid, findings } = await compute(tx, period);
     const history = (await listDeclarations(tx, period)).map(toDeclaration);
     const last = history.find((d) => d.status === 'submitted') ?? null;
     const deadline = quarterDeadline(period);
-    const due = deadlineState(deadline.slice(0, 7), vnToday(), last ? 0 : 1);
+    const due = deadlineState(deadline.slice(0, 7), vnToday(), last ? 0 : 1, within); // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14: số ngày nhắc theo cài đặt (đóng góp)
     return {
       period, ...range, figures, paid, findings, deadline, daysLeft: due.daysLeft, state: due.state, history,
       next: last ? { seq: last.seq + 1, kind: 'bo-sung' as const } : { seq: 0, kind: 'lan-dau' as const },

@@ -4,6 +4,7 @@
  * khác hỗ trợ), duyệt / bỏ duyệt / huỷ. Màn báo trước điều biết chắc (thiếu nguồn, số âm); lỗi máy chủ tô đúng ô theo `error.fields`.
  */
 // [2026-12-14 06:40 PM khanhtd] PHASE-044 — B11 (S044-13): form quỹ năng suất (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -16,6 +17,57 @@ type Line = { employeeId: string; employeeCode: string; employeeName: string; ho
 const EMPTY: Head = { revenue: '', target: '', ratePct: '', thresholdPct: '90', capPct: '150', shrinkAdjPct: '100', mysteryAdjPct: '100', source: '', note: '' };
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 const clean = (s: string) => s.replace(/[^\d.]/g, '');
+
+/** Chữ của dấu ? cạnh nhãn ô (rê chuột để xem). */
+const j = (...a: string[]) => a.join('\n');
+const H = {
+  period: j(
+    'Tháng lương của quỹ; mỗi kỳ × cửa hàng chỉ một quỹ chưa huỷ. Không đổi được sau khi lập.',
+    'Bảng công của cửa hàng kỳ này phải đã chốt (NSU06): máy lấy công thực tế = công hưởng lương − phép năm − lễ. Kỳ không có bảng công thì công = 0, nhập tay.',
+    'Số chia vào bảng lương tháng của kỳ này.',
+  ),
+  branch: j(
+    'Cửa hàng (chi nhánh) có quỹ. Không đổi được sau khi lập.',
+    'Máy lấy sẵn nhân viên của cửa hàng có hợp đồng trong kỳ; chức danh theo quỹ gần nhất (lần đầu: thu ngân / bán hàng).',
+  ),
+  revenue: j(
+    'Doanh thu thuần của cửa hàng trong kỳ, nhập theo báo cáo doanh thu POS (phần mềm chưa đọc thẳng từ POS). Không được âm.',
+    '% đạt = doanh thu ÷ chỉ tiêu: dưới ngưỡng thì quỹ = 0; vượt trần thì doanh thu chỉ tính tới trần.',
+  ),
+  target: j(
+    'Chỉ tiêu doanh thu của cửa hàng trong kỳ, theo quy chế / kế hoạch giao. Phải lớn hơn 0.',
+    'Là mốc để tính % đạt, ngưỡng kích hoạt và trần.',
+  ),
+  ratePct: j(
+    'Phần trăm doanh thu được tính đưa vào quỹ, theo quy chế lương năng suất. Lớn hơn 0, tối đa 100.',
+    'Quỹ = tỷ lệ × doanh thu được tính × hệ số hao hụt × hệ số khách hàng bí mật.',
+  ),
+  thresholdPct: j(
+    'Phải đạt từ % chỉ tiêu này mới có quỹ (mặc định 90). Từ 0 đến 200.',
+    'Dưới ngưỡng: quỹ = 0, màn báo nhắc.',
+  ),
+  capPct: j(
+    'Doanh thu được tính tối đa bằng % chỉ tiêu này (mặc định 150) để tránh chi đột biến. Từ 100 trở lên.',
+    'Phần doanh thu vượt trần không vào quỹ.',
+  ),
+  shrinkAdjPct: j(
+    'Điều chỉnh quỹ theo tỷ lệ hao hụt kiểm kê, theo quy chế. Từ 0 đến 200.',
+    '100 = giữ nguyên; dưới 100 giảm quỹ, trên 100 tăng quỹ.',
+  ),
+  mysteryAdjPct: j(
+    'Điều chỉnh quỹ theo điểm phiếu chấm khách hàng bí mật, theo quy chế. Từ 0 đến 200.',
+    '100 = giữ nguyên; dưới 100 giảm quỹ, trên 100 tăng quỹ.',
+  ),
+  source: j(
+    'Bắt buộc: ghi số / tên báo cáo đã dùng — báo cáo doanh thu POS, biên bản kiểm kê, phiếu chấm khách hàng bí mật.',
+    'Số liệu đang nhập tay, người duyệt đối chiếu theo nguồn này trước khi duyệt.',
+  ),
+  note: 'Ghi chú nội bộ của quỹ; không ảnh hưởng số tính.',
+  reason: j(
+    'Bắt buộc khi Huỷ quỹ (quỹ nháp) hoặc Bỏ duyệt (quỹ đã duyệt); lý do bỏ duyệt hiện ở đầu quỹ khi về nháp.',
+    'Bỏ duyệt đưa quỹ về nháp để sửa; bảng lương tháng có người trong quỹ đã gửi duyệt trở đi thì trả lại bảng đó về nháp trước.',
+  ),
+};
 
 function precheckHead(v: Head) {
   const e: Record<string, string> = {};
@@ -43,17 +95,17 @@ function HeadFields({ v, set, errs, disabled }: { v: Head; set: (k: keyof Head, 
     </Field>{msg(k)}</div>
   );
   return <>
-    {n('revenue', 'Doanh thu thuần (bắt buộc)', 'Doanh thu thuần POS của cửa hàng trong kỳ')}
-    {n('target', 'Chỉ tiêu (bắt buộc)', 'Chỉ tiêu doanh thu của kỳ')}
-    {n('ratePct', 'Tỷ lệ quỹ % (bắt buộc)', 'Theo quy chế lương năng suất')}
-    {n('thresholdPct', 'Ngưỡng kích hoạt %', 'Đạt từ % chỉ tiêu này mới có quỹ')}
-    {n('capPct', 'Trần %', 'Doanh thu được tính tối đa % chỉ tiêu này')}
-    {n('shrinkAdjPct', 'Hệ số hao hụt %', 'Theo tỷ lệ hao hụt kiểm kê; 100 = không điều chỉnh')}
-    {n('mysteryAdjPct', 'Hệ số khách hàng bí mật %', 'Theo điểm khách hàng bí mật; 100 = không điều chỉnh')}
-    <div data-field="source" style={{ gridColumn: 'span 2' }}><Field label="Nguồn số liệu (bắt buộc)" hint="Số liệu nhập theo báo cáo — chưa đọc thẳng từ POS">
+    {n('revenue', 'Doanh thu thuần (bắt buộc)', H.revenue)}
+    {n('target', 'Chỉ tiêu (bắt buộc)', H.target)}
+    {n('ratePct', 'Tỷ lệ quỹ % (bắt buộc)', H.ratePct)}
+    {n('thresholdPct', 'Ngưỡng kích hoạt %', H.thresholdPct)}
+    {n('capPct', 'Trần %', H.capPct)}
+    {n('shrinkAdjPct', 'Hệ số hao hụt %', H.shrinkAdjPct)}
+    {n('mysteryAdjPct', 'Hệ số khách hàng bí mật %', H.mysteryAdjPct)}
+    <div data-field="source" style={{ gridColumn: 'span 2' }}><Field label="Nguồn số liệu (bắt buộc)" hint={H.source}>
       <input className={`input${bad('source')}`} disabled={disabled} value={v.source} onChange={(e) => set('source', e.target.value)} title="Báo cáo doanh thu POS, biên bản kiểm kê, phiếu chấm khách hàng bí mật" />
     </Field>{msg('source')}</div>
-    <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú"><input className="input" disabled={disabled} value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
+    <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú" hint={H.note}><input className="input" disabled={disabled} value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
   </>;
 }
 
@@ -92,10 +144,10 @@ export function NangSuatLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | unde
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="period"><Field label="Kỳ (bắt buộc)">
+          <div data-field="period"><Field label="Kỳ (bắt buộc)" hint={H.period}>
             <input className={`input${errs.period ? ' is-invalid' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ lương" />
           </Field>{errs.period && <div className="field-error" role="alert">{errs.period}</div>}</div>
-          <div data-field="branchCode" style={{ gridColumn: 'span 2' }}><Field label="Cửa hàng (bắt buộc)">
+          <div data-field="branchCode" style={{ gridColumn: 'span 2' }}><Field label="Cửa hàng (bắt buộc)" hint={H.branch}>
             <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={branch} onChange={(e) => setBranch(e.target.value)} title="Cửa hàng của quỹ">
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
@@ -247,7 +299,7 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
           </div>}
         </fieldset>}
 
-        {f && (draft || f.status === 'approved') && (canLap || canDuyet) && <div data-field="reason"><Field label="Lý do (huỷ quỹ, bỏ duyệt)">
+        {f && (draft || f.status === 'approved') && (canLap || canDuyet) && <div data-field="reason"><Field label="Lý do (huỷ quỹ, bỏ duyệt)" hint={H.reason}>
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />
         </Field>{msg('reason')}</div>}
       </div>

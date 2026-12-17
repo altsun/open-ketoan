@@ -9,7 +9,7 @@
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": {
-    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "ledger.submit", "ledger.cancel", "ledger.query", "settings.registry"]
+    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "ledger.submit", "ledger.cancel", "ledger.query", "settings.registry", "events.subscribe", "events.clock", "notify.inapp"]
   },
   "permissions": [
     { "key": "nhan-su:nhan-vien-xem", "label": "Hồ sơ nhân viên — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
@@ -18,6 +18,7 @@
     { "key": "nhan-su:so-tai-khoan-duyet", "label": "Số tài khoản nhận lương — duyệt / từ chối yêu cầu đổi", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:lenh-chi-duyet", "label": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:lenh-chi-duyet-2", "label": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)", "roles": ["owner"], "risk": "high" },
+    { "key": "nhan-su:cai-dat-sua", "label": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:don-vi-bhxh-sua", "label": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "nhan-su:hop-dong-xem", "label": "Hợp đồng lao động — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:hop-dong-lap", "label": "Hợp đồng lao động — thêm, sửa bản nháp", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
@@ -56,7 +57,7 @@
     "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries",
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
-      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations"],
+      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners"]
   },
   "libraries": [
@@ -81,6 +82,8 @@
     "nhan-su.bang-luong.list",
     "nhan-su.bang-luong.tinh",
     "nhan-su.bang-luong.tra-lai",
+    "nhan-su.bao-cao.nguoi-phu-thuoc",
+    "nhan-su.bao-cao.trich-bh",
     "nhan-su.ca.list",
     "nhan-su.ca.save",
     "nhan-su.cai-dat.get",
@@ -92,13 +95,15 @@
     "nhan-su.chi-luong.tam-ung",
     "nhan-su.chi-luong.tam-ung-nhieu",
     "nhan-su.danh-muc.get",
-    "nhan-su.don-vi-bhxh.list",
-    "nhan-su.don-vi-bhxh.save",
     "nhan-su.don-tu.duyet",
     "nhan-su.don-tu.huy",
     "nhan-su.don-tu.lap",
     "nhan-su.don-tu.list",
     "nhan-su.don-tu.tu-choi",
+    "nhan-su.don-vi-bhxh.list",
+    "nhan-su.don-vi-bhxh.save",
+    "nhan-su.dot-tra-luong.list",
+    "nhan-su.dot-tra-luong.save",
     "nhan-su.hop-dong.duyet",
     "nhan-su.hop-dong.huy",
     "nhan-su.hop-dong.list",
@@ -140,6 +145,10 @@
     "nhan-su.nhan-vien.list",
     "nhan-su.nhan-vien.ngung",
     "nhan-su.nhan-vien.save",
+    "nhan-su.nhap.hop-dong",
+    "nhan-su.nhap.ngay-cong",
+    "nhan-su.nhap.nguoi-phu-thuoc",
+    "nhan-su.nhap.nhan-vien",
     "nhan-su.nop-bh.d02",
     "nhan-su.nop-bh.huy",
     "nhan-su.nop-bh.list",
@@ -184,7 +193,10 @@
     "nhan-su.trich-truoc.goi-y",
     "nhan-su.trich-truoc.huy",
     "nhan-su.trich-truoc.lap",
-    "nhan-su.trich-truoc.list"
+    "nhan-su.trich-truoc.list",
+    "nhan-su.viec-can-lam.list",
+    "nhan-su.vung-luong.list",
+    "nhan-su.vung-luong.save"
   ],
   "ledger": {
     "submits": [
@@ -199,7 +211,7 @@
     "bizcity.nhan_su.reason_bonus", "bizcity.nhan_su.reason_bonus_pit", "bizcity.nhan_su.accrual_partner",
     "bizcity.nhan_su.reason_pit_settle_due", "bizcity.nhan_su.reason_pit_settle_refund",
     "bizcity.nhan_su.reason_term_leave", "bizcity.nhan_su.reason_severance", "bizcity.nhan_su.reason_term_comp",
-    "bizcity.nhan_su.bank_change_hold_days"],
+    "bizcity.nhan_su.bank_change_hold_days", "bizcity.nhan_su.remind_days"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su/nhan-vien",
@@ -287,8 +299,15 @@
       { "key": "nhan-su.cai-dat", "code": "NSU09", "group": "Nhân sự", "label": "Cài đặt nhân sự – lương", "path": "/app/nhan-su/cai-dat",
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem cài đặt (ghi cần settings:write)", "kind": "xem" },
-          "don-vi-bhxh": { "permission": "nhan-su:don-vi-bhxh-sua", "label": "Thêm / sửa đơn vị BHXH", "kind": "ghi" } } }
+          "don-vi-bhxh": { "permission": "nhan-su:don-vi-bhxh-sua", "label": "Thêm / sửa đơn vị BHXH", "kind": "ghi" },
+          "cai-dat-sua": { "permission": "nhan-su:cai-dat-sua", "label": "Khai danh mục vùng lương, đợt trả lương", "kind": "ghi" } } },
+      { "key": "nhan-su.bao-cao", "code": "NSU18", "group": "Nhân sự", "label": "Báo cáo nhân sự – lương", "path": "/app/nhan-su/bao-cao",
+        "operations": {
+          "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem bảng trích bảo hiểm", "kind": "xem" },
+          "bao-mat": { "permission": "nhan-su:luong-bao-mat-xem", "label": "Xem số của nhóm lương bảo mật", "kind": "xem" },
+          "npt": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem danh sách người phụ thuộc", "kind": "xem" } } }
     ]
   },
+  "events": { "subscribes": [{ "type": "bizcity.clock.daily", "version": 1 }] },
   "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }
 }

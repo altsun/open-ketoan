@@ -11,6 +11,7 @@ import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBo
 import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Order, type Payment, type RemitKind, type Run } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
 import { LenhChiForm } from './LenhChiForm';
+import { ViecCanLam } from './ViecCanLam';
 // [2026-12-16 02:01 PM khanhtd] PHASE-044 — G02: nút Lập lệnh chi thay Chi lương trực tiếp; hiện lệnh đang mở của bảng (đóng góp)
 
 type Recon = Due & { ledger: Record<string, number> | null; account?: string; matched?: boolean };
@@ -89,6 +90,8 @@ export function ChiLuongPage() {
     <div>
       <PageHeader title="Chi lương, nộp BH / thuế" code="NSU05"
         subtitle="Chọn bảng lương đã ghi sổ: chi lương từng người (thực lĩnh − tạm ứng), nộp BHXH / BHYT / BHTN / KPCĐ / thuế TNCN, huỷ phiếu, đối chiếu 334 với sổ. Tạm ứng lương lập khi bảng kỳ đó còn nháp." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['luong', 'bh']} />
       <ErrorBox error={runs.error ? errorText(runs.error) : due.error ? errorText(due.error) : error} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

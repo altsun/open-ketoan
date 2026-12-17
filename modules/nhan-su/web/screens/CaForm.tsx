@@ -3,9 +3,36 @@
  * = (ra − vào, ca qua đêm cộng 24h) − nghỉ giữa ca; màn tính trước để người nhập thấy. Mã không đổi sau khi lập.
  */
 // [2026-12-12 02:10 PM khanhtd] PHASE-044 — B6 (S044-8): form thêm / sửa ca làm việc (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type Shift } from '../lib';
+
+/** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
+const H = {
+  code: [
+    'Mã ngắn để chọn ca khi chấm công (vd S1, CA-TOI): chữ, số, dấu . _ -, tối đa 32 ký tự.',
+    'Lập xong không đổi được mã. Ca không xoá được; thôi dùng thì bỏ chọn "Còn dùng".',
+  ].join('\n'),
+  name: 'Tên hiện cạnh mã trong danh sách chọn ca ở bảng công (vd Ca sáng). Bắt buộc, tối đa 120 ký tự.',
+  startTime: [
+    'Giờ bắt đầu ca (HH:MM).',
+    'Giờ làm của ca = (giờ ra − giờ vào) − phút nghỉ giữa ca; máy tính sẵn ở dòng dưới.',
+  ].join('\n'),
+  endTime: [
+    'Giờ kết thúc ca (HH:MM).',
+    'Nhỏ hơn hoặc bằng giờ vào = ca qua đêm: máy cộng 24 giờ khi tính giờ làm.',
+  ].join('\n'),
+  breakMinutes: [
+    'Số phút nghỉ giữa ca, không tính vào giờ làm (0–719).',
+    'Phải ngắn hơn cả ca, không thì giờ làm ≤ 0 và máy chặn.',
+  ].join('\n'),
+  nightHours: [
+    'Số giờ làm của ca rơi vào khoảng 22h–6h; ca ban ngày để 0.',
+    'Không quá giờ làm của ca.',
+    'Chọn ca này cho một ngày ở bảng công thì máy điền sẵn "Giờ làm đêm" của ngày; bảng lương tính phụ cấp làm đêm từ đó.',
+  ].join('\n'),
+};
 
 const mins = (t: string) => { const [h, m] = t.split(':').map(Number) as [number, number]; return h * 60 + m; };
 export const shiftHours = (start: string, end: string, brk: number) => {
@@ -55,8 +82,8 @@ export function CaForm({ shift, onClose, onDone }: { shift: Shift | null; onClos
     } finally { setBusy(false); }
   }
   const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
-  const inp = (k: 'code' | 'name' | 'startTime' | 'endTime' | 'breakMinutes' | 'nightHours', label: string, title: string, type = 'text') => (
-    <div data-field={k}><Field label={label}>
+  const inp = (k: 'code' | 'name' | 'startTime' | 'endTime' | 'breakMinutes' | 'nightHours', label: string, hint: string, title: string, type = 'text') => (
+    <div data-field={k}><Field label={label} hint={hint}>
       <input className={`input${errs[k] ? ' is-invalid' : ''}`} type={type} value={v[k]} disabled={k === 'code' && !!shift} title={title}
         onChange={(e) => set(k, k === 'breakMinutes' || k === 'nightHours' ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)} />
     </Field>{box(k)}</div>
@@ -68,13 +95,13 @@ export function CaForm({ shift, onClose, onDone }: { shift: Shift | null; onClos
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error} />
-        {inp('code', 'Mã ca (bắt buộc, không đổi sau khi lập)', 'Mã ca')}
-        {inp('name', 'Tên ca (bắt buộc)', 'Tên ca')}
+        {inp('code', 'Mã ca (bắt buộc, không đổi sau khi lập)', H.code, 'Mã ca')}
+        {inp('name', 'Tên ca (bắt buộc)', H.name, 'Tên ca')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
-          {inp('startTime', 'Giờ vào', 'Giờ vào ca', 'time')}
-          {inp('endTime', 'Giờ ra (nhỏ hơn giờ vào = qua đêm)', 'Giờ ra ca', 'time')}
-          {inp('breakMinutes', 'Nghỉ giữa ca (phút)', 'Phút nghỉ giữa ca, không tính công')}
-          {inp('nightHours', 'Giờ đêm của ca (22h–6h)', 'Số giờ của ca rơi vào ban đêm — điền sẵn giờ đêm cho ngày xếp ca này')}
+          {inp('startTime', 'Giờ vào', H.startTime, 'Giờ vào ca', 'time')}
+          {inp('endTime', 'Giờ ra (nhỏ hơn giờ vào = qua đêm)', H.endTime, 'Giờ ra ca', 'time')}
+          {inp('breakMinutes', 'Nghỉ giữa ca (phút)', H.breakMinutes, 'Phút nghỉ giữa ca, không tính công')}
+          {inp('nightHours', 'Giờ đêm của ca (22h–6h)', H.nightHours, 'Số giờ của ca rơi vào ban đêm — điền sẵn giờ đêm cho ngày xếp ca này')}
         </div>
         <div className="muted">Giờ làm của ca: <b>{hours > 0 ? hours : '—'}</b> giờ.</div>
         <label title="Ca ngừng dùng không xếp được nữa; ngày công cũ giữ nguyên"><input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Còn dùng</label>

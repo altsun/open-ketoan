@@ -6,12 +6,35 @@
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): form nhập công, tính lại, huỷ bảng lương tính thử (đóng góp)
 // [2026-12-11 04:40 PM khanhtd] PHASE-044 — B4: gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ theo trạng thái; che dòng nhóm lương bảo mật (đóng góp)
 // [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: công lấy từ bảng công đã chốt thì khoá ô công / làm thêm / giờ đêm và công chuẩn (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
+
+/** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
+const H = {
+  standardDays: [
+    'Số ngày công đủ tháng; đổi số rồi bấm Tính lại.',
+    'Lương cơ bản = lương hợp đồng × công hưởng lương / công chuẩn; lương giờ (làm thêm, làm đêm) cũng chia theo công chuẩn.',
+    'Công hưởng lương của mỗi người không quá công chuẩn + ngày lễ.',
+    'Kỳ có bảng công đã chốt (NSU06): lấy ở bảng công, ô khoá.',
+  ].join('\n'),
+  reasonCancel: [
+    'Bắt buộc khi bấm Huỷ bảng.',
+    'Bảng huỷ được giữ lại, không xoá; kỳ đó lập được bảng lương mới.',
+  ].join('\n'),
+  reasonReturn: [
+    'Bắt buộc khi bấm Trả lại.',
+    'Bảng về nháp để kế toán sửa, tính lại và gửi duyệt lại; lý do hiện ở đầu bảng.',
+  ].join('\n'),
+  reasonUnpost: [
+    'Bắt buộc khi bấm Bỏ ghi sổ.',
+    'Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại; lý do hiện ở đầu bảng.',
+  ].join('\n'),
+};
 
 type NumKey = 'paidDays' | 'unpaidDays' | 'otWeekday' | 'otWeekend' | 'otHoliday' | 'nightHours' | 'otNightHours' | 'advance' | 'recovery' | 'otherDeductions';
 /** Một dòng đang sửa: ô số giữ chuỗi để gõ dở được; khoản nhập nhanh tách thành ô riêng, khoản khác giữ nguyên. */
@@ -181,7 +204,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {run && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="standardDays"><Field label="Công chuẩn (ngày)">
+          <div data-field="standardDays"><Field label="Công chuẩn (ngày)" hint={H.standardDays}>
             <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable || fromTs} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
           </Field>{errs.standardDays && <div className="field-error" role="alert">{errs.standardDays}</div>}</div>
           {policy && <div className="muted" style={{ gridColumn: 'span 3' }} title="Chính sách đơn vị nhập khi lập bảng">
@@ -242,7 +265,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
           </table>
           {editable && <div className="muted">Đổi số rồi bấm <b>Tính lại</b>: máy chủ tính lại cả bảng. Lương, phụ cấp, đóng bảo hiểm lấy từ hợp đồng; đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ.</div>}
         </div>}
-        {needReasonBox && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={draft ? 'Lý do huỷ bảng' : st === 'posted' ? 'Lý do bỏ ghi sổ' : 'Lý do trả lại'}>
+        {needReasonBox && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={draft ? 'Lý do huỷ bảng' : st === 'posted' ? 'Lý do bỏ ghi sổ' : 'Lý do trả lại'} hint={draft ? H.reasonCancel : st === 'posted' ? H.reasonUnpost : H.reasonReturn}>
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi huỷ, trả lại, bỏ ghi sổ)" />
         </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
       </div>

@@ -16,12 +16,13 @@ export type EmployeeRow = {
   personal_tax_code: string | null; social_insurance_no: string | null; bank_account: string | null; bank_name: string | null;
   status: 'probation' | 'official' | 'left'; is_active: boolean; note: string; row_version: number; updated_at: Date;
   union_member: boolean; tax_resident: boolean; cost_group: CostGroup; org_unit_code: string | null; confidential: boolean; partner_code: string | null;
-  annual_leave_base: number; bank_changed_on: string | null;
+  annual_leave_base: number; bank_changed_on: string | null; wage_zone_id: string | null; wage_zone_code: string | null;
 };
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: ngày áp số tài khoản mới (đóng góp)
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
   bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, cost_group, org_unit_code, confidential, partner_code,
-  annual_leave_base, bank_changed_on::text`;
+  annual_leave_base, bank_changed_on::text, wage_zone_id::text,
+  (SELECT z.code FROM mod_nhan_su.wage_zones z WHERE z.id = wage_zone_id) AS wage_zone_code`; // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
@@ -41,7 +42,7 @@ export const toEmployee = (r: EmployeeRow) => ({
   idNumber: r.id_number, personalTaxCode: r.personal_tax_code, socialInsuranceNo: r.social_insurance_no, bankAccount: r.bank_account,
   bankName: r.bank_name, status: r.status, isActive: r.is_active, note: r.note, version: r.row_version, updatedAt: iso(r.updated_at),
   unionMember: r.union_member, taxResident: r.tax_resident, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
-  annualLeaveBase: r.annual_leave_base, bankChangedOn: r.bank_changed_on,
+  annualLeaveBase: r.annual_leave_base, bankChangedOn: r.bank_changed_on, wageZoneCode: r.wage_zone_code,
 });
 export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,

@@ -1,0 +1,112 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU09",
+    "label": "NSU09 — Đợt trả lương (G14)",
+    "file": "modules/nhan-su/web/screens/DotTraLuongForm.tsx",
+    "route": "/app/nhan-su/cai-dat",
+    "entities": [
+      "nhan-su/dot-tra-luong"
+    ]
+  },
+  "actions": [
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:bang-luong-xem. Sửa: nhan-su:cai-dat-sua (chủ đơn vị, kế toán trưởng), quyền mọi chi nhánh. Không quyền → ô khoá, không có nút Lưu; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đợt trả lương chỉ để nhắc, không ghi sổ, không tự chi. Bỏ đợt = ngừng dùng (giữ bản ghi)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Lưu cả danh sách một lần; người lưu sau ghi đè danh sách (cấu hình nhỏ, một người phụ trách)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp dụng — không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Lưu hai lần cùng danh sách cho kết quả như nhau (theo số thứ tự đợt), không sinh đợt trùng."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Tên đợt bắt buộc, ngày 1–31 (báo trước ở ô; máy chủ kiểm lại NS_DT_DAY); số thứ tự không trùng (NS_DT_SEQ_DUP)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → bảng giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Loại đợt: tạm ứng (NSU15) / chi lương còn lại (NSU16); tháng trả: cùng tháng / tháng sau."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU09D-01",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Hai đợt cùng số thứ tự (NS_DT_SEQ_DUP)",
+      "target": {
+        "kind": "field",
+        "path": "rounds"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Màn tự đánh số đợt 1, 2, … theo thứ tự dòng; gọi API thì mỗi đợt một số 1–4",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_DT_SEQ_DUP",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU09D-02",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ngày trả ngoài 1–31 (NS_DT_DAY)",
+      "target": {
+        "kind": "field",
+        "path": "rounds"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập ngày 1–31; tháng thiếu ngày tự lấy ngày cuối tháng",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_DT_DAY",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU09D-03",
+      "action": "sua",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có nhan-su:cai-dat-sua) lưu đợt",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị khai",
+      "test": "apps/api/test/nhan-su-g14.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

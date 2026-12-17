@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { D02_KIND, DEADLINE, M, P, money, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
 import { NopBhForm } from './NopBhForm';
+import { ViecCanLam } from './ViecCanLam';
 
 type Tab = 'phai-nop' | 'phieu' | 'd02';
 const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date());
@@ -66,6 +67,8 @@ export function NopBhPage() {
     <div>
       <PageHeader title="Nộp BH theo đơn vị BHXH" code="NSU17"
         subtitle="BHXH, BHYT, BHTN nộp theo mã đơn vị BHXH của tỉnh × tháng: một phiếu gộp các quỹ cho cả đơn vị. Hạn nộp = cuối tháng của kỳ lương. Đơn vị BHXH khai ở Cài đặt nhân sự – lương (NSU09)." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['bh']} />
       <ErrorBox error={error ?? (loadErr ? errorText(loadErr) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

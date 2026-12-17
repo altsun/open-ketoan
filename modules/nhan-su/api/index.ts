@@ -5,6 +5,9 @@
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: đăng ký action đổi số tài khoản, tạm ứng nhiều người (đóng góp)
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
+// [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: đăng ký action báo cáo bảng trích bảo hiểm, người phụ thuộc (đóng góp)
+import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
+import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
 import bangCongChot from './actions/bang-cong-chot.js';
 import bangCongGet from './actions/bang-cong-get.js';
 import bangCongHuy from './actions/bang-cong-huy.js';
@@ -94,6 +97,11 @@ import nhanVienGet from './actions/nhan-vien-get.js';
 import nhanVienList from './actions/nhan-vien-list.js';
 import nhanVienNgung from './actions/nhan-vien-ngung.js';
 import nhanVienSave from './actions/nhan-vien-save.js';
+// [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
+import nhapHopDong from './actions/nhap-hop-dong.js';
+import nhapNgayCong from './actions/nhap-ngay-cong.js';
+import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
+import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
 import phepNamGet from './actions/phep-nam-get.js';
 import phepNamList from './actions/phep-nam-list.js';
@@ -130,10 +138,19 @@ import trichTruocGoiY from './actions/trich-truoc-goi-y.js';
 import trichTruocHuy from './actions/trich-truoc-huy.js';
 import trichTruocLap from './actions/trich-truoc-lap.js';
 import trichTruocList from './actions/trich-truoc-list.js';
+// [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: danh mục vùng lương, đợt trả lương, việc cần làm, thông báo hằng ngày (đóng góp)
+import dotTraLuongList from './actions/dot-tra-luong-list.js';
+import dotTraLuongSave from './actions/dot-tra-luong-save.js';
+import viecCanLam from './actions/viec-can-lam.js';
+import vungLuongList from './actions/vung-luong-list.js';
+import vungLuongSave from './actions/vung-luong-save.js';
+import nhacHanDaily from './subscribers/nhac-han-daily.js';
 
 export default defineModule({
   manifest,
   actions: [
+    baoCaoNguoiPhuThuoc,
+    baoCaoTrichBh,
     bangCongChot,
     bangCongGet,
     bangCongHuy,
@@ -201,6 +218,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien,
     phepNamChot,
     phepNamGet,
     phepNamList,
@@ -236,6 +254,11 @@ export default defineModule({
     trichTruocHuy,
     trichTruocLap,
     trichTruocList,
+    dotTraLuongList,
+    dotTraLuongSave,
+    viecCanLam,
+    vungLuongList,
+    vungLuongSave,
   ],
-  subscribers: [],
+  subscribers: [nhacHanDaily],
 });

@@ -1,0 +1,228 @@
+/**
+ * Nhập Excel nhân sự (PHASE-044): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động, ngày công của một bảng công.
+ *
+ * Cả tệp chạy trong giao dịch của action; mỗi dòng một SAVEPOINT trong CÙNG một khối ctx.data.module (lỗi SQL làm hỏng giao dịch thì
+ * khối module sau không chạy được nữa, nên không mở khối mới cho từng dòng). Dòng sai cuộn về savepoint, dòng khác vẫn ghi.
+ * Chạy thử (dryRun) = chạy đúng hàm lưu thật rồi cuộn lại: kết quả kiểm giống hệt lần ghi, không ghi gì.
+ * Mỗi dòng gọi đúng hàm lưu của form (luuNhanVienTx, luuHopDongTx, ngayCongTx) — luật, quyền, phạm vi chi nhánh không viết lại ở đây.
+ */
+// [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: trình chạy từng dòng trong SAVEPOINT cho hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
+import { AppError, Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
+import { ngayCongTx, type DayEdit } from './cham-cong.js';
+import {
+  docHopDong, docNgayCong, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
+} from './domain/nhap-excel.js';
+import type { DependentIn, EmployeeIn } from './domain/rules.js';
+import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, type HopDongPrep } from './service.js';
+import { dependentsOf, employeeByCode, getEmployee, toEmployee, type Tx } from './store.js';
+import { getTimesheet } from './store-cc.js';
+
+export type NhapMode = 'create' | 'update' | 'both';
+/** Khuôn dòng của các action nhập: số dòng Excel + các ô (chuỗi) theo khoá trường của mẫu. */
+export const nhapRows = (max: number) =>
+  z.array(z.object({ row: z.coerce.number().int().min(1) }).catchall(z.string().max(2000).optional())).min(1, 'Tệp không có dòng dữ liệu').max(max, `Tối đa ${max} dòng một lần nhập`);
+export type NhapRow = Cells & { row: number };
+export type NhapDong = { row: number; key: string; action: 'create' | 'update' | 'error'; errors: string[]; values: Cells };
+export type NhapKetQua = { dryRun: boolean; created: number; updated: number; failed: number; rows: NhapDong[] };
+
+/** Câu báo của lỗi nghiệp vụ (các ô chặn); lỗi kỹ thuật ném tiếp — không biến lỗi hệ thống thành "dòng sai". */
+export function loiDong(e: unknown): string[] {
+  if (!(e instanceof AppError)) throw e;
+  const f = (e.details as { findings?: { level: string; title: string }[] } | undefined)?.findings ?? [];
+  const b = f.filter((x) => x.level === 'block').map((x) => x.title);
+  return b.length ? b : [e.message];
+}
+
+/** Một dòng trong SAVEPOINT: lỗi nghiệp vụ → cuộn dòng đó; chạy thử → cuộn cả khi đúng. */
+async function trongSavepoint<T>(tx: Tx, dryRun: boolean, fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; errors: string[]; err: AppError }> {
+  await sql`SAVEPOINT nhap_dong`.execute(tx);
+  try {
+    const value = await fn();
+    await sql.raw(dryRun ? 'ROLLBACK TO SAVEPOINT nhap_dong' : 'RELEASE SAVEPOINT nhap_dong').execute(tx);
+    return { ok: true, value };
+  } catch (e) {
+    await sql`ROLLBACK TO SAVEPOINT nhap_dong`.execute(tx);
+    return { ok: false, errors: loiDong(e), err: e as AppError };
+  }
+}
+
+const tong = (dryRun: boolean, rows: NhapDong[]): NhapKetQua => ({
+  dryRun, rows,
+  created: rows.filter((r) => r.action === 'create').length, updated: rows.filter((r) => r.action === 'update').length, failed: rows.filter((r) => r.action === 'error').length,
+});
+const giaTri = ({ row: _r, ...c }: NhapRow): Cells => c;
+const loi = (r: NhapRow, key: string, errors: string[]): NhapDong => ({ row: r.row, key, action: 'error', errors, values: giaTri(r) });
+
+/** Khoá trùng trong tệp: dòng sau báo trùng dòng trước. */
+function trungKhoa(rows: NhapRow[], keyOf: (r: NhapRow) => string): Map<number, string> {
+  const seen = new Map<string, number>();
+  const out = new Map<number, string>();
+  for (const r of rows) {
+    const k = keyOf(r);
+    if (!k) continue;
+    const first = seen.get(k);
+    if (first !== undefined) out.set(r.row, `Trùng với dòng ${first} trong tệp`);
+    else seen.set(k, r.row);
+  }
+  return out;
+}
+
+/** Hồ sơ đang có → đầu vào của hàm lưu (không gồm người phụ thuộc). */
+function hoSoCu(r: NonNullable<Awaited<ReturnType<typeof getEmployee>>>): Omit<EmployeeIn, 'dependents'> {
+  const e = toEmployee(r);
+  return {
+    code: e.code, fullName: e.fullName, branchCode: e.branchCode, hireDate: e.hireDate, wageRegion: e.wageRegion, idNumber: e.idNumber,
+    personalTaxCode: e.personalTaxCode, socialInsuranceNo: e.socialInsuranceNo, bankAccount: e.bankAccount, bankName: e.bankName, status: e.status,
+    note: e.note, unionMember: e.unionMember, taxResident: e.taxResident, costGroup: e.costGroup, orgUnitCode: e.orgUnitCode, confidential: e.confidential,
+    partnerCode: e.partnerCode, annualLeaveBase: e.annualLeaveBase,
+  } as Omit<EmployeeIn, 'dependents'>;
+}
+
+// ── Hồ sơ nhân viên ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Mã đã có → cập nhật (chỉ ô có giá trị, giữ người phụ thuộc); chưa có → thêm mới. Thêm mới cần mã ở DM04: màn thêm vào DM04 bằng phiên
+ * người dùng rồi mới ghi; lúc chạy thử, người có quyền danh mục (catalog:write) được qua bước kiểm DM04 vì màn sẽ thêm trước khi ghi.
+ */
+export async function nhapNhanVien(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean; mode: NhapMode }): Promise<NhapKetQua> {
+  const dup = trungKhoa(i.rows, (r) => (r.code ?? '').trim().toUpperCase());
+  const dm04Sap = i.dryRun && ctx.can('catalog:write');
+  return ctx.data.module(async (tx) => {
+    const out: NhapDong[] = [];
+    for (const r of i.rows) {
+      const key = (r.code ?? '').trim();
+      if (!key) { out.push(loi(r, key, ['Thiếu mã nhân viên'])); continue; }
+      if (dup.has(r.row)) { out.push(loi(r, key, [dup.get(r.row)!])); continue; }
+      const d = docNhanVien(r);
+      if (d.errors.length) { out.push(loi(r, key, d.errors)); continue; }
+      const cur = await employeeByCode(tx, key);
+      if (cur && i.mode === 'create') { out.push(loi(r, key, [`Đã có hồ sơ mã ${key} — chọn chế độ Cập nhật để sửa`])); continue; }
+      if (!cur && i.mode === 'update') { out.push(loi(r, key, [`Chưa có hồ sơ mã ${key} — chọn chế độ Thêm mới để thêm`])); continue; }
+      const res = await trongSavepoint(tx, i.dryRun, async () => cur
+        ? luuNhanVienTx(ctx, tx, { ...hoSoGop(hoSoCu(cur), d.value), id: cur.id, version: cur.row_version, dependents: await dependentsOf(tx, cur.id) })
+        : luuNhanVienTx(ctx, tx, { ...hoSoMoi(d.value), dependents: [] }, { dm04Sap }));
+      out.push(res.ok ? { row: r.row, key, action: cur ? 'update' : 'create', errors: [], values: giaTri(r) } : loi(r, key, res.errors));
+    }
+    return tong(i.dryRun, out);
+  });
+}
+
+// ── Người phụ thuộc ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Mỗi dòng một người phụ thuộc của một nhân viên đã có: trùng CCCD / MST / họ tên (khi không có giấy tờ) → thay, không thì thêm. */
+export async function nhapNguoiPhuThuoc(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  return ctx.data.module(async (tx) => {
+    const out: NhapDong[] = [];
+    const daCo: { code: string; d: DependentIn; row: number }[] = [];
+    for (const r of i.rows) {
+      const p = docNguoiPhuThuoc(r);
+      const key = `${p.value.employeeCode} · ${p.value.fullName}`;
+      if (!p.value.employeeCode) { out.push(loi(r, key, ['Thiếu mã nhân viên'])); continue; }
+      if (p.errors.length) { out.push(loi(r, key, p.errors)); continue; }
+      const { employeeCode, ...d } = p.value;
+      const same = daCo.find((x) => x.code === employeeCode.toUpperCase() && cungNguoi(x.d, d));
+      if (same) { out.push(loi(r, key, [`Trùng người phụ thuộc với dòng ${same.row} trong tệp`])); continue; }
+      daCo.push({ code: employeeCode.toUpperCase(), d, row: r.row });
+      const res = await trongSavepoint(tx, i.dryRun, async () => {
+        const cur = await employeeByCode(tx, employeeCode);
+        if (!cur) throw Errors.validation(`Chưa có hồ sơ nhân viên mã ${employeeCode}`);
+        const g = gopNguoiPhuThuoc(await dependentsOf(tx, cur.id), d);
+        await luuNhanVienTx(ctx, tx, { ...hoSoCu(cur), id: cur.id, version: cur.row_version, dependents: g.list });
+        return g.action;
+      });
+      out.push(res.ok ? { row: r.row, key, action: res.value, errors: [], values: giaTri(r) } : loi(r, key, res.errors));
+    }
+    return tong(i.dryRun, out);
+  });
+}
+
+// ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Chỉ lập mới, ở trạng thái Nháp (duyệt từng hợp đồng như lập tay). Tham số pháp lý đọc ngoài khối module (chuanBiHopDong). */
+export async function nhapHopDong(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  const dup = trungKhoa(i.rows, (r) => (r.contractNo ?? '').trim().toUpperCase());
+  const ids = await ctx.data.module(async (tx) => {
+    const m = new Map<string, string>();
+    for (const code of new Set(i.rows.map((r) => (r.employeeCode ?? '').trim()).filter(Boolean))) {
+      const e = await employeeByCode(tx, code);
+      if (e) m.set(code, e.id);
+    }
+    return m;
+  });
+  // Bước 1 (ngoài khối module): đọc ô, nhân viên, tham số thư viện tại ngày bắt đầu.
+  const ready: { r: NhapRow; key: string; input: Parameters<typeof luuHopDongTx>[2]; prep: HopDongPrep }[] = [];
+  const out = new Map<number, NhapDong>();
+  for (const r of i.rows) {
+    const p = docHopDong(r);
+    const key = p.value.contractNo;
+    if (!key) { out.set(r.row, loi(r, key, ['Thiếu số hợp đồng'])); continue; }
+    if (dup.has(r.row)) { out.set(r.row, loi(r, key, [dup.get(r.row)!])); continue; }
+    const employeeId = ids.get(p.value.employeeCode);
+    const errs = [...(employeeId ? [] : [p.value.employeeCode ? `Chưa có hồ sơ nhân viên mã ${p.value.employeeCode}` : 'Thiếu mã nhân viên']), ...p.errors];
+    if (errs.length) { out.set(r.row, loi(r, key, errs)); continue; }
+    const { employeeCode: _c, ...c } = p.value;
+    const input = { ...c, employeeId: employeeId! };
+    try {
+      ready.push({ r, key, input, prep: await chuanBiHopDong(ctx, input) });
+    } catch (e) {
+      out.set(r.row, loi(r, key, loiDong(e)));
+    }
+  }
+  // Bước 2: ghi từng dòng trong savepoint.
+  await ctx.data.module(async (tx) => {
+    for (const x of ready) {
+      const res = await trongSavepoint(tx, i.dryRun, () => luuHopDongTx(ctx, tx, x.input, x.prep));
+      out.set(x.r.row, res.ok ? { row: x.r.row, key: x.key, action: 'create', errors: [], values: giaTri(x.r) } : loi(x.r, x.key, res.errors));
+    }
+  });
+  return tong(i.dryRun, i.rows.map((r) => out.get(r.row)!));
+}
+
+// ── Ngày công của một bảng công ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Ghi đè ngày công của bảng công đang mở (chỉ cập nhật: ngày phải có sẵn trong bảng). Cả lô đi qua ngayCongTx một lần (một lần tăng phiên
+ * bản bảng công); dòng bị chặn được tách ra theo `days[k]` rồi chạy lại phần còn lại — dòng đúng vẫn ghi, như các loại nhập khác.
+ */
+export async function nhapNgayCong(ctx: ActionContext, i: { id: string; rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  return ctx.data.module(async (tx) => {
+    const ts = await getTimesheet(tx, i.id);
+    if (!ts) throw Errors.notFound(`bảng công ${i.id}`);
+    const dup = trungKhoa(i.rows, (r) => `${(r.employeeCode ?? '').trim().toUpperCase()}|${docNgayCong(r).value.date}`);
+    const out = new Map<number, NhapDong>();
+    let lo: { r: NhapRow; key: string; day: DayEdit }[] = [];
+    const ids = new Map<string, string | null>();
+    for (const r of i.rows) {
+      const p = docNgayCong(r);
+      const key = `${p.value.employeeCode} · ${p.value.date || (r.date ?? '')}`;
+      if (dup.has(r.row)) { out.set(r.row, loi(r, key, [dup.get(r.row)!])); continue; }
+      const code = p.value.employeeCode;
+      if (code && !ids.has(code)) ids.set(code, (await employeeByCode(tx, code))?.id ?? null);
+      const employeeId = code ? ids.get(code) : null;
+      const errs = [...(employeeId ? [] : [code ? `Chưa có hồ sơ nhân viên mã ${code}` : 'Thiếu mã nhân viên']), ...p.errors];
+      if (errs.length) { out.set(r.row, loi(r, key, errs)); continue; }
+      const { employeeCode: _c, ...d } = p.value;
+      lo.push({ r, key, day: { ...d, employeeId: employeeId! } });
+    }
+    for (let lan = 0; lan < 2 && lo.length; lan++) {
+      const cur = await getTimesheet(tx, i.id);
+      const res = await trongSavepoint(tx, i.dryRun, () => ngayCongTx(ctx, tx, { id: i.id, version: cur!.row_version, days: lo.map((x) => x.day) }));
+      if (res.ok) { for (const x of lo) out.set(x.r.row, { row: x.r.row, key: x.key, action: 'update', errors: [], values: giaTri(x.r) }); lo = []; break; }
+      const theoDong = loiTheoNgay(res.err);
+      if (!theoDong.size || lan === 1) { lo.forEach((x, k) => out.set(x.r.row, loi(x.r, x.key, theoDong.get(k) ?? res.errors))); lo = []; break; }
+      lo = lo.filter((x, k) => { const e = theoDong.get(k); if (e) out.set(x.r.row, loi(x.r, x.key, e)); return !e; });
+    }
+    return tong(i.dryRun, i.rows.map((r) => out.get(r.row)!));
+  });
+}
+
+/** Lỗi chặn của ngayCongTx theo `days[k]` → chỉ số dòng trong lô. */
+function loiTheoNgay(e: AppError): Map<number, string[]> {
+  const m = new Map<number, string[]>();
+  const f = (e.details as { findings?: { field?: string; level: string; title: string }[] } | undefined)?.findings ?? [];
+  for (const x of f) {
+    const k = x.level === 'block' ? x.field?.match(/^days\[(\d+)\]/)?.[1] : undefined;
+    if (k !== undefined) m.set(Number(k), [...(m.get(Number(k)) ?? []), x.title]);
+  }
+  return m;
+}

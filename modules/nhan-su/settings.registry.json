@@ -443,6 +443,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.remind_days",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.remind_days",
+      "schema": "số ngày nhắc trước hạn nộp BH, hạn tờ khai 05/KK-TNCN và ngày trả của các đợt trả lương (G14, NT-NS-002): việc chưa xong còn ≤ N ngày tới hạn là sắp hạn; 0 = chỉ nhắc khi tới / quá hạn; trống / sai = 5",
+      "valueType": "integer[0..30]",
+      "default": "5",
+      "readBy": "modules/nhan-su/api/viec-can-lam.ts (khối việc cần làm, thông báo hằng ngày) · modules/nhan-su/api/bao-hiem.ts · modules/nhan-su/api/to-khai.ts",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }

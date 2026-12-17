@@ -12,6 +12,8 @@ export const P = {
   lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
   // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khai đơn vị BHXH (đóng góp)
   dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: khai danh mục vùng lương, đợt trả lương (đóng góp)
+  cdSua: 'nhan-su:cai-dat-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
   blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
@@ -35,6 +37,8 @@ export type Employee = {
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
   costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
   bankChangedOn?: string | null;
+  /** Mục danh mục vùng lương (NSU09) đang gắn; null = chọn vùng I–IV trực tiếp. */
+  wageZoneCode?: string | null; // [2026-12-17 12:28 PM khanhtd] PHASE-044 — G14 / NT-NS-002 (đóng góp)
 };
 /** Yêu cầu đổi số tài khoản nhận lương (G03). */
 export type BankChange = {
@@ -61,6 +65,14 @@ export const KIND: Record<Kind, string> = { probation: 'Thử việc', fixed_ter
 export const C_STATUS: Record<CStatus, string> = { draft: 'Nháp', running: 'Đang hiệu lực', terminated: 'Đã chấm dứt', cancelled: 'Đã huỷ' };
 export const LEVEL: Record<string, string> = { quan_ly: 'Quản lý doanh nghiệp', cao_dang: 'Cao đẳng trở lên', trung_cap: 'Trung cấp, công nhân kỹ thuật', khac: 'Công việc khác' };
 export const REGION = ['I', 'II', 'III', 'IV'];
+// [2026-12-17 08:40 AM khanhtd] PHASE-044 — giải thích vùng lương tối thiểu cho dấu ? ở hồ sơ và tệp mẫu nhập Excel (đóng góp)
+/** Giải thích ô Vùng lương tối thiểu (dấu ? ở form hồ sơ, ghi chú cột của tệp mẫu). Không ghi số tiền: mức đổi theo nghị định, đọc ở thư viện. */
+export const GIAI_THICH_VUNG = [
+  'Nhà nước chia xã, phường thành 4 vùng, mỗi vùng một mức lương tối thiểu tháng: Vùng I cao nhất (nội thành và vùng phát triển nhất của Hà Nội, TP.HCM, Hải Phòng, khu công nghiệp lớn), Vùng II, Vùng III thấp dần, Vùng IV thấp nhất (nông thôn, miền núi).',
+  'Chọn theo NƠI LÀM VIỆC thực tế (địa bàn chi nhánh / cửa hàng), không theo nơi ở hay quê quán. Chưa rõ thì hỏi kế toán vùng của chi nhánh.',
+  'Dùng khi lập, duyệt hợp đồng lao động: lương cơ bản không được thấp hơn mức tối thiểu của vùng tại ngày bắt đầu hợp đồng.',
+  'Mức từng vùng đọc ở Kho thư viện (HT14), thư viện vn.tham-so-phap-ly — nghị định đổi mức thì cập nhật ở đó, không phải sửa hồ sơ.',
+].join('\n');
 
 /** Lỗi máy chủ → { ô: câu báo } (details.findings) để tô ô và cuộn tới. */
 export function fieldErrors(err: unknown): Record<string, string> {
@@ -141,6 +153,12 @@ export type Due = {
   payments: Payment[];
 };
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G04 / G05: đơn vị BHXH, BH phải nộp theo đơn vị × kỳ, phiếu nộp gộp, D02-LT (đóng góp)
+// [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: vùng lương tự khai, đợt trả lương, việc cần làm (đóng góp)
+export type WageZone = { id: string; code: string; name: string; legalRegion: number; isActive: boolean; note: string; rowVersion: number; employees: number };
+export type PayRound = { seq: number; label: string; payDay: number; monthOffset: 0 | 1; kind: 'advance' | 'salary' };
+/** Mức nhắc: sap-han (còn ≤ N ngày) · qua-han · tra-lai (trả lương chậm từ 15 ngày, BLLĐ Điều 97). */
+export type TodoLevel = 'sap-han' | 'qua-han' | 'tra-lai';
+export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
 export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[] };
 export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
 export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
@@ -187,6 +205,10 @@ export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
 export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' }[] }[] = [
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
+  // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
+  { title: 'Nhắc hạn', note: 'Việc chưa xong (nộp BH, tờ khai 05/KK-TNCN, các đợt trả lương khai bên dưới) hiện ở khối "Việc cần làm" và gửi chuông mỗi sáng khi còn ≤ số ngày này tới hạn, khi quá hạn, và khi trả lương chậm từ 15 ngày (phải trả lãi).', items: [
+    { name: 'remindDays', label: 'Số ngày nhắc trước hạn', hint: 'Số nguyên 0–30; trống = 5 (hạn 31 → nhắc từ ngày 26); 0 = chỉ nhắc khi tới / quá hạn', kind: 'days' },
+  ] },
   { title: 'Chi lương chuyển khoản', note: 'Đổi số tài khoản nhận lương phải được người khác duyệt (NSU02). Ngày đổi nằm trong số ngày này trước ngày chi thì không chi chuyển khoản được (tạm ứng, chi lương); tiền mặt không kiểm.', items: [
     { name: 'bankHoldDays', label: 'Số ngày chặn sau khi đổi số tài khoản', hint: 'Số nguyên 0–30; trống = 3 (đổi ngày 10 → chi chuyển khoản được từ ngày 14); 0 = không chặn', kind: 'days' },
   ] },

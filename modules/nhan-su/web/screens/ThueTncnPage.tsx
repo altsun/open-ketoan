@@ -12,6 +12,7 @@ import { QuyetToanForm, QuyetToanLapForm } from './QuyetToanForm';
 import { ThueNamForm } from './ThueNamForm';
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): thẻ Tờ khai 05/KK (đóng góp)
 import { ToKhaiTab } from './ToKhaiTab';
+import { ViecCanLam } from './ViecCanLam';
 
 type Tab = 'bang-ke' | 'to-khai' | 'thue-nam' | 'quyet-toan';
 
@@ -79,6 +80,8 @@ export function ThueTncnPage() {
     <div>
       <PageHeader title="Thuế TNCN, tờ khai, quyết toán năm" code="NSU11"
         subtitle="Thuế khấu trừ trên bảng lương / đợt thưởng theo kỳ chi trả: cư trú HĐLĐ từ 3 tháng theo biểu lũy tiến (gộp cả tháng), không cư trú 20% không giảm trừ, HĐLĐ dưới 3 tháng 10% mỗi lần chi từ ngưỡng (có cam kết thì không khấu trừ). Bảng kê và tờ khai 05/KK-TNCN (quý) lấy bảng đã ghi sổ. Quyết toán năm thay người uỷ quyền; thiếu / thừa bù trừ vào bảng lương kỳ bù trừ." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['thue']} />
       <ErrorBox error={tkError ?? (err ? errorText(err) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

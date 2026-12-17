@@ -4,6 +4,7 @@
  * Màn báo trước điều biết chắc (mã L ngoài ngày lễ, làm thêm ngày vắng, giờ đêm < giờ làm thêm đêm); máy chủ kiểm lại và trả lỗi `days[k].<ô>`.
  */
 // [2026-12-12 02:00 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, chấm, chốt / mở lại / huỷ bảng công (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -12,6 +13,79 @@ import {
 } from '../lib';
 
 export type CongMode = { kind: 'new' } | { kind: 'open'; id: string };
+
+/** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
+const H = {
+  period: [
+    'Tháng của bảng công, trùng kỳ lương ở NSU04.',
+    'Mỗi kỳ × chi nhánh chỉ có một bảng công chưa huỷ; đã có thì màn hiện nút "Mở bảng đã có".',
+    'Chỉ chọn khi lập, lập xong không đổi được.',
+  ].join('\n'),
+  branchCode: [
+    'Bảng công gồm nhân viên có hồ sơ đang dùng ở chi nhánh này và hợp đồng đã duyệt trong kỳ.',
+    'Mỗi người một dòng, chỉ có các ngày nằm trong thời gian hợp đồng.',
+    'Bảng lương cùng kỳ, cùng chi nhánh lấy công từ bảng này khi đã chốt.',
+  ].join('\n'),
+  weeklyOff: [
+    'Ngày nghỉ hằng tuần của chi nhánh (mặc định Chủ nhật). Ngày này mặc định mã N và không tính vào công chuẩn tự tính.',
+    'Đi làm ngày nghỉ tuần: giữ mã N, nhập giờ làm thêm — máy tính là làm thêm ngày nghỉ tuần.',
+    'Đổi sau khi lập: bấm "Cập nhật lịch, nhân viên"; ngày chưa ai sửa đổi mã theo lịch mới, ngày đã sửa giữ nguyên.',
+  ].join('\n'),
+  holidays: [
+    'Gõ số ngày trong tháng, cách nhau dấu phẩy (vd 1, 2).',
+    'Ngày lễ mặc định mã L (hưởng lương) và vẫn tính vào công chuẩn. Mã L chỉ chấm được vào ngày có trong danh sách này.',
+    'Đi làm ngày lễ: nhập giờ làm thêm — máy tính là làm thêm ngày lễ.',
+    'Công hưởng lương của mỗi người không được vượt công chuẩn + số ngày lễ.',
+  ].join('\n'),
+  standardDays: [
+    'Để trống = số ngày trong tháng trừ ngày nghỉ hằng tuần (ngày lễ vẫn tính). Đơn vị quy định khác thì gõ số.',
+    'Lớn hơn 0, không quá số ngày của tháng.',
+    'Bảng công đã chốt thì bảng lương lấy công chuẩn ở đây: lương cơ bản = lương hợp đồng × công hưởng lương / công chuẩn.',
+  ].join('\n'),
+  note: 'Ghi chú nội bộ của bảng công, không ảnh hưởng tính công.',
+  code: [
+    'Mã của cả ngày (hoặc nửa ngày đầu nếu có chọn "Nửa ngày sau").',
+    'Hưởng lương: X, P, L, R, HT tính 1 công; X/2 tính 0,5 công.',
+    'Không làm, không hưởng lương: RO, Ô, TS, V — cộng vào số ngày nghỉ không lương (mốc không đóng BH ở bảng lương). N không tính.',
+    'L chỉ chấm vào ngày lễ của bảng. Đi làm ngày nghỉ tuần / lễ: giữ N / L và nhập giờ làm thêm. P trừ phép năm khi chốt công.',
+  ].join('\n'),
+  halfCode: [
+    'Chia đôi ngày: nửa đầu theo "Mã công", nửa sau theo mã này, mỗi nửa 0,5 (vd X + P = nửa ngày làm, nửa ngày phép).',
+    'Không chia đôi ngày N, L, TS, X/2; nửa sau không được trùng mã nửa đầu.',
+    'Không chia thì để "cả ngày".',
+  ].join('\n'),
+  shiftCode: [
+    'Ca đã xếp cho ngày này (chỉ hiện ca còn dùng, khai ở phần Ca làm việc).',
+    'Chọn ca thì máy điền sẵn "Giờ làm đêm" = giờ đêm của ca + phần làm thêm ban đêm.',
+    'Không bắt buộc; không đổi mã công hay giờ làm thêm.',
+  ].join('\n'),
+  otHours: [
+    'Số giờ làm thêm trong ngày (0–24).',
+    'Loại làm thêm do lịch quyết định (ngày thường / nghỉ tuần / lễ), không do mã công; mỗi loại có hệ số riêng ở thư viện tham số.',
+    'Ngày thường phải có đi làm (X, X/2, HT) mới có giờ làm thêm.',
+    'Chỉ phần trong giới hạn ngày (ngày thường ≤ 50% giờ chuẩn và cộng giờ chuẩn ≤ 12 giờ; nghỉ tuần, lễ ≤ 12 giờ) được tính miễn thuế; phần vượt vẫn trả, chịu thuế.',
+  ].join('\n'),
+  nightHours: [
+    'Tổng giờ làm trong khoảng 22h–6h của ngày, gồm cả giờ làm thêm ban đêm.',
+    'Không được nhỏ hơn "Làm thêm ban đêm".',
+    'Bảng lương tính phụ cấp làm đêm theo tỷ lệ ở thư viện tham số.',
+  ].join('\n'),
+  otNightHours: [
+    'Phần của "Giờ làm thêm" rơi vào 22h–6h.',
+    'Không quá "Giờ làm thêm" và không quá "Giờ làm đêm".',
+    'Bảng lương tính thêm phụ cấp làm thêm ban đêm theo tỷ lệ riêng ở thư viện tham số.',
+  ].join('\n'),
+  dayNote: 'Ghi chú cho ngày công này, không ảnh hưởng tính công.',
+  reasonCancel: [
+    'Bắt buộc khi bấm "Huỷ bảng".',
+    'Bảng huỷ được giữ lại để tra, không xoá và không chấm tiếp được; kỳ đó lập được bảng công mới.',
+  ].join('\n'),
+  reasonReopen: [
+    'Bắt buộc khi bấm "Mở lại công".',
+    'Chỉ mở được khi bảng lương kỳ này còn nháp — đã gửi duyệt / ghi sổ thì trả lại hoặc bỏ ghi sổ trước.',
+    'Mở lại xong: sửa, chốt lại, rồi bấm Tính lại ở bảng lương.',
+  ].join('\n'),
+};
 
 type Edit = Pick<TsDay, 'code' | 'halfCode' | 'shiftCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'note'>;
 const wd = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -152,31 +226,31 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const calendar = (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
       {mode.kind === 'new' && <>
-        <div data-field="period"><Field label="Kỳ công (bắt buộc)">
+        <div data-field="period"><Field label="Kỳ công (bắt buộc)" hint={H.period}>
           <input className={`input${errs.period ? ' is-invalid' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ công trùng kỳ lương" />
         </Field>{box('period')}</div>
-        <div data-field="branchCode"><Field label="Chi nhánh (bắt buộc)">
+        <div data-field="branchCode"><Field label="Chi nhánh (bắt buộc)" hint={H.branchCode}>
           <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={branchCode} onChange={(e) => setBranchCode(e.target.value)} title="Bảng công gồm nhân viên có hợp đồng đã duyệt của chi nhánh">
             <option value="">— Chọn chi nhánh —</option>
             {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
           </select>
         </Field>{box('branchCode')}</div>
       </>}
-      <div data-field="weeklyOff"><Field label="Nghỉ hằng tuần">
+      <div data-field="weeklyOff"><Field label="Nghỉ hằng tuần" hint={H.weeklyOff}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{WEEKDAY.map((w, i) => (
           <label key={w} title={`Nghỉ ${w} hằng tuần`}><input type="checkbox" disabled={mode.kind === 'open' && !canEdit} checked={weeklyOff.includes(i)}
             onChange={(e) => setWeeklyOff((o) => (e.target.checked ? [...o, i].sort() : o.filter((x) => x !== i)))} /> {w}</label>
         ))}</div>
       </Field>{box('weeklyOff')}</div>
-      <div data-field="holidays"><Field label="Ngày lễ trong kỳ" hint="Số ngày, cách nhau dấu phẩy (vd 1, 2)">
+      <div data-field="holidays"><Field label="Ngày lễ trong kỳ" hint={H.holidays}>
         <input className={`input${errs.holidays ? ' is-invalid' : ''}`} value={holidays} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setHolidays(e.target.value.replace(/[^\d,; ]/g, ''))}
           title="Ngày lễ, tết hưởng lương (mã L); làm việc ngày này là làm thêm ngày lễ" />
       </Field>{box('holidays')}</div>
-      <div data-field="standardDays"><Field label="Công chuẩn (ngày)" hint={`Theo lịch: ${autoStd || '—'}`}>
+      <div data-field="standardDays"><Field label="Công chuẩn (ngày)" hint={`Theo lịch: ${autoStd || '—'}\n${H.standardDays}`}>
         <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} placeholder={String(autoStd || '')} disabled={mode.kind === 'open' && !canEdit}
           onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Trống = số ngày trong tháng trừ ngày nghỉ hằng tuần (Q044-8: đơn vị có thể quy định khác)" />
       </Field>{box('standardDays')}</div>
-      <div><Field label="Ghi chú"><input className="input" value={note} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setNote(e.target.value)} title="Ghi chú bảng công" /></Field></div>
+      <div><Field label="Ghi chú" hint={H.note}><input className="input" value={note} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setNote(e.target.value)} title="Ghi chú bảng công" /></Field></div>
     </div>
   );
 
@@ -263,30 +337,30 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         </div>}
         {ts && cell && sel && <div className="card card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div style={{ gridColumn: 'span 4' }}><b>{selEmp?.employeeCode} {selEmp?.employeeName} — {cell.date} ({WEEKDAY[wd(cell.date)]}{hol.has(cell.date) ? ', ngày lễ' : ''})</b></div>
-          <Field label="Mã công"><select className="input" value={sel.code} disabled={!canEdit} title="Mã công cả ngày (hoặc nửa ngày đầu)"
+          <Field label="Mã công" hint={H.code}><select className="input" value={sel.code} disabled={!canEdit} title="Mã công cả ngày (hoặc nửa ngày đầu)"
             onChange={(e) => edit(cell.employeeId, cell.date, { code: e.target.value as DayCode })}>
             {(Object.keys(DAY_CODE) as DayCode[]).map((c) => <option key={c} value={c}>{c} — {DAY_CODE[c]}</option>)}
           </select></Field>
-          <Field label="Nửa ngày sau"><select className="input" value={sel.halfCode ?? ''} disabled={!canEdit} title="Chia đôi ngày: nửa sau theo mã này"
+          <Field label="Nửa ngày sau" hint={H.halfCode}><select className="input" value={sel.halfCode ?? ''} disabled={!canEdit} title="Chia đôi ngày: nửa sau theo mã này"
             onChange={(e) => edit(cell.employeeId, cell.date, { halfCode: (e.target.value || null) as HalfCode | null })}>
             <option value="">— cả ngày —</option>
             {HALF_CODES.map((c) => <option key={c} value={c}>{c} — {DAY_CODE[c]}</option>)}
           </select></Field>
-          <Field label="Ca"><select className="input" value={sel.shiftCode ?? ''} disabled={!canEdit} title="Ca đã xếp (điền sẵn giờ đêm của ca)"
+          <Field label="Ca" hint={H.shiftCode}><select className="input" value={sel.shiftCode ?? ''} disabled={!canEdit} title="Ca đã xếp (điền sẵn giờ đêm của ca)"
             onChange={(e) => { const sh = (shifts.data?.items ?? []).find((s) => s.code === e.target.value); edit(cell.employeeId, cell.date, { shiftCode: e.target.value || null, ...(sh ? { nightHours: sh.nightHours + sel.otNightHours } : {}) }); }}>
             <option value="">— không —</option>
             {(shifts.data?.items ?? []).filter((s) => s.isActive).map((s) => <option key={s.code} value={s.code}>{s.code} — {s.name} ({s.startTime}–{s.endTime})</option>)}
           </select></Field>
-          <Field label="Giờ làm thêm"><input className="input" inputMode="decimal" value={sel.otHours} disabled={!canEdit} title="Giờ làm thêm trong ngày; loại tính theo lịch (thường / nghỉ tuần / lễ)"
+          <Field label="Giờ làm thêm" hint={H.otHours}><input className="input" inputMode="decimal" value={sel.otHours} disabled={!canEdit} title="Giờ làm thêm trong ngày; loại tính theo lịch (thường / nghỉ tuần / lễ)"
             onChange={(e) => edit(cell.employeeId, cell.date, { otHours: Number(e.target.value.replace(/[^\d.]/g, '') || 0) })} /></Field>
-          <Field label="Giờ làm đêm"><input className="input" inputMode="decimal" value={sel.nightHours} disabled={!canEdit} title="Giờ làm ban đêm (22h–6h), kể cả làm thêm ban đêm"
+          <Field label="Giờ làm đêm" hint={H.nightHours}><input className="input" inputMode="decimal" value={sel.nightHours} disabled={!canEdit} title="Giờ làm ban đêm (22h–6h), kể cả làm thêm ban đêm"
             onChange={(e) => edit(cell.employeeId, cell.date, { nightHours: Number(e.target.value.replace(/[^\d.]/g, '') || 0) })} /></Field>
-          <Field label="Làm thêm ban đêm"><input className="input" inputMode="decimal" value={sel.otNightHours} disabled={!canEdit} title="Phần giờ làm thêm rơi vào ban đêm"
+          <Field label="Làm thêm ban đêm" hint={H.otNightHours}><input className="input" inputMode="decimal" value={sel.otNightHours} disabled={!canEdit} title="Phần giờ làm thêm rơi vào ban đêm"
             onChange={(e) => edit(cell.employeeId, cell.date, { otNightHours: Number(e.target.value.replace(/[^\d.]/g, '') || 0) })} /></Field>
-          <div style={{ gridColumn: 'span 2' }}><Field label="Ghi chú"><input className="input" value={sel.note} disabled={!canEdit} title="Ghi chú ngày công"
+          <div style={{ gridColumn: 'span 2' }}><Field label="Ghi chú" hint={H.dayNote}><input className="input" value={sel.note} disabled={!canEdit} title="Ghi chú ngày công"
             onChange={(e) => edit(cell.employeeId, cell.date, { note: e.target.value })} /></Field></div>
         </div>}
-        {ts && canDuyet && ts.status !== 'cancelled' && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={open ? 'Lý do huỷ' : 'Lý do mở lại'}>
+        {ts && canDuyet && ts.status !== 'cancelled' && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={open ? 'Lý do huỷ' : 'Lý do mở lại'} hint={open ? H.reasonCancel : H.reasonReopen}>
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi mở lại / huỷ)" />
         </Field>{box('reason')}</div>}
       </div>

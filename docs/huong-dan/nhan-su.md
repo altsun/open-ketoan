@@ -29,6 +29,7 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU11 | Thuế TNCN, tờ khai, quyết toán năm | `/app/nhan-su/thue-tncn` | kế toán lập, kế toán trưởng / chủ đơn vị ghi sổ quyết toán, ghi nhận nộp tờ khai 05/KK |
 | NSU12 | Nghỉ việc, quyết toán nghỉ việc | `/app/nhan-su/nghi-viec` | kế toán / nhân sự lập, kế toán trưởng / chủ đơn vị duyệt, ghi sổ, đóng hồ sơ |
 | NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
+| NSU18 | Báo cáo nhân sự – lương | `/app/nhan-su/bao-cao` | kế toán, kế toán trưởng (chỉ xem); thẻ người phụ thuộc cần quyền xem thuế TNCN |
 
 Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương; riêng tạm ứng qua phần mềm cần bảng công kỳ đó (để biết công đã làm). <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (đóng góp) -->
 
@@ -63,6 +64,11 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
 3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I), số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (nhóm *Chi lương chuyển khoản*, trống = 3) <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->, cách miễn thuế tiền làm thêm (nhóm *Thuế TNCN*: mặc định chỉ miễn phần trả cao hơn giờ thường — kế toán trưởng chốt 16/12/2026; chọn "Theo thư viện tham số pháp lý" khi chính sách đổi; bảng đã tính giữ cách cũ, bấm Tính lại để áp cách mới). <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 đã chốt (đóng góp) --> Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
+   Cũng ở NSU09 <!-- [2026-12-17 01:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: nhắc hạn, đợt trả lương, danh mục vùng lương (đóng góp) -->:
+   - **Nhắc hạn**: số ngày nhắc trước hạn (trống = 5), dùng chung cho nộp BH, tờ khai 05/KK-TNCN và các đợt trả lương.
+   - **Đợt trả lương** (tối đa 4): tên đợt, ngày trả (1–31; tháng không đủ ngày thì lấy ngày cuối tháng), tháng trả (cùng tháng của kỳ / tháng sau), loại đợt (tạm ứng qua NSU15 / chi lương còn lại qua lệnh chi NSU16). Ví dụ trả 2 lần: đợt 1 ngày 30 cùng tháng, tạm ứng lương cứng; đợt 2 ngày 15 tháng sau, chi lương và thưởng còn lại. Đợt chỉ để nhắc, không tự chi; chưa khai đợt nào thì không nhắc trả lương. Bấm **Lưu đợt trả lương** (lưu cả danh sách).
+   - **Danh mục vùng lương**: bấm **+ Thêm vùng**, đặt mã (vd `HN-NT`, không đổi sau khi lập), tên nơi làm việc (vd "Nội thành Hà Nội") và chọn vùng pháp lý I–IV. Mức tiền từng vùng vẫn lấy ở thư viện tham số pháp lý. Sửa vùng pháp lý của một mục → mọi hồ sơ đang gắn mục đổi theo (màn báo số hồ sơ đổi); bảng lương đã tính giữ số cũ. Không xoá, bỏ tích **Còn dùng** để ngừng.
+   Hai khối đợt trả lương và vùng lương cần quyền `nhan-su:cai-dat-sua` (chủ đơn vị, kế toán trưởng) và quyền mọi chi nhánh.
 4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Đặt khoá **phải trả người lao động = 33411** và **KPCĐ = 3382** theo chốt của kế toán trưởng. Các khoá khác chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
@@ -73,6 +79,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - Người lưu không có quyền danh mục: hồ sơ vẫn lưu, thông báo ghi "DM04 chưa cập nhật theo hồ sơ". Nhờ người có quyền mở hồ sơ đó bấm **Lưu** lại.
    - Nhân viên đã có ở DM04 (nhập ở danh mục, từ POS) mà chưa có hồ sơ: ở **Bộ lọc → Hiện** chọn **Có ở DM04, chưa có hồ sơ**, tích dòng, bấm **Lập hồ sơ** (mã và tên điền sẵn).
 2. Bắt buộc: mã, họ tên, ngày vào làm, chi nhánh, vùng lương. CCCD (12 số) và MST (10 hoặc 12 số) sai dạng thì không lưu được. Để trống thì màn nhắc.
+   - **Vùng lương tối thiểu** <!-- [2026-12-17 08:40 AM khanhtd] PHASE-044 — giải thích vùng lương (đóng góp) -->: Nhà nước chia xã, phường thành 4 vùng, mỗi vùng một mức lương tối thiểu tháng — Vùng I cao nhất (nội thành và vùng phát triển nhất của Hà Nội, TP.HCM, Hải Phòng, khu công nghiệp lớn), Vùng II, III thấp dần, Vùng IV thấp nhất (nông thôn, miền núi). Chọn theo **nơi làm việc thực tế** (địa bàn chi nhánh / cửa hàng), không theo nơi ở hay quê quán; chưa rõ thì hỏi kế toán vùng của chi nhánh. Khi lập, duyệt hợp đồng (NSU03), lương cơ bản không được thấp hơn mức tối thiểu của vùng tại ngày bắt đầu hợp đồng. Mức từng vùng xem ở **Kho thư viện (HT14)**, thư viện `vn.tham-so-phap-ly`: nghị định đổi mức thì cập nhật ở đó, không phải sửa hồ sơ. Rê chuột vào dấu **?** cạnh ô để xem lại giải thích này.
+   - **Nơi làm việc (danh mục vùng)** <!-- [2026-12-17 01:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: nhắc hạn, đợt trả lương, danh mục vùng lương (đóng góp) -->: đã khai danh mục vùng lương ở NSU09 thì chọn mục ở ô này — vùng lương tối thiểu tự theo mục, không chọn tay được. Chọn "— Chọn vùng trực tiếp —" để chọn vùng I–IV như cũ. Mục đang ngừng dùng không chọn được cho hồ sơ khác (`NS_NV_ZONE_INACTIVE`); hồ sơ đã gắn sẵn vẫn lưu được. Nhập Excel: cột **Mã vùng lương** (trống = giữ như cũ; mã không có ở danh mục → dòng lỗi `NS_NV_ZONE_UNKNOWN`).
 3. Ô dùng khi tính lương và ghi sổ:
    - **Đoàn viên công đoàn**: bảng lương trừ đoàn phí.
    - **Cá nhân cư trú**: bỏ chọn với người không cư trú — thuế 20% trên thu nhập chịu thuế, không giảm trừ gia cảnh, không trừ BH (mục 8).
@@ -84,6 +92,10 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
 6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) tích dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
+7. **Nhập từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách mở trình nhập 4 bước (như DM04): **Tải tệp mẫu** (có sheet Hướng dẫn ghi cách điền từng cột) → chọn tệp, ghép cột → **Kiểm tra** (chạy đúng luật như lưu tay, chưa ghi gì) → ghi các dòng hợp lệ, tải tệp lỗi để sửa.
+   - **Hồ sơ**: mã đã có hồ sơ thì chỉ ô có giá trị được ghi đè, ô trống giữ nguyên (người phụ thuộc giữ nguyên); mã chưa có thì thêm hồ sơ. Chọn chế độ Thêm mới / Cập nhật / Cả hai. Mã chưa có ở DM04 được thêm vào DM04 khi bạn có quyền danh mục; không có quyền thì dòng đó báo lỗi. Sửa số tài khoản qua Excel cũng thành yêu cầu chờ duyệt (NSU14).
+   - **Người phụ thuộc**: **Thêm ▾ → Người phụ thuộc từ Excel**. Mỗi dòng một người của một nhân viên đã có hồ sơ; trùng CCCD (hoặc MST, không có giấy tờ thì trùng họ tên) với người đã khai thì thay thông tin, không thì thêm.
+   - Ngày ghi dd/mm/yyyy, tháng mm/yyyy; Có / Không ghi "Có", "Không" hoặc "x"; vùng ghi I–IV hoặc 1–4.
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -96,6 +108,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 3. Kế toán trưởng bấm **Duyệt**. Hợp đồng đã duyệt không sửa được; thay đổi thì lập hợp đồng mới. Hợp đồng sắp hết hạn trong 30 ngày có nhắc.
 
 Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bảng lương.
+
+**Nhập hợp đồng từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách. Mỗi dòng lập một hợp đồng **Nháp** (số hợp đồng không trùng), kiểm đủ luật như lập tay; kế toán trưởng vẫn duyệt từng hợp đồng.
 
 ## 4. Chấm công và đơn từ (NSU06, NSU07)
 
@@ -135,6 +149,7 @@ Luật của bản mô tả: **tổng công hưởng lương ≤ công chuẩn +
 2. Sửa mã công. Nghỉ nửa ngày: giữ mã nửa đầu, chọn **Nửa ngày sau** (ví dụ X + P = nửa ngày làm, nửa ngày phép).
 3. Nhập giờ làm thêm, giờ làm đêm, phần làm thêm rơi vào ban đêm. Chọn ca thì máy điền sẵn giờ đêm của ca.
 4. Ô đã sửa tô vàng. Bấm **Lưu ngày công**. Ô sai tô đỏ, rê chuột để xem lý do.
+5. **Chấm cả bảng bằng Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel ngày công (đóng góp) -->: ở danh sách bảng công, tích một bảng **Đang chấm**, bấm **Nhập Excel**. Tệp mẫu có sẵn mọi nhân viên × ngày của bảng với mã công hiện tại: sửa ô cần đổi (xoá dòng không đổi cũng được) rồi nhập lại. Chỉ ghi đè ngày đã có trong bảng; dòng sai (mã công lạ, ngày ngoài kỳ / ngoài hợp đồng) báo lỗi, dòng đúng vẫn ghi. Giờ làm đêm để trống thì máy tính theo ca.
 
 Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày lễ là làm thêm ngày lễ, ngày nghỉ tuần là làm thêm nghỉ tuần. Đi làm ngày nghỉ tuần thì giữ mã N, nhập giờ làm thêm.
 
@@ -322,6 +337,27 @@ Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bả
 Nhập tài khoản phải trả người lao động (33411), bấm **Đối chiếu 334**. Máy so số còn phải chi của từng người với số dư sổ theo nhân viên; dòng lệch được tô màu.
 Lệch thường do tạm ứng nhập tay (chi ngoài phần mềm) hoặc bút toán 334 lập tay không gắn nhân viên.
 
+### Việc cần làm và thông báo nhắc hạn <!-- [2026-12-17 01:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: nhắc hạn, đợt trả lương, danh mục vùng lương (đóng góp) -->
+
+Khối **Việc cần làm** ở đầu các màn Chi lương (NSU05), Tạm ứng (NSU15), Duyệt lệnh chi (NSU16), Nộp BH theo đơn vị (NSU17), Thuế TNCN (NSU11) liệt kê việc chưa xong trong phạm vi chi nhánh của người xem; không có việc thì không hiện. Bấm tên việc để mở màn xử lý.
+
+| Việc | Hạn | Chưa xong khi |
+|---|---|---|
+| Nộp BH đơn vị × kỳ | ngày cuối tháng của kỳ | còn số phải nộp |
+| Tờ khai 05/KK-TNCN (chỉ người có quyền xem thuế, mọi chi nhánh) | ngày cuối tháng đầu quý sau | quý có bảng đã ghi sổ mà chưa ghi nhận nộp |
+| Đợt tạm ứng | ngày trả của đợt | còn người có hợp đồng trong kỳ chưa có phiếu tạm ứng của kỳ |
+| Đợt chi lương | ngày trả của đợt | còn chi nhánh có nhân viên mà bảng lương tháng chưa "đã chi" (chưa lập, chưa duyệt, đã ghi sổ còn phải chi) |
+
+Mức nhắc: **Sắp đến hạn** khi còn ≤ số ngày nhắc; **Quá hạn** khi đã qua hạn; riêng đợt trả lương chậm từ 15 ngày là **Phải trả lãi** (trả lương chậm từ 15 ngày phải đền bù tiền lãi cho người lao động — BLLĐ 2019 Điều 97 khoản 4). Xét các kỳ từ 2 tháng trước tới tháng hiện tại.
+
+Mỗi sáng (01:00 giờ Việt Nam) hệ thống gửi **chuông** cho người có quyền xem chi lương (BH, lương) hoặc xem thuế TNCN (tờ khai). Mỗi việc chỉ báo một lần cho mỗi mức (sắp hạn → quá hạn → phải trả lãi); nội dung không có số tiền, không tên nhân viên.
+
+### Bảng trích bảo hiểm (NSU18) <!-- [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp) -->
+
+Mở **Báo cáo nhân sự – lương**, thẻ **Bảng trích bảo hiểm**, chọn kỳ và chi nhánh. Mỗi dòng là một người của bảng lương tháng **đã ghi sổ / đã chi**: lương đóng BH (đã giới hạn trần), phần người lao động (BHXH, BHYT, BHTN), phần doanh nghiệp (BHXH, BHYT, BHTN, KPCĐ), đoàn phí. Số lấy đúng như lúc ghi sổ, không tính lại. Cột **Đóng** = Không khi tháng đó người này không đóng BH (nghỉ không lương từ số ngày cài đặt trở lên).
+
+Bảng lương nháp, đang duyệt, đã huỷ, đợt thưởng và quyết toán nghỉ việc không có trong báo cáo. Người thuộc nhóm lương bảo mật: không có quyền xem lương bảo mật thì chỉ thấy tên, không thấy số; dòng tổng vẫn gồm những người đó. Bấm **Xuất** để lấy Excel.
+
 ### Huỷ phiếu (NSU05, kế toán trưởng)
 
 Chọn phiếu, bấm **Huỷ phiếu**, nhập lý do. Bút toán bị đảo; phiếu vẫn còn với trạng thái "Đã huỷ". Huỷ phiếu chi lương thì số còn phải chi trở lại, bảng về **Đã ghi sổ**.
@@ -418,6 +454,16 @@ Thiết lập một lần: lý do **Thu thuế còn thiếu** (Nợ 33411 / Có 
 8. **Bỏ ghi sổ** (cần lý do) đảo các phiếu, bản về nháp. Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế thì chặn (NS_QT_APPLIED): huỷ phiếu ở NSU05 trước.
 
 Người được hoàn / phải thu phải có dòng trong bảng lương kỳ bù trừ của chi nhánh mình; người đã chuyển chi nhánh hoặc nghỉ trước kỳ đó thì chi / thu bằng phiếu tay.
+
+### Danh sách người phụ thuộc (NSU18)
+
+Mở **Báo cáo nhân sự – lương**, thẻ **Người phụ thuộc** (cần quyền xem thuế TNCN). Chọn **Tháng** để xem trạng thái giảm trừ tại tháng đó:
+
+- **Đang giảm trừ**: tháng bắt đầu đã tới, chưa qua tháng kết thúc.
+- **Sắp hết hạn**: đang giảm trừ và tháng kết thúc nằm trong số tháng ở ô **Sắp hết hạn trong** (tính cả tháng đang xem; mặc định 3, gõ 0 để tắt).
+- **Đã hết**, **Chưa tới tháng**: ngoài khoảng giảm trừ.
+
+Cột **Cần xử lý** báo người đang giảm trừ mà **chưa có MST**, và **MST trùng** (cùng MST đang giảm trừ cho hai nhân viên khác nhau trong tháng — một người phụ thuộc chỉ được tính cho một người nộp thuế). Sửa ở hồ sơ nhân viên (NSU02) hoặc nhập Excel người phụ thuộc. Báo cáo không hiện số CCCD / giấy khai sinh.
 
 ## 9. Nghỉ việc, quyết toán nghỉ việc (NSU12)
 
@@ -590,6 +636,7 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 - **Thuế (B9)**: hợp đồng thử việc riêng dưới 3 tháng khấu trừ 10% (hiện: có); người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
 - **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày chỉ trừ Chủ nhật (chưa trừ ngày lễ, chưa theo lịch 5 ngày / tuần).
 - **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: "tỷ lệ × doanh thu vượt chỉ tiêu" hiểu là tỷ lệ × toàn bộ doanh thu được tính khi đạt ngưỡng (không phải chỉ phần vượt 100%); trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
+- **Nhắc hạn (G14)**: số ngày nhắc dùng chung cho BH, thuế, lương hay tách từng loại (hiện chung, 5 ngày). Đổi vùng pháp lý của mục danh mục vùng khi có hợp đồng thấp hơn mức tối thiểu vùng mới: chặn hay chỉ cảnh báo (hiện không chặn; hợp đồng kiểm lại khi lưu / duyệt).
 - **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.
 - Số cấp duyệt mặc định (hiện 1 cấp).

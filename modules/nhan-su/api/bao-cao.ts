@@ -1,0 +1,41 @@
+/**
+ * Báo cáo nhân sự – lương (PHASE-044 G15; bản mô tả nghiệp vụ 4.6 mục 6, 6.6 mục 4). Chỉ đọc, không ghi sổ.
+ *
+ * - Bảng trích bảo hiểm (quyền xem bảng lương): bảng lương tháng đã ghi sổ của kỳ. Nhóm lương bảo mật: người không có quyền
+ *   nhan-su:luong-bao-mat-xem thấy tên, không thấy số (tổng vẫn gồm các dòng đó) — như màn bảng lương.
+ * - Danh sách người phụ thuộc (quyền xem thuế TNCN): trạng thái giảm trừ tại một tháng, sắp hết hạn trong N tháng, chưa có MST, MST trùng.
+ */
+// [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
+import type { ActionContext } from '@bizcity/module-sdk';
+import { classifyDependents, insOf, insTotals, isMonth } from './domain/bao-cao.js';
+import { P, oneBlock, scopeOf, vnToday } from './service.js';
+import { dependentList, insLines } from './store-bc.js';
+
+const branchList = (s?: string) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : null);
+
+export async function bangTrichBh(ctx: ActionContext, i: { period?: string; branchCodes?: string }) {
+  const period = i.period || vnToday().slice(0, 7);
+  if (!isMonth(period)) throw oneBlock('period', 'NS_BC_PERIOD', 'Kỳ báo cáo phải là tháng YYYY-MM');
+  const seeAll = ctx.can(P.baoMat);
+  const raw = await ctx.data.module((tx) => insLines(tx, period, scopeOf(ctx, branchList(i.branchCodes))));
+  const amounts = raw.map((r) => insOf(r.result));
+  const lines = raw.map((r, k) => {
+    const head = { runId: r.run_id, branchCode: r.branch_code, employeeId: r.employee_id, employeeCode: r.code, employeeName: r.full_name };
+    return r.confidential && !seeAll
+      ? { ...head, socialInsuranceNo: null, masked: true as const }
+      : { ...head, socialInsuranceNo: r.social_insurance_no, masked: false as const, ...amounts[k]! };
+  });
+  return { period, lines, totals: insTotals(amounts) };
+}
+
+export async function dsNguoiPhuThuoc(ctx: ActionContext, i: { month?: string; within?: number; branchCodes?: string }) {
+  const month = i.month || vnToday().slice(0, 7);
+  if (!isMonth(month)) throw oneBlock('month', 'NS_BC_PERIOD', 'Tháng xem phải là YYYY-MM');
+  const within = i.within ?? 3;
+  const raw = await ctx.data.module((tx) => dependentList(tx, scopeOf(ctx, branchList(i.branchCodes))));
+  const { rows, totals } = classifyDependents(raw.map((r) => ({
+    id: r.id, employeeId: r.employee_id, employeeCode: r.code, employeeName: r.full_name, branchCode: r.branch_code, employeeActive: r.is_active,
+    name: r.dep_name, relation: r.relation, taxCode: r.tax_code, fromMonth: r.from_month, toMonth: r.to_month,
+  })), month, within);
+  return { month, within, rows, totals };
+}
