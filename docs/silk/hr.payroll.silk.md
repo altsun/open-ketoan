@@ -7,13 +7,13 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 1678cd74d45021a086a558f996898a44b3d3a990
+commit: ce5fd58bb1013c55136bcd5305c5f6270d8c4a83
 updated: 2026-12-17
 origin: native
 spec: mixed
 implementation: partial
 verification: run
-runs: [20261217T021116749Z-a253223f5b9bbf9c, 20261217T020428812Z-9cd148ffd4761d7d]
+runs: [20261217T034625528Z-d764384242bb7190, 20261217T034634053Z-526f63707f5ac248]
 acceptance: pending
 sharing: repo
 contributors: [khanhtd]
@@ -29,6 +29,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-16 11:06 PM khanhtd] PHASE-044 — R12: nhập Excel hồ sơ, người phụ thuộc, hợp đồng, ngày công; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 09:12 AM khanhtd] PHASE-044 — R13 (G15): bảng trích bảo hiểm, danh sách người phụ thuộc, màn NSU18; ghim lại commit (đóng góp) -->
 <!-- [2026-12-17 10:34 AM khanhtd] PHASE-044 — G14 + danh mục vùng: quyết định 17/12 (đợt trả lương, số ngày nhắc, thông báo hằng ngày, vùng gắn vùng pháp lý) theo NT-NS-002; ghim lại commit (đóng góp) -->
+<!-- [2026-12-17 01:20 PM khanhtd] PHASE-044 — G14 có mã: R14 nhắc hạn / thông báo hằng ngày, R15 danh mục vùng lương; màn NSU09, khối Việc cần làm; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -55,10 +56,12 @@ Bảng lương đã khoá mới sinh lệnh chi; số chi từng người = th�
 | R11 | Hồ sơ nhân viên NSU02 là gốc của Danh mục nhân viên DM04: mã hồ sơ = mã DM04; lưu / ngừng dùng / dùng lại hồ sơ thì tên và trạng thái dùng ở DM04 theo hồ sơ, ghi chú / cấp cha / thông tin thêm ở DM04 giữ nguyên; người lưu không có quyền danh mục thì hồ sơ vẫn lưu, báo DM04 chưa cập nhật; nhân viên đang dùng ở DM04 chưa có hồ sơ được liệt kê để lập hồ sơ. Ô chọn nhân viên ở phân hệ khác đọc DM04 | `modules/nhan-su/web/dm04.ts#dm04Body` · `modules/nhan-su/web/dm04.ts#chuaCoHoSo` · `modules/nhan-su/web/screens/NhanVienForm.tsx#syncDm04` |
 | R12 | Nhập Excel (hồ sơ, người phụ thuộc, hợp đồng, ngày công) đi đúng hàm lưu của form, mỗi dòng một savepoint: dòng sai không chặn dòng đúng, chạy thử không ghi gì; trùng khoá trong tệp chặn dòng sau. Hồ sơ: mã đã có → chỉ ô có giá trị đè lên, giữ người phụ thuộc; mã mới → thêm vào DM04 trước (quyền danh mục) rồi lập hồ sơ. Người phụ thuộc: trùng CCCD / MST / họ tên (không giấy tờ) → thay, không thì thêm. Hợp đồng: chỉ lập Nháp. Ngày công: chỉ ghi đè ngày có trong bảng công đang chấm | `modules/nhan-su/api/nhap-excel.ts#nhapNhanVien` · `modules/nhan-su/api/nhap-excel.ts#nhapNguoiPhuThuoc` · `modules/nhan-su/api/nhap-excel.ts#nhapHopDong` · `modules/nhan-su/api/nhap-excel.ts#nhapNgayCong` · `modules/nhan-su/web/nhap-excel.ts#nhapHoSo` |
 | R13 | Báo cáo chỉ đọc (G15): bảng trích bảo hiểm lấy dòng của bảng lương tháng đã ghi sổ / đã chi trong kỳ, số đúng như lúc ghi sổ (không tính lại), nhóm lương bảo mật che số với người không có quyền nhưng tổng vẫn gồm; người phụ thuộc theo tháng xem: đang giảm trừ, sắp hết hạn (tháng kết thúc trong N tháng tính cả tháng đang xem), đã hết, chưa tới tháng; cờ chưa có MST và MST trùng giữa hai nhân viên cùng đang giảm trừ | `modules/nhan-su/api/bao-cao.ts#bangTrichBh` · `modules/nhan-su/api/domain/bao-cao.ts#classifyDependents` |
+| R14 | Nhắc hạn (G14): việc chưa xong — nộp BH của đơn vị × kỳ (hạn cuối tháng của kỳ), tờ khai 05/KK-TNCN của quý có bảng đã ghi sổ mà chưa nộp (hạn cuối tháng đầu quý sau, chỉ người xem mọi chi nhánh), đợt trả lương khai ở NSU09 (ngày trả của kỳ T = ngày đã khai ở tháng T hoặc T+1, tháng thiếu ngày lấy ngày cuối; tạm ứng xong khi mọi người có hợp đồng trong kỳ có phiếu tạm ứng, chi lương xong khi bảng lương mọi chi nhánh có nhân viên ở "đã chi") — sắp hạn khi còn ≤ N ngày (cài đặt, mặc định 5), quá hạn khi qua hạn, đợt trả lương chậm từ 15 ngày → phải trả lãi (BLLĐ Điều 97.4). Khối "Việc cần làm" theo phạm vi chi nhánh người xem; mỗi ngày gửi chuông theo quyền, mỗi việc × mức một lần, không số tiền, không tên nhân viên | `modules/nhan-su/api/domain/nhac-han.ts#payDateOf` · `modules/nhan-su/api/domain/nhac-han.ts#remindLevel` · `modules/nhan-su/api/viec-can-lam.ts#collectTodo` · `modules/nhan-su/api/subscribers/nhac-han-daily.ts` |
+| R15 | Danh mục vùng lương doanh nghiệp tự khai (mã không đổi, không trùng, ngừng dùng thay xoá), mỗi mục một vùng pháp lý I–IV; hồ sơ chọn mục → vùng lương của hồ sơ = vùng của mục (không gửi ô vùng = giữ mục đang gắn; rỗng = chọn I–IV trực tiếp); mục ngừng dùng không gắn được cho hồ sơ khác; sửa vùng pháp lý của mục → hồ sơ gắn mục đổi theo, bảng đã tính giữ số cũ; mức tiền từng vùng vẫn ở thư viện | `modules/nhan-su/api/viec-can-lam.ts#luuVung` · `modules/nhan-su/api/vung-luong.ts#resolveZone` |
 
 ## Màn và mockup
 
-NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng bộ DM04, lọc "Có ở DM04, chưa có hồ sơ" → Lập hồ sơ — `NhanVienPage.tsx`), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương (In 02-LĐTL, In phiếu lương — `in-luong.ts`), NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU11 thẻ Tờ khai 05/KK (bảng chỉ tiêu tách cư trú / không cư trú, kiểm, hạn nộp, các lần nộp — `ToKhaiTab.tsx`, `ToKhaiNopForm.tsx` theo mockup "Tờ khai 05/KK-TNCN"; chưa có nút Xuất XML, [14] phân bổ), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Nút Nhập từ Excel ở NSU02 (hồ sơ; Thêm ▾ → người phụ thuộc), NSU03 (hợp đồng), NSU06 (ngày công của bảng đang chấm, tệp mẫu điền sẵn) — trình nhập 4 bước qua `@ketoan/ui-kit` (`modules/nhan-su/web/nhap-excel.ts`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã. NSU18 báo cáo nhân sự – lương: thẻ bảng trích bảo hiểm, thẻ người phụ thuộc (`modules/nhan-su/web/screens/BaoCaoPage.tsx`).
+NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng bộ DM04, lọc "Có ở DM04, chưa có hồ sơ" → Lập hồ sơ — `NhanVienPage.tsx`), NSU14 đổi số tài khoản nhận lương (duyệt / từ chối / huỷ, lịch sử — `modules/nhan-su/web/screens/DoiStkPage.tsx`), NSU15 tạm ứng lương (danh sách, huỷ phiếu — `TamUngPage.tsx`; tạm ứng nhiều người — `ChiLuongForm.tsx`), NSU04 bảng lương (In 02-LĐTL, In phiếu lương — `in-luong.ts`), NSU05 chi lương / nộp BH (Lập lệnh chi — `LenhChiForm.tsx` theo mockup "Lập lệnh chi lương"; nộp — `ChiLuongForm.tsx`), NSU16 duyệt lệnh chi lương (tiến trình bốn bước, duyệt / trả lại / ghi đã chuyển — `LenhChiPage.tsx` theo mockup "Duyệt lệnh chi lương"), NSU09 cài đặt (số ngày chặn; khối Đơn vị BHXH — `DonViBhxhForm.tsx`), NSU11 thẻ Tờ khai 05/KK (bảng chỉ tiêu tách cư trú / không cư trú, kiểm, hạn nộp, các lần nộp — `ToKhaiTab.tsx`, `ToKhaiNopForm.tsx` theo mockup "Tờ khai 05/KK-TNCN"; chưa có nút Xuất XML, [14] phân bổ), NSU17 nộp BH theo đơn vị BHXH (thẻ Phải nộp có hạn nộp tô màu, Phiếu nộp, D02-LT xuất Excel — `NopBhPage.tsx`, `NopBhForm.tsx`). Nút Nhập từ Excel ở NSU02 (hồ sơ; Thêm ▾ → người phụ thuộc), NSU03 (hợp đồng), NSU06 (ngày công của bảng đang chấm, tệp mẫu điền sẵn) — trình nhập 4 bước qua `@ketoan/ui-kit` (`modules/nhan-su/web/nhap-excel.ts`). Màn danh sách theo khuôn MH11. Mockup trong tài liệu nghiệp vụ (bản 15/12/2026), không đưa vào repo; xuất file ngân hàng (Q3), chứng từ gộp (G01), tệp D02-LT đúng mẫu QĐ 366 chưa có mã. NSU18 báo cáo nhân sự – lương: thẻ bảng trích bảo hiểm, thẻ người phụ thuộc (`modules/nhan-su/web/screens/BaoCaoPage.tsx`). NSU09 thêm nhóm Nhắc hạn, khối Đợt trả lương (`DotTraLuongForm.tsx`), khối Danh mục vùng lương (`VungLuongForm.tsx`); NSU02 ô Nơi làm việc (danh mục vùng); khối Việc cần làm ở NSU05, NSU11, NSU15, NSU16, NSU17 (`ViecCanLam.tsx`); chuông hằng ngày qua thông báo của lõi.
 
 ## Quyết định
 
@@ -86,7 +89,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Test
 
-`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` · `modules/nhan-su/test/in-luong.test.ts` · `modules/nhan-su/test/to-khai.test.ts` · `apps/api/test/nhan-su-g08.test.ts` · `modules/nhan-su/test/dm04.test.ts` · `modules/nhan-su/test/nhap-excel.test.ts` · `modules/nhan-su/test/nhap-excel-web.test.ts` · `apps/api/test/nhan-su-nhap-excel.test.ts` — run_id `20261216T154608836Z-4141698478ae20f3` (module 158/158), `20261216T154617920Z-4c7c549f3552e4a0` (API 180/180, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY · `modules/nhan-su/test/bao-cao.test.ts` · `apps/api/test/nhan-su-g15.test.ts`
+`modules/nhan-su/test/luong.test.ts` · `modules/nhan-su/test/tam-ung.test.ts` · `apps/api/test/nhan-su-b2.test.ts` · `apps/api/test/nhan-su-b4-b5.test.ts` · `apps/api/test/nhan-su-g03-g07.test.ts` · `modules/nhan-su/test/bao-hiem.test.ts` · `apps/api/test/nhan-su-g04-g05.test.ts` · `modules/nhan-su/test/in-luong.test.ts` · `modules/nhan-su/test/to-khai.test.ts` · `apps/api/test/nhan-su-g08.test.ts` · `modules/nhan-su/test/dm04.test.ts` · `modules/nhan-su/test/nhap-excel.test.ts` · `modules/nhan-su/test/nhap-excel-web.test.ts` · `apps/api/test/nhan-su-nhap-excel.test.ts` — run_id `20261216T154608836Z-4141698478ae20f3` (module 158/158), `20261216T154617920Z-4c7c549f3552e4a0` (API 180/180, gồm ca lệnh chi ở `nhan-su-b4-b5.test.ts`, nộp BH theo đơn vị ở `nhan-su-g04-g05.test.ts`), LOCAL_ONLY · `modules/nhan-su/test/bao-cao.test.ts` · `apps/api/test/nhan-su-g15.test.ts` · `modules/nhan-su/test/nhac-han.test.ts` · `apps/api/test/nhan-su-g14.test.ts` — run_id `20261217T034625528Z-d764384242bb7190` (module 168/168), `20261217T034634053Z-526f63707f5ac248` (API 189/189), LOCAL_ONLY
 
 ## Nghiệm thu
 
@@ -94,7 +97,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Dùng lại
 
-Duyệt đi Workflow lõi (`modules/nhan-su/api/documents/*.workflow.yaml`); ghi sổ qua cổng sổ `@ketoan/ledger-port`. Không dựng sổ lương song song.
+Duyệt đi Workflow lõi (`modules/nhan-su/api/documents/*.workflow.yaml`); ghi sổ qua cổng sổ `@ketoan/ledger-port`. Không dựng sổ lương song song. Nhắc hạn hằng ngày dùng đồng hồ `bizcity.clock.daily` và `ctx.notify.send` của lõi, không dựng lịch / hàng chờ riêng.
 
 ## Ghi công
 
