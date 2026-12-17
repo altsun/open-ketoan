@@ -56,6 +56,10 @@ const MO_TA: Record<string, string[]> = {
   reasonPitSettleRefund: ['Ghi sổ quyết toán thuế TNCN năm (NSU11) cho người nộp thừa; đối tượng = cơ quan thuế. Có người thừa mà chưa khai thì không ghi sổ được.'],
   reasonTermLeave: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): tiền phép chưa nghỉ được trả. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   reasonSeverance: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): trợ cấp thôi việc. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
+  reasonBhxhBenefit: [
+    'Ghi sổ bảng lương tháng: mỗi dòng trợ cấp ốm đau / thai sản / dưỡng sức của kỳ (NSU17, thẻ Trả thay lương) gửi một phiếu theo lý do này; chiều nhân viên = người hưởng, đối tượng = Cơ quan BHXH.',
+    'Kỳ có trợ cấp mà chưa khai thì không ghi sổ được bảng lương tháng của kỳ đó.',
+  ],
   reasonTermComp: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): người lao động bồi thường do nghỉ trái luật. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   approvalLevels: [
     'Số người phải duyệt bảng lương trước khi ghi sổ. Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người khác nhau.',

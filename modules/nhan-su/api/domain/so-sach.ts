@@ -129,11 +129,12 @@ export function remitDue(results: LineResult[]): Record<RemitKind, number> {
 }
 
 /**
- * Còn phải chi lương cho một người = thực lĩnh − tạm ứng nhập tay (đã chi ngoài module, Nợ 334) − tạm ứng đã chi trong module − đã chi lương.
- * Đúng bằng số dư 334 của người đó sau khi ghi sổ bảng lương và các phiếu (đối chiếu 00 §8.2 mục 6).
+ * Còn phải chi lương cho một người = thực lĩnh + trợ cấp BHXH trả thay (G12) − tạm ứng nhập tay (đã chi ngoài module, Nợ 334) − tạm ứng đã chi
+ * trong module − đã chi lương. Đúng bằng số dư 334 của người đó sau khi ghi sổ bảng lương và các phiếu (đối chiếu 00 §8.2 mục 6).
  */
-export const salaryDue = (net: number, manualAdvance: number, recordedAdvance: number, paid: number) =>
-  money(c(net) - c(manualAdvance) - c(recordedAdvance) - c(paid));
+// [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: cộng trợ cấp BHXH trả thay vào số còn phải chi (đóng góp)
+export const salaryDue = (net: number, manualAdvance: number, recordedAdvance: number, paid: number, benefit = 0) =>
+  money(c(net) + c(benefit) - c(manualAdvance) - c(recordedAdvance) - c(paid));
 
 export type PaymentDocIn = {
   docKey: string; docNo: string; branchCode: string; payDate: string; reasonCode: string; amount: number; description: string;

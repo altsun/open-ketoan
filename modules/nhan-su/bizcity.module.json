@@ -195,6 +195,9 @@
     "nhan-su.to-khai-tncn.huy",
     "nhan-su.to-khai-tncn.nop",
     "nhan-su.to-khai-tncn.xem",
+    "nhan-su.tra-thay.huy",
+    "nhan-su.tra-thay.list",
+    "nhan-su.tra-thay.luu",
     "nhan-su.trich-truoc.goi-y",
     "nhan-su.trich-truoc.huy",
     "nhan-su.trich-truoc.lap",
@@ -216,7 +219,7 @@
     "bizcity.nhan_su.reason_bonus", "bizcity.nhan_su.reason_bonus_pit", "bizcity.nhan_su.accrual_partner",
     "bizcity.nhan_su.reason_pit_settle_due", "bizcity.nhan_su.reason_pit_settle_refund",
     "bizcity.nhan_su.reason_term_leave", "bizcity.nhan_su.reason_severance", "bizcity.nhan_su.reason_term_comp",
-    "bizcity.nhan_su.bank_change_hold_days", "bizcity.nhan_su.remind_days"],
+    "bizcity.nhan_su.bank_change_hold_days", "bizcity.nhan_su.remind_days", "bizcity.nhan_su.reason_bhxh_benefit"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su/nhan-vien",
@@ -267,6 +270,7 @@
           "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu nộp", "kind": "huy" },
           "c12": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập số C12-TS của cơ quan BHXH (G11)", "kind": "ghi" },
           "c12-chap-nhan": { "permission": "nhan-su:chi-luong-huy", "label": "Chấp nhận lệch C12-TS để nộp BH", "kind": "ghi" },
+          "tra-thay": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập / huỷ trợ cấp BHXH trả thay lương (G12)", "kind": "ghi" },
           "d02": { "permission": "nhan-su:bang-luong-xem", "label": "Xem, xuất D02-LT", "kind": "xem" } } },
       { "key": "nhan-su.cham-cong", "code": "NSU06", "group": "Nhân sự", "label": "Bảng công, ca làm việc", "path": "/app/nhan-su/cham-cong",
         "operations": {

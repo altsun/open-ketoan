@@ -67,6 +67,10 @@ import luongTreoList from './actions/luong-treo-list.js';
 import c12Xem from './actions/c12-xem.js';
 import c12Luu from './actions/c12-luu.js';
 import c12ChapNhan from './actions/c12-chap-nhan.js';
+// [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp)
+import traThayList from './actions/tra-thay-list.js';
+import traThayLuu from './actions/tra-thay-luu.js';
+import traThayHuy from './actions/tra-thay-huy.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -189,7 +193,7 @@ export default defineModule({
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
-    c12Xem, c12Luu, c12ChapNhan,
+    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy,
     donTuDuyet,
     donTuHuy,
     donTuLap,

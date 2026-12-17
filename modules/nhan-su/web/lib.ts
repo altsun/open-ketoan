@@ -161,7 +161,7 @@ export type Payment = {
 };
 export type Due = {
   runId: string; period: string; branchCode: string; status: RunStatus;
-  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; paid: number; due: number }[];
+  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; benefit?: number; paid: number; due: number }[];
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
   payments: Payment[];
 };
@@ -190,6 +190,14 @@ export type C12Notice = { id: string; unitId: string; period: string; bhxh: numb
   acceptedReason: string | null; acceptedBy: string | null; acceptedAt: string | null; updatedBy: string; updatedAt: string; rowVersion: number };
 export type C12View = { unit: { id: string; code: string; name: string; branchCodes: string[] }; period: string; status: C12Status; funds: C12Fund[];
   notice: C12Notice | null; notPosted: string[]; ledger: { account: string; balance: number }[] | null; ledgerTotal?: number };
+// [2026-12-17 03:06 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp)
+export type BenefitKind = 'sickness' | 'maternity' | 'recovery';
+export const BENEFIT_KIND: Record<BenefitKind, string> = { sickness: 'Ốm đau', maternity: 'Thai sản', recovery: 'Dưỡng sức phục hồi sức khoẻ' };
+export type Benefit = {
+  id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; kind: BenefitKind; decisionNo: string; decisionDate: string;
+  days: number | null; amount: number; payPeriod: string; note: string; status: 'active' | 'cancelled'; cancelledReason: string | null; runId: string | null;
+  posted: boolean; ledgerVersion: number; updatedBy: string; updatedAt: string; rowVersion: number;
+};
 export const C12_STATUS: Record<C12Status, { label: string; style: { background: string; color: string } }> = {
   none: { label: 'Chưa nhập C12', style: { background: '#F3F4F6', color: '#374151' } },
   matched: { label: 'Khớp C12', style: { background: '#EAF6EF', color: '#165C35' } },
@@ -233,7 +241,7 @@ export type HangingPay = {
 };
 export type OrderSuggest = {
   runId: string; period: string; branchCode: string; payDate: string; openOrder: Order | null;
-  lines: { employeeId: string; employeeCode: string; employeeName: string; bankAccount: string | null; bankName: string | null; net: number; advance: number; settlement: number; paid: number; due: number; bankCheck: { code: string; title: string } | null }[];
+  lines: { employeeId: string; employeeCode: string; employeeName: string; bankAccount: string | null; bankName: string | null; net: number; advance: number; settlement: number; benefit?: number; paid: number; due: number; bankCheck: { code: string; title: string } | null }[];
 };
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
@@ -273,6 +281,10 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonTermLeave', label: 'Tiền phép chưa nghỉ khi nghỉ việc', hint: 'Nợ chi phí lương / Có 33411', kind: 'reason' },
     { name: 'reasonSeverance', label: 'Trợ cấp thôi việc', hint: 'Nợ 642 (hoặc 641) / Có 33411', kind: 'reason' },
     { name: 'reasonTermComp', label: 'Bồi thường do nghỉ trái luật', hint: 'Nợ 33411 / Có 711', kind: 'reason' },
+  ] },
+  // [2026-12-17 03:05 PM khanhtd] PHASE-044 — G12 / NT-NS-006: nhóm trợ cấp BHXH trả thay lương (đóng góp)
+  { title: 'Trợ cấp BHXH trả thay lương (loại journal)', note: 'Trợ cấp ốm đau, thai sản, dưỡng sức nhập ở Nộp BH theo đơn vị BHXH (NSU17, thẻ Trả thay lương); ghi sổ bảng lương tháng của kỳ trả thì mỗi dòng một phiếu theo lý do này, đối tượng = Cơ quan BHXH. Không vào chi phí. Tiền BHXH chuyển về lập phiếu thu ở Quỹ.', items: [
+    { name: 'reasonBhxhBenefit', label: 'Trợ cấp BHXH trả thay lương', hint: 'Nợ 3383 / Có 33411', kind: 'reason' },
   ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },

@@ -61,6 +61,8 @@ describe('so-sach — chi lương, nộp cơ quan', () => {
   it('còn phải chi = thực lĩnh − tạm ứng nhập tay − tạm ứng đã chi − đã chi (tới xu, âm = chi vượt)', () => {
     expect(salaryDue(8_850_000, 0, 2_000_000, 0)).toBe(6_850_000);
     expect(salaryDue(5_170_000.5, 100_000.25, 0, 5_000_000)).toBe(70_000.25);
+    // [2026-12-17 03:10 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay cộng vào số còn phải chi (đóng góp)
+    expect(salaryDue(2_000_000, 0, 500_000, 0, 18_000_000.1)).toBe(19_500_000.1);
     expect(salaryDue(1_000, 0, 0, 1_500)).toBe(-500);
   });
 

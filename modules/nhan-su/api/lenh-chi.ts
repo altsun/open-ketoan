@@ -46,7 +46,7 @@ export async function goiYLenhChi(ctx: ActionContext, i: { id: string; payDate?:
       const check = bankFindings(emp, 'bank', payDate, holdDays, 'employeeId');
       rows.push({
         employeeId: d.employeeId, employeeCode: d.employeeCode, employeeName: emp.full_name, bankAccount: emp.bank_account, bankName: emp.bank_name,
-        net: d.net, advance: (c(d.manualAdvance) + c(d.recordedAdvance)) / 100, settlement: d.settlement, paid: d.paid, due: d.due,
+        net: d.net, advance: (c(d.manualAdvance) + c(d.recordedAdvance)) / 100, settlement: d.settlement, benefit: d.benefit, paid: d.paid, due: d.due,
         bankCheck: check[0] ? { code: check[0].code, title: check[0].title } : null,
       });
     }

@@ -460,6 +460,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.reason_bhxh_benefit",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_bhxh_benefit",
+      "schema": "lý do loại journal của trợ cấp ốm đau / thai sản BHXH trả thay lương (Nợ 3383 / Có 334, G12, NT-NS-006): ghi sổ bảng lương tháng của kỳ trả gửi mỗi dòng trợ cấp một phiếu theo lý do này; trống mà kỳ có trợ cấp thì không ghi sổ được",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương tháng) · modules/nhan-su/api/tra-thay.ts",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     }
   ]
 }

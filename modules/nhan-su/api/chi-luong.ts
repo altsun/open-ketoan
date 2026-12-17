@@ -28,6 +28,7 @@ import {
 } from './store-chi.js';
 import { orderOfPayment } from './store-lenh-chi.js';
 import { remitOfPayment, unitOfBranch } from './store-bh.js';
+import { benefitByEmployee } from './store-tt.js';
 
 const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = {
   bhxh: 'reasonPayBhxh', bhyt: 'reasonPayBhyt', bhtn: 'reasonPayBhtn', kpcd: 'reasonPayKpcd', pit: 'reasonPayPit',
@@ -203,7 +204,7 @@ export async function chiTamUngNhieu(ctx: ActionContext, i: AdvanceManyInput) {
 // ── Bảng lương: còn phải chi / phải nộp ──────────────────────────────────────────────────────────────────────────────────────────
 
 type Due = {
-  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; settlement: number; paid: number; due: number }[];
+  salary: { employeeId: string; employeeCode: string; net: number; manualAdvance: number; recordedAdvance: number; settlement: number; benefit: number; paid: number; due: number }[];
   remit: { kind: RemitKind; label: string; total: number; paid: number; due: number }[];
 };
 
@@ -214,6 +215,8 @@ export async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   // [2026-12-13 05:50 PM khanhtd] PHASE-044 — B9: quyết toán thuế năm đã ghi sổ bù trừ vào bảng lương tháng kỳ bù trừ (đóng góp)
   // Thiếu (dương) trừ vào số còn phải chi, thừa (âm) cộng vào; thuế phải nộp của bảng cộng thêm số thiếu / bớt số thừa (cùng 3335).
   const settle = run.kind === 'salary' ? await settlementOf(tx, run.period, run.branch_code) : new Map<string, number>();
+  // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay đã ghi sổ kèm bảng cộng vào số còn phải chi (đóng góp)
+  const benefit = run.kind === 'salary' ? await benefitByEmployee(tx, run.id) : new Map<string, number>();
   const paid = await paidOfRun(tx, run.id);
   const paidSalary = new Map(paid.filter((p) => p.kind === 'salary').map((p) => [p.employee_id!, p.total]));
   const manual = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, Number((l.inputs as { advance?: number }).advance ?? 0)]));
@@ -223,7 +226,9 @@ export async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
     const ra = adv.get(l.employee_id) ?? 0;
     const pd = paidSalary.get(l.employee_id) ?? 0;
     const st = settle.get(l.employee_id) ?? 0;
-    return { employeeId: l.employee_id, employeeCode: l.employee_code, net, manualAdvance: ma, recordedAdvance: ra, settlement: st, paid: pd, due: salaryDue(net, ma, ra + st, pd) };
+    const bn = benefit.get(l.employee_id) ?? 0;
+    return { employeeId: l.employee_id, employeeCode: l.employee_code, net, manualAdvance: ma, recordedAdvance: ra, settlement: st, benefit: bn, paid: pd,
+      due: salaryDue(net, ma, ra + st, pd, bn) };
   });
   const totals = remitDue(lines.map((l) => l.result as unknown as LineResult));
   const inRun = new Set(lines.map((l) => l.employee_id));

@@ -29,6 +29,8 @@ export const KEY = {
   bankHoldDays: 'bizcity.nhan_su.bank_change_hold_days',
   // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn nộp BH, tờ khai thuế, trả lương (đóng góp)
   remindDays: 'bizcity.nhan_su.remind_days',
+  // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: lý do trợ cấp BHXH trả thay lương (Nợ 3383 / Có 334) (đóng góp)
+  reasonBhxhBenefit: 'bizcity.nhan_su.reason_bhxh_benefit',
 } as const;
 export type SettingName = keyof typeof KEY;
 

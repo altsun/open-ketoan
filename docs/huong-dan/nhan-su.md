@@ -60,6 +60,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    | Tiền phép chưa nghỉ khi nghỉ việc (NSU12) | 64111 (chi phí lương của nhóm) | 33411 |
    | Trợ cấp thôi việc (NSU12) | 6422 (hoặc 641) | 33411 |
    | Bồi thường do nghỉ việc trái luật (NSU12) | 33411 | 711 |
+   | Trợ cấp ốm đau / thai sản BHXH trả thay lương (NSU17) <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) --> | 3383 | 33411 |
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
@@ -297,6 +298,8 @@ Bấm **Ghi sổ** trên bảng đã duyệt. Phần mềm lập **một chứng
 | 33411 | tài khoản Có của lý do (3382, 1388…) | đoàn phí, thu hồi, trừ khác |
 
 Sau bút toán này, số dư 334 của mỗi người bằng thực lĩnh trừ tạm ứng đã chi.
+
+Kỳ có **trợ cấp ốm đau / thai sản BHXH trả thay** (NSU17, thẻ *Trả thay lương*) <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) -->: cùng lúc ghi sổ, mỗi dòng trợ cấp thêm một phiếu `TT-…` Nợ 3383 (cơ quan BHXH) / Có 33411 người hưởng, theo lý do *Trợ cấp BHXH trả thay lương* ở NSU09; số dư 334 của người đó cộng thêm khoản này. Chưa khai lý do, hoặc người hưởng không có trong bảng, thì không ghi sổ được. **Bỏ ghi sổ** bảng huỷ luôn các phiếu trợ cấp đó.
 Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì. Thiếu cơ quan nhận, hoặc kỳ đã khoá sổ, thì sổ từ chối.
 
 **Bỏ ghi sổ** (kế toán trưởng / chủ đơn vị, nhập lý do): đảo bút toán và đưa bảng về nháp. Sau đó tính lại, duyệt lại rồi ghi sổ lại. Chỉ làm được khi bảng **chưa có phiếu chi / nộp** nào. Đã chi thì huỷ phiếu trước, hoặc điều chỉnh ở kỳ sau.
@@ -342,6 +345,11 @@ Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung
 4. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
 5. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
 6. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung). Tệp đúng mẫu D02-LT của BHXH (QĐ 366) làm khi có mẫu.
+
+7. **Trợ cấp BHXH trả thay lương (thẻ Trả thay lương)** <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) -->: cơ quan BHXH duyệt trợ cấp ốm đau, thai sản, dưỡng sức cho người lao động và chuyển tiền về doanh nghiệp; doanh nghiệp trả lại cùng lương. Bấm **Thêm trợ cấp**, chọn người, loại, số và ngày quyết định, số tiền, **kỳ trả** (tháng của bảng lương sẽ trả kèm).
+   - Ghi sổ bảng lương tháng của kỳ trả thì máy gửi kèm phiếu Nợ 3383 / Có 334 cho từng dòng (bước 4), số còn phải chi của người đó cộng thêm — lệnh chi (bước 5) trả luôn. Khoản này không vào chi phí, không tính thuế TNCN, không tính BH.
+   - Bảng của kỳ trả đã ghi sổ thì không thêm / sửa / huỷ được dòng của kỳ đó: bỏ ghi sổ bảng lương trước, hoặc chọn kỳ trả sau.
+   - Tiền BHXH chuyển về tài khoản doanh nghiệp: lập **phiếu thu ở Quỹ** như thường (Nợ 1121 / Có 3383, đối tượng cơ quan BHXH). Module không ghi khoản thu này.
 
 Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bảng ở NSU05 (bước 7); NSU17 nêu các chi nhánh đó dưới bảng.
 
@@ -599,6 +607,10 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_LC_CASH_NOTE / NS_LC_CASH_REASON | Dòng tiền mặt thiếu lý do, hoặc chưa chọn lý do chi tiền mặt | Ghi lý do ở dòng; chọn lý do chi tiền mặt |
 | NS_C12_MISMATCH | Số trên C12-TS lệch số trích trên bảng lương, chưa chấp nhận | Bấm Đối chiếu C12 ở NSU17: sửa nguyên nhân rồi nhập lại số, hoặc kế toán trưởng ghi lý do chấp nhận lệch |
 | NS_C12_NOT_MISMATCH | Chấp nhận lệch khi số đang khớp / đã chấp nhận | Không cần làm gì |
+| NS_BHXH_TT_REASON | Kỳ có trợ cấp BHXH trả thay mà chưa khai lý do | Khai lý do *Trợ cấp BHXH trả thay lương* (Nợ 3383 / Có 33411) ở NSU09 rồi ghi sổ bảng lương |
+| NS_BHXH_TT_NOT_IN_RUN | Người có trợ cấp kỳ này không có trong bảng lương tháng | Thêm người vào bảng (tính lại), hoặc đổi kỳ trả của dòng trợ cấp ở NSU17 |
+| NS_BHXH_TT_RUN_POSTED | Thêm / sửa / huỷ trợ cấp của kỳ mà bảng lương đã ghi sổ | Bỏ ghi sổ bảng lương (NSU04) rồi sửa, hoặc chọn kỳ trả sau |
+| NS_BHXH_TT_DUP | Người này đã có dòng cùng loại, cùng số quyết định | Sửa dòng đã có, không nhập lại |
 | NS_LC_BOUNCE_DATE | Ngày ngân hàng trả về trước ngày chi của lệnh | Chọn ngày từ ngày chi trở đi |
 | NS_LC_USE_BOUNCE | Huỷ lẻ phiếu chi lương thuộc lệnh chi đã chuyển | Mở lệnh ở NSU16, bấm Ngân hàng trả về (huỷ cả lệnh) |
 | NS_LC_SOD | Người lập tự duyệt, hoặc một người duyệt cả hai cấp | Nhờ người khác có quyền duyệt cấp đó |
