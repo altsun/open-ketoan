@@ -22,6 +22,8 @@ export default defineAction({
     id: z.string().regex(/^\d{1,18}$/).optional(), version: z.coerce.number().int().optional(),
     code: z.string().trim().min(1, 'Thiếu mã nhân viên').max(64), fullName: z.string().trim().max(255), branchCode: z.string().trim().max(32),
     hireDate: z.string().trim().max(10), wageRegion: z.coerce.number().int().default(1),
+    // [2026-12-17 11:55 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục danh mục vùng lương; "" / null = bỏ gắn, không gửi = giữ (đóng góp)
+    wageZoneCode: z.string().trim().max(32).nullish(),
     idNumber: opt(32), personalTaxCode: opt(32), socialInsuranceNo: opt(32), bankAccount: opt(64), bankName: opt(255),
     status: z.enum(['probation', 'official', 'left']).default('probation'), note: z.string().trim().max(2000).optional(),
     unionMember: z.boolean().default(false), taxResident: z.boolean().default(true),

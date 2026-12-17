@@ -15,10 +15,17 @@
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
-import { COST_GROUP, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
+import { COST_GROUP, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
 const dong = (...s: string[]) => s.join('\n');
+/** Dấu ? của ô "Nơi làm việc (danh mục vùng)" (NT-NS-002). */
+const GT_VUNG_DM = [
+  'Nơi làm việc theo danh mục vùng lương doanh nghiệp tự khai ở Cài đặt nhân sự – lương (NSU09), ví dụ "Nội thành Hà Nội".',
+  'Chọn mục thì vùng lương tối thiểu của hồ sơ lấy theo mục, không chọn tay được; kế toán sửa vùng của mục thì hồ sơ đổi theo.',
+  'Chọn "— Chọn vùng trực tiếp —" để tự chọn vùng I–IV như trước.',
+].join('\n');
+
 const GT = {
   code: dong(
     'Mã nhận diện nhân viên trên mọi màn nhân sự – lương và trên sổ (chiều nhân viên).',
@@ -120,7 +127,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   const editable = isNew ? can(P.nvLap) : can(P.nvSua) && employee.isActive;
   const [v, setV] = useState({
     code: employee?.code ?? preset?.code ?? '', fullName: employee?.fullName ?? preset?.fullName ?? '', branchCode: employee?.branchCode ?? dm?.branches[0]?.code ?? '',
-    hireDate: employee?.hireDate ?? dm?.today ?? '', wageRegion: employee?.wageRegion ?? 1, status: (employee?.status ?? 'probation') as EmpStatus,
+    hireDate: employee?.hireDate ?? dm?.today ?? '', wageRegion: employee?.wageRegion ?? 1, wageZoneCode: employee?.wageZoneCode ?? '', status: (employee?.status ?? 'probation') as EmpStatus,
     idNumber: employee?.idNumber ?? '', personalTaxCode: employee?.personalTaxCode ?? '', socialInsuranceNo: employee?.socialInsuranceNo ?? '',
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
     unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true,
@@ -133,6 +140,10 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [warnings, setWarnings] = useState<Finding[]>([]);
   // Danh mục nhân viên DM04: biết trước mã đã có chưa (báo trước khi bấm Lưu), và dòng hiện có để đồng bộ không mất ô khác.
+  // [2026-12-17 12:28 PM khanhtd] PHASE-044 — G14 / NT-NS-002: chọn nơi làm việc ở danh mục vùng lương → vùng I–IV theo mục (đóng góp)
+  const zones = useQuery({ queryKey: ['nhan-su', 'vung-luong'], retry: false, queryFn: () => api.get<{ items: WageZone[] }>(`${M}/vung-luong`) });
+  const zoneList = (zones.data?.items ?? []).filter((z) => z.isActive || z.code === v.wageZoneCode);
+  const pickedZone = zoneList.find((z) => z.code === v.wageZoneCode) ?? null;
   const dm04 = useQuery({ queryKey: ['nhan-su', 'dm04'], retry: false, queryFn: () => api.get<Dm04Row[]>('/api/v1/dimensions/employee') });
   const inDm04 = dm04.data?.find((d) => d.code === v.code.trim());
 
@@ -219,8 +230,15 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           <div data-field="hireDate"><Field label="Ngày vào làm (bắt buộc)" hint={GT.hireDate}>
             <input className={`input${bad('hireDate')}`} type="date" name="hireDate" value={v.hireDate} disabled={!editable} onChange={(e) => set('hireDate', e.target.value)} title="Ngày vào làm" />
           </Field>{msg('hireDate')}</div>
+          {zoneList.length > 0 && <div data-field="wageZoneCode"><Field label="Nơi làm việc (danh mục vùng)" hint={GT_VUNG_DM}>
+            <select className={`input${bad('wageZoneCode')}`} name="wageZoneCode" value={v.wageZoneCode} disabled={!editable} title="Chọn ở danh mục vùng lương (NSU09); trống = chọn vùng trực tiếp"
+              onChange={(e) => { const z = zoneList.find((x) => x.code === e.target.value); setV((s) => ({ ...s, wageZoneCode: e.target.value, ...(z ? { wageRegion: z.legalRegion } : {}) })); }}>
+              <option value="">— Chọn vùng trực tiếp —</option>
+              {zoneList.map((z) => <option key={z.id} value={z.code}>{z.code} · {z.name} (vùng {REGION[z.legalRegion - 1]}){z.isActive ? '' : ' — ngừng dùng'}</option>)}
+            </select>
+          </Field>{msg('wageZoneCode')}</div>}
           <div data-field="wageRegion"><Field label="Vùng lương tối thiểu" hint={GIAI_THICH_VUNG}>
-            <select className={`input${bad('wageRegion')}`} name="wageRegion" value={v.wageRegion} disabled={!editable} onChange={(e) => set('wageRegion', Number(e.target.value))} title={GIAI_THICH_VUNG}>
+            <select className={`input${bad('wageRegion')}`} name="wageRegion" value={pickedZone ? pickedZone.legalRegion : v.wageRegion} disabled={!editable || !!pickedZone} onChange={(e) => set('wageRegion', Number(e.target.value))} title={pickedZone ? 'Theo mục danh mục vùng đã chọn' : GIAI_THICH_VUNG}>
               {REGION.map((r, i) => <option key={r} value={i + 1}>Vùng {r}</option>)}
             </select>
           </Field>{msg('wageRegion')}</div>

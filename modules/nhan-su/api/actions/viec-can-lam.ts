@@ -1,0 +1,18 @@
+/**
+ * GET /api/v1/m/nhan-su/viec-can-lam — việc sắp hạn / quá hạn trong phạm vi chi nhánh của người xem: nộp BH, tờ khai 05/KK-TNCN (quyền xem thuế,
+ * mọi chi nhánh), đợt trả lương. `kinds` = bh,thue,luong (trống = cả ba).
+ */
+// [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: danh mục vùng lương, đợt trả lương, việc cần làm (đóng góp)
+import { defineAction, z } from '@bizcity/module-sdk';
+import { P } from '../service.js';
+import { viecCanLam } from '../viec-can-lam.js';
+
+export default defineAction({
+  id: 'nhan-su.viec-can-lam.list', title: 'Việc cần làm (nhắc hạn)', tags: ['Nhân sự'],
+  permission: P.chiXem, effect: 'read', idempotency: 'none',
+  errors: ['FORBIDDEN', 'VALIDATION_ERROR'],
+  input: z.object({ kinds: z.string().trim().max(40).optional() }),
+  output: z.record(z.string(), z.unknown()),
+  expose: { http: { method: 'GET', path: '/viec-can-lam' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => viecCanLam(ctx, i),
+});

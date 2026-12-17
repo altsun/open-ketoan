@@ -138,6 +138,13 @@ import trichTruocGoiY from './actions/trich-truoc-goi-y.js';
 import trichTruocHuy from './actions/trich-truoc-huy.js';
 import trichTruocLap from './actions/trich-truoc-lap.js';
 import trichTruocList from './actions/trich-truoc-list.js';
+// [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: danh mục vùng lương, đợt trả lương, việc cần làm, thông báo hằng ngày (đóng góp)
+import dotTraLuongList from './actions/dot-tra-luong-list.js';
+import dotTraLuongSave from './actions/dot-tra-luong-save.js';
+import viecCanLam from './actions/viec-can-lam.js';
+import vungLuongList from './actions/vung-luong-list.js';
+import vungLuongSave from './actions/vung-luong-save.js';
+import nhacHanDaily from './subscribers/nhac-han-daily.js';
 
 export default defineModule({
   manifest,
@@ -247,6 +254,11 @@ export default defineModule({
     trichTruocHuy,
     trichTruocLap,
     trichTruocList,
+    dotTraLuongList,
+    dotTraLuongSave,
+    viecCanLam,
+    vungLuongList,
+    vungLuongSave,
   ],
-  subscribers: [],
+  subscribers: [nhacHanDaily],
 });

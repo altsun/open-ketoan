@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, money, type Payment } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
+import { ViecCanLam } from './ViecCanLam';
 
 const thisPeriod = () => new Date().toISOString().slice(0, 7);
 
@@ -58,6 +59,8 @@ export function TamUngPage() {
     <div>
       <PageHeader title="Tạm ứng lương" code="NSU15"
         subtitle="Tạm ứng giữa kỳ cho nhiều người một lần: không vượt công đã làm tới ngày chi × lương ngày (cần bảng công kỳ đó), không tạm ứng người đã có hồ sơ nghỉ việc duyệt. Chỉ lập khi bảng lương kỳ đó còn nháp." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['luong']} />
       <ErrorBox error={error ?? (list.error ? errorText(list.error) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

@@ -11,6 +11,8 @@ import { useEffect, useState } from 'react';
 import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
 import { DonViBhxhPanel } from './DonViBhxhForm';
+import { DotTraLuongPanel } from './DotTraLuongForm';
+import { VungLuongPanel } from './VungLuongForm';
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
@@ -133,7 +135,7 @@ export function CaiDatForm() {
       for (const [name, v] of changed) {
         const raw = (vals[name] ?? '').trim();
         // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn lưu dạng số (đóng góp)
-        const value = name === 'approvalLevels' ? Number(raw || 1) : name === 'bankHoldDays' && raw ? Number(raw) : raw;
+        const value = name === 'approvalLevels' ? Number(raw || 1) : (name === 'bankHoldDays' || name === 'remindDays') && raw ? Number(raw) : raw; // [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14: số ngày nhắc lưu dạng số (đóng góp)
         try {
           await api.put(`/api/v1/settings/values/${v.key}`, { value, ...(reason.trim() ? { reason: reason.trim() } : {}) });
           done++;
@@ -176,7 +178,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? '3' : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>
@@ -195,6 +197,9 @@ export function CaiDatForm() {
         </div>
       </div>}
       <div style={{ marginTop: 12 }}><DonViBhxhPanel /></div>
+      {/* [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14 / NT-NS-002: đợt trả lương, danh mục vùng lương (đóng góp) */}
+      <div style={{ marginTop: 12 }}><DotTraLuongPanel /></div>
+      <div style={{ marginTop: 12 }}><VungLuongPanel /></div>
     </div>
   );
 }

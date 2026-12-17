@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, money, type Order, type OrderLine, type OrderStatus } from '../lib';
 import { LenhChiForm } from './LenhChiForm';
+import { ViecCanLam } from './ViecCanLam';
 
 type StatusFilter = OrderStatus | 'all';
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
@@ -80,6 +81,8 @@ export function LenhChiPage() {
     <div>
       <PageHeader title="Duyệt lệnh chi lương" code="NSU16"
         subtitle="Lệnh chi lập ở Chi lương (NSU05) từ bảng lương đã ghi sổ. Kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2; người lập không duyệt. Ngân hàng chuyển xong thì bấm Ghi đã chuyển để ghi sổ." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['luong']} />
       <ErrorBox error={error ?? (list.error ? errorText(list.error) : one.error ? errorText(one.error) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

@@ -21,6 +21,8 @@ import {
   updateEmployee, type EmployeeValues, type Tx,
 } from './store.js';
 import { requestBankChange } from './so-tai-khoan.js';
+import { setEmployeeZone } from './store-vh.js';
+import { resolveZone } from './vung-luong.js';
 
 export const LIB = 'vn.tham-so-phap-ly';
 export const P = {
@@ -44,6 +46,8 @@ export const P = {
   lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
   // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: quyền khai đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh) (đóng góp)
   dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  // [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: quyền khai danh mục vùng lương, đợt trả lương (đóng góp)
+  cdSua: 'nhan-su:cai-dat-sua',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -181,6 +185,9 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
       const dup = await employeeByCode(tx, v.code);
       if (dup) throw Errors.conflict(`Đã có hồ sơ nhân viên mã ${v.code} (${dup.full_name})`, { findings: [{ field: 'code', code: 'NS_NV_CODE_TAKEN', title: `Đã có hồ sơ mã ${v.code}`, level: 'block' }] });
     }
+    // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: chọn mục danh mục vùng → vùng pháp lý theo mục (đóng góp)
+    const zone = await resolveZone(tx, i.wageZoneCode, v.wageRegion, cur?.wage_zone_id ?? null);
+    v.wageRegion = zone.region;
     const same = await sameIdentity(tx, id, v.idNumber, v.personalTaxCode);
     const idClash = same.find((s) => v.idNumber && s.id_number === v.idNumber);
     const taxClash = same.find((s) => v.personalTaxCode && s.personal_tax_code === v.personalTaxCode);
@@ -200,6 +207,7 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
     } else {
       id = await insertEmployee(tx, ctx.tenant.id, v, ctx.actor.id);
     }
+    await setEmployeeZone(tx, id, zone.zoneId);
     await replaceDependents(tx, ctx.tenant.id, id, i.dependents, ctx.actor.id);
 
     // Người phụ thuộc đã được nhân viên khác đăng ký giảm trừ trùng tháng → cảnh báo (một người phụ thuộc chỉ giảm trừ cho một người / kỳ).

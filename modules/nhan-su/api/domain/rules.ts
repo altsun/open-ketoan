@@ -60,6 +60,8 @@ export const PERSONAL_TAX_CODE = /^(\d{10}|\d{12})$/;
 
 export type EmployeeIn = {
   code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number;
+  /** Mục danh mục vùng lương (NT-NS-002): mã → vùng theo mục; "" / null → bỏ gắn; không gửi → giữ mục đang gắn. */
+  wageZoneCode?: string | null;
   idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
   bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
   unionMember?: boolean; taxResident?: boolean; // B2: đoàn viên (trừ đoàn phí), cá nhân cư trú (thuế lũy tiến)

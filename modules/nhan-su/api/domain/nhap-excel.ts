@@ -111,6 +111,7 @@ export function docNhanVien(c: Cells): Doc<EmployeeCells> {
     code: t(c.code), fullName: opt(c.fullName), branchCode: opt(c.branchCode), idNumber: opt(c.idNumber), personalTaxCode: opt(c.personalTaxCode),
     socialInsuranceNo: opt(c.socialInsuranceNo), bankAccount: opt(c.bankAccount), bankName: opt(c.bankName), orgUnitCode: opt(c.orgUnitCode),
     partnerCode: opt(c.partnerCode), note: opt(c.note),
+    wageZoneCode: opt(c.wageZoneCode), // [2026-12-17 12:00 PM khanhtd] PHASE-044 — G14 / NT-NS-002: mã mục danh mục vùng lương (đóng góp)
   };
   const hire = oNgay(c.hireDate);
   if (hire === null) e.push(`Ngày vào làm "${t(c.hireDate)}" không đọc được — ghi dd/mm/yyyy`); else if (hire) v.hireDate = hire;
@@ -136,7 +137,7 @@ export function hoSoMoi(v: EmployeeCells): Omit<EmployeeIn, 'dependents'> {
     idNumber: v.idNumber ?? null, personalTaxCode: v.personalTaxCode ?? null, socialInsuranceNo: v.socialInsuranceNo ?? null, bankAccount: v.bankAccount ?? null,
     bankName: v.bankName ?? null, status: v.status ?? 'probation', note: v.note ?? '', unionMember: v.unionMember ?? false, taxResident: v.taxResident ?? true,
     costGroup: v.costGroup ?? 'admin', orgUnitCode: v.orgUnitCode ?? null, confidential: v.confidential ?? false, partnerCode: v.partnerCode ?? null,
-    annualLeaveBase: v.annualLeaveBase ?? 12,
+    annualLeaveBase: v.annualLeaveBase ?? 12, wageZoneCode: v.wageZoneCode ?? null,
   };
 }
 
