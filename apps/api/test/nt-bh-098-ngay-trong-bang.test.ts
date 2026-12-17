@@ -98,8 +98,10 @@ describe('NT-BH-098 — rà mã', () => {
   it('T3 / H1: bảng lưới Core + hợp đồng ui-kit có kiểu datetime; Excel ô ngày thật', () => {
     const grid = src('apps/web/src/components/DataGrid.tsx');
     expect(grid).toMatch(/export type ColType = [^;]*'datetime'/);
-    expect(grid).toMatch(/c\.type === 'datetime'\) return ngayExcel\(String\(v\), true\)/);
-    expect(grid).toMatch(/numFmt\[ci\] = 'dd\/mm\/yyyy hh:mm'/);
+    // [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: phần dựng trang tính xuất dời sang bang-luoi/xuatBang.ts (hàm thuần, so từng ô với lõi) (đóng góp)
+    const xuat = src('apps/web/src/components/bang-luoi/xuatBang.ts');
+    expect(xuat).toMatch(/c\.type === 'datetime'\) return ngayExcel\(String\(v\), true\)/);
+    expect(xuat).toMatch(/numFmt\[ci\] = 'dd\/mm\/yyyy hh:mm'/);
     expect(src('packages/ui-kit/src/grid.tsx')).toMatch(/export type GridColType = [^;]*'datetime'/);
     expect(src('apps/web/src/lib/excelChuan.ts')).toMatch(/c\.value instanceof Date/);
   });
