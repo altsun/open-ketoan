@@ -607,6 +607,7 @@ export const CHU_KETOAN = {
     'price.fix.he-so': 'Sửa hệ số quy đổi ở thẻ Đơn vị tính (DM10)',
     'price.fix.chenh-ncc': 'Vẫn ghi theo giá cao nhất — kiểm lại dòng giá ở MH38',
     // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: chữ phần riêng phiếu bán BH10 (đóng góp)
+    'sale.locked': 'Đang xem — bấm Sửa (F2) để thay đổi (phiếu đã ghi sổ: Lập điều chỉnh)',
     'sale.employee.label': 'Nhân viên bán',
     'sale.employee.creator': '— người lập —',
     'sale.employee.hint': 'Nhân viên bán của phiếu (tính doanh số, gửi sổ); trống = người lập phiếu',
@@ -637,6 +638,7 @@ export const CHU_KETOAN = {
     'sale.loyalty.points': 'điểm',
     'sale.loyalty.voucher': 'Voucher đổi điểm khách dùng',
     'sale.loyalty.save_hint': 'Bấm Ghi để thêm dòng quà đổi điểm vào phiếu; duyệt thì trừ điểm.',
+    'sale.buyer.locked_issued': 'Hoá đơn đang / đã phát hành — người mua không đổi được (sửa bằng hoá đơn điều chỉnh / thay thế ở website)',
     'sale.buyer.title': 'Người mua trên hoá đơn điện tử',
     'sale.buyer.note': 'Trống = khách lẻ. Có mã số thuế / căn cước thì phải có tên và địa chỉ; căn cước (12 số) phải có email.',
     'sale.buyer.tax_code': 'Mã số thuế / căn cước',
@@ -1243,6 +1245,7 @@ export const CHU_KETOAN = {
     'price.fix.he-so': 'Fix the conversion ratio in the Units tab (DM10)',
     'price.fix.chenh-ncc': 'Still written at the highest price — check the price lines in MH38',
     // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: chữ phần riêng phiếu bán BH10 (đóng góp)
+    'sale.locked': 'Viewing — press Edit (F2) to change (posted document: create an adjustment)',
     'sale.employee.label': 'Sales staff',
     'sale.employee.creator': '— document creator —',
     'sale.employee.hint': 'Sales staff of the document (sales figures, ledger); empty = creator',
@@ -1273,6 +1276,7 @@ export const CHU_KETOAN = {
     'sale.loyalty.points': 'points',
     'sale.loyalty.voucher': 'Point voucher used by the customer',
     'sale.loyalty.save_hint': 'Save to add the reward gift lines; approving deducts the points.',
+    'sale.buyer.locked_issued': 'Invoice issuing / issued — buyer can no longer change (use an adjusting / replacing invoice on the website)',
     'sale.buyer.title': 'Buyer on the e-invoice',
     'sale.buyer.note': 'Empty = walk-in customer. With a tax / ID number, name and address are required; a 12-digit ID needs an email.',
     'sale.buyer.tax_code': 'Tax code / citizen ID',

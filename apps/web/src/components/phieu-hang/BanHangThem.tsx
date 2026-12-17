@@ -51,10 +51,10 @@ const gon = (b: NguoiMua): NguoiMua | undefined => {
 /** Ô Nhân viên bán ở đầu phiếu: chọn người dùng (có quyền xem danh sách) hoặc gõ tên; trống = người lập (máy chủ điền). */
 export function NhanVienBan({ v, set, ro }: { v: Doc; set: (p: Partial<Doc>) => void; ro: boolean }) {
   const { t } = useT();
-  const users = useQuery({ queryKey: ['users', 'ten'], queryFn: () => api.get<{ id: string; fullName: string }[]>('/api/v1/users').catch(() => [] as { id: string; fullName: string }[]), staleTime: 10 * 60_000, enabled: !ro });
+  const users = useQuery({ queryKey: ['users', 'ten'], queryFn: () => api.get<{ id: string; fullName: string }[]>('/api/v1/users').catch(() => [] as { id: string; fullName: string }[]), staleTime: 10 * 60_000, enabled: !ro }); // nuot-loi: không có quyền xem người dùng — gõ tên tay
   const list = users.data ?? [];
   const cur = v.employee;
-  if (ro) return <input className="input" value={cur ? cur.name || cur.code : ''} disabled placeholder={t('ketoan:sale.employee.creator')} />;
+  if (ro) return <input className="input" value={cur ? cur.name || cur.code : ''} disabled title={t('ketoan:sale.locked')} placeholder={t('ketoan:sale.employee.creator')} />;
   if (list.length) {
     return (
       <select className="input" value={cur?.code ?? ''} title={t('ketoan:sale.employee.hint')}
@@ -74,12 +74,12 @@ export function KhungShip({ v, set, ro, methods, onThemPhiShip }: {
   v: Doc; set: (p: Partial<Doc>) => void; ro: boolean; methods: { code: string; name: string }[]; onThemPhiShip: (sku: string) => void;
 }) {
   const { t } = useT();
-  const cfg = useQuery({ queryKey: ['phieu-ban', 'order-settings'], queryFn: () => api.get<{ ship?: { shipFeeSku: string | null; shipFeeWarning: string | null } }>('/api/v1/m/phieu-ban/order-settings').catch(() => null), staleTime: 300_000 });
+  const cfg = useQuery({ queryKey: ['phieu-ban', 'order-settings'], queryFn: () => api.get<{ ship?: { shipFeeSku: string | null; shipFeeWarning: string | null } }>('/api/v1/m/phieu-ban/order-settings').catch(() => null), staleTime: 300_000 }); // nuot-loi: không đọc được cài đặt ship — nút phí ship khoá, nói lý do
   const feeSku = cfg.data?.ship?.shipFeeSku ?? null;
   const coPhi = Boolean(feeSku) && v.lines.some((l) => l.sku === feeSku);
   const s = v.shipCollect;
   return (
-    <fieldset className="fgroup" disabled={ro}>
+    <fieldset className="fgroup" disabled={ro} title={ro ? t('ketoan:sale.locked') : undefined}>
       <legend>{t('ketoan:sale.ship.title')}</legend>
       <div className="full" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" disabled={ro || !feeSku || coPhi} title={!feeSku ? t('ketoan:sale.ship.no_fee_sku') : coPhi ? t('ketoan:sale.ship.fee_added') : undefined}
@@ -133,7 +133,7 @@ export function KhungDiem({ v, set, ro }: { v: Doc; set: (p: Partial<Doc>) => vo
   };
   const daDuyet = Boolean(l.applied);
   return (
-    <fieldset className="fgroup" disabled={ro}>
+    <fieldset className="fgroup" disabled={ro} title={ro ? t('ketoan:sale.locked') : undefined}>
       <legend>{t('ketoan:sale.loyalty.title')}</legend>
       {!customer && <div className="full muted" style={{ fontSize: 12 }}>{t('ketoan:sale.loyalty.need_customer')}</div>}
       {l.quote && !q && (
@@ -148,7 +148,7 @@ export function KhungDiem({ v, set, ro }: { v: Doc; set: (p: Partial<Doc>) => vo
       )}
       {!ro && (
         <div className="full" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button type="button" className="btn btn-sm" disabled={busy || (!customer && !l.voucher)} onClick={() => void hoi()}>{busy ? t('ketoan:sale.loyalty.asking') : t('ketoan:sale.loyalty.ask')}</button>
+          <button type="button" className="btn btn-sm" disabled={busy || (!customer && !l.voucher)} title={!customer && !l.voucher ? t('ketoan:sale.loyalty.need_customer') : undefined} onClick={() => void hoi()}>{busy ? t('ketoan:sale.loyalty.asking') : t('ketoan:sale.loyalty.ask')}</button>
           {err && <span className="mh-bad">{err}</span>}
         </div>
       )}
@@ -167,7 +167,7 @@ export function KhungDiem({ v, set, ro }: { v: Doc; set: (p: Partial<Doc>) => vo
               const on = (l.redeem ?? []).includes(c.index);
               return (
                 <label key={c.index} className="checkbox" style={{ display: 'flex', gap: 6 }} title={!c.canRedeem && !on ? t('ketoan:sale.loyalty.not_enough') : undefined}>
-                  <input type="checkbox" checked={on} disabled={ro || (!c.canRedeem && !on)} onChange={(e) => doiRedeem(c.index, e.target.checked)} />
+                  <input type="checkbox" checked={on} disabled={ro || (!c.canRedeem && !on)} title={ro ? t('ketoan:sale.locked') : !c.canRedeem && !on ? t('ketoan:sale.loyalty.not_enough') : undefined} onChange={(e) => doiRedeem(c.index, e.target.checked)} />
                   {c.name}{c.sku ? ` (${c.sku} × ${c.quantity})` : ''} — {money(c.points) || 0} {t('ketoan:sale.loyalty.points')}
                 </label>
               );
@@ -193,19 +193,22 @@ export function KhungNguoiMua({ v, set, ro, onPhatHanh, phatHanhBusy }: { v: Doc
   const daCoHd = hd?.status === 'issued' || hd?.status === 'issuing';
   // Phiếu đã ghi sổ chưa có hoá đơn: sửa người mua được (gửi kèm lúc bấm Phát hành); phiếu nháp đang xem: bấm Sửa trước.
   const khoaO = daCoHd || (ro && !(onPhatHanh && v.status === 'approved'));
+  const khoaLyDo = daCoHd ? t('ketoan:sale.buyer.locked_issued') : khoaO ? t('ketoan:sale.locked') : undefined;
   return (
     <fieldset className="fgroup">
       <legend>{t('ketoan:sale.buyer.title')}</legend>
       <div className="full muted" style={{ fontSize: 12 }}>{t('ketoan:sale.buyer.note')}</div>
-      <TaxCodeField value={b.taxCode ?? ''} disabled={khoaO} autoWhenEmpty={!b.companyName} showExisting={false} full={false} label={t('ketoan:sale.buyer.tax_code')}
-        onChange={(x) => doi({ taxCode: x })} onFill={(f, overwrite) => doi({
-          companyName: overwrite || !b.companyName ? f.name : b.companyName, address: overwrite || !b.address ? f.address : b.address,
-        })} />
-      <Field label={t('ketoan:sale.buyer.company')}><input className="input" disabled={khoaO} value={b.companyName ?? ''} onChange={(e) => doi({ companyName: e.target.value })} /></Field>
-      <Field label={t('ketoan:sale.buyer.name')}><input className="input" disabled={khoaO} value={b.name ?? ''} onChange={(e) => doi({ name: e.target.value })} /></Field>
-      <Field label={t('ketoan:sale.buyer.address')} full><input className="input" disabled={khoaO} value={b.address ?? ''} onChange={(e) => doi({ address: e.target.value })} /></Field>
-      <Field label={t('ketoan:sale.buyer.phone')}><input className="input" disabled={khoaO} value={b.phone ?? ''} onChange={(e) => doi({ phone: e.target.value })} /></Field>
-      <Field label={t('ketoan:sale.buyer.email')}><input className="input" disabled={khoaO} value={b.email ?? ''} onChange={(e) => doi({ email: e.target.value })} /></Field>
+      {khoaO
+        ? <Field label={t('ketoan:sale.buyer.tax_code')}><input className="input mono" disabled title={khoaLyDo} value={b.taxCode ?? ''} readOnly /></Field>
+        : <TaxCodeField value={b.taxCode ?? ''} autoWhenEmpty={!b.companyName} showExisting={false} full={false} label={t('ketoan:sale.buyer.tax_code')}
+          onChange={(x) => doi({ taxCode: x })} onFill={(f, overwrite) => doi({
+            companyName: overwrite || !b.companyName ? f.name : b.companyName, address: overwrite || !b.address ? f.address : b.address,
+          })} />}
+      <Field label={t('ketoan:sale.buyer.company')}><input className="input" disabled={khoaO} title={khoaLyDo} value={b.companyName ?? ''} onChange={(e) => doi({ companyName: e.target.value })} /></Field>
+      <Field label={t('ketoan:sale.buyer.name')}><input className="input" disabled={khoaO} title={khoaLyDo} value={b.name ?? ''} onChange={(e) => doi({ name: e.target.value })} /></Field>
+      <Field label={t('ketoan:sale.buyer.address')} full><input className="input" disabled={khoaO} title={khoaLyDo} value={b.address ?? ''} onChange={(e) => doi({ address: e.target.value })} /></Field>
+      <Field label={t('ketoan:sale.buyer.phone')}><input className="input" disabled={khoaO} title={khoaLyDo} value={b.phone ?? ''} onChange={(e) => doi({ phone: e.target.value })} /></Field>
+      <Field label={t('ketoan:sale.buyer.email')}><input className="input" disabled={khoaO} title={khoaLyDo} value={b.email ?? ''} onChange={(e) => doi({ email: e.target.value })} /></Field>
       {loi && <div className="full mh-check warn">⚠ {t(`ketoan:${loi.key}`)}</div>}
       <div className="full" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         {hd && (
