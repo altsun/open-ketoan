@@ -156,10 +156,11 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   // NT-BH-104: phiếu đã duyệt (đã vào sổ) → bấm đúp mở chứng từ kế toán như BH01; nút "Mở phiếu" trong đó mở form phiếu (in, bỏ duyệt).
   // Phiếu nháp chưa có bút toán → mở form như cũ. Mã chứng từ nguồn của module phieu-ban: phieu-ban:<id>.
   const [keToan, setKeToan] = useState<TradeDoc | null>(null);
+  // [2026-12-17 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5 (góp ý 17/12): một giao diện — bấm dòng nào cũng mở form phiếu; chứng từ kế toán
+  // (Chứng từ · Bút toán · Nhật ký định khoản) mở bằng nút "Xem định khoản" trong form (đóng góp)
   const moDong = (r: TradeDoc) => {
     setStartEdit(false);
-    if (r.status === 'approved' && svc.source === 'api') setKeToan(r);
-    else void open(r);
+    void open(r);
   };
 
   const rows = q.data?.data ?? [];
@@ -239,12 +240,12 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
             emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={[ch.cot, ...columns]} />
         )}
       </div>
-      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}
-        actions={<button type="button" className="btn btn-sm btn-primary" title={dcBan ? 'Mở form phiếu: xem đủ dòng hàng, in, lập điều chỉnh, huỷ' : 'Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt'} onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>{t('ketoan:action.open_voucher')}</button>} />}
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
-        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { setKeToan(null); void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})} />}
+        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { setKeToan(null); void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
+        {...(svc.source === 'api' ? { onXemDinhKhoan: () => setKeToan(editing) } : {})} />}
+      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)} />}
     </>
   );
 }

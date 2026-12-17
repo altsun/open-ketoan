@@ -8,7 +8,7 @@ import { I18nProvider } from '@bizcity/web-shell/i18n';
 import { installUiKit } from '@/lib/uiKitHost';
 import { BO_CHU_APP } from '@/i18n/chu';
 import type { TradeDoc } from '@/lib/tradeDocs';
-import { KhungDiem, KhungNguoiMua, KhungShip, loiNguoiMua, type BanThem } from './BanHangThem';
+import { KhungDiem, KhungNguoiMua, KhungShip, NhanVienBan, loiNguoiMua, type BanThem } from './BanHangThem';
 
 const doc = (over: Partial<TradeDoc & BanThem> = {}): TradeDoc & BanThem => ({
   id: 'd1', docType: 'sale', status: 'approved', docNo: 'BH2612-001', docDate: '2026-12-17', branchCode: 'CN01',
@@ -54,5 +54,9 @@ describe('khối thêm phiếu bán', () => {
     expect(s).toContain('Ship thu hộ');
     expect(s).toContain('PT-SHIP-1');
     expect(ve(<KhungDiem v={doc()} set={noop} ro={false} />)).toContain('Chọn khách hàng');
+  });
+  // NT-BH-130 P5: phiếu mới điền sẵn tài khoản đang đăng nhập — ô hiện tên nhân viên đã gán.
+  it('nhân viên bán: hiện tên nhân viên đã gán (phiếu xem)', () => {
+    expect(ve(<NhanVienBan v={doc({ employee: { code: 'u1', name: 'Nguyễn An' } })} set={noop} ro />)).toContain('Nguyễn An');
   });
 });
