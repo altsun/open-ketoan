@@ -34,6 +34,18 @@ Chứng từ không chọn phân kho / bộ phận thì lấy cái mặc định
 Nhờ vậy, đổi mã, đổi tên hay chuyển đơn vị sang nhánh khác về sau, số liệu cũ vẫn đúng chỗ.
 Báo cáo và định mức chi phí theo đơn vị → bộ phận → khoản mục dựa trên ba định danh này.
 
+## Giao diện đơn giản và đầy đủ
+<!-- [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — thêm kiểu giao diện đơn giản (đóng góp) -->
+
+Màn mở sẵn ở **giao diện đơn giản**: một bảng, cấp dưới thụt vào trong cấp trên, phân kho nằm ngay dưới đơn vị của nó.
+
+- Bấm **+ / −** trước mã để mở hoặc thu một nhánh. Bấm **Mở rộng** / **Thu gọn** để làm cả bảng.
+- **Mã số thuế** chữ nhạt là lấy theo cấp trên, chữ đậm màu là đơn vị tự khai.
+- Bấm **Sửa** để mở form bên phải. Mũi tên cạnh nút Sửa: thêm đơn vị con, phân kho, bộ phận; xem chi tiết; xoá.
+- Tích **Phân kho**, **Bộ phận**, **Ngừng hoạt động** để hiện hoặc ẩn các dòng đó.
+
+Bấm **Giao diện đầy đủ** ở góc trên để dùng kiểu cũ (Cây, Sơ đồ, Danh sách). Máy nhớ kiểu bạn chọn. Phần dưới đây viết cho giao diện đầy đủ.
+
 ## Thao tác
 
 - **Xem**: *Cây* (trái) + chi tiết (phải), *Sơ đồ* (chọn "Xem từ" để xem một nhánh), *Danh sách* (Đơn vị / Phân kho / Bộ phận).

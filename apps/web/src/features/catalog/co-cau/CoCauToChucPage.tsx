@@ -7,7 +7,7 @@
  * Dữ liệu: GET /api/v1/co-cau; ghi qua /api/v1/co-cau/* và /api/v1/warehouses.
  */
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, FileUp, List, ListTree, MoreHorizontal, Network, Plus, Printer, RefreshCw } from 'lucide-react';
+import { FileDown, FileUp, LayoutList, List, ListTree, MoreHorizontal, Network, Plus, Printer, RefreshCw } from 'lucide-react';
 import { errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { NutTao } from '@/components/NutTao';
@@ -16,6 +16,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { xuatCoCau } from './CoCauExcel';
+import { BangGon } from './BangGon';
 import { CayDonVi } from './CayDonVi';
 import { ChiTiet } from './ChiTiet';
 import { DanhSachTat } from './DanhSach';
@@ -28,6 +29,9 @@ import './co-cau-moi.css';
 /* ------------------------------------------------------------------ trang */
 
 export type Xem = 'cay' | 'sodo' | 'ds';
+// [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — hai kiểu giao diện: đơn giản (mặc định) và đầy đủ (kiểu cũ); máy nhớ kiểu đã chọn (đóng góp)
+const KHOA_KIEU = 'ketoan.co-cau.kieu';
+const docKieu = (): 'gon' | 'du' => { try { return localStorage.getItem(KHOA_KIEU) === 'du' ? 'du' : 'gon'; } catch { return 'gon'; } };
 
 export function CoCauToChucPage() {
   const { can } = useAuth();
@@ -35,6 +39,9 @@ export function CoCauToChucPage() {
   const cc = useCoCau();
   const [sel, setSel] = useState<string | null>(null);
   const [xem, setXem] = useState<Xem>('cay');
+  const [kieu, setKieu] = useState(docKieu);
+  const doiKieu = (k: 'gon' | 'du') => { setKieu(k); try { localStorage.setItem(KHOA_KIEU, k); } catch { /* không lưu được thì chỉ đổi lần này */ } };
+  const gon = kieu === 'gon';
   const [hop, setHop] = useState<HopThoai | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [menu, setMenu] = useState(false);
@@ -53,9 +60,10 @@ export function CoCauToChucPage() {
 
   return (
     <>
-      <PageHeader title="Cơ cấu tổ chức" code="DM16" helpKey="so-do-to-chuc" subtitle="Đơn vị lồng nhau tuỳ ý (A/B/C…); mỗi đơn vị có phân kho, bộ phận riêng"
+      <PageHeader title="Cơ cấu tổ chức" code="DM16" helpKey="so-do-to-chuc" subtitle={gon ? undefined : 'Đơn vị lồng nhau tuỳ ý (A/B/C…); mỗi đơn vị có phân kho, bộ phận riêng'}
         actions={
           <div className="ccm-hd-nut">
+            <button type="button" className="btn" onClick={() => doiKieu(gon ? 'du' : 'gon')}>{gon ? <ListTree size={15} /> : <LayoutList size={15} />} {gon ? 'Giao diện đầy đủ' : 'Giao diện đơn giản'}</button>
             <span className="ccm-pop-o" ref={menuRef}>
               <button className="btn" title="Làm mới, xuất / nhập Excel, in" onClick={() => setMenu((x) => !x)}><MoreHorizontal size={16} /></button>
               {menu && (
@@ -70,16 +78,17 @@ export function CoCauToChucPage() {
             </span>
           </div>
         } />
-      <div className="ccm-xem">
+      {!gon && <div className="ccm-xem">
         {/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới đứng đầu hàng nút, góc trái (quy ước NutTao) (đóng góp) */}
         {canWrite && <NutTao onClick={() => mo({ loai: 'donvi', code: null, cha: dangChon?.code ?? null })} title="Thêm đơn vị con của đơn vị đang chọn">Thêm đơn vị</NutTao>}
         {([['cay', 'Cây', <ListTree key="i" size={15} />], ['sodo', 'Sơ đồ', <Network key="i" size={15} />], ['ds', 'Danh sách', <List key="i" size={15} />]] as const).map(([v, t, ic]) => (
           <button key={v} type="button" className={xem === v ? 'on' : ''} onClick={() => setXem(v)}>{ic} {t}</button>
         ))}
-      </div>
+      </div>}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'} ccm-bao`}>{msg.text}</div>}
       <ErrorBox error={cc.error ? errorText(cc.error) : null} />
-      {cc.loading ? <Loading /> : xem === 'sodo' ? <SoDo cc={cc} sel={dangChon?.code ?? null} onChon={(c) => { setSel(c); setXem('cay'); }} />
+      {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} canWrite={canWrite} mo={mo} onChiTiet={(c) => { setSel(c); setXem('cay'); setKieu('du'); }} />
+        : xem === 'sodo' ? <SoDo cc={cc} sel={dangChon?.code ?? null} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : xem === 'ds' ? <DanhSachTat cc={cc} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : (
           <div className="ccm">
@@ -88,10 +97,12 @@ export function CoCauToChucPage() {
               : <div className="ccm-phai"><div className="ccm-the-trang ccm-rong">Chưa có đơn vị nào. Bấm <b>Thêm đơn vị</b> để bắt đầu.</div></div>}
           </div>
         )}
-      {hop?.loai === 'donvi' && <DonViModal cc={cc} code={hop.code} cha={hop.cha} onClose={() => setHop(null)} onSaved={(c, t, tiep) => { thongBao(t); setSel(c); if (!tiep) setHop(null); }} />}
+      <div className={gon ? 'ccg-ngan' : undefined}>
+      {hop?.loai === 'donvi' && <DonViModal gon={gon} cc={cc} code={hop.code} cha={hop.cha} onClose={() => setHop(null)} onSaved={(c, t, tiep) => { thongBao(t); setSel(c); if (!tiep) setHop(null); }} />}
       {hop?.loai === 'kho' && <PhanKhoModal cc={cc} code={hop.code} donVi={hop.donVi} onClose={() => setHop(null)} onSaved={(t) => { thongBao(t); setHop(null); }} />}
       {hop?.loai === 'bophan' && <BoPhanModal cc={cc} code={hop.code} donVi={hop.donVi} cha={hop.cha ?? null} onClose={() => setHop(null)} onSaved={(t) => { thongBao(t); setHop(null); }} />}
       {hop?.loai === 'xoa' && <XoaModal hop={hop} onClose={() => setHop(null)} onDone={(t, cha) => { thongBao(t); setHop(null); if (hop.key.startsWith('u:')) setSel(cha); }} cc={cc} />}
+      </div>
     </>
   );
 }
