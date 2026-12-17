@@ -22,6 +22,7 @@ import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useThaoTac } from '@/lib/manHinh';
 import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkHang, type KkInput, type KkLine, type KkMember } from './api';
+import { BlockedHint } from '@/components/BlockedHint';
 import { OQuetMa } from './OQuetMa';
 import { NgayInput } from '@/components/NgayInput';
 import { FileUp, HelpCircle, Plus } from 'lucide-react';
@@ -198,7 +199,9 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
               <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.branchCode} onClick={() => void layTon()} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê'}>Lấy số tồn</button>
               {/* [2026-11-27 kiennt] NT-KHO-008 — thêm tay một dòng: mã hàng / số lô / HSD chưa có hoặc đã hết trong sổ nhưng thực tế còn ở cửa hàng (đóng góp) */}
               <button type="button" className="btn btn-sm" disabled={!v.branchCode} onClick={themDong} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Hàng có thực tế nhưng sổ không có — số theo sổ = 0, ghi nhận chênh lệch thì nhập thừa đúng lô / HSD'}><Plus size={13} /> Thêm dòng</button>
-              <OQuetMa disabled={!v.branchCode} inputRef={quetRef} onPick={quetDuoc} onMsg={(m) => { setErr(m.err ?? ''); setMsg(m.msg ?? ''); }} />
+              <BlockedHint blocked={!v.branchCode ? { why: 'Chưa chọn chi nhánh kiểm kê', fix: 'Chọn chi nhánh (và kho) ở phần thông tin trên rồi quét mã' } : null}>
+                <OQuetMa disabled={!v.branchCode} inputRef={quetRef} onPick={quetDuoc} onMsg={(m) => { setErr(m.err ?? ''); setMsg(m.msg ?? ''); }} />
+              </BlockedHint>
             </>}
             phai={draft && <NutBieuTuong ten="Nhập kết quả từ Excel" disabled={!v.lines.length} title="Chưa có dòng — bấm Lấy số tồn" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
           <BangDong<KkLine> rows={v.lines} rowKey={(l) => l.lineKey} rowClass={(l) => [diffOf(l) ? 'kk-diff' : '', nhay?.key === l.lineKey ? 'kk-nhay' : ''].filter(Boolean).join(' ') || undefined} rongToiThieu={1250} className="kk-bang"
