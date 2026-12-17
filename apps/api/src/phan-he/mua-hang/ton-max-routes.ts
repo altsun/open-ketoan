@@ -20,6 +20,8 @@ import {
   listLevels, listMaxRequests, listSkuSettings, listTransferRequests, maxBoard, maxRequestSchema, maxRequestSuggest, orderAnalysis, saveFormula, saveHierarchy, saveLevels,
   saveMaxRequest, saveSkuSettings, setTransferStatus, skuSettingSchema, transferCreateSchema, transferSuggest,
 } from './ton-max.js';
+// [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 — phân tích chuyển kho, lịch chuyển kho của cửa hàng (đóng góp)
+import { lichSaveSchema, luuLich, phanTichChuyenKho } from './phan-tich-chuyen-kho.js';
 import { maxImport, maxPreview, maxRowsSchema, priceImport, pricePreview, priceRowsSchema, reconcileApply, reconcilePreview, stockRowsSchema } from './khoi-dau.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — tồn max (MH16), đăng ký max (MH17), chuyển shop (MH19) gác theo thao tác màn; documents:read / write kéo theo (đóng góp)
@@ -60,6 +62,9 @@ export async function stockRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await transferSuggest(db, authOf(req).tenantId, req.query.branchCode, req.query)) });
   r.get('/api/v1/stock/transfer-requests', { preHandler: requirePermission(quyenThaoTac('mua-hang.chuyen-shop', 'xem')), schema: { tags, summary: 'Đề nghị chuyển hàng đã chốt (kho / POS quét để lên phiếu chuyển)', querystring: z.object({ from: day.optional(), to: day.optional(), status: z.string().optional(), branchCode: z.string().optional() }) },
     handler: async (req) => ok(await listTransferRequests(db, authOf(req).tenantId, req.query)) });
+
+  r.get('/api/v1/stock/transfer-analysis', { preHandler: requirePermission(quyenThaoTac('mua-hang.chuyen-shop', 'xem')), schema: { tags, summary: 'Phân tích chuyển kho (KHO13): cửa hàng thiếu bao nhiêu so với tồn max, phiếu đang xử lý, lịch chuyển; shopCode = kèm từng mặt hàng', querystring: z.object({ branchCode: z.string().min(1), fromWarehouse: z.string().optional(), shopCode: z.string().optional() }) },
+    handler: async (req) => ok(await phanTichChuyenKho(db, authOf(req).tenantId, req.query.branchCode, req.query)) });
 
   // ---------------- Phiếu đăng ký tồn max
   r.get('/api/v1/stock/max-requests', { preHandler: requirePermission(quyenThaoTac('mua-hang.dang-ky-max', 'xem')), schema: { tags, summary: 'Phiếu đăng ký tồn max (lọc ngày lập, trạng thái, chi nhánh, loại)', querystring: z.object({ from: day.optional(), to: day.optional(), status: z.string().optional(), branchCode: z.string().optional(), kind: z.string().optional() }) },
@@ -137,6 +142,15 @@ export const tonMaxRoutesWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const { branchCode: _branchCode, ...reqBody } = input;
       const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (t) => saveFormula(t, a.tenantId, a.actorName, input.branchCode, reqBody)); },
+  }),
+  defineAction({
+    id: 'mua-hang.transfer-schedule.save', title: 'Lưu lịch chuyển kho của các cửa hàng (KHO13; không chọn thứ nào = bỏ lịch)', tags,
+    get permission() { return quyenThaoTac('mua-hang.chuyen-shop', 'them'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: lichSaveSchema, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/stock/transfer-schedules' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'transfer_schedule', objectId: (i) => i.branchCode },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (t) => luuLich(t, a.tenantId, a.actorName, input)); },
   }),
   defineAction({
     id: 'mua-hang.transfer-request.create', title: 'Chốt đề nghị chuyển hàng (mỗi shop một đề nghị)', tags,
