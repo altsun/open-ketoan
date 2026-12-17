@@ -1,3 +1,4 @@
+// @bizcity-layer M data/masterdata
 // [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — dữ liệu phát sinh của một đơn vị / phân kho / bộ phận: đếm chứng từ theo phân hệ (sổ chứng từ chung), bút toán, dòng nhập xuất (đóng góp)
 /**
  *   GET /api/v1/co-cau/phat-sinh?key=u:MÃ | w:MÃ | d:MÃ
