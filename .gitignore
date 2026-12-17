@@ -38,3 +38,6 @@ tests/conformance/output/
 
 # [2026-12-07 12:50 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: bản main / dev tạm của hook trước khi đẩy (scripts/moi-truong-dev.mjs) (đóng góp)
 .bizcity-tmp/
+# [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — sổ bằng chứng + JUnit của bước hồi quy ở hook (bizcity-evidence gate): không vào git; cây sạch thì lượt nền mới dùng lại được
+.bizcity/evidence/
+.bizcity/junit/

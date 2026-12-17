@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -122,4 +122,38 @@ test('tóm tắt OpenSilk Lint cho hook', () => {
   const many = tomTatLint(j('PASS', Array.from({ length: 12 }, () => d)));
   assert.equal(many.lines.length, 11);
   assert.equal(many.lines.at(-1), '… còn 2');
+});
+
+// [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca ở hook: chọn tệp, lệnh giống hệt ở nền và nhánh, đọc kết quả gate
+test('tệp mã nhánh đổi: chỉ mã nguồn, bỏ docs / dist, tính từ apps/api, không trùng', () => {
+  assert.deepEqual(tepMaDoi(['apps/api/src/a.ts', 'docs/x.md', 'packages/accounting-contracts/src/b.ts', 'apps/api/src/a.ts', 'apps/web/dist/c.js', 'README.md', 'scripts\\d.mjs', '']),
+    ['src/a.ts', '../../packages/accounting-contracts/src/b.ts']);
+  assert.deepEqual(tepMaDoi(['scripts/moi-truong-dev.mjs', 'tools/x.mjs', 'apps/web/src/y.tsx']), [], 'test API không với tới ⇒ không có tệp để so');
+  assert.deepEqual(tepMaDoi(['modules/mua-hang/domain/src/z.ts']), ['../../modules/mua-hang/domain/src/z.ts']);
+  assert.ok(HOI_QUY_MAX_TEP >= 50);
+});
+test('lệnh hồi quy: related theo tệp (không có test liên quan vẫn chạy được) hoặc cả bộ; JUnit trong .bizcity/junit', () => {
+  const r = lenhHoiQuy(['src/a.ts']);
+  assert.equal(r.name, 'vitest-related'); assert.equal(r.junit, '.bizcity/junit/vitest-related.xml');
+  assert.deepEqual(r.argv.slice(0, 9), ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', 'related', '--run', '--passWithNoTests']);
+  assert.ok(r.argv.includes('--outputFile.junit=../../.bizcity/junit/vitest-related.xml')); assert.equal(r.argv.at(-1), 'src/a.ts');
+  const full = lenhHoiQuy(null);
+  assert.equal(full.name, 'vitest-full'); assert.ok(full.argv.includes('run') && !full.argv.includes('related'));
+});
+test('kết quả gate: REGRESSION chặn và nêu ca MỚI; CLEAR đạt nhưng vẫn liệt kê hỏng sẵn; UNKNOWN / hỏng JSON chỉ báo', () => {
+  const g = (status, extra = {}) => JSON.stringify({ status, base_commit: 'abcdef123456', baseline_reused: true, comparison: { new: [], existing: ['x › cũ'], fixed: [] }, reasons: [], ...extra });
+  const reg = tomTatHoiQuy(g('REGRESSION', { comparison: { new: ['y › mới'], existing: ['x › cũ'], fixed: [] } }));
+  assert.equal(reg.status, 'fail'); assert.deepEqual(reg.lines, ['MỚI hỏng   y › mới', 'hỏng sẵn   x › cũ']);
+  const clear = tomTatHoiQuy(g('CLEAR'));
+  assert.equal(clear.status, 'pass'); assert.match(clear.message, /hỏng sẵn 1/); assert.deepEqual(clear.lines, ['hỏng sẵn   x › cũ']);
+  assert.equal(tomTatHoiQuy(g('UNKNOWN', { comparison: null, reasons: ['no merge-base'] })).status, 'warn');
+  assert.equal(tomTatHoiQuy('không phải JSON').status, 'warn');
+});
+test('kết quả gate lẫn đầu ra của --setup (npm) trên stdout: đọc khối JSON cuối', () => {
+  const json = JSON.stringify({ status: 'CLEAR', base_commit: 'abc', comparison: { new: [], existing: [], fixed: [] } }, null, 2);
+  const out = `added 812 packages {\n> tsc -p tsconfig.json\n${json}\n`;
+  assert.deepEqual(JSON.parse(jsonCuoi(out)).status, 'CLEAR');
+  assert.equal(tomTatHoiQuy(out).status, 'pass');
+  assert.equal(tomTatHoiQuy(out.replace(/\r?\n/g, '\r\n')).status, 'pass');
+  assert.equal(jsonCuoi('{"a":1}'), '{"a":1}');
 });
