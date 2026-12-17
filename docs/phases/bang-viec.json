@@ -12712,7 +12712,7 @@
       "phase": "PHASE-047",
       "title": "SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xuất (mỗi cái có test, phát hành bản vá); rồi @/comp…",
       "priority": "P0",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "H-Joyy (phiên Claude, s047-45-luoi)",
@@ -12744,7 +12744,7 @@
       "phase": "PHASE-047",
       "title": "SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selector; lõi thêm G5 (đặt lại chỉ bản nháp, trạng thái…",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "H-Joyy (phiên Claude, s047-47-pham-vi)",
