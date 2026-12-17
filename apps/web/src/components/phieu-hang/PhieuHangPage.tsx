@@ -162,6 +162,10 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     setStartEdit(false);
     void open(r);
   };
+  // [2026-12-17 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5 (góp ý thử tay): Xem định khoản: tạm đóng form (phiếu đã ghi sổ chỉ xem — không mất gì), hiện chứng từ kế toán; đóng chứng từ kế toán thì mở lại form phiếu
+  // (trước: chứng từ kế toán nằm dưới khung phiếu, đóng phiếu mới thấy) (đóng góp)
+  const xemDinhKhoan = () => { if (!editing) return; setKeToan(editing); setEditing(null); setKhoiPhuc(undefined); };
+  const dongDinhKhoan = () => { const d = keToan; setKeToan(null); if (d) void open(d).then(() => setFormKey((x) => x + 1)); };
 
   const rows = q.data?.data ?? [];
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
@@ -244,8 +248,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
         {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { setKeToan(null); void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
-        {...(svc.source === 'api' ? { onXemDinhKhoan: () => setKeToan(editing) } : {})} />}
-      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)} />}
+        {...(svc.source === 'api' ? { onXemDinhKhoan: xemDinhKhoan } : {})} />}
+      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={dongDinhKhoan} />}
     </>
   );
 }
