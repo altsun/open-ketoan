@@ -185,6 +185,25 @@ export function tomTatHoiQuy(json) {
   return { status: 'warn', message: 'UNKNOWN — không so được (xem ?); cho đẩy nhưng CHƯA ĐẠT', lines };
 }
 
+// ── [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b ──
+// Siêu dữ liệu migration (open-silk 0.9.5 `bizcity migrate meta`): mỗi thư mục migration có migrations.meta.json — since, reversible, sha256 lúc phát hành.
+// modules/nhan-su chưa có: cả thư mục đang thuộc dòng giữ chỗ PHASE-044 (khanhtd) — thêm khi dòng đó trả chỗ.
+// CHỈ BÁO ở hook như Lean Code / Lint (chuyển sang chặn cần chữ chốt riêng). `npm run kiem:migration` chạy tay.
+export const MIGRATION_DIRS = ["db/migrations","db/control-migrations","modules/de-nghi-dieu-chuyen/migrations","modules/hoa-don-dien-tu/migrations","modules/loyalty/migrations","modules/phieu-ban/migrations","modules/pos/migrations"];
+/** Tóm tắt `bizcity migrate meta --json`. status 'pass' | 'warn' (có lỗi — không chặn) | 'skip' (không đọc được — không phải đạt). */
+export function tomTatMigration(out) {
+  const line = String(out ?? '').split(/\r?\n/).reverse().find((l) => l.trim().startsWith('{'));
+  let j = null;
+  try { j = line ? JSON.parse(line) : null; } catch { /* không đọc được ⇒ BỎ QUA */ }
+  const results = (j?.ok ? j.data?.results : j?.error?.details?.results)?.filter((r) => r.kind === 'check');
+  if (!results) return { status: 'skip', message: `không đọc được kết quả migrate meta${j?.error?.message ? ` — ${j.error.message.split('\n')[0]}` : ''}`, lines: [] };
+  const errs = results.flatMap((r) => r.errors);
+  const warns = results.reduce((n, r) => n + r.warnings.length, 0);
+  const files = results.reduce((n, r) => n + r.files, 0);
+  if (!errs.length) return { status: 'pass', message: `${results.length} thư mục, ${files} tệp — khớp (${warns} nhắc: tệp không đảo được chưa phát hành chưa có kế hoạch duyệt / sửa có lý do)`, lines: [] };
+  return { status: 'warn', message: `${errs.length} chỗ lệch — thêm tệp mới: npm run kiem:migration -- --write --since <bản sắp phát hành>; tệp đã phát hành không sửa, thêm tệp mới`, lines: [...errs.slice(0, 8), ...(errs.length > 8 ? [`… còn ${errs.length - 8}`] : [])] };
+}
+
 /* ── chạy lệnh ── */
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: opts.cwd ?? ROOT, encoding: 'utf8', shell: WIN && /^(npm|npx|docker)$/.test(cmd), timeout: opts.timeout ?? 600_000, stdio: opts.inherit ? 'inherit' : 'pipe' });
@@ -234,6 +253,13 @@ function nhacSilk(base) {
 }
 
 // [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — dựng gói test như CI (nhánh + nền); chạy gate; thiếu @bizcity/testing / không có tệp mã đổi / quá nhiều tệp ⇒ BỎ QUA (không phải đạt).
+function kiemMigration() {
+  const bin = path.join(ROOT, 'node_modules', '@bizcity', 'cli', 'bin', 'bizcity.mjs');
+  if (!existsSync(bin)) return { status: 'skip', message: 'chưa cài @bizcity/cli — npm ci', lines: [] };
+  const r = run(process.execPath, [bin, 'migrate', 'meta', '--dir', MIGRATION_DIRS.join(','), '--json'], { timeout: 120_000 });
+  return tomTatMigration(r.out);
+}
+
 function kiemHoiQuy(base, full = false) {
   const ev = path.join(ROOT, 'node_modules', '@bizcity', 'testing', 'bin', 'bizcity-evidence.mjs');
   if (!existsSync(ev)) return { status: 'skip', message: 'chưa có @bizcity/testing ≥ 0.9.4 (npm ci)', lines: [] };
@@ -514,6 +540,9 @@ function main() {
     const lint = kiemLint(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lint.status]} OpenSilk Lint (chỉ báo, không chặn): ${lint.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lint.message}`);
     for (const l of lint.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+    const mig = kiemMigration(); // [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — chỉ báo
+    console.log(`${{ pass: '✔', warn: '!', skip: '·' }[mig.status]} Migration theo bản (chỉ báo, không chặn): ${mig.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${mig.message}`);
+    for (const l of mig.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
     const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
     for (const l of silk.slice(1)) console.log(`    ${l}`);

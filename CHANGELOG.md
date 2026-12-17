@@ -12,6 +12,8 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Hạ tầng:** lõi open-silk **0.9.5** (chỉ thêm so với 0.9.4). Mỗi thư mục migration có `migrations.meta.json` (`bizcity migrate meta`): bản đầu tiên mang tệp (`since`), đảo được hay không, dấu vân lúc phát hành. Tệp chưa phát hành ghi `since: 0.7.0` (bản kế tiếp — chủ dự án chốt số). Bảy tệp đã phát hành có thêm một dòng chú thích dấu duyệt (03/12, b9e7afa16) được ghi vào `accepted_changes` kèm lý do. Hook trước khi đẩy có bước **Migration theo bản** (chỉ báo, không chặn); chạy tay: `npm run kiem:migration`. `modules/nhan-su` thêm sau khi dòng giữ chỗ PHASE-044 trả chỗ. <!-- [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b -->
+
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
 ### Nhân sự – lương: tờ khai 05/KK-TNCN theo quý (PHASE-044 G08) <!-- [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (đóng góp) -->

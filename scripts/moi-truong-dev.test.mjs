@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy, MIGRATION_DIRS, tomTatMigration } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -156,4 +156,22 @@ test('kết quả gate lẫn đầu ra của --setup (npm) trên stdout: đọc 
   assert.equal(tomTatHoiQuy(out).status, 'pass');
   assert.equal(tomTatHoiQuy(out.replace(/\r?\n/g, '\r\n')).status, 'pass');
   assert.equal(jsonCuoi('{"a":1}'), '{"a":1}');
+});
+
+// [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — tóm tắt migrate meta ở hook: chỉ báo, không đọc được thì BỎ QUA (không phải đạt)
+test('UIU-07b tomTatMigration: khớp ⇒ pass có số nhắc; lỗi ⇒ warn liệt kê; hỏng / lệnh lỗi ⇒ skip', () => {
+  const check = (errors = [], warnings = []) => ({ kind: 'check', dir: 'db/migrations', files: 3, errors, warnings, irreversible: [], unreleased: [] });
+  const ok = tomTatMigration('noise\n' + JSON.stringify({ ok: true, command: 'migrate meta', data: { results: [check([], ['w1']), check()] } }));
+  assert.equal(ok.status, 'pass');
+  assert.match(ok.message, /2 thư mục, 6 tệp — khớp \(1 nhắc/);
+  const errs = Array.from({ length: 10 }, (_, i) => `0${100 + i}_x.sql: released in 0.1.0 but its content changed`);
+  const bad = tomTatMigration(JSON.stringify({ ok: false, command: 'migrate meta', error: { code: 'UIU_MIGRATION_META_INVALID', message: '10 problem(s)', details: { results: [{ kind: 'write' }, check(errs)] } } }));
+  assert.equal(bad.status, 'warn');
+  assert.match(bad.message, /^10 chỗ lệch/);
+  assert.equal(bad.lines.length, 9);
+  assert.equal(bad.lines.at(-1), '… còn 2');
+  assert.equal(tomTatMigration('không phải json').status, 'skip');
+  const usage = tomTatMigration(JSON.stringify({ ok: false, error: { code: 'CLI_USAGE', message: 'no migration folder\nmore' } }));
+  assert.deepEqual([usage.status, usage.message], ['skip', 'không đọc được kết quả migrate meta — no migration folder']);
+  assert.ok(MIGRATION_DIRS.includes('db/migrations') && MIGRATION_DIRS.every((d) => /migrations$/.test(d)));
 });

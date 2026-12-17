@@ -1,0 +1,17 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_hoa_don_dien_tu.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "ec4cca0df8b0932d0378c3ea27e594c1b6e072b025b13586c4b8d122a6bd61e0"
+    },
+    {
+      "file": "0002_ky_hieu_ban_buon.sql",
+      "since": "0.2.0",
+      "reversible": false,
+      "sha256": "af05344ba904d009854d56ba38af7b3be4c376d20fd6dc19538fc06c47c5a060"
+    }
+  ]
+}
