@@ -4,11 +4,55 @@
  * Màn báo trước điều biết chắc (thiếu căn cứ, thiếu năm hưởng, số âm); lỗi máy chủ tô đúng ô theo `lines[k].amount`.
  */
 // [2026-12-11 04:10 PM khanhtd] PHASE-044 — B8 (S044-10): form đợt thưởng, lương tháng 13 (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   BONUS_KIND, EXEMPT_CATEGORY, M, P, RUN_STATUS, fieldErrors, focusFirst, money, type BonusKind, type BonusRun, type DanhMuc, type ExemptCategory,
 } from '../lib';
+
+/** Chữ của dấu ? cạnh nhãn ô (rê chuột để xem). */
+const H_LOAI = [
+  'Lương tháng 13, Thưởng Tết hoặc Thưởng khác. Không đổi được sau khi lập.',
+  'Lương tháng 13: máy điền sẵn số gợi ý từng người = tổng lương cơ bản các tháng có hợp đồng trong năm hưởng ÷ 12; sửa được sau khi lập.',
+  'Lương 13, thưởng Tết: danh sách gồm người có hợp đồng từ đầu năm hưởng tới hết kỳ chi (kể cả người đã nghỉ); ghi sổ đợt thì hoàn nhập số đã trích trước của năm hưởng.',
+  'Thưởng khác: không có năm hưởng, không gắn trích trước; danh sách là người có hợp đồng trong tháng chi.',
+].join('\n');
+const H_KY = [
+  'Tháng chi thưởng. Không đổi được sau khi lập.',
+  'Thuế TNCN của đợt tính trên tổng thu nhập cả tháng này: lương tháng + các đợt thưởng cùng tháng đã gửi duyệt trở đi, rồi trừ số thuế các bảng đó đã khấu trừ.',
+  'Phiếu kế toán của đợt lấy ngày cuối tháng này.',
+].join('\n');
+const H_CN = [
+  'Chi nhánh của đợt: nhân viên lấy theo hợp đồng đã duyệt của chi nhánh này; phiếu kế toán ghi cho chi nhánh này.',
+  'Chi nhánh không có ai có hợp đồng trong khoảng tính thì không lập được đợt.',
+].join('\n');
+const H_TEN = [
+  'Tên hiển thị của đợt, vd "Lương tháng 13 năm 2026" (đổi loại thưởng thì máy gợi ý lại tên).',
+  'Tên in vào diễn giải phiếu kế toán của từng người.',
+].join('\n');
+const H_NAM = [
+  'Năm làm việc được thưởng — chỉ lương tháng 13 và thưởng Tết có ô này.',
+  'Phải là năm của kỳ chi hoặc năm trước đó.',
+  'Lương 13 gợi ý theo lương cơ bản các tháng của năm này. Ghi sổ đợt thì hoàn nhập toàn bộ số đã trích trước còn lại của năm này ở chi nhánh (Nợ 335 / Có chi phí, theo lý do hoàn nhập khai ở NSU09).',
+].join('\n');
+const H_CAN_CU = [
+  'Bắt buộc: mọi khoản thưởng phải có căn cứ.',
+  'Ghi quy chế thưởng, HĐLĐ, thoả ước hoặc quyết định khen thưởng số … để người duyệt đối chiếu.',
+].join('\n');
+const H_MIEN = [
+  'Để "Chịu thuế": số thưởng cộng vào thu nhập chịu thuế TNCN của tháng chi.',
+  'Chỉ chọn khi thưởng thuộc một trong năm loại kế toán trưởng đã xác nhận: danh hiệu Nhà nước; thi đua, khen thưởng; giải thưởng quốc gia / quốc tế; cải tiến, sáng chế được công nhận; phát hiện, khai báo vi phạm pháp luật.',
+  'Chọn một loại thì cả đợt (mọi người trong đợt) không tính thuế TNCN.',
+  'Thưởng không tính đóng BHXH dù chọn hay không.',
+].join('\n');
+const H_GHI_CHU = 'Ghi chú nội bộ của đợt; không ảnh hưởng số tính.';
+const H_SUA = 'Sửa khi đợt còn nháp, rồi bấm Tính lại để lưu.';
+const H_LY_DO = [
+  'Bắt buộc khi Trả lại, Bỏ ghi sổ hoặc Huỷ đợt; lý do hiện ở đầu đợt.',
+  'Bỏ ghi sổ đảo mọi phiếu của đợt (kể cả phiếu hoàn nhập trích trước), đợt về nháp. Đã có phiếu chi thì huỷ phiếu chi ở NSU05 trước.',
+  'Quý đã ghi nhận nộp tờ khai 05/KK-TNCN thì đợt có kỳ chi trong quý không bỏ ghi sổ được.',
+].join('\n');
 
 type Head = { title: string; basis: string; exemptCategory: ExemptCategory | ''; accrualYear: string; note: string };
 type Row = { employeeId: string; employeeCode: string; employeeName: string; amount: string; masked: boolean };
@@ -63,7 +107,7 @@ export function ThuongLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="bonusKind"><Field label="Loại thưởng (bắt buộc)">
+          <div data-field="bonusKind"><Field label="Loại thưởng (bắt buộc)" hint={H_LOAI}>
             <select className="input" value={v.bonusKind} title="Loại thưởng" onChange={(e) => {
               const k = e.target.value as BonusKind;
               setV((s) => ({ ...s, bonusKind: k, title: k === 'other' ? '' : `${BONUS_KIND[k]} năm ${s.accrualYear}` }));
@@ -71,31 +115,31 @@ export function ThuongLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
               {(Object.keys(BONUS_KIND) as BonusKind[]).map((k) => <option key={k} value={k}>{BONUS_KIND[k]}</option>)}
             </select>
           </Field></div>
-          <div data-field="period"><Field label="Kỳ chi (bắt buộc)" hint="Thuế tính cộng với lương tháng này">
+          <div data-field="period"><Field label="Kỳ chi (bắt buộc)" hint={H_KY}>
             <input className={`input${bad('period')}`} type="month" value={v.period} onChange={(e) => set('period', e.target.value)} title="Tháng chi thưởng" />
           </Field>{msg('period')}</div>
-          <div data-field="branchCode"><Field label="Chi nhánh (bắt buộc)">
+          <div data-field="branchCode"><Field label="Chi nhánh (bắt buộc)" hint={H_CN}>
             <select className={`input${bad('branchCode')}`} value={v.branchCode} onChange={(e) => set('branchCode', e.target.value)} title="Chi nhánh">
               <option value="">— Chọn chi nhánh —</option>
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field>{msg('branchCode')}</div>
-          <div data-field="title" style={{ gridColumn: 'span 2' }}><Field label="Tên đợt (bắt buộc)">
+          <div data-field="title" style={{ gridColumn: 'span 2' }}><Field label="Tên đợt (bắt buộc)" hint={H_TEN}>
             <input className={`input${bad('title')}`} value={v.title} onChange={(e) => set('title', e.target.value)} title="Tên đợt thưởng" />
           </Field>{msg('title')}</div>
-          {v.bonusKind !== 'other' && <div data-field="accrualYear"><Field label="Năm hưởng (bắt buộc)" hint="Năm làm việc được tính; hoàn nhập trích trước của năm này">
+          {v.bonusKind !== 'other' && <div data-field="accrualYear"><Field label="Năm hưởng (bắt buộc)" hint={H_NAM}>
             <input className={`input${bad('accrualYear')}`} inputMode="numeric" value={v.accrualYear} onChange={(e) => set('accrualYear', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm hưởng" />
           </Field>{msg('accrualYear')}</div>}
-          <div data-field="basis" style={{ gridColumn: 'span 3' }}><Field label="Căn cứ (bắt buộc)" hint="Quy chế thưởng, HĐLĐ, thoả ước hoặc quyết định khen thưởng số …">
+          <div data-field="basis" style={{ gridColumn: 'span 3' }}><Field label="Căn cứ (bắt buộc)" hint={H_CAN_CU}>
             <input className={`input${bad('basis')}`} value={v.basis} onChange={(e) => set('basis', e.target.value)} title="Căn cứ của khoản thưởng" />
           </Field>{msg('basis')}</div>
-          <div data-field="exemptCategory" style={{ gridColumn: 'span 3' }}><Field label="Không tính thuế TNCN" hint="Chỉ chọn khi thưởng thuộc một trong năm loại kế toán trưởng đã xác nhận; trống = chịu thuế, cộng vào thu nhập của tháng">
+          <div data-field="exemptCategory" style={{ gridColumn: 'span 3' }}><Field label="Không tính thuế TNCN" hint={H_MIEN}>
             <select className={`input${bad('exemptCategory')}`} value={v.exemptCategory} onChange={(e) => set('exemptCategory', e.target.value)} title="Loại thưởng không tính thuế">
               <option value="">— Chịu thuế —</option>
               {(Object.keys(EXEMPT_CATEGORY) as ExemptCategory[]).map((k) => <option key={k} value={k}>{EXEMPT_CATEGORY[k]}</option>)}
             </select>
           </Field>{msg('exemptCategory')}</div>
-          <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú"><input className="input" value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
+          <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú" hint={H_GHI_CHU}><input className="input" value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
         </div>
       </div>
     </Modal>
@@ -213,15 +257,15 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="title"><Field label="Tên đợt"><input className={`input${bad('title')}`} disabled={!editable} value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} title="Tên đợt" /></Field></div>
-          <div data-field="basis" style={{ gridColumn: 'span 2' }}><Field label="Căn cứ"><input className={`input${bad('basis')}`} disabled={!editable} value={head.basis} onChange={(e) => setHead({ ...head, basis: e.target.value })} title="Quy chế / quyết định" /></Field></div>
-          <div data-field="exemptCategory" style={{ gridColumn: 'span 2' }}><Field label="Không tính thuế TNCN">
+          <div data-field="title"><Field label="Tên đợt" hint={`${H_TEN}\n${H_SUA}`}><input className={`input${bad('title')}`} disabled={!editable} value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} title="Tên đợt" /></Field></div>
+          <div data-field="basis" style={{ gridColumn: 'span 2' }}><Field label="Căn cứ" hint={`${H_CAN_CU}\n${H_SUA}`}><input className={`input${bad('basis')}`} disabled={!editable} value={head.basis} onChange={(e) => setHead({ ...head, basis: e.target.value })} title="Quy chế / quyết định" /></Field></div>
+          <div data-field="exemptCategory" style={{ gridColumn: 'span 2' }}><Field label="Không tính thuế TNCN" hint={`${H_MIEN}\n${H_SUA}`}>
             <select className={`input${bad('exemptCategory')}`} disabled={!editable} value={head.exemptCategory} onChange={(e) => setHead({ ...head, exemptCategory: e.target.value as ExemptCategory | '' })} title="Loại thưởng không tính thuế">
               <option value="">— Chịu thuế —</option>
               {(Object.keys(EXEMPT_CATEGORY) as ExemptCategory[]).map((k) => <option key={k} value={k}>{EXEMPT_CATEGORY[k]}</option>)}
             </select>
           </Field></div>
-          {run?.bonusKind !== 'other' && <div data-field="accrualYear"><Field label="Năm hưởng">
+          {run?.bonusKind !== 'other' && <div data-field="accrualYear"><Field label="Năm hưởng" hint={`${H_NAM}\n${H_SUA}`}>
             <input className={`input${bad('accrualYear')}`} disabled={!editable} value={head.accrualYear} onChange={(e) => setHead({ ...head, accrualYear: e.target.value.replace(/\D/g, '').slice(0, 4) })} title="Năm hưởng" />
           </Field></div>}
         </div>}
@@ -252,7 +296,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
               { key: 'net', header: 'Thực lĩnh', type: 'money', value: (r) => res.get(r.employeeId)?.result?.net ?? null },
             ]} />
         </div>}
-        {needReasonBox && <div data-field="reason"><Field label="Lý do (trả lại, bỏ ghi sổ, huỷ)">
+        {needReasonBox && <div data-field="reason"><Field label="Lý do (trả lại, bỏ ghi sổ, huỷ)" hint={H_LY_DO}>
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />
         </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
       </div>

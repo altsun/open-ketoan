@@ -3,11 +3,28 @@
  * năm sau, hết hạn theo cài đặt (mặc định hết quý I). Mở lại chốt năm (lý do) khi phép tồn chưa được dùng.
  */
 // [2026-12-12 06:45 PM khanhtd] PHASE-044 — B7: form chốt / mở lại phép năm (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type DanhMuc } from '../lib';
 
 type Carried = { employeeCode: string; employeeName: string; remaining: number; carried: number; expiresOn: string };
+
+/** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU08 thật sự làm. */
+const dong = (...s: string[]) => s.join('\n');
+const GT = {
+  year: dong(
+    'Năm của sổ phép cần chốt (YYYY).',
+    'Chốt: số còn lại cuối năm chuyển thành phép tồn năm sau, hết hạn theo cài đặt ở NSU09 (trống = 31/3).',
+    'Cần bảng công tháng 12 của chi nhánh đã chốt và không còn phiếu điều chỉnh phép của năm chờ duyệt.',
+    'Năm đã chốt thì không lập phiếu điều chỉnh, không mở lại công các tháng của năm đó.',
+  ),
+  branchCode: 'Chốt / mở lại cho từng chi nhánh; chỉ tính nhân viên của chi nhánh này.',
+  reason: dong(
+    'Chỉ dùng khi bấm Mở lại chốt năm; bắt buộc.',
+    'Mở lại huỷ phép tồn đã chuyển sang năm sau — chỉ được khi phép tồn đó chưa được trừ.',
+  ),
+};
 
 export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -51,16 +68,16 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="year"><Field label="Năm phép">
+          <div data-field="year"><Field label="Năm phép" hint={GT.year}>
             <input className={`input${errs.year ? ' is-invalid' : ''}`} inputMode="numeric" value={v.year} disabled={!!result} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm cần chốt" />
           </Field>{box('year')}</div>
-          <div data-field="branchCode"><Field label="Chi nhánh">
+          <div data-field="branchCode"><Field label="Chi nhánh" hint={GT.branchCode}>
             <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={v.branchCode} disabled={!!result} onChange={(e) => set('branchCode', e.target.value)} title="Chi nhánh cần chốt">
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field>{box('branchCode')}</div>
         </div>
-        {!result && <div data-field="reason"><Field label="Lý do (khi mở lại)">
+        {!result && <div data-field="reason"><Field label="Lý do (khi mở lại)" hint={GT.reason}>
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Bắt buộc khi mở lại chốt năm" />
         </Field>{box('reason')}</div>}
         {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
@@ -72,7 +89,7 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
             { key: 'carried', header: 'Chuyển sang năm sau', type: 'qty' },
             { key: 'expiresOn', header: 'Hết hạn', value: (x) => (x.carried ? x.expiresOn : '') },
           ]} />}
-        <div className="muted">Phép tồn dùng trước khi nghỉ trong hạn; quá hạn chưa dùng thì mất. Thanh toán phép chưa nghỉ làm ở bảng lương / quyết toán nghỉ việc (B8, B10 — chưa làm).</div>
+        <div className="muted">Phép tồn dùng trước khi nghỉ trong hạn; quá hạn chưa dùng thì mất. Tiền phép chưa nghỉ khi nghỉ việc tính ở quyết toán nghỉ việc (NSU12); thanh toán phép chưa nghỉ cuối năm chưa có.</div>
       </div>
     </Modal>
   );

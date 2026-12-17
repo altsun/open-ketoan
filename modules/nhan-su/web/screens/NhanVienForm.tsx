@@ -11,10 +11,100 @@
 // [2026-12-11 05:15 PM khanhtd] PHASE-044 — B4: nhóm chi phí, bộ phận, nhóm lương bảo mật, mã đối tượng của nhân viên (đóng góp)
 // [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: hồ sơ là gốc, lưu / ngừng dùng đẩy tên + trạng thái sang Danh mục nhân viên (đóng góp)
 // [2026-12-17 08:40 AM khanhtd] PHASE-044 — dấu ? Vùng lương tối thiểu: giải thích vùng, cách chọn, nơi lấy mức (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
 import { COST_GROUP, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
+
+/** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
+const dong = (...s: string[]) => s.join('\n');
+const GT = {
+  code: dong(
+    'Mã nhận diện nhân viên trên mọi màn nhân sự – lương và trên sổ (chiều nhân viên).',
+    'Chỉ chữ, số, dấu chấm, gạch; không dấu cách; tối đa 32 ký tự. Không trùng hồ sơ khác.',
+    'Mã phải có ở Danh mục nhân viên (DM04): người có quyền danh mục lưu thì máy tự thêm vào DM04; không có quyền thì nhờ người có quyền thêm trước.',
+    'Lập rồi không đổi được.',
+  ),
+  fullName: dong(
+    'Họ tên đầy đủ, có dấu.',
+    'Lưu xong, tên tự cập nhật sang Danh mục nhân viên (DM04): ô chọn nhân viên ở phiếu thu / chi, chứng từ, báo cáo thấy tên mới.',
+    'Tên in trên bảng lương, phiếu lương, lệnh chi.',
+  ),
+  branchCode: dong(
+    'Chi nhánh / cửa hàng nhân viên đang làm việc.',
+    'Quyết định nhân viên vào bảng công, bảng lương, sổ phép của chi nhánh nào; người dùng chỉ lưu được hồ sơ của chi nhánh mình được giao.',
+    'Đổi chi nhánh thì bảng công, bảng lương lập hoặc tính lại sau đó lấy theo chi nhánh mới.',
+  ),
+  hireDate: dong(
+    'Ngày bắt đầu làm việc tại đơn vị.',
+    'Máy dùng để: tính thâm niên phép năm (đủ 5 năm cộng 1 ngày); phép năm đầu chỉ cộng từ tháng vào làm; tính thời gian làm việc cho trợ cấp thôi việc (NSU12).',
+    'Bảng công, bảng lương không tính ngày trước ngày vào làm.',
+  ),
+  status: dong(
+    'Ghi nhận tình trạng làm việc trên hồ sơ để theo dõi.',
+    'Máy không dùng ô này để tính lương: người vào bảng lương xét theo hợp đồng đã duyệt trong kỳ (NSU03); thử việc hay chính thức xét theo loại hợp đồng.',
+    'Nhân viên nghỉ: lập hồ sơ nghỉ việc (NSU12); đóng hồ sơ thì hồ sơ này tự chuyển ngừng dùng.',
+  ),
+  idNumber: dong(
+    'Số căn cước công dân, đủ 12 chữ số; sai dạng thì không lưu được, để trống thì màn nhắc.',
+    'Không trùng với hồ sơ nhân viên khác.',
+    'Cần khi tính lương, khai bảo hiểm.',
+  ),
+  personalTaxCode: dong(
+    'Mã số thuế cá nhân, 10 hoặc 12 chữ số; sai dạng thì không lưu được, để trống thì màn nhắc.',
+    'Không trùng với hồ sơ nhân viên khác.',
+    'Cần khi khấu trừ, quyết toán thuế TNCN (NSU11).',
+  ),
+  socialInsuranceNo: dong(
+    'Số sổ / mã số BHXH của nhân viên. Không bắt buộc, máy không kiểm dạng.',
+    'In ở danh sách báo tăng, giảm, điều chỉnh D02-LT khi nộp BH theo đơn vị BHXH (NSU17).',
+  ),
+  bankAccount: dong(
+    'Lệnh chi lương chuyển khoản (NSU16) lấy số tài khoản và ngân hàng ở hồ sơ này.',
+    'Thêm hồ sơ: số nhập vào dùng ngay. Hồ sơ đã có: sửa số thành yêu cầu đổi ở NSU14, hồ sơ giữ số cũ tới khi người có quyền duyệt (người gửi không tự duyệt).',
+    'Duyệt xong, chi chuyển khoản vào số mới bị chặn số ngày cài ở NSU09 (trống = 3 ngày).',
+  ),
+  bankName: dong(
+    'Ngân hàng của số tài khoản nhận lương; in kèm số tài khoản trên lệnh chi (NSU16).',
+    'Hồ sơ đã có: đổi ngân hàng cũng thành yêu cầu đổi ở NSU14 như số tài khoản.',
+  ),
+  note: 'Ghi chú nội bộ của hồ sơ, chỉ xem ở đây; không in lên bảng lương, không sang ghi chú ở DM04.',
+  unionMember: dong(
+    'Tích khi nhân viên là đoàn viên công đoàn.',
+    'Bảng lương trừ đoàn phí theo % và trần nhập ở chính sách khi lập bảng lương (NSU04).',
+    'Đoàn phí ghi sổ theo lý do trừ đoàn phí khai ở NSU09, nộp cùng KPCĐ (NSU05).',
+  ),
+  taxResident: dong(
+    'Tích (mặc định) = cá nhân cư trú: thuế TNCN theo biểu lũy tiến 5 bậc, có giảm trừ bản thân, người phụ thuộc, BH bắt buộc (HĐLĐ từ 3 tháng).',
+    'Bỏ tích với người không cư trú: thuế 20% trên thu nhập chịu thuế cả tháng, không giảm trừ gia cảnh, không trừ BH; không uỷ quyền quyết toán được.',
+    'Ô này quyết định cách tính thuế ở bảng lương, đợt thưởng và tờ khai 05/KK (NSU11).',
+  ),
+  costGroup: dong(
+    'Chọn theo công việc: trực tiếp sản xuất, quản lý phân xưởng, bán hàng, quản lý doanh nghiệp.',
+    'Khi ghi sổ bảng lương, chi phí lương của người này vào tài khoản chi phí theo nhóm — khoá chi phí lương theo nhóm ở Quy tắc hạch toán (ACC41).',
+    'Chưa rõ nhóm thì hỏi kế toán trưởng.',
+  ),
+  orgUnitCode: dong(
+    'Mã bộ phận / phòng ban, ghi kèm dòng của nhân viên trên chứng từ bảng lương để xem chi phí theo bộ phận.',
+    'Không bắt buộc; để trống thì dòng sổ không có bộ phận.',
+  ),
+  partnerCode: dong(
+    'Mã của chính nhân viên ở danh mục đối tượng (công nợ).',
+    'Cần khi bảng lương có thu hồi bồi thường hoặc khoản trừ khác: dòng Có của khoản đó (vd tài khoản 1388) ghi theo đối tượng này.',
+    'Không có các khoản đó thì để trống. Hồ sơ chưa kiểm mã khi lưu — nhập đúng mã đang dùng ở danh mục.',
+  ),
+  annualLeaveBase: dong(
+    'Điều 113 BLLĐ: 12 ngày bình thường; 14 nặng nhọc, độc hại, chưa thành niên, khuyết tật; 16 đặc biệt nặng nhọc.',
+    'Thâm niên (đủ 5 năm +1 ngày) máy tự cộng từ ngày vào làm.',
+    'Sổ phép năm (NSU08): mỗi tháng chốt công đủ điều kiện cộng 1/12 số này.',
+  ),
+  confidential: dong(
+    'Tích thì bảng lương, phiếu in che số của người này với ai không có quyền xem lương bảo mật (chỉ thấy tên).',
+    'Mặc định chỉ chủ đơn vị có quyền; cấp thêm ở màn phân quyền.',
+    'Không đổi cách tính lương, chỉ đổi người được xem số.',
+  ),
+};
 
 type Row = Dependent & { key: number };
 let seq = 0;
@@ -116,17 +206,17 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         <ErrorBox error={error} />
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + w.field}>{w.title}</div>)}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}${inDm04.isActive ? '' : ' (ngừng dùng)'}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập · tên và trạng thái dùng tự cập nhật sang DM04 khi lưu'}>
+          <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={`${isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}${inDm04.isActive ? '' : ' (ngừng dùng)'}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập · tên và trạng thái dùng tự cập nhật sang DM04 khi lưu'}\n${GT.code}`}>
             <input className={`input${bad('code')}`} name="code" value={v.code} disabled={!isNew || !editable} onChange={(e) => set('code', e.target.value)} title="Mã nhân viên — dùng làm chiều nhân viên trên sổ" />
           </Field>{msg('code')}</div>
-          <div data-field="fullName"><Field label="Họ và tên (bắt buộc)">{input('fullName', 'Họ và tên')}</Field>{msg('fullName')}</div>
-          <div data-field="branchCode"><Field label="Chi nhánh làm việc (bắt buộc)">
+          <div data-field="fullName"><Field label="Họ và tên (bắt buộc)" hint={GT.fullName}>{input('fullName', 'Họ và tên')}</Field>{msg('fullName')}</div>
+          <div data-field="branchCode"><Field label="Chi nhánh làm việc (bắt buộc)" hint={GT.branchCode}>
             <select className={`input${bad('branchCode')}`} name="branchCode" value={v.branchCode} disabled={!editable} onChange={(e) => set('branchCode', e.target.value)} title="Chi nhánh làm việc">
               <option value="">— Chọn chi nhánh —</option>
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field>{msg('branchCode')}</div>
-          <div data-field="hireDate"><Field label="Ngày vào làm (bắt buộc)">
+          <div data-field="hireDate"><Field label="Ngày vào làm (bắt buộc)" hint={GT.hireDate}>
             <input className={`input${bad('hireDate')}`} type="date" name="hireDate" value={v.hireDate} disabled={!editable} onChange={(e) => set('hireDate', e.target.value)} title="Ngày vào làm" />
           </Field>{msg('hireDate')}</div>
           <div data-field="wageRegion"><Field label="Vùng lương tối thiểu" hint={GIAI_THICH_VUNG}>
@@ -134,37 +224,37 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
               {REGION.map((r, i) => <option key={r} value={i + 1}>Vùng {r}</option>)}
             </select>
           </Field>{msg('wageRegion')}</div>
-          <div><Field label="Tình trạng">
+          <div><Field label="Tình trạng" hint={GT.status}>
             <select className="input" name="status" value={v.status} disabled={!editable} onChange={(e) => set('status', e.target.value as EmpStatus)} title="Tình trạng làm việc">
               {(Object.keys(EMP_STATUS) as EmpStatus[]).map((s) => <option key={s} value={s}>{EMP_STATUS[s]}</option>)}
             </select>
           </Field></div>
-          <div data-field="idNumber"><Field label="Số CCCD" hint="12 số — cần khi tính lương, khai bảo hiểm">{input('idNumber', 'Số căn cước công dân')}</Field>{msg('idNumber')}</div>
-          <div data-field="personalTaxCode"><Field label="MST cá nhân" hint="10 hoặc 12 số">{input('personalTaxCode', 'Mã số thuế cá nhân')}</Field>{msg('personalTaxCode')}</div>
-          <div><Field label="Số sổ BHXH">{input('socialInsuranceNo', 'Số sổ bảo hiểm xã hội')}</Field></div>
+          <div data-field="idNumber"><Field label="Số CCCD" hint={GT.idNumber}>{input('idNumber', 'Số căn cước công dân')}</Field>{msg('idNumber')}</div>
+          <div data-field="personalTaxCode"><Field label="MST cá nhân" hint={GT.personalTaxCode}>{input('personalTaxCode', 'Mã số thuế cá nhân')}</Field>{msg('personalTaxCode')}</div>
+          <div><Field label="Số sổ BHXH" hint={GT.socialInsuranceNo}>{input('socialInsuranceNo', 'Số sổ bảo hiểm xã hội')}</Field></div>
           {/* [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: hồ sơ đã có — đổi số tài khoản thành yêu cầu chờ người khác duyệt (đóng góp) */}
-          <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? undefined : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
-          <div><Field label="Ngân hàng">{input('bankName', 'Tên ngân hàng')}</Field></div>
-          <div><Field label="Ghi chú">{input('note', 'Ghi chú')}</Field></div>
-          <div><Field label="Công đoàn" hint="Đoàn viên thì bảng lương trừ đoàn phí">
+          <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? GT.bankAccount : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}\n${GT.bankAccount}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
+          <div><Field label="Ngân hàng" hint={GT.bankName}>{input('bankName', 'Tên ngân hàng')}</Field></div>
+          <div><Field label="Ghi chú" hint={GT.note}>{input('note', 'Ghi chú')}</Field></div>
+          <div><Field label="Công đoàn" hint={GT.unionMember}>
             <label><input type="checkbox" checked={v.unionMember} disabled={!editable} onChange={(e) => set('unionMember', e.target.checked)} /> Là đoàn viên công đoàn</label>
           </Field></div>
-          <div><Field label="Cư trú (thuế TNCN)" hint="Không cư trú: thuế 20%, bảng lương chưa tính (B9)">
+          <div><Field label="Cư trú (thuế TNCN)" hint={GT.taxResident}>
             <label><input type="checkbox" checked={v.taxResident} disabled={!editable} onChange={(e) => set('taxResident', e.target.checked)} /> Cá nhân cư trú</label>
           </Field></div>
-          <div data-field="costGroup"><Field label="Nhóm chi phí lương" hint="Quyết tài khoản chi phí khi ghi sổ bảng lương (622 / 627 / 641 / 642 theo quy tắc của đơn vị)">
+          <div data-field="costGroup"><Field label="Nhóm chi phí lương" hint={GT.costGroup}>
             <select className="input" value={v.costGroup} disabled={!editable} onChange={(e) => set('costGroup', e.target.value as CostGroup)} title="Nhóm chi phí lương">
               {(Object.keys(COST_GROUP) as CostGroup[]).map((g) => <option key={g} value={g}>{COST_GROUP[g]}</option>)}
             </select>
           </Field>{msg('costGroup')}</div>
-          <div data-field="orgUnitCode"><Field label="Bộ phận" hint="Mã bộ phận (chiều phòng ban trên sổ) — tuỳ chọn">{input('orgUnitCode', 'Mã bộ phận')}</Field>{msg('orgUnitCode')}</div>
-          <div data-field="partnerCode"><Field label="Mã đối tượng (công nợ)" hint="Mã ở danh mục đối tượng — cần khi trừ lương thu hồi bồi thường / khoản trừ khác (tài khoản 1388 theo dõi đối tượng)">{input('partnerCode', 'Mã đối tượng của nhân viên')}</Field>{msg('partnerCode')}</div>
-          <div data-field="annualLeaveBase"><Field label="Phép năm cơ bản" hint="Điều 113 BLLĐ: 12 ngày bình thường; 14 nặng nhọc, độc hại, chưa thành niên, khuyết tật; 16 đặc biệt nặng nhọc. Thâm niên (đủ 5 năm +1 ngày) máy tự cộng từ ngày vào làm">
+          <div data-field="orgUnitCode"><Field label="Bộ phận" hint={GT.orgUnitCode}>{input('orgUnitCode', 'Mã bộ phận')}</Field>{msg('orgUnitCode')}</div>
+          <div data-field="partnerCode"><Field label="Mã đối tượng (công nợ)" hint={GT.partnerCode}>{input('partnerCode', 'Mã đối tượng của nhân viên')}</Field>{msg('partnerCode')}</div>
+          <div data-field="annualLeaveBase"><Field label="Phép năm cơ bản" hint={GT.annualLeaveBase}>
             <select className="input" value={v.annualLeaveBase} disabled={!editable} onChange={(e) => set('annualLeaveBase', Number(e.target.value) as 12 | 14 | 16)} title="Số ngày phép năm cơ bản">
               <option value={12}>12 ngày</option><option value={14}>14 ngày</option><option value={16}>16 ngày</option>
             </select>
           </Field>{msg('annualLeaveBase')}</div>
-          <div><Field label="Nhóm lương bảo mật" hint="Bảng lương che số của người này với người không có quyền xem lương bảo mật">
+          <div><Field label="Nhóm lương bảo mật" hint={GT.confidential}>
             <label><input type="checkbox" checked={v.confidential} disabled={!editable} onChange={(e) => set('confidential', e.target.checked)} /> Bảo mật lương</label>
           </Field></div>
         </div>

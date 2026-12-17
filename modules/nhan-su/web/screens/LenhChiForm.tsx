@@ -5,6 +5,7 @@
  * Lưu nháp / Gửi duyệt; máy chủ kiểm lại mọi dòng (một dòng sai thì không lưu gì) và gắn lỗi theo dòng `lines[k].*`.
  */
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): form lập / sửa lệnh chi lương theo mockup (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Order, type OrderSuggest, type PayMethod } from '../lib';
@@ -13,6 +14,31 @@ type Row = OrderSuggest['lines'][number];
 type Pick = { on: boolean; amount: string; method: PayMethod; cashNote: string };
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** Chữ hiện khi rê chuột vào dấu ? cạnh nhãn ô (mỗi ý một dòng). */
+const GIAI_THICH = {
+  payDate: [
+    'Ngày dự kiến chuyển tiền; cũng là ngày của các phiếu chi lương khi bấm "Ghi đã chuyển" ở NSU16.',
+    'Đổi ngày thì bảng kê kiểm lại số tài khoản: người vừa đổi số tài khoản trong số ngày chặn ở NSU09 (mặc định 3 ngày) trước ngày này không chi chuyển khoản được.',
+    'Lúc ghi đã chuyển, máy kiểm lại theo đúng ngày này.',
+  ],
+  reasonCode: [
+    'Mã lý do (loại journal) dùng cho các dòng chuyển khoản: phải trả người lao động / tiền gửi; lý do khai ở Lý do – tài khoản (ACC18), module không tự đặt tài khoản.',
+    'Để trống = lý do "Chi lương, tạm ứng lương" ở NSU09; chưa khai lý do đó mà để trống thì máy chặn.',
+    'Lý do chỉ dùng khi ghi sổ (bấm "Ghi đã chuyển"); lập, duyệt lệnh chưa ghi gì vào sổ.',
+  ],
+  cashReasonCode: [
+    'Bắt buộc khi bảng kê có ít nhất một dòng chi tiền mặt; dùng cho các dòng tiền mặt: phải trả người lao động / tiền mặt.',
+    'Mã lý do khai ở Lý do – tài khoản (ACC18); không có mặc định ở NSU09.',
+    'Mỗi dòng tiền mặt còn phải ghi lý do riêng ở cột "Lý do tiền mặt" của bảng kê.',
+  ],
+  bank: [
+    'Ngân hàng và mẫu file chuyển khoản chưa thiết lập (làm sau, Q3) — ô này chỉ xem.',
+    'Hiện nay chuyển khoản làm tay ở ngân hàng theo bảng kê (nút Xuất của bảng).',
+  ],
+  note: ['Ghi chú lưu trên lệnh chi; không ảnh hưởng số tiền hay định khoản.'],
+};
+const hint = (k: keyof typeof GIAI_THICH) => GIAI_THICH[k].join('\n');
 
 export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; order?: Order; onClose: () => void; onDone: (msg: string, o: Order) => void }) {
   const api = useApi();
@@ -114,16 +140,16 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
         {order?.returnedReason && <div className="alert alert-warn" role="note">Lệnh bị trả lại: {order.returnedReason}</div>}
         {!order && s?.openOrder && <div className="alert alert-warn" role="note">Bảng này đang có lệnh chi {s.openOrder.docNo} ({s.openOrder.stateLabel.toLowerCase()}) — mở lệnh đó ở màn Duyệt lệnh chi lương để sửa / huỷ.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-          <div data-field="payDate"><Field label="Ngày chi *">
+          <div data-field="payDate"><Field label="Ngày chi *" hint={hint('payDate')}>
             <input className={`input${errs.payDate ? ' is-invalid' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chi dự kiến; kiểm số tài khoản vừa đổi theo ngày này" />
           </Field>{box('payDate')}</div>
-          <div data-field="reasonCode"><Field label="Lý do chi chuyển khoản (trống = mặc định NSU09)">
+          <div data-field="reasonCode"><Field label="Lý do chi chuyển khoản (trống = mặc định NSU09)" hint={hint('reasonCode')}>
             <input className={`input${errs.reasonCode ? ' is-invalid' : ''}`} value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền gửi" />
           </Field>{box('reasonCode')}</div>
-          {hasCash && <div data-field="cashReasonCode"><Field label="Lý do chi tiền mặt *">
+          {hasCash && <div data-field="cashReasonCode"><Field label="Lý do chi tiền mặt *" hint={hint('cashReasonCode')}>
             <input className={`input${errs.cashReasonCode ? ' is-invalid' : ''}`} value={cashReasonCode} onChange={(e) => setCashReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền mặt" />
           </Field>{box('cashReasonCode')}</div>}
-          <Field label="Ngân hàng / mẫu file"><input className="input" disabled value="Chưa thiết lập — làm sau (Q3)" title="Chuyển khoản làm tay theo bảng kê cho tới khi chọn ngân hàng" /></Field>
+          <Field label="Ngân hàng / mẫu file" hint={hint('bank')}><input className="input" disabled value="Chưa thiết lập — làm sau (Q3)" title="Chuyển khoản làm tay theo bảng kê cho tới khi chọn ngân hàng" /></Field>
         </div>
         {blocked.length > 0 && <div className="alert alert-warn" role="alert">
           <b>{blocked.length} dòng bị loại khỏi lệnh chi — cần xử lý trước ngày chi</b>
@@ -163,7 +189,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
             ]} />
           {box('lines')}
         </div>
-        <Field label="Ghi chú"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú lệnh chi" /></Field>
+        <Field label="Ghi chú" hint={hint('note')}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú lệnh chi" /></Field>
         <div className="muted">Người lập không duyệt lệnh của mình. Kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2; ghi sổ khi bấm "Ghi đã chuyển". Chưa chọn ngân hàng: chuyển khoản làm tay theo bảng kê (nút Xuất ở bảng).</div>
       </div>
     </Modal>
