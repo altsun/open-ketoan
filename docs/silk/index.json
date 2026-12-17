@@ -221,7 +221,11 @@
         "truy thu",
         "back pay",
         "salary clawback",
-        "truy đóng BH"
+        "truy đóng BH",
+        "lương treo",
+        "bị trả về",
+        "bounced salary transfer",
+        "unpaid salary"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -232,7 +236,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d64a078b8fe10692f46af595127419d3c808f434",
+      "commit": "049c709d173f7b3e1447c796eb2531ad5af5efb8",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
