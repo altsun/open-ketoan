@@ -26,6 +26,8 @@ const KhungPhieu = lazy(() => import('@/components/phieu-hang/KhungPhieu').then(
 const KhoiTroLy = lazy(() => import('@/components/phieu-hang/KhungPhieu').then((m) => ({ default: m.KhoiTroLy })));
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: modal chứng từ kế toán theo mã nguồn cho màn module (nạp lười) (đóng góp)
 const ChungTuTheoKhoa = lazy(() => import('@/features/documents/DocumentDetail').then((m) => ({ default: m.ChungTuTheoKhoa })));
+// [2026-12-16 10:37 PM khanhtd] PHASE-044 — BIZCITY-EXTENSION §3h: trình nhập Excel 4 bước của app cho màn module (nạp lười, kéo thư viện xlsx khi mở) (đóng góp)
+const NhapExcelWizard = lazy(() => import('@/components/NhapExcelWizard').then((m) => ({ default: m.NhapExcelWizard })));
 
 export function installUiKit(): void {
   provideUiKit({
@@ -50,6 +52,8 @@ export function installUiKit(): void {
     DocSheetPanel: (p) => createElement(Suspense, { fallback: null }, createElement(KhoiTroLy, p)),
     NgayInput, GioInput, NgayGioInput,
     ChungTuKeToan: (p) => createElement(Suspense, { fallback: null }, createElement(ChungTuTheoKhoa, p)),
+    NhapExcel: ({ loai, onClose }) => createElement(Suspense, { fallback: null },
+      createElement(NhapExcelWizard, { loai: { ...loai, nhom: 'Module', listPath: loai.listPath ?? '' }, onClose })),
     api: {
       get: (path, query) => api.get(path, query),
       getPage: (path, query) => api.getPage(path, query),

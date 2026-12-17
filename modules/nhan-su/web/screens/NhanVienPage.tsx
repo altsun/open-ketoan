@@ -3,13 +3,16 @@
 // [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Tìm / Hiện vào Bộ lọc,
 //   + Thêm vào nút Thêm, Sửa / Xem vào thanh "Đã chọn N" (useChonDong); bảng gọn (đóng góp)
 // [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: Hiện "Có ở DM04, chưa có hồ sơ" để lập hồ sơ từ Danh mục nhân viên (đóng góp)
+// [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { EMP_STATUS, M, P, REGION, type DanhMuc, type Employee } from '../lib';
 import { chuaCoHoSo, type Dm04Row } from '../dm04';
+import { nhapHoSo, nhapNguoiPhuThuoc } from '../nhap-excel';
 import { NhanVienForm } from './NhanVienForm';
 
 type Show = 'true' | 'false' | 'all' | 'dm04';
+const LIST = '/app/nhan-su/nhan-vien';
 
 const cotHoSo = (chon: GridColumn<Employee>): GridColumn<Employee>[] => [
   chon,
@@ -37,6 +40,7 @@ export function NhanVienPage() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<{ employee: Employee | null; preset?: { code: string; fullName: string } } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
 
   const dm04Mode = active === 'dm04';
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
@@ -69,7 +73,9 @@ export function NhanVienPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.nvLap) ? { chinh: { key: 'them', label: 'Hồ sơ nhân viên', onClick: () => { setNotice(null); setOpen({ employee: null }); } }, luaChon: [] } : undefined}
+          them={can(P.nvLap) ? { chinh: { key: 'them', label: 'Hồ sơ nhân viên', onClick: () => { setNotice(null); setOpen({ employee: null }); } },
+            luaChon: can(P.nvSua) ? [{ key: 'npt', label: 'Người phụ thuộc từ Excel', onClick: () => setNhap(nhapNguoiPhuThuoc(api, LIST)) }] : [] } : undefined}
+          nhapExcel={can(P.nvLap) ? () => setNhap(nhapHoSo(api, can, LIST)) : undefined}
           boLoc={bl.boLoc(<>
             <label>Tìm <input className="input" value={bl.nhap.q} onChange={(e) => bl.dat('q', e.target.value)} placeholder="Mã hoặc tên" title="Tìm theo mã hoặc tên" /></label>
             <label>Hiện <select className="input" value={bl.nhap.active} onChange={(e) => bl.dat('active', e.target.value as Show)} title="Lọc đang dùng / ngừng dùng, hoặc nhân viên có ở Danh mục nhân viên mà chưa có hồ sơ">
@@ -90,6 +96,7 @@ export function NhanVienPage() {
       </div>
       {open && <NhanVienForm employee={open.employee} preset={open.preset} dm={dm.data} onClose={() => setOpen(null)}
         onSaved={(e, m) => { setNotice(m); void openOne(e); }} />}
+      {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void list.refetch(); }} />}
     </div>
   );
 }

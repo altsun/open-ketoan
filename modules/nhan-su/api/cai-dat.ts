@@ -4,6 +4,7 @@
  */
 // [2026-12-11 09:30 AM khanhtd] PHASE-044 — B4 (S044-6): cài đặt ghi sổ, chi lương, số cấp duyệt (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
+import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import type { PostingSettings } from './domain/so-sach.js';
 
 export const KEY = {
@@ -26,6 +27,8 @@ export const KEY = {
   pitOtExempt: 'bizcity.nhan_su.pit_ot_exempt',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi duyệt đổi số tài khoản (tài liệu nghiệp vụ lương §5.1 bước 2) (đóng góp)
   bankHoldDays: 'bizcity.nhan_su.bank_change_hold_days',
+  // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn nộp BH, tờ khai thuế, trả lương (đóng góp)
+  remindDays: 'bizcity.nhan_su.remind_days',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -51,6 +54,13 @@ export async function bankHoldDays(ctx: ActionContext): Promise<number> {
   const raw = await ctx.settings.get<unknown>(KEY.bankHoldDays);
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
   return Number.isInteger(n) && n >= 0 && n <= 30 ? n : 3;
+}
+
+/** Số ngày nhắc trước hạn (G14, NT-NS-002): số nguyên 0..30; trống / sai = 5. Nhận ctx của action hoặc subscriber. */
+export async function remindDays(ctx: { settings: { get<T = unknown>(key: string): Promise<T> } }): Promise<number> {
+  const raw = await ctx.settings.get<unknown>(KEY.remindDays);
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 30 ? n : DEFAULT_REMIND_DAYS;
 }
 
 export async function postingSettings(ctx: ActionContext): Promise<PostingSettings> {

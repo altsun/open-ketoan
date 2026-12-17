@@ -5,9 +5,70 @@
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hợp đồng lao động (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô phụ cấp tính đóng BHXH (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, LEVEL, M, P, fieldErrors, focusFirst, money, type Contract, type DanhMuc, type Employee, type Finding, type Kind } from '../lib';
+
+/** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU03 thật sự làm. */
+const dong = (...s: string[]) => s.join('\n');
+const GT = {
+  employeeId: dong(
+    'Nhân viên ký hợp đồng; danh sách chỉ có hồ sơ đang dùng (NSU02).',
+    'Vùng lương tối thiểu lấy từ hồ sơ nhân viên này để kiểm lương cơ bản.',
+    'Lưu nháp rồi không đổi nhân viên được; chọn nhầm thì huỷ nháp, lập lại. Hồ sơ đã ngừng dùng thì không duyệt được hợp đồng.',
+  ),
+  contractNo: dong(
+    'Số hợp đồng theo cách đánh số của đơn vị.',
+    'Không trùng với hợp đồng khác trong đơn vị (kể cả hợp đồng đã huỷ, đã chấm dứt).',
+  ),
+  kind: dong(
+    'Thử việc: cần mức công việc và ngày kết thúc.',
+    'Xác định thời hạn: cần ngày kết thúc, không quá số tháng tối đa ở thư viện tham số pháp lý (tài liệu NSU03: 36 tháng). Đã ký hai hợp đồng xác định thời hạn thì hợp đồng tiếp theo phải là không xác định thời hạn.',
+    'Không xác định thời hạn: không có ngày kết thúc.',
+    'Loại hợp đồng còn quyết định thời hạn báo trước khi nhân viên xin nghỉ (NSU12).',
+  ),
+  probationLevel: dong(
+    'Mức công việc quyết định thời hạn thử việc tối đa; mức đọc ở thư viện tham số pháp lý tại ngày bắt đầu.',
+    'Mức "Công việc khác" đếm theo ngày làm việc; các mức còn lại đếm theo ngày lịch.',
+    'Ngày kết thúc vượt thời hạn tối đa thì không lưu, không duyệt được.',
+  ),
+  startDate: dong(
+    'Ngày hợp đồng bắt đầu hiệu lực.',
+    'Máy lấy lương tối thiểu vùng, thời hạn thử việc, thời hạn tối đa theo tham số pháp lý tại ngày này.',
+    'Không chồng thời gian với hợp đồng đang hiệu lực khác của cùng nhân viên.',
+    'Bảng công, bảng lương chỉ tính nhân viên có hợp đồng đã duyệt phủ kỳ; vào giữa tháng thì tính từ ngày này.',
+  ),
+  endDate: dong(
+    'Bắt buộc với thử việc và xác định thời hạn; không trước ngày bắt đầu.',
+    'Thử việc: không quá thời hạn của mức công việc. Xác định thời hạn: không quá số tháng tối đa (máy báo ngày kết thúc muộn nhất).',
+    'Còn 30 ngày là hết hạn thì hợp đồng có nhắc.',
+    'Hợp đồng dưới 3 tháng: thuế TNCN khấu trừ 10% (NSU11).',
+  ),
+  baseSalary: dong(
+    'Lương tháng theo hợp đồng (đồng), lớn hơn 0.',
+    'Không thấp hơn lương tối thiểu của vùng (ô Vùng ở hồ sơ NSU02) tại ngày bắt đầu; máy kiểm khi lưu và kiểm lại khi duyệt. Mức từng vùng đọc ở Kho thư viện (HT14).',
+    'Bảng lương: tiền lương = lương cơ bản / công chuẩn × công hưởng lương. Cộng phụ cấp tính đóng BHXH thành lương đóng bảo hiểm (có trần) và căn cứ đơn giá giờ làm thêm.',
+    'Quyết toán nghỉ việc (NSU12) cũng tính tiền phép, bồi thường theo lương này.',
+  ),
+  insAllowance: dong(
+    'Phụ cấp chức vụ, trách nhiệm… ghi trong hợp đồng, có tính đóng BHXH (đồng / tháng); không có thì để 0.',
+    'Bảng lương trả theo công như lương cơ bản (dòng "Phụ cấp tính đóng BHXH", chịu thuế), cộng vào lương đóng bảo hiểm và đơn giá giờ làm thêm.',
+  ),
+  insured: dong(
+    'Tích (mặc định): bảng lương trừ BHXH, BHYT, BHTN phần người lao động và tính phần doanh nghiệp, trên lương cơ bản + phụ cấp tính đóng BHXH (có trần).',
+    'Bỏ tích với hợp đồng không thuộc diện đóng: dòng lương không có bảo hiểm.',
+    'Tháng nghỉ không lương từ mốc ngày ở chính sách bảng lương (mặc định 14 ngày) trở lên thì không đóng — máy tự kiểm.',
+  ),
+  note: 'Ghi chú nội bộ của hợp đồng, chỉ xem ở đây; không in lên bảng lương.',
+  endedOn: dong(
+    'Ngày hợp đồng hết hiệu lực; không trước ngày bắt đầu.',
+    'Sau ngày này nhân viên không còn vào bảng công, bảng lương theo hợp đồng này.',
+    'Nghỉ việc có quyết toán (tiền phép, trợ cấp, bồi thường…) thì lập hồ sơ ở NSU12 — duyệt hồ sơ tự chấm dứt hợp đồng.',
+  ),
+  endReason: 'Bắt buộc. Lưu cùng hợp đồng, hiện ở dòng "Chấm dứt ngày … — lý do".',
+  cancelReason: 'Bắt buộc. Bản nháp chuyển Đã huỷ, giữ lại để tra (không xoá); lý do hiện ở dòng "Lý do huỷ".',
+};
 
 export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Contract | null; dm: DanhMuc | undefined; onClose: () => void; onSaved: (c: Contract, msg: string) => void }) {
   const api = useApi();
@@ -106,7 +167,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
         {!isNew && contract.expiringSoon && <div className="alert alert-warn" role="status">Hợp đồng sắp hết hạn ({contract.endDate}) — chuẩn bị gia hạn hoặc lập hợp đồng mới.</div>}
         {!draft && <div className="alert" role="note">Hợp đồng đã duyệt không sửa được. Thay đổi điều khoản: lập hợp đồng mới.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)">
+          <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
             {editable ? (
               <select className={`input${bad('employeeId')}`} name="employeeId" value={v.employeeId} disabled={!isNew} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên ký hợp đồng (hồ sơ đang dùng)">
                 <option value="">— Chọn nhân viên —</option>
@@ -114,35 +175,35 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
               </select>
             ) : <input className="input" disabled value={`${contract?.employeeCode ?? ''} — ${contract?.employeeName ?? ''}`} />}
           </Field>{msg('employeeId')}</div>
-          <div data-field="contractNo"><Field label="Số hợp đồng (bắt buộc)">
+          <div data-field="contractNo"><Field label="Số hợp đồng (bắt buộc)" hint={GT.contractNo}>
             <input className={`input${bad('contractNo')}`} name="contractNo" value={v.contractNo} disabled={!editable} onChange={(e) => set('contractNo', e.target.value)} title="Số hợp đồng — không trùng trong đơn vị" />
           </Field>{msg('contractNo')}</div>
-          <div data-field="kind"><Field label="Loại hợp đồng">
+          <div data-field="kind"><Field label="Loại hợp đồng" hint={GT.kind}>
             <select className={`input${bad('kind')}`} name="kind" value={v.kind} disabled={!editable} onChange={(e) => set('kind', e.target.value as Kind)} title="Loại hợp đồng">
               {(Object.keys(KIND) as Kind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}
             </select>
           </Field>{msg('kind')}</div>
-          {v.kind === 'probation' && <div data-field="probationLevel"><Field label="Mức công việc thử việc" hint="Quyết định thời hạn thử việc tối đa">
+          {v.kind === 'probation' && <div data-field="probationLevel"><Field label="Mức công việc thử việc" hint={GT.probationLevel}>
             <select className={`input${bad('probationLevel')}`} name="probationLevel" value={v.probationLevel} disabled={!editable} onChange={(e) => set('probationLevel', e.target.value)} title="Mức công việc thử việc">
               {Object.entries(LEVEL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
           </Field>{msg('probationLevel')}</div>}
-          <div data-field="startDate"><Field label="Từ ngày (bắt buộc)">
+          <div data-field="startDate"><Field label="Từ ngày (bắt buộc)" hint={GT.startDate}>
             <input className={`input${bad('startDate')}`} type="date" name="startDate" value={v.startDate} disabled={!editable} onChange={(e) => set('startDate', e.target.value)} title="Ngày bắt đầu" />
           </Field>{msg('startDate')}</div>
-          {v.kind !== 'indefinite' && <div data-field="endDate"><Field label="Đến ngày (bắt buộc)">
+          {v.kind !== 'indefinite' && <div data-field="endDate"><Field label="Đến ngày (bắt buộc)" hint={GT.endDate}>
             <input className={`input${bad('endDate')}`} type="date" name="endDate" value={v.endDate} disabled={!editable} onChange={(e) => set('endDate', e.target.value)} title="Ngày kết thúc" />
           </Field>{msg('endDate')}</div>}
-          <div data-field="baseSalary"><Field label="Lương cơ bản tháng (bắt buộc)" hint={v.baseSalary && Number(v.baseSalary) > 0 ? `${money(Number(v.baseSalary))} đ` : 'Không thấp hơn lương tối thiểu vùng'}>
+          <div data-field="baseSalary"><Field label="Lương cơ bản tháng (bắt buộc)" hint={v.baseSalary && Number(v.baseSalary) > 0 ? `${money(Number(v.baseSalary))} đ\n${GT.baseSalary}` : GT.baseSalary}>
             <input className={`input${bad('baseSalary')}`} inputMode="numeric" name="baseSalary" value={v.baseSalary} disabled={!editable} onChange={(e) => set('baseSalary', e.target.value.replace(/[^\d]/g, ''))} title="Lương cơ bản tháng (đồng)" />
           </Field>{msg('baseSalary')}</div>
-          <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng` : 'Chức vụ, trách nhiệm… — cộng vào lương đóng bảo hiểm'}>
+          <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng\n${GT.insAllowance}` : GT.insAllowance}>
             <input className={`input${bad('insAllowance')}`} inputMode="numeric" name="insAllowance" value={v.insAllowance} disabled={!editable} onChange={(e) => set('insAllowance', e.target.value.replace(/[^\d]/g, ''))} title="Phụ cấp tính đóng BHXH (đồng / tháng)" />
           </Field>{msg('insAllowance')}</div>
-          <div><Field label="Tham gia bảo hiểm">
+          <div><Field label="Tham gia bảo hiểm" hint={GT.insured}>
             <label><input type="checkbox" checked={v.insured} disabled={!editable} onChange={(e) => set('insured', e.target.checked)} /> Đóng BHXH, BHYT, BHTN</label>
           </Field></div>
-          <div><Field label="Ghi chú">
+          <div><Field label="Ghi chú" hint={GT.note}>
             <input className="input" name="note" value={v.note} disabled={!editable} onChange={(e) => set('note', e.target.value)} title="Ghi chú" />
           </Field></div>
         </div>
@@ -150,10 +211,10 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
         {!isNew && contract.status === 'cancelled' && contract.endedReason && <div className="muted">Lý do huỷ: {contract.endedReason}</div>}
         {canEnd && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px', borderTop: '1px solid var(--border, #ddd)', paddingTop: 10 }}>
-            {contract.status === 'running' && <div data-field="endedOn"><Field label="Ngày chấm dứt">
+            {contract.status === 'running' && <div data-field="endedOn"><Field label="Ngày chấm dứt" hint={GT.endedOn}>
               <input className={`input${bad('endedOn')}`} type="date" value={endedOn} onChange={(e) => setEndedOn(e.target.value)} title="Ngày chấm dứt hợp đồng" />
             </Field>{msg('endedOn')}</div>}
-            <div data-field="reason" style={{ gridColumn: 'span 2' }}><Field label={contract.status === 'running' ? 'Lý do chấm dứt' : 'Lý do huỷ'}>
+            <div data-field="reason" style={{ gridColumn: 'span 2' }}><Field label={contract.status === 'running' ? 'Lý do chấm dứt' : 'Lý do huỷ'} hint={contract.status === 'running' ? GT.endReason : GT.cancelReason}>
               <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc)" />
             </Field>{msg('reason')}</div>
           </div>

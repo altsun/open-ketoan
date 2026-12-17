@@ -210,7 +210,8 @@ describe.skipIf(!HAS)('PHASE-044 B9 — thuế TNCN, bảng kê, quyết toán n
     const r = await req(ktt, 'POST', `${M}/quyet-toan/${qt.id}/bo-ghi-so`, { version: qt.version, reason: 'Tính sai' });
     expect(r.statusCode).toBe(409);
     expect(findings(r)).toEqual(['NS_QT_APPLIED']);
-    for (const p of paid.payments) ok(await req(ktt, 'POST', `${M}/chi-luong/${p.id}/huy`, { reason: 'Chi nhầm' }));
+    // G13: phiếu của lệnh chi không huỷ lẻ — ghi ngân hàng trả về (huỷ cả lệnh)
+    ok(await req(ktt, 'POST', `${M}/lenh-chi/${paid.id}/tra-ve`, { version: paid.version, bouncedOn: '2027-01-31', reason: 'Chi nhầm' }));
     const before = await balance('3335');
     qt = ok(await req(ktt, 'POST', `${M}/quyet-toan/${qt.id}/bo-ghi-so`, { version: qt.version, reason: 'Tính sai' }));
     expect(qt.status).toBe('draft');

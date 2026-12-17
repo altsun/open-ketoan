@@ -122,9 +122,10 @@ export const GON_DEFS: GonDef[] = [
     // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
     // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 Đề nghị điều chuyển (module de-nghi-dieu-chuyen) cạnh Chuyển kho (đóng góp)
     // [2026-12-07 Nguyễn Văn Thủy] Nhập kho / Xuất kho chung đứng đầu; BH06 là cách lập phiếu xuất khác (đóng góp)
-    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
+    // [2026-12-17 10:50 PM Nguyễn Văn Thủy] KHO13 — Phân tích chuyển kho đứng ngay trước Chuyển kho ở menu, hàng thẻ và sơ đồ quy trình (đóng góp)
+    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/phan-tich-chuyen-kho', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
     sections: [
-      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
+      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/phan-tich-chuyen-kho', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
       { label: 'Danh mục', paths: ['/danh-muc/mat-hang', '/danh-muc/so-do-to-chuc', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh'] },
     ],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] #56 tab Test: Sổ kho (MH24) và Tồn kho theo mặt hàng (MH25) về báo cáo của Kho — đủ mọi luồng nhập / xuất, không riêng mua hàng (đóng góp)
@@ -148,11 +149,12 @@ export const GON_DEFS: GonDef[] = [
     key: 'nhan-su', label: 'Nhân sự', icon: 'Users', description: 'Hồ sơ nhân viên, hợp đồng, bảng công, bảng lương, tạm ứng, chi lương, thuế TNCN', color: '#6a1b9a',
     // [2026-12-16 02:19 PM khanhtd] PHASE-044 — NSU02 đổi sang /app/nhan-su/nhan-vien (thẻ không còn tô nhầm ở màn con); thêm NSU16 duyệt lệnh chi vào mục Lương (đóng góp)
     // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: thêm NSU17 nộp BH theo đơn vị BHXH vào mục Lương (đóng góp)
+    // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: NSU18 báo cáo nhân sự – lương vào mục Lương, sau thuế TNCN (đóng góp)
     the: ['/app/nhan-su/nhan-vien', '/app/nhan-su/cham-cong', '/app/nhan-su/bang-luong', '/app/nhan-su/chi-luong'],
     sections: [
       { label: 'Nhân viên', paths: ['/app/nhan-su/nhan-vien', '/app/nhan-su/so-tai-khoan', '/app/nhan-su/hop-dong', '/app/nhan-su/nghi-viec'] },
       { label: 'Chấm công', paths: ['/app/nhan-su/cham-cong', '/app/nhan-su/don-tu', '/app/nhan-su/phep-nam'] },
-      { label: 'Lương', paths: ['/app/nhan-su/bang-luong', '/app/nhan-su/nang-suat', '/app/nhan-su/thuong', '/app/nhan-su/tam-ung', '/app/nhan-su/chi-luong', '/app/nhan-su/lenh-chi', '/app/nhan-su/nop-bh', '/app/nhan-su/thue-tncn'] },
+      { label: 'Lương', paths: ['/app/nhan-su/bang-luong', '/app/nhan-su/nang-suat', '/app/nhan-su/thuong', '/app/nhan-su/tam-ung', '/app/nhan-su/chi-luong', '/app/nhan-su/lenh-chi', '/app/nhan-su/nop-bh', '/app/nhan-su/thue-tncn', '/app/nhan-su/bao-cao'] },
       { label: 'Cài đặt', paths: ['/app/nhan-su/cai-dat'] },
     ],
   },

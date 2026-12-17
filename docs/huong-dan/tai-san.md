@@ -82,7 +82,8 @@ Tổng tỷ lệ phải bằng 100%. Bút toán của mỗi phần ghi vào ch�
 
 Thao tác ở màn riêng (ACC32, ACC33, ACC35) hoặc ngay trên thẻ, phần **Lịch sử**. Đánh giá lại, kiểm kê **không tự ghi sổ cái**; bút toán (nếu có) lập bằng phiếu kế toán.
 - **Đánh giá lại**: ghi chênh lệch nguyên giá, chênh lệch luỹ kế, số tháng còn phải trích. Mức tháng mới = phần còn lại ÷ số tháng còn lại, hoặc ghi thẳng mức mới. Có hiệu lực từ tháng đánh giá lại.
-- **Điều chuyển**: chọn chi nhánh nhận. Tháng điều chuyển, số trích được **chia theo số ngày** dùng ở mỗi nơi. Từ tháng sau, toàn bộ tính cho nơi mới. Chỉ xoá được lần điều chuyển gần nhất; xoá thì tài sản trở về chi nhánh cũ.
+<!-- [2026-12-17 09:45 PM kiennt] NT-KT-002 — CCDC / chờ phân bổ đổi nơi từ tháng sau; ACC85 theo sổ cái (đóng góp) -->
+- **Điều chuyển**: chọn chi nhánh nhận. TSCĐ: tháng điều chuyển, số khấu hao được **chia theo số ngày** dùng ở mỗi nơi. CCDC, chi phí chờ phân bổ: tháng điều chuyển **vẫn phân bổ cho nơi cũ**. Từ tháng sau, toàn bộ tính cho nơi mới. Sổ tài sản (ACC85) lọc theo chi nhánh hiện đúng phần đã ghi sổ cho chi nhánh đó; tài sản điều chuyển trong kỳ hiện ở cả hai nơi. Chỉ xoá được lần điều chuyển gần nhất; xoá thì tài sản trở về chi nhánh cũ.
   - Hai chi nhánh **cùng đơn vị hạch toán**: không ghi sổ, tài sản chỉ đổi nơi dùng.
   - **Khác đơn vị hạch toán** (mỗi bên tự ghi sổ, khai ở ô *Đơn vị hạch toán* của chi nhánh): ở màn ACC33 bấm **Hạch toán…** trên dòng điều chuyển. Phần mềm gợi ý theo số luỹ kế đến hết tháng trước tháng điều chuyển và lập **hai phiếu kế toán**:
     - bên giao: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ 13681 (đối tượng chi nhánh nhận) / Có TK nguyên giá = giá trị còn lại;

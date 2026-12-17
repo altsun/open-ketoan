@@ -4,9 +4,37 @@
  * Người lập không tự duyệt. Phiếu trừ / huỷ phiếu cộng không được làm số dư âm. Năm đã chốt phép thì điều chỉnh vào năm sau.
  */
 // [2026-12-12 06:40 PM khanhtd] PHASE-044 — B7: form lập, duyệt, huỷ phiếu điều chỉnh phép (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ENTRY_STATUS, M, P, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveEntry } from '../lib';
+
+/** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU08 thật sự làm. */
+const dong = (...s: string[]) => s.join('\n');
+const GT = {
+  branch: 'Lọc danh sách nhân viên ở ô dưới theo chi nhánh.',
+  employeeId: dong(
+    'Hồ sơ đang dùng của chi nhánh đã chọn; hồ sơ ngừng dùng không lập phiếu được.',
+    'Chọn xong, dòng dưới form hiện số dư sổ phép của năm để đối chiếu.',
+  ),
+  year: dong(
+    'Năm của sổ phép được cộng / trừ (YYYY).',
+    'Năm đã chốt phép thì không lập phiếu cho năm đó — điều chỉnh vào năm sau.',
+  ),
+  days: dong(
+    'Dương = cộng, âm = trừ bớt; khác 0, không quá 60 ngày, bước 0,5 ngày.',
+    'Phiếu trừ không được làm số dư âm (tính cả đơn phép chưa chốt công); máy kiểm khi lập và khi duyệt.',
+    'Phiếu chỉ vào sổ phép khi đã được duyệt.',
+  ),
+  reason: dong(
+    'Bắt buộc, ít nhất 5 ký tự — ví dụ "Số dư đầu khi bắt đầu dùng phần mềm", "Sửa sai chấm công kỳ trước".',
+    'Hiện trên phiếu cho người duyệt xem; người lập không tự duyệt phiếu của mình.',
+  ),
+  note: dong(
+    'Bắt buộc khi huỷ phiếu. Phiếu chờ duyệt: người lập huỷ được; phiếu đã duyệt: cần quyền duyệt phép.',
+    'Huỷ phiếu cộng đã duyệt mà làm số dư âm (nhân viên đã nghỉ phần phép đó) thì bị chặn.',
+  ),
+};
 
 export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
   entry: LeaveEntry | null; year: number; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void;
@@ -85,7 +113,7 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
           <div data-field="days"><b>{entry.days > 0 ? `+${entry.days}` : entry.days} ngày</b> — {entry.reason}{box('days')}</div>
           <div className="muted">Lập bởi {entry.createdBy}{entry.approvedBy ? ` · duyệt bởi ${entry.approvedBy}` : ''}{entry.cancelledNote ? ` · huỷ: ${entry.cancelledNote}` : ''}</div>
           {balLine}
-          {canCancel && <div data-field="note"><Field label="Lý do huỷ">
+          {canCancel && <div data-field="note"><Field label="Lý do huỷ" hint={GT.note}>
             <input className={`input${errs.note ? ' is-invalid' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Bắt buộc khi huỷ phiếu" />
           </Field>{box('note')}</div>}
         </div>
@@ -99,24 +127,24 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error} />
-        <Field label="Chi nhánh"><select className="input" value={branch} onChange={(e) => { setBranch(e.target.value); set('employeeId', ''); }} title="Lọc nhân viên theo chi nhánh">
+        <Field label="Chi nhánh" hint={GT.branch}><select className="input" value={branch} onChange={(e) => { setBranch(e.target.value); set('employeeId', ''); }} title="Lọc nhân viên theo chi nhánh">
           {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select></Field>
-        <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)">
+        <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
           <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
             <option value="">— chọn —</option>
             {(emps.data?.items ?? []).filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
           </select>
         </Field>{box('employeeId')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="year"><Field label="Năm phép">
+          <div data-field="year"><Field label="Năm phép" hint={GT.year}>
             <input className={`input${errs.year ? ' is-invalid' : ''}`} inputMode="numeric" value={v.year} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm của sổ phép được điều chỉnh" />
           </Field>{box('year')}</div>
-          <div data-field="days"><Field label="Số ngày (âm = trừ)">
+          <div data-field="days"><Field label="Số ngày (âm = trừ)" hint={GT.days}>
             <input className={`input${errs.days ? ' is-invalid' : ''}`} inputMode="decimal" value={v.days} onChange={(e) => set('days', e.target.value.replace(/[^\d.-]/g, ''))} title="Bước 0,5 ngày; âm = trừ bớt" />
           </Field>{box('days')}</div>
         </div>
-        <div data-field="reason"><Field label="Lý do (bắt buộc)">
+        <div data-field="reason"><Field label="Lý do (bắt buộc)" hint={GT.reason}>
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Ví dụ: số dư đầu khi bắt đầu dùng phần mềm; sửa sai chấm công kỳ trước" />
         </Field>{box('reason')}</div>
         {balLine}

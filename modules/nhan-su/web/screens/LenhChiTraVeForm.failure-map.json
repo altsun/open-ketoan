@@ -1,0 +1,152 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU16",
+    "label": "NSU16 — Ghi ngân hàng trả về, huỷ cả lệnh chi lương (G13)",
+    "file": "modules/nhan-su/web/screens/LenhChiTraVeForm.tsx",
+    "route": "/app/nhan-su/lenh-chi",
+    "entities": [
+      "nhan-su/lenh-chi",
+      "nhan-su/chi-luong",
+      "nhan-su/bang-luong"
+    ]
+  },
+  "actions": [
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Ghi ngân hàng trả về: nhan-su:chi-luong-huy (kế toán trưởng, chủ đơn vị). Không quyền → ẩn nút; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Chỉ ghi được khi lệnh đã chuyển (đã ghi sổ). Huỷ cả lệnh: mọi phiếu chi lương của lệnh đảo bút toán qua cổng sổ (không sửa bút toán đã ghi); lệnh giữ lại ở trạng thái \"Ngân hàng trả về\" làm lịch sử. Phiếu của lệnh đã chuyển không huỷ lẻ ở NSU05 (NS_LC_USE_BOUNCE)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Lệnh có version: người ghi sau nhận CONFLICT; lệnh đã trả về thì ghi lần hai bị 409."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Bút toán đảo theo ngày của cổng sổ; kỳ đã khoá thì sổ từ chối, lệnh vẫn ở trạng thái đã chuyển, phiếu đã đảo trước đó giữ nguyên và bấm lại sẽ đảo tiếp phần còn lại (idempotent)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không sinh hai lần: nút khoá khi đang gửi; mỗi phiếu đảo một lần (phiếu đã huỷ bỏ qua); chuyển trạng thái chỉ từ \"đã chuyển\"."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Ngày trả về (bắt buộc, không trước ngày chi của lệnh — báo trước ở ô) và lý do (bắt buộc, ≤ 300 ký tự — báo trước ở ô)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Hộp không lưu nháp; bị từ chối thì giữ ngày, lý do đang nhập và tô ô lỗi."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Không có danh sách chọn."
+    },
+    {
+      "id": "Q-NSUP-13",
+      "ask": "Ngân hàng trả về một phần lệnh thì huỷ từng dòng hay cả lệnh? Lương treo nhắc ở đâu?",
+      "answer": "Huỷ cả lệnh (chốt 2026-12-17, NT-NS-004). Lương treo hiện ở khối Lương treo của NSU16 và Việc cần làm (mức quá hạn, không ngưỡng) tới khi lệnh chi mới chuyển đủ."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU16-09",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ngày ngân hàng trả về trước ngày chi của lệnh (NS_LC_BOUNCE_DATE)",
+      "target": {
+        "kind": "field",
+        "path": "bouncedOn"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn ngày từ ngày chi của lệnh trở đi",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_BOUNCE_DATE",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU16-10",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Thiếu lý do ngân hàng trả về",
+      "target": {
+        "kind": "field",
+        "path": "reason"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi lý do (vd sai số tài khoản)",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#VALIDATION_ERROR",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU16-11",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ lẻ phiếu chi lương thuộc lệnh chi đã chuyển ở NSU05 (NS_LC_USE_BOUNCE)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Mở NSU16, bấm Ngân hàng trả về để huỷ cả lệnh",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_USE_BOUNCE",
+      "basis": "Q-NSUP-13"
+    },
+    {
+      "id": "NSU16-12",
+      "action": "huy",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có quyền nhan-su:chi-luong-huy ghi trả về",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị ghi",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU16-13",
+      "action": "huy",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Lệnh đã đổi trạng thái hoặc đã ghi trả về (version cũ)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Làm mới danh sách rồi xem lại lệnh",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#409",
+      "basis": "Q-CHUNG-03"
+    }
+  ]
+}

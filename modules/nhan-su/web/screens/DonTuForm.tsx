@@ -5,9 +5,49 @@
  */
 // [2026-12-12 02:30 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, duyệt, từ chối, huỷ đơn từ (đóng góp)
 // [2026-12-12 06:55 PM khanhtd] PHASE-044 — B7: hiện số ngày phép năm còn xin được (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
+
+/** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
+const H = {
+  note: [
+    'Bắt buộc khi Từ chối hoặc Huỷ đơn; khi Duyệt thì không bắt buộc.',
+    'Lưu kèm đơn, hiện ở dòng người quyết.',
+    'Huỷ đơn đã duyệt thì ngày công ở bảng công đang mở trở về như trước khi ghi đơn.',
+  ].join('\n'),
+  branch: [
+    'Chỉ để lọc danh sách nhân viên bên dưới.',
+    'Đơn ghi vào bảng công của chi nhánh theo hồ sơ của nhân viên.',
+  ].join('\n'),
+  employeeId: [
+    'Người xin nghỉ / làm thêm; chỉ hiện nhân viên đang dùng của chi nhánh đã chọn.',
+    'Đơn nghỉ trùng ngày với đơn nghỉ khác đang chờ duyệt hoặc đã duyệt của cùng người thì bị chặn.',
+  ].join('\n'),
+  kind: [
+    'Quyết định mã công ghi vào ngày khi duyệt: phép năm → P, việc riêng có lương → R, không lương → RO, ốm có chứng từ → Ô, thai sản → TS, hỗ trợ cửa hàng khác → HT, quên chấm công → X.',
+    'Làm thêm giờ không đổi mã công, chỉ cộng giờ làm thêm vào ngày.',
+    'Đơn nghỉ bỏ qua ngày nghỉ tuần / lễ của bảng công. Phép năm không được vượt số ngày còn xin được (NSU08).',
+  ].join('\n'),
+  fromDate: [
+    'Ngày đầu của đơn (gồm cả ngày này). Đơn làm thêm, quên chấm công, nghỉ nửa ngày chỉ cho một ngày.',
+    'Bảng công của kỳ đã chốt thì không duyệt / huỷ được đơn — mở lại công trước.',
+  ].join('\n'),
+  toDate: [
+    'Ngày cuối của đơn (gồm cả ngày này), không trước "Từ ngày".',
+    'Ngày nghỉ tuần, ngày lễ nằm trong khoảng không bị tính là ngày nghỉ của đơn.',
+  ].join('\n'),
+  hours: [
+    'Số giờ làm thêm trong ngày (lớn hơn 0, tối đa 24).',
+    'Duyệt thì cộng vào "Giờ làm thêm" của ngày ở bảng công; loại làm thêm (ngày thường / nghỉ tuần / lễ) theo lịch của bảng công.',
+  ].join('\n'),
+  nightHours: [
+    'Phần giờ làm thêm rơi vào 22h–6h, không quá "Giờ làm thêm".',
+    'Duyệt thì cộng vào cả "Giờ làm đêm" và "Làm thêm ban đêm" của ngày.',
+  ].join('\n'),
+  reason: 'Lý do của người xin, hiện cho người duyệt. Không bắt buộc.',
+};
 
 export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | null; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -92,7 +132,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           {req.reason && <div className="muted">Lý do: {req.reason}</div>}
           {balLine}{box('toDate')}
           <div className="muted">Lập bởi {req.createdBy}{req.decidedBy ? ` · ${REQ_STATUS[req.status]} bởi ${req.decidedBy}${req.decidedNote ? `: ${req.decidedNote}` : ''}` : ''}</div>
-          {live && (can(P.ccDuyet) || can(P.ccLap)) && <div data-field="note"><Field label="Ghi chú / lý do (bắt buộc khi từ chối, huỷ)">
+          {live && (can(P.ccDuyet) || can(P.ccLap)) && <div data-field="note"><Field label="Ghi chú / lý do (bắt buộc khi từ chối, huỷ)" hint={H.note}>
             <input className={`input${errs.note ? ' is-invalid' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú của người quyết" />
           </Field>{box('note')}</div>}
         </div>
@@ -106,39 +146,39 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error} />
-        <Field label="Chi nhánh"><select className="input" value={branch} onChange={(e) => { setBranch(e.target.value); set('employeeId', ''); }} title="Lọc nhân viên theo chi nhánh">
+        <Field label="Chi nhánh" hint={H.branch}><select className="input" value={branch} onChange={(e) => { setBranch(e.target.value); set('employeeId', ''); }} title="Lọc nhân viên theo chi nhánh">
           {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select></Field>
-        <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)">
+        <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={H.employeeId}>
           <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
             <option value="">— chọn —</option>
             {(emps.data?.items ?? []).filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
           </select>
         </Field>{box('employeeId')}</div>
-        <div data-field="kind"><Field label="Loại đơn">
+        <div data-field="kind"><Field label="Loại đơn" hint={H.kind}>
           <select className="input" value={v.kind} onChange={(e) => set('kind', e.target.value)} title="Loại đơn quyết định mã công ghi vào ngày">
             {(Object.keys(LEAVE_KIND) as LeaveKind[]).map((k) => <option key={k} value={k}>{LEAVE_KIND[k]}</option>)}
           </select>
         </Field></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="fromDate"><Field label={oneDay ? 'Ngày' : 'Từ ngày'}>
+          <div data-field="fromDate"><Field label={oneDay ? 'Ngày' : 'Từ ngày'} hint={H.fromDate}>
             <input className={`input${errs.fromDate ? ' is-invalid' : ''}`} type="date" value={v.fromDate} onChange={(e) => set('fromDate', e.target.value)} title="Ngày bắt đầu" />
           </Field>{box('fromDate')}</div>
-          {!oneDay && <div data-field="toDate"><Field label="Đến ngày">
+          {!oneDay && <div data-field="toDate"><Field label="Đến ngày" hint={H.toDate}>
             <input className={`input${errs.toDate ? ' is-invalid' : ''}`} type="date" value={v.toDate} onChange={(e) => set('toDate', e.target.value)} title="Ngày kết thúc (gồm cả ngày này)" />
           </Field>{box('toDate')}</div>}
           {v.kind === 'ot' && <>
-            <div data-field="hours"><Field label="Giờ làm thêm">
+            <div data-field="hours"><Field label="Giờ làm thêm" hint={H.hours}>
               <input className={`input${errs.hours ? ' is-invalid' : ''}`} inputMode="decimal" value={v.hours} onChange={(e) => set('hours', e.target.value.replace(/[^\d.]/g, ''))} title="Số giờ làm thêm trong ngày" />
             </Field>{box('hours')}</div>
-            <div data-field="nightHours"><Field label="Trong đó ban đêm">
+            <div data-field="nightHours"><Field label="Trong đó ban đêm" hint={H.nightHours}>
               <input className={`input${errs.nightHours ? ' is-invalid' : ''}`} inputMode="decimal" value={v.nightHours} onChange={(e) => set('nightHours', e.target.value.replace(/[^\d.]/g, ''))} title="Phần giờ làm thêm rơi vào ban đêm (22h–6h)" />
             </Field>{box('nightHours')}</div>
           </>}
         </div>
         {v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
           <input type="checkbox" checked={v.halfDay} onChange={(e) => set('halfDay', e.target.checked)} /> Nghỉ nửa ngày</label>}
-        <Field label="Lý do"><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
+        <Field label="Lý do" hint={H.reason}><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
         {balLine}{oneDay && box('toDate')}
         <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Đơn phép năm vượt số ngày còn xin được thì bị chặn (xem NSU08 Phép năm).</div>
       </div>

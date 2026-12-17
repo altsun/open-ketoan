@@ -2,15 +2,19 @@
  * NSU16 Duyệt lệnh chi lương (PHASE-044 G02; mockup "Duyệt lệnh chi lương" của tài liệu nghiệp vụ lương bản 15/12/2026).
  * Danh sách lệnh chi (lọc chi nhánh, kỳ, trạng thái) → chi tiết: tiến trình Lập → Duyệt cấp 1 → Duyệt cấp 2 → Chuyển ngân hàng, bảng kê từng người.
  * Nút theo trạng thái và quyền: nháp — sửa, gửi duyệt, huỷ; chờ duyệt — duyệt (cấp 1: kế toán trưởng, cấp 2: chủ đơn vị), trả lại; đã duyệt —
- * ghi đã chuyển (ghi sổ), trả lại. Máy chủ chặn người lập tự duyệt và một người duyệt cả hai cấp (NS_LC_SOD).
+ * ghi đã chuyển (ghi sổ), trả lại; đã chuyển — ghi ngân hàng trả về (huỷ cả lệnh, G13). Máy chủ chặn người lập tự duyệt và một người duyệt cả hai cấp (NS_LC_SOD).
+ * Khối "Lương treo": người thuộc lệnh bị trả về mà bảng lương chưa chi lại đủ.
  */
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): màn duyệt lệnh chi lương theo mockup (đóng góp)
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ, Trạng thái vào Bộ lọc,
 //   Nạp thành Làm mới; chi tiết theo dòng tích (useChonDong) hoặc bấm đúp, nút duyệt giữ trong khung chi tiết (đóng góp)
+// [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: nút Ngân hàng trả về, trạng thái "Ngân hàng trả về", khối Lương treo (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { M, P, money, type Order, type OrderLine, type OrderStatus } from '../lib';
+import { M, P, money, type HangingPay, type Order, type OrderLine, type OrderStatus } from '../lib';
 import { LenhChiForm } from './LenhChiForm';
+import { LenhChiTraVeForm } from './LenhChiTraVeForm';
+import { ViecCanLam } from './ViecCanLam';
 
 type StatusFilter = OrderStatus | 'all';
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
@@ -19,7 +23,7 @@ const when = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { da
 function steps(o: Order): { label: string; who: string; at: 'done' | 'now' | 'todo' }[] {
   const order = ['draft', 'submitted', 'approved1', 'approved', 'transferred'];
   const i = order.indexOf(o.state);
-  const st = (k: number) => (o.status === 'cancelled' ? 'todo' : i > k ? 'done' : i === k ? 'now' : 'todo');
+  const st = (k: number) => (o.status === 'cancelled' ? 'todo' : o.status === 'bounced' ? 'done' : i > k ? 'done' : i === k ? 'now' : 'todo');
   return [
     { label: 'Lập', who: `${o.createdBy} · ${when(o.createdAt)}`, at: i >= 1 || o.status === 'transferred' ? 'done' : 'now' },
     { label: 'Duyệt cấp 1', who: o.approved1By ? `${o.approved1By} · ${when(o.approved1At)}` : 'Kế toán trưởng', at: st(1) },
@@ -41,6 +45,7 @@ export function LenhChiPage() {
   const [status, setStatus] = useState<StatusFilter>('submitted');
   const [mo, setMo] = useState<string | null>(null);
   const [edit, setEdit] = useState<Order | null>(null);
+  const [bounce, setBounce] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,6 +62,8 @@ export function LenhChiPage() {
   const bl = useBoLoc({ period, status }, (v) => { setPeriod(v.period); setStatus(v.status); boChon(); }, { period: '', status: 'submitted' as StatusFilter });
   const one = useQuery({ queryKey: ['nhan-su', 'lenh-chi', 'xem', selId], enabled: !!selId, queryFn: () => api.get<Order>(`${M}/lenh-chi/${selId}`) });
   const o = one.data;
+  const treo = useQuery({ queryKey: ['nhan-su', 'luong-treo', branches], queryFn: () => api.get<{ items: HangingPay[] }>(`${M}/luong-treo`, { branchCodes: branches || undefined }) });
+  const hanging = treo.data?.items ?? [];
 
   async function act(verb: 'gui-duyet' | 'duyet' | 'tra-lai' | 'huy' | 'da-chuyen') {
     if (!o) return;
@@ -80,6 +87,8 @@ export function LenhChiPage() {
     <div>
       <PageHeader title="Duyệt lệnh chi lương" code="NSU16"
         subtitle="Lệnh chi lập ở Chi lương (NSU05) từ bảng lương đã ghi sổ. Kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2; người lập không duyệt. Ngân hàng chuyển xong thì bấm Ghi đã chuyển để ghi sổ." />
+      {/* [2026-12-17 12:25 PM khanhtd] PHASE-044 — G14 / NT-NS-002: việc sắp hạn / quá hạn (đóng góp) */}
+      <ViecCanLam kinds={['luong']} />
       <ErrorBox error={error ?? (list.error ? errorText(list.error) : one.error ? errorText(one.error) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">
@@ -89,7 +98,7 @@ export function LenhChiPage() {
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as StatusFilter)} title="Lọc theo trạng thái lệnh">
               <option value="submitted">Chờ duyệt</option><option value="approved">Đã duyệt — chờ chuyển</option><option value="draft">Nháp / bị trả lại</option>
-              <option value="transferred">Đã chuyển</option><option value="cancelled">Đã huỷ</option><option value="all">Tất cả</option>
+              <option value="transferred">Đã chuyển</option><option value="bounced">Ngân hàng trả về</option><option value="cancelled">Đã huỷ</option><option value="all">Tất cả</option>
             </select></label>
           </>)}
           chon={{ so: ch.so, boChon, thaoTac: null }} />
@@ -120,6 +129,7 @@ export function LenhChiPage() {
         </ol>
         {o.returnedReason && o.status === 'draft' && <div className="alert alert-warn" role="note">Bị trả lại: {o.returnedReason}</div>}
         {o.cancelledReason && <div className="muted">Đã huỷ: {o.cancelledReason}</div>}
+        {o.status === 'bounced' && <div className="alert alert-warn" role="note">Ngân hàng trả về ngày {o.bouncedOn?.split('-').reverse().join('/')} ({o.bouncedBy}): {o.bouncedReason}. Phiếu chi đã đảo; lập lệnh chi mới ở Chi lương (NSU05).</div>}
         <DataGrid<OrderLine> rows={o.lines ?? []} rowKey={(l) => l.id} storageKey="nhan-su-lenh-chi-bang-ke" exportName={`bang-ke-${o.docNo}`} gon
           columns={[
             { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 90 },
@@ -143,8 +153,29 @@ export function LenhChiPage() {
             <button type="button" className="btn btn-sm btn-primary" disabled={busy} title="Duyệt cấp 2 (chủ đơn vị / giám đốc tài chính); khác người duyệt cấp 1" onClick={() => void act('duyet')}>Duyệt cấp 2</button>}
           {st === 'approved' && can(P.chiLap) &&
             <button type="button" className="btn btn-sm btn-primary" disabled={busy} title="Ngân hàng đã chuyển: ghi sổ chi lương từng người" onClick={() => void act('da-chuyen')}>Ghi đã chuyển</button>}
+          {st === 'transferred' && can(P.chiHuy) &&
+            <button type="button" className="btn btn-sm" style={{ color: '#B3261E' }} disabled={busy} title="Ngân hàng trả lại tiền: huỷ cả lệnh, đảo mọi phiếu chi của lệnh" onClick={() => setBounce(o)}>Ngân hàng trả về</button>}
         </div>
       </div>}
+      {hanging.length > 0 && <div className="card card-body" style={{ marginTop: 12 }}>
+        <h3 style={{ marginTop: 0 }}>Lương treo ({hanging.length} người)</h3>
+        <div className="muted" style={{ marginBottom: 8 }}>Lệnh chi bị ngân hàng trả về, bảng lương chưa chi lại đủ. Kiểm lại số tài khoản (NSU02), rồi lập lệnh chi mới ở Chi lương (NSU05); chuyển đủ thì tự rời danh sách.</div>
+        <DataGrid<HangingPay> gon rows={hanging} rowKey={(r) => `${r.orderId}-${r.employeeId}`} storageKey="nhan-su-luong-treo" exportName="luong-treo"
+          onRowDoubleClick={(r) => { ch.boChon(); setMo(r.orderId); }}
+          columns={[
+            { key: 'docNo', header: 'Lệnh bị trả về', type: 'code', width: 170 },
+            { key: 'branchCode', header: 'CN', type: 'code', width: 70 },
+            { key: 'period', header: 'Kỳ', type: 'code', width: 90 },
+            { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 90 },
+            { key: 'employeeName', header: 'Họ tên', width: 170 },
+            { key: 'amount', header: 'Số bị trả về', type: 'money', sum: true, width: 130 },
+            { key: 'due', header: 'Còn phải chi', type: 'money', sum: true, bold: true, width: 130 },
+            { key: 'bouncedOn', header: 'Ngày trả về', type: 'date', width: 100 },
+            { key: 'days', header: 'Số ngày treo', type: 'number', width: 100 },
+            { key: 'reason', header: 'Lý do', width: 200 },
+          ]} />
+      </div>}
+      {bounce && <LenhChiTraVeForm order={bounce} onClose={() => setBounce(null)} onDone={(m) => { setNotice(m); setMo(bounce.id); }} />}
       {edit && <LenhChiForm runId={edit.runId} order={edit} onClose={() => setEdit(null)} onDone={(m) => setNotice(m)} />}
     </div>
   );

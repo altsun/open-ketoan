@@ -9,6 +9,8 @@
 // [2026-12-11 10:30 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: miễn thuế làm thêm chỉ phần giờ trong giới hạn BLLĐ; người vào / nghỉ giữa tháng đóng BH khi công hưởng lương ≥ ngưỡng (đóng góp)
 // [2026-12-13 04:00 PM khanhtd] PHASE-044 — B9 (S044-11): cách khấu trừ thuế theo người — lũy tiến, không cư trú, vãng lai (đóng góp)
 
+import type { BackIns } from './truy-linh.js';
+
 export type OtKind = 'weekday' | 'weekend' | 'holiday';
 export type TaxTreatment = 'taxable' | 'meal' | 'exempt';
 /** Cách khấu trừ TNCN (bản mô tả §6.2–6.3): progressive lũy tiến (cư trú, HĐLĐ từ 3 tháng) · non_resident không cư trú · casual HĐLĐ dưới 3 tháng / không HĐLĐ. */
@@ -69,6 +71,7 @@ export type PayInput = {
   otYearUsed?: number;                       // giờ làm thêm đã làm trong năm trước kỳ này (bảng lương các kỳ trước)
   taxMethod?: TaxMethod;                     // mặc định progressive
   casualCommitment?: boolean;                // vãng lai: có bản cam kết thu nhập dưới ngưỡng của năm → tạm không khấu trừ
+  backIns?: BackIns[];                       // G17: truy đóng BH theo kỳ gốc (tỷ lệ, trần của bảng gốc) — cộng vào BH kỳ này
 };
 
 export type PayFinding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -95,6 +98,7 @@ export type PayResult = {
   advance: number;
   transfer: number;
   employerCost: number;
+  backIns?: BackIns[];
   findings: PayFinding[];
 };
 
@@ -180,6 +184,12 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
   const employeeIns = { bhxh: pct(bhxhSal, p.ins.bhxhEmp), bhyt: pct(bhxhSal, p.ins.bhytEmp), bhtn: pct(bhtnSal, p.ins.bhtnEmp), total: 0 };
   employeeIns.total = employeeIns.bhxh + employeeIns.bhyt + employeeIns.bhtn;
   const employerIns = { bhxh: pct(bhxhSal, p.ins.bhxhCo), bhyt: pct(bhxhSal, p.ins.bhytCo), bhtn: pct(bhtnSal, p.ins.bhtnCo), kpcd: pct(bhxhSal, p.ins.kpcdCo), total: 0 };
+  // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17: truy đóng BH kỳ gốc cộng vào BH kỳ này (không đổi lương đóng, đoàn phí của kỳ) (đóng góp)
+  for (const b of i.backIns ?? []) {
+    employeeIns.bhxh += b.employee.bhxh; employeeIns.bhyt += b.employee.bhyt; employeeIns.bhtn += b.employee.bhtn;
+    employerIns.bhxh += b.employer.bhxh; employerIns.bhyt += b.employer.bhyt; employerIns.bhtn += b.employer.bhtn; employerIns.kpcd += b.employer.kpcd;
+  }
+  employeeIns.total = employeeIns.bhxh + employeeIns.bhyt + employeeIns.bhtn;
   employerIns.total = employerIns.bhxh + employerIns.bhyt + employerIns.bhtn + employerIns.kpcd;
 
   // 3. Đoàn phí (không giảm trừ khi tính thuế)
@@ -212,8 +222,13 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
 
   // 5. Thực lĩnh
   const recoveryCap = pct(gross - employeeIns.total - pit, p.recoveryMaxPct);
-  if (i.recovery > recoveryCap) {
+  if (i.recovery > 0 && i.recovery > recoveryCap) { // G17: thu nhập âm vì truy thu làm trần âm — không thu hồi thì không chặn
     findings.push({ field: 'recovery', code: 'NS_LUONG_RECOVERY_CAP', title: `Thu hồi bồi thường ${i.recovery} vượt ${p.recoveryMaxPct}% lương thực trả (${recoveryCap})`, level: 'block' });
+  }
+  // G17: truy thu vượt trần thu hồi của chính sách (mặc định 30%) trên thu nhập kỳ trước khi trừ truy thu → cảnh báo, vẫn lưu
+  const clawback = -earnings.filter((l) => l.code === 'TRUY_THU').reduce((s, l) => s + l.amount, 0);
+  if (clawback > 0 && clawback > pct(gross + clawback, p.recoveryMaxPct)) {
+    findings.push({ field: 'adjustments', code: 'NS_LUONG_TRUY_THU_CAP', title: `Truy thu ${clawback} vượt ${p.recoveryMaxPct}% thu nhập kỳ (${pct(gross + clawback, p.recoveryMaxPct)}) — cân nhắc chia sang kỳ sau`, level: 'warn' });
   }
   const net = gross - employeeIns.total - unionFee - pit - i.recovery - i.otherDeductions;
   if (net < 0) findings.push({ code: 'NS_LUONG_NET_NEGATIVE', title: `Thực lĩnh âm (${net}) — kiểm tra khoản trừ, truy thu`, level: 'block' });
@@ -230,6 +245,7 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     exempt: { meal, ot: otExempt, otHours: otExemptHours }, taxableIncome, deductions, assessable, pit, taxMethod,
     recovery: i.recovery, otherDeductions: i.otherDeductions, net, advance: i.advance, transfer,
     employerCost: gross + employerIns.total,
+    ...(i.backIns?.length ? { backIns: i.backIns } : {}),
     findings,
   };
 }

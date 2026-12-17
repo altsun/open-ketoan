@@ -10,7 +10,8 @@ import { ErrorBox, Modal, NumInput } from '@/components/ui';
 import { GoiY } from '@/components/GoiY';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
-import { LOAI_VAN_BAN, a, aiApi, d, n, o, s, tepBase64, type KetQuaNhanDien, type SuaLai } from '@/lib/ai';
+import { TienDoAi } from '@/components/TienDoAi';
+import { LOAI_VAN_BAN, a, aiApi, d, n, o, s, taoMaTienDo, tepBase64, type KetQuaNhanDien, type SuaLai } from '@/lib/ai';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useContractTypes } from '@/features/catalog/hop-dong/loaiHopDong';
 import { purchaseApi, today, vnd, type ContractInput } from '../du-lieu';
@@ -43,12 +44,13 @@ function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHo
   const [ghiChu, setGhiChu] = useState('');
   const [keo, setKeo] = useState(false);
   const [giay, setGiay] = useState(0);
+  const [ma, setMa] = useState('');
   const chon = useRef<HTMLInputElement>(null);
   // FileList là đối tượng sống — chép ra mảng NGAY (ô chọn tệp bị xoá giá trị ngay sau đó thì danh sách rỗng)
   const them = (ds: FileList | null) => { const moi = ds ? [...ds].filter((f) => /^image\/|pdf$/i.test(f.type) || /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name)) : []; if (moi.length) setTep((x) => [...x, ...moi]); };
   const tongMb = tep.reduce((t, f) => t + f.size, 0) / 1024 / 1024;
   const run = useMutation({
-    mutationFn: async (lamLai: boolean) => aiApi.nhanDien({ tep: await Promise.all(tep.map(async (f) => ({ ten: f.name, mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), base64: await tepBase64(f) }))), goiY: ghiChu, loaiHopDong, lamLai }),
+    mutationFn: async (lamLai: boolean) => { const maTienDo = taoMaTienDo(); setMa(maTienDo); return aiApi.nhanDien({ maTienDo, tep: await Promise.all(tep.map(async (f) => ({ ten: f.name, mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), base64: await tepBase64(f) }))), goiY: ghiChu, loaiHopDong, lamLai }); },
   });
   useEffect(() => { if (!run.isPending) return; setGiay(0); const t = setInterval(() => setGiay((x) => x + 1), 1000); return () => clearInterval(t); }, [run.isPending]);
   const sanSang = tt.data?.batDat && tt.data.coKhoa;
@@ -78,7 +80,7 @@ function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHo
         ))}<li className="muted" style={{ fontSize: 12 }}>Tổng {tongMb.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} / {tt.data?.gioiHanMb ?? '…'} MB</li></ul>}
         <label className="muted" style={{ display: 'block', margin: '10px 0 4px', fontSize: 12.5 }}>Ghi chú cho AI (không bắt buộc)</label>
         <input className="input" style={{ width: '100%' }} value={ghiChu} maxLength={1000} placeholder="vd đây là phụ lục của hợp đồng 222; trang 3 bị mờ" onChange={(e) => setGhiChu(e.target.value)} />
-        {run.isPending && <GoiY style={{ marginTop: 10 }}>AI đang đọc từng trang — văn bản 10 trang thường mất 1–3 phút. Đừng đóng hộp này.</GoiY>}
+        {run.isPending && <TienDoAi ma={ma} giay={giay} />}
         {!run.isPending && <GoiY style={{ marginTop: 10 }}>AI đọc tệp và điền sẵn: số, đối tác, ngày, hiệu lực, giá trị, điều khoản, bảng giá, chính sách… Bạn xem lại, sửa rồi mới Ghi hợp đồng.{tt.data ? ` Tháng này đã dùng ${tt.data.daDungThang}/${tt.data.gioiHanThang} lượt.` : ''}</GoiY>}
         <ErrorBox error={run.error ? errorText(run.error) : null} />
       </div>

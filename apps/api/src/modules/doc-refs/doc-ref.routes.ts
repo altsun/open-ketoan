@@ -28,6 +28,7 @@ import { defineAction, mountActions } from '../../core/actions.js';
 import { documents } from '../../core/documents.js';
 import { Errors } from '../../core/errors.js';
 import { sql } from 'kysely';
+import { khoaCoCau, phamViCoCau } from '../co-cau/phat-sinh.js';
 
 const tags = ['Chứng từ dùng chung'];
 const versionOut = z.object({ version: z.number(), contentHash: z.string(), createdBy: z.string(), createdAt: z.string(), snapshot: z.unknown().optional() });
@@ -159,6 +160,8 @@ function locLoai<T extends { where: (...a: never[]) => T }>(base: T, docType: st
 //   (→ phiếu nhập / xuất kho + chứng từ cha nối ledger tới cùng sự việc), nội dung chứng từ không qua kho (đơn đặt, hợp đồng, chính sách,
 //   hoá đơn: ảnh chụp phiên bản hiện hành có dòng mang mã), phiếu tài sản có mã tài sản. Không suy quan hệ nguồn gốc từ việc cùng mã (đóng góp)
 const itemInput = {
+  // [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — lọc theo mục của cơ cấu tổ chức, gồm cả bên trong (mở từ DM16 Xem dữ liệu phát sinh) (đóng góp)
+  coCau: khoaCoCau.optional().describe('u:mã đơn vị, w:mã phân kho hoặc d:mã bộ phận; gồm cả các mục bên trong'),
   item: z.string().trim().max(100).optional().describe('Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC'),
   lot: z.string().trim().max(64).optional().describe('Số lô'),
 };
@@ -209,6 +212,7 @@ const businessDocList = defineAction({
     let base = ctx.data.tx.selectFrom('business_documents').where('tenant_id', '=', ctx.tenant.id);
     if (q.docType) base = locLoai(base, q.docType);
     if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+    if (q.coCau) { const p = await phamViCoCau(ctx.data.tx as unknown as Db, ctx.tenant.id, q.coCau); base = base.where(sql<boolean>`${sql.ref(p.cot)} = ANY(${p.uids}::text[])`); }
     if (q.from) base = base.where('doc_date', '>=', q.from);
     if (q.to) base = base.where('doc_date', '<=', q.to);
     if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
@@ -372,6 +376,7 @@ const businessDocJourney = defineAction({
     else {
       if (q.docType) base = locLoai(base, q.docType);
       if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+      if (q.coCau) { const p = await phamViCoCau(tx as unknown as Db, t, q.coCau); base = base.where(sql<boolean>`${sql.ref(p.cot)} = ANY(${p.uids}::text[])`); }
       if (q.from) base = base.where('doc_date', '>=', q.from);
       if (q.to) base = base.where('doc_date', '<=', q.to);
       if (q.status) base = base.where('status', '=', q.status);

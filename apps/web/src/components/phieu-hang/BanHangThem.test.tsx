@@ -8,6 +8,7 @@ import { I18nProvider } from '@bizcity/web-shell/i18n';
 import { installUiKit } from '@/lib/uiKitHost';
 import { BO_CHU_APP } from '@/i18n/chu';
 import type { TradeDoc } from '@/lib/tradeDocs';
+import { DinhKhoanTheoKhoa } from '@/features/documents/DinhKhoanChungTu';
 import { KhungDiem, KhungNguoiMua, KhungShip, NhanVienBan, loiNguoiMua, type BanThem } from './BanHangThem';
 
 const doc = (over: Partial<TradeDoc & BanThem> = {}): TradeDoc & BanThem => ({
@@ -58,5 +59,20 @@ describe('khối thêm phiếu bán', () => {
   // NT-BH-130 P5: phiếu mới điền sẵn tài khoản đang đăng nhập — ô hiện tên nhân viên đã gán.
   it('nhân viên bán: hiện tên nhân viên đã gán (phiếu xem)', () => {
     expect(ve(<NhanVienBan v={doc({ employee: { code: 'u1', name: 'Nguyễn An' } })} set={noop} ro />)).toContain('Nguyễn An');
+  });
+});
+
+// [2026-12-17 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5: thẻ Bút toán / Nhật ký định khoản ngay trong form phiếu (bỏ màn chứng từ riêng) (đóng góp)
+describe('thẻ định khoản trong form phiếu', () => {
+  const ve = (qc: QueryClient, n: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={qc}>{n}</QueryClientProvider>);
+  it('phiếu chưa có chứng từ trong sổ → báo chưa có bút toán', () => {
+    const qc = new QueryClient(); qc.setQueryData(['document-by-key', 'phieu-ban:d1'], null);
+    expect(ve(qc, <DinhKhoanTheoKhoa docKey="phieu-ban:d1" phan="but-toan" />)).toContain('chưa có bút toán');
+  });
+  it('nhật ký định khoản: hiện từng lần định khoản', () => {
+    const qc = new QueryClient(); qc.setQueryData(['document-by-key', 'phieu-ban:d1'], 'c1');
+    qc.setQueryData(['posting-log', 'doc', 'c1'], [{ id: 'g1', createdAt: '2026-12-17T10:00:00Z', action: 'posted', version: 1, entryNos: ['NKC0001'], reversed: 0, total: 108000, actorName: 'Kế toán A', message: null }]);
+    const h = ve(qc, <DinhKhoanTheoKhoa docKey="phieu-ban:d1" phan="nhat-ky" />);
+    expect(h).toContain('NKC0001'); expect(h).toContain('Kế toán A');
   });
 });

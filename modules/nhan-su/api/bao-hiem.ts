@@ -13,9 +13,11 @@
 // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): đơn vị BHXH, phải nộp / nộp gộp / huỷ theo đơn vị × tháng, D02-LT (đóng góp)
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { settingText, type SettingName } from './cai-dat.js';
+import { remindDays, settingText, type SettingName } from './cai-dat.js';
 import { c, dueOf, isDay, post, reasonOf, type Pending } from './chi-luong.js';
+import { backInsD02 } from './truy-linh.js';
 import { FUNDS, buildRemitDoc, d02Changes, deadlineState, firstDayOf, lastDayOf, shiftPeriod, type Coverage, type FundKind } from './domain/bao-hiem.js';
+import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { REMIT_LABEL } from './domain/so-sach.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { branches, getRun, openRun, type RunRow, type Tx } from './store.js';
@@ -121,7 +123,9 @@ async function branchDue(tx: Tx, period: string, branchCode: string): Promise<{ 
   return { row: { branchCode, runId: run?.id ?? null, runStatus: run?.status ?? null, posted, funds, due }, run: posted ? run : null };
 }
 
-async function unitDue(tx: Tx, u: UnitRow, period: string) {
+/** Số phải nộp của đơn vị BHXH × kỳ và mức hạn ở ngày `today` (`within` = số ngày nhắc trước hạn, cài đặt remind_days). */
+// [2026-12-17 11:10 AM khanhtd] PHASE-044 — G14 / NT-NS-002: xuất cho khối việc cần làm, nhận ngày và số ngày nhắc (đóng góp)
+export async function unitDue(tx: Tx, u: UnitRow, period: string, today = vnToday(), within = DEFAULT_REMIND_DAYS) {
   const rows: BranchDue[] = [];
   for (const b of u.branches ?? []) rows.push((await branchDue(tx, period, b)).row);
   const sum = (k: FundKind, f: 'total' | 'paid' | 'due') => rows.reduce((a, r) => a + c(r.funds.find((x) => x.kind === k)?.[f] ?? 0), 0) / 100;
@@ -129,7 +133,7 @@ async function unitDue(tx: Tx, u: UnitRow, period: string) {
   const due = rows.reduce((a, r) => a + c(r.due), 0) / 100;
   const total = funds.reduce((a, f) => a + c(f.total), 0) / 100;
   return {
-    unit: toUnit(u), period, branches: rows, funds, total, paid: (c(total) - c(due)) / 100, due, ...deadlineState(period, vnToday(), due),
+    unit: toUnit(u), period, branches: rows, funds, total, paid: (c(total) - c(due)) / 100, due, ...deadlineState(period, today, due, within),
     notPosted: rows.filter((r) => !r.posted).map((r) => r.branchCode),
   };
 }
@@ -138,11 +142,12 @@ export async function phaiNopBh(ctx: ActionContext, input: { period?: string; un
   const i = { ...input, period: periodOr(input.period) };
   checkPeriod(i.period);
   const scope = scopeOf(ctx, null);
+  const within = await remindDays(ctx);
   return ctx.data.module(async (tx) => {
     const units = (await listUnits(tx, false)).filter((u) => !i.unitId || u.id === i.unitId)
       .filter((u) => !scope || (u.branches ?? []).every((b) => scope.includes(b)));
     const items = [];
-    for (const u of units) items.push(await unitDue(tx, u, i.period));
+    for (const u of units) items.push(await unitDue(tx, u, i.period, vnToday(), within));
     // Chi nhánh chưa thuộc đơn vị nào mà có số BH phải nộp: cảnh báo — khai vào đơn vị ở NSU09, hoặc nộp lẻ ở NSU05.
     const taken = new Set((await listUnits(tx)).flatMap((u) => u.branches ?? []));
     const unassigned = [];
@@ -289,6 +294,8 @@ export async function d02(ctx: ActionContext, input: { unitId?: string; period?:
         });
       }
     }
+    // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): truy đóng BH trong bảng lương kỳ này → dòng điều chỉnh từ kỳ gốc (đóng góp)
+    items.push(...(await backInsD02(tx, i.period, bs)).map((r) => ({ ...r, oldWage: roundMoney(r.oldWage), newWage: roundMoney(r.newWage) })));
     const order = { tang: 0, giam: 1, 'dieu-chinh': 2 } as const;
     items.sort((a, b) => order[a.kind] - order[b.kind] || a.employeeCode.localeCompare(b.employeeCode));
     return {

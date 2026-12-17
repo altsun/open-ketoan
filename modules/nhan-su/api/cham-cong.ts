@@ -251,8 +251,14 @@ export async function suaBangCong(ctx: ActionContext, i: SuaCongInput) {
 export type DayEdit = Omit<DayIn, 'nightHours'> & { employeeId: string; nightHours?: number };
 
 /** Sửa tay ngày công của bảng đang mở. Lỗi trỏ `days[k].<ô>`. */
+// [2026-12-16 10:22 PM khanhtd] PHASE-044 — nhập Excel: tách thân hàm lưu thành hàm nhận tx để trình nhập chạy từng dòng trong SAVEPOINT (đóng góp)
 export async function ngayCong(ctx: ActionContext, i: VersionIn & { days: DayEdit[] }) {
-  return ctx.data.module(async (tx) => {
+  return ctx.data.module((tx) => ngayCongTx(ctx, tx, i));
+}
+
+/** Thân của ngayCong trong giao dịch có sẵn. */
+export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { days: DayEdit[] }) {
+  {
     const t = await lockTs(ctx, tx, i, 'sua');
     const cal = calOf(t);
     const have = new Map((await timesheetDays(tx, t.id)).map((d) => [`${d.employee_id}|${d.work_date}`, d]));
@@ -277,7 +283,7 @@ export async function ngayCong(ctx: ActionContext, i: VersionIn & { days: DayEdi
     }
     if (!(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
     return detail(tx, t.id);
-  });
+  }
 }
 
 // ── Bảng công: chốt, mở lại, huỷ ──────────────────────────────────────────────────────────────────────────────────────────────────

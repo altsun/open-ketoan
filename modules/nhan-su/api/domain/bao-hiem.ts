@@ -36,12 +36,19 @@ const dayNo = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7
 
 export type DeadlineState = 'da-nop' | 'con-han' | 'sap-han' | 'qua-han';
 
-/** Trạng thái hạn nộp của đơn vị × kỳ ở ngày `today`: còn số phải nộp mới xét hạn. */
-export function deadlineState(period: string, today: string, due: number): { deadline: string; daysLeft: number; state: DeadlineState } {
+/** Số ngày từ `from` tới `to` (YYYY-MM-DD; âm khi `to` trước `from`). */
+export const daysBetween = (from: string, to: string) => dayNo(to) - dayNo(from);
+
+/**
+ * Trạng thái hạn nộp của đơn vị × kỳ ở ngày `today`: còn số phải nộp mới xét hạn. `within` = số ngày nhắc trước hạn
+ * (cài đặt bizcity.nhan_su.remind_days, NT-NS-002; mặc định 5).
+ */
+// [2026-12-17 10:55 AM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc lấy từ cài đặt thay cho 5 viết cứng (đóng góp)
+export function deadlineState(period: string, today: string, due: number, within = 5): { deadline: string; daysLeft: number; state: DeadlineState } {
   const deadline = lastDayOf(period);
   const daysLeft = dayNo(deadline) - dayNo(today);
   if (!(roundMoney(due) > 0)) return { deadline, daysLeft, state: 'da-nop' };
-  return { deadline, daysLeft, state: daysLeft < 0 ? 'qua-han' : daysLeft <= 5 ? 'sap-han' : 'con-han' };
+  return { deadline, daysLeft, state: daysLeft < 0 ? 'qua-han' : daysLeft <= within ? 'sap-han' : 'con-han' };
 }
 
 export type RemitDocIn = {

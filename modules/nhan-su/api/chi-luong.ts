@@ -26,6 +26,7 @@ import {
   advanceOfEmployee, advancesOf, cancelPayment, contractPayOn, getPayment, hasApprovedTermination, insertPayment, listPayments, paidOfRun,
   partnerExists, setLedgerStatus, toPayment, type PaymentKind, type PayMethod,
 } from './store-chi.js';
+import { orderOfPayment } from './store-lenh-chi.js';
 import { remitOfPayment, unitOfBranch } from './store-bh.js';
 
 const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = {
@@ -320,6 +321,9 @@ export async function huyPhieuChi(ctx: ActionContext, i: { id: string; reason: s
     if (p.status !== 'active') throw Errors.conflict('Phiếu đã huỷ', { cause: 'state' });
     // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: dòng của phiếu nộp BH gộp chỉ huỷ cùng cả phiếu (đóng góp)
     if (await remitOfPayment(tx, p.id)) throw oneBlock('id', 'NS_BH_GROUPED', `Phiếu ${p.doc_no} thuộc phiếu nộp BH gộp theo đơn vị — huỷ cả phiếu ở màn Nộp BH theo đơn vị (NSU17)`);
+    // [2026-12-17 01:58 PM khanhtd] PHASE-044 — G13 / NT-NS-004: phiếu chi lương sinh từ lệnh chi không huỷ lẻ — ngân hàng trả về thì huỷ cả lệnh (đóng góp)
+    const ord = await orderOfPayment(tx, p.id);
+    if (ord) throw oneBlock('id', 'NS_LC_USE_BOUNCE', `Phiếu ${p.doc_no} thuộc lệnh chi ${ord.doc_no} — ngân hàng trả về thì bấm "Ngân hàng trả về" ở Duyệt lệnh chi (NSU16) để huỷ cả lệnh`);
     if (p.kind === 'advance') {
       const open = await openRun(tx, p.period, p.branch_code);
       const head = open ? await getRun(tx, open.id) : null;

@@ -20,4 +20,9 @@ export const lineSchema = z.object({
     amount: z.coerce.number().finite().min(-1e13).max(1e13), tax: z.enum(['taxable', 'meal', 'exempt']),
   })).max(30).default([]),
   advance: money.default(0), recovery: money.default(0), otherDeductions: money.default(0),
+  // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): dòng truy lĩnh / truy thu có kỳ gốc (đóng góp)
+  adjustments: z.array(z.object({
+    originPeriod: z.string().trim().max(7), amount: z.coerce.number().finite().min(-1e13).max(1e13),
+    reason: z.string().trim().max(200).default(''), insBase: z.boolean().default(false),
+  })).max(12).default([]),
 });

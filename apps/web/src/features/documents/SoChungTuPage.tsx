@@ -160,14 +160,16 @@ export function SoChungTuPage() {
   //   việc dở có thể lập từ lâu nên bỏ giới hạn kỳ (từ 01/01/2000) (đóng góp)
   const [sp] = useSearchParams();
   // [2026-12-07 08:00 PM Nguyễn Văn Thủy] VD — ?mat-hang= / ?lo= / ?q= (mở từ phiếu kho, dòng hàng): tra mọi chứng từ có mặt hàng / lô đó (docs/nghiep-vu/44 §8) (đóng góp)
-  const tuQuyTrinh = Boolean(sp.get('loai') || sp.get('mat-hang') || sp.get('lo') || sp.get('q'));
+  const tuQuyTrinh = Boolean(sp.get('loai') || sp.get('mat-hang') || sp.get('lo') || sp.get('q') || sp.get('co-cau'));
   const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
-  const [f, setF] = useState({ from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
+  // [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — ?co-cau=u:MÃ (mở từ Xem dữ liệu phát sinh): mọi kỳ, kể cả chứng từ ngày sau hôm nay (đóng góp)
+  const coCauDau = sp.get('co-cau') ?? '';
+  const [f, setF] = useState({ coCau: coCauDau, from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: coCauDau ? '2099-12-31' : defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
   const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
-  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}) };
+  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}), ...(f.coCau ? { coCau: f.coCau } : {}) };
   const q = useQuery({
     queryKey: ['business-documents', f, tab],
     queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[] }>('/api/v1/business-documents', {
@@ -243,6 +245,7 @@ export function SoChungTuPage() {
               title="Cây cha – con: chứng từ nào lập từ / sinh ra / thanh toán cho chứng từ nào">Hành trình</button>
             <button type="button" className={`btn btn-sm${xem === 'danh-sach' ? ' btn-primary' : ''}`} onClick={() => setXem('danh-sach')}
               title="Bảng phẳng mọi chứng từ, xuất Excel được">Danh sách</button>
+            {f.coCau && <button type="button" className="btn btn-sm" title="Bỏ lọc này" onClick={() => set({ coCau: '' })}>{f.coCau[0] === 'w' ? 'Phân kho' : f.coCau[0] === 'd' ? 'Bộ phận' : 'Đơn vị'}: <b>{f.coCau.slice(2)}</b> ✕</button>}
           </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {xem === 'hanh-trinh' ? (

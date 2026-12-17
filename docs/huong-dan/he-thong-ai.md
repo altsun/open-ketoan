@@ -22,6 +22,7 @@ AI đọc bản scan / ảnh / PDF (hợp đồng, phụ lục, thông báo chư
    - tệp scan tự đính kèm vào hồ sơ hợp đồng;
    - toàn bộ nội dung đọc được lưu ở **Chi tiết nhận diện từ bản scan**.
 
+- Trong lúc đọc (hợp đồng, chính sách, hoá đơn), khung tiến độ hiện 4 bước: Gửi tệp → AI xem tài liệu → Ghi kết quả → Đối chiếu danh mục, kèm nhật ký từng việc. Dòng chữ chuyển màu cam khi AI im lặng quá 60 giây.
 - Đối tác chưa có trong danh mục: bấm **+ Tạo đối tác từ bản scan**. Tên, MST, địa chỉ, tài khoản, người đại diện đã điền sẵn → **Ghi**.
 
 **Lập tiếp từ kết quả** (mục Chi tiết nhận diện của hợp đồng)

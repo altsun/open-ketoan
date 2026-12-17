@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
-import { provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type UiKitImpl } from '@ketoan/ui-kit';
+import { NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
 import { installUiKit } from './uiKitHost';
 
 const ve = (n: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider>);
@@ -46,5 +46,24 @@ describe('@ketoan/ui-kit useBoLoc', () => {
     function Mau() { so = useBoLoc({ kenh: 'web', ttt: '' }, khong, { kenh: '', ttt: '' }).soLoc; return null; }
     ve(createElement(Mau));
     expect(so).toBe(1);
+  });
+});
+
+// [2026-12-16 10:37 PM khanhtd] PHASE-044 — BIZCITY-EXTENSION §3h: hàm chuyển NhapExcel — có khung thì mở trình nhập của app, khung cũ báo chưa hỗ trợ (đóng góp)
+describe('@ketoan/ui-kit NhapExcel (§3h)', () => {
+  const loai: ImportKind = {
+    id: 'thu', title: 'Hồ sơ thử', desc: 'Loại nhập thử', keyField: 'code', invalidate: [],
+    fields: [{ key: 'code', header: 'Mã', required: true }], run: async () => ({ created: 0, updated: 0, failed: 0, rows: [] }),
+  };
+  it('khung cấp trình nhập: không vẽ câu báo chưa hỗ trợ (trình nhập của app nạp lười)', () => {
+    installUiKit();
+    expect(ve(<NhapExcel loai={loai} onClose={khong} />)).not.toContain('chưa hỗ trợ nhập Excel');
+  });
+  it('khung cũ không cấp: Modal báo chưa hỗ trợ, tiêu đề theo loại nhập', () => {
+    provideUiKit({ Modal: (p) => <div className="modal"><b>{p.title}</b>{p.children}</div> } as UiKitImpl);
+    const h = ve(<NhapExcel loai={loai} onClose={khong} />);
+    expect(h).toContain('Hồ sơ thử');
+    expect(h).toContain('Khung giao diện chưa hỗ trợ nhập Excel.');
+    installUiKit();
   });
 });

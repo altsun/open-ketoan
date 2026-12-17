@@ -33,6 +33,8 @@ import { approvedProdPay } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
 import { otExemptMode, type OtExemptMode } from './cai-dat.js';
+import { prepareAdjustments, withAdjustmentItems } from './truy-linh.js';
+import type { Adjustment, BackIns } from './domain/truy-linh.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
   updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
@@ -47,6 +49,8 @@ export type LineInput = {
   otEligWeekday?: number; otEligWeekend?: number; otEligHoliday?: number;
   items: FixedItem[];
   advance: number; recovery: number; otherDeductions: number;
+  /** G17: truy lĩnh (+) / truy thu (−) có kỳ gốc; đổi thành khoản TRUY_LINH / TRUY_THU khi tính. */
+  adjustments?: Adjustment[];
 };
 
 type Staff = Awaited<ReturnType<typeof payrollStaff>>[number];
@@ -80,8 +84,8 @@ const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
  */
 // [2026-12-11 10:50 AM khanhtd] PHASE-044 — B5 (S044-7): cộng phiếu tạm ứng đã chi trong kỳ vào khoản tạm ứng trừ lương (đóng góp)
 function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, policy: PayPolicy, standardDays: number, dependents: number, recordedAdvance: number,
-  ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax; commitment: boolean }) {
-  const findings: PayFinding[] = [];
+  ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax; commitment: boolean; backIns?: BackIns[]; extra?: PayFinding[] }) {
+  const findings: PayFinding[] = [...(ctxLine.extra ?? [])];
   const params = buildPayParams(snap.values, s.wage_region, policy, snap.snapshot.otExempt);
   const base = computePay({
     baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
@@ -91,6 +95,7 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
     otYearUsed: ctxLine.otYearUsed, partialMonth: ctxLine.partialMonth,
     items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
     taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: ctxLine.commitment, // B9: không cư trú, vãng lai
+    backIns: ctxLine.backIns,
   }, params);
   const result = applyMonthTax(base, ctxLine.prior, params.pit); // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)
   findings.push(...result.findings);
@@ -139,6 +144,10 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
   const prior = await priorTaxOf(tx, staff.map((s) => s.employee_id), period, runId);
   const committed = await commitmentsOf(tx, staff.map((s) => s.employee_id), Number(period.slice(0, 4)));
   const prod = await approvedProdPay(tx, period, staff.map((s) => s.employee_id));
+  // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17: dòng truy lĩnh / truy thu kiểm kỳ gốc đã khoá, truy đóng BH theo bảng gốc (đóng góp)
+  const adj = await prepareAdjustments(tx, period, staff.map((s) => ({
+    employeeId: s.employee_id, wageRegion: s.wage_region, adjustments: inputs.get(s.employee_id)?.adjustments ?? [],
+  })));
   const from = periodStart(period); const to = periodEnd(period);
   const rows: Computed[] = [];
   const blocks: PayFinding[] = [];
@@ -156,9 +165,11 @@ async function computeAll(tx: Tx, staff: Staff[], inputs: Map<string, LineInput>
       input = { ...input, paidDays: a.paidDays, unpaidDays: a.unpaidDays, holidayDays: a.holidayDays, otWeekday: a.otWeekday, otWeekend: a.otWeekend, otHoliday: a.otHoliday,
         nightHours: a.nightHours, otNightHours: a.otNightHours, otEligWeekday: a.otEligWeekday, otEligWeekend: a.otEligWeekend, otEligHoliday: a.otEligHoliday };
     }
-    input = { ...input, items: withProdItem(input.items, prod.get(s.employee_id)) };
+    const a = adj.get(s.employee_id);
+    input = { ...input, items: withAdjustmentItems(withProdItem(input.items, prod.get(s.employee_id)), a) };
     const c = computeLine(k, s, input, snap, policy, standardDays, deps.get(s.employee_id) ?? 0, adv.get(s.employee_id) ?? 0,
-      { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to, prior: prior.get(s.employee_id) ?? NO_PRIOR, commitment: committed.has(s.employee_id) });
+      { otYearUsed: ytd.get(s.employee_id) ?? 0, partialMonth: s.cover_from > from || s.cover_to < to, prior: prior.get(s.employee_id) ?? NO_PRIOR, commitment: committed.has(s.employee_id),
+        backIns: a?.backIns, extra: a ? [...a.blocks, ...a.warnings] : undefined });
     blocks.push(...c.blocks);
     rows.push({ s, input, result: c.result, warnings: c.warnings });
   });

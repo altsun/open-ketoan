@@ -4,11 +4,23 @@
  * Chi nhánh chưa ghi sổ bảng lương kỳ này không nằm trong phiếu — nộp tiếp phiếu khác khi bảng đã ghi sổ.
  */
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05 (S044-18): form nộp BH gộp theo đơn vị (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { DEADLINE, M, fieldErrors, focusFirst, money, type InsRemit, type UnitDue } from '../lib';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** Chữ hiện khi rê chuột vào dấu ? cạnh nhãn ô (mỗi ý một dòng). */
+const GIAI_THICH = {
+  payDate: [
+    'Ngày chuyển tiền cho cơ quan BHXH; là ngày của các chứng từ ghi sổ (mỗi chi nhánh trong phiếu một chứng từ).',
+    'Phiếu ghi sổ ngay khi bấm Nộp. Số nộp không sửa tay: đúng bằng BHXH + BHYT + BHTN còn phải nộp của các bảng lương đã ghi sổ.',
+    'Mỗi quỹ ghi theo lý do nộp ở NSU09 (Nộp BHXH / BHYT / BHTN); chưa khai lý do thì máy chặn.',
+  ],
+  note: ['Ghi chú lưu trên phiếu nộp và từng dòng nộp của phiếu; không ảnh hưởng số tiền hay định khoản.'],
+};
+const hint = (k: keyof typeof GIAI_THICH) => GIAI_THICH[k].join('\n');
 
 export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () => void; onDone: (msg: string, remitId: string) => void }) {
   const api = useApi();
@@ -63,11 +75,11 @@ export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () 
             { key: 'due', header: 'Số nộp', type: 'money', sum: true, bold: true, width: 150 },
           ]} />
         <div>
-          <div data-field="payDate"><Field label="Ngày nộp">
+          <div data-field="payDate"><Field label="Ngày nộp" hint={hint('payDate')}>
             <input className={`input${errs.payDate ? ' is-invalid' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chứng từ nộp" />
           </Field>{box('payDate')}</div>
         </div>
-        <div data-field="note"><Field label="Ghi chú"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú phiếu nộp" /></Field></div>
+        <div data-field="note"><Field label="Ghi chú" hint={hint('note')}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú phiếu nộp" /></Field></div>
         <div className="muted">Lý do nộp từng quỹ (cặp Nợ 338x / Có tiền) lấy ở cài đặt NSU09 (Nộp BHXH / BHYT / BHTN). Huỷ phiếu ở thẻ Phiếu nộp — huỷ cả phiếu, không huỷ lẻ từng dòng.</div>
       </div>
     </Modal>

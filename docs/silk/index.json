@@ -202,7 +202,30 @@
         "PIT return",
         "danh mục nhân viên",
         "DM04",
-        "employee master"
+        "employee master",
+        "nhập Excel",
+        "excel import",
+        "bảng trích bảo hiểm",
+        "insurance contribution report",
+        "người phụ thuộc",
+        "dependents report",
+        "nhắc hạn",
+        "deadline reminder",
+        "đợt trả lương",
+        "pay round",
+        "trả lương chậm",
+        "late salary",
+        "vùng lương",
+        "wage zone",
+        "truy lĩnh",
+        "truy thu",
+        "back pay",
+        "salary clawback",
+        "truy đóng BH",
+        "lương treo",
+        "bị trả về",
+        "bounced salary transfer",
+        "unpaid salary"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -213,7 +236,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "68f6bc11f7cde7cae14d90d607bb6364b33868b7",
+      "commit": "0b0eda9cdb5dd00ae3ea6ca27c3ecc13af7b4c64",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -624,6 +647,49 @@
         "related": [],
         "supersedes": [],
         "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.action-authorization",
+      "title": "Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu",
+      "intent": "Mọi action có quyền của open-ketoan từ chối người gọi thiếu quyền hoặc gọi qua trợ lý tới action không mở, và không để lại hiệu ứng.",
+      "keywords": [
+        "SI-02",
+        "phân quyền",
+        "quyền",
+        "từ chối",
+        "FORBIDDEN",
+        "trợ lý",
+        "authorization",
+        "permission",
+        "inherit"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "75ef550d7b4a96f049c716e846ddb2afdc92a12b",
+      "path": "docs/silk/trust.action-authorization.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [
+          "hoanganh8389/open-silk:trust.authorization"
+        ],
         "composed_of": []
       },
       "inbound": {

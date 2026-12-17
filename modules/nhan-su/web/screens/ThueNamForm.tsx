@@ -3,9 +3,16 @@
  * Cam kết thu nhập dưới ngưỡng → người khấu trừ vãng lai tạm không khấu trừ. Uỷ quyền quyết toán → doanh nghiệp quyết toán thay.
  */
 // [2026-12-13 06:45 PM khanhtd] PHASE-044 — B9 (S044-11): form cam kết / uỷ quyền thuế năm (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type TaxYear } from '../lib';
+
+/** Chữ của dấu ? cạnh nhãn ô (rê chuột để xem). */
+const H_GHI_CHU = [
+  'Ghi số giấy cam kết / giấy uỷ quyền và ngày nhận để tra lại khi cần.',
+  'Chỉ lưu để tra, không ảnh hưởng số tính thuế. Tối đa 500 ký tự.',
+].join('\n');
 
 export function ThueNamForm({ row, year, onClose, onDone }: { row: TaxYear; year: number; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -46,7 +53,7 @@ export function ThueNamForm({ row, year, onClose, onDone }: { row: TaxYear; year
         <div data-field="authorized"><label title={authBlocked ? 'Cá nhân không cư trú không uỷ quyền quyết toán được' : 'Giấy uỷ quyền quyết toán thuế năm'}>
           <input type="checkbox" checked={v.authorized} disabled={authBlocked && !v.authorized} onChange={(e) => setV({ ...v, authorized: e.target.checked })} /> Đã nhận giấy uỷ quyền quyết toán thuế năm {year}
         </label>{authBlocked && <div className="muted">Hồ sơ là cá nhân không cư trú — không nhận uỷ quyền (sửa hồ sơ ở NSU02 nếu nhầm).</div>}{msg('authorized')}</div>
-        <Field label="Ghi chú (số giấy, ngày nhận)"><input className="input" value={v.note} maxLength={500} onChange={(e) => setV({ ...v, note: e.target.value })} title="Ghi chú" /></Field>
+        <Field label="Ghi chú (số giấy, ngày nhận)" hint={H_GHI_CHU}><input className="input" value={v.note} maxLength={500} onChange={(e) => setV({ ...v, note: e.target.value })} title="Ghi chú" /></Field>
       </div>
     </Modal>
   );

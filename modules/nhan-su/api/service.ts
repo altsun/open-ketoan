@@ -21,6 +21,8 @@ import {
   updateEmployee, type EmployeeValues, type Tx,
 } from './store.js';
 import { requestBankChange } from './so-tai-khoan.js';
+import { setEmployeeZone } from './store-vh.js';
+import { resolveZone } from './vung-luong.js';
 
 export const LIB = 'vn.tham-so-phap-ly';
 export const P = {
@@ -44,6 +46,8 @@ export const P = {
   lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
   // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: quyền khai đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh) (đóng góp)
   dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  // [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: quyền khai danh mục vùng lương, đợt trả lương (đóng góp)
+  cdSua: 'nhan-su:cai-dat-sua',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -143,12 +147,18 @@ export type SaveEmployeeInput = EmployeeIn & { id?: string; version?: number };
 
 const clean = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null);
 
+// [2026-12-16 10:22 PM khanhtd] PHASE-044 — nhập Excel: tách thân hàm lưu thành hàm nhận tx để trình nhập chạy từng dòng trong SAVEPOINT (đóng góp)
 export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
+  return ctx.data.module((tx) => luuNhanVienTx(ctx, tx, i));
+}
+
+/** Thân của luuNhanVien trong giao dịch có sẵn. `dm04Sap`: mã chưa có ở DM04 vẫn cho qua (trình nhập chạy thử — màn thêm DM04 trước khi ghi thật). */
+export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeInput, opt: { dm04Sap?: boolean } = {}) {
   const findings = checkEmployee(i);
   throwIfBlocked('Hồ sơ nhân viên chưa đúng — xem các ô được đánh dấu', findings);
   assertBranch(ctx, i.branchCode);
   if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:nhan-vien-sua)');
-  return ctx.data.module(async (tx) => {
+  {
     const v: EmployeeValues = {
       code: i.code.trim(), fullName: i.fullName.trim(), branchCode: i.branchCode.trim(), hireDate: i.hireDate, wageRegion: i.wageRegion,
       idNumber: clean(i.idNumber), personalTaxCode: clean(i.personalTaxCode), socialInsuranceNo: clean(i.socialInsuranceNo),
@@ -170,11 +180,14 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
       if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
     } else {
       const dm = await dm04(tx, v.code);
-      if (!dm) throw oneBlock('code', 'NS_NV_DM04_MISSING', `Mã ${v.code} chưa có trong Danh mục nhân viên (DM04) — thêm vào danh mục trước rồi lưu hồ sơ`);
-      if (!dm.isActive) throw oneBlock('code', 'NS_NV_DM04_INACTIVE', `Mã ${v.code} đang ngừng dùng ở Danh mục nhân viên (DM04)`);
+      if (!dm && !opt.dm04Sap) throw oneBlock('code', 'NS_NV_DM04_MISSING', `Mã ${v.code} chưa có trong Danh mục nhân viên (DM04) — thêm vào danh mục trước rồi lưu hồ sơ`);
+      if (dm && !dm.isActive) throw oneBlock('code', 'NS_NV_DM04_INACTIVE', `Mã ${v.code} đang ngừng dùng ở Danh mục nhân viên (DM04)`);
       const dup = await employeeByCode(tx, v.code);
       if (dup) throw Errors.conflict(`Đã có hồ sơ nhân viên mã ${v.code} (${dup.full_name})`, { findings: [{ field: 'code', code: 'NS_NV_CODE_TAKEN', title: `Đã có hồ sơ mã ${v.code}`, level: 'block' }] });
     }
+    // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: chọn mục danh mục vùng → vùng pháp lý theo mục (đóng góp)
+    const zone = await resolveZone(tx, i.wageZoneCode, v.wageRegion, cur?.wage_zone_id ?? null);
+    v.wageRegion = zone.region;
     const same = await sameIdentity(tx, id, v.idNumber, v.personalTaxCode);
     const idClash = same.find((s) => v.idNumber && s.id_number === v.idNumber);
     const taxClash = same.find((s) => v.personalTaxCode && s.personal_tax_code === v.personalTaxCode);
@@ -194,6 +207,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
     } else {
       id = await insertEmployee(tx, ctx.tenant.id, v, ctx.actor.id);
     }
+    await setEmployeeZone(tx, id, zone.zoneId);
     await replaceDependents(tx, ctx.tenant.id, id, i.dependents, ctx.actor.id);
 
     // Người phụ thuộc đã được nhân viên khác đăng ký giảm trừ trùng tháng → cảnh báo (một người phụ thuộc chỉ giảm trừ cho một người / kỳ).
@@ -206,7 +220,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
     const saved = await getEmployee(tx, id);
     if (bankChange) findings.push({ field: 'bankAccount', code: 'NS_STK_SUBMITTED', title: `Số tài khoản mới chờ duyệt — hồ sơ giữ số cũ tới khi người khác duyệt (yêu cầu ${bankChange.id})`, level: 'warn' });
     return { employee: { ...toEmployee(saved!), dependents: await dependentsOf(tx, id) }, warnings: warns(findings), bankChange };
-  });
+  }
 }
 
 export async function ngungNhanVien(ctx: ActionContext, i: { id: string; version: number; active: boolean }) {
@@ -233,13 +247,26 @@ export async function dsHopDong(ctx: ActionContext, i: { employeeId?: string; st
 
 export type SaveContractInput = ContractIn & { id?: string; version?: number; employeeId: string; contractNo: string; note?: string };
 
+// [2026-12-16 10:22 PM khanhtd] PHASE-044 — nhập Excel: tách thân hàm lưu thành hàm nhận tx để trình nhập chạy từng dòng trong SAVEPOINT (đóng góp)
 export async function luuHopDong(ctx: ActionContext, i: SaveContractInput) {
+  const prep = await chuanBiHopDong(ctx, i);
+  return ctx.data.module((tx) => luuHopDongTx(ctx, tx, i, prep));
+}
+
+export type HopDongPrep = { region: number; p: ContractParams; checks: Record<string, unknown> };
+
+/** Phần đọc NGOÀI ctx.data.module của luuHopDong: thư viện tham số pháp lý chỉ đọc được bằng vai trò API. */
+export async function chuanBiHopDong(ctx: ActionContext, i: SaveContractInput): Promise<HopDongPrep> {
   throwIfBlocked('Hợp đồng chưa đúng — xem các ô được đánh dấu', checkContractShape(i));
   // Thư viện đọc NGOÀI ctx.data.module: trong khối, giao dịch chạy bằng vai trò mod_nhan_su_rw, không đọc được bảng cấu hình thư viện của Core.
   const region = await ctx.data.module(async (tx) => (await getEmployee(tx, i.employeeId))?.wage_region);
   if (region === undefined) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_UNKNOWN', `Không có hồ sơ nhân viên ${i.employeeId}`);
-  const { p, checks } = await contractParams(ctx, i, region);
-  return ctx.data.module(async (tx) => {
+  return { region, ...(await contractParams(ctx, i, region)) };
+}
+
+/** Thân của luuHopDong trong giao dịch có sẵn. */
+export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractInput, { region, p, checks }: HopDongPrep) {
+  {
     const emp = await getEmployee(tx, i.employeeId, true); // khoá hồ sơ: hai hợp đồng cùng nhân viên lưu / duyệt lần lượt
     if (!emp) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_UNKNOWN', `Không có hồ sơ nhân viên ${i.employeeId}`);
     if (emp.wage_region !== region) throw Errors.conflict(`Vùng lương của nhân viên ${emp.code} vừa đổi — tải lại rồi lưu`, { cause: 'version' });
@@ -270,7 +297,7 @@ export async function luuHopDong(ctx: ActionContext, i: SaveContractInput) {
       id = await insertContract(tx, ctx.tenant.id, values, ctx.actor.id);
     }
     return { contract: toContract((await getContract(tx, id))!), warnings: warns(findings) };
-  });
+  }
 }
 
 /** Duyệt: kiểm lại toàn bộ luật với tham số và hợp đồng khác tại thời điểm duyệt (bản nháp có thể đã cũ). */
