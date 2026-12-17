@@ -204,7 +204,11 @@
         "DM04",
         "employee master",
         "nhập Excel",
-        "excel import"
+        "excel import",
+        "bảng trích bảo hiểm",
+        "insurance contribution report",
+        "người phụ thuộc",
+        "dependents report"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -215,7 +219,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "5add8df60519324c224b61ffc053399c445d2d71",
+      "commit": "6d17b71d098e4f8f2e6d0963e6e57e97f8f4adad",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
