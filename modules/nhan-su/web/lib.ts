@@ -61,6 +61,14 @@ export const KIND: Record<Kind, string> = { probation: 'Thử việc', fixed_ter
 export const C_STATUS: Record<CStatus, string> = { draft: 'Nháp', running: 'Đang hiệu lực', terminated: 'Đã chấm dứt', cancelled: 'Đã huỷ' };
 export const LEVEL: Record<string, string> = { quan_ly: 'Quản lý doanh nghiệp', cao_dang: 'Cao đẳng trở lên', trung_cap: 'Trung cấp, công nhân kỹ thuật', khac: 'Công việc khác' };
 export const REGION = ['I', 'II', 'III', 'IV'];
+// [2026-12-17 08:40 AM khanhtd] PHASE-044 — giải thích vùng lương tối thiểu cho dấu ? ở hồ sơ và tệp mẫu nhập Excel (đóng góp)
+/** Giải thích ô Vùng lương tối thiểu (dấu ? ở form hồ sơ, ghi chú cột của tệp mẫu). Không ghi số tiền: mức đổi theo nghị định, đọc ở thư viện. */
+export const GIAI_THICH_VUNG = [
+  'Nhà nước chia xã, phường thành 4 vùng, mỗi vùng một mức lương tối thiểu tháng: Vùng I cao nhất (nội thành và vùng phát triển nhất của Hà Nội, TP.HCM, Hải Phòng, khu công nghiệp lớn), Vùng II, Vùng III thấp dần, Vùng IV thấp nhất (nông thôn, miền núi).',
+  'Chọn theo NƠI LÀM VIỆC thực tế (địa bàn chi nhánh / cửa hàng), không theo nơi ở hay quê quán. Chưa rõ thì hỏi kế toán vùng của chi nhánh.',
+  'Dùng khi lập, duyệt hợp đồng lao động: lương cơ bản không được thấp hơn mức tối thiểu của vùng tại ngày bắt đầu hợp đồng.',
+  'Mức từng vùng đọc ở Kho thư viện (HT14), thư viện vn.tham-so-phap-ly — nghị định đổi mức thì cập nhật ở đó, không phải sửa hồ sơ.',
+].join('\n');
 
 /** Lỗi máy chủ → { ô: câu báo } (details.findings) để tô ô và cuộn tới. */
 export function fieldErrors(err: unknown): Record<string, string> {

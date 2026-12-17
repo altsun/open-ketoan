@@ -10,10 +10,11 @@
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô đoàn viên, cá nhân cư trú cho bảng lương (đóng góp)
 // [2026-12-11 05:15 PM khanhtd] PHASE-044 — B4: nhóm chi phí, bộ phận, nhóm lương bảo mật, mã đối tượng của nhân viên (đóng góp)
 // [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: hồ sơ là gốc, lưu / ngừng dùng đẩy tên + trạng thái sang Danh mục nhân viên (đóng góp)
+// [2026-12-17 08:40 AM khanhtd] PHASE-044 — dấu ? Vùng lương tối thiểu: giải thích vùng, cách chọn, nơi lấy mức (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
-import { COST_GROUP, EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
+import { COST_GROUP, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
 
 type Row = Dependent & { key: number };
 let seq = 0;
@@ -128,8 +129,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           <div data-field="hireDate"><Field label="Ngày vào làm (bắt buộc)">
             <input className={`input${bad('hireDate')}`} type="date" name="hireDate" value={v.hireDate} disabled={!editable} onChange={(e) => set('hireDate', e.target.value)} title="Ngày vào làm" />
           </Field>{msg('hireDate')}</div>
-          <div data-field="wageRegion"><Field label="Vùng lương tối thiểu" hint="Theo địa bàn nơi làm việc">
-            <select className={`input${bad('wageRegion')}`} name="wageRegion" value={v.wageRegion} disabled={!editable} onChange={(e) => set('wageRegion', Number(e.target.value))} title="Vùng lương tối thiểu I–IV">
+          <div data-field="wageRegion"><Field label="Vùng lương tối thiểu" hint={GIAI_THICH_VUNG}>
+            <select className={`input${bad('wageRegion')}`} name="wageRegion" value={v.wageRegion} disabled={!editable} onChange={(e) => set('wageRegion', Number(e.target.value))} title={GIAI_THICH_VUNG}>
               {REGION.map((r, i) => <option key={r} value={i + 1}>Vùng {r}</option>)}
             </select>
           </Field>{msg('wageRegion')}</div>

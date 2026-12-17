@@ -9,7 +9,7 @@
 // [2026-12-16 10:52 PM khanhtd] PHASE-044 — nhập Excel: khai 4 loại nhập (cột mẫu, ví dụ, cách điền) và gọi action nhập của module (đóng góp)
 import type { ImportField, ImportKind, ImportResult, UiKitApi } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from './dm04';
-import { COST_GROUP, DAY_CODE, EMP_STATUS, HALF_CODES, KIND, LEVEL, M, type Timesheet } from './lib';
+import { COST_GROUP, DAY_CODE, EMP_STATUS, GIAI_THICH_VUNG, HALF_CODES, KIND, LEVEL, M, type Timesheet } from './lib';
 
 type Dong = Record<string, string>;
 /** Dòng của trình nhập (`_row` = số dòng Excel) → dòng gửi máy chủ (`row`). */
@@ -24,7 +24,7 @@ const COT_NV: ImportField[] = [
   { key: 'fullName', header: 'Họ tên', required: 'moi', aliases: ['ho va ten', 'ten', 'ten nhan vien', 'ho ten nhan vien'], example: 'Nguyễn Văn A' },
   { key: 'branchCode', header: 'Chi nhánh', required: 'moi', aliases: ['ma chi nhanh', 'cn', 'noi lam viec'], example: 'CN01', note: 'Mã chi nhánh làm việc (trong phạm vi chi nhánh của bạn).' },
   { key: 'hireDate', header: 'Ngày vào làm', required: 'moi', aliases: ['ngay vao', 'ngay bat dau lam'], example: '01/03/2026', note: 'dd/mm/yyyy.' },
-  { key: 'wageRegion', header: 'Vùng lương', aliases: ['vung', 'vung luong toi thieu'], example: 'I', note: 'I, II, III, IV (hoặc 1–4). Hồ sơ mới để trống = vùng I.' },
+  { key: 'wageRegion', header: 'Vùng lương', aliases: ['vung', 'vung luong toi thieu'], example: 'I', note: `I, II, III, IV (hoặc 1–4). Hồ sơ mới để trống = vùng I.\n${GIAI_THICH_VUNG}` },
   { key: 'status', header: 'Tình trạng', aliases: ['trang thai', 'tinh trang lam viec'], example: 'Thử việc', note: `${nhan(EMP_STATUS)}. Hồ sơ mới để trống = Thử việc.` },
   { key: 'idNumber', header: 'Số CCCD', aliases: ['cccd', 'can cuoc', 'so can cuoc', 'cmnd'], example: '001200000001', note: '12 chữ số; không trùng hồ sơ khác.' },
   { key: 'personalTaxCode', header: 'MST cá nhân', aliases: ['mst', 'ma so thue', 'ma so thue ca nhan'], note: '10 hoặc 12 chữ số; không trùng hồ sơ khác.' },
