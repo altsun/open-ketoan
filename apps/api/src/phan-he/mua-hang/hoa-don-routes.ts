@@ -47,6 +47,7 @@ import { capMaTamHoaDon, danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, t
 import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, ghepDongHoaDon, ghepDongSchema, tuChoi, tuChoiSchema } from './ghep-ma.js';
 import { Errors } from '../../core/errors.js';
 import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
+import { voiTienDo } from './ai/tien-do.js';
 import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -313,7 +314,7 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
     input: docHoaDonInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/doc', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
-    handler: async (ctx, input) => { const a = ctx.legacyAuth; return docHoaDonAi(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input); },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return voiTienDo(a.tenantId, a.actor, input.maTienDo, (bao) => docHoaDonAi(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input, bao)); },
   }),
   defineAction({
     id: 'mua-hang.invoice.ai-ghi', title: 'Ghi hoá đơn đầu vào AI đọc (sau khi xem lại): tạo NCC nếu cần, đính tệp gốc', tags,

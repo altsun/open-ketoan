@@ -305,11 +305,14 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       const top = wrap.getBoundingClientRect().top + (panel?.scrollTop ?? 0);
       // Phần sau bảng trong cùng thẻ: phân trang, ghi chú… cộng lề dưới.
       let after = 18;
+      // [2026-12-17 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5: phần tử nổi (khung phiếu toàn trang, ngăn, hộp thoại — position fixed / absolute) không chiếm
+      //   chỗ dưới bảng: trước cộng cả chiều cao khung phiếu đang mở → bảng thu về tối thiểu (~4 dòng) và đóng phiếu không tính lại (đóng góp)
+      const noi = (el: Element) => { const pos = getComputedStyle(el).position; return pos === 'fixed' || pos === 'absolute'; };
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — trừ cả phần nằm SAU vùng bảng trong khối bảng (chân "Tổng số" của kiểu gọn…): trước không trừ → trang tràn, hai thanh cuộn dọc (đóng góp)
-      for (let el: Element | null = wrap.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
-      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
+      for (let el: Element | null = wrap.nextElementSibling; el; el = el.nextElementSibling) if (!noi(el)) after += (el as HTMLElement).offsetHeight;
+      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) if (!noi(el)) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
-      if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
+      if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask') && !noi(el)) after += (el as HTMLElement).offsetHeight;
       const goc = Math.floor(bottom - top - after);
       let h = Math.max(p.minFitHeight ?? 240, goc - thuBot.current);
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — kiểm lại: khung cuộn của trang (ws-panel / trang) vẫn tràn (lề, đệm của các lớp bọc ngoài) thì thu bảng đúng bằng phần tràn —

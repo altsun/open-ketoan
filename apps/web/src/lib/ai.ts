@@ -16,6 +16,10 @@ export interface DongLichSu {
   id: string; luc: string; nguoi: string; trangThai: string; tep: { ten: string; mime: string; kb: number }[]; moHinh: string; nhaCungCap: string; tokenVao: number; tokenRa: number; ms: number; loi: string;
   loaiVanBan: string; tieuDe: string; so: string; doiTac: string; canhBao: number; apDung: { hopDong: string; luc: string; nguoi: string }[]; dungLai: number;
 }
+/** Tiến độ một lượt đọc đang chạy. */
+export interface TienDoDoc { giaiDoan: 'gui' | 'xem' | 'viet' | 'doi_chieu'; trangThai: 'dang' | 'xong' | 'loi'; dong: { giay: number; loai: 'viec' | 'nghi' | 'loi'; chu: string }[]; dangNghi: string; kyTu: number; soDong: number; giay: number; imLangGiay: number }
+/** Mã một lượt đọc — màn hình đặt, gửi kèm tệp rồi dùng để hỏi tiến độ (không dùng randomUUID: trang http nội bộ không có). */
+export const taoMaTienDo = () => `td-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 export interface SuaLai { truong: string; aiDoc: string; dungLa: string }
 export interface GoiYMau { mst: string; doiTac: string; loaiVanBan: string; suaLai: SuaLai[]; lan: number; gan: string; mauCo: string | null }
 export interface VanBanGan { id: string; luc: string; ganLuc: string; ganBoi: string; loai: string; tieuDe: string; so: string; ketQua: J; phuLuc?: { id: string; so: string; soThayDoi: number } | null; phuLucLoi?: string }
@@ -27,7 +31,8 @@ export const aiApi = {
   cauHinh: () => api.get<AiCauHinhDoc>(`${P}/cau-hinh`),
   luuCauHinh: (cauHinh: AiCauHinh, khoa?: string | null) => api.put<{ ok: boolean; khoa: string }>(`${P}/cau-hinh`, { cauHinh, ...(khoa !== undefined ? { apiKey: khoa } : {}) }),
   thuKetNoi: () => api.post<{ moHinh: string; ms: number; tokenVao: number; tokenRa: number; traLoi: string }>(`${P}/thu-ket-noi`, {}),
-  nhanDien: (b: { tep: { ten: string; mime: string; base64: string }[]; goiY?: string; loaiHopDong?: string; lamLai?: boolean }) => api.post<KetQuaNhanDien>(`${P}/hop-dong/nhan-dien`, b),
+  nhanDien: (b: { tep: { ten: string; mime: string; base64: string }[]; goiY?: string; loaiHopDong?: string; lamLai?: boolean; maTienDo?: string }) => api.post<KetQuaNhanDien>(`${P}/hop-dong/nhan-dien`, b),
+  tienDo: (ma: string) => api.getQuiet<TienDoDoc | null>(`${P}/tien-do/${ma}`).then((r) => r.data),
   apDung: (id: string, hopDong: string, apVao: string[], suaLai: SuaLai[] = []) => api.post(`${P}/nhat-ky/${encodeURIComponent(id)}/ap-dung`, { hopDong, apVao, suaLai }),
   gan: (id: string, hopDong: string) => api.post<{ hopDong: string; soVanBan: number; phuLuc: { id: string; so: string; soThayDoi: number } | null; phuLucLoi: string }>(`${P}/hop-dong/gan`, { id, hopDong }),
   goiYMauHoc: () => api.get<GoiYMau[]>(`${P}/mau-hoc/goi-y`),
