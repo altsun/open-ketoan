@@ -21,6 +21,8 @@ export type PhanThuong = {
 };
 export type BaoGiaDiem = {
   enabled: boolean; tierName?: string; balance?: number; available?: number; rewards: PhanThuong[]; points: number; earned: number;
+  /** NT-BH-130 P4: phần thưởng khách chọn được (màn BH10). */
+  choices?: { index: string; kind: 'gift' | 'voucher'; name: string; points: number; sku?: string; quantity: number; canRedeem: boolean }[];
   voucher?: { code: string; name: string; amount: number }; problems: string[];
 };
 /** Điểm trên thân phiếu: khách chọn (đổi / voucher), báo trước lúc Ghi, phần đã áp lúc Duyệt. */

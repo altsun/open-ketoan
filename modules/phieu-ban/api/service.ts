@@ -82,6 +82,7 @@ async function apDiemLucDuyet(ctx: ActionContext, r: Pick<DocRow, 'doc_id' | 'br
 }
 // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — không bỏ duyệt: Lập điều chỉnh (phiếu mới) + Huỷ (đảo) (đóng góp)
 import { chanPhieuTra, chuanBiDieuChinh, datThan, dcCua, phieuSauCua, sauCua, type DieuChinhBan, type HuyBan, type PhieuSauBan } from './dieu-chinh.js';
+import { chanHoaDon } from './hoa-don.js';
 
 /** Nhân viên bán mặc định = người lập (tài khoản người dùng; khoá API / AI không phải nhân viên → không gán) — như máy bán NT-BH-105. */
 export function nhanVienMacDinh(actor: { id: string; name?: string | null; kind?: string }): { code: string; name: string } | undefined {
@@ -688,6 +689,8 @@ export async function huyPhieu(ctx: ActionContext, id: string, reason: string) {
   const r = await ctx.data.module(async (tx) => {
     const row = await getDoc(tx, id, true);
     if (row.status === 'cancelled') throw Errors.conflict(`Phiếu ${row.doc_no} đã huỷ`);
+    // [2026-12-17 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P3: hoá đơn đang / đã phát hành → không huỷ (đóng góp)
+    chanHoaDon(row, 'huỷ');
     const sau = await phieuSauCua(tx, row.doc_id);
     if (sau) throw Errors.conflict(`Phiếu ${row.doc_no} đang có phiếu điều chỉnh ${sau.doc_no} — huỷ hoặc ghi sổ phiếu đó trước`);
     if (row.status === 'draft') {

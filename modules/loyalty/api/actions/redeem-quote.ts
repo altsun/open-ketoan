@@ -35,7 +35,7 @@ export default defineAction({
     }
     if (!program) {
       if (i.redeem.length) problems.push(`Cửa hàng ${i.branch} chưa có chính sách tích điểm — không đổi điểm được`);
-      return { enabled: false, problems, ...(voucher ? { voucher } : {}), rewards: [], points: 0, earned: 0 };
+      return { enabled: false, problems, ...(voucher ? { voucher } : {}), rewards: [], choices: [], points: 0, earned: 0 };
     }
     if (i.redeem.length && !i.customer) problems.push('Đổi điểm phải chọn khách thành viên');
     const quote = quoteRedeem(program.program, history, { orderId: i.orderId, orderTotal: i.orderTotal, redeem: i.customer ? i.redeem : [], storeId: program.storeId, now });
@@ -48,7 +48,7 @@ export default defineAction({
       : null;
     return {
       enabled: true, programVersion: program.version, tierKey: quote.tierKey, tierName: quote.tierName,
-      balance: balanceOf(history), available: quote.available, rewards: quote.rewards, points: quote.points,
+      balance: balanceOf(history), available: quote.available, rewards: quote.rewards, choices: quote.choices, points: quote.points,
       earned: earn?.points ?? 0, ...(voucher ? { voucher } : {}), problems: [...problems, ...quote.problems],
     };
   }),
