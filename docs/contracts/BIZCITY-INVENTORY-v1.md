@@ -36,7 +36,7 @@ inventory_lot_moves                  (CÓ, migration 0098) — phân lô của t
 
 Tồn theo lô = Σ inventory_lot_moves.qty theo (lot_id, branch_id, warehouse_code) — GET /api/v1/lots?split=1 (KHO05).
 
-inventory_movements                  (+ cột line_key: dự kiến PHASE-048 W1, migration 0255; original_line_ref: CHƯA CÓ)
+inventory_movements                  (+ cột line_key: CÓ, migration 0255 PHASE-048; original_line_ref: CHƯA CÓ)
   line_key        text               — khoá dòng ổn định giữa phiên bản, Kernel ghi từ lineKey của khuôn nạp; dòng cũ để null, đọc qua payload
   original_line_ref (event_id, line_key) null — dòng gốc của nghiệp vụ đảo chiều (R-INV-4); hôm nay nối mức chứng từ qua originalDocKey
 

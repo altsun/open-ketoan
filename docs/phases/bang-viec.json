@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 40
+      "count": 34
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 230
+      "count": 231
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 97
+      "count": 95
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 432
+      "count": 440
     }
   ],
   "items": [
@@ -12835,8 +12835,8 @@
       "phase": "PHASE-048",
       "title": "Phản biện Document Framework v1.0, ADR-0040, bộ tài liệu phase 00–14",
       "priority": "P0",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -12844,15 +12844,15 @@
       ],
       "facet": "F7",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 10
+      "line": 11
     },
     {
       "id": "S048-2",
       "phase": "PHASE-048",
       "title": "Đổi hợp đồng bizcitydocument@1 1.6.0-draft, bizcityinventory@1 0.3.0-draft",
       "priority": "P0",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -12860,45 +12860,18 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 11
+      "line": 12
     },
     {
       "id": "S048-3",
       "phase": "PHASE-048",
       "title": "Migration: inventorymovements.linekey + chỉ mục",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
-        "kho"
-      ],
-      "facet": "F1",
-      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 12
-    },
-    {
-      "id": "S048-4",
-      "phase": "PHASE-048",
-      "title": "Kernel ghi linekey từ lineKey của dòng nạp",
-      "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
-      "modules": [
         "kho"
       ],
       "facet": "F1",
@@ -12906,19 +12879,13 @@
       "line": 13
     },
     {
-      "id": "S048-5",
+      "id": "S048-4",
       "phase": "PHASE-048",
-      "title": "Vai returns; trigger chuyển kho: rejected → cancelled, nối phiếu trả",
+      "title": "Kernel ghi linekey từ lineKey của dòng nạp",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho"
       ],
@@ -12927,21 +12894,14 @@
       "line": 14
     },
     {
-      "id": "S048-6",
+      "id": "S048-5",
       "phase": "PHASE-048",
-      "title": "Hàm bizcitydoclines",
+      "title": "Vai returns; trigger chuyển kho: rejected → cancelled, nối phiếu trả",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
-        "chung-tu",
         "kho"
       ],
       "facet": "F1",
@@ -12949,25 +12909,35 @@
       "line": 15
     },
     {
-      "id": "S048-7",
+      "id": "S048-6",
       "phase": "PHASE-048",
-      "title": "Hàm bizcitytransferreconciliation + test ca A1–A5",
+      "title": "Hàm bizcitydoclines",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
+        "chung-tu",
         "kho"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 16
+    },
+    {
+      "id": "S048-7",
+      "phase": "PHASE-048",
+      "title": "Hàm bizcitytransferreconciliation + test ca A1–A5",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "kho"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 17
     },
     {
       "id": "S048-8",
@@ -12983,7 +12953,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 17
+      "line": 18
     },
     {
       "id": "S048-9",
@@ -12999,7 +12969,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 18
+      "line": 19
     },
     {
       "id": "S048-10",
@@ -13014,7 +12984,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 19
+      "line": 20
     },
     {
       "id": "S048-11",
@@ -13030,7 +13000,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 20
+      "line": 21
     },
     {
       "id": "S048-12",
@@ -13046,7 +13016,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 21
+      "line": 22
     },
     {
       "id": "S048-13",
@@ -13061,7 +13031,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 22
+      "line": 23
     },
     {
       "id": "S048-14",
@@ -13077,29 +13047,23 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 23
+      "line": 24
     },
     {
       "id": "S048-15",
       "phase": "PHASE-048",
       "title": "Ca C quy mô, đo p50 / p95 / p99",
       "priority": "P2",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w1-document-framework",
-        "state": "đang làm",
-        "since": "2026-12-18",
-        "dot": "PHASE-048 · W1 — Document Framework lean: linekey ở inventorymovements, vai returns, sửa trạng thái…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 24
+      "line": 25
     },
     {
       "id": "S048-16",
@@ -13115,7 +13079,23 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 25
+      "line": 26
+    },
+    {
+      "id": "S048-17",
+      "phase": "PHASE-048",
+      "title": "Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.amount của dòng chuyển khi tính giá vốn tháng, để h…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "chung-tu",
+        "kho"
+      ],
+      "facet": "F3",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 27
     }
   ]
 }

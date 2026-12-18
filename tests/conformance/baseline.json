@@ -1037,7 +1037,7 @@
           "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
         },
         {
-          "fp": "SC-SIG-2|packages/kernel/src/modules/inventory/inventory-movement.repository.ts|format:packages/kernel/src/modules/inventory/inventory-movement.repository.ts:104",
+          "fp": "SC-SIG-2|packages/kernel/src/modules/inventory/inventory-movement.repository.ts|format:packages/kernel/src/modules/inventory/inventory-movement.repository.ts:107",
           "file": "packages/kernel/src/modules/inventory/inventory-movement.repository.ts",
           "message": "dấu sai khuôn (cần [YYYY-MM-DD HH:MM AM/PM <người>] <MÃ> — <mô tả>): // [2026-11-17 Nguyễn Văn Thủy] thuế, chiết khấu của dòng mua / trả NCC (cùng dấu amount) cho công thức giá vốn tuỳ chọn",
           "why": "Dấu cũ của người đóng góp sai khuôn (thường thiếu giờ). R-SIG-3 cấm sửa dấu cũ; dấu mới dùng scripts/ky-dau.mjs.",

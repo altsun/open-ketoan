@@ -20,7 +20,8 @@ business_documents ──document_links(ledger)──▶ ledger.event:<docKey> =
 
 `bizcity_transfer_reconciliation(tenant, from, to)`: khuôn ở [03 §5](03-DATABASE-DESIGN.md).
 
-**Quy tắc ghép:** cộng lượng (sổ kho) và giá trị (sổ cái) **riêng** theo nhóm trước, rồi mới ghép. Không nối trực tiếp dòng kho × dòng sổ, không dùng `DISTINCT` trên số tiền.
+<!-- [2026-12-18 09:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — giá trị theo nhóm từ dòng kho; giá trị theo giá vốn tháng đối chiếu ở cấp tháng × mã hàng -->
+**Quy tắc ghép:** cộng theo nhóm trước, rồi mới ghép. Lượng và giá trị (khi dòng kho đã có `amount`) đọc từ sổ kho; giá trị hàng chuyển theo giá vốn tháng nằm ở phiếu giá vốn, gộp theo mã hàng, nên đối chiếu ở cấp tháng × mã hàng, không theo từng phiếu ([03 §5](03-DATABASE-DESIGN.md)). Không nối trực tiếp dòng kho × dòng sổ, không dùng `DISTINCT` trên số tiền.
 
 Bốn view nội bộ của v1.0 ánh xạ như sau:
 
