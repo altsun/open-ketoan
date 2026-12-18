@@ -7,7 +7,7 @@
 | Màn hình | NSU11 Thuế TNCN (thẻ tờ khai 05/KK) · NSU09 Cài đặt (tỉnh trụ sở) · NSU17 Đơn vị BHXH (cơ quan thuế quản lý) |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán thuế) |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Đã chốt Q-G09-1, Q-G09-2 (18/12/2026); quy tắc 5, 6 theo đề xuất, chờ xác nhận |
+| Trạng thái | Đã chốt 18/12/2026 (Q-G09-1, Q-G09-2; quy tắc 5, 6 giữ như đang làm) |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -39,7 +39,7 @@
 
 **Chốt 18/12/2026:** Q-G09-1 = tỉnh của đơn vị BHXH; Q-G09-2 = thuế thực khấu trừ theo chi nhánh của bảng.
 
-- Quy tắc 5, 6: làm theo đề xuất, chờ kế toán xác nhận.
+- Quy tắc 5, 6: **chốt 18/12/2026 giữ như đang làm** — chặn khi thiếu tỉnh trụ sở / chi nhánh chưa gắn đơn vị BHXH, chỉ cảnh báo khi thiếu MST chi nhánh / cơ quan thuế quản lý. <!-- [2026-12-18 10:19 PM khanhtd] PHASE-044 — G09: chốt quy tắc 5, 6 (đóng góp) -->
 - Đổi phụ lục mà [42] không đổi (chi nhánh đổi đơn vị BHXH sau khi nộp): chưa coi là khai bổ sung.
 - Tệp XML phụ lục: chờ mẫu / XSD như tờ khai.
 
@@ -50,7 +50,7 @@
 - NSU11 hiện [14] và bảng phụ lục; chặn NS_TK_PBT_HQ, NS_TK_PBT_PROVINCE; cảnh báo NS_TK_PBT_TAXCODE, NS_TK_PBT_AUTHORITY; bản ghi nhận nộp lưu phụ lục.
 - Test: `modules/nhan-su/test/to-khai.test.ts` (tình huống 1–4, 6, quy tắc 5), `apps/api/test/nhan-su-g09.test.ts` (tình huống 1, 3, 5, lưu phụ lục).
 
-**Còn mở:** quy tắc 5, 6 chờ kế toán xác nhận; đổi phụ lục mà [42] không đổi chưa coi là khai bổ sung; XML phụ lục chờ mẫu.
+**Còn mở:** đổi phụ lục mà [42] không đổi chưa coi là khai bổ sung; XML phụ lục chờ mẫu.
 
 ## 6. Tình huống nghiệm thu (dữ liệu giả)
 

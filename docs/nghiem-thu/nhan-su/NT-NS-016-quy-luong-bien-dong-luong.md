@@ -43,3 +43,11 @@ Xem quỹ lương từng tháng theo cửa hàng, bộ phận, tách phần cố
 | 4 | B tháng trước 10.000.000, tháng này 10.500.000 | 5% → không đánh dấu |
 | 5 | C mới vào tháng này | "Mới có thu nhập" |
 | 6 | Người xem không có quyền lương bảo mật, D lương bảo mật | Thấy tên D, không thấy số; tổng quỹ gồm D |
+
+## 6. Đã làm
+
+<!-- [2026-12-18 10:19 PM khanhtd] PHASE-044 — G15 / NT-NS-016: đã làm (đóng góp) -->
+- API: `GET /api/v1/m/nhan-su/bao-cao/quy-luong`, `GET /api/v1/m/nhan-su/bao-cao/bien-dong-luong` (quyền xem bảng lương, phạm vi chi nhánh được giao); đọc `fundLines` (`modules/nhan-su/api/store-bc.ts`), tính ở `fixedOf`, `payrollFund`, `payVariance` (`modules/nhan-su/api/domain/bao-cao.ts`).
+- Màn: NSU18 thẻ **Quỹ lương**, **Biến động lương**.
+- Test: `modules/nhan-su/test/bao-cao.test.ts` (tình huống 1–5, ngưỡng đổi, giảm cũng đánh dấu); `apps/api/test/nhan-su-g15.test.ts` (chỉ bảng đã ghi sổ, tổng khớp chi phí nhân sự G24, tình huống 6, mới / không còn thu nhập, ngưỡng sai → 400, lọc chi nhánh).
+- Bằng chứng (LOCAL_ONLY): module 234 / 234 `20261218T151843776Z-e05f3f67560cb2e3`; API 247 / 247 `20261218T151052693Z-0463f685871f7742`. Đột biến tính cố định cho cả bảng thưởng và bỏ trị tuyệt đối ở ngưỡng: 2 ca đỏ.

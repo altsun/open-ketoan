@@ -61,7 +61,7 @@ Nguồn số liệu chung: dòng thuế của mọi bảng đã ghi sổ có k�
 - NSU11 thẻ Tờ khai 05/QTT (`QttTab.tsx`); form ghi nhận nộp dùng chung (`ToKhaiNopForm.tsx`).
 - [41] chỉ báo (không tự miễn); kiểm mục 4 trừ các tổng đã đúng theo cách tính.
 
-**Còn mở:** Q-QTT-2, Q-QTT-3, Q-QTT-4; ánh xạ mục 3 chờ kế toán duyệt; XML chờ XSD.
+**Còn mở:** Q-QTT-3, Q-QTT-4; ánh xạ mục 3 chờ kế toán duyệt; XML chờ XSD.
 
 ## 5. Tình huống nghiệm thu (dữ liệu giả, điền sau khi duyệt ánh xạ)
 
@@ -76,7 +76,7 @@ Nguồn số liệu chung: dòng thuế của mọi bảng đã ghi sổ có k�
 
 - **Q-QTT-1 · ĐÃ CHỐT 18/12/2026: loại cộng tác viên khỏi [16], sửa cả 05/KK (tờ khai đã nộp không đổi).** <!-- [2026-12-18 03:12 PM khanhtd] PHASE-044 — G18: chốt Q-QTT-1 (đóng góp) -->
   Câu hỏi gốc · [16] "cá nhân cư trú có HĐLĐ"** (áp cho cả [16] của 05/KK): G08 chốt 16/12 đếm mọi người cư trú (lũy tiến và HĐ dưới 3 tháng). Từ G21 (18/12) có hồ sơ cộng tác viên **không có HĐLĐ**, hiện cũng bị đếm vào [16]. Đề xuất: [16] chỉ đếm hồ sơ loại "Nhân viên có HĐLĐ" (loại cộng tác viên ra khỏi [16], vẫn ở [15]); sửa cả 05/KK.
-- **Q-QTT-2 · [41]**: repo chưa có luật miễn số thuế còn phải nộp từ 50.000 đ trở xuống khi quyết toán thay. Đề xuất: thêm vào bảng quyết toán năm (dòng còn phải nộp ≤ 50.000 → không trừ lương, cộng vào [41]); cần kế toán xác nhận ngưỡng và cách hạch toán.
+- **Q-QTT-2 · [41]** — **chốt 18/12/2026: giữ như đang làm** — [41] chỉ hiện số để xem, chưa tự miễn dòng còn phải nộp từ 50.000 đ trở xuống. <!-- [2026-12-18 10:19 PM khanhtd] PHASE-044 — G18: chốt Q-QTT-2 (đóng góp) --> Ghi chú cũ: repo chưa có luật miễn số thuế còn phải nộp từ 50.000 đ trở xuống khi quyết toán thay. Đề xuất: thêm vào bảng quyết toán năm (dòng còn phải nộp ≤ 50.000 → không trừ lương, cộng vào [41]); cần kế toán xác nhận ngưỡng và cách hạch toán.
 - **Q-QTT-3 · phụ lục 05-1, 05-2, 05-3**: cần danh sách cột theo mẫu TT 89/2026 (kế toán gửi mẫu, hoặc cho phép đọc trang con hướng dẫn Kế toán Thiên Ưng). Chưa có thì phụ lục BLOCKED.
 - **Q-QTT-4 · đối chiếu văn bản gốc**: bảng chỉ tiêu mục 3 theo trang hướng dẫn, chưa đối chiếu Phụ lục I TT 89/2026 bản Công báo.
 - XML theo XSD của cơ quan thuế: BLOCKED như G08 (chưa có XSD).

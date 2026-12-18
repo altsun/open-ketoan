@@ -63,3 +63,19 @@ export async function staffCostOf(tx: Tx, period: string, branches: readonly str
        AND ${branches ? sql`r.branch_code = ANY(${branches as string[]})` : sql`true`}
      GROUP BY r.branch_code ORDER BY r.branch_code`.execute(tx)).rows;
 }
+
+// [2026-12-18 10:04 PM khanhtd] PHASE-044 — G15 / NT-NS-016: dòng quỹ lương — mọi bảng đã ghi sổ / đã chi của các tháng, theo chi nhánh của bảng (đóng góp)
+export type FundLineRow = {
+  period: string; kind: string; branch_code: string; org_unit_code: string | null; cost_group: string; employee_id: string; code: string; full_name: string;
+  confidential: boolean; gross: string; employer_ins: string; earnings: unknown;
+};
+
+export async function fundLines(tx: Tx, periods: readonly string[], branches: readonly string[] | null): Promise<FundLineRow[]> {
+  return (await sql<FundLineRow>`
+    SELECT r.period, r.kind, r.branch_code, e.org_unit_code, e.cost_group, l.employee_id::text, e.code, e.full_name, e.confidential,
+           l.gross::text, l.employer_ins::text, l.result->'earnings' AS earnings
+      FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id JOIN mod_nhan_su.employees e ON e.id = l.employee_id
+     WHERE r.status IN ('posted', 'paid') AND r.period = ANY(${periods as string[]})
+       AND ${branches ? sql`r.branch_code = ANY(${branches as string[]})` : sql`true`}
+     ORDER BY r.branch_code, e.code`.execute(tx)).rows;
+}
