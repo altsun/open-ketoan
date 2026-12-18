@@ -490,7 +490,7 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
 
 1. Ghi sổ đủ bảng lương, đợt thưởng có kỳ chi trong quý.
 2. NSU11, tab **Tờ khai 05/KK**, nhập quý `2027-Q1`. Bảng chỉ tiêu tách cư trú / không cư trú:
-   - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú (gồm cả HĐ dưới 3 tháng); [17]–[19] người đã bị khấu trừ thuế.
+   - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú có HĐLĐ (gồm cả HĐ dưới 3 tháng; cộng tác viên, thuê ngoài chỉ tính ở [15] — từ 18/12/2026); [17]–[19] người đã bị khấu trừ thuế.
    - [20]–[22] thu nhập chịu thuế đã trả; [24] thu nhập được miễn = phần làm thêm / làm đêm cao hơn giờ thường ([25]–[28] chưa chia theo loại).
    - [29]–[31] thu nhập chịu thuế của người bị khấu trừ; [32]–[34] thu nhập tính thuế; [35] thuế phát sinh; [42]–[44] thuế đã khấu trừ.
    - [23], [36], [45] chưa có dữ liệu nguồn nên bằng 0. [14] phân bổ chi nhánh khác tỉnh làm sau (G09). [04]–[10] người nộp thuế khai trên cổng thuế.
