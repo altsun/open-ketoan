@@ -12,6 +12,7 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- **Thêm:** KHO13 **Phân tích chuyển kho** (Kho → Nghiệp vụ kho): cửa hàng thiếu bao nhiêu so với tồn max, phiếu chuyển đang xử lý, tích mặt hàng lập phiếu chuyển kho nháp; **lịch chuyển kho** theo thứ của từng cửa hàng và danh sách đến lịch hôm nay. · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** — <!-- [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 (đóng góp) -->
 - **Thêm:** Cài đặt bán hàng (BH17) — bật *Đơn online* thì hiện khối **Kết nối bot**: tạo / thu hồi khoá API của bot, chép thông tin kết nối, tải tài liệu API để gửi bên triển khai bot (NT-BH-126). Không migration, không đổi định khoản. <!-- [2026-12-16 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-126 (đóng góp) -->
 
 ### Nhân sự – lương: tờ khai 05/KK-TNCN theo quý (PHASE-044 G08) <!-- [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (đóng góp) -->

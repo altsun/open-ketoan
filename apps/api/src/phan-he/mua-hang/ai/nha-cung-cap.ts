@@ -3,6 +3,7 @@
 // cùng một đầu vào (câu lệnh + tệp) và đầu ra (chữ + số token). Phần nghiệp vụ không biết đang dùng hãng nào (đóng góp)
 import Anthropic from '@anthropic-ai/sdk';
 import { Errors } from '../../../core/errors.js';
+import type { BaoTienDo } from './tien-do.js';
 
 export const NHA_CUNG_CAP = ['anthropic', 'openai'] as const;
 export type NhaCungCap = (typeof NHA_CUNG_CAP)[number];
@@ -11,7 +12,7 @@ export type MucSuyNghi = (typeof MUC_SUY_NGHI)[number];
 
 export interface TepGui { ten: string; mime: string; base64: string }
 export interface KetNoi { nhaCungCap: NhaCungCap; khoa: string; diaChi?: string; thoiGianChoMs?: number }
-export interface YeuCauAi { heThong: string; noiDung: string; tep: TepGui[]; moHinh: string; mucSuyNghi?: MucSuyNghi; toiDaToken?: number }
+export interface YeuCauAi { heThong: string; noiDung: string; tep: TepGui[]; moHinh: string; mucSuyNghi?: MucSuyNghi; toiDaToken?: number; /** Báo tiến độ trực tiếp ra màn hình. */ bao?: BaoTienDo }
 export interface KetQuaAi { text: string; moHinh: string; tokenVao: number; tokenRa: number; ms: number; dungVi: string }
 
 /** Loại tệp AI đọc được (ảnh chụp / scan / PDF). */
@@ -22,6 +23,8 @@ type AnhMime = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
 const coEffort = (m: string) => /^claude-(opus|sonnet|fable|mythos)-[5-9]|^claude-haiku-5|^claude-opus-4-[678]/.test(m);
 /** Trần token đầu ra theo đời mô hình (mô hình cũ không nhận 64.000). */
 const tranToken = (m: string) => (/^claude-3-(haiku|opus|sonnet)|^claude-3-5/.test(m) ? 8_192 : /^claude-opus-4-(0|1)|^claude-opus-4-2025/.test(m) ? 32_000 : 64_000);
+/** Mô hình tự suy nghĩ sẵn: xin thêm bản tóm tắt suy nghĩ để hiện tiến độ (không đổi mức nghĩ). */
+const tuNghi = (m: string) => /^claude-(opus|sonnet|haiku|fable|mythos)-[5-9]/.test(m);
 const coDuPhong = (m: string) => /^claude-(fable|mythos)-5|^claude-opus-5|^claude-sonnet-5-5/.test(m);
 
 export async function goiAi(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
@@ -44,6 +47,8 @@ async function goiClaude(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
     const muc = [y.mucSuyNghi, ...(y.mucSuyNghi && y.mucSuyNghi !== 'low' && coEffort(y.moHinh) ? ['low' as const] : [])];
     let tokenVao = 0, tokenRa = 0;
     for (let i = 0; i < muc.length; i += 1) {
+      y.bao?.luotMoi();
+      y.bao?.viec(i ? 'Kết quả quá dài bị cắt, đọc lại ở mức suy nghĩ thấp' : 'Đang gửi tệp cho AI', 'gui');
       // Đọc văn bản dài → stream để không vướng thời gian chờ HTTP; lấy trọn kết quả bằng finalMessage().
       const stream = client.beta.messages.stream({
         model: y.moHinh,
@@ -51,8 +56,15 @@ async function goiClaude(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
         system: [{ type: 'text', text: y.heThong, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content }],
         ...(coEffort(y.moHinh) && muc[i] ? { output_config: { effort: muc[i] } } : {}),
+        ...(y.bao && tuNghi(y.moHinh) ? { thinking: { type: 'adaptive' as const, display: 'summarized' as const } } : {}),
         ...(coDuPhong(y.moHinh) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
       });
+      if (y.bao) {
+        const bao = y.bao;
+        stream.on('streamEvent', (ev) => { if (ev.type === 'message_start') bao.viec('AI đã nhận tệp, đang xem từng trang', 'xem'); });
+        stream.on('thinking', (mau) => bao.nghi(mau));
+        stream.on('text', (mau) => bao.viet(mau));
+      }
       const msg = await stream.finalMessage();
       tokenVao += msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0);
       tokenRa += msg.usage.output_tokens;
@@ -85,6 +97,8 @@ async function goiOpenAi(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
   const timer = setTimeout(() => ctl.abort(), k.thoiGianChoMs ?? 600_000);
   const bd = Date.now();
   let res: Response;
+  y.bao?.luotMoi();
+  y.bao?.viec('Đã gửi tệp. Nhà cung cấp này không báo tiến độ từng bước, chờ trả kết quả một lần', 'xem');
   try {
     res = await fetch(`${base}/chat/completions`, {
       method: 'POST', signal: ctl.signal,

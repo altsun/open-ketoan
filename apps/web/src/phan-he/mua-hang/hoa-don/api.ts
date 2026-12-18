@@ -68,7 +68,7 @@ export const invoiceApi = {
   // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm / tạo NCC theo MST người bán từng hoá đơn (đóng góp)
   prepareMst: (invoices: ParsedInvoice[]) => api.post<PreparedMst[]>(`${P}/invoices/prepare-mst`, { invoices }),
   importMst: (list: { invoice: InvoiceInput; nccMoi: { mst: string; ten: string } | null }[]) => api.post<{ saved: { id: string; label: string }[]; skipped: { label: string; reason: string }[]; nccTao: string[] }>(`${P}/invoices/import-mst`, { list }),
-  aiDoc: (b: { ten: string; mime: string; base64: string; lamLai?: boolean }) => api.post<KetQuaDocAi>(`${P}/invoices/ai/doc`, b),
+  aiDoc: (b: { ten: string; mime: string; base64: string; lamLai?: boolean; maTienDo?: string }) => api.post<KetQuaDocAi>(`${P}/invoices/ai/doc`, b),
   aiGhi: (b: { ref: string; bam: string; invoice: InvoiceInput; nccMoi: { ten: string; mst: string; diaChi: string } | null; tep: { ten: string; mime: string; base64: string }; banAiDoc: Record<string, unknown>; suaLai: { truong: string; aiDoc: string; dungLa: string }[] }) =>
     api.post<{ id: string; label: string; partnerCode: string; nccMoi: boolean }>(`${P}/invoices/ai/ghi`, b),
   aiGanTep: (b: { invoiceId: string; ref: string; tep: { ten: string; mime: string; base64: string } }) => api.post<{ id: string; label: string }>(`${P}/invoices/ai/gan-tep`, b),

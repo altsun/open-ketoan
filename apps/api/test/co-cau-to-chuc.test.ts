@@ -4,6 +4,8 @@
  * Nhiều công ty gốc; đơn vị nhóm hiện thành nút ở /org-units/tree; chuyển nhánh tính lại cấp + đường dẫn; lịch sử sửa ghi ai, đổi gì.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
@@ -57,5 +59,39 @@ describe('Cơ cấu tổ chức một bảng đơn vị', () => {
     await ok('POST', '/api/v1/warehouses', { code: 'K88', branchCode: '00088', name: 'Kho 88' });
     await ok('PATCH', '/api/v1/warehouses/K88', { name: 'Kho 88 mới' });
     expect((await history('warehouse', 'K88')).some((l) => l.changes.some((c) => c.includes('Kho 88 mới')))).toBe(true);
+  });
+});
+
+// [2026-12-17 09:50 PM Nguyễn Văn Thủy] DM16-GON — dữ liệu phát sinh + xoá mục đã có chứng từ bằng mật khẩu (đóng góp)
+describe('Dữ liệu phát sinh và xoá mục đã có chứng từ', () => {
+  const chen = async (ref: string, branch: string) => {
+    await sql`INSERT INTO business_documents (tenant_id, doc_ref, module, doc_type, doc_no, doc_date, branch_code, status_raw, status)
+      VALUES ((SELECT id FROM tenants WHERE code = ${ctx.tenantCode}), ${ref}, 'mua-hang', 'purchase.order', ${ref}, '2026-12-01', ${branch}, 'draft', 'draft')`.execute(db);
+  };
+  it('đếm gồm cả đơn vị bên trong, Sổ chứng từ lọc cùng khoá ra cùng số', async () => {
+    await unit('PSA', 'Vùng PSA'); await unit('PSA-1', 'Shop PSA 1', 'PSA');
+    await chen('purchase.order:ps1', 'PSA'); await chen('purchase.order:ps2', 'PSA-1');
+    const cha = await ok('GET', '/api/v1/co-cau/phat-sinh?key=u:PSA');
+    expect(cha).toMatchObject({ ten: 'Vùng PSA', gomCon: 1, chungTu: [{ module: 'mua-hang', docTypes: ['purchase.order'], n: 2 }], butToan: 0, nhapXuat: 0 });
+    expect((await ok('GET', '/api/v1/co-cau/phat-sinh?key=u:PSA-1')).chungTu[0].n).toBe(1);
+    expect((await ok('GET', '/api/v1/business-documents?coCau=u:PSA')).items).toHaveLength(2);
+    expect((await ok('GET', '/api/v1/business-documents/journey?coCau=u:PSA-1')).items).toHaveLength(1);
+    expect((await call(ctx, 'GET', '/api/v1/co-cau/phat-sinh?key=u:KHONG-CO')).status).toBe(404);
+  });
+  it('không mật khẩu hoặc sai mật khẩu thì giữ nguyên; đúng thì mất khỏi danh mục, chứng từ còn', async () => {
+    const cu = process.env.CATALOG_WIPE_PASSWORD;
+    process.env.CATALOG_WIPE_PASSWORD = 'mk-thu-xoa';
+    try {
+      const xoa = (them: object) => call(ctx, 'POST', '/api/v1/co-cau/delete', { key: 'u:PSA', dryRun: false, ...them });
+      const co = async () => ((await ok('GET', '/api/v1/co-cau')).units as { code: string }[]).filter((x) => x.code.startsWith('PSA')).length;
+      expect((await xoa({})).status).toBe(409);
+      expect((await xoa({ force: true })).status).toBe(403);
+      expect((await xoa({ force: true, password: 'sai' })).status).toBe(403);
+      expect(await co()).toBe(2);
+      const r = await xoa({ force: true, password: 'mk-thu-xoa' });
+      expect(r.body.data).toMatchObject({ daXoa: true, chiGo: true });
+      expect(await co()).toBe(0);
+      expect((await sql<{ n: string }>`SELECT count(*) AS n FROM business_documents WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND branch_code LIKE 'PSA%'`.execute(db)).rows[0]!.n).toBe('2');
+    } finally { if (cu === undefined) delete process.env.CATALOG_WIPE_PASSWORD; else process.env.CATALOG_WIPE_PASSWORD = cu; }
   });
 });

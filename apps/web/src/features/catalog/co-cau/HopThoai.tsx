@@ -15,14 +15,15 @@ import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
 
-export const GOI_Y_CAP = ['Công ty', 'Miền', 'Chi nhánh', 'Tỉnh', 'Cửa hàng', 'Kho trung gian', 'Văn phòng'];
+export const GOI_Y_CAP = ['Công ty', 'Miền', 'Vùng', 'Chi nhánh', 'Tỉnh', 'Cửa hàng', 'Kho trung gian', 'Văn phòng'];
 
-export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: string | null; cha: string | null; onClose: () => void; onSaved: (code: string, text: string, tiep: boolean) => void }) {
+export function DonViModal({ cc, code, cha, gon, onClose, onSaved }: { cc: CC; /** [2026-12-17 09:20 PM Nguyễn Văn Thủy] DM16-GON — form gọn: ô ít dùng nằm sau nút "Thêm thông tin" (đóng góp) */ gon?: boolean; code: string | null; cha: string | null; onClose: () => void; onSaved: (code: string, text: string, tiep: boolean) => void }) {
   const lamMoi = useLamMoi();
   const u = code ? cc.byCode.get(code) ?? null : null;
   const moi = () => ({ code: '', name: '', parentCode: cha ?? '', levelLabel: '', taxCode: '', companyName: '', address: '', phone: '', note: '', isActive: true, departmentName: '', departmentCode: '', validFrom: homNay() });
   const [f, setF] = useState(() => (u ? { code: u.code, name: u.name, parentCode: u.parentCode ?? '', levelLabel: u.levelLabel, taxCode: u.taxCode, companyName: u.companyName, address: u.address, phone: u.phone, note: u.note, isActive: u.isActive, departmentName: '', departmentCode: u.departmentCode ?? '', validFrom: homNay() } : moi()));
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const [them, setThem] = useState(!gon);
   const [daBam, setDaBam] = useState(false);
   // NT-DM-023 — hạng shop: trống = không hạng (trọng số 1).
   const { can } = useAuth();
@@ -71,7 +72,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
   };
   const bpList = u ? (cc.bpCua.get(u.code) ?? []).map((d) => ({ code: d.code, name: d.name })) : [];
   return (
-    <Modal title={<span className="ccm-md-dau"><OIc>{u ? iconDonVi(u, !!cc.kids.get(u.code)?.length) : <Network />}</OIc><span><span className="ccm-md-ten">{u ? `Sửa đơn vị ${u.code}` : 'Thêm đơn vị'}</span><span className="ccm-md-mo">{chaU ? `Thuộc ${duongTen(cc, chaU)}` : 'Cấp cao nhất'}</span></span></span>}
+    <Modal title={gon ? (u ? 'Sửa đơn vị' : 'Thêm đơn vị') : <span className="ccm-md-dau"><OIc>{u ? iconDonVi(u, !!cc.kids.get(u.code)?.length) : <Network />}</OIc><span><span className="ccm-md-ten">{u ? `Sửa đơn vị ${u.code}` : 'Thêm đơn vị'}</span><span className="ccm-md-mo">{chaU ? `Thuộc ${duongTen(cc, chaU)}` : 'Cấp cao nhất'}</span></span></span>}
       onClose={onClose} helpKey="so-do-to-chuc"
       footer={<>
         <button className="btn" onClick={onClose}>Huỷ</button>
@@ -80,10 +81,10 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
       </>}>
       <Field label="Mã (*)" error={loi.code} tip="Không trùng với mã đơn vị, phân kho, bộ phận khác"><input className="input mono" value={f.code} maxLength={32} autoFocus={!u} onChange={(e) => set({ code: e.target.value })} /></Field>
       <Field label="Tên (*)" error={loi.name}><input className="input" value={f.name} autoFocus={!!u} onChange={(e) => set({ name: e.target.value })} /></Field>
-      <Field label="Thuộc" full tip="Đơn vị cha. Trống = cấp cao nhất">
+      <Field label={gon ? 'Thuộc đơn vị' : 'Thuộc'} full tip="Đơn vị cha. Trống = cấp cao nhất">
         <ListPicker items={chaList} value={f.parentCode} onChange={(c) => set({ parentCode: c })} placeholder="Tìm và chọn đơn vị cha (trống = cấp cao nhất)" />
       </Field>
-      <Field label="Tên gọi cấp" tip="Chỉ là tên gọi để dễ nhìn: Công ty, Miền, Chi nhánh, Tỉnh, Cửa hàng… Trống = Cơ cấu cấp N">
+      <Field label={gon ? 'Cấp tổ chức' : 'Tên gọi cấp'} tip="Chỉ là tên gọi để dễ nhìn: Công ty, Miền, Chi nhánh, Tỉnh, Cửa hàng… Trống = Cơ cấu cấp N">
         <input className="input" list="ccm-goi-y-cap" value={f.levelLabel} placeholder={`Cơ cấu cấp ${(chaU?.level ?? 0) + 1}`} onChange={(e) => set({ levelLabel: e.target.value })} />
         <datalist id="ccm-goi-y-cap">{GOI_Y_CAP.map((x) => <option key={x} value={x} />)}</datalist>
       </Field>
@@ -100,20 +101,21 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
         <Field label="Hạng shop" tip="Chỉ kế toán trưởng đổi được hạng shop"><input className="input" readOnly value={u.shopTierCode ? `${u.shopTierName} (${u.shopTierCode}) · trọng số ${soTs(u.shopWeight)}` : 'Không hạng (trọng số 1)'} /></Field>
         <Field label=" "><label className="checkbox"><input type="checkbox" disabled title="Chỉ kế toán trưởng đổi được — nhờ kế toán trưởng sửa ở đây hoặc ở màn Hạng shop (DM21)" checked={u.noCostAllocation} /> Không nhận phân bổ chi phí chung</label></Field>
       </>)}
-      <TaxCodeField label="MST" full value={f.taxCode} showExisting={false} autoWhenEmpty={false}
+      <TaxCodeField label={gon ? 'Mã số thuế' : 'MST'} full value={f.taxCode} showExisting={false} autoWhenEmpty={false}
         onChange={(v) => set({ taxCode: v.replace(/[^0-9-]/g, '') })}
         onFill={(t, overwrite) => setF((x) => ({ ...x, companyName: overwrite || !x.companyName.trim() ? t.name || x.companyName : x.companyName, address: overwrite || !x.address.trim() ? t.address || x.address : x.address }))} />
       <div className="ccm-goi full">{mstSai ? <span className="o-loi-chu">MST gồm 10 số hoặc 10 số-3 số</span> : f.taxCode.trim() ? 'Đơn vị dùng MST này; đơn vị con không tự khai sẽ lấy theo.' : chaU?.taxUsed ? <>Để trống: dùng MST <b className="mono">{chaU.taxUsed}</b> của {cc.byCode.get(chaU.taxFrom ?? chaU.code)?.name}.</> : 'Để trống: chưa có cấp trên nào khai MST.'}</div>
-      <Field label="Tên in chứng từ" full tip="Tên đơn vị in trên hoá đơn, phiếu"><input className="input" value={f.companyName} onChange={(e) => set({ companyName: e.target.value })} /></Field>
+      {them && <Field label="Tên in chứng từ" full tip="Tên đơn vị in trên hoá đơn, phiếu"><input className="input" value={f.companyName} onChange={(e) => set({ companyName: e.target.value })} /></Field>}
       <Field label="Địa chỉ" full><input className="input" value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
-      <Field label="Điện thoại"><input className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} /></Field>
-      {!u
+      {!them && <button type="button" className="ccm-link full" onClick={() => setThem(true)}>+ Thêm thông tin</button>}
+      {them && <Field label="Điện thoại"><input className="input" value={f.phone} onChange={(e) => set({ phone: e.target.value })} /></Field>}
+      {them && (!u
         ? <Field label="Tên bộ phận mặc định" tip="Tạo đơn vị là tự có một bộ phận (vd Kế toán). Trống = theo tên đơn vị"><input className="input" value={f.departmentName} placeholder={f.name || 'Theo tên đơn vị'} onChange={(e) => set({ departmentName: e.target.value })} /></Field>
-        : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>}
+        : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>)}
       {(doiCha || doiMst) && (
         <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
       )}
-      <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>
+      {them && <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>}
       {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}
     </Modal>
   );
@@ -208,15 +210,18 @@ export function BoPhanModal({ cc, code, donVi, cha, onClose, onSaved }: { cc: CC
 
 /* ------------------------------------------------------------------ xoá */
 
-export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean }
+export interface XoaKQ { ten: string; dem: { donVi: number; kho: number; boPhan: number }; donVi: string[]; kho: string[]; boPhan: string[]; chan: string[]; daXoa: boolean; chiGo?: boolean }
 export function XoaModal({ cc, hop, onClose, onDone }: { cc: CC; hop: { key: string; ten: string; ma: string }; onClose: () => void; onDone: (text: string, cha: string | null) => void }) {
   const lamMoi = useLamMoi();
   const [go, setGo] = useState('');
+  // [2026-12-17 09:50 PM Nguyễn Văn Thủy] DM16-GON — đã có chứng từ: nhập mật khẩu để gỡ khỏi danh mục, sổ sách giữ nguyên (đóng góp)
+  const [mk, setMk] = useState('');
   const xem = useQuery({ queryKey: ['co-cau-xoa', hop.key], queryFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: true }), gcTime: 0 });
   const cha = hop.key.startsWith('u:') ? cc.byCode.get(hop.ma)?.parentCode ?? null : null;
+  const biChan = (xem.data?.chan.length ?? 0) > 0;
   const xoa = useMutation({
-    mutationFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: false }),
-    onSuccess: (r) => { lamMoi(); onDone(`Đã xoá vĩnh viễn ${r.ten}: ${r.dem.donVi} đơn vị, ${r.dem.kho} phân kho, ${r.dem.boPhan} bộ phận`, cha); },
+    mutationFn: () => api.post<XoaKQ>('/api/v1/co-cau/delete', { key: hop.key, dryRun: false, ...(biChan ? { force: true, password: mk } : {}) }),
+    onSuccess: (r) => { lamMoi(); onDone(r.chiGo ? `Đã xoá ${r.ten} khỏi danh mục, chứng từ cũ giữ nguyên` : `Đã xoá vĩnh viễn ${r.ten}: ${r.dem.donVi} đơn vị, ${r.dem.kho} phân kho, ${r.dem.boPhan} bộ phận`, cha); },
   });
   const r = xem.data;
   const dong = (ic: ReactNode, ten: string, list: string[]) => (list.length ? (
@@ -225,21 +230,22 @@ export function XoaModal({ cc, hop, onClose, onDone }: { cc: CC; hop: { key: str
   return (
     <Modal title={<span className="ccm-md-dau"><span className="ccm-o-ic ccx-ic"><Trash2 /></span><span><span className="ccm-md-ten">Xoá vĩnh viễn {hop.ma}</span><span className="ccm-md-mo">{hop.ten}</span></span></span>}
       onClose={onClose} helpKey="so-do-to-chuc"
-      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-danger" disabled={!r || r.chan.length > 0 || xoa.isPending || go.trim() !== hop.ma} onClick={() => xoa.mutate()}><Trash2 size={14} /> Xoá vĩnh viễn</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-danger" disabled={!r || xoa.isPending || (biChan ? !mk : go.trim() !== hop.ma)} title={biChan && !mk ? 'Nhập mật khẩu xoá danh mục' : !biChan && go.trim() !== hop.ma ? `Gõ mã ${hop.ma} để xác nhận` : undefined} onClick={() => xoa.mutate()}><Trash2 size={14} /> {biChan ? 'Vẫn xoá' : 'Xoá vĩnh viễn'}</button></>}>
       <div className="full">
         {xem.isLoading ? <div className="muted">Đang kiểm tra ảnh hưởng…</div> : xem.error ? <div className="alert alert-bad">{errorText(xem.error)}</div> : r && (
           <>
-            <div className="ccx-canh">Xoá <b>{r.ten}</b> sẽ xoá luôn mọi thứ dưới đây, <b>không khôi phục được</b>:</div>
+            <div className="ccx-canh">Xoá <b>{r.ten}</b> sẽ xoá luôn mọi thứ dưới đây{biChan ? ':' : <>, <b>không khôi phục được</b>:</>}</div>
             {dong(<Network />, 'đơn vị (gồm chính nó và mọi đơn vị con)', r.donVi)}
             {dong(<WarehouseIcon />, 'phân kho', r.kho)}
             {dong(<Users />, 'bộ phận', r.boPhan)}
-            {r.chan.length > 0 ? (
+            {r.chan.length > 0 ? (<>
               <div className="alert alert-bad" style={{ marginTop: 10 }}>
-                <b>Không xoá được</b> vì đã có dữ liệu phát sinh:
+                <b>Đã có dữ liệu phát sinh:</b>
                 <ul style={{ margin: '4px 0 0 18px' }}>{r.chan.map((x) => <li key={x}>{x}</li>)}</ul>
-                Hãy bỏ tích <b>Đang hoạt động</b> để ngừng dùng thay vì xoá.
+                Vẫn xoá thì mục này mất khỏi danh mục, không chọn được nữa. Chứng từ và sổ sách cũ giữ nguyên.
               </div>
-            ) : (
+              <Field label="Mật khẩu xoá danh mục" full><input className="input" type="password" autoComplete="new-password" value={mk} onChange={(e) => setMk(e.target.value)} autoFocus /></Field>
+            </>) : (
               <Field label={`Gõ mã ${hop.ma} để xác nhận`} full><input className="input mono" value={go} onChange={(e) => setGo(e.target.value)} placeholder={hop.ma} autoFocus /></Field>
             )}
           </>
