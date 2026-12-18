@@ -1,0 +1,4 @@
+{
+  "$comment": "[2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5 — đường nghiệp vụ riêng của open-ketoan cho Silk Completion Gate (chủ chốt Q-SCG-1 18/12: chỉ đường API; đường web đo thử ra 2 báo nhầm). Gate đọc tệp này ở BASE: PR không tự nới cổng của mình. Chỉ nhắc, không chặn (Q-SCG-2).",
+  "business_paths": ["apps/api/src/phan-he/**"]
+}
