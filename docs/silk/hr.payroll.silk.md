@@ -7,7 +7,7 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 1763772cb9bff4053bc0d50fab9b71a8783d9141
+commit: 199c646e909234bcba83995708dbdf20145b616c
 updated: 2026-12-18
 origin: native
 spec: mixed
@@ -41,6 +41,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-18 08:20 AM khanhtd] PHASE-044 — G10: quyết định 17/12 (mở khai bổ sung có lý do; chặn khoá sổ khi 3335 lệch là đề xuất lõi, module làm đối chiếu 3335) theo NT-NS-007; ghim lại commit (đóng góp) -->
 <!-- [2026-12-18 08:32 AM khanhtd] PHASE-044 — G10 có mã: R20 mở khai bổ sung / 01/KHBS / đối chiếu 3335; màn NSU11 tab Tờ khai 05/KK; ghim lại commit (đóng góp) -->
 <!-- [2026-12-18 08:35 AM khanhtd] PHASE-044 — G16: tiếp nhận NT-NS-008 chứng từ khấu trừ thuế TNCN (lập, in, lưu số — chưa ký số, quyết định 17/12); phạm vi, thông tin tổ chức, xử lý khi bảng sửa còn chờ chốt; ghim lại commit (đóng góp) -->
+<!-- [2026-12-18 08:42 AM khanhtd] PHASE-044 — G16: chốt 18/12 (người × năm × khoảng tháng; tổ chức tạm ở cài đặt; bảng sửa thì đánh dấu lệch); ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -98,6 +99,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 16/12/2026: lệnh chi ghi sổ khi bấm "đã chuyển"; mẫu tờ khai / tệp làm dữ liệu trước, xuất tệp chờ mẫu; 02-LĐTL và phiếu lương in / PDF, HR gửi.
 
 - 17/12/2026 (G16, khanhtd): chứng từ khấu trừ thuế TNCN làm phần **lập, in, lưu số** từ bảng lương đã ghi sổ; ký số, gửi cơ quan thuế, gửi người lao động để sau (BLOCKED).
+- 18/12/2026 (G16, khanhtd): một chứng từ khấu trừ = **một người × một năm × khoảng tháng** (mặc định cả năm); thông tin tổ chức trả thu nhập (tên, MST, địa chỉ) **tạm khai ở cài đặt nhân sự**, bỏ khi lõi cho đọc hồ sơ sổ (obs-0007); bảng đã cấp chứng từ bị bỏ ghi sổ / sửa thì **không chặn, đánh dấu lệch**, kế toán huỷ và lập thay thế.
 ## Chưa quyết
 
 - G15: mặc định "sắp hết hạn" của người phụ thuộc = 3 tháng (đề xuất, người xem đổi được) — chờ kế toán xác nhận.
@@ -109,7 +111,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - G11: chưa nhập C12 thì không chặn nộp (đề xuất); số dư sổ tài khoản BH chỉ tham khảo, không chặn (đề xuất); nhập file C12 từ cổng BHXH; sai số làm tròn của C12 (NT-NS-005 §5).
 - G12: trợ cấp không vào thu nhập chịu thuế / BH (đề xuất theo luật); chặn trùng số quyết định cùng người cùng loại (đề xuất); hiện trên phiếu lương, nhập file C70a-HD, đối chiếu tiền BHXH chuyển về — để sau (NT-NS-006 §5).
 - G10: 3335 lệch vào Việc cần làm (đề xuất, chưa làm); chặn khoá sổ chờ lõi (obs-0008); XML 01/KHBS chờ mẫu (NT-NS-007 §5). Đóng lần mở khi số đã đổi: mã đang chặn theo đề xuất trong NT-NS-007, chờ bộ phận nghiệp vụ xác nhận.
-- G16 (NT-NS-008 §5): phạm vi một chứng từ (người × năm × khoảng tháng, đề xuất) hay mỗi kỳ; thông tin tổ chức trả thu nhập khi module chưa đọc được hồ sơ sổ (obs-0007); bảng đã cấp chứng từ bị sửa thì chặn hay đánh dấu lệch (đề xuất lệch); ký hiệu / số 7 chữ số tăng liên tục (đề xuất).
+- G16 (NT-NS-008 §5): ký hiệu / số 7 chữ số tăng liên tục và quyền lập = `thue-tncn-lap` làm theo đề xuất, chờ nghiệp vụ xác nhận; ký số, gửi cơ quan thuế, gửi người lao động BLOCKED.
 - Q044-10: tách phiếu nộp đoàn phí.
 - Chia [24] vào [25]–[28] theo loại thu nhập miễn (G08) — chờ kế toán.
 - Chặn 3 ngày tính theo ngày duyệt đổi số tài khoản (phiếu NT-NS-001 dòng ví dụ) — chờ kế toán xác nhận.
