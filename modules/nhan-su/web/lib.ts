@@ -187,7 +187,7 @@ export type PayRound = { seq: number; label: string; payDay: number; monthOffset
 /** Mức nhắc: sap-han (còn ≤ N ngày) · qua-han · tra-lai (trả lương chậm từ 15 ngày, BLLĐ Điều 97). */
 export type TodoLevel = 'sap-han' | 'qua-han' | 'tra-lai';
 export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
-export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[] };
+export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[]; taxAuthority: string };
 export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
 export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
 /** Hạn nộp: con-han · sap-han (còn ≤ 5 ngày) · qua-han (quá hạn chưa nộp đủ) · da-nop. */
@@ -317,6 +317,10 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'payerName', label: 'Tên tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
     { name: 'payerTaxCode', label: 'MST tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
     { name: 'payerAddress', label: 'Địa chỉ tổ chức trả thu nhập', hint: 'Được để trống', kind: 'text' },
+  ] },
+  // [2026-12-18 08:35 PM khanhtd] PHASE-044 — G09 / NT-NS-015: tỉnh trụ sở cho phụ lục phân bổ thuế 05-1/PBT (đóng góp)
+  { title: 'Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh', note: 'Tỉnh của từng chi nhánh lấy theo đơn vị BHXH chi nhánh thuộc (NSU17). Chi nhánh khác tỉnh trụ sở thì thuế đã khấu trừ trên bảng của chi nhánh đó kê ở phụ lục 05-1/PBT-KK-TNCN. Đơn vị một tỉnh để trống.', items: [
+    { name: 'taxHqProvince', label: 'Tỉnh / thành của trụ sở', hint: 'Vd Hà Nội; bắt buộc khi chi nhánh có thuế ở từ hai tỉnh', kind: 'text' },
   ] },
   // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: nhóm tài khoản doanh thu cho báo cáo chi phí nhân sự / doanh thu (đóng góp)
   { title: 'Báo cáo chi phí nhân sự / doanh thu', note: 'Báo cáo nhân sự – lương (NSU18, thẻ Chi phí nhân sự) đọc doanh thu thuần từ sổ: phát sinh Có của tài khoản doanh thu trừ phát sinh Nợ của tài khoản giảm trừ, theo chi nhánh × tháng. Mã khớp theo tiền tố (511 gồm 5111, 5112…). Trống thì báo cáo chỉ có chi phí.', items: [
@@ -466,7 +470,10 @@ export type PitDeclView = {
   period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
   history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
   opening?: PitOpening | null; openings?: PitOpening[]; khbs?: { key: PitFigureKey; label: string; declared: number; now: number; diff: number }[];
+  // [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: chỉ tiêu [14] và phụ lục 05-1/PBT-KK-TNCN (đóng góp)
+  hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean };
 };
+export type PitAllocationRow = { branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string; pit: number };
 // [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, đối chiếu 3335 (đóng góp)
 export type PitOpening = {
   id: string; period: string; declarationId: string; reason: string; status: 'open' | 'filed' | 'closed'; filedDeclarationId: string | null;
@@ -506,6 +513,37 @@ export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; no
   { no: '[36]', label: 'Thuế được miễn', res: null, non: null, total: 'c36', note: 'chưa có cờ miễn' },
   { no: '[42]–[44]', label: 'Tổng thuế TNCN đã khấu trừ', res: 'c43', non: 'c44', total: 'c42' },
   { no: '[45]', label: 'Thuế trên phí bảo hiểm nước ngoài', res: null, non: null, total: 'c45', note: 'chưa có dữ liệu nguồn' },
+];
+
+// [2026-12-18 09:03 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (ánh xạ đề xuất, chờ kế toán xác nhận) (đóng góp)
+export type QttKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c25' | 'c26' | 'c27' | 'c28' | 'c29' | 'c30' | 'c31' | 'c32'
+  | 'c33' | 'c34' | 'c35' | 'c36' | 'c37' | 'c38' | 'c39' | 'c40' | 'c41' | 'c42' | 'c43' | 'c44' | 'c45';
+export type QttView = {
+  year: number; period: string; from: string; to: string; figures: Record<QttKey, number>; findings: Finding[];
+  quarters: { period: string; declared: number | null; now: number }[]; small: { people: number; amount: number };
+  deadline: string; daysLeft: number; state: DeadlineState; history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: QttKey[];
+  opening?: PitOpening | null; openings?: PitOpening[];
+};
+export const QTT_ROWS: { no: string; label: string; res: QttKey | null; non: QttKey | null; total: QttKey; count?: boolean; note?: string }[] = [
+  { no: '[15]', label: 'Tổng số người lao động', res: null, non: null, total: 'c15', count: true },
+  { no: '[16]', label: 'Trong đó: cá nhân cư trú có hợp đồng lao động', res: 'c16', non: null, total: 'c16', count: true },
+  { no: '[17]–[19]', label: 'Tổng số cá nhân đã khấu trừ thuế', res: 'c18', non: 'c19', total: 'c17', count: true },
+  { no: '[20]', label: 'Cá nhân được miễn, giảm theo Hiệp định tránh đánh thuế hai lần', res: null, non: null, total: 'c20', count: true, note: 'chưa có dữ liệu nguồn' },
+  { no: '[21]', label: 'Tổng số cá nhân giảm trừ gia cảnh', res: 'c21', non: null, total: 'c21', count: true },
+  { no: '[22]–[24]', label: 'Tổng thu nhập chịu thuế trả cho cá nhân', res: 'c23', non: 'c24', total: 'c22' },
+  { no: '[25]', label: 'Phí bảo hiểm nhân thọ / không bắt buộc của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c25', note: 'chưa có dữ liệu nguồn' },
+  { no: '[26]–[29]', label: 'Thu nhập được miễn (dầu khí; khoa học, công nghệ, đổi mới sáng tạo; chuyên gia khởi nghiệp)', res: null, non: null, total: 'c26', note: 'chưa có loại thu nhập này' },
+  { no: '[30]–[32]', label: 'Thu nhập chịu thuế thuộc diện phải khấu trừ', res: 'c31', non: 'c32', total: 'c30' },
+  { no: '[33]–[35]', label: 'Tổng số thuế TNCN đã khấu trừ', res: 'c34', non: 'c35', total: 'c33' },
+  { no: '[36]', label: 'Trong đó: thuế trên phí bảo hiểm của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c36', note: 'chưa có dữ liệu nguồn' },
+  { no: '[37]', label: 'Số cá nhân uỷ quyền quyết toán thay', res: null, non: null, total: 'c37', count: true },
+  { no: '[38]', label: 'Tổng số thuế đã khấu trừ (người uỷ quyền)', res: null, non: null, total: 'c38' },
+  { no: '[39]', label: 'Trong đó: đã khấu trừ tại tổ chức trước khi điều chuyển', res: null, non: null, total: 'c39', note: 'không có điều chuyển' },
+  { no: '[40]', label: 'Tổng số thuế phải nộp', res: null, non: null, total: 'c40' },
+  { no: '[41]', label: 'Thuế được miễn do còn phải nộp từ 50.000 đ trở xuống', res: null, non: null, total: 'c41', note: 'chưa tự miễn — xem dòng chỉ báo' },
+  { no: '[42]–[43]', label: 'Thuế được miễn của nhân lực công nghệ số / công nghệ cao', res: null, non: null, total: 'c42', note: 'chưa có dữ liệu nguồn' },
+  { no: '[44]', label: 'Tổng số thuế còn phải nộp', res: null, non: null, total: 'c44' },
+  { no: '[45]', label: 'Tổng số thuế nộp thừa', res: null, non: null, total: 'c45' },
 ];
 
 export type SettleStatus = 'draft' | 'posted' | 'cancelled';

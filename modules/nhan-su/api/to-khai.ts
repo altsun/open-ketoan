@@ -14,19 +14,32 @@
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): service tờ khai 05/KK-TNCN, ghi nhận lần nộp, khoá bỏ ghi sổ quý đã nộp (đóng góp)
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { remindDays } from './cai-dat.js';
+import { remindDays, settingText } from './cai-dat.js';
 import { deadlineState, lastDayOf } from './domain/bao-hiem.js';
-import { FIGURE_LABELS, changedFigures, check05KK, declare05KK, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
+import { FIGURE_LABELS, allocate05KK, changedFigures, check05KK, declare05KK, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
 import { periodRange } from './domain/thue-tncn.js';
 import { oneBlock, throwIfBlocked, vnToday } from './service.js';
 import { taxRows } from './store-qt.js';
+import { changedQtt, computeQtt, xemQtt } from './to-khai-qtt.js';
 import {
-  cancelDeclaration, closeOpening, getDeclaration, insertDeclaration, insertOpening, lastSubmitted, listDeclarations, listOpenings, openingFor, pitPaid,
+  branchTaxInfo, cancelDeclaration, closeOpening, getDeclaration, insertDeclaration, insertOpening, lastSubmitted, listDeclarations, listOpenings, openingFor, pitPaid,
   submittedFor, toDeclaration, toOpening,
 } from './store-tk.js';
 import type { Tx } from './store.js';
 
 const QUARTER = /^\d{4}-Q[1-4]$/;
+// [2026-12-18 09:02 PM khanhtd] PHASE-044 — G18 / NT-NS-012: kỳ YYYY = tờ khai năm 05/QTT, dùng chung lần nộp, huỷ, mở / đóng khai bổ sung (đóng góp)
+const YEAR = /^\d{4}$/;
+const kyLabel = (p: string) => (YEAR.test(p) ? `Năm ${p}` : `Quý ${p}`);
+function declPeriod(p: string) {
+  if (YEAR.test(p)) return;
+  quarterRange(p);
+}
+/** Số chỉ tiêu hiện tại và chỉ tiêu đổi so với lần nộp gần nhất của kỳ (quý: 05/KK, năm: 05/QTT). */
+async function changedOf(tx: Tx, period: string, last: Record<string, number> | null): Promise<string[]> {
+  if (YEAR.test(period)) return changedQtt((await computeQtt(tx, Number(period))).figures, last);
+  return changedFigures((await compute(tx, period)).figures, last);
+}
 const currentQuarter = () => quarterOf(vnToday().slice(0, 7));
 
 function assertAllBranches(ctx: ActionContext) {
@@ -38,20 +51,24 @@ function quarterRange(period: string) {
   return periodRange(period)!;
 }
 
-async function compute(tx: Tx, period: string) {
+/** `hq` = tỉnh trụ sở (NSU09); null = không cần phụ lục phân bổ (đối chiếu, đóng lần mở). */
+async function compute(tx: Tx, period: string, hq: string | null = null) {
   const range = quarterRange(period);
   const rows = await taxRows(tx, range.from, range.to, null);
   const figures = declare05KK(rows);
   const paid = await pitPaid(tx, range.from, range.to);
-  return { range, figures, paid, findings: check05KK(figures, paid) };
+  // [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT theo chi nhánh của bảng, chặn / cảnh báo đi chung kiểm trước khi nộp (đóng góp)
+  const allocation = hq === null ? null : allocate05KK(rows, await branchTaxInfo(tx), hq);
+  return { range, figures, paid, allocation, findings: [...check05KK(figures, paid), ...(allocation?.findings ?? [])] };
 }
 
 export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
   assertAllBranches(ctx);
   const period = i.period || currentQuarter();
   const within = await remindDays(ctx);
+  const hq = (await settingText(ctx, 'taxHqProvince')) ?? '';
   return ctx.data.module(async (tx) => {
-    const { range, figures, paid, findings } = await compute(tx, period);
+    const { range, figures, paid, findings, allocation } = await compute(tx, period, hq);
     const history = (await listDeclarations(tx, period)).map(toDeclaration);
     const last = history.find((d) => d.status === 'submitted') ?? null;
     // [2026-12-18 08:22 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, bảng 01/KHBS (đóng góp)
@@ -59,7 +76,7 @@ export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
     const deadline = quarterDeadline(period);
     const due = deadlineState(deadline.slice(0, 7), vnToday(), last ? 0 : 1, within); // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14: số ngày nhắc theo cài đặt (đóng góp)
     return {
-      period, ...range, figures, paid, findings, deadline, daysLeft: due.daysLeft, state: due.state, history,
+      period, ...range, figures, paid, findings, hqProvince: hq, allocation: { rows: allocation!.rows, hqPit: allocation!.hqPit, c14: allocation!.c14 }, deadline, daysLeft: due.daysLeft, state: due.state, history,
       next: last ? { seq: last.seq + 1, kind: 'bo-sung' as const } : { seq: 0, kind: 'lan-dau' as const },
       changed: changedFigures(figures, last?.figures ?? null),
       opening: openings.find((o) => o.status === 'open') ?? null, openings, khbs: khbsRows(figures, last?.figures ?? null),
@@ -69,8 +86,9 @@ export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
 
 export async function nopToKhai(ctx: ActionContext, i: { period: string; submittedDate: string; note?: string }) {
   assertAllBranches(ctx);
+  const hq = (await settingText(ctx, 'taxHqProvince')) ?? '';
   const id = await ctx.data.module(async (tx) => {
-    const { figures, findings } = await compute(tx, i.period);
+    const { figures, findings, allocation } = await compute(tx, i.period, hq);
     throwIfBlocked('Tờ khai chưa đạt kiểm trước khi nộp', findings);
     const last = await lastSubmitted(tx, i.period, true);
     if (last && !changedFigures(figures, last.figures).length) {
@@ -81,7 +99,7 @@ export async function nopToKhai(ctx: ActionContext, i: { period: string; submitt
       throw oneBlock('submittedDate', 'NS_TK_DATE', `Ngày nộp phải sau khi hết quý ${i.period}`);
     }
     try {
-      const id = await insertDeclaration(tx, ctx.tenant.id, { period: i.period, seq: last ? last.seq + 1 : 0, figures, submittedDate: i.submittedDate, note: (i.note ?? '').trim() }, ctx.actor.id);
+      const id = await insertDeclaration(tx, ctx.tenant.id, { period: i.period, seq: last ? last.seq + 1 : 0, figures, allocation: allocation!.rows, submittedDate: i.submittedDate, note: (i.note ?? '').trim() }, ctx.actor.id);
       // [2026-12-18 08:22 AM khanhtd] PHASE-044 — G10 / NT-NS-007: nộp bổ sung thì lần mở đang hiệu lực tự đóng, quý khoá lại (đóng góp)
       const open = await openingFor(tx, i.period, true);
       if (open) await closeOpening(tx, open.id, { status: 'filed', declarationId: id }, ctx.actor.id);
@@ -101,8 +119,8 @@ export async function huyToKhai(ctx: ActionContext, i: { id: string; version: nu
     if (!d) throw Errors.notFound(`tờ khai ${i.id}`);
     if (d.status !== 'submitted') throw oneBlock('id', 'NS_TK_CANCELLED', 'Lần nộp này đã huỷ');
     const last = await lastSubmitted(tx, d.period);
-    if (await openingFor(tx, d.period)) throw oneBlock('id', 'NS_TK_OPEN_EXISTS', `Quý ${d.period} đang mở khai bổ sung — nộp bổ sung hoặc đóng lần mở trước khi huỷ lần nộp`);
-    if (last && last.id !== d.id) throw oneBlock('id', 'NS_TK_NOT_LAST', `Chỉ huỷ được lần nộp mới nhất của quý ${d.period} (bổ sung lần ${last.seq})`);
+    if (await openingFor(tx, d.period)) throw oneBlock('id', 'NS_TK_OPEN_EXISTS', `${kyLabel(d.period)} đang mở khai bổ sung — nộp bổ sung hoặc đóng lần mở trước khi huỷ lần nộp`);
+    if (last && last.id !== d.id) throw oneBlock('id', 'NS_TK_NOT_LAST', `Chỉ huỷ được lần nộp mới nhất của ${kyLabel(d.period).toLowerCase()} (bổ sung lần ${last.seq})`);
     if (!(await cancelDeclaration(tx, d.id, i.version, i.reason, ctx.actor.id))) throw Errors.conflict('Tờ khai vừa được người khác sửa — tải lại', { cause: 'version' });
     return toDeclaration((await getDeclaration(tx, d.id))!);
   });
@@ -114,6 +132,11 @@ export async function assertNotDeclared(tx: Tx, month: string): Promise<void> {
   const d = await submittedFor(tx, q);
   if (d && !(await openingFor(tx, q))) { // [2026-12-18 08:22 AM khanhtd] PHASE-044 — G10 / NT-NS-007: quý đang mở khai bổ sung thì không chặn
     throw oneBlock('id', 'NS_TK_DA_NOP', `Quý ${q} đã nộp tờ khai 05/KK-TNCN (${d.seq ? `bổ sung lần ${d.seq}` : 'lần đầu'}, ngày ${d.submitted_date}) — không bỏ ghi sổ bảng kỳ ${month}. Sửa số bằng bảng truy lĩnh / truy thu trong quý rồi khai bổ sung, nhờ kế toán trưởng mở khai bổ sung (NSU11), hoặc huỷ ghi nhận nộp nếu nộp nhầm`);
+  }
+  const y = month.slice(0, 4);
+  const dy = await submittedFor(tx, y);
+  if (dy && !(await openingFor(tx, y))) {
+    throw oneBlock('id', 'NS_TK_DA_NOP', `Năm ${y} đã nộp tờ khai quyết toán 05/QTT-TNCN (${dy.seq ? `bổ sung lần ${dy.seq}` : 'lần đầu'}, ngày ${dy.submitted_date}) — không bỏ ghi sổ bảng kỳ ${month}. Nhờ kế toán trưởng mở khai bổ sung năm (NSU11, thẻ Tờ khai 05/QTT), hoặc huỷ ghi nhận nộp nếu nộp nhầm`);
   }
 }
 
@@ -130,13 +153,13 @@ export function khbsRows(now: Figures, last: Partial<Figures> | null) {
 /** Mở khai bổ sung quý đã nộp (kế toán trưởng / chủ đơn vị), bắt buộc lý do. */
 export async function moKhaiBoSung(ctx: ActionContext, i: { period: string; reason: string }) {
   assertAllBranches(ctx);
-  quarterRange(i.period);
+  declPeriod(i.period);
   const reason = i.reason.trim();
   if (!reason) throw oneBlock('reason', 'VALIDATION_ERROR', 'Ghi lý do mở khai bổ sung');
   await ctx.data.module(async (tx) => {
     const last = await lastSubmitted(tx, i.period, true);
-    if (!last) throw oneBlock('period', 'NS_TK_NOT_DECLARED', `Quý ${i.period} chưa nộp tờ khai — bảng trong quý chưa bị khoá, không cần mở khai bổ sung`);
-    if (await openingFor(tx, i.period)) throw oneBlock('period', 'NS_TK_OPEN_EXISTS', `Quý ${i.period} đang mở khai bổ sung`);
+    if (!last) throw oneBlock('period', 'NS_TK_NOT_DECLARED', `${kyLabel(i.period)} chưa nộp tờ khai — bảng trong kỳ chưa bị khoá, không cần mở khai bổ sung`);
+    if (await openingFor(tx, i.period)) throw oneBlock('period', 'NS_TK_OPEN_EXISTS', `${kyLabel(i.period)} đang mở khai bổ sung`);
     try {
       await insertOpening(tx, ctx.tenant.id, { period: i.period, declarationId: last.id, reason }, ctx.actor.id);
     } catch (err) {
@@ -144,27 +167,26 @@ export async function moKhaiBoSung(ctx: ActionContext, i: { period: string; reas
       throw err;
     }
   });
-  return xemToKhai(ctx, { period: i.period });
+  return YEAR.test(i.period) ? xemQtt(ctx, { year: Number(i.period) }) : xemToKhai(ctx, { period: i.period });
 }
 
 /** Đóng lần mở mà không khai: chỉ khi số chỉ tiêu không đổi so với lần nộp gần nhất. */
 export async function dongKhaiBoSung(ctx: ActionContext, i: { period: string; reason: string }) {
   assertAllBranches(ctx);
-  quarterRange(i.period);
+  declPeriod(i.period);
   const reason = i.reason.trim();
   if (!reason) throw oneBlock('reason', 'VALIDATION_ERROR', 'Ghi lý do đóng không khai');
   await ctx.data.module(async (tx) => {
     const open = await openingFor(tx, i.period, true);
-    if (!open) throw oneBlock('period', 'NS_TK_NOT_OPEN', `Quý ${i.period} không có lần mở khai bổ sung nào đang hiệu lực`);
-    const { figures } = await compute(tx, i.period);
+    if (!open) throw oneBlock('period', 'NS_TK_NOT_OPEN', `${kyLabel(i.period)} không có lần mở khai bổ sung nào đang hiệu lực`);
     const last = await lastSubmitted(tx, i.period);
-    const changed = changedFigures(figures, last?.figures ?? null);
+    const changed = await changedOf(tx, i.period, last?.figures ?? null);
     if (changed.length) {
-      throw oneBlock('period', 'NS_TK_OPEN_CHANGED', `Số chỉ tiêu quý ${i.period} đã đổi so với lần nộp gần nhất (${changed.map((k) => `[${k.slice(1)}]`).join(', ')}) — ghi nhận nộp khai bổ sung, hoặc sửa bảng lại cho khớp rồi mới đóng`);
+      throw oneBlock('period', 'NS_TK_OPEN_CHANGED', `Số chỉ tiêu ${kyLabel(i.period).toLowerCase()} đã đổi so với lần nộp gần nhất (${changed.map((k) => `[${k.slice(1)}]`).join(', ')}) — ghi nhận nộp khai bổ sung, hoặc sửa bảng lại cho khớp rồi mới đóng`);
     }
     await closeOpening(tx, open.id, { status: 'closed', reason }, ctx.actor.id);
   });
-  return xemToKhai(ctx, { period: i.period });
+  return YEAR.test(i.period) ? xemQtt(ctx, { year: Number(i.period) }) : xemToKhai(ctx, { period: i.period });
 }
 
 const cmp = (a: number | null, b: number | null) => (a === null || b === null ? 'na' : roundMoney(a) === roundMoney(b) ? 'match' : 'mismatch');

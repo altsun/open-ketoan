@@ -160,6 +160,74 @@
       "hint": "Nhờ kế toán trưởng / chủ đơn vị ghi nhận",
       "test": "apps/api/test/nhan-su-g08.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU11T-07",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi nhánh có thuế thuộc từ hai tỉnh trở lên mà chưa khai tỉnh trụ sở (NS_TK_PBT_HQ, G09)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Khai tỉnh trụ sở ở NSU09 Cài đặt, nhóm \"Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh\"",
+      "test": "apps/api/test/nhan-su-g09.test.ts#NS_TK_PBT_HQ",
+      "basis": "NT-NS-015 quy tắc 5"
+    },
+    {
+      "id": "NSU11T-08",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đã khai tỉnh trụ sở, chi nhánh có thuế chưa gắn đơn vị BHXH nên chưa biết tỉnh (NS_TK_PBT_PROVINCE, G09)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Gắn chi nhánh vào đơn vị BHXH của tỉnh đó ở NSU17",
+      "test": "apps/api/test/nhan-su-g09.test.ts#NS_TK_PBT_PROVINCE",
+      "basis": "NT-NS-015 quy tắc 5"
+    },
+    {
+      "id": "NSU11T-09",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "05/QTT: [16] lớn hơn [15] (NS_QTT_C16, G18)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Kiểm lại loại hồ sơ (cộng tác viên) và cách khấu trừ của dòng bảng trong năm",
+      "test": "modules/nhan-su/test/to-khai-qtt.test.ts#NS_QTT_C16",
+      "basis": "NT-NS-012 mục 4"
+    },
+    {
+      "id": "NSU11T-10",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bỏ ghi sổ bảng của năm đã ghi nhận nộp 05/QTT-TNCN (G18)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng mở khai bổ sung năm ở thẻ Tờ khai 05/QTT, hoặc huỷ ghi nhận nộp nếu nộp nhầm",
+      "test": "apps/api/test/nhan-su-g18.test.ts#NS_TK_DA_NOP",
+      "basis": "NT-NS-012 mục 4"
     }
   ]
 }

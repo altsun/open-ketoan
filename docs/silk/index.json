@@ -266,7 +266,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "2d82e26587c0e0068bdedae2afbcd2287d7aaba0",
+      "commit": "e6210c4c23ce9b935660fb221423d8e9618020e4",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [

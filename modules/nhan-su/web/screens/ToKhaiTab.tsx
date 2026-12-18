@@ -96,7 +96,8 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         <div>[01] Kỳ tính thuế: <b>quý {v.period.slice(6)} năm {v.period.slice(0, 4)}</b></div>
         <div>[02] / [03]: <b>{latest ? `đã nộp ${latest.seq ? `bổ sung lần ${latest.seq}` : 'lần đầu'}` : 'chưa nộp'}</b> · lần tới: {lan}</div>
         <div>Hạn nộp <span className="badge" style={DEADLINE[v.state].style}>{v.deadline} · {v.state === 'da-nop' ? 'Đã nộp' : DEADLINE[v.state].label}</span></div>
-        <div className="muted">[04]–[10] người nộp thuế lấy từ hồ sơ sổ khi khai trên cổng thuế; [14] phân bổ chi nhánh khác tỉnh làm ở G09.</div>
+        <div>[14] Phân bổ cho chi nhánh khác tỉnh: <b>{v.allocation?.c14 ? 'có — kèm phụ lục 05-1/PBT-KK-TNCN' : 'không'}</b>{v.hqProvince ? ` · tỉnh trụ sở: ${v.hqProvince}` : ''}</div>
+        <div className="muted">[04]–[10] người nộp thuế lấy từ hồ sơ sổ khi khai trên cổng thuế.</div>
       </div>}
       {v?.opening && <div className="alert alert-warn" role="status">
         Quý {v.period} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong quý bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, quý tự khoá lại.
@@ -113,6 +114,20 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
           ? <div style={{ color: '#5C3B00' }}>⚠ Số liệu đổi so với lần đã nộp (dòng có ●) — cần khai bổ sung lần {v.next.seq}</div>
           : <div className="muted">Số liệu khớp lần đã nộp.</div>)}
         <div className="muted">Nguồn: bảng lương / đợt thưởng đã ghi sổ có kỳ chi {v.from} → {v.to}, cả đơn vị (xem chi tiết ở thẻ Bảng kê). Quý đã nộp: không bỏ ghi sổ bảng trong quý được. Tệp XML chờ mẫu / XSD của cơ quan thuế.</div>
+      </div>}
+      {/* [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT, thuế theo chi nhánh của bảng (đóng góp) */}
+      {v?.allocation?.c14 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
+        <b>Phụ lục 05-1/PBT-KK-TNCN — thuế đã khấu trừ của chi nhánh khác tỉnh</b>
+        <DataGrid gon rows={v.allocation.rows} rowKey={(r) => r.branchCode} storageKey="nhan-su-to-khai-pbt" exportName={`05-1-PBT-${period}`}
+          columns={[
+            { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
+            { key: 'name', header: 'Tên chi nhánh', width: 220 },
+            { key: 'taxCode', header: 'Mã số thuế', type: 'code', width: 140, value: (r) => r.taxCode || '— chưa có' },
+            { key: 'province', header: 'Tỉnh', width: 140 },
+            { key: 'taxAuthority', header: 'Cơ quan thuế quản lý', width: 220, value: (r) => r.taxAuthority || '— chưa khai' },
+            { key: 'pit', header: 'Số thuế', type: 'money', bold: true, width: 140 },
+          ]} />
+        <div className="muted">Trụ sở: {money(v.allocation.hqPit)} đ · cộng phụ lục + trụ sở = [42]. Tỉnh của chi nhánh lấy từ đơn vị BHXH (NSU17); tỉnh trụ sở khai ở NSU09.</div>
       </div>}
       {(v?.khbs?.length ?? 0) > 0 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Chênh lệch cho tờ khai bổ sung 01/KHBS (so lần nộp {latest?.seq ? `bổ sung lần ${latest.seq}` : 'đầu'})</b>

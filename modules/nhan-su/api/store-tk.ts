@@ -3,17 +3,17 @@
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): kho dữ liệu tờ khai 05/KK-TNCN (đóng góp)
 import { sql } from '@bizcity/module-sdk';
-import type { Figures } from './domain/to-khai.js';
+import type { AllocationRow, BranchTaxInfo, Figures } from './domain/to-khai.js';
 import type { Tx } from './store.js';
 
 export type DeclRowDb = {
-  id: string; period: string; seq: number; figures: Figures; submitted_date: string; note: string; status: 'submitted' | 'cancelled';
+  id: string; period: string; seq: number; figures: Record<string, number>; allocation: AllocationRow[]; submitted_date: string; note: string; status: 'submitted' | 'cancelled';
   cancelled_reason: string | null; created_by: string; created_at: Date; updated_by: string; updated_at: Date; row_version: number;
 };
-const COLS = sql`id::text, period, seq, figures, submitted_date::text, note, status, cancelled_reason, created_by, created_at, updated_by, updated_at, row_version`;
+const COLS = sql`id::text, period, seq, figures, allocation, submitted_date::text, note, status, cancelled_reason, created_by, created_at, updated_by, updated_at, row_version`;
 
 export const toDeclaration = (r: DeclRowDb) => ({
-  id: r.id, period: r.period, seq: r.seq, figures: r.figures, submittedDate: r.submitted_date, note: r.note, status: r.status,
+  id: r.id, period: r.period, seq: r.seq, figures: r.figures, allocation: r.allocation ?? [], submittedDate: r.submitted_date, note: r.note, status: r.status,
   cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), updatedBy: r.updated_by, rowVersion: r.row_version,
 });
 
@@ -32,10 +32,10 @@ export async function lastSubmitted(tx: Tx, period: string, lock = false): Promi
      ORDER BY seq DESC LIMIT 1 ${lock ? sql`FOR UPDATE` : sql``}`.execute(tx)).rows[0] ?? null;
 }
 
-export async function insertDeclaration(tx: Tx, tenantId: string, v: { period: string; seq: number; figures: Figures; submittedDate: string; note: string }, actor: string): Promise<string> {
+export async function insertDeclaration(tx: Tx, tenantId: string, v: { period: string; seq: number; figures: Figures | Record<string, number>; allocation: AllocationRow[]; submittedDate: string; note: string }, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.pit_declarations (tenant_id, period, seq, figures, submitted_date, note, created_by, updated_by)
-    VALUES (${tenantId}, ${v.period}, ${v.seq}, ${JSON.stringify(v.figures)}::jsonb, ${v.submittedDate}::date, ${v.note}, ${actor}, ${actor})
+    INSERT INTO mod_nhan_su.pit_declarations (tenant_id, period, seq, figures, allocation, submitted_date, note, created_by, updated_by)
+    VALUES (${tenantId}, ${v.period}, ${v.seq}, ${JSON.stringify(v.figures)}::jsonb, ${JSON.stringify(v.allocation)}::jsonb, ${v.submittedDate}::date, ${v.note}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -95,4 +95,16 @@ export async function closeOpening(tx: Tx, id: string, v: { status: 'filed'; dec
       closed_by = ${actor}, closed_at = now(), row_version = row_version + 1
     WHERE id = ${id}::bigint AND status = 'open'`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
+}
+
+// [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09 / NT-NS-015: chi nhánh → tỉnh (đơn vị BHXH), MST (danh mục chi nhánh), cơ quan thuế quản lý (đóng góp)
+/** Mọi chi nhánh của sổ kèm tỉnh của đơn vị BHXH đang gắn (null khi chưa gắn) và cơ quan thuế quản lý khai ở đơn vị đó. */
+export async function branchTaxInfo(tx: Tx): Promise<Map<string, BranchTaxInfo>> {
+  const rows = (await sql<{ code: string; name: string; tax_code: string | null; province: string | null; tax_authority: string | null }>`
+    SELECT b.code, b.name, b.tax_code, u.province, u.tax_authority
+      FROM bizcity_read.branches b
+      LEFT JOIN mod_nhan_su.insurance_unit_branches ub ON ub.branch_code = b.code
+      LEFT JOIN mod_nhan_su.insurance_units u ON u.id = ub.unit_id
+     ORDER BY b.code`.execute(tx)).rows;
+  return new Map(rows.map((r) => [r.code, { code: r.code, name: r.name, taxCode: r.tax_code ?? '', province: r.province, taxAuthority: r.tax_authority ?? '' }]));
 }
