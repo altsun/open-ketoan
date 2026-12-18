@@ -239,7 +239,7 @@
     "bizcity.nhan_su.bank_change_hold_days", "bizcity.nhan_su.remind_days", "bizcity.nhan_su.reason_bhxh_benefit",
     "bizcity.nhan_su.pit_cert_symbol", "bizcity.nhan_su.payer_name", "bizcity.nhan_su.payer_tax_code", "bizcity.nhan_su.payer_address", "bizcity.nhan_su.reason_pay_union_fee",
     "bizcity.nhan_su.revenue_accounts", "bizcity.nhan_su.revenue_deduction_accounts", "bizcity.nhan_su.reason_contractor", "bizcity.nhan_su.reason_contractor_pit",
-    "bizcity.nhan_su.reason_cost_split_out", "bizcity.nhan_su.reason_cost_split_in"],
+    "bizcity.nhan_su.reason_cost_split_out", "bizcity.nhan_su.reason_cost_split_in", "bizcity.nhan_su.tax_hq_province"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su/nhan-vien",

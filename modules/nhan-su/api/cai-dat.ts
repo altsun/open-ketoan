@@ -43,6 +43,8 @@ export const KEY = {
   // [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: ký hiệu chứng từ khấu trừ; tổ chức trả thu nhập tạm khai ở đây tới khi module đọc được hồ sơ sổ (obs-0007) (đóng góp)
   pitCertSymbol: 'bizcity.nhan_su.pit_cert_symbol', payerName: 'bizcity.nhan_su.payer_name', payerTaxCode: 'bizcity.nhan_su.payer_tax_code',
   payerAddress: 'bizcity.nhan_su.payer_address',
+  // [2026-12-18 08:35 PM khanhtd] PHASE-044 — G09 / NT-NS-015: tỉnh trụ sở để biết chi nhánh khác tỉnh trên tờ khai 05/KK (đóng góp)
+  taxHqProvince: 'bizcity.nhan_su.tax_hq_province',
 } as const;
 export type SettingName = keyof typeof KEY;
 

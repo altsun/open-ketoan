@@ -355,7 +355,7 @@ Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người 
 
 Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung một lần chuyển khoản.
 
-1. **Khai đơn vị (NSU09, khối Đơn vị BHXH — kế toán trưởng / chủ đơn vị):** bấm **+ Thêm đơn vị**, nhập mã đơn vị do BHXH cấp, tên, tỉnh, cơ quan nhận (mã đối tượng có sẵn ở danh mục đối tượng), tích các chi nhánh nộp chung. Một chi nhánh chỉ thuộc một đơn vị. Mã không đổi sau khi lập; đơn vị không dùng nữa thì bỏ tích *Còn dùng*.
+1. **Khai đơn vị (NSU09, khối Đơn vị BHXH — kế toán trưởng / chủ đơn vị):** bấm **+ Thêm đơn vị**, nhập mã đơn vị do BHXH cấp, tên, tỉnh, cơ quan nhận (mã đối tượng có sẵn ở danh mục đối tượng), tích các chi nhánh nộp chung. Ô *Cơ quan thuế quản lý của tỉnh* (không bắt buộc) dùng cho phụ lục phân bổ thuế 05-1/PBT <!-- [2026-12-18 08:55 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh (đóng góp) -->. Một chi nhánh chỉ thuộc một đơn vị. Mã không đổi sau khi lập; đơn vị không dùng nữa thì bỏ tích *Còn dùng*.
 2. **Xem phải nộp (NSU17, thẻ Phải nộp):** chọn kỳ ở Bộ lọc. Mỗi đơn vị một dòng: BHXH, BHYT, BHTN còn phải nộp (phần người lao động + doanh nghiệp) của các bảng lương tháng đã ghi sổ thuộc chi nhánh trong đơn vị. **Hạn nộp** = ngày cuối tháng của kỳ: vàng khi còn ≤ 5 ngày, đỏ khi quá hạn mà chưa nộp đủ. Cột *Chưa ghi sổ lương* nêu chi nhánh chưa ghi sổ bảng lương kỳ đó.
 3. **Đối chiếu C12-TS (trước khi nộp):** <!-- [2026-12-17 02:46 PM khanhtd] PHASE-044 — G11 / NT-NS-005: đối chiếu C12-TS, chặn nộp khi lệch (đóng góp) --> cơ quan BHXH gửi thông báo kết quả đóng (mẫu C12-TS) theo mã đơn vị hằng tháng. Tích đơn vị, bấm **Đối chiếu C12**, nhập số **phải đóng phát sinh trong kỳ** của BHXH (gồm TNLĐ-BNN), BHYT, BHTN trên C12 (phần doanh nghiệp + người lao động), bấm **Lưu số C12**.
    - Màn so từng quỹ với số trích trên bảng lương (đúng số tổng phải nộp của đơn vị × kỳ): cột **Chênh** = C12 − bảng lương. Cột **C12-TS** ở thẻ Phải nộp: Chưa nhập C12 / Khớp C12 / Lệch — đã chấp nhận / **Lệch C12 — chặn nộp**.
@@ -512,7 +512,8 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
    - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú có HĐLĐ (gồm cả HĐ dưới 3 tháng; cộng tác viên, thuê ngoài chỉ tính ở [15] — từ 18/12/2026); [17]–[19] người đã bị khấu trừ thuế.
    - [20]–[22] thu nhập chịu thuế đã trả; [24] thu nhập được miễn = phần làm thêm / làm đêm cao hơn giờ thường ([25]–[28] chưa chia theo loại).
    - [29]–[31] thu nhập chịu thuế của người bị khấu trừ; [32]–[34] thu nhập tính thuế; [35] thuế phát sinh; [42]–[44] thuế đã khấu trừ.
-   - [23], [36], [45] chưa có dữ liệu nguồn nên bằng 0. [14] phân bổ chi nhánh khác tỉnh làm sau (G09). [04]–[10] người nộp thuế khai trên cổng thuế.
+   - [23], [36], [45] chưa có dữ liệu nguồn nên bằng 0. [04]–[10] người nộp thuế khai trên cổng thuế.
+   - [14] phân bổ cho chi nhánh khác tỉnh <!-- [2026-12-18 08:55 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh (đóng góp) -->: xem mục *Chi nhánh khác tỉnh* ngay dưới.
 3. Khối **Kiểm tra trước khi nộp**: [16] ≤ [15], [23] ≤ [20], [42] < [29] và [42] < [32] — sai thì không ghi nhận được. Số đã nộp thuế (3335) trong quý ít hơn [42] chỉ cảnh báo.
 4. Hạn nộp là ngày cuối tháng đầu quý sau (quý 1 → 30/04): tô vàng khi còn ≤ 5 ngày, đỏ khi quá hạn chưa nộp.
 5. Khai trên cổng thuế theo số ở màn (phần mềm chưa xuất XML, chờ mẫu / XSD). Kế toán trưởng / chủ đơn vị bấm **Ghi nhận đã nộp**, nhập ngày nộp (sau khi hết quý), ghi chú. Phần mềm lưu bản chụp số chỉ tiêu: lần đầu, rồi bổ sung lần 1, 2…
@@ -522,6 +523,13 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
    - Sửa xong, khai bổ sung trên cổng thuế rồi bấm **Ghi nhận đã nộp (bổ sung lần n)**: lần mở tự đóng, quý khoá lại.
    - Kiểm lại thấy không cần sửa: **Thêm ▾ → Đóng khai bổ sung — không khai**, nhập lý do. Chỉ đóng được khi số chỉ tiêu vẫn bằng lần nộp gần nhất (NS_TK_OPEN_CHANGED); đã đổi thì phải nộp bổ sung hoặc sửa lại cho khớp.
    - Đang mở thì không huỷ ghi nhận lần nộp được (NS_TK_OPEN_EXISTS).
+**Chi nhánh khác tỉnh — chỉ tiêu [14], phụ lục 05-1/PBT-KK-TNCN** <!-- [2026-12-18 08:55 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh (đóng góp) -->
+
+- Khai **tỉnh trụ sở** ở NSU09 Cài đặt, nhóm *Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh*. Tỉnh của từng chi nhánh lấy từ **đơn vị BHXH** chi nhánh đang thuộc (NSU09, khối Đơn vị BHXH); khai thêm *Cơ quan thuế quản lý của tỉnh* ở đơn vị đó. Mã số thuế chi nhánh lấy từ danh mục chi nhánh. So tỉnh không phân biệt hoa thường, dấu, chữ "Tỉnh / Thành phố / TP.".
+- Số thuế của một chi nhánh = thuế đã khấu trừ trên bảng lương, đợt thưởng, bảng chi cộng tác viên **của chi nhánh đó** (chi nhánh của bảng, không phải của hồ sơ nhân viên) đã ghi sổ trong quý. Chi nhánh khác tỉnh trụ sở có một dòng ở bảng **Phụ lục 05-1/PBT**; phần còn lại là của trụ sở; cộng hai phần = [42]. Có ít nhất một dòng thì [14] = có.
+- Chặn ghi nhận nộp: chưa khai tỉnh trụ sở mà chi nhánh có thuế thuộc từ hai tỉnh trở lên (NS_TK_PBT_HQ); đã khai tỉnh trụ sở mà chi nhánh có thuế chưa gắn đơn vị BHXH (NS_TK_PBT_PROVINCE). Chi nhánh khác tỉnh chưa có mã số thuế, hoặc tỉnh chưa khai cơ quan thuế quản lý: chỉ cảnh báo, điền tay khi nộp.
+- Bản ghi nhận đã nộp lưu kèm phụ lục. Phần mềm chưa xuất XML phụ lục (chờ mẫu / XSD).
+
 9. **Đối chiếu 3335** (cuối tab Tờ khai 05/KK): nhập tài khoản thuế TNCN phải nộp của đơn vị (thường `3335`), bấm **Xem sổ**. Bốn dòng so: thuế đã khấu trừ trên bảng lương ↔ chỉ tiêu [42] lần nộp gần nhất; ↔ số đã nộp (phiếu nộp thuế TNCN của quý); ↔ phát sinh Có của tài khoản trong quý; phát sinh Nợ ↔ số đã nộp. Lệch thì xem lại trước khi khoá sổ tháng cuối quý — phần mềm **chưa tự chặn khoá sổ** khi lệch (đề xuất lõi obs-0008).
 
 ### Chứng từ khấu trừ thuế TNCN (kế toán thuế) <!-- [2026-12-18 08:54 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp) -->

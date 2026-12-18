@@ -63,7 +63,7 @@ export async function commitmentsOf(tx: Tx, employeeIds: string[], year: number)
 
 type RawTax = {
   employee_id: string; code: string; full_name: string; tax_code: string | null; branch_code: string; is_active: boolean; emp_kind: string;
-  run_id: string; period: string; kind: 'salary' | 'bonus'; tax_method: TaxMethod | null;
+  run_id: string; run_branch: string; period: string; kind: 'salary' | 'bonus'; tax_method: TaxMethod | null;
   taxable: string; self: string; deps: string; ins: string; pit: string; exempt_ot: string;
 };
 
@@ -74,7 +74,7 @@ type RawTax = {
 export async function taxRows(tx: Tx, from: string, to: string, branches: readonly string[] | null) {
   const rows = (await sql<RawTax>`
     SELECT l.employee_id::text, e.code, e.full_name, e.personal_tax_code AS tax_code, e.branch_code, e.is_active, e.kind AS emp_kind,
-           r.id::text AS run_id, r.period, r.kind, l.result->>'taxMethod' AS tax_method,
+           r.id::text AS run_id, r.branch_code AS run_branch, r.period, r.kind, l.result->>'taxMethod' AS tax_method,
            COALESCE((l.result->>'taxableIncome')::numeric, 0)::text AS taxable,
            COALESCE((l.result->'deductions'->>'self')::numeric, 0)::text AS self,
            COALESCE((l.result->'deductions'->>'dependents')::numeric, 0)::text AS deps,
@@ -89,8 +89,9 @@ export async function taxRows(tx: Tx, from: string, to: string, branches: readon
     runId: x.run_id, period: x.period, kind: x.kind, taxMethod: x.tax_method ?? 'progressive',
     taxableIncome: Number(x.taxable), deductions: { self: Number(x.self), dependents: Number(x.deps), insurance: Number(x.ins) }, pit: Number(x.pit),
     exemptOt: Number(x.exempt_ot), // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: phần làm thêm được miễn cho chỉ tiêu [24] (đóng góp)
-    contractor: x.emp_kind === 'contractor', // [2026-12-18 03:13 PM khanhtd] PHASE-044 — G18 / Q-QTT-1: [16] không đếm cộng tác viên (đóng góp)
-  }) satisfies ListRow & { branchCode: string; isActive: boolean; exemptOt: number; contractor: boolean });
+    contractor: x.emp_kind === 'contractor',
+    runBranch: x.run_branch, // [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09: chi nhánh của bảng cho phụ lục phân bổ (đóng góp) // [2026-12-18 03:13 PM khanhtd] PHASE-044 — G18 / Q-QTT-1: [16] không đếm cộng tác viên (đóng góp)
+  }) satisfies ListRow & { branchCode: string; isActive: boolean; exemptOt: number; contractor: boolean; runBranch: string });
 }
 
 /** Nhân viên đã uỷ quyền quyết toán năm. */

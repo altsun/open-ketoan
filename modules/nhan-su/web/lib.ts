@@ -187,7 +187,7 @@ export type PayRound = { seq: number; label: string; payDay: number; monthOffset
 /** Mức nhắc: sap-han (còn ≤ N ngày) · qua-han · tra-lai (trả lương chậm từ 15 ngày, BLLĐ Điều 97). */
 export type TodoLevel = 'sap-han' | 'qua-han' | 'tra-lai';
 export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
-export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[] };
+export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[]; taxAuthority: string };
 export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
 export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
 /** Hạn nộp: con-han · sap-han (còn ≤ 5 ngày) · qua-han (quá hạn chưa nộp đủ) · da-nop. */
@@ -317,6 +317,10 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'payerName', label: 'Tên tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
     { name: 'payerTaxCode', label: 'MST tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
     { name: 'payerAddress', label: 'Địa chỉ tổ chức trả thu nhập', hint: 'Được để trống', kind: 'text' },
+  ] },
+  // [2026-12-18 08:35 PM khanhtd] PHASE-044 — G09 / NT-NS-015: tỉnh trụ sở cho phụ lục phân bổ thuế 05-1/PBT (đóng góp)
+  { title: 'Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh', note: 'Tỉnh của từng chi nhánh lấy theo đơn vị BHXH chi nhánh thuộc (NSU17). Chi nhánh khác tỉnh trụ sở thì thuế đã khấu trừ trên bảng của chi nhánh đó kê ở phụ lục 05-1/PBT-KK-TNCN. Đơn vị một tỉnh để trống.', items: [
+    { name: 'taxHqProvince', label: 'Tỉnh / thành của trụ sở', hint: 'Vd Hà Nội; bắt buộc khi chi nhánh có thuế ở từ hai tỉnh', kind: 'text' },
   ] },
   // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: nhóm tài khoản doanh thu cho báo cáo chi phí nhân sự / doanh thu (đóng góp)
   { title: 'Báo cáo chi phí nhân sự / doanh thu', note: 'Báo cáo nhân sự – lương (NSU18, thẻ Chi phí nhân sự) đọc doanh thu thuần từ sổ: phát sinh Có của tài khoản doanh thu trừ phát sinh Nợ của tài khoản giảm trừ, theo chi nhánh × tháng. Mã khớp theo tiền tố (511 gồm 5111, 5112…). Trống thì báo cáo chỉ có chi phí.', items: [
@@ -466,7 +470,10 @@ export type PitDeclView = {
   period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
   history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
   opening?: PitOpening | null; openings?: PitOpening[]; khbs?: { key: PitFigureKey; label: string; declared: number; now: number; diff: number }[];
+  // [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: chỉ tiêu [14] và phụ lục 05-1/PBT-KK-TNCN (đóng góp)
+  hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean };
 };
+export type PitAllocationRow = { branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string; pit: number };
 // [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, đối chiếu 3335 (đóng góp)
 export type PitOpening = {
   id: string; period: string; declarationId: string; reason: string; status: 'open' | 'filed' | 'closed'; filedDeclarationId: string | null;

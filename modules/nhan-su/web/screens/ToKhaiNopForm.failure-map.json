@@ -160,6 +160,40 @@
       "hint": "Nhờ kế toán trưởng / chủ đơn vị ghi nhận",
       "test": "apps/api/test/nhan-su-g08.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU11T-07",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi nhánh có thuế thuộc từ hai tỉnh trở lên mà chưa khai tỉnh trụ sở (NS_TK_PBT_HQ, G09)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Khai tỉnh trụ sở ở NSU09 Cài đặt, nhóm \"Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh\"",
+      "test": "apps/api/test/nhan-su-g09.test.ts#NS_TK_PBT_HQ",
+      "basis": "NT-NS-015 quy tắc 5"
+    },
+    {
+      "id": "NSU11T-08",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đã khai tỉnh trụ sở, chi nhánh có thuế chưa gắn đơn vị BHXH nên chưa biết tỉnh (NS_TK_PBT_PROVINCE, G09)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Gắn chi nhánh vào đơn vị BHXH của tỉnh đó ở NSU17",
+      "test": "apps/api/test/nhan-su-g09.test.ts#NS_TK_PBT_PROVINCE",
+      "basis": "NT-NS-015 quy tắc 5"
     }
   ]
 }

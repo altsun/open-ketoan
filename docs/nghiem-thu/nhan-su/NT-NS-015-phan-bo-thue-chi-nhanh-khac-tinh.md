@@ -43,6 +43,15 @@
 - Đổi phụ lục mà [42] không đổi (chi nhánh đổi đơn vị BHXH sau khi nộp): chưa coi là khai bổ sung.
 - Tệp XML phụ lục: chờ mẫu / XSD như tờ khai.
 
+<!-- [2026-12-18 08:55 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh (đóng góp) -->
+**Đã làm:**
+- Cài đặt `bizcity.nhan_su.tax_hq_province` (NSU09); cột `insurance_units.tax_authority` và `pit_declarations.allocation` (migration `0026_phan_bo_thue_tinh.sql`).
+- Hàm thuần `allocate05KK`, `normProvince` (`modules/nhan-su/api/domain/to-khai.ts`); thuế theo `payroll_runs.branch_code`; tỉnh, MST, cơ quan thuế qua `branchTaxInfo` (`modules/nhan-su/api/store-tk.ts`).
+- NSU11 hiện [14] và bảng phụ lục; chặn NS_TK_PBT_HQ, NS_TK_PBT_PROVINCE; cảnh báo NS_TK_PBT_TAXCODE, NS_TK_PBT_AUTHORITY; bản ghi nhận nộp lưu phụ lục.
+- Test: `modules/nhan-su/test/to-khai.test.ts` (tình huống 1–4, 6, quy tắc 5), `apps/api/test/nhan-su-g09.test.ts` (tình huống 1, 3, 5, lưu phụ lục).
+
+**Còn mở:** quy tắc 5, 6 chờ kế toán xác nhận; đổi phụ lục mà [42] không đổi chưa coi là khai bổ sung; XML phụ lục chờ mẫu.
+
 ## 6. Tình huống nghiệm thu (dữ liệu giả)
 
 | # | Tình huống | Kết quả đúng |

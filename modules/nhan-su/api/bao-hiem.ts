@@ -48,7 +48,7 @@ export async function dsDonVi(ctx: ActionContext) {
 }
 
 export type UnitInput = {
-  id?: string; rowVersion?: number; code: string; name: string; province: string; partnerCode: string; isActive?: boolean; note?: string; branchCodes: string[];
+  id?: string; rowVersion?: number; code: string; name: string; province: string; partnerCode: string; isActive?: boolean; note?: string; branchCodes: string[]; taxAuthority?: string;
 };
 
 /** Kiểm chi nhánh có trong danh mục, cơ quan nhận có ở danh mục đối tượng. */
@@ -94,14 +94,14 @@ export async function luuDonVi(ctx: ActionContext, i: UnitInput) {
     for (const b of old?.branches ?? []) assertBranch(ctx, b);
     await checkCode(tx, old, i.code);
     await checkBranches(tx, old, list);
-    const values = { code: i.code, name: i.name.trim(), province: i.province.trim(), partnerCode: i.partnerCode, isActive: i.isActive ?? true, note: (i.note ?? '').trim() };
+    const values = { code: i.code, name: i.name.trim(), province: i.province.trim(), partnerCode: i.partnerCode, isActive: i.isActive ?? true, note: (i.note ?? '').trim(), taxAuthority: (i.taxAuthority ?? '').trim() };
     const id = old ? await saveOld(ctx, tx, old, i.rowVersion, values) : await insertUnit(tx, ctx.tenant.id, values, ctx.actor.id);
     await replaceUnitBranches(tx, ctx.tenant.id, id, list);
     return toUnit((await getUnit(tx, id))!);
   });
 }
 
-async function saveOld(ctx: ActionContext, tx: Tx, old: UnitRow, rowVersion: number | undefined, values: Omit<UnitInput, 'branchCodes' | 'id' | 'rowVersion'> & { isActive: boolean; note: string }) {
+async function saveOld(ctx: ActionContext, tx: Tx, old: UnitRow, rowVersion: number | undefined, values: Omit<UnitInput, 'branchCodes' | 'id' | 'rowVersion'> & { isActive: boolean; note: string; taxAuthority: string }) {
   if (rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
   if (!(await updateUnit(tx, old.id, rowVersion, values, ctx.actor.id))) throw Errors.conflict('Đơn vị BHXH vừa được người khác sửa — tải lại', { cause: 'version' });
   return old.id;

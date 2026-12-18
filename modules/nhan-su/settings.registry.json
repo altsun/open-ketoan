@@ -615,6 +615,23 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.nhan_su.tax_hq_province",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.tax_hq_province",
+      "schema": "tỉnh / thành của trụ sở (nơi nộp tờ khai 05/KK-TNCN) để xác định chi nhánh khác tỉnh cần phân bổ thuế (G09, phụ lục 05-1/PBT-KK-TNCN); so với tỉnh của đơn vị BHXH chi nhánh thuộc, không phân biệt hoa thường, dấu, chữ tỉnh / thành phố. Trống mà chi nhánh có thuế thuộc từ hai tỉnh trở lên thì chặn ghi nhận nộp tờ khai",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/to-khai.ts (tờ khai 05/KK-TNCN, phụ lục phân bổ)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.nhan_su.payer_name",
       "class": "B",
       "owner": "nhan-su",
