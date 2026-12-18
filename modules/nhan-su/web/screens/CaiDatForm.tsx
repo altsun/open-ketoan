@@ -87,6 +87,9 @@ const MO_TA: Record<string, string[]> = {
   // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do ghi sổ bảng chi cộng tác viên (đóng góp)
   reasonContractor: ['Lý do ghi nhận chi phí khi ghi sổ bảng chi cộng tác viên, thuê ngoài (NSU19): Nợ 641 / 642 / Có 33411, mỗi người một phiếu.', 'Bắt buộc: chưa khai thì bảng chi không ghi sổ được.'],
   reasonContractorPit: ['Lý do dòng thuế TNCN khấu trừ khi chi cộng tác viên: Nợ 33411 / Có 3335, đối tượng = cơ quan thuế.', 'Để trống thì dùng lý do thuế TNCN trên thưởng.'],
+  // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: lý do chia chi phí nhân viên luân chuyển (đóng góp)
+  reasonCostSplitOut: ['Lý do ở cửa hàng nhà khi chuyển phần chi phí lương của nhân viên đi hỗ trợ cửa hàng khác: Nợ 13681 phải thu nội bộ / Có 641 chi phí lương, đối tượng = chi nhánh nhận.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
+  reasonCostSplitIn: ['Lý do ở cửa hàng được hỗ trợ khi nhận phần chi phí lương: Nợ 641 chi phí lương / Có 33681 phải trả nội bộ, đối tượng = chi nhánh nhà.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
   reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì dùng lý do nộp KPCĐ.'],
   reasonPayPit: ['Lý do mặc định khi nộp thuế TNCN (NSU05).'],
 };

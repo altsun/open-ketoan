@@ -258,6 +258,40 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.nhan_su.reason_cost_split_out",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_cost_split_out",
+      "schema": "lý do chuyển chi phí lương nhân viên luân chuyển sang cửa hàng được hỗ trợ, ghi ở cửa hàng nhà (loại journal Nợ 13681 phải thu nội bộ / Có 641 chi phí lương) — bắt buộc khi bảng lương có ngày hỗ trợ cửa hàng khác",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương tháng — chia chi phí nhân viên luân chuyển, G19)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_cost_split_in",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_cost_split_in",
+      "schema": "lý do nhận chi phí lương nhân viên luân chuyển, ghi ở cửa hàng được hỗ trợ (loại journal Nợ 641 chi phí lương / Có 33681 phải trả nội bộ) — bắt buộc khi bảng lương có ngày hỗ trợ cửa hàng khác",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương tháng — chia chi phí nhân viên luân chuyển, G19)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.nhan_su.revenue_accounts",
       "class": "B",
       "owner": "nhan-su",

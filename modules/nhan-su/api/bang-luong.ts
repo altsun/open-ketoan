@@ -30,6 +30,7 @@ import { NO_PRIOR, applyMonthTax, type PriorTax } from './domain/thuong.js';
 import { taxMethodOf } from './domain/thue-tncn.js';
 import { commitmentsOf } from './store-qt.js';
 import { approvedProdPay } from './store-ns.js';
+import { runSplits } from './store-chia.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
 import { otExemptMode, type OtExemptMode } from './cai-dat.js';
@@ -209,7 +210,11 @@ async function detail(ctx: ActionContext, tx: Tx, id: string) {
   const lines = (await runLines(tx, id)).map((l) => (hidden.has(l.employee_id)
     ? { id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no, inputs: null, result: null, warnings: [], masked: true }
     : { id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no, inputs: l.inputs, result: l.result, warnings: l.warnings, masked: false }));
-  return { ...toRun(run), lines };
+  // G19: phần chi phí chuyển sang cửa hàng được hỗ trợ — nhân viên bảo mật thì ẩn như dòng lương
+  const costSplits = (await runSplits(tx, id)).filter((c) => !hidden.has(c.employee_id)).map((c) => ({
+    employeeCode: c.employee_code, employeeName: c.employee_name, toBranch: c.to_branch, hours: Number(c.hours), totalHours: Number(c.total_hours), cost: Number(c.cost), amount: Number(c.amount),
+  }));
+  return { ...toRun(run), lines, costSplits };
 }
 
 // ── Action ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

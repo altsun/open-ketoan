@@ -76,6 +76,11 @@ const H = {
     'Bảng lương tính thêm phụ cấp làm thêm ban đêm theo tỷ lệ riêng ở thư viện tham số.',
   ].join('\n'),
   dayNote: 'Ghi chú cho ngày công này, không ảnh hưởng tính công.',
+  supportBranch: [
+    'Chỉ hiện khi mã công hoặc nửa ngày sau là HT (đi hỗ trợ cửa hàng khác).',
+    'Chọn cửa hàng được hỗ trợ: khi ghi sổ bảng lương tháng, phần chi phí lương theo giờ làm ở cửa hàng đó được chuyển sang (nhân viên bán hàng).',
+    'Để trống thì giờ hỗ trợ tính cho cửa hàng nhà. Không chọn chính chi nhánh của bảng công.',
+  ].join('\n'),
   reasonCancel: [
     'Bắt buộc khi bấm "Huỷ bảng".',
     'Bảng huỷ được giữ lại để tra, không xoá và không chấm tiếp được; kỳ đó lập được bảng công mới.',
@@ -87,7 +92,8 @@ const H = {
   ].join('\n'),
 };
 
-type Edit = Pick<TsDay, 'code' | 'halfCode' | 'shiftCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'note'>;
+type Edit = Pick<TsDay, 'code' | 'halfCode' | 'shiftCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'note'> & { supportBranch?: string | null };
+const isHt = (d: Pick<Edit, 'code' | 'halfCode'>) => d.code === 'HT' || d.halfCode === 'HT';
 const wd = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const daysIn = (period: string) => { const [y, m] = period.split('-').map(Number) as [number, number]; return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
 const stdOf = (period: string, off: number[]) => {
@@ -158,6 +164,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
       if (d.code === 'L' && !hol.has(d.date)) e[`days[${k}].code`] = `Ngày ${d.date} không phải ngày lễ của bảng`;
       if (d.otNightHours > d.otHours) e[`days[${k}].otNightHours`] = 'Giờ làm thêm đêm không quá giờ làm thêm';
       if (d.halfCode && (d.code === 'N' || d.code === 'L')) e[`days[${k}].halfCode`] = 'Ngày nghỉ tuần / lễ không chia nửa ngày';
+      if (isHt(d) && d.supportBranch && d.supportBranch === ts?.branchCode) e[`days[${k}].supportBranch`] = `Cửa hàng được hỗ trợ phải khác chi nhánh nhà ${ts?.branchCode}`;
     });
     return e;
   }
@@ -205,7 +212,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
     if (Object.keys(pre).length) { focusFirst(pre); return; }
     await run(() => api.post(`${M}/bang-cong/${ts.id}/ngay`, {
       version: ts.version, days: dirtyList.map((d) => ({ employeeId: d.employeeId, date: d.date, code: d.code, halfCode: d.halfCode, shiftCode: d.shiftCode || null,
-        otHours: d.otHours, nightHours: d.nightHours, otNightHours: d.otNightHours, note: d.note })),
+        otHours: d.otHours, nightHours: d.nightHours, otNightHours: d.otNightHours, note: d.note, supportBranch: isHt(d) ? d.supportBranch || null : null })),
     }), `Đã lưu ${dirty.size} ngày công`);
   }
   async function step(verb: 'chot' | 'mo-lai' | 'huy', done: string, ask: string) {
@@ -359,6 +366,11 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             onChange={(e) => edit(cell.employeeId, cell.date, { otNightHours: Number(e.target.value.replace(/[^\d.]/g, '') || 0) })} /></Field>
           <div style={{ gridColumn: 'span 2' }}><Field label="Ghi chú" hint={H.dayNote}><input className="input" value={sel.note} disabled={!canEdit} title="Ghi chú ngày công"
             onChange={(e) => edit(cell.employeeId, cell.date, { note: e.target.value })} /></Field></div>
+          {isHt(sel) && <Field label="Cửa hàng được hỗ trợ" hint={H.supportBranch}><select className="input" value={sel.supportBranch ?? ''} disabled={!canEdit} title="Cửa hàng nhận chi phí lương theo giờ hỗ trợ"
+            onChange={(e) => edit(cell.employeeId, cell.date, { supportBranch: e.target.value || null })}>
+            <option value="">— cửa hàng nhà —</option>
+            {(dm?.branches ?? []).filter((b) => b.code !== ts.branchCode).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
+          </select></Field>}
         </div>}
         {ts && canDuyet && ts.status !== 'cancelled' && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={open ? 'Lý do huỷ' : 'Lý do mở lại'} hint={open ? H.reasonCancel : H.reasonReopen}>
           <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi mở lại / huỷ)" />

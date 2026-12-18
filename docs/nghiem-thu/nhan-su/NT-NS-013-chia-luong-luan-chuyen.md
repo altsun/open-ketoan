@@ -7,7 +7,7 @@
 | Màn hình | NSU06 Bảng công (ngày HT, đơn hỗ trợ) · NSU04 Bảng lương (ghi sổ) · NSU09 Cài đặt |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán chi phí), quản lý vùng |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Đã chốt Q-G19-1, Q-G19-2 (18/12/2026); Q-G19-3 theo đề xuất, chờ xác nhận |
+| Trạng thái | Đã chốt Q-G19-1, Q-G19-2 (18/12/2026); Q-G19-3 theo đề xuất, chờ xác nhận · Đã có mã (18/12/2026) <!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -48,12 +48,22 @@ Nhân viên luân chuyển làm ở nhiều cửa hàng trong tháng. Chi phí l
 - **Q-G19-2 · Chia những gì?** (a, đề xuất) tổng thu nhập + BH, KPCĐ doanh nghiệp đóng (cả hai là chi phí 641); (b) chỉ tổng thu nhập.
 - **Q-G19-3 · Ngưỡng:** có chia khi giờ ở cửa hàng khác rất ít không (đề xuất: luôn chia khi có giờ HT).
 
+<!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) -->
+**Đã làm:**
+- Ngày công và đơn hỗ trợ có ô *cửa hàng được hỗ trợ* (`timesheet_days.support_branch`, `leave_requests.support_branch`, migration `0025_chia_luong_luan_chuyen.sql`); chặn NS_CC / NS_DT_SUPPORT_NOT_HT, _SAME, _BRANCH.
+- Ghi sổ bảng lương tháng gửi kèm cặp phiếu kế toán theo từng cửa hàng nhận (`nhan-su:chia-cp:<bảng>:<cửa hàng>:out|in`), dòng theo nhân viên; lưu `payroll_cost_splits`; bỏ ghi sổ huỷ theo. Chặn NS_CHIA_REASON_MISSING, NS_CHIA_BRANCH_PARTNER.
+
+**Còn mở (làm theo hiện trạng, chờ xác nhận):**
+- Phiếu chuyển ghi Có / Nợ **một** tài khoản chi phí theo lý do (ví dụ 64111), kể cả phần BH doanh nghiệp đóng; bảng lương ghi BH doanh nghiệp đóng vào tài khoản chi phí theo nhóm. Muốn tách 64111 / 64112 thì cần thêm lý do thứ hai.
+- Đối tượng nội bộ `CN-<mã>` do sổ tự lập khi có phiếu chuyển tiền giữa hai chi nhánh; module không có cổng lõi để lập, nên chặn và nhờ kế toán thêm ở danh mục đối tượng (khoảng trống lõi, ghi ở Capability Map).
+- Nhóm chi phí khác bán hàng có giờ HT: không chia, chưa báo trên màn.
+
 ## 6. Tình huống nghiệm thu (dữ liệu giả, theo đề xuất)
 
 | # | Tình huống | Kết quả đúng |
 |---|---|---|
-| 1 | NV nhà CN01, 26 công `X` ca 8 giờ, 6 ngày HT ở CN02 ca 8 giờ; chi phí lương 10.400.000 | CN02 chịu 10.400.000 × 48 / 208 = 2.400.000; CN01 còn 8.000.000 |
-| 2 | Như 1, thêm 2 ngày phép P | Tỉ lệ không đổi: CN02 vẫn 48 / 208 |
+| 1 | NV nhà CN01, 26 công `X` ca 8 giờ (208 giờ), 6 ngày HT ở CN02 ca 8 giờ (48 giờ); chi phí lương 10.400.000 | Tổng 256 giờ; CN02 chịu 10.400.000 × 48 / 256 = 1.950.000; CN01 còn 8.450.000 <!-- [2026-12-18 03:42 PM khanhtd] PHASE-044 — G19: sửa số tính tay (tổng giờ gồm cả giờ HT) (đóng góp) --> |
+| 2 | Như 1, thêm 2 ngày phép P | Tỉ lệ không đổi: CN02 vẫn 48 / 256 |
 | 3 | NV không có ngày HT | Không có bút toán chia |
 | 4 | Ngày HT mà không ghi cửa hàng (dữ liệu cũ) | Tính vào CN01 |
 | 5 | Chọn cửa hàng HT trùng chi nhánh của bảng công | Chặn |
