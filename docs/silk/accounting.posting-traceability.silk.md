@@ -4,11 +4,11 @@ id: accounting.posting-traceability
 title: Hạch toán một cửa và truy vết chứng từ
 intent: Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.
 keywords: [hạch toán, bút toán, truy vết, sổ cái, đảo, ledger, posting, lineage, chứng từ]
-version: 0.1.1
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
-updated: 2026-12-15
+commit: 5700fef955d219c059ef05e8970a8ec0563ae848
+updated: 2026-12-18
 origin: retrospective
 spec: decided
 implementation: partial
@@ -16,12 +16,13 @@ verification: reported
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
-contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy]
+contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy, gh:TrongKien125]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
+<!-- [2026-12-18 10:06 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) hồi cứu R07 từ NT-KHO-016 (#1939), ghi công TrongKien125; không tính bằng chứng native (UIU-05b) -->
 
 # Silk — Hạch toán một cửa và truy vết chứng từ
 
@@ -43,6 +44,7 @@ Lõi ghi sổ đã có; liên tục chứng từ và chuẩn nguồn gốc còn 
 | R04 | Không viết số tài khoản trong code; thiếu cấu hình thì báo đủ danh sách | `packages/kernel/src/modules/posting/account-resolver.ts` |
 | R05 | Chứng từ vào sổ đăng ký chung kèm liên kết (một số phép kiểm còn ghi "sẽ có") | `docs/rules/RULE-DOCUMENT-CONTINUITY.md` · `db/migrations/0158_so_chung_tu_chung.sql#bizcity_doc_put` |
 | R06 | Lineage mặt hàng chỉ đọc, dựng từ khoá thật, báo chỗ đứt | `docs/contracts/BIZCITY-LINEAGE-v1.md` · `packages/kernel/src/modules/lineage/` |
+| R07 | Chứng từ nghiệp vụ tự ghi sổ kho (mua hàng, chuyển kho, nhập xuất khác…) kiêm luôn phiếu nhập, không sinh phiếu con; danh sách phiếu nhập kho hiện chúng thành dòng chỉ xem, đọc thẳng dòng sổ kho vào, chứng từ nguồn là chính chứng từ gốc; không ghi dòng phái sinh vào sổ chứng từ | `db/migrations/0227_chung_tu_kiem_nhap_xuat.sql` · `apps/api/src/phan-he/kho/phieu-kho.ts#chungTuKiemNhap` |
 
 ## Test
 
@@ -66,11 +68,12 @@ Chỉ INVOKE / ADAPT qua cổng công khai của kernel. Không REGENERATE sổ 
 
 ## Lịch sử
 
+- 18/12/2026: 0.2.0, thêm R07 (chứng từ kiêm phiếu nhập, KHO08) — hồi cứu (retrospective) từ NT-KHO-016, hoanganh8389/open-ketoan#1939@33d16eb0f43b58c55670d994eefe51f21f3749f8; không tính là bằng chứng native (UIU-05b). Ghim lại `5700fef95`.
 - 15/12/2026: 0.1.1, R01 thêm "dòng đảo giữ chiều phân tích" (PHASE-044 B5, `d0e686f09`). Ghim lại `b68e8fe61` sau `silk reconcile`.
 
 ## Ghi công
 
-Theo tài liệu: Johnny Chu (sổ, luật, lineage); Nguyễn Văn Thủy (tra tài khoản); Võ Hoàng (ghi từ module); khanhtd (NT-QUY-002; đảo bút toán giữ chiều phân tích, PHASE-044 B5).
+Theo tài liệu: Johnny Chu (sổ, luật, lineage); Nguyễn Văn Thủy (tra tài khoản); Võ Hoàng (ghi từ module); khanhtd (NT-QUY-002; đảo bút toán giữ chiều phân tích, PHASE-044 B5); gh:TrongKien125 (R07 chứng từ kiêm phiếu nhập, NT-KHO-016, #1939).
 
 ## Nguồn
 

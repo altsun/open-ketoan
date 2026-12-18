@@ -10,7 +10,7 @@ Mockup trong `mockups/` lấy từ đặc tả "Truy vết chứng từ nội b�
 | Màn | Đổi gì | Đợt | Phụ thuộc |
 |---|---|---|---|
 | HT18 Sổ chứng từ | thẻ Bút toán, lọc nơi giao / nhận, đường truy ngược, vai `returns` | W5 | dòng KHO13 + DM16 trả `SoChungTuPage.tsx` |
-| HH01 Sổ chuyển kho nội bộ | cột giá trị đi / về / chờ xử lý từ hàm đối soát; dòng tổng = số dư hàng đang chuyển | W5 | W1 |
+| HH01 Sổ chuyển kho nội bộ | cột lượng đi / về / chờ xử lý từ hàm đối soát; cột giá trị chỉ khi `value_basis = movement_amount`, còn lại ghi "theo giá vốn tháng"; dòng tổng giá trị = số dư hàng đang chuyển (sổ cái) | W5 | W1 |
 | Trung tâm kiểm soát (mới) | thẻ cùng đơn vị và khác đơn vị không cộng chung; đi sâu giữ bộ lọc | W5 | W1, W2 |
 | SC01 Bút toán sổ cái | lọc theo nhóm hành trình, cột phiên bản | W5 | W2 |
 | ACC61D (TL-NOIBO 0.1) | còn phải thanh toán tách khỏi lệch đối soát | W5 | W2 |

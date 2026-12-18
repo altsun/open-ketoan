@@ -4,6 +4,7 @@
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/modules/inventory/inventory-movement.repository.ts sang packages/kernel (@bizcity/kernel, D010-7 chặng 3); import Platform qua @bizcity/platform
 // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — ghi xong dòng hàng thì phân lô (lot.service.ts, 0098) (đóng góp)
 // [2026-11-21 11:06 AM Võ Hoàng] NT-BH-035 — dòng có định danh trỏ mặt hàng loại dịch vụ (item_classification.kind = 'service' tại ngày chứng từ) không sinh thẻ kho → không tồn, không giá vốn; tra một câu mỗi chứng từ (K1, đóng góp)
+// [2026-12-18 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-3: ghi line_key (lineKey của dòng khuôn nạp) vào inventory_movements — danh tính dòng ổn định giữa phiên bản (ADR-0040, migration 0255)
 /**
  * Hàng vào / ra kho (inventory_movements): trải phẳng dòng hàng của chứng từ đang hiệu lực,
  * mỗi dòng một lần hàng vào hoặc ra một chi nhánh. Nguồn của nhập xuất tồn và giá vốn bình quân.
@@ -34,6 +35,8 @@ type MovementRow = {
   doc_type: string;
   doc_date: string;
   line_no: number;
+  /** lineKey của dòng khuôn nạp (0255, PHASE-048); line_no chỉ là thứ tự. */
+  line_key: string | null;
   kind: string;
   sku: string;
   name: string;
@@ -93,7 +96,7 @@ export const inventoryMovementRepository = {
     const service = await serviceLineIndexes(db, args.tenantId, date, (doc as { lines?: { sku?: string; itemId?: string }[] }).lines ?? []);
     const push = (
       i: number,
-      l: { sku: string; name: string; unit: string; warehouseCode?: string; isGift?: boolean; excludeFromCost?: boolean; taxAmount?: number; discount?: number },
+      l: { sku: string; name: string; unit: string; lineKey?: string; warehouseCode?: string; isGift?: boolean; excludeFromCost?: boolean; taxAmount?: number; discount?: number },
       branchId: string,
       kind: string,
       qty: number,
@@ -103,7 +106,7 @@ export const inventoryMovementRepository = {
       if (!l.sku || service.has(i)) return;
       // [2026-11-17 Nguyễn Văn Thủy] thuế, chiết khấu của dòng mua / trả NCC (cùng dấu amount) cho công thức giá vốn tuỳ chọn (0153) (đóng góp)
       const sg = (kind === 'purchase' || kind === 'purchase_return') && amount ? Math.sign(amount) : 0;
-      rows.push({ ...base, branch_id: branchId, line_no: i + 1, kind, sku: l.sku, name: l.name, unit: l.unit, warehouse_code: l.warehouseCode ?? '', qty, amount, counter_branch_id: counterBranchId, is_gift: Boolean(l.isGift), exclude_cost: Boolean(l.excludeFromCost), priced_at_sale: false,
+      rows.push({ ...base, branch_id: branchId, line_no: i + 1, line_key: l.lineKey || null, kind, sku: l.sku, name: l.name, unit: l.unit, warehouse_code: l.warehouseCode ?? '', qty, amount, counter_branch_id: counterBranchId, is_gift: Boolean(l.isGift), exclude_cost: Boolean(l.excludeFromCost), priced_at_sale: false,
         tax_amount: sg * Math.abs(Number(l.taxAmount ?? 0)), discount_amount: sg * Math.abs(Number(l.discount ?? 0)) });
     };
 
