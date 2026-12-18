@@ -64,18 +64,26 @@ export type EmployeeIn = {
   wageZoneCode?: string | null;
   idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
   bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
+  kind?: 'staff' | 'contractor'; // G21: hồ sơ cộng tác viên / thuê ngoài — không HĐLĐ
   unionMember?: boolean; taxResident?: boolean; // B2: đoàn viên (trừ đoàn phí), cá nhân cư trú (thuế lũy tiến)
   // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận khi ghi sổ; nhóm lương bảo mật (đóng góp)
   costGroup?: 'production' | 'production_overhead' | 'selling' | 'admin'; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;
   annualLeaveBase?: 12 | 14 | 16; // B7: phép năm cơ bản (Điều 113 BLLĐ)
   dependents: DependentIn[];
 };
-export type DependentIn = { fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null };
+// [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế + ngày nộp (đóng góp)
+export type DependentRegStatus = 'none' | 'submitted' | 'registered';
+export type DependentIn = {
+  fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null;
+  /** Không gửi = 'none'. Chỉ theo dõi, không đổi giảm trừ. */
+  regStatus?: DependentRegStatus; regSubmittedOn?: string | null;
+};
 
 const blank = (s: string | null | undefined) => !s || !s.trim();
 
 /** Kiểm khuôn hồ sơ + người phụ thuộc (không cần CSDL). Thiếu CCCD / MST / số BHXH không chặn — nhắc vì B2 tính lương cần. */
-export function checkEmployee(e: EmployeeIn): Finding[] {
+/** `today` (YYYY-MM-DD) dùng kiểm ngày nộp đăng ký NPT không sau hôm nay; bỏ trống thì không kiểm. */
+export function checkEmployee(e: EmployeeIn, today?: string): Finding[] {
   const f: Finding[] = [];
   if (!EMPLOYEE_CODE.test(e.code)) f.push({ field: 'code', code: 'NS_NV_CODE_FORMAT', title: 'Mã nhân viên chỉ gồm chữ, số, dấu chấm, gạch; không dấu cách, tối đa 32 ký tự', level: 'block' });
   if (blank(e.fullName)) f.push({ field: 'fullName', code: 'NS_NV_NAME_REQUIRED', title: 'Chưa nhập họ tên', level: 'block' });
@@ -94,6 +102,15 @@ export function checkEmployee(e: EmployeeIn): Finding[] {
     if (!blank(d.toMonth) && !MONTH.test(d.toMonth!)) f.push({ field: `${at}.toMonth`, code: 'NS_NPT_MONTH', title: `Người phụ thuộc dòng ${i + 1}: tháng kết thúc không đúng dạng YYYY-MM`, level: 'block' });
     else if (!blank(d.toMonth) && MONTH.test(d.fromMonth) && d.toMonth! < d.fromMonth) f.push({ field: `${at}.toMonth`, code: 'NS_NPT_MONTH_ORDER', title: `Người phụ thuộc dòng ${i + 1}: tháng kết thúc trước tháng bắt đầu`, level: 'block' });
     if (!blank(d.taxCode) && !PERSONAL_TAX_CODE.test(d.taxCode!.trim())) f.push({ field: `${at}.taxCode`, code: 'NS_NPT_TAX_FORMAT', title: `Người phụ thuộc dòng ${i + 1}: MST phải có 10 hoặc 12 chữ số`, level: 'block' });
+    const reg = d.regStatus ?? 'none';
+    if (reg !== 'none') {
+      if (blank(d.regSubmittedOn) || !isDay(d.regSubmittedOn!.trim()))
+        f.push({ field: `${at}.regSubmittedOn`, code: 'NS_NPT_REG_DATE', title: `Người phụ thuộc dòng ${i + 1}: đã nộp / đã đăng ký thì nhập ngày nộp hồ sơ (YYYY-MM-DD)`, level: 'block' });
+      else if (today && d.regSubmittedOn!.trim() > today)
+        f.push({ field: `${at}.regSubmittedOn`, code: 'NS_NPT_REG_DATE', title: `Người phụ thuộc dòng ${i + 1}: ngày nộp hồ sơ sau hôm nay`, level: 'block' });
+    }
+    if (reg === 'registered' && blank(d.taxCode) && blank(d.idNumber))
+      f.push({ field: `${at}.taxCode`, code: 'NS_NPT_REG_ID', title: `Người phụ thuộc dòng ${i + 1}: đã đăng ký thì nhập MST hoặc số CCCD / giấy khai sinh của người phụ thuộc`, level: 'block' });
   });
   return f;
 }

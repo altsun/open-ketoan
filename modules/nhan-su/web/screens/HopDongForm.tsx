@@ -100,6 +100,8 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
   function precheck(): Record<string, string> {
     const e: Record<string, string> = {};
     if (!v.employeeId) e.employeeId = 'Chưa chọn nhân viên';
+    // [2026-12-18 12:23 PM khanhtd] PHASE-044 — G21 / NT-NS-011: hồ sơ cộng tác viên không lập HĐLĐ (đóng góp)
+    else if ((emps.data?.items ?? []).find((x) => x.id === v.employeeId)?.kind === 'contractor') e.employeeId = 'Hồ sơ cộng tác viên / thuê ngoài — không lập HĐLĐ; trả tiền qua bảng chi cộng tác viên (NSU19)';
     if (!v.contractNo.trim()) e.contractNo = 'Thiếu số hợp đồng';
     if (!v.startDate) e.startDate = 'Thiếu ngày bắt đầu';
     if (v.kind !== 'indefinite' && !v.endDate) e.endDate = 'Hợp đồng thử việc / xác định thời hạn cần ngày kết thúc';

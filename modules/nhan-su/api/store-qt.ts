@@ -15,7 +15,7 @@ export type TaxYearRow = {
   id: string | null; commitment: boolean; authorized: boolean; note: string; row_version: number | null;
 };
 
-/** Nhân viên có hợp đồng đã duyệt giao với năm (kể cả đã nghỉ) của các chi nhánh, kèm dòng thuế năm nếu có. */
+/** Nhân viên có hợp đồng đã duyệt giao với năm (kể cả đã nghỉ), và cộng tác viên đang dùng / có lần chi trong năm, của các chi nhánh, kèm dòng thuế năm nếu có. */
 export async function listTaxYears(tx: Tx, year: number, branches: readonly string[] | null): Promise<TaxYearRow[]> {
   return (await sql<TaxYearRow>`
     SELECT e.id::text AS employee_id, e.code, e.full_name, e.branch_code, e.is_active, e.tax_resident,
@@ -23,8 +23,11 @@ export async function listTaxYears(tx: Tx, year: number, branches: readonly stri
       FROM mod_nhan_su.employees e
       LEFT JOIN mod_nhan_su.employee_tax_years t ON t.employee_id = e.id AND t.year = ${year}
      WHERE ${branches ? sql`e.branch_code = ANY(${branches as string[]})` : sql`true`}
-       AND EXISTS (SELECT 1 FROM mod_nhan_su.contracts c WHERE c.employee_id = e.id AND c.status IN ('running', 'terminated')
+       AND (EXISTS (SELECT 1 FROM mod_nhan_su.contracts c WHERE c.employee_id = e.id AND c.status IN ('running', 'terminated')
                     AND c.start_date <= make_date(${year}, 12, 31) AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= make_date(${year}, 1, 1))
+            -- [2026-12-18 12:10 PM khanhtd] PHASE-044 — G21 / NT-NS-011: cộng tác viên không có HĐLĐ — đang dùng, hoặc đã có lần chi trong năm (để khai cam kết 08/CK-TNCN) (đóng góp)
+            OR (e.kind = 'contractor' AND (e.is_active OR EXISTS (SELECT 1 FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+                    WHERE l.employee_id = e.id AND r.kind = 'contractor' AND r.status <> 'cancelled' AND r.period LIKE ${String(year) + '-%'}))))
      ORDER BY e.code`.execute(tx)).rows;
 }
 

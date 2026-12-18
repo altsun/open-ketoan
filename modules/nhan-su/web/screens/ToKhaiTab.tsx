@@ -2,11 +2,13 @@
  * NSU11 thẻ "Tờ khai 05/KK" (PHASE-044 G08, mockup "Tờ khai 05/KK-TNCN"): số chỉ tiêu của quý theo mẫu TT 89/2026 tách cư trú / không cư trú,
  * khối kiểm trước khi nộp, hạn nộp (cuối tháng đầu quý sau, tô vàng còn ≤ 5 ngày, đỏ quá hạn), các lần đã nộp. Nút Ghi nhận đã nộp (lần đầu /
  * khai bổ sung) và Huỷ ghi nhận (lần mới nhất) cho người có quyền duyệt thuế TNCN. Xuất XML chờ mẫu / XSD — chưa có nút.
+ * G10: Mở khai bổ sung (lý do) / Đóng không khai; bảng 01/KHBS (đã khai / nay / chênh); đối chiếu 3335 theo quý.
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): thẻ tờ khai 05/KK-TNCN ở NSU11 (đóng góp)
+// [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở / đóng khai bổ sung, 01/KHBS, đối chiếu 3335 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { DEADLINE, M, P, PIT_ROWS, money, type PitDeclView, type PitDeclaration } from '../lib';
+import { DEADLINE, M, P, PIT_ROWS, money, type Pit3335, type Pit3335Check, type PitDeclView, type PitDeclaration } from '../lib';
 import { ToKhaiNopForm } from './ToKhaiNopForm';
 
 const quarterOf = (d: string) => `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`;
@@ -22,6 +24,9 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   const [busy, setBusy] = useState(false);
   const nb = useNutBang();
   const nbLs = useNutBang();
+  const [account, setAccount] = useState('');
+  const [shown, setShown] = useState('');
+  const rec = useQuery({ queryKey: ['nhan-su', 'to-khai-tncn', '3335', period, shown], queryFn: () => api.get<Pit3335>(`${M}/thue-tncn/to-khai/doi-chieu-3335`, { period, account: shown || undefined }) });
   const q = useQuery({ queryKey: ['nhan-su', 'to-khai-tncn', period], queryFn: () => api.get<PitDeclView>(`${M}/thue-tncn/to-khai`, { period }) });
   const v = q.data;
   const history = v?.history ?? [];
@@ -38,6 +43,19 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
       await api.post(`${M}/thue-tncn/to-khai/${d.id}/huy`, { version: d.rowVersion, reason });
       ch.boChon();
       onNotice(`Đã huỷ ghi nhận nộp tờ khai quý ${d.period}`);
+      await qc.invalidateQueries({ queryKey: ['nhan-su', 'to-khai-tncn'] });
+    } catch (e) { onError(errorText(e)); } finally { setBusy(false); }
+  }
+
+  async function moDong(kind: 'mo-bo-sung' | 'dong-bo-sung') {
+    const reason = window.prompt(kind === 'mo-bo-sung'
+      ? `Lý do mở khai bổ sung quý ${period} (bảng lương / đợt thưởng trong quý sẽ bỏ ghi sổ được tới khi nộp bổ sung)`
+      : `Lý do đóng khai bổ sung quý ${period} mà không khai (chỉ được khi số chỉ tiêu không đổi)`)?.trim();
+    if (!reason) return;
+    setBusy(true); onError(null);
+    try {
+      await api.post(`${M}/thue-tncn/to-khai/${kind}`, { period, reason });
+      onNotice(kind === 'mo-bo-sung' ? `Đã mở khai bổ sung quý ${period}` : `Đã đóng khai bổ sung quý ${period}, quý khoá lại`);
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'to-khai-tncn'] });
     } catch (e) { onError(errorText(e)); } finally { setBusy(false); }
   }
@@ -66,7 +84,10 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   return (
     <>
       <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nb}
-        them={can(P.tncnDuyet) && v ? { chinh: { key: 'nop', label: `Ghi nhận đã nộp (${lan})`, onClick: () => { onError(null); setNop(true); } }, luaChon: [] } : undefined}
+        them={can(P.tncnDuyet) && v ? { chinh: { key: 'nop', label: `Ghi nhận đã nộp (${lan})`, onClick: () => { onError(null); setNop(true); } }, luaChon: [
+          ...(latest && !v.opening ? [{ key: 'mo-bo-sung', label: 'Mở khai bổ sung (cho bỏ ghi sổ bảng trong quý)', onClick: () => { if (!busy) void moDong('mo-bo-sung'); } }] : []),
+          ...(v.opening ? [{ key: 'dong-bo-sung', label: 'Đóng khai bổ sung — không khai', onClick: () => { if (!busy) void moDong('dong-bo-sung'); } }] : []),
+        ] } : undefined}
         boLoc={bl.boLoc(
           <label>Quý <input className="input" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value.trim())} placeholder="YYYY-Q1" title="Quý YYYY-Q1…Q4" style={{ width: 100 }} /></label>,
         )} />
@@ -76,6 +97,9 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         <div>[02] / [03]: <b>{latest ? `đã nộp ${latest.seq ? `bổ sung lần ${latest.seq}` : 'lần đầu'}` : 'chưa nộp'}</b> · lần tới: {lan}</div>
         <div>Hạn nộp <span className="badge" style={DEADLINE[v.state].style}>{v.deadline} · {v.state === 'da-nop' ? 'Đã nộp' : DEADLINE[v.state].label}</span></div>
         <div className="muted">[04]–[10] người nộp thuế lấy từ hồ sơ sổ khi khai trên cổng thuế; [14] phân bổ chi nhánh khác tỉnh làm ở G09.</div>
+      </div>}
+      {v?.opening && <div className="alert alert-warn" role="status">
+        Quý {v.period} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong quý bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, quý tự khoá lại.
       </div>}
       <DataGrid<Line> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? PIT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-tncn"
         exportName={`to-khai-05kk-${period}`} emptyText="Đang tải…" />
@@ -90,6 +114,37 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
           : <div className="muted">Số liệu khớp lần đã nộp.</div>)}
         <div className="muted">Nguồn: bảng lương / đợt thưởng đã ghi sổ có kỳ chi {v.from} → {v.to}, cả đơn vị (xem chi tiết ở thẻ Bảng kê). Quý đã nộp: không bỏ ghi sổ bảng trong quý được. Tệp XML chờ mẫu / XSD của cơ quan thuế.</div>
       </div>}
+      {(v?.khbs?.length ?? 0) > 0 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
+        <b>Chênh lệch cho tờ khai bổ sung 01/KHBS (so lần nộp {latest?.seq ? `bổ sung lần ${latest.seq}` : 'đầu'})</b>
+        <DataGrid gon rows={v!.khbs!} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-khbs" exportName={`01-KHBS-${period}`}
+          columns={[
+            { key: 'key', header: 'Chỉ tiêu', type: 'code', width: 90, value: (r) => `[${r.key.slice(1)}]` },
+            { key: 'label', header: 'Nội dung', width: 320 },
+            { key: 'declared', header: 'Đã khai', type: 'money', width: 140 },
+            { key: 'now', header: 'Số điều chỉnh', type: 'money', width: 140 },
+            { key: 'diff', header: 'Chênh lệch', type: 'money', bold: true, width: 140 },
+          ]} />
+      </div>}
+      <div className="card-body" style={{ display: 'grid', gap: 6 }}>
+        <b>Đối chiếu 3335 quý {period}</b>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+          <label>Tài khoản thuế TNCN trên sổ <input className="input" value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, ''))} placeholder="vd 3335" title="Số tài khoản thuế TNCN phải nộp — module không tự biết tài khoản" style={{ width: 120 }} /></label>
+          <button type="button" className="btn btn-sm" disabled={!/^\d{1,10}$/.test(account)} onClick={() => setShown(account)} title="Xem phát sinh và số dư sổ của tài khoản trong quý, mọi chi nhánh">Xem sổ</button>
+        </div>
+        {rec.data && <>
+          <div className="muted">Thuế khấu trừ trên bảng {money(rec.data.withheld)} đ · [42] đã khai {rec.data.declared === null ? 'chưa nộp' : `${money(rec.data.declared)} đ`} · đã nộp {money(rec.data.paid)} đ
+            {rec.data.ledger && <> · sổ {rec.data.ledger.account}: phát sinh Có {money(rec.data.ledger.credit)} đ, Nợ {money(rec.data.ledger.debit)} đ, dư Có cuối quý {money(rec.data.ledger.closing)} đ</>}</div>
+          <DataGrid<Pit3335Check> gon rows={rec.data.checks} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-3335" exportName={`doi-chieu-3335-${period}`}
+            rowClassName={(r) => (r.state === 'mismatch' ? 'row-warn' : '')}
+            columns={[
+              { key: 'label', header: 'So sánh', width: 320 },
+              { key: 'left', header: 'Số thứ nhất', type: 'money', width: 140 },
+              { key: 'right', header: 'Số thứ hai', type: 'money', width: 140, value: (r) => r.right ?? '' },
+              { key: 'state', header: 'Kết quả', width: 120, value: (r) => (r.state === 'match' ? 'Khớp' : r.state === 'mismatch' ? 'Lệch' : 'Chưa có số') },
+            ]} />
+          <div className="muted">Chỉ để xem: chặn khoá sổ tháng khi 3335 lệch cần lõi hỗ trợ (đề xuất đã ghi).</div>
+        </>}
+      </div>
       {history.length > 0 && <>
         <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nbLs}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>

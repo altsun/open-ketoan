@@ -16,6 +16,8 @@ import { LEDGER } from '@ketoan/ledger-port';
 import { remindDays, settingText, type SettingName } from './cai-dat.js';
 import { c, dueOf, isDay, post, reasonOf, type Pending } from './chi-luong.js';
 import { backInsD02 } from './truy-linh.js';
+// [2026-12-17 02:41 PM khanhtd] PHASE-044 — G11 / NT-NS-005: nộp BH chặn khi C12-TS lệch chưa chấp nhận; phải nộp kèm trạng thái C12 (đóng góp)
+import { assertC12, c12Of } from './c12.js';
 import { FUNDS, buildRemitDoc, d02Changes, deadlineState, firstDayOf, lastDayOf, shiftPeriod, type Coverage, type FundKind } from './domain/bao-hiem.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { REMIT_LABEL } from './domain/so-sach.js';
@@ -147,7 +149,8 @@ export async function phaiNopBh(ctx: ActionContext, input: { period?: string; un
     const units = (await listUnits(tx, false)).filter((u) => !i.unitId || u.id === i.unitId)
       .filter((u) => !scope || (u.branches ?? []).every((b) => scope.includes(b)));
     const items = [];
-    for (const u of units) items.push(await unitDue(tx, u, i.period, vnToday(), within));
+    // G11 / NT-NS-005: kèm trạng thái đối chiếu C12-TS của từng đơn vị × kỳ (màn chặn trước khi bấm Nộp)
+    for (const u of units) items.push({ ...(await unitDue(tx, u, i.period, vnToday(), within)), c12: (({ status, funds }) => ({ status, funds }))(await c12Of(tx, u, i.period)) });
     // Chi nhánh chưa thuộc đơn vị nào mà có số BH phải nộp: cảnh báo — khai vào đơn vị ở NSU09, hoặc nộp lẻ ở NSU05.
     const taken = new Set((await listUnits(tx)).flatMap((u) => u.branches ?? []));
     const unassigned = [];
@@ -175,6 +178,7 @@ export async function nopBhDonVi(ctx: ActionContext, i: RemitUnitInput) {
     if (!u) throw Errors.notFound(`đơn vị BHXH ${i.unitId}`);
     for (const b of u.branches ?? []) assertBranch(ctx, b);
     if (!u.is_active) throw oneBlock('unitId', 'NS_BH_UNIT_INACTIVE', `Đơn vị BHXH ${u.code} đang ngừng dùng`);
+    await assertC12(tx, u, i.period); // G11 / NT-NS-005: C12-TS còn lệch chưa chấp nhận thì không nộp
     if (!(await partnerExists(tx, u.partner_code))) {
       throw oneBlock('unitId', 'NS_CHI_REMIT_UNKNOWN', `Mã đối tượng ${u.partner_code} của đơn vị ${u.code} chưa có (hoặc ngừng dùng) ở danh mục đối tượng`);
     }

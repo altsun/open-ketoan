@@ -170,6 +170,8 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
               { key: 'employeeName', header: 'Họ tên', width: 160 },
               { key: 'bank', header: 'STK nhận · ngân hàng', width: 170, value: (r) => [r.bankAccount ? `…${r.bankAccount.slice(-4)}` : '', r.bankName].filter(Boolean).join(' · ') },
               { key: 'net', header: 'Thực lĩnh', type: 'money', sum: true },
+              // [2026-12-17 03:05 PM khanhtd] PHASE-044 — G12 / NT-NS-006: cột trợ cấp BHXH trả thay khi bảng có (đóng góp)
+              ...(rows.some((r) => r.benefit) ? [{ key: 'benefit', header: 'BHXH trả thay', title: 'Trợ cấp ốm đau / thai sản BHXH trả thay lương', type: 'money' as const, sum: true, value: (r: Row) => r.benefit ?? 0 }] : []),
               { key: 'advance', header: 'Đã tạm ứng', type: 'money', sum: true },
               { key: 'paid', header: 'Đã chi', type: 'money', sum: true },
               { key: 'due', header: 'Còn phải chi', type: 'money', sum: true },

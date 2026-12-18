@@ -5,6 +5,7 @@
  */
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05 (S044-18): form nộp BH gộp theo đơn vị (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: C12-TS còn lệch chưa chấp nhận → báo trước, không gửi (NS_C12_MISMATCH) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { DEADLINE, M, fieldErrors, focusFirst, money, type InsRemit, type UnitDue } from '../lib';
@@ -36,6 +37,7 @@ export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () 
     const e: Record<string, string> = {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate)) e.payDate = 'Chọn ngày nộp';
     if (!(due.due > 0)) e.unitId = 'Đơn vị không còn số BH phải nộp kỳ này';
+    else if (due.c12?.status === 'mismatch') e.unitId = 'Số trên C12-TS lệch số trích trên bảng lương — bấm Đối chiếu C12 để kiểm lại, hoặc nhờ kế toán trưởng ghi lý do chấp nhận lệch';
     return e;
   }
   async function save() {

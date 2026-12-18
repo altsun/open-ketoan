@@ -18,6 +18,8 @@ export type InsAmounts = {
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v ?? 0) || 0);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+const c = (v: number) => Math.round(v * 100); // tiền → xu
+const money = (cents: number) => cents / 100;
 
 /** Tách phần bảo hiểm khỏi kết quả bộ tính đã lưu. Thiếu khoá thì là 0 (bảng lập trước khi có khoá đó). */
 export function insOf(result: unknown): InsAmounts {
@@ -79,6 +81,8 @@ export function dependentState(d: { fromMonth: string; toMonth: string | null },
 
 export type DependentIn = {
   id: string; employeeId: string; fromMonth: string; toMonth: string | null; taxCode: string | null;
+  /** G22 / NT-NS-009 — trạng thái đăng ký với cơ quan thuế; không gửi = 'none'. */
+  regStatus?: 'none' | 'submitted' | 'registered';
 };
 
 /**
@@ -93,7 +97,12 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
     const k = d.taxCode!.trim();
     owners.set(k, (owners.get(k) ?? new Set()).add(d.employeeId));
   }
-  const rows = withState.map((d) => ({ ...d, duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1 }));
+  // [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cần đăng ký = đang giảm trừ / sắp hết hạn mà chưa "Đã đăng ký" (đóng góp)
+  const rows = withState.map((d) => ({
+    ...d,
+    duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1,
+    needsRegistration: (d.state === 'active' || d.state === 'expiring') && (d.regStatus ?? 'none') !== 'registered',
+  }));
   const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
   return {
     rows,
@@ -102,6 +111,43 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
       ended: count((r) => r.state === 'ended'), upcoming: count((r) => r.state === 'upcoming'),
       missingTaxCode: count((r) => r.missingTaxCode && (r.state === 'active' || r.state === 'expiring')),
       duplicateTaxCode: count((r) => r.duplicateTaxCode),
+      notRegistered: count((r) => r.needsRegistration && (r.regStatus ?? 'none') === 'none'),
+      submitted: count((r) => r.needsRegistration && r.regStatus === 'submitted'),
     },
   };
+}
+
+// ── Chi phí nhân sự / doanh thu (G24) ──────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-18 09:57 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tỉ lệ chi phí nhân sự / doanh thu theo chi nhánh × tháng (đóng góp)
+
+/** Tài khoản khai ở cài đặt (cách nhau dấu phẩy / khoảng trắng): giữ mã số hợp lệ, bỏ trùng; mã sai trả riêng để màn nhắc. */
+export function parseAccounts(v: string | null): { accounts: string[]; invalid: string[] } {
+  const parts = (v ?? '').split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const ok = parts.filter((x) => /^\d{1,10}$/.test(x));
+  return { accounts: [...new Set(ok)].slice(0, 50), invalid: parts.filter((x) => !/^\d{1,10}$/.test(x)) };
+}
+
+export type CostIn = { branchCode: string; employees: number; gross: number; employerIns: number };
+export type LedgerAmt = { branchCode: string; amount: number };
+
+/**
+ * Gộp chi phí nhân sự (bảng đã ghi sổ) với doanh thu thuần đọc từ sổ theo chi nhánh. revenue / deductions = null khi chưa khai tài khoản doanh thu:
+ * cột doanh thu và tỉ lệ để trống. Tỉ lệ (%) chỉ khi doanh thu > 0; làm tròn 2 chữ số.
+ */
+export function staffCostRatio(cost: CostIn[], revenue: LedgerAmt[] | null, deductions: LedgerAmt[] | null) {
+  const codes = [...new Set([...cost.map((x) => x.branchCode), ...(revenue ?? []).map((x) => x.branchCode)])].sort();
+  const pick = (a: LedgerAmt[] | null, b: string) => (a ? (a.find((x) => x.branchCode === b)?.amount ?? 0) : null);
+  const ratio = (cs: number, rv: number | null) => (rv !== null && rv > 0 ? Math.round((cs / rv) * 10000) / 100 : null);
+  const rows = codes.map((b) => {
+    const k = cost.find((x) => x.branchCode === b);
+    const gross = k?.gross ?? 0; const employerIns = k?.employerIns ?? 0;
+    const staffCost = money(c(gross) + c(employerIns));
+    const rv = pick(revenue, b); const dd = pick(deductions, b) ?? 0;
+    const net = rv === null ? null : money(c(rv) - c(dd));
+    return { branchCode: b, employees: k?.employees ?? 0, gross, employerIns, staffCost, revenue: rv, deductions: rv === null ? null : dd, netRevenue: net, ratio: ratio(staffCost, net) };
+  });
+  const sum = (f: (r: (typeof rows)[number]) => number | null) => money(rows.reduce((a, r) => a + c(f(r) ?? 0), 0));
+  const staffCost = sum((r) => r.staffCost);
+  const netRevenue = revenue === null ? null : sum((r) => r.netRevenue);
+  return { rows, totals: { employees: rows.reduce((a, r) => a + r.employees, 0), gross: sum((r) => r.gross), employerIns: sum((r) => r.employerIns), staffCost, netRevenue, ratio: ratio(staffCost, netRevenue) } };
 }

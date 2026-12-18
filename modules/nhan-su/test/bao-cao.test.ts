@@ -1,7 +1,7 @@
 /** Báo cáo nhân sự – lương (G15) — hàm thuần: tách phần bảo hiểm của dòng lương, trạng thái người phụ thuộc. */
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: test bảng trích bảo hiểm, trạng thái người phụ thuộc (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { addMonths, classifyDependents, dependentState, insOf, insTotals } from '../api/domain/bao-cao.js';
+import { addMonths, classifyDependents, dependentState, insOf, insTotals, parseAccounts, staffCostRatio } from '../api/domain/bao-cao.js';
 
 describe('bảng trích bảo hiểm', () => {
   // Lương đóng 10.000.000: NLĐ 8% + 1,5% + 1%, DN 17,5% + 3% + 1% + KPCĐ 2% (số tính tay, không lấy từ bộ tính).
@@ -49,7 +49,7 @@ describe('người phụ thuộc', () => {
     expect(rows.map((r) => [r.id, r.state, r.missingTaxCode, r.duplicateTaxCode])).toEqual([
       ['1', 'active', false, true], ['2', 'expiring', false, true], ['3', 'ended', false, false], ['4', 'active', true, false], ['5', 'upcoming', true, false],
     ]);
-    expect(totals).toEqual({ all: 5, active: 2, expiring: 1, ended: 1, upcoming: 1, missingTaxCode: 1, duplicateTaxCode: 2 });
+    expect(totals).toEqual({ all: 5, active: 2, expiring: 1, ended: 1, upcoming: 1, missingTaxCode: 1, duplicateTaxCode: 2, notRegistered: 3, submitted: 0 });
   });
 
   it('cùng một nhân viên khai trùng MST hai dòng không phải "trùng giữa hai nhân viên"', () => {
@@ -58,5 +58,33 @@ describe('người phụ thuộc', () => {
       { id: '2', employeeId: 'A', fromMonth: '2026-01', toMonth: null, taxCode: '8000000002' },
     ], '2027-01', 3);
     expect(rows.every((r) => !r.duplicateTaxCode)).toBe(true);
+  });
+});
+
+describe('chi phí nhân sự / doanh thu (G24, NT-NS-010)', () => {
+  it('tài khoản ở cài đặt: giữ mã số, bỏ trùng, mã sai trả riêng', () => {
+    expect(parseAccounts(' 511, 5113;511  x12 ')).toEqual({ accounts: ['511', '5113'], invalid: ['x12'] });
+    expect(parseAccounts(null)).toEqual({ accounts: [], invalid: [] });
+  });
+
+  it('tình huống 6: chi phí 30.000.000 + 6.000.000; doanh thu Có 500.000.000, giảm trừ 20.000.000 → 480.000.000, tỉ lệ 7,5%', () => {
+    const r = staffCostRatio(
+      [{ branchCode: 'CN-A', employees: 3, gross: 30_000_000, employerIns: 6_000_000 }],
+      [{ branchCode: 'CN-A', amount: 500_000_000 }, { branchCode: 'CN-B', amount: 100_000_000 }],
+      [{ branchCode: 'CN-A', amount: 20_000_000 }],
+    );
+    expect(r.rows).toEqual([
+      { branchCode: 'CN-A', employees: 3, gross: 30_000_000, employerIns: 6_000_000, staffCost: 36_000_000, revenue: 500_000_000, deductions: 20_000_000, netRevenue: 480_000_000, ratio: 7.5 },
+      { branchCode: 'CN-B', employees: 0, gross: 0, employerIns: 0, staffCost: 0, revenue: 100_000_000, deductions: 0, netRevenue: 100_000_000, ratio: 0 },
+    ]);
+    expect(r.totals).toEqual({ employees: 3, gross: 30_000_000, employerIns: 6_000_000, staffCost: 36_000_000, netRevenue: 580_000_000, ratio: 6.21 });
+  });
+
+  it('tình huống 7: chưa khai tài khoản doanh thu → doanh thu, tỉ lệ trống; doanh thu ≤ 0 không chia', () => {
+    const none = staffCostRatio([{ branchCode: 'CN-A', employees: 1, gross: 10_000_000.5, employerIns: 2_150_000 }], null, null);
+    expect(none.rows[0]).toMatchObject({ staffCost: 12_150_000.5, revenue: null, deductions: null, netRevenue: null, ratio: null });
+    expect(none.totals).toMatchObject({ netRevenue: null, ratio: null });
+    const zero = staffCostRatio([{ branchCode: 'CN-A', employees: 1, gross: 1, employerIns: 0 }], [{ branchCode: 'CN-A', amount: 5 }], [{ branchCode: 'CN-A', amount: 5 }]);
+    expect(zero.rows[0]).toMatchObject({ netRevenue: 0, ratio: null });
   });
 });

@@ -5,10 +5,11 @@
  * Dòng nhóm lương bảo mật mà người xem không có quyền (`masked`) không in, chỉ ghi số dòng đã ẩn.
  */
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): in 02-LĐTL có ký nhận + phiếu lương từng người (đóng góp)
+// [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: dùng chung esc / tien / moIn cho bản in chứng từ khấu trừ (in-ctkt.ts) (đóng góp)
 import type { PayLine, PayResult, Run } from './lib';
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const tien = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(n));
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+export const tien = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(n));
 const thang = (period: string) => `${period.slice(5, 7)}/${period.slice(0, 4)}`;
 
 /** Bảng chưa duyệt thì in kèm dòng "BẢN TÍNH THỬ" — không dùng để ký nhận tiền. */
@@ -89,7 +90,7 @@ export function phieuLuong(run: Run, l: PayLine, donVi: string): string {
   </section>`;
 }
 
-function moIn(title: string, html: string, doc?: boolean): void {
+export function moIn(title: string, html: string, doc?: boolean): void {
   const w = window.open('', '_blank');
   if (!w) return;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${KHUNG}${doc ? '@page{size:A4 portrait}' : ''}</style></head><body>${html}</body></html>`);

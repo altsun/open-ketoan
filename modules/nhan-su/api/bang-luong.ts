@@ -299,7 +299,7 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
 export async function huyBangLuong(ctx: ActionContext, i: { id: string; version: number; reason: string; kind?: RunKind }) {
   return ctx.data.module(async (tx) => {
     const run = await getRun(tx, i.id, true);
-    if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${{ salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' }[i.kind ?? 'salary']} ${i.id}`);
+    if (!run || run.kind !== (i.kind ?? 'salary')) throw Errors.notFound(`${{ salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc', contractor: 'bảng chi cộng tác viên' }[i.kind ?? 'salary']} ${i.id}`);
     assertBranch(ctx, run.branch_code);
     // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: huỷ đi Workflow lõi (chỉ bảng nháp, bắt lý do) (đóng góp)
     planStep(ctx, RUN_FLOW[run.kind], 'huy', runDoc(run), { subject: runSubject(run), reason: i.reason });
