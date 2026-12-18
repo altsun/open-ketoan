@@ -1548,6 +1548,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "3d78bf630f199b0b1c0987869c8aa0b23b0d85fa93680527a59e37552eb742d9"
+    },
+    {
+      "file": "0255_document_framework_048.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "3e31179d738f8908c159b438fb07cc1131a1da4b5a08a0300e5cbea9a3bc27f2"
     }
   ]
 }
