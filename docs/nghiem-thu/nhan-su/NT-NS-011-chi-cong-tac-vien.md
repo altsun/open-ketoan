@@ -20,7 +20,8 @@ Doanh nghiệp chi tiền công cho cộng tác viên, người làm thuê ngoà
 2. *(đề xuất)* Lập HĐLĐ cho hồ sơ cộng tác viên → chặn (`NS_CTV_CONTRACT`); đổi hồ sơ đã có hợp đồng sang cộng tác viên → chặn (`NS_CTV_HAS_CONTRACT`).
 3. **Bảng chi thu nhập** (NSU19), theo chi nhánh × kỳ, nhiều bảng một kỳ: tiêu đề, căn cứ (số hợp đồng dịch vụ, biên bản nghiệm thu); mỗi dòng một cộng tác viên đang dùng với **số tiền trước thuế** > 0. Mỗi bảng là **một lần chi** cho mỗi người.
 4. **Thuế**, theo tham số thư viện đang dùng cho vãng lai:
-   - cư trú: số chi của lần đó từ ngưỡng (2.000.000) trở lên → khấu trừ 10% trên toàn bộ số chi; dưới ngưỡng → 0;
+   <!-- [2026-12-18 12:14 PM khanhtd] PHASE-044 — G21 / NT-NS-011: sửa ngưỡng theo thư viện tham số (TNCN_NGUONG_KHAU_TRU_VANG_LAI đổi từ 01/07/2026) (đóng góp) -->
+   - cư trú: số chi của lần đó từ ngưỡng `TNCN_NGUONG_KHAU_TRU_VANG_LAI` của thư viện tham số pháp lý theo ngày chi (2.000.000 tới 30/06/2026; 5.000.000 từ 01/07/2026, Nghị định 253/2026) trở lên → khấu trừ 10% trên toàn bộ số chi; dưới ngưỡng → 0;
    - có bản cam kết thu nhập dưới ngưỡng của năm (NSU11) → 0;
    - không cư trú → 20%, không giảm trừ.
    Không giảm trừ gia cảnh, không trừ bảo hiểm.
@@ -41,7 +42,7 @@ Doanh nghiệp chi tiền công cho cộng tác viên, người làm thuê ngoà
 | # | Tình huống | Kết quả đúng |
 |---|---|---|
 | 1 | CTV cư trú, chi 5.000.000 | Thuế 500.000, thực nhận 4.500.000; sổ Nợ chi phí 5.000.000 / Có 334; Nợ 334 / Có 3335 500.000 |
-| 2 | CTV cư trú, chi 1.999.999 | Thuế 0 |
+| 2 | CTV cư trú, kỳ từ 07/2026, chi 4.999.999 (dưới ngưỡng 5.000.000) | Thuế 0 |
 | 3 | CTV có cam kết năm, chi 5.000.000 | Thuế 0 |
 | 4 | CTV không cư trú, chi 3.000.000 | Thuế 600.000 |
 | 5 | Thêm nhân viên có HĐLĐ vào bảng chi | Chặn |

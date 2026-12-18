@@ -21,6 +21,7 @@ import { buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings
 import { BONUS_KINDS, bonusDocNo, bonusLineDocKey, buildBonusDocs, checkBonusPosting, releaseDocKey, releaseDue, sameMonthBasis, type MonthTax } from './domain/thuong.js';
 import { accrualBalance } from './store-th.js';
 import { buildTermDocs, checkTermPosting, termDocNo, termLineDocKey } from './domain/nghi-viec.js';
+import { buildCtvDocs, checkCtvPosting, ctvDocNo, ctvLineDocKey, ctvRunDocKey } from './domain/chi-ctv.js';
 import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
@@ -38,7 +39,7 @@ type VersionIn = { id: string; version: number; kind?: RunKind };
 type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBonusDocs>[number] | ReturnType<typeof buildTermDocs>[number];
 
 /** Tên loại bảng trong câu báo. */
-export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' };
+export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc', contractor: 'bảng chi cộng tác viên' };
 
 /**
  * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, api/documents/*.workflow.yaml) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
@@ -179,14 +180,25 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
     ? { reasonTermLeave: await settingText(ctx, 'reasonTermLeave'), reasonSeverance: await settingText(ctx, 'reasonSeverance'), reasonTermComp: await settingText(ctx, 'reasonTermComp'),
       reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), reasonRecovery: settings.reasonRecovery, remitTax: settings.remitTax }
     : null;
+  // [2026-12-18 12:07 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên — lý do chi phí, lý do thuế (trống = lý do thuế trên thưởng) (đóng góp)
+  const ctvSet = i.kind === 'contractor'
+    ? { reasonContractor: await settingText(ctx, 'reasonContractor'), reasonPit: (await settingText(ctx, 'reasonContractorPit')) ?? (await settingText(ctx, 'reasonBonusPit')), remitTax: settings.remitTax }
+    : null;
   // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: bảng lương tháng gửi kèm phiếu trợ cấp BHXH trả thay của (kỳ, chi nhánh) (đóng góp)
-  const benefitSet = i.kind !== 'bonus' && i.kind !== 'termination' ? { reason: await settingText(ctx, 'reasonBhxhBenefit'), remitInsurance: settings.remitInsurance } : null;
+  const benefitSet = (i.kind ?? 'salary') === 'salary' ? { reason: await settingText(ctx, 'reasonBhxhBenefit'), remitInsurance: settings.remitInsurance } : null;
   const { run, docs, release, benefits } = await ctx.data.module(async (tx) => {
     const { run } = await lockRun(ctx, tx, i, 'ghi-so');
     const rows = await postingLines(tx, run.id);
     const version = run.ledger_version + 1;
     let docs: LedgerDoc[];
-    if (termSet) {
+    if (ctvSet) {
+      const src = {
+        runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version, title: run.title ?? '',
+        lines: rows.map((r) => ({ employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, gross: Number((r.result as { gross: number }).gross), pit: Number((r.result as { pit: number }).pit) })),
+      };
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng chi cộng tác viên — xem Cài đặt nhân sự – lương (NSU09)', checkCtvPosting(src, ctvSet));
+      docs = buildCtvDocs(src, ctvSet);
+    } else if (termSet) {
       // Quyết toán nghỉ việc: mỗi nhân viên một phiếu kế toán — phép, trợ cấp thôi việc, thuế, thiếu hụt, bồi thường (bản mô tả §11.4)
       type TermResult = { pit: number; recovery: number; otherDeductions: number; termination?: { leaveAmount: number; severancePaid: number } };
       const src = {
@@ -253,8 +265,9 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
   }
   await ctx.data.module(async (tx) => {
     const n = await setRunState(tx, run.id, i.version, ['approved'], {
-      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : run.kind === 'termination' ? `nhan-su:nghi-viec:${run.id}` : payrollDocKey(run.id),
-      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : run.kind === 'termination' ? termDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo,
+      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : run.kind === 'termination' ? `nhan-su:nghi-viec:${run.id}` : run.kind === 'contractor' ? ctvRunDocKey(run.id) : payrollDocKey(run.id),
+      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : run.kind === 'termination' ? termDocNo(run.period, run.branch_code, run.id)
+        : run.kind === 'contractor' ? ctvDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo,
       ledger_version: run.ledger_version + 1,
       ledger_status: ledgerStatus, posted_by: ctx.actor.id, posted_at: 'now',
       ...(release ? { release_amount: release.totals.total, release_doc_key: release.docKey, release_version: release.version } : { release_amount: 0 }),
@@ -284,7 +297,8 @@ export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: strin
     }
     const lines = run.kind === 'salary' ? [] : await postingLines(tx, run.id);
     const keys = run.kind === 'bonus' ? lines.map((l) => bonusLineDocKey(run.id, l.employee_id))
-      : run.kind === 'termination' ? lines.map((l) => termLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
+      : run.kind === 'termination' ? lines.map((l) => termLineDocKey(run.id, l.employee_id))
+      : run.kind === 'contractor' ? lines.map((l) => ctvLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
     // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: bỏ ghi sổ bảng lương tháng huỷ luôn phiếu trợ cấp BHXH trả thay đã gửi kèm (đóng góp)
     if (run.kind === 'salary') keys.push(...(await benefitsOfRun(tx, run.id)).map((b) => benefitDocKey(b.id)));
     return { run, keys };

@@ -5,7 +5,8 @@
  * NSU11 Thuế TNCN, quyết toán năm (/app/nhan-su/thue-tncn), NSU12 Nghỉ việc, quyết toán nghỉ việc (/app/nhan-su/nghi-viec),
  * NSU13 Lương năng suất cửa hàng (/app/nhan-su/nang-suat), NSU14 Đổi số tài khoản nhận lương (/app/nhan-su/so-tai-khoan),
  * NSU15 Tạm ứng lương (/app/nhan-su/tam-ung), NSU16 Duyệt lệnh chi lương (/app/nhan-su/lenh-chi),
- * NSU17 Nộp BH theo đơn vị BHXH, D02-LT (/app/nhan-su/nop-bh), NSU18 Báo cáo nhân sự – lương (/app/nhan-su/bao-cao).
+ * NSU17 Nộp BH theo đơn vị BHXH, D02-LT (/app/nhan-su/nop-bh), NSU18 Báo cáo nhân sự – lương (/app/nhan-su/bao-cao),
+ * NSU19 Chi cộng tác viên, thuê ngoài (/app/nhan-su/chi-ctv).
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): menu, route màn nhân sự (đóng góp)
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): menu, route NSU04 bảng lương tính thử (đóng góp)
@@ -38,6 +39,8 @@ import { PhepNamPage } from './screens/PhepNamPage';
 import { TamUngPage } from './screens/TamUngPage';
 import { ThueTncnPage } from './screens/ThueTncnPage';
 import { ThuongPage } from './screens/ThuongPage';
+// [2026-12-18 12:12 PM khanhtd] PHASE-044 — G21 / NT-NS-011: menu, route NSU19 chi cộng tác viên (đóng góp)
+import { ChiCtvPage } from './screens/ChiCtvPage';
 import { P } from './lib';
 
 export default defineWebModule({
@@ -57,6 +60,7 @@ export default defineWebModule({
     { key: 'nhan-su-don-tu', label: 'Đơn từ (nghỉ, làm thêm)', path: '/app/nhan-su/don-tu', code: 'NSU07', permission: P.ccXem },
     { key: 'nhan-su-phep-nam', label: 'Phép năm', path: '/app/nhan-su/phep-nam', code: 'NSU08', permission: P.pnXem },
     { key: 'nhan-su-thuong', label: 'Thưởng, lương tháng 13', path: '/app/nhan-su/thuong', code: 'NSU10', permission: P.thXem },
+    { key: 'nhan-su-chi-ctv', label: 'Chi cộng tác viên, thuê ngoài', path: '/app/nhan-su/chi-ctv', code: 'NSU19', permission: P.blXem },
     // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: NSU11 thêm tờ khai 05/KK-TNCN (đóng góp)
     { key: 'nhan-su-thue-tncn', label: 'Thuế TNCN, tờ khai, quyết toán năm', path: '/app/nhan-su/thue-tncn', code: 'NSU11', permission: P.tncnXem },
     { key: 'nhan-su-bao-cao', label: 'Báo cáo nhân sự – lương', path: '/app/nhan-su/bao-cao', code: 'NSU18', permission: P.blXem },
@@ -78,6 +82,7 @@ export default defineWebModule({
     { path: '/app/nhan-su/don-tu', component: DonTuPage, permission: P.ccXem },
     { path: '/app/nhan-su/phep-nam', component: PhepNamPage, permission: P.pnXem },
     { path: '/app/nhan-su/thuong', component: ThuongPage, permission: P.thXem },
+    { path: '/app/nhan-su/chi-ctv', component: ChiCtvPage, permission: P.blXem },
     { path: '/app/nhan-su/thue-tncn', component: ThueTncnPage, permission: P.tncnXem },
     { path: '/app/nhan-su/bao-cao', component: BaoCaoPage, permission: P.blXem },
     { path: '/app/nhan-su/nghi-viec', component: NghiViecPage, permission: P.nvViecXem },

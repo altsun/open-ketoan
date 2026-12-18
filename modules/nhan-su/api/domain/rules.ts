@@ -64,6 +64,7 @@ export type EmployeeIn = {
   wageZoneCode?: string | null;
   idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
   bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
+  kind?: 'staff' | 'contractor'; // G21: hồ sơ cộng tác viên / thuê ngoài — không HĐLĐ
   unionMember?: boolean; taxResident?: boolean; // B2: đoàn viên (trừ đoàn phí), cá nhân cư trú (thuế lũy tiến)
   // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận khi ghi sổ; nhóm lương bảo mật (đóng góp)
   costGroup?: 'production' | 'production_overhead' | 'selling' | 'admin'; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;

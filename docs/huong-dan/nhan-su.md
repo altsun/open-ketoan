@@ -432,6 +432,31 @@ Người không cư trú: 20% trên tổng thu nhập chịu thuế của tháng
 
 Thưởng chi từ quỹ khen thưởng (3531) thay vì chi phí: dùng lý do ghi nhận thưởng Nợ 3531 / Có 33411 ở NSU09. Cài đặt là một lý do cho cả đơn vị; đơn vị dùng cả hai nguồn thì đổi cài đặt trước khi ghi sổ đợt.
 
+## 7a. Chi cộng tác viên, thuê ngoài (NSU19) <!-- [2026-12-18 12:29 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên (đóng góp) -->
+
+Dùng khi trả tiền công cho người làm theo **hợp đồng dịch vụ / khoán việc, không ký HĐLĐ**. Người có HĐLĐ không trả qua màn này (trả qua bảng lương, đợt thưởng).
+
+### Hồ sơ cộng tác viên (NSU02)
+
+1. Lập hồ sơ như nhân viên (mã ở DM04), chọn **Loại hồ sơ = Cộng tác viên / thuê ngoài**. Ghi đúng ô **Cư trú** (người không cư trú bị khấu trừ 20%).
+2. Hồ sơ cộng tác viên không lập HĐLĐ (NS_CTV_CONTRACT), không vào bảng công, bảng lương, bảo hiểm, phép năm, đợt thưởng.
+3. Hồ sơ đã có hợp đồng (chưa huỷ) không đổi sang cộng tác viên được (NS_CTV_HAS_CONTRACT): lập hồ sơ cộng tác viên riêng.
+4. Người có bản **cam kết thu nhập dưới ngưỡng** của năm: tích **Cam kết** ở NSU11 (danh sách thuế năm có cả hồ sơ cộng tác viên).
+
+### Lập và chi một bảng chi
+
+1. NSU19, bấm **+ Bảng chi**: kỳ chi, chi nhánh, tên bảng, **căn cứ** (số hợp đồng dịch vụ, biên bản nghiệm thu). Chi nhánh phải có hồ sơ cộng tác viên đang dùng (NS_CTV_NO_CONTRACTOR).
+2. Nhập **số chi trước thuế** từng người (trống / 0 = không chi lần này), bấm **Tính lại**. Mỗi bảng là **một lần chi**:
+   - người cư trú: số chi từ ngưỡng khấu trừ vãng lai của thư viện tham số pháp lý (`TNCN_NGUONG_KHAU_TRU_VANG_LAI`: 2.000.000 đ tới 30/06/2026, **5.000.000 đ từ 01/07/2026**) → khấu trừ 10% trên toàn bộ số chi; dưới ngưỡng → 0;
+   - có cam kết năm → 0;
+   - không cư trú → 20%, không giảm trừ.
+   Không giảm trừ gia cảnh, không bảo hiểm. Ngưỡng xét trên từng lần chi, không cộng dồn tháng.
+3. **Gửi duyệt** → **Duyệt** (người tính / người gửi không tự duyệt) → **Ghi sổ**. Quyền dùng quyền bảng lương.
+4. Ghi sổ lập **mỗi người một phiếu kế toán**: Nợ chi phí (641 / 642) / Có 33411 số chi; Nợ 33411 / Có 3335 thuế khấu trừ. Khai trước ở NSU09 nhóm **Chi cộng tác viên, thuê ngoài**: lý do chi phí (bắt buộc), lý do thuế (trống = lý do thuế trên thưởng); thiếu thì ghi sổ bị chặn (NS_CTV_REASON_MISSING).
+5. Chi tiền, nộp thuế ở **NSU05** như đợt thưởng (chọn bảng chi, lập lệnh chi; nộp thuế TNCN của bảng).
+6. Bảng đã ghi sổ tự vào bảng kê TNCN, tờ khai 05/KK (người cư trú / không cư trú), chứng từ khấu trừ (NSU11) và báo cáo chi phí nhân sự / doanh thu (NSU18).
+7. **Bỏ ghi sổ** đảo mọi phiếu của bảng, bảng về nháp; đã có phiếu chi / nộp thì huỷ ở NSU05 trước.
+
 ## 8. Thuế TNCN, quyết toán năm (NSU11)
 
 Thuế khấu trừ ngay trên bảng lương và đợt thưởng, theo **kỳ chi trả**. Máy chọn cách khấu trừ từng người:

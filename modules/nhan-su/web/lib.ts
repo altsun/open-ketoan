@@ -43,6 +43,8 @@ export type Employee = {
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
   costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
   bankChangedOn?: string | null;
+  /** [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: loại hồ sơ — staff = có HĐLĐ, contractor = cộng tác viên / thuê ngoài (không HĐLĐ, chi qua NSU19). */
+  kind?: EmpKind;
   /** Mục danh mục vùng lương (NSU09) đang gắn; null = chọn vùng I–IV trực tiếp. */
   wageZoneCode?: string | null; // [2026-12-17 12:28 PM khanhtd] PHASE-044 — G14 / NT-NS-002 (đóng góp)
 };
@@ -66,6 +68,9 @@ export type Contract = {
 export type DanhMuc = { branches: { code: string; name: string }[]; today: string; can: Record<string, boolean> };
 export type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
 
+// [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: loại hồ sơ (đóng góp)
+export type EmpKind = 'staff' | 'contractor';
+export const EMP_KIND: Record<EmpKind, string> = { staff: 'Nhân viên có HĐLĐ', contractor: 'Cộng tác viên / thuê ngoài (không HĐLĐ)' };
 export const EMP_STATUS: Record<EmpStatus, string> = { probation: 'Thử việc', official: 'Chính thức', left: 'Đã nghỉ' };
 export const KIND: Record<Kind, string> = { probation: 'Thử việc', fixed_term: 'Xác định thời hạn', indefinite: 'Không xác định thời hạn' };
 export const C_STATUS: Record<CStatus, string> = { draft: 'Nháp', running: 'Đang hiệu lực', terminated: 'Đã chấm dứt', cancelled: 'Đã huỷ' };
@@ -125,7 +130,7 @@ export type PayResult = {
 };
 /** Dòng bảng lương; nhóm lương bảo mật mà người xem không có quyền thì `masked` và không có số. */
 export type PayLine = {
-  id: string; employeeId: string; employeeCode: string; employeeName: string; contractNo: string; inputs: LineInput | null; result: PayResult | null;
+  id: string; employeeId: string; employeeCode: string; employeeName: string; contractNo: string | null; inputs: LineInput | null; result: PayResult | null;
   warnings: Finding[]; masked?: boolean;
 };
 export type Totals = { count: number; gross: number; employeeIns: number; employerIns: number; unionFee: number; pit: number; net: number; advance: number; transfer: number; employerCost: number };
@@ -136,7 +141,7 @@ export type Run = {
   approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   timesheetId?: string | null; timesheetClosedAt?: string | null;
-  kind?: 'salary' | 'bonus' | 'termination'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
+  kind?: 'salary' | 'bonus' | 'termination' | 'contractor'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number>; otExempt?: 'premium' | 'library' };
   lines?: PayLine[];
@@ -278,6 +283,11 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonRelease13', label: 'Hoàn nhập trích trước khi chi thưởng', hint: 'Nợ 335 / Có chi phí lương', kind: 'reason' },
     { name: 'accrualPartner', label: 'Đối tượng ghi kèm 335', hint: 'Khi tài khoản 335 bắt buộc đối tượng (vd "Cán bộ công nhân viên"); trống = không gửi', kind: 'partner' },
   ] },
+  // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: nhóm chi cộng tác viên, thuê ngoài (đóng góp)
+  { title: 'Chi cộng tác viên, thuê ngoài (loại journal)', note: 'Bảng chi cộng tác viên (NSU19) ghi sổ mỗi người một phiếu: dòng chi phí theo lý do chi phí, dòng thuế khấu trừ 10% / 20% theo lý do thuế (đối tượng = cơ quan thuế).', items: [
+    { name: 'reasonContractor', label: 'Chi phí cộng tác viên, thuê ngoài', hint: 'Nợ 641 / 642 (chi phí dịch vụ thuê ngoài) / Có 33411 — bắt buộc để ghi sổ bảng chi', kind: 'reason' },
+    { name: 'reasonContractorPit', label: 'Thuế TNCN khấu trừ khi chi cộng tác viên', hint: 'Nợ 33411 / Có 3335; trống = dùng lý do thuế TNCN trên thưởng', kind: 'reason' },
+  ] },
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: nhóm quyết toán thuế TNCN năm (đóng góp)
   { title: 'Quyết toán thuế TNCN năm (loại journal)', note: 'Ghi sổ quyết toán: mỗi người thiếu / thừa thuế một phiếu, đối tượng = cơ quan thuế; số thiếu / thừa bù trừ vào bảng lương kỳ bù trừ (NSU11).', items: [
     { name: 'reasonPitSettleDue', label: 'Thu thuế còn thiếu', hint: 'Nợ 33411 / Có 3335', kind: 'reason' },
@@ -410,6 +420,8 @@ export type BonusRun = Omit<Run, 'lines'> & {
   lines: BonusLine[]; order: string[]; candidates: { employeeId: string; employeeCode: string; employeeName: string }[];
   accrual: { year: number; accrued: number; releasedByOthers: number; due: number } | null;
 };
+// [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên — dòng như đợt thưởng (số chi trước thuế), không trích trước (đóng góp)
+export type CtvRun = Omit<BonusRun, 'accrual'>;
 export type Accrual = {
   id: string; period: string; branchCode: string; bonusKind: Exclude<BonusKind, 'other'>; accrualYear: number; amount: number; basis: string; reasonCode: string;
   docKey: string; docNo: string; ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;

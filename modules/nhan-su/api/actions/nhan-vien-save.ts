@@ -28,7 +28,7 @@ export default defineAction({
     wageZoneCode: z.string().trim().max(32).nullish(),
     idNumber: opt(32), personalTaxCode: opt(32), socialInsuranceNo: opt(32), bankAccount: opt(64), bankName: opt(255),
     status: z.enum(['probation', 'official', 'left']).default('probation'), note: z.string().trim().max(2000).optional(),
-    unionMember: z.boolean().default(false), taxResident: z.boolean().default(true),
+    kind: z.enum(['staff', 'contractor']).default('staff'), unionMember: z.boolean().default(false), taxResident: z.boolean().default(true),
     // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận, lương bảo mật (đóng góp)
     costGroup: z.enum(['production', 'production_overhead', 'selling', 'admin']).default('admin'), orgUnitCode: opt(32), confidential: z.boolean().default(false), partnerCode: opt(64),
     // [2026-12-12 05:15 PM khanhtd] PHASE-044 — B7: phép năm cơ bản 12 / 14 / 16 (Điều 113 BLLĐ) (đóng góp)

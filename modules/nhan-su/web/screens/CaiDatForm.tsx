@@ -84,6 +84,9 @@ const MO_TA: Record<string, string[]> = {
   reasonPayKpcd: ['Lý do mặc định khi nộp KPCĐ — phần doanh nghiệp đóng (NSU05).'],
   revenueAccounts: ['Mã tài khoản doanh thu theo hệ thống tài khoản của sổ; khớp theo tiền tố.', 'Chỉ lấy phát sinh Có, nên bút toán kết chuyển cuối kỳ (Nợ doanh thu) không trừ mất doanh thu.'],
   revenueDeductionAccounts: ['Mã tài khoản giảm trừ doanh thu (chiết khấu, giảm giá, hàng bán trả lại); lấy phát sinh Nợ.', 'Đơn vị ghi giảm trừ thẳng vào bên Nợ tài khoản doanh thu thì báo cáo tính dư phần đó.'],
+  // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do ghi sổ bảng chi cộng tác viên (đóng góp)
+  reasonContractor: ['Lý do ghi nhận chi phí khi ghi sổ bảng chi cộng tác viên, thuê ngoài (NSU19): Nợ 641 / 642 / Có 33411, mỗi người một phiếu.', 'Bắt buộc: chưa khai thì bảng chi không ghi sổ được.'],
+  reasonContractorPit: ['Lý do dòng thuế TNCN khấu trừ khi chi cộng tác viên: Nợ 33411 / Có 3335, đối tượng = cơ quan thuế.', 'Để trống thì dùng lý do thuế TNCN trên thưởng.'],
   reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì dùng lý do nộp KPCĐ.'],
   reasonPayPit: ['Lý do mặc định khi nộp thuế TNCN (NSU05).'],
 };

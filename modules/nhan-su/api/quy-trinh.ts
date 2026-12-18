@@ -20,6 +20,7 @@ export const RUN_FLOW: Record<RunKind, Workflow> = {
   salary: load('bang-luong.workflow.yaml'),
   bonus: load('dot-thuong.workflow.yaml'),
   termination: load('quyet-toan-nghi-viec.workflow.yaml'),
+  contractor: load('chi-cong-tac-vien.workflow.yaml'), // [2026-12-18 12:05 PM khanhtd] PHASE-044 — G21 / NT-NS-011 (đóng góp)
 };
 export const TIMESHEET_FLOW = load('bang-cong.workflow.yaml');
 export const REQUEST_FLOW = load('don-tu.workflow.yaml');

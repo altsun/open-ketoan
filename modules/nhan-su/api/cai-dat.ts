@@ -17,6 +17,8 @@ export const KEY = {
   // [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: lý do nộp đoàn phí (trống = lý do nộp KPCĐ) (đóng góp)
   reasonPayUnionFee: 'bizcity.nhan_su.reason_pay_union_fee',
   // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tài khoản doanh thu / giảm trừ doanh thu cho báo cáo chi phí nhân sự (người dùng khai, module không tự điền) (đóng góp)
+  // [2026-12-18 12:07 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do chi phí cộng tác viên, lý do thuế (đóng góp)
+  reasonContractor: 'bizcity.nhan_su.reason_contractor', reasonContractorPit: 'bizcity.nhan_su.reason_contractor_pit',
   revenueAccounts: 'bizcity.nhan_su.revenue_accounts', revenueDeductionAccounts: 'bizcity.nhan_su.revenue_deduction_accounts',
   reasonPayPit: 'bizcity.nhan_su.reason_pay_pit',
   reasonAccrual13: 'bizcity.nhan_su.reason_accrual_13', reasonRelease13: 'bizcity.nhan_su.reason_release_13',

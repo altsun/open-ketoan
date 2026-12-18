@@ -15,7 +15,7 @@
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
-import { COST_GROUP, DEP_REG, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
+import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
 const dong = (...s: string[]) => s.join('\n');
@@ -77,6 +77,11 @@ const GT = {
     'Hồ sơ đã có: đổi ngân hàng cũng thành yêu cầu đổi ở NSU14 như số tài khoản.',
   ),
   note: 'Ghi chú nội bộ của hồ sơ, chỉ xem ở đây; không in lên bảng lương, không sang ghi chú ở DM04.',
+  kind: dong(
+    'Nhân viên có HĐLĐ (mặc định): lập hợp đồng ở NSU03, vào bảng công, bảng lương, bảo hiểm, phép năm, đợt thưởng.',
+    'Cộng tác viên / thuê ngoài: không lập HĐLĐ, không bảo hiểm, không phép năm; trả tiền qua bảng chi cộng tác viên (NSU19), khấu trừ thuế 10% từ ngưỡng vãng lai của thư viện tham số (5.000.000 đ/lần từ 01/07/2026) (20% nếu không cư trú).',
+    'Hồ sơ đã có hợp đồng (chưa huỷ) không đổi sang cộng tác viên được.',
+  ),
   unionMember: dong(
     'Tích khi nhân viên là đoàn viên công đoàn.',
     'Bảng lương trừ đoàn phí theo % và trần nhập ở chính sách khi lập bảng lương (NSU04).',
@@ -130,7 +135,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     hireDate: employee?.hireDate ?? dm?.today ?? '', wageRegion: employee?.wageRegion ?? 1, wageZoneCode: employee?.wageZoneCode ?? '', status: (employee?.status ?? 'probation') as EmpStatus,
     idNumber: employee?.idNumber ?? '', personalTaxCode: employee?.personalTaxCode ?? '', socialInsuranceNo: employee?.socialInsuranceNo ?? '',
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
-    unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true,
+    unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true, kind: (employee?.kind ?? 'staff') as EmpKind,
     costGroup: (employee?.costGroup ?? 'admin') as CostGroup, orgUnitCode: employee?.orgUnitCode ?? '', confidential: employee?.confidential ?? false,
     partnerCode: employee?.partnerCode ?? '', annualLeaveBase: (employee?.annualLeaveBase ?? 12) as 12 | 14 | 16,
   });
@@ -177,6 +182,10 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         if (st === 'registered' && !d.taxCode?.trim() && !d.idNumber?.trim()) out.push({ field: `dependents[${i}].taxCode`, code: 'NS_NPT_REG_ID', title: `Người phụ thuộc dòng ${i + 1}: đã đăng ký thì nhập MST hoặc CCCD / giấy khai sinh`, level: 'block' });
         return out;
       });
+      // [2026-12-18 12:23 PM khanhtd] PHASE-044 — G21 / NT-NS-011: báo trước khi bấm — hồ sơ đã có hợp đồng không đổi sang cộng tác viên (đóng góp)
+      if (v.kind === 'contractor' && employee && employee.kind !== 'contractor' && (employee.contracts ?? []).some((c) => c.status !== 'cancelled')) {
+        regFindings.push({ field: 'kind', code: 'NS_CTV_HAS_CONTRACT', title: 'Hồ sơ đã có hợp đồng lao động — không đổi sang cộng tác viên; lập hồ sơ cộng tác viên riêng nếu cần', level: 'block' });
+      }
       if (regFindings.length) throw Object.assign(new Error('Người phụ thuộc chưa đủ thông tin đăng ký thuế — xem các ô được đánh dấu'), { details: { findings: regFindings } });
       if (isNew && !inDm04) {
         if (!can('catalog:write')) throw Object.assign(new Error(`Mã ${code} chưa có ở Danh mục nhân viên (DM04) — nhờ người có quyền danh mục thêm mã trước`),
@@ -263,6 +272,12 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? GT.bankAccount : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}\n${GT.bankAccount}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
           <div><Field label="Ngân hàng" hint={GT.bankName}>{input('bankName', 'Tên ngân hàng')}</Field></div>
           <div><Field label="Ghi chú" hint={GT.note}>{input('note', 'Ghi chú')}</Field></div>
+          {/* [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: loại hồ sơ (đóng góp) */}
+          <div data-field="kind"><Field label="Loại hồ sơ" hint={GT.kind}>
+            <select className={`input${errs.kind ? ' is-invalid' : ''}`} value={v.kind} disabled={!editable} onChange={(e) => set('kind', e.target.value as EmpKind)} title="Loại hồ sơ">
+              {(Object.keys(EMP_KIND) as EmpKind[]).map((k) => <option key={k} value={k}>{EMP_KIND[k]}</option>)}
+            </select>
+          </Field>{msg('kind')}</div>
           <div><Field label="Công đoàn" hint={GT.unionMember}>
             <label><input type="checkbox" checked={v.unionMember} disabled={!editable} onChange={(e) => set('unionMember', e.target.checked)} /> Là đoàn viên công đoàn</label>
           </Field></div>

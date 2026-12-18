@@ -145,6 +145,17 @@ import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
 import chungTuKtList from './actions/chung-tu-kt-list.js';
 import chungTuKtLap from './actions/chung-tu-kt-lap.js';
 import chungTuKtHuy from './actions/chung-tu-kt-huy.js';
+// [2026-12-18 12:09 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên (đóng góp)
+import chiCtvBoGhiSo from './actions/chi-ctv-bo-ghi-so.js';
+import chiCtvDuyet from './actions/chi-ctv-duyet.js';
+import chiCtvGet from './actions/chi-ctv-get.js';
+import chiCtvGhiSo from './actions/chi-ctv-ghi-so.js';
+import chiCtvGuiDuyet from './actions/chi-ctv-gui-duyet.js';
+import chiCtvHuy from './actions/chi-ctv-huy.js';
+import chiCtvLap from './actions/chi-ctv-lap.js';
+import chiCtvList from './actions/chi-ctv-list.js';
+import chiCtvTinh from './actions/chi-ctv-tinh.js';
+import chiCtvTraLai from './actions/chi-ctv-tra-lai.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -265,6 +276,16 @@ export default defineModule({
     toKhaiTncnHuy,
     toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
     chungTuKtList, chungTuKtLap, chungTuKtHuy,
+    chiCtvBoGhiSo,
+    chiCtvDuyet,
+    chiCtvGet,
+    chiCtvGhiSo,
+    chiCtvGuiDuyet,
+    chiCtvHuy,
+    chiCtvLap,
+    chiCtvList,
+    chiCtvTinh,
+    chiCtvTraLai,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

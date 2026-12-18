@@ -224,6 +224,40 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.nhan_su.reason_contractor",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_contractor",
+      "schema": "lý do ghi nhận chi phí cộng tác viên, thuê ngoài không HĐLĐ (loại journal Nợ chi phí 641 / 642 / Có 33411) — bắt buộc để ghi sổ bảng chi cộng tác viên",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng chi cộng tác viên — G21)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_contractor_pit",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_contractor_pit",
+      "schema": "lý do thuế TNCN khấu trừ khi chi cộng tác viên (loại journal Nợ 33411 / Có 3335); trống = lý do thuế trên thưởng",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng chi cộng tác viên — G21)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.nhan_su.revenue_accounts",
       "class": "B",
       "owner": "nhan-su",
