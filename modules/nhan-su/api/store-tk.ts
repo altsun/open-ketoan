@@ -7,7 +7,7 @@ import type { AllocationRow, BranchTaxInfo, Figures } from './domain/to-khai.js'
 import type { Tx } from './store.js';
 
 export type DeclRowDb = {
-  id: string; period: string; seq: number; figures: Figures; allocation: AllocationRow[]; submitted_date: string; note: string; status: 'submitted' | 'cancelled';
+  id: string; period: string; seq: number; figures: Record<string, number>; allocation: AllocationRow[]; submitted_date: string; note: string; status: 'submitted' | 'cancelled';
   cancelled_reason: string | null; created_by: string; created_at: Date; updated_by: string; updated_at: Date; row_version: number;
 };
 const COLS = sql`id::text, period, seq, figures, allocation, submitted_date::text, note, status, cancelled_reason, created_by, created_at, updated_by, updated_at, row_version`;
@@ -32,7 +32,7 @@ export async function lastSubmitted(tx: Tx, period: string, lock = false): Promi
      ORDER BY seq DESC LIMIT 1 ${lock ? sql`FOR UPDATE` : sql``}`.execute(tx)).rows[0] ?? null;
 }
 
-export async function insertDeclaration(tx: Tx, tenantId: string, v: { period: string; seq: number; figures: Figures; allocation: AllocationRow[]; submittedDate: string; note: string }, actor: string): Promise<string> {
+export async function insertDeclaration(tx: Tx, tenantId: string, v: { period: string; seq: number; figures: Figures | Record<string, number>; allocation: AllocationRow[]; submittedDate: string; note: string }, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.pit_declarations (tenant_id, period, seq, figures, allocation, submitted_date, note, created_by, updated_by)
     VALUES (${tenantId}, ${v.period}, ${v.seq}, ${JSON.stringify(v.figures)}::jsonb, ${JSON.stringify(v.allocation)}::jsonb, ${v.submittedDate}::date, ${v.note}, ${actor}, ${actor})

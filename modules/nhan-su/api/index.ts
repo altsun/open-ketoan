@@ -141,6 +141,9 @@ import toKhaiTncnXem from './actions/to-khai-tncn-xem.js';
 import toKhaiTncnMoBoSung from './actions/to-khai-tncn-mo-bo-sung.js';
 import toKhaiTncnDongBoSung from './actions/to-khai-tncn-dong-bo-sung.js';
 import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
+// [2026-12-18 09:06 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp)
+import toKhaiQttXem from './actions/to-khai-qtt-xem.js';
+import toKhaiQttNop from './actions/to-khai-qtt-nop.js';
 // [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp)
 import chungTuKtList from './actions/chung-tu-kt-list.js';
 import chungTuKtLap from './actions/chung-tu-kt-lap.js';
@@ -275,6 +278,7 @@ export default defineModule({
     toKhaiTncnNop,
     toKhaiTncnHuy,
     toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
+    toKhaiQttXem, toKhaiQttNop,
     chungTuKtList, chungTuKtLap, chungTuKtHuy,
     chiCtvBoGhiSo,
     chiCtvDuyet,

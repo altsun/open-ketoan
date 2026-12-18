@@ -211,3 +211,13 @@ export async function paymentsOnApplyPeriod(tx: Tx, period: string, branchCodes:
     SELECT count(*)::int AS n FROM mod_nhan_su.payroll_payments p JOIN mod_nhan_su.payroll_runs r ON r.id = p.run_id
      WHERE r.kind = 'salary' AND r.period = ${period} AND r.branch_code = ANY(${branchCodes}) AND p.status = 'active' AND p.kind IN ('salary', 'pit')`.execute(tx)).rows[0]!.n;
 }
+
+// [2026-12-18 09:01 PM khanhtd] PHASE-044 — G18 / NT-NS-012: dòng đủ điều kiện của bảng quyết toán năm đã ghi sổ — mục II tờ khai 05/QTT (đóng góp)
+export async function settledLines(tx: Tx, year: number): Promise<{ employeeId: string; withheld: number; annualTax: number; diff: number }[]> {
+  const rows = (await sql<{ employee_id: string; withheld: string; annual_tax: string; diff: string }>`
+    SELECT l.employee_id::text, l.withheld::text, l.annual_tax::text, l.diff::text
+      FROM mod_nhan_su.pit_settlement_lines l JOIN mod_nhan_su.pit_settlements s ON s.id = l.settlement_id
+     WHERE s.status = 'posted' AND s.year = ${year} AND l.eligible
+     ORDER BY l.employee_id`.execute(tx)).rows;
+  return rows.map((r) => ({ employeeId: r.employee_id, withheld: Number(r.withheld), annualTax: Number(r.annual_tax), diff: Number(r.diff) }));
+}

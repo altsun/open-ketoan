@@ -515,6 +515,37 @@ export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; no
   { no: '[45]', label: 'Thuế trên phí bảo hiểm nước ngoài', res: null, non: null, total: 'c45', note: 'chưa có dữ liệu nguồn' },
 ];
 
+// [2026-12-18 09:03 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (ánh xạ đề xuất, chờ kế toán xác nhận) (đóng góp)
+export type QttKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c25' | 'c26' | 'c27' | 'c28' | 'c29' | 'c30' | 'c31' | 'c32'
+  | 'c33' | 'c34' | 'c35' | 'c36' | 'c37' | 'c38' | 'c39' | 'c40' | 'c41' | 'c42' | 'c43' | 'c44' | 'c45';
+export type QttView = {
+  year: number; period: string; from: string; to: string; figures: Record<QttKey, number>; findings: Finding[];
+  quarters: { period: string; declared: number | null; now: number }[]; small: { people: number; amount: number };
+  deadline: string; daysLeft: number; state: DeadlineState; history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: QttKey[];
+  opening?: PitOpening | null; openings?: PitOpening[];
+};
+export const QTT_ROWS: { no: string; label: string; res: QttKey | null; non: QttKey | null; total: QttKey; count?: boolean; note?: string }[] = [
+  { no: '[15]', label: 'Tổng số người lao động', res: null, non: null, total: 'c15', count: true },
+  { no: '[16]', label: 'Trong đó: cá nhân cư trú có hợp đồng lao động', res: 'c16', non: null, total: 'c16', count: true },
+  { no: '[17]–[19]', label: 'Tổng số cá nhân đã khấu trừ thuế', res: 'c18', non: 'c19', total: 'c17', count: true },
+  { no: '[20]', label: 'Cá nhân được miễn, giảm theo Hiệp định tránh đánh thuế hai lần', res: null, non: null, total: 'c20', count: true, note: 'chưa có dữ liệu nguồn' },
+  { no: '[21]', label: 'Tổng số cá nhân giảm trừ gia cảnh', res: 'c21', non: null, total: 'c21', count: true },
+  { no: '[22]–[24]', label: 'Tổng thu nhập chịu thuế trả cho cá nhân', res: 'c23', non: 'c24', total: 'c22' },
+  { no: '[25]', label: 'Phí bảo hiểm nhân thọ / không bắt buộc của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c25', note: 'chưa có dữ liệu nguồn' },
+  { no: '[26]–[29]', label: 'Thu nhập được miễn (dầu khí; khoa học, công nghệ, đổi mới sáng tạo; chuyên gia khởi nghiệp)', res: null, non: null, total: 'c26', note: 'chưa có loại thu nhập này' },
+  { no: '[30]–[32]', label: 'Thu nhập chịu thuế thuộc diện phải khấu trừ', res: 'c31', non: 'c32', total: 'c30' },
+  { no: '[33]–[35]', label: 'Tổng số thuế TNCN đã khấu trừ', res: 'c34', non: 'c35', total: 'c33' },
+  { no: '[36]', label: 'Trong đó: thuế trên phí bảo hiểm của DN bảo hiểm nước ngoài', res: null, non: null, total: 'c36', note: 'chưa có dữ liệu nguồn' },
+  { no: '[37]', label: 'Số cá nhân uỷ quyền quyết toán thay', res: null, non: null, total: 'c37', count: true },
+  { no: '[38]', label: 'Tổng số thuế đã khấu trừ (người uỷ quyền)', res: null, non: null, total: 'c38' },
+  { no: '[39]', label: 'Trong đó: đã khấu trừ tại tổ chức trước khi điều chuyển', res: null, non: null, total: 'c39', note: 'không có điều chuyển' },
+  { no: '[40]', label: 'Tổng số thuế phải nộp', res: null, non: null, total: 'c40' },
+  { no: '[41]', label: 'Thuế được miễn do còn phải nộp từ 50.000 đ trở xuống', res: null, non: null, total: 'c41', note: 'chưa tự miễn — xem dòng chỉ báo' },
+  { no: '[42]–[43]', label: 'Thuế được miễn của nhân lực công nghệ số / công nghệ cao', res: null, non: null, total: 'c42', note: 'chưa có dữ liệu nguồn' },
+  { no: '[44]', label: 'Tổng số thuế còn phải nộp', res: null, non: null, total: 'c44' },
+  { no: '[45]', label: 'Tổng số thuế nộp thừa', res: null, non: null, total: 'c45' },
+];
+
 export type SettleStatus = 'draft' | 'posted' | 'cancelled';
 export const SETTLE_STATUS: Record<SettleStatus, string> = { draft: 'Nháp', posted: 'Đã ghi sổ', cancelled: 'Đã huỷ' };
 export type SettleLine = {

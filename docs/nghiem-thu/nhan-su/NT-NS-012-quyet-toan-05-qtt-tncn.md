@@ -7,7 +7,7 @@
 | Màn hình | NSU11 Thuế TNCN, tờ khai, quyết toán năm (thêm thẻ Tờ khai 05/QTT-TNCN) |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán thuế) |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | **Nháp — chờ kế toán duyệt bảng ánh xạ mục 3**; chưa code |
+| Trạng thái | **Nháp — chờ kế toán duyệt bảng ánh xạ mục 3**; tờ khai chính đã làm theo ánh xạ đề xuất (quyết định 18/12/2026), phụ lục và XML chưa |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -53,6 +53,15 @@ Nguồn số liệu chung: dòng thuế của mọi bảng đã ghi sổ có k�
 - [33] khác tổng [42] của bốn tờ khai quý đã ghi nhận nộp → cảnh báo (kèm quý lệch).
 - Năm chưa có bảng quyết toán đã ghi sổ mà có người uỷ quyền → cảnh báo mục II = 0.
 - Ghi nhận lần nộp và khoá như 05/KK (bỏ ghi sổ bảng của năm đã nộp → chặn, mở khai bổ sung có lý do — G10).
+
+<!-- [2026-12-18 09:18 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp) -->
+**Đã làm (theo quyết định 18/12/2026 "làm tờ khai chính, phụ lục chờ"):**
+- Hàm thuần `declare05QTT`, `check05QTT`, `smallDue` (`modules/nhan-su/api/domain/to-khai-qtt.ts`): mục I dùng lại `declare05KK` trên dòng cả năm, mục II từ dòng đủ điều kiện của bảng quyết toán đã ghi sổ.
+- Xem / ghi nhận nộp (`modules/nhan-su/api/to-khai-qtt.ts`), lưu ở `pit_declarations` kỳ `YYYY` (migration `0027_to_khai_quyet_toan_nam.sql`); khoá bỏ ghi sổ bảng của năm, mở / đóng khai bổ sung và huỷ ghi nhận dùng chung với 05/KK.
+- NSU11 thẻ Tờ khai 05/QTT (`QttTab.tsx`); form ghi nhận nộp dùng chung (`ToKhaiNopForm.tsx`).
+- [41] chỉ báo (không tự miễn); kiểm mục 4 trừ các tổng đã đúng theo cách tính.
+
+**Còn mở:** Q-QTT-2, Q-QTT-3, Q-QTT-4; ánh xạ mục 3 chờ kế toán duyệt; XML chờ XSD.
 
 ## 5. Tình huống nghiệm thu (dữ liệu giả, điền sau khi duyệt ánh xạ)
 

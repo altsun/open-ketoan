@@ -351,6 +351,19 @@ Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người 
    - Phiếu chi sinh từ lệnh đã chuyển **không huỷ lẻ** ở NSU05; muốn huỷ thì làm ở bước này.
    - Những người của lệnh bị trả về hiện ở khối **Lương treo** cuối màn NSU16 (số bị trả về, còn phải chi, số ngày treo) và ở **Việc cần làm** (mức quá hạn). Kiểm lại số tài khoản (NSU02), lập lệnh chi mới ở NSU05; lệnh mới chuyển đủ thì tự rời danh sách.
 
+### Tờ khai quyết toán năm 05/QTT-TNCN (kế toán thuế) <!-- [2026-12-18 09:18 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp) -->
+
+Tờ khai chính theo mẫu TT 89/2026; ánh xạ chỉ tiêu theo phiếu NT-NS-012, **chờ kế toán xác nhận**. Phụ lục 05-1, 05-2, 05-3 và tệp XML chưa có (chờ mẫu). Lập cho cả đơn vị.
+
+1. Ghi sổ đủ bảng lương, đợt thưởng, quyết toán nghỉ việc, bảng chi cộng tác viên của năm, và bảng quyết toán năm thay người uỷ quyền (NSU11, thẻ Quyết toán năm).
+2. NSU11, thẻ **Tờ khai 05/QTT**, chọn năm ở Bộ lọc (mặc định năm trước).
+   - Mục I tính như tờ khai quý cộng cả năm: [15]–[19] số người; [21] người cư trú có giảm trừ bản thân; [22]–[24] thu nhập chịu thuế; [30]–[32] thu nhập chịu thuế của người bị khấu trừ; [33]–[35] thuế đã khấu trừ.
+   - Mục II từ bảng quyết toán năm đã ghi sổ: [37] số người uỷ quyền, [38] đã khấu trừ, [40] thuế phải nộp; [44] / [45] = còn phải nộp / nộp thừa.
+   - [20], [25]–[29], [36], [39], [42], [43] chưa có dữ liệu nguồn nên bằng 0. [41] (miễn số còn phải nộp ≤ 50.000 đ) **chưa tự miễn**: màn chỉ báo số người và số tiền để kế toán xem xét.
+3. **Kiểm tra trước khi nộp**: [16] ≤ [15], [30] ≤ [22] — sai thì không ghi nhận được. Bảng **Đối chiếu [42] bốn quý**: quý chưa ghi nhận nộp 05/KK hoặc [42] đã khai khác số nay thì cảnh báo (khai bổ sung quý trước). Có người uỷ quyền mà chưa có bảng quyết toán đã ghi sổ cũng cảnh báo.
+4. Hạn nộp ngày cuối tháng 3 năm sau. Khai trên cổng thuế rồi bấm **Ghi nhận đã nộp** (ngày nộp phải sau khi hết năm). Từ đó bảng của năm **không bỏ ghi sổ được** (NS_TK_DA_NOP).
+5. Cần sửa: **Thêm ▾ → Mở khai bổ sung** (lý do) — bảng của năm bỏ ghi sổ được; sửa xong ghi nhận **bổ sung lần n**, năm tự khoá lại. Không cần sửa: **Đóng khai bổ sung — không khai** (chỉ khi số không đổi, NS_TK_OPEN_CHANGED). Ghi nhận nhầm: chọn lần nộp mới nhất, **Huỷ ghi nhận**.
+
 ### Bước 6: Nộp BH theo đơn vị BHXH (NSU17) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): nộp BH theo mã đơn vị BHXH × tháng, D02-LT (đóng góp) -->
 
 Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung một lần chuyển khoản.
