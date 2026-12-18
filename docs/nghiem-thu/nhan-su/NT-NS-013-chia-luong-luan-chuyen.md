@@ -7,7 +7,7 @@
 | Màn hình | NSU06 Bảng công (ngày HT, đơn hỗ trợ) · NSU04 Bảng lương (ghi sổ) · NSU09 Cài đặt |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán chi phí), quản lý vùng |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Nháp — chờ chốt câu hỏi mục 5 |
+| Trạng thái | Đã chốt Q-G19-1, Q-G19-2 (18/12/2026); Q-G19-3 theo đề xuất, chờ xác nhận |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -37,6 +37,10 @@ Nhân viên luân chuyển làm ở nhiều cửa hàng trong tháng. Chi phí l
 - Người không có ngày HT ở cửa hàng khác → không sinh bút toán chia.
 
 ## 5. Chưa chốt
+
+<!-- [2026-12-18 03:12 PM khanhtd] PHASE-044 — G19: chốt 18/12 (đóng góp) -->
+**Chốt 18/12/2026:** Q-G19-1 = (a) phiếu kế toán qua 13681 / 33681 giữa hai chi nhánh; Q-G19-2 = (a) chia tổng thu nhập + BH, KPCĐ doanh nghiệp đóng. Q-G19-3: làm theo đề xuất (luôn chia khi có giờ HT), chờ xác nhận.
+
 
 - **Q-G19-1 · Ghi sổ thế nào khi hai cửa hàng là hai chi nhánh?**
   - (a, đề xuất) Hai cửa hàng thuộc cùng sổ: sau khi ghi sổ bảng lương, module lập **phiếu kế toán chuyển chi phí nội bộ**: tại chi nhánh nhà Nợ 13681 (chi nhánh B) / Có 64111; tại chi nhánh B Nợ 64111 / Có 33681 (chi nhánh nhà). Cần kế toán khai hai lý do loại journal.

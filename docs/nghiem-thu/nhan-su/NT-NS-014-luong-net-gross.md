@@ -7,7 +7,7 @@
 | Màn hình | NSU03 Hợp đồng lao động (kiểu lương) · NSU04 Bảng lương · NSU11 Thuế TNCN |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán lương, kế toán thuế) |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Nháp — chờ chốt câu hỏi mục 5 |
+| Trạng thái | Đã chốt (18/12/2026) |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -36,6 +36,10 @@ Bộ tính chỉ đi xuôi: lương HĐLĐ (gross) → BH người lao động �
 - Người không cư trú (20%) và vãng lai (10%) có lương net: quy đổi theo đúng phương pháp thuế của họ.
 
 ## 5. Chưa chốt
+
+<!-- [2026-12-18 03:12 PM khanhtd] PHASE-044 — G20: chốt 18/12 (đóng góp) -->
+**Chốt 18/12/2026:** Q-G20-1 = (a) net sau BH người lao động và thuế; Q-G20-2 = (a) lương đóng BH nhập riêng trên HĐLĐ; Q-G20-3 = (a) khoản cộng khác của người lương net cũng là số net, quy đổi cùng lương.
+
 
 - **Q-G20-1 · Net là sau những gì?** (a, đề xuất) net = sau BH người lao động **và** thuế TNCN (doanh nghiệp chịu cả hai); (b) net = sau thuế, BH người lao động vẫn trừ vào net (doanh nghiệp chỉ chịu thuế).
 - **Q-G20-2 · Lương đóng BH của HĐLĐ net:** (a, đề xuất) nhập riêng trên HĐLĐ (mức đóng BH theo thang bảng lương), không lấy gross quy đổi; (b) lấy gross quy đổi của kỳ.

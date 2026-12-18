@@ -29,7 +29,7 @@ Nguồn số liệu chung: dòng thuế của mọi bảng đã ghi sổ có k�
 |---|---|---|
 | [01]–[14] | Kỳ tính thuế, lần đầu / bổ sung, thông tin người nộp thuế, đơn vị dịch vụ thuế | [01] năm chọn; [02] / [03] theo lần nộp; tên, MST, địa chỉ lấy ở cài đặt tạm đã dùng cho chứng từ khấu trừ (G16) tới khi lõi cho đọc hồ sơ sổ (obs-0007); [04] không đánh dấu (chưa có điều chuyển); [08]–[14] nhập tay |
 | [15] | Tổng số người lao động | Số người có ít nhất một dòng ở bảng đã ghi sổ trong năm |
-| [16] | Trong đó: cá nhân cư trú có HĐLĐ | **Xem câu hỏi Q-QTT-1** |
+| [16] | Trong đó: cá nhân cư trú có HĐLĐ | Người cư trú có thu nhập trong năm, hồ sơ loại "Nhân viên có HĐLĐ" (cộng tác viên chỉ ở [15]) — chốt 18/12 |
 | [17] = [18] + [19] | Tổng số cá nhân đã khấu trừ thuế | Người có tổng thuế khấu trừ trong năm > 0, tách cư trú / không cư trú như 05/KK |
 | [20] | Số cá nhân được miễn, giảm theo Hiệp định tránh đánh thuế hai lần | 0 (chưa có dữ liệu nguồn) |
 | [21] | Tổng số cá nhân giảm trừ gia cảnh | Người cư trú có giảm trừ bản thân > 0 ở ít nhất một kỳ trong năm |
@@ -65,7 +65,8 @@ Nguồn số liệu chung: dòng thuế của mọi bảng đã ghi sổ có k�
 
 ## 6. Chưa chốt
 
-- **Q-QTT-1 · [16] "cá nhân cư trú có HĐLĐ"** (áp cho cả [16] của 05/KK): G08 chốt 16/12 đếm mọi người cư trú (lũy tiến và HĐ dưới 3 tháng). Từ G21 (18/12) có hồ sơ cộng tác viên **không có HĐLĐ**, hiện cũng bị đếm vào [16]. Đề xuất: [16] chỉ đếm hồ sơ loại "Nhân viên có HĐLĐ" (loại cộng tác viên ra khỏi [16], vẫn ở [15]); sửa cả 05/KK.
+- **Q-QTT-1 · ĐÃ CHỐT 18/12/2026: loại cộng tác viên khỏi [16], sửa cả 05/KK (tờ khai đã nộp không đổi).** <!-- [2026-12-18 03:12 PM khanhtd] PHASE-044 — G18: chốt Q-QTT-1 (đóng góp) -->
+  Câu hỏi gốc · [16] "cá nhân cư trú có HĐLĐ"** (áp cho cả [16] của 05/KK): G08 chốt 16/12 đếm mọi người cư trú (lũy tiến và HĐ dưới 3 tháng). Từ G21 (18/12) có hồ sơ cộng tác viên **không có HĐLĐ**, hiện cũng bị đếm vào [16]. Đề xuất: [16] chỉ đếm hồ sơ loại "Nhân viên có HĐLĐ" (loại cộng tác viên ra khỏi [16], vẫn ở [15]); sửa cả 05/KK.
 - **Q-QTT-2 · [41]**: repo chưa có luật miễn số thuế còn phải nộp từ 50.000 đ trở xuống khi quyết toán thay. Đề xuất: thêm vào bảng quyết toán năm (dòng còn phải nộp ≤ 50.000 → không trừ lương, cộng vào [41]); cần kế toán xác nhận ngưỡng và cách hạch toán.
 - **Q-QTT-3 · phụ lục 05-1, 05-2, 05-3**: cần danh sách cột theo mẫu TT 89/2026 (kế toán gửi mẫu, hoặc cho phép đọc trang con hướng dẫn Kế toán Thiên Ưng). Chưa có thì phụ lục BLOCKED.
 - **Q-QTT-4 · đối chiếu văn bản gốc**: bảng chỉ tiêu mục 3 theo trang hướng dẫn, chưa đối chiếu Phụ lục I TT 89/2026 bản Công báo.
