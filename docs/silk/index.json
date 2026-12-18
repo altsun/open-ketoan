@@ -235,7 +235,9 @@
         "khai bổ sung",
         "01/KHBS",
         "supplementary PIT return",
-        "đối chiếu 3335"
+        "đối chiếu 3335",
+        "chứng từ khấu trừ thuế TNCN",
+        "PIT withholding certificate"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -246,7 +248,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "3cc040d15fdd10cc08c314bd6ebf2cc85ec937aa",
+      "commit": "1763772cb9bff4053bc0d50fab9b71a8783d9141",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
