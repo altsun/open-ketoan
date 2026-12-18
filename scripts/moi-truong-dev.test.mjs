@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy, MIGRATION_DIRS, tomTatMigration } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy, MIGRATION_DIRS, tomTatMigration, tomTatSilk } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -174,4 +174,17 @@ test('UIU-07b tomTatMigration: khớp ⇒ pass có số nhắc; lỗi ⇒ warn l
   const usage = tomTatMigration(JSON.stringify({ ok: false, error: { code: 'CLI_USAGE', message: 'no migration folder\nmore' } }));
   assert.deepEqual([usage.status, usage.message], ['skip', 'không đọc được kết quả migrate meta — no migration folder']);
   assert.ok(MIGRATION_DIRS.includes('db/migrations') && MIGRATION_DIRS.every((d) => /migrations$/.test(d)));
+});
+
+// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5 — Silk Completion Gate qua tool run: chỉ NOT_BUSINESS / COVERED là đạt; MISSING / INVALID / UNKNOWN chưa đạt; không đọc được là BỎ QUA
+test('SCG-5 tomTatSilk: đạt / chưa đạt / BỎ QUA, kèm lỗi và nhắc của công cụ', () => {
+  const env = (status, d = {}) => 'tiếng ồn\n' + JSON.stringify({ ok: true, command: 'tool run', data: { status, pin: { commit: 'd4570b763ced4e39' }, output: JSON.stringify(d) } });
+  assert.deepEqual(tomTatSilk(env('NOT_BUSINESS')), { status: 'pass', message: 'NOT_BUSINESS @ d4570b76', lines: [] });
+  assert.equal(tomTatSilk(env('COVERED', { warnings: ['REUSE_WITHOUT_EVIDENCE'] })).lines[0], 'REUSE_WITHOUT_EVIDENCE');
+  for (const st of ['MISSING', 'INVALID', 'UNKNOWN']) assert.equal(tomTatSilk(env(st)).status, 'warn', st);
+  const bad = tomTatSilk(env('INVALID', { problems: ['NO-OP phải kèm lý do'], unknowns: ['o/r:x.y'] }));
+  assert.match(bad.message, /^INVALID @ d4570b76 — CHƯA ĐẠT/); assert.deepEqual(bad.lines, ['NO-OP phải kèm lý do', 'o/r:x.y']);
+  const off = tomTatSilk(JSON.stringify({ ok: false, error: { code: 'UIU_TOOL_UNAVAILABLE', message: 'không có bản Platform\nchi tiết' } }));
+  assert.equal(off.status, 'skip'); assert.match(off.message, /UIU_TOOL_UNAVAILABLE: không có bản Platform$/);
+  assert.equal(tomTatSilk('không phải json').status, 'skip');
 });

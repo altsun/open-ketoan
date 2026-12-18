@@ -244,12 +244,27 @@ function kiemLint(base) {
 }
 
 // [2026-12-14 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — cổng Silk CHỈ NHẮC: thay đổi chạm nghiệp vụ đã có quyết định CREATE / EVOLVE / REUSE / NO-OP chưa.
-/** Không bao giờ chặn đẩy. Thiếu bizcity-platform hoặc bản chưa có lệnh gate thì BỎ QUA (không phải đạt). */
-function nhacSilk(base) {
-  const tool = path.join(platformDir(), 'tools', 'silk.mjs');
-  if (!existsSync(tool)) return ['· BỎ QUA — chưa có ../bizcity-platform (node scripts/moi-truong-dev.mjs --sua)'];
-  const r = run(process.execPath, [tool, 'gate', '--repo', ROOT, '--base', base], { timeout: 60_000 });
-  return r.ok ? r.out.trimEnd().split('\n') : ['· BỎ QUA — bizcity-platform là bản cũ, chưa có lệnh gate (kéo main)'];
+// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5 — Silk Completion Gate qua `bizcity tool run silk.gate` (@bizcity/cli ≥ 0.9.6): công cụ ở commit Platform ĐÃ GHIM, không còn gọi bản ../bizcity-platform đặt cạnh.
+//   Chủ chốt 18/12 (Q-SCG-2): CHỈ NHẮC. NOT_BUSINESS / COVERED ⇒ pass; MISSING / INVALID / UNKNOWN ⇒ warn CHƯA ĐẠT; không chạy được ⇒ skip (BỎ QUA, không phải đạt).
+const SILK_DAT = new Set(['NOT_BUSINESS', 'COVERED']);
+/** Tóm tắt `bizcity tool run silk.gate --json`. status 'pass' | 'warn' (chưa đạt — không chặn) | 'skip' (không đọc được — không phải đạt). */
+export function tomTatSilk(out) {
+  const line = String(out ?? '').split(/\r?\n/).reverse().find((l) => l.trim().startsWith('{'));
+  let j = null;
+  try { j = line ? JSON.parse(line) : null; } catch { /* không đọc được ⇒ BỎ QUA */ }
+  if (!j?.ok || typeof j.data?.status !== 'string') return { status: 'skip', message: `không chạy được silk.gate${j?.error ? ` — ${j.error.code}: ${String(j.error.message).split('\n')[0]}` : ''}`, lines: [] };
+  let d = {};
+  try { d = JSON.parse(j.data.output); } catch { d = {}; }
+  const lines = [...(d.problems ?? []), ...(d.unknowns ?? []), ...(d.warnings ?? [])];
+  const at = `@ ${String(j.data.pin?.commit ?? '?').slice(0, 8)}`;
+  if (SILK_DAT.has(j.data.status)) return { status: 'pass', message: `${j.data.status} ${at}`, lines };
+  return { status: 'warn', message: `${j.data.status} ${at} — CHƯA ĐẠT. Ghi "Silk: CREATE|EVOLVE|REUSE <id>" hoặc "Silk: NO-OP — <lý do>" trong commit hoặc mô tả PR`, lines };
+}
+function kiemSilk(base) {
+  const bin = path.join(ROOT, 'node_modules', '@bizcity', 'cli', 'bin', 'bizcity.mjs');
+  if (!existsSync(bin)) return { status: 'skip', message: 'chưa cài @bizcity/cli — npm ci', lines: [] };
+  const r = run(process.execPath, [bin, 'tool', 'run', 'silk.gate', '--base', base, '--json'], { timeout: 180_000 });
+  return tomTatSilk(r.out);
 }
 
 // [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — dựng gói test như CI (nhánh + nền); chạy gate; thiếu @bizcity/testing / không có tệp mã đổi / quá nhiều tệp ⇒ BỎ QUA (không phải đạt).
@@ -543,9 +558,9 @@ function main() {
     const mig = kiemMigration(); // [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — chỉ báo
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[mig.status]} Migration theo bản (chỉ báo, không chặn): ${mig.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${mig.message}`);
     for (const l of mig.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
-    const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
-    console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
-    for (const l of silk.slice(1)) console.log(`    ${l}`);
+    const silk = kiemSilk(choDev ? 'origin/dev' : 'origin/main'); // [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5
+    console.log(`${{ pass: '✔', warn: '!', skip: '·' }[silk.status]} Silk Completion Gate (chỉ nhắc, không chặn): ${silk.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${silk.message}`);
+    for (const l of silk.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
     // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca: chỉ REGRESSION chặn
     const hq = kiemHoiQuy(choDev ? 'origin/dev' : 'origin/main');
     inHoiQuy(hq);
