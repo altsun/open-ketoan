@@ -17,6 +17,7 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useNutBang } from '@/components/khung';
 import { AccountPicker } from '@/components/pickers';
 
 interface Ledger { opening: { debit: number; credit: number }; rows: { postingDate: string; debit: number; credit: number }[] }
@@ -41,6 +42,7 @@ function periods(from: string, to: string, mode: 'ngay' | 'thang'): { from: stri
 }
 
 export function DoiChieuKhoSoCaiPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const multi = (useBranches().data?.length ?? 0) > 1;
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), account: '156', mode: 'ngay' as 'ngay' | 'thang', branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
@@ -86,7 +88,7 @@ export function DoiChieuKhoSoCaiPage() {
   return (
     <>
       <PageHeader title="Báo cáo đối chiếu kho và sổ cái" code="KHO07" subtitle="So phát sinh, số dư tài khoản kho trên sổ cái với nhập, xuất, tồn trên sổ kho theo từng ngày / tháng" helpKey="nhap-xuat-ton" />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+      <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -102,7 +104,7 @@ export function DoiChieuKhoSoCaiPage() {
           <ErrorBox error={error ? errorText(error) : null} />
           {ps.length >= 62 && <div className="card-body muted">Chỉ đối chiếu 62 kỳ đầu — chọn Kỳ đối chiếu theo tháng hoặc thu hẹp khoảng ngày.</div>}
           {loading ? <Loading /> : !rows.length ? <Empty /> : (
-            <DataGrid storageKey="kho07" rows={rows} rowKey={(r) => r.key} columns={columns} footerLabel="Tổng cộng" rowClassName={(r) => (r.open ? 'bold' : '')}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho07" rows={rows} rowKey={(r) => r.key} columns={columns} footerLabel="Tổng cộng" rowClassName={(r) => (r.open ? 'bold' : '')}
               exportName="doi-chieu-kho-so-cai" exportTitle={`Báo cáo đối chiếu kho và sổ cái — ${kyText(f.from, f.to)}`} />
           )}
         </div>

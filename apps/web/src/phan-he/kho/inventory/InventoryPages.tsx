@@ -24,7 +24,7 @@ import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { COST_TEMPLATES, ITEM_LEDGER_TEMPLATES, STOCK_TEMPLATES, type StockSheet } from './mauIn/khoHang';
 import { NgayInput } from '@/components/NgayInput';
-import { BangNho } from '@/components/khung';
+import { BangNho, useNutBang } from '@/components/khung';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -507,6 +507,7 @@ function buildItemRows(rows: StockRow[], merge: boolean): ItemRow[] {
 }
 
 export function StockMovementPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', search: '', groups: '' });
   const [view, setView] = useState('item');
   const [merge, setMerge] = useState(false);
@@ -526,7 +527,7 @@ export function StockMovementPage() {
   return (
     <>
       <PageHeader title="Tổng hợp tồn kho" code="ACC83" subtitle="Tồn đầu, nhập, xuất, tồn cuối, mua hàng, giá vốn theo mặt hàng hoặc gom theo nhóm, loại, nhãn hiệu, ngành hàng, chi nhánh, nhà cung cấp" helpKey="nhap-xuat-ton" />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+      <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
         print={<PrintButton screen="ACC83" templates={STOCK_TEMPLATES} disabled={!d} getDocs={sheet} />}
         filters={
           <>
@@ -547,7 +548,7 @@ export function StockMovementPage() {
           {g.data?.purchaseOnly && view !== 'item' && <div className="card-body muted" style={{ paddingTop: 0 }}>Gom theo nhà cung cấp chỉ có phần mua hàng trong kỳ (nhập mua trừ hàng trả nhà cung cấp), theo đối tượng của phiếu nhập.</div>}
           {d && d.uncosted > 0 && <div className="card-body muted">Có {d.uncosted} lần xuất / nhập chưa có giá trị (tháng chưa tính giá vốn): cột giá trị chưa đầy đủ. Vào <b>Tính giá vốn</b> để tính.</div>}
           {(view === 'item' ? q.isLoading : g.isLoading) ? <Loading /> : !d?.rows.length ? <Empty text="Không có hàng hoá phát sinh" /> : view === 'item' ? (
-            <DataGrid
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey="acc83-v4"
               rows={buildItemRows(q.data?.rows ?? [], merge)}
               rowKey={(r, i) => `${r.kind}-${r.branchCode}-${r.sku}-${i}`}
@@ -566,7 +567,7 @@ export function StockMovementPage() {
               ]}
             />
           ) : (
-            <DataGrid
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey={`acc83-${view}-v3`}
               rows={g.data?.rows ?? []}
               rowKey={(r) => r.key}
