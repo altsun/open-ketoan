@@ -314,3 +314,23 @@ Người chỉ đạo chọn **chia đợt** (17/12): đổi cả 122 màn một
 2. **Giao diện:** lõi dùng lớp `bz-grid-*`; giao diện riêng của app viết cho `dgrid-*` (~170 luật ở 10 tệp CSS, `theme.css` 97) và 7 tệp TS ngoài phạm vi giữ chỗ (`LocCot.tsx`, `lib/colResize.ts`, `HopThoaiChung.tsx`…). Cần giữ chỗ thêm các tệp đó để làm bí danh trước khi bật mặc định.
 3. **Hình nút:** lõi dùng ký tự (▾, ↑ ↓), app dùng biểu tượng lucide.
 4. **`S047-43`:** `buocSapXep` / `locSapXep` của app chỉ xoá khi lưới lõi thành mặc định (quyết định §4.6 giữ nguyên).
+
+### 4.12 S047-45 đợt 2a — lưới lõi mặc áo lưới app (18/12)
+<!-- [2026-12-18 12:42 PM Võ Hoàng] PHASE-047 — S047-45 đợt 2a: bí danh CSS dịch tự động từ CSS gốc + icon lucide; ghi chỗ còn lệch (đóng góp) -->
+
+Trong lúc chờ open-silk #789 (tuỳ chọn `sortTrigger="button"`, mục 1 ở §4.11), làm mục 2 và 3 trong phạm vi giữ chỗ `bang-luoi/**`, không sửa tệp CSS nào của app.
+
+| Mục | Đợt 2a (nhánh `feat/s047-45-dot2a`) |
+|---|---|
+| Bí danh CSS | `bang-luoi/bietDanhCss.ts`: **dịch tự động** CSS gốc của app (11 tệp có luật lưới) sang `bz-grid-*` lúc lưới lõi vẽ lần đầu — không chép tay, sửa CSS gốc thì bí danh tự theo. Chỉ giữ bộ chọn chạm lưới (`.dgrid*`, `table.grid`, `.table-wrap`, ngoài `:not(…)`); trong `:is(…)` chỉ giữ nhánh chạm lưới để không đè bảng khác; lớp nút / ô nhập / chữ mờ của app áp lên phần tử tương ứng của lõi, nút do màn vẽ trong ô vẫn ăn luật cũ |
+| Nạp | `LuoiLoi` tải CSS dạng `?raw` theo gói tách riêng (máy không bật lưới lõi không tải), gắn một thẻ `<style data-luoi-loi>` cuối `<body>`; lỗi tải báo về máy chủ (`baoLoi`), lưới vẫn chạy bằng giao diện lõi |
+| Icon | phễu lọc, nút mở dòng, kính lúp ô lọc: hình lucide (`Filter`, `ChevronRight`, `Search`) vẽ bằng mask, chỉ trong khung `.luoi-loi` |
+| So bằng mắt | cùng bảng (dải tiêu đề, nhóm dòng, cột "Chức năng" ghim phải, nút trong ô, dòng tổng) dựng hai lưới cạnh nhau, chụp bằng trình duyệt không giao diện: khung, màu, ô lọc, dòng nhóm, dòng tổng, nút trùng lưới app |
+| Kiểm (LOCAL_ONLY) | `bietDanhCss.test.ts` 10/10 (luật đổi tên, lọc bộ chọn, CSS thật: không còn `dgrid`, **mọi lớp `bz-*` sinh ra đều có trong lưới lõi**, bộ chuyển nạp đủ mọi tệp CSS có luật lưới) · `xuatBang.test.tsx` 8/8 · web vitest 192/194 (2 đỏ có sẵn trên `dev`: `o-ngay-goc`, `i18n/chu`) · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · lint 0 |
+
+**Còn lệch sau đợt 2a:**
+
+1. **Sắp xếp:** chờ open-silk #789. Bí danh đã trỏ `dgrid-sort` → `bz-grid-sort-btn` (lớp của #789), nên ghim bản mới là nút ↕ có kiểu app ngay.
+2. **Mũi tên nhóm dòng:** lõi ghi ▾ / ▸ là chữ trần chung ô với giá trị nhóm — CSS không thay được; cần lõi bọc ký tự trong phần tử có lớp (đề xuất lõi).
+3. **Icon nút thanh công cụ** (Bỏ lọc, Xuất Excel, Cột): nút lõi không có lớp riêng từng nút — chưa gắn icon; cần lõi thêm lớp hoặc chỗ cắm icon (đề xuất lõi).
+4. **Mã TS của app tìm theo `dgrid-*`** (`LocCot.tsx`, `lib/colResize.ts`, `HopThoaiChung.tsx`, `BangXemNhanh.tsx`, `QuyTacHachToanPage.tsx`): ngoài phạm vi giữ chỗ, chưa đổi — cần giữ chỗ thêm trước khi bật mặc định.

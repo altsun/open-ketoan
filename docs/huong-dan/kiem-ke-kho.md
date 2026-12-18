@@ -15,6 +15,9 @@
 2. **Lấy số tồn**: điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng, cột *Theo sổ* tính đến hết ngày kiểm kê.
 3. Nhập *Theo kiểm kê*, *Không đủ chất lượng* (hàng kém hoặc mất phẩm chất: hỏng, móp, hết hạn…), *HSD thực tế* — gõ tay hoặc **Nhập kết quả từ Excel** <!-- [2026-11-27 kiennt] NT-KHO-007 -->
    (cột: Mã hàng · Số lô · Số kiểm kê · Không đủ chất lượng · HSD thực tế; tệp mẫu cũ có hai cột Kém PC · Mất PC vẫn nhận, cộng lại). Lô chưa có của mã đã có → thêm dòng *lô mới*.
+   **Ô quét** cạnh *+ Thêm dòng* <!-- [2026-12-17 09:30 PM kiennt] NT-KHO-017 (đóng góp) -->: quét mã vạch hoặc gõ mã hàng / mã hàng NCC rồi Enter.
+   Hàng chưa có trên biên bản → thêm dòng (sổ 0, gõ số lô / HSD nếu có); đã có → nhảy tới dòng đó (tô xanh). Con trỏ vào ô *Theo kiểm kê*:
+   gõ số rồi Enter là về ô quét để quét tiếp. Gõ tên (không dấu cũng được) → chọn trong gợi ý. Một mã trùng nhiều mặt hàng → chọn trong danh sách.
 4. Thêm thành viên, kết luận; đính kèm ảnh biên bản ký tay. **Ghi** = lưu nháp, chưa đụng sổ.
 5. **Ghi nhận chênh lệch**: phần mềm sinh
    - chứng từ điều chỉnh tồn: thiếu ghi **Nợ 1381**, thừa ghi **Có 3381** (lý do kiểm kê thiếu / thừa của đơn vị) — **chưa vào chi phí**;

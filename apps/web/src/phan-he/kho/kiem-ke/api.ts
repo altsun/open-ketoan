@@ -26,11 +26,16 @@ export const CAUSE_TEXT: Record<CauseKind, string> = {
 export const causesFor = (diff: number): CauseKind[] => (diff < 0 ? ['unknown', 'compensate', 'expense'] : ['unknown', 'owned', 'missing_receipt']);
 export const STATUS_CLASS: Record<KkStatus, string> = { draft: 'badge-muted', recorded: 'badge-warn', verified: 'badge-info', settled: 'badge-ok' };
 
+/** Mặt hàng tra được ở ô quét; via = khớp theo mã hàng / mã vạch / mã hàng NCC / gợi ý tên. */
+export interface KkHang { sku: string; name: string; unit: string; via: 'sku' | 'barcode' | 'ncc' | 'name' }
+
 const B = '/api/v1/kho/kiem-ke';
 export const kkApi = {
   list: (q: Record<string, string>) => api.get<KkDoc[]>(B, q),
   get: (id: string) => api.get<KkDoc>(`${B}/${id}`),
   book: (q: { branchCode: string; warehouse: string; date: string; exceptId?: string }) => api.get<{ warehouse: string; lines: KkLine[] }>(`${B}/so-ton`, q),
+  // [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét: mã hàng / mã vạch / mã hàng NCC đúng tuyệt đối + gợi ý theo tên (đóng góp)
+  traMa: (q: string) => api.get<{ exact: KkHang[]; goiY: KkHang[] }>(`${B}/tra-ma`, { q }),
   create: (d: KkInput) => api.post<KkDoc>(B, d),
   update: (id: string, d: KkInput) => api.put<KkDoc>(`${B}/${id}`, d),
   record: (id: string) => api.post<KkDoc & { message?: string }>(`${B}/${id}/ghi-nhan`, {}),
