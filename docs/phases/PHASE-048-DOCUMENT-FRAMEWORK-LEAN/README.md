@@ -28,4 +28,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [12-UAT-CHECKLIST](12-UAT-CHECKLIST.md) | T01–T15 của v1.0 → test |
 | [13-IMPLEMENTATION-SCOREBOARD](13-IMPLEMENTATION-SCOREBOARD.md) | điểm theo bằng chứng |
 | [14-EVIDENCE-LEDGER](14-EVIDENCE-LEDGER.md) | lệnh đã chạy, kết quả |
+| [15-QUY-MO-CA-C](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp W6 --> | ca C: số đo p50 / p95 / p99 trên dữ liệu mô phỏng, tệp nạp và đo ở `do-quy-mo/` |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |

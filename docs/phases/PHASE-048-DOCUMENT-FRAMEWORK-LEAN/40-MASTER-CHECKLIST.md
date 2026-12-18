@@ -22,7 +22,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S048-12 | Phiếu một đầu thiếu ánh xạ → `unresolved` / `intake_inbox` | W3 | P0 | có | ⛔ Kế toán trưởng + PHASE-044 trả `document.service.ts` |
 | S048-13 | Nhận chuyển kho nhiều lần (D048-8) {kho} | W4 | P1 | có | ⛔ Kế toán trưởng |
 | S048-14 | Màn HT18 / HH01 / Trung tâm kiểm soát {kho, tong-hop} | W5 | P1 | có | ☐ |
-| S048-15 | Ca C quy mô, đo p50 / p95 / p99 | W6 | P2 | có | ☐ |
+| S048-15 | Ca C quy mô, đo p50 / p95 / p99 <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W6 xong --> | W6 | P2 | có | ✅ [15](15-QUY-MO-CA-C.md); hàm đối soát sửa theo số đo (0255) |
 | S048-16 | Đề xuất bậc 4 lên open-silk: `originalLineRef` cấp dòng ở khuôn nạp | — | P1 | không | ☐ |
 | S048-17 | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào `inventory_movements.amount` của dòng chuyển khi tính giá vốn tháng, để hàm đối soát trả giá trị theo nhóm (phát hiện W1, [03 §5](03-DATABASE-DESIGN.md)) <!-- [2026-12-18 09:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm việc theo phát hiện W1 --> {kho} | — | P1 | không | ☐ |
 

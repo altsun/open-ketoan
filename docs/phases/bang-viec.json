@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 232
+      "count": 231
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 439
+      "count": 440
     }
   ],
   "items": [
@@ -13054,8 +13054,8 @@
       "phase": "PHASE-048",
       "title": "Ca C quy mô, đo p50 / p95 / p99",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",

@@ -94,20 +94,29 @@ COMMENT ON FUNCTION bizcity_doc_lines(bigint, text, integer) IS
 -- Giá trị hàng chuyển KHÔNG nằm trên bút toán của từng phiếu: luật chuyển kho bỏ dòng 0 đồng, giá trị ghi ở phiếu giá vốn tháng
 -- (costing.service, gộp theo mã hàng). Hàm không chép công thức đơn giá: giá trị chỉ trả khi mọi dòng kho của nhóm đã có amount
 -- (nguồn gửi kèm); còn lại NULL, value_basis = 'monthly_costing' (đối chiếu giá trị ở cấp tháng × mã hàng: /api/v1/inventory/reconcile).
+-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-15: đo ca C (500 chi nhánh, 12 tháng, 23.520 nhóm) thấy bản đầu quét mọi sự việc chuyển kho của
+--   tenant để tìm đầu của nhóm (p50 một tháng 594 ms, tăng theo độ dài lịch sử). Bản này: lấy sự việc trong kỳ (chỉ mục type_date), rồi tra đầu còn lại
+--   theo doc_key = <nhóm> | <nhóm>:out | <nhóm>:in (chỉ mục duy nhất) — khuôn khoá của phiếu chuyển kho hai chân; đầu khác khuôn vẫn được lấy khi nằm trong kỳ.
+--   Kết quả trùng khít bản đầu trên ca C (tháng 6 và cả năm, 0 dòng khác); p50 một tháng 194 ms.
 CREATE OR REPLACE FUNCTION bizcity_transfer_reconciliation(p_tenant bigint, p_from date, p_to date)
 RETURNS TABLE(transfer_group text, out_doc_key text, in_doc_key text,
               qty_out numeric, qty_in numeric, value_out numeric, value_in numeric,
               pending_qty numeric, pending_value numeric, value_basis text)
 LANGUAGE sql STABLE AS $$
-  WITH ev AS (
-    SELECT e.id, e.doc_key, e.doc_date, e.payload ->> 'leg' AS leg,
-           COALESCE(NULLIF(e.payload #>> '{extra,transferGroup}', ''), e.doc_key) AS grp
+  WITH g AS (
+    SELECT DISTINCT COALESCE(NULLIF(e.payload #>> '{extra,transferGroup}', ''), e.doc_key) AS grp
       FROM accounting_events e
-     WHERE e.tenant_id = p_tenant AND e.doc_type = 'transfer' AND e.status <> 'cancelled'
-  ), g AS (
-    SELECT DISTINCT grp FROM ev WHERE doc_date BETWEEN p_from AND p_to
+     WHERE e.tenant_id = p_tenant AND e.doc_type = 'transfer' AND e.doc_date BETWEEN p_from AND p_to AND e.status <> 'cancelled'
   ), legs AS (
-    SELECT ev.* FROM ev JOIN g USING (grp)
+    SELECT e.id, e.doc_key, e.payload ->> 'leg' AS leg, g.grp
+      FROM g
+      JOIN accounting_events e ON e.tenant_id = p_tenant AND e.doc_key IN (g.grp, g.grp || ':out', g.grp || ':in')
+     WHERE e.doc_type = 'transfer' AND e.status <> 'cancelled'
+       AND COALESCE(NULLIF(e.payload #>> '{extra,transferGroup}', ''), e.doc_key) = g.grp
+    UNION
+    SELECT e.id, e.doc_key, e.payload ->> 'leg', COALESCE(NULLIF(e.payload #>> '{extra,transferGroup}', ''), e.doc_key)
+      FROM accounting_events e
+     WHERE e.tenant_id = p_tenant AND e.doc_type = 'transfer' AND e.doc_date BETWEEN p_from AND p_to AND e.status <> 'cancelled'
   ), h AS (
     SELECT grp,
            max(doc_key) FILTER (WHERE leg IS DISTINCT FROM 'in') AS out_key,
@@ -135,7 +144,7 @@ LANGUAGE sql STABLE AS $$
    ORDER BY h.grp
 $$;
 COMMENT ON FUNCTION bizcity_transfer_reconciliation(bigint, date, date) IS
-  'Đối chiếu chuyển kho hai chân (PHASE-048 M6): nhóm theo payload.extra.transferGroup (không có thì docKey), lấy nhóm có một đầu trong kỳ, bỏ sự việc đã huỷ. Lượng từ inventory_movements (cộng theo nhóm trước khi ghép). Giá trị chỉ khi mọi dòng kho của nhóm có amount (value_basis = movement_amount); còn lại NULL, value_basis = monthly_costing — giá trị nằm ở phiếu giá vốn tháng, đối chiếu theo tháng × mã hàng. Không dùng số hiệu tài khoản.';
+  'Đối chiếu chuyển kho hai chân (PHASE-048 M6): nhóm theo payload.extra.transferGroup (không có thì docKey), lấy nhóm có một đầu trong kỳ, bỏ sự việc đã huỷ; đầu ngoài kỳ tra theo doc_key <nhóm>:out / <nhóm>:in. Lượng từ inventory_movements (cộng theo nhóm trước khi ghép). Giá trị chỉ khi mọi dòng kho của nhóm có amount (value_basis = movement_amount); còn lại NULL, value_basis = monthly_costing — giá trị nằm ở phiếu giá vốn tháng, đối chiếu theo tháng × mã hàng. Không dùng số hiệu tài khoản.';
 
 DO $$
 BEGIN

@@ -8,10 +8,10 @@
 | Đang làm | 34 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 232 |
+| Chưa ai nhận | 231 |
 | Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
-| Xong | 439 |
+| Xong | 440 |
 | **Tổng** | **842** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 53 | 25 | 0 | 100 | 178 |
+| kho | 54 | 25 | 0 | 99 | 178 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 78 | 5 | 0 | 36 | 119 |
+| chung-tu | 79 | 5 | 0 | 35 | 119 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 33 | 43 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
@@ -117,7 +117,7 @@
 | [S048-12](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L22) | PHASE-048 | chung-tu · kho | Phiếu một đầu thiếu ánh xạ → unresolved / intakeinbox | P0 | — |
 | [S048-13](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | kho | Nhận chuyển kho nhiều lần (D048-8) | P1 | — |
 
-## Chưa ai nhận (232)
+## Chưa ai nhận (231)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -350,7 +350,6 @@
 | [S048-10](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L20) | PHASE-048 | tong-hop | Hàm đối soát cặp đơn vị hạch toán (ca B2) | P1 | — |
 | [S048-11](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L21) | PHASE-048 | chung-tu · kho | meta.scope có phiên bản (D048-5) | P1 | — |
 | [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L24) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
-| [S048-15](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L25) | PHASE-048 | chung-tu · kho | Ca C quy mô, đo p50 / p95 / p99 | P2 | — |
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L26) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
@@ -462,6 +461,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (439)
+## Xong (440)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

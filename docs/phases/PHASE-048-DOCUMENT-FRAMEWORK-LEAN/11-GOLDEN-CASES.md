@@ -33,4 +33,4 @@ Dữ liệu: 500 chi nhánh, cây 10 cấp. Đo p50 / p95 / p99 của:
 - hành trình;
 - `bizcity_doc_lines`.
 
-Đo thêm: số câu SQL, trùng, liên kết mồ côi, truy cập trái quyền. Làm ở W6 trên dữ liệu mô phỏng, **không** coi là bằng chứng sản xuất. Trạng thái: ☐.
+Đo thêm: số câu SQL, trùng, liên kết mồ côi, truy cập trái quyền. Làm ở W6 trên dữ liệu mô phỏng, **không** coi là bằng chứng sản xuất. Trạng thái: ✅ đã đo, kết quả ở [15](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ca C đã đo -->.

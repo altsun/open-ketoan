@@ -91,7 +91,8 @@ LANGUAGE sql STABLE
    - Vẫn không dùng số hiệu tài khoản.
 4. `pending_qty = qty_out − qty_in`; `pending_value = value_out − value_in` khi có giá trị.
 
-**Hiệu năng:** lọc `accounting_events (tenant_id, doc_type, doc_date)` trước, rồi nối `inventory_movements` theo `event_id` (đã có chỉ mục). Không đọc `ledger_lines`. Đo p50 / p95 ở W3 (ca C), chưa có số.
+<!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — hiệu năng đo ở W6, bản sửa tra đầu nhóm theo doc_key -->
+**Hiệu năng (đo ở W6, [15](15-QUY-MO-CA-C.md)):** lấy sự việc trong kỳ bằng chỉ mục `accounting_events (tenant_id, doc_type, doc_date)`, rồi tra các đầu còn lại của nhóm theo `doc_key` = `<nhóm>`, `<nhóm>:out`, `<nhóm>:in` (chỉ mục duy nhất), không quét lịch sử. Nối `inventory_movements` theo `event_id`. Không đọc `ledger_lines`. Ca C một tháng: p50 194 ms (bản đầu quét lịch sử: 594 ms).
 
 ## 6. Quyền
 
