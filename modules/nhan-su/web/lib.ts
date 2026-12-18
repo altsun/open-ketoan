@@ -29,7 +29,13 @@ export const P = {
   nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
 } as const;
 
-export type Dependent = { fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null };
+// [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, ngày nộp (đóng góp)
+export type DependentRegStatus = 'none' | 'submitted' | 'registered';
+export const DEP_REG: Record<DependentRegStatus, string> = { none: 'Chưa đăng ký', submitted: 'Đã nộp', registered: 'Đã đăng ký' };
+export type Dependent = {
+  fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null;
+  regStatus?: DependentRegStatus; regSubmittedOn?: string | null;
+};
 export type EmpStatus = 'probation' | 'official' | 'left';
 export type Employee = {
   id: string; code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null;

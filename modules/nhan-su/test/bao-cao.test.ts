@@ -49,7 +49,7 @@ describe('người phụ thuộc', () => {
     expect(rows.map((r) => [r.id, r.state, r.missingTaxCode, r.duplicateTaxCode])).toEqual([
       ['1', 'active', false, true], ['2', 'expiring', false, true], ['3', 'ended', false, false], ['4', 'active', true, false], ['5', 'upcoming', true, false],
     ]);
-    expect(totals).toEqual({ all: 5, active: 2, expiring: 1, ended: 1, upcoming: 1, missingTaxCode: 1, duplicateTaxCode: 2 });
+    expect(totals).toEqual({ all: 5, active: 2, expiring: 1, ended: 1, upcoming: 1, missingTaxCode: 1, duplicateTaxCode: 2, notRegistered: 3, submitted: 0 });
   });
 
   it('cùng một nhân viên khai trùng MST hai dòng không phải "trùng giữa hai nhân viên"', () => {

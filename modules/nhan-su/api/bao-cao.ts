@@ -9,7 +9,7 @@
 import type { ActionContext } from '@bizcity/module-sdk';
 import { classifyDependents, insOf, insTotals, isMonth } from './domain/bao-cao.js';
 import { P, oneBlock, scopeOf, vnToday } from './service.js';
-import { dependentList, insLines } from './store-bc.js';
+import { dependentList, employeesWithoutTaxCode, insLines } from './store-bc.js';
 
 const branchList = (s?: string) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : null);
 
@@ -32,10 +32,14 @@ export async function dsNguoiPhuThuoc(ctx: ActionContext, i: { month?: string; w
   const month = i.month || vnToday().slice(0, 7);
   if (!isMonth(month)) throw oneBlock('month', 'NS_BC_PERIOD', 'Tháng xem phải là YYYY-MM');
   const within = i.within ?? 3;
-  const raw = await ctx.data.module((tx) => dependentList(tx, scopeOf(ctx, branchList(i.branchCodes))));
+  const scope = scopeOf(ctx, branchList(i.branchCodes));
+  const [raw, noTax] = await ctx.data.module(async (tx) => [await dependentList(tx, scope), await employeesWithoutTaxCode(tx, scope)] as const);
   const { rows, totals } = classifyDependents(raw.map((r) => ({
     id: r.id, employeeId: r.employee_id, employeeCode: r.code, employeeName: r.full_name, branchCode: r.branch_code, employeeActive: r.is_active,
     name: r.dep_name, relation: r.relation, taxCode: r.tax_code, fromMonth: r.from_month, toMonth: r.to_month,
+    regStatus: r.reg_status, regSubmittedOn: r.reg_submitted_on, hasIdNumber: r.has_id,
   })), month, within);
-  return { month, within, rows, totals };
+  // G22 / NT-NS-009: nhân viên đang làm chưa có MST cá nhân (cần đăng ký MST thay nhân viên)
+  const employeesNoTaxCode = noTax.map((e) => ({ id: e.id, code: e.code, name: e.full_name, branchCode: e.branch_code, hireDate: e.hire_date, hasIdNumber: e.has_id }));
+  return { month, within, rows, totals, employeesNoTaxCode };
 }

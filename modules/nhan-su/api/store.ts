@@ -7,7 +7,7 @@
 import { sql, type ActionContext } from '@bizcity/module-sdk';
 import type { CostGroup } from './domain/so-sach.js';
 import type { BonusKind, ExemptCategory, PriorTax } from './domain/thuong.js';
-import type { ContractKind, ContractStatus, DependentIn, OtherContract, ProbationLevel } from './domain/rules.js';
+import type { ContractKind, ContractStatus, DependentIn, DependentRegStatus, OtherContract, ProbationLevel } from './domain/rules.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -128,10 +128,11 @@ export async function setActive(tx: Tx, id: string, version: number, active: boo
 }
 
 export async function dependentsOf(tx: Tx, employeeId: string) {
-  return (await sql<{ full_name: string; relation: string; id_number: string | null; tax_code: string | null; from_month: string; to_month: string | null }>`
-    SELECT full_name, relation, id_number, tax_code, from_month, to_month FROM mod_nhan_su.dependents
+  return (await sql<{ full_name: string; relation: string; id_number: string | null; tax_code: string | null; from_month: string; to_month: string | null; reg_status: DependentRegStatus; reg_submitted_on: string | null }>`
+    SELECT full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on::text FROM mod_nhan_su.dependents
      WHERE employee_id = ${employeeId}::bigint ORDER BY from_month, id`.execute(tx)).rows
-    .map((d) => ({ fullName: d.full_name, relation: d.relation, idNumber: d.id_number, taxCode: d.tax_code, fromMonth: d.from_month, toMonth: d.to_month }));
+    .map((d) => ({ fullName: d.full_name, relation: d.relation, idNumber: d.id_number, taxCode: d.tax_code, fromMonth: d.from_month, toMonth: d.to_month,
+      regStatus: d.reg_status, regSubmittedOn: d.reg_submitted_on }));
 }
 
 /** Lưu người phụ thuộc theo bộ: thay cả danh sách của hồ sơ (người phụ thuộc không có chứng từ trỏ tới). */
@@ -139,9 +140,9 @@ export async function replaceDependents(tx: Tx, tenantId: string, employeeId: st
   await sql`DELETE FROM mod_nhan_su.dependents WHERE employee_id = ${employeeId}::bigint`.execute(tx);
   for (const d of list) {
     await sql`
-      INSERT INTO mod_nhan_su.dependents (tenant_id, employee_id, full_name, relation, id_number, tax_code, from_month, to_month, created_by)
+      INSERT INTO mod_nhan_su.dependents (tenant_id, employee_id, full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on, created_by)
       VALUES (${tenantId}, ${employeeId}::bigint, ${d.fullName.trim()}, ${d.relation.trim()}, ${d.idNumber?.trim() || null}, ${d.taxCode?.trim() || null},
-        ${d.fromMonth}, ${d.toMonth || null}, ${actor})`.execute(tx);
+        ${d.fromMonth}, ${d.toMonth || null}, ${d.regStatus ?? 'none'}, ${d.regSubmittedOn?.trim() || null}::date, ${actor})`.execute(tx);
   }
 }
 

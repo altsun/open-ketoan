@@ -12,6 +12,8 @@ const month = z.string().trim().max(7);
 const dependent = z.object({
   fullName: z.string().trim().max(255), relation: z.string().trim().max(64), idNumber: opt(32), taxCode: opt(32),
   fromMonth: month, toMonth: month.nullish(),
+  // [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT, ngày nộp (đóng góp)
+  regStatus: z.enum(['none', 'submitted', 'registered']).default('none'), regSubmittedOn: z.string().trim().max(10).nullish(),
 });
 
 export default defineAction({

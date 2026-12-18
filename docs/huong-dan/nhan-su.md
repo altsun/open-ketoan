@@ -90,7 +90,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Mã đối tượng (công nợ)**: mã của nhân viên ở danh mục đối tượng. Cần khi trừ lương thu hồi bồi thường hoặc khoản trừ khác.
    - **Bảo mật lương**: người không có quyền xem lương bảo mật thấy tên nhưng không thấy số của người này.
    - **Phép năm cơ bản**: 12 ngày (bình thường), 14 (nặng nhọc, độc hại, chưa thành niên, khuyết tật), 16 (đặc biệt nặng nhọc). Thâm niên đủ 5 năm cộng 1 ngày, máy tự tính từ ngày vào làm.
-4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh.
+4. Thêm **người phụ thuộc** (tên, quan hệ, từ tháng, đến tháng) để giảm trừ gia cảnh. Cột **Đăng ký thuế** ghi việc đăng ký người phụ thuộc với cơ quan thuế: *Chưa đăng ký*, *Đã nộp* (ghi **Ngày nộp**, không sau hôm nay), *Đã đăng ký* (cần MST hoặc số CCCD của người phụ thuộc). Trạng thái này chỉ để theo dõi, không đổi số giảm trừ khi tính lương. <!-- [2026-12-18 09:50 AM khanhtd] PHASE-044 — G22: trạng thái đăng ký người phụ thuộc (đóng góp) -->
 5. Không xoá hồ sơ. Nhân viên nghỉ: bấm **Ngừng dùng**.
 6. **Số tài khoản nhận lương** <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->: số nhập lúc thêm hồ sơ dùng ngay. Sửa số ở hồ sơ đã có thì phần mềm **không đổi ngay** mà tạo yêu cầu đổi, hồ sơ giữ số cũ. Yêu cầu hiện ở menu **Đổi số tài khoản nhận lương** (NSU14, ngay dưới Hồ sơ nhân viên); lọc **Tất cả** để xem lịch sử đã duyệt / từ chối / huỷ. Người có quyền duyệt (chủ đơn vị, kế toán trưởng) tích dòng, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người gửi không tự duyệt được. Mỗi nhân viên chỉ một yêu cầu chờ duyệt; gửi nhầm thì bấm **Huỷ yêu cầu**. Duyệt xong, chi chuyển khoản vào số mới bị chặn trong 3 ngày (đổi cài đặt ở NSU09).
 7. **Nhập từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách mở trình nhập 4 bước (như DM04): **Tải tệp mẫu** (có sheet Hướng dẫn ghi cách điền từng cột) → chọn tệp, ghép cột → **Kiểm tra** (chạy đúng luật như lưu tay, chưa ghi gì) → ghi các dòng hợp lệ, tải tệp lỗi để sửa.
@@ -513,6 +513,13 @@ Mở **Báo cáo nhân sự – lương**, thẻ **Người phụ thuộc** (c�
 
 Cột **Cần xử lý** báo người đang giảm trừ mà **chưa có MST**, và **MST trùng** (cùng MST đang giảm trừ cho hai nhân viên khác nhau trong tháng — một người phụ thuộc chỉ được tính cho một người nộp thuế). Sửa ở hồ sơ nhân viên (NSU02) hoặc nhập Excel người phụ thuộc. Báo cáo không hiện số CCCD / giấy khai sinh.
 
+<!-- [2026-12-18 09:50 AM khanhtd] PHASE-044 — G22: danh sách cần đăng ký người phụ thuộc, thẻ Chưa có MST (đóng góp) -->
+Cột **Đăng ký thuế** và **Ngày nộp** lấy từ hồ sơ. Người đang giảm trừ hoặc sắp hết hạn mà chưa ở trạng thái *Đã đăng ký* được đánh dấu **Cần đăng ký** ở cột Cần xử lý. Lọc **Cần đăng ký** để có danh sách gửi cơ quan thuế; lọc *Chưa đăng ký* / *Đã nộp* để theo dõi từng bước. Dòng tổng đếm số người chưa đăng ký và số người đã nộp chờ kết quả. Cơ quan thuế cấp xong thì sửa hồ sơ sang *Đã đăng ký*. Xuất tệp theo mẫu của cổng thuế chưa làm, chờ mẫu tệp (NT-NS-009).
+
+### Nhân viên chưa có MST (NSU18)
+
+Thẻ **Chưa có MST** liệt kê nhân viên đang làm việc mà hồ sơ chưa có MST cá nhân, kèm cửa hàng, ngày vào làm và đã có số CCCD hay chưa (không hiện số CCCD). Dùng danh sách này để đăng ký MST thay nhân viên; có MST thì nhập vào hồ sơ (NSU02) và nhân viên rời khỏi danh sách.
+
 ## 9. Nghỉ việc, quyết toán nghỉ việc (NSU12)
 
 Mỗi trường hợp nghỉ việc là **một hồ sơ** chạy hai việc song song: bàn giao / thu hồi và quyết toán tiền. Hồ sơ chỉ đóng khi cả hai xong. Tiền gồm hai phần:
@@ -671,6 +678,8 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_QT_REASON_MISSING | Chưa khai lý do thu / hoàn thuế quyết toán | Khai ở NSU09 |
 | NS_QT_STALE | Bảng trong năm hoặc uỷ quyền đổi sau lần tính | Bấm Tính lại |
 | NS_QT_APPLIED | Bỏ ghi sổ quyết toán khi kỳ bù trừ đã chi lương / nộp thuế | Huỷ phiếu ở NSU05 trước |
+| NS_NPT_REG_DATE | Người phụ thuộc *Đã nộp* / *Đã đăng ký* thiếu ngày nộp, hoặc ngày nộp sau hôm nay | Sửa ô Ngày nộp được tô |
+| NS_NPT_REG_ID | Người phụ thuộc *Đã đăng ký* mà không có MST lẫn số CCCD | Nhập MST hoặc CCCD, hoặc để *Đã nộp* |
 | NS_NV_EXISTS | Nhân viên đã có hồ sơ nghỉ việc chưa huỷ | Mở hồ sơ đang có, hoặc huỷ hồ sơ nháp |
 | NS_NV_NO_CONTRACT | Không có hợp đồng đang hiệu lực vào ngày làm việc cuối | Kiểm hợp đồng ở NSU03 |
 | NS_NV_DATE / NS_NV_DATE_ORDER / NS_NV_BASIS | Ngày sai dạng / ngày cuối trước ngày nộp đơn / thiếu căn cứ | Sửa ô được tô |

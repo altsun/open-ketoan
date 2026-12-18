@@ -51,4 +51,10 @@ describe('nhập Excel — dựng đầu vào', () => {
     expect([g1.action, g2.action, g3.action, g4.action]).toEqual(['create', 'update', 'create', 'update']);
     expect(g4.list.map((x) => [x.fullName, x.fromMonth])).toEqual([['Con A đổi tên', '2026-01'], ['Con B', '2026-03']]);
   });
+  // [2026-12-18 09:43 AM khanhtd] PHASE-044 — G22 / NT-NS-009: nhập Excel cập nhật NPT không làm mất trạng thái đăng ký (đóng góp)
+  it('người phụ thuộc: dòng nhập cập nhật cùng người giữ trạng thái đăng ký, ngày nộp đang có', () => {
+    const cur = { fullName: 'Con A', relation: 'Con', idNumber: '001', fromMonth: '2026-01', regStatus: 'registered' as const, regSubmittedOn: '2026-01-05' };
+    const g = gopNguoiPhuThuoc([cur], { fullName: 'Con A', relation: 'Con', idNumber: '001', fromMonth: '2026-01', toMonth: '2026-12' });
+    expect(g.list.map((x) => [x.toMonth, x.regStatus, x.regSubmittedOn])).toEqual([['2026-12', 'registered', '2026-01-05']]);
+  });
 });

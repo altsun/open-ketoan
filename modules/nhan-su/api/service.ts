@@ -154,7 +154,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
 
 /** Thân của luuNhanVien trong giao dịch có sẵn. `dm04Sap`: mã chưa có ở DM04 vẫn cho qua (trình nhập chạy thử — màn thêm DM04 trước khi ghi thật). */
 export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeInput, opt: { dm04Sap?: boolean } = {}) {
-  const findings = checkEmployee(i);
+  const findings = checkEmployee(i, vnToday());
   throwIfBlocked('Hồ sơ nhân viên chưa đúng — xem các ô được đánh dấu', findings);
   assertBranch(ctx, i.branchCode);
   if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:nhan-vien-sua)');

@@ -79,6 +79,8 @@ export function dependentState(d: { fromMonth: string; toMonth: string | null },
 
 export type DependentIn = {
   id: string; employeeId: string; fromMonth: string; toMonth: string | null; taxCode: string | null;
+  /** G22 / NT-NS-009 — trạng thái đăng ký với cơ quan thuế; không gửi = 'none'. */
+  regStatus?: 'none' | 'submitted' | 'registered';
 };
 
 /**
@@ -93,7 +95,12 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
     const k = d.taxCode!.trim();
     owners.set(k, (owners.get(k) ?? new Set()).add(d.employeeId));
   }
-  const rows = withState.map((d) => ({ ...d, duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1 }));
+  // [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cần đăng ký = đang giảm trừ / sắp hết hạn mà chưa "Đã đăng ký" (đóng góp)
+  const rows = withState.map((d) => ({
+    ...d,
+    duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1,
+    needsRegistration: (d.state === 'active' || d.state === 'expiring') && (d.regStatus ?? 'none') !== 'registered',
+  }));
   const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
   return {
     rows,
@@ -102,6 +109,8 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
       ended: count((r) => r.state === 'ended'), upcoming: count((r) => r.state === 'upcoming'),
       missingTaxCode: count((r) => r.missingTaxCode && (r.state === 'active' || r.state === 'expiring')),
       duplicateTaxCode: count((r) => r.duplicateTaxCode),
+      notRegistered: count((r) => r.needsRegistration && (r.regStatus ?? 'none') === 'none'),
+      submitted: count((r) => r.needsRegistration && r.regStatus === 'submitted'),
     },
   };
 }
