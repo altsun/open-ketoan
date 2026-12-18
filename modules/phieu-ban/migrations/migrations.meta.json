@@ -1,0 +1,41 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_phieu_ban.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "4d46cd4b149ae3bec7bd8282e63a3a2f6a909d8a727d3d0dabb6ada6ae1ea18e"
+    },
+    {
+      "file": "0002_don_dat_hang.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "e54671fc76d1cdfa0e734aa7e3acd3dbf3756ddf6179dc5be6d194fe05c538f3"
+    },
+    {
+      "file": "0003_giao_hang.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "2e9b0108587c70f6508776c216c73aac7a16c0469febbfdcf39b723444b2f831"
+    },
+    {
+      "file": "0004_so_chung_tu.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "69e692a11ef414763d9810572c26d996d8cb6a21f815cdbdcb2ecb64dc840c95"
+    },
+    {
+      "file": "0005_xuat_vat.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "4d7ede36ee7e1c4dd9ef255154ce0f38b3520778b80b4a59192ee4d833783186"
+    },
+    {
+      "file": "0006_huy_dieu_chinh.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "206d89d90d449bfbfc474136ff40bc690a338907af07615e1107e331fee8493d"
+    }
+  ]
+}
