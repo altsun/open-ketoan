@@ -7,7 +7,7 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 2d82e26587c0e0068bdedae2afbcd2287d7aaba0
+commit: 24d572f324ed722db6d7cd5e056e7ee14478db10
 updated: 2026-12-18
 origin: native
 spec: mixed
@@ -113,7 +113,9 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 18/12/2026 (G24, khanhtd): tỉ lệ chi phí nhân sự / doanh thu lấy doanh thu = **phát sinh Có 511 (trừ giảm trừ) theo chi nhánh × kỳ từ sổ cái** qua cổng của lõi; lõi chưa có thì ghi đề xuất lõi. Chỉ tiêu [23], [36], [45] ghi 0, BLOCKED tới khi phát sinh.
 - 18/12/2026 (G18 / G22, khanhtd): G18 — lập bảng ánh xạ chỉ tiêu 05/QTT-TNCN và phụ lục 05-1, 05-2, 05-3 theo mẫu TT 89/2026 vào phiếu nghiệm thu, **kế toán duyệt trước khi code**, XML chờ XSD. G22 — làm **trạng thái đăng ký NPT + danh sách cần đăng ký** trước (NT-NS-009); xuất file theo mẫu cổng thuế khi có mẫu.
 - 18/12/2026 (G19 / G20 / [16], khanhtd): G19 — chi phí lương nhân viên luân chuyển chia theo giờ công từng cửa hàng, chuyển bằng phiếu kế toán qua 13681 / 33681 giữa hai chi nhánh, phần chia gồm tổng thu nhập + BH, KPCĐ doanh nghiệp đóng (NT-NS-013). G20 — HĐLĐ lương net: net sau BH người lao động và thuế, lương đóng BH nhập riêng trên HĐLĐ, khoản cộng khác cũng là net (NT-NS-014). [16] của 05/KK, 05/QTT chỉ đếm hồ sơ có HĐLĐ, cộng tác viên chỉ ở [15]. <!-- [2026-12-18 03:12 PM khanhtd] PHASE-044 — G19 / G20 / [16]: quyết định 18/12 (đóng góp) -->
+- 18/12/2026 (G09 / G18 / G23, khanhtd): G09 — tỉnh của chi nhánh = tỉnh của đơn vị BHXH chi nhánh thuộc; thuế phân bổ cho chi nhánh khác tỉnh = thuế thực khấu trừ trên dòng của bảng thuộc chi nhánh đó (NT-NS-015). G18 — làm tờ khai 05/QTT chính theo ánh xạ đề xuất của NT-NS-012 (ghi chờ kế toán xác nhận), [41] chỉ báo, phụ lục 05-1/2/3 và XML chờ mẫu. G23 — chưa chọn ngân hàng, để sau. <!-- [2026-12-18 08:34 PM khanhtd] PHASE-044 — G09 / G18 / G23: quyết định 18/12 (đóng góp) -->
 ## Chưa quyết
+- G09 (NT-NS-015 §5): chặn khi chưa khai tỉnh trụ sở / chi nhánh có thuế chưa gắn đơn vị BHXH, chỉ cảnh báo thiếu MST chi nhánh hoặc cơ quan thuế quản lý — đề xuất, chờ kế toán xác nhận.
 - G18 (NT-NS-012, nháp): bảng ánh xạ 05/QTT-TNCN [01]–[45] theo mẫu TT 89/2026 (nguồn hướng dẫn Kế toán Thiên Ưng, Q1) chờ kế toán duyệt; [41] miễn số còn phải nộp ≤ 50.000 đ chưa có luật; cột phụ lục 05-1/05-2/05-3 chưa có nguồn (BLOCKED); chưa đối chiếu văn bản gốc. <!-- [2026-12-18 12:35 PM khanhtd] PHASE-044 — G18: phiếu NT-NS-012 (đóng góp) -->
 
 - G15: mặc định "sắp hết hạn" của người phụ thuộc = 3 tháng (đề xuất, người xem đổi được) — chờ kế toán xác nhận.
@@ -140,7 +142,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Nghiệm thu
 
-`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-006-bhxh-tra-thay.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-007-khai-bo-sung-doi-chieu-3335.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-008-chung-tu-khau-tru-tncn.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-009-dang-ky-mst-npt.md` (Nháp). · `docs/nghiem-thu/nhan-su/NT-NS-010-doan-phi-chi-phi-nhan-su.md` (Đã chốt phạm vi) · `docs/nghiem-thu/nhan-su/NT-NS-011-chi-cong-tac-vien.md` (Đã chốt phạm vi) · `docs/nghiem-thu/nhan-su/NT-NS-012-quyet-toan-05-qtt-tncn.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-013-chia-luong-luan-chuyen.md` (Đã chốt Q-G19-1, Q-G19-2; đã làm) · `docs/nghiem-thu/nhan-su/NT-NS-014-luong-net-gross.md` (Đã chốt, đã làm)
+`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-006-bhxh-tra-thay.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-007-khai-bo-sung-doi-chieu-3335.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-008-chung-tu-khau-tru-tncn.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-009-dang-ky-mst-npt.md` (Nháp). · `docs/nghiem-thu/nhan-su/NT-NS-010-doan-phi-chi-phi-nhan-su.md` (Đã chốt phạm vi) · `docs/nghiem-thu/nhan-su/NT-NS-011-chi-cong-tac-vien.md` (Đã chốt phạm vi) · `docs/nghiem-thu/nhan-su/NT-NS-012-quyet-toan-05-qtt-tncn.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-013-chia-luong-luan-chuyen.md` (Đã chốt Q-G19-1, Q-G19-2; đã làm) · `docs/nghiem-thu/nhan-su/NT-NS-014-luong-net-gross.md` (Đã chốt, đã làm) · `docs/nghiem-thu/nhan-su/NT-NS-015-phan-bo-thue-chi-nhanh-khac-tinh.md` (Đã chốt Q-G09-1, Q-G09-2; chưa code)
 
 ## Dùng lại
 
