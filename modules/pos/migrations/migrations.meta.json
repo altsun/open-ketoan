@@ -1,0 +1,161 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_pos.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "1c05336189671ff042a40cddef1f16207fcacf27732824469beb19c26e009764"
+    },
+    {
+      "file": "0002_order_lines.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "179847a21c89eb0073814498936916b1962cae1165d2e94c46c5a915dad7eab3"
+    },
+    {
+      "file": "0003_returns.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "b8ee8191e533c68dc4b0814d390ccf80ca89ae84126af99ed9359d2e46b614d6"
+    },
+    {
+      "file": "0004_shifts.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "cab01e40c79fb2f3c95316546075d156a6891fa755e087c63f8e88624b2bc166"
+    },
+    {
+      "file": "0005_cashier_name.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "9d867f9b906ab1c75e5f0055fd728ab6fc5964de790d55a79cc27b4ae9e40bed"
+    },
+    {
+      "file": "0006_order_version.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "816bbe3365c82a1a621337b5696169047170ff1c064d8e8d346b6cc5620c943d"
+    },
+    {
+      "file": "0007_promo_drafts_quotas.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "5be1128b05d76c3a2654ac882555e54ee1b99290dde3a5be29f196591fcd7d5a"
+    },
+    {
+      "file": "0008_voucher_uses.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "fa09a2a342834d868ea2135e5721c41c04e6ef74393b525b21ba54c770297298"
+    },
+    {
+      "file": "0009_code_reservations.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "bce26983dcb94956469cd0ba18ac27b3d2905565a5b548ee128fae66ab292941"
+    },
+    {
+      "file": "0010_return_approvals.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "72eaa1613f579b60f37ddb6691a4d7321191dfaf7c5426ec4c77dab6b3616389"
+    },
+    {
+      "file": "0011_sale_channels.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "9a4b2a20ad40cfe8c0ffda660db4f4cadeeca1006cf8674f415b542d55d5f30b"
+    },
+    {
+      "file": "0012_so_chung_tu.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "3fafed9632011f4e291baf58840b07775f1a3fac6917520d516775c39f6fee32"
+    },
+    {
+      "file": "0013_promo_uses_customer.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "79b9380c5039a8b841455ba0715a73e63262db6007d6665dcbcc36e5169393ac"
+    },
+    {
+      "file": "0014_deliveries.sql",
+      "since": "0.2.0",
+      "reversible": false,
+      "sha256": "629e30817779d1ba82fdaafea2f8396a743cde8c86370f21fa1ee23b53856830"
+    },
+    {
+      "file": "0015_offline_reviews.sql",
+      "since": "0.2.0",
+      "reversible": false,
+      "sha256": "62765a00314f731c46aa429817e35072ca7267f6f0a61b6938845741c6f93b2b"
+    },
+    {
+      "file": "0016_manual_promo_staff.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "018c683a5b8fae099bf9d222a9069543cc3221740697dd7a70fd91a4e9a43a15"
+    },
+    {
+      "file": "0017_promo_limits.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "7a863c7d11db1fef394321dbcb23dcb61f829a5c14951f55316a965e0209b0b5"
+    },
+    {
+      "file": "0018_promo_alerts.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "f170666ee0be1771f29f739070ebb37b4ba571080c3693062ce8f4b0714d8f8b"
+    },
+    {
+      "file": "0019_promo_alerts_qua_vuot.sql",
+      "since": "0.4.0",
+      "reversible": false,
+      "sha256": "8ae5754177f09f767069eaccf56533249b3e5dad9cf34c6c961c30342ff09df6"
+    },
+    {
+      "file": "0020_debt_collections.sql",
+      "since": "0.5.0",
+      "reversible": false,
+      "sha256": "6eaef72a8e6cfeb0700b1fe1576825e68f89ead54fb46ba93bed594bdd54bbab"
+    },
+    {
+      "file": "0021_online_orders.sql",
+      "since": "0.5.0",
+      "reversible": false,
+      "sha256": "0223637a2904c3e53f61720a2dab2d729bcb9c78d79fc73a02eb5b207a777e18"
+    },
+    {
+      "file": "0022_online_orders_flow.sql",
+      "since": "0.5.0",
+      "reversible": false,
+      "sha256": "d793758eef00fb819c45cb6dbae0b245c3a03d3f637ec567d722092a669b715a"
+    },
+    {
+      "file": "0023_einvoice_holds.sql",
+      "since": "0.6.0",
+      "reversible": false,
+      "sha256": "cbfd1e900eb99a77ea7c3971f37a3da6c334a5a2769db09f72f12429b822e7eb"
+    },
+    {
+      "file": "0024_online_hen_lai.sql",
+      "since": "0.6.0",
+      "reversible": false,
+      "sha256": "3ac387f3284bb3fbfc1fd6d6f50388eedf6caffcd8c867eccde6c0d807e83bdf"
+    },
+    {
+      "file": "0025_orders_sale_doc.sql",
+      "since": "0.6.0",
+      "reversible": false,
+      "sha256": "ce8814ac93b3e8fc54d2bd2ffe2da4b54a1d5c61f0164a9499a9c95326ce61a6"
+    },
+    {
+      "file": "0026_bao_cao_theo_ngay.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "4ac3619f8b066c09236c15434442132731d36f4eab9c8f21327776770cfb3d00"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# PHASE-048 · 40 — Checklist
+<!-- [2026-12-18 09:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — việc con S048-*, nhật ký -->
+
+Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nhóm.
+
+## Việc
+
+| ID | Việc | Đợt | Ưu tiên | Code? | Trạng thái |
+|---|---|---|---|---|---|
+| S048-1 | Phản biện Document Framework v1.0, ADR-0040, bộ tài liệu phase 00–14 | W0 | P0 | không | 🟡 |
+| S048-2 | Đổi hợp đồng `bizcity_document@1` 1.6.0-draft, `bizcity_inventory@1` 0.3.0-draft | W0 | P0 | không | 🟡 |
+| S048-3 | Migration: `inventory_movements.line_key` + chỉ mục | W1 | P0 | có | ☐ |
+| S048-4 | Kernel ghi `line_key` từ `lineKey` của dòng nạp {kho} | W1 | P0 | có | ☐ |
+| S048-5 | Vai `returns`; trigger chuyển kho: `rejected` → `cancelled`, nối phiếu trả {kho} | W1 | P0 | có | ☐ |
+| S048-6 | Hàm `bizcity_doc_lines` | W1 | P0 | có | ☐ |
+| S048-7 | Hàm `bizcity_transfer_reconciliation` + test ca A1–A5 {kho} | W1 | P0 | có | ☐ |
+| S048-8 | Khuôn nạp `source{docRef, docVersion}` (D048-7) | W2 | P1 | có | ⛔ chờ PHASE-044 trả `BIZCITY-LEDGER-INTAKE-v1.md` |
+| S048-9 | `document_links.to_version` cho `settles` / `adjusts` | W2 | P1 | có | ☐ |
+| S048-10 | Hàm đối soát cặp đơn vị hạch toán (ca B2) {tong-hop} | W2 | P1 | có | ☐ |
+| S048-11 | `meta.scope` có phiên bản (D048-5) | W3 | P1 | có | ☐ |
+| S048-12 | Phiếu một đầu thiếu ánh xạ → `unresolved` / `intake_inbox` | W3 | P0 | có | ⛔ Kế toán trưởng + PHASE-044 trả `document.service.ts` |
+| S048-13 | Nhận chuyển kho nhiều lần (D048-8) {kho} | W4 | P1 | có | ⛔ Kế toán trưởng |
+| S048-14 | Màn HT18 / HH01 / Trung tâm kiểm soát {kho, tong-hop} | W5 | P1 | có | ☐ |
+| S048-15 | Ca C quy mô, đo p50 / p95 / p99 | W6 | P2 | có | ☐ |
+| S048-16 | Đề xuất bậc 4 lên open-silk: `originalLineRef` cấp dòng ở khuôn nạp | — | P1 | không | ☐ |
+
+## Nhật ký
+
+- 2026-12-18 — chủ dự án chốt bản phản biện; mở phase; W0 giữ chỗ cùng chữ chốt.
