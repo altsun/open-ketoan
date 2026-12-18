@@ -144,6 +144,17 @@ Mục này ghi kết quả rà soát giao diện, để kiểm lại và giao vi
 | KHO07 | Đối chiếu kho và sổ cái | `phan-he/kho/inventory/DoiChieuKhoSoCaiPage.tsx` | | — |
 | KHO11 | Tồn có / không hoá đơn | `phan-he/kho/inventory/TonTheoHoaDonPage.tsx` | | TACHZ (Nguyễn Văn Thủy) |
 
+**Cập nhật 19/12/2026** <!-- [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: đã sửa 13 mục / 8 tệp (đóng góp) -->: đã sửa 13 mục, gồm MH23B, MH23C, MH30, MH32–MH36, ACC77, ACC38, ACC83, BH04 và KHO07.
+- `FilterLayout` / `ReportSideLayout` nhận `bang` (`useNutBang`): thanh hiện Xuất Excel (trước In) và Thiết lập cột (sau Bộ lọc), cùng thứ tự với `ThanhDanhSach`.
+- Lưới chính của từng màn chuyển sang `gon`, nối `exportRef` / `columnsRef`.
+- Kiểm lại trên màn chạy thật (bản dev, chụp 1600×900): 13/13 có thanh MH11 và lưới gọn, không có lỗi trên màn.
+- Còn lại, có chủ ý:
+  - MH32: lưới nhóm (phía trên) giữ hàng công cụ riêng, vì một màn chỉ có một cặp nút Xuất / Cột.
+  - MH23B / MH23C: giữ nút In theo mẫu ở đầu lưới. Đây là mẫu in riêng, khác nút In trang.
+  - MH35, thẻ "Tiến độ kế hoạch": nằm ở tệp của dòng TACHZ, chưa sửa.
+  - Tiêu đề in: chưa đổi, chờ Q-RS-2.
+- Chưa làm: MH23 / MH23A (`ChungTuPage`, ba dòng đang giữ tệp) và KHO11 (TACHZ).
+
 ### 4.3 Nhóm B: danh sách chưa có thanh MH11 (11)
 
 **Hiện trạng.**

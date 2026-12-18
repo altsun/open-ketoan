@@ -18,6 +18,7 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useNutBang } from '@/components/khung';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { PARTNER_BALANCE_TEMPLATES, type PartnerBalanceRow } from './mauIn/congNoTongHop';
@@ -34,6 +35,7 @@ export interface PartnerBalancesPreset { account: string; title: string; code: s
 const GENERIC: PartnerBalancesPreset = { account: '131', title: 'Tổng hợp công nợ theo đối tượng', code: 'ACC38', subtitle: 'Số dư đầu kỳ, phát sinh, số dư cuối kỳ của từng đối tượng theo tài khoản công nợ' };
 
 export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset }) {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const p = preset ?? GENERIC;
   const who = p.who ?? 'đối tượng';
   const navigate = useNavigate();
@@ -69,7 +71,7 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
   return (
     <>
       <PageHeader title={p.title} code={p.code} subtitle={p.subtitle} helpKey="tong-hop-cong-no" />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+      <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
         print={<PrintButton screen={p.code} templates={PARTNER_BALANCE_TEMPLATES} disabled={!rows.length}
           getDocs={() => [{ title: p.title, who, from: f.from, to: f.to, branchCodes: f.branchCodes, account: f.account, byBranch: f.byBranch, rows }]} />}
         filters={
@@ -92,7 +94,7 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
           <div className="rp-tieu-de"><h2>{p.title.toUpperCase()}</h2><i>Tài khoản: {all ? 'Tất cả' : f.account}; {kyText(f.from, f.to)}</i></div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có công nợ trong kỳ này" /> : (
-            <DataGrid
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey={`${p.code.toLowerCase()}-v3`}
               rows={shown}
               rowKey={(r) => `${r._kind ? `cong:${r.partnerName}:` : ''}${r.accountCode}-${r.partnerCode}-${r.branchCode}`}
