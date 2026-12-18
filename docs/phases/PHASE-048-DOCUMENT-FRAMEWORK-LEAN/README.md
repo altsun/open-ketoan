@@ -29,4 +29,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [13-IMPLEMENTATION-SCOREBOARD](13-IMPLEMENTATION-SCOREBOARD.md) | điểm theo bằng chứng |
 | [14-EVIDENCE-LEDGER](14-EVIDENCE-LEDGER.md) | lệnh đã chạy, kết quả |
 | [15-QUY-MO-CA-C](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp W6 --> | ca C: số đo p50 / p95 / p99 trên dữ liệu mô phỏng, tệp nạp và đo ở `do-quy-mo/` |
+| [16-DE-XUAT-BAC-4](16-DE-XUAT-BAC-4.md) <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp đề xuất --> | đề xuất bậc 4: `originalLineRef` cấp dòng (open-silk #815), giá trị theo phiếu chuyển (PHASE-032) |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |

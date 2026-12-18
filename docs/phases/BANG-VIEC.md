@@ -8,8 +8,8 @@
 | Đang làm | 34 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 231 |
-| Chờ đủ tín hiệu | 95 |
+| Chưa ai nhận | 229 |
+| Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
 | Xong | 440 |
 | **Tổng** | **842** |
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 54 | 25 | 0 | 99 | 178 |
+| kho | 54 | 27 | 0 | 97 | 178 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 79 | 5 | 0 | 35 | 119 |
+| chung-tu | 79 | 7 | 0 | 33 | 119 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 33 | 43 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
@@ -117,7 +117,7 @@
 | [S048-12](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L22) | PHASE-048 | chung-tu · kho | Phiếu một đầu thiếu ánh xạ → unresolved / intakeinbox | P0 | — |
 | [S048-13](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | kho | Nhận chuyển kho nhiều lần (D048-8) | P1 | — |
 
-## Chưa ai nhận (231)
+## Chưa ai nhận (229)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -350,10 +350,8 @@
 | [S048-10](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L20) | PHASE-048 | tong-hop | Hàm đối soát cặp đơn vị hạch toán (ca B2) | P1 | — |
 | [S048-11](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L21) | PHASE-048 | chung-tu · kho | meta.scope có phiên bản (D048-5) | P1 | — |
 | [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L24) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
-| [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L26) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
-| [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Chờ đủ tín hiệu (95)
+## Chờ đủ tín hiệu (97)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -452,6 +450,8 @@
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
+| [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L26) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
+| [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
 ## Hoãn (3)
 
