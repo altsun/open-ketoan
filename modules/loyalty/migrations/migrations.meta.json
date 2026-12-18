@@ -1,0 +1,29 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_loyalty.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "eec35cd9fb518c7b599073da1a8d840a9956cb79a591c8533500f4d2b4223a82"
+    },
+    {
+      "file": "0002_vouchers.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "41f0da935720c7880db2cd05f685925b89a3ff68d535514ae0055178e12ab2c3"
+    },
+    {
+      "file": "0003_so_chung_tu.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "6ff77f6bc29db29609193217d002c828437cd362c3c3316782881fd753b8e2c4"
+    },
+    {
+      "file": "0004_khai_chinh_sach.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "02c3020bb4f9c77552872b58af4829a2e03c72312b777b5898840e606bd02bd6"
+    }
+  ]
+}

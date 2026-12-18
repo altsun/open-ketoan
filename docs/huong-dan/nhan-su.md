@@ -596,6 +596,19 @@ Mở **Báo cáo nhân sự – lương**, thẻ **Chi phí nhân sự** (quyề
 
 Vì chỉ lấy chiều Có của tài khoản doanh thu, bút toán kết chuyển cuối kỳ (Nợ doanh thu) không làm mất doanh thu. Đơn vị ghi hàng bán trả lại, chiết khấu thẳng vào bên Nợ tài khoản doanh thu (không qua tài khoản giảm trừ) thì doanh thu bị tính dư phần đó.
 
+### Quỹ lương (NSU18)
+
+<!-- [2026-12-18 10:19 PM khanhtd] PHASE-044 — G15 / NT-NS-016: thẻ Quỹ lương, Biến động lương (đóng góp) -->
+Thẻ **Quỹ lương** (quyền xem bảng lương): chọn **Tháng** và chi nhánh. Lấy mọi bảng **đã ghi sổ / đã chi** của tháng (bảng lương, đợt thưởng, quyết toán nghỉ việc, chi cộng tác viên), số đúng như lúc ghi sổ. Mỗi dòng một **chi nhánh của bảng × bộ phận × nhóm chi phí** (bộ phận, nhóm chi phí lấy ở hồ sơ NSU02; chưa gắn bộ phận thì ghi "Chưa gắn bộ phận"):
+
+- **Lương cố định** = lương cơ bản + phụ cấp tính đóng BHXH của bảng lương tháng.
+- **Lương biến động** = phần còn lại của tổng thu nhập: làm thêm, năng suất, khoản cộng, thưởng, truy lĩnh, phần quy đổi lương net, quyết toán nghỉ việc, chi cộng tác viên.
+- **Tổng chi phí** = tổng thu nhập + phần doanh nghiệp đóng BH, KPCĐ; tổng cả tháng khớp **Chi phí nhân sự** ở thẻ bên cạnh. Gồm cả nhóm lương bảo mật.
+
+### Biến động lương (NSU18)
+
+Thẻ **Biến động lương**: tổng thu nhập từng người ở tháng xem so với tháng liền trước (cùng nguồn như Quỹ lương, cộng mọi chi nhánh đang xem). **Vượt ngưỡng** khi chênh từ **Ngưỡng %** trở lên, tăng hay giảm (mặc định 10%, đổi được 1–100). Tháng trước không có thu nhập → **Mới có thu nhập**; tháng xem không có → **Không còn thu nhập**. Bộ lọc **Hiện** mặc định là *Cần xem* (bỏ các dòng trong ngưỡng). Người thuộc nhóm lương bảo mật: không có quyền xem lương bảo mật thì thấy tên, không thấy số.
+
 ### Nhân viên chưa có MST (NSU18)
 
 Thẻ **Chưa có MST** liệt kê nhân viên đang làm việc mà hồ sơ chưa có MST cá nhân, kèm cửa hàng, ngày vào làm và đã có số CCCD hay chưa (không hiện số CCCD). Dùng danh sách này để đăng ký MST thay nhân viên; có MST thì nhập vào hồ sơ (NSU02) và nhân viên rời khỏi danh sách.

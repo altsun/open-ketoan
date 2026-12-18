@@ -4,15 +4,26 @@
  * - Người phụ thuộc: đang giảm trừ, sắp hết hạn, chưa có MST, MST trùng giữa hai nhân viên (quyền xem thuế TNCN).
  * - G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, lọc cần đăng ký; thẻ Chưa có MST (nhân viên đang làm chưa có MST cá nhân).
  * - G24 / NT-NS-010: thẻ Chi phí nhân sự — chi phí nhân sự / doanh thu thuần theo chi nhánh × tháng (doanh thu đọc từ sổ).
+ * - G15 / NT-NS-016: thẻ Quỹ lương (chi nhánh × bộ phận × nhóm chi phí, cố định / biến động) và Biến động lương (theo người, so tháng trước).
  */
+// [2026-12-18 10:50 PM khanhtd] PHASE-044 — G15 / NT-NS-016: thẻ Quỹ lương, Biến động lương (đóng góp)
 // [2026-12-18 09:59 AM khanhtd] PHASE-044 — G24 / NT-NS-010: thẻ Chi phí nhân sự / doanh thu (đóng góp)
 // [2026-12-18 09:41 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cột Đăng ký thuế, lọc cần đăng ký, thẻ Chưa có MST (đóng góp)
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: màn báo cáo — bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { DEP_REG, M, P, money, type DanhMuc, type DependentRegStatus } from '../lib';
+import { COST_GROUP, DEP_REG, M, P, money, type CostGroup, type DanhMuc, type DependentRegStatus } from '../lib';
 
-type Tab = 'trich-bh' | 'npt' | 'chua-mst' | 'chi-phi';
+type Tab = 'trich-bh' | 'npt' | 'chua-mst' | 'chi-phi' | 'quy-luong' | 'bien-dong';
+type FundRow = { branchCode: string; orgUnit: string | null; costGroup: CostGroup; employees: number; fixed: number; variable: number; gross: number; employerIns: number; cost: number };
+type FundReport = { period: string; rows: FundRow[]; totals: Omit<FundRow, 'branchCode' | 'orgUnit' | 'costGroup'> };
+type VarState = 'new' | 'gone' | 'flag' | 'ok';
+type VarRow = {
+  employeeId: string; employeeCode: string; employeeName: string; branchCodes: string[]; masked: boolean;
+  current?: number; previous?: number; diff?: number; pct?: number | null; state?: VarState;
+};
+type VarReport = { period: string; previousPeriod: string; threshold: number; rows: VarRow[]; totals: { people: number; flag: number; new: number; gone: number; masked: number } };
+const VAR_STATE: Record<VarState, string> = { flag: 'Vượt ngưỡng', ok: '', new: 'Mới có thu nhập', gone: 'Không còn thu nhập' };
 type CostRow = {
   branchCode: string; employees: number; gross: number; employerIns: number; staffCost: number;
   revenue: number | null; deductions: number | null; netRevenue: number | null; ratio: number | null;
@@ -67,6 +78,10 @@ export function BaoCaoPage() {
   const [stateFilter, setStateFilter] = useState<'' | DepState | 'no-tax' | 'dup-tax' | 'need-reg' | 'reg-none' | 'reg-submitted'>('');
   const [branches, setBranches] = useState('');
   const [costPeriod, setCostPeriod] = useState(() => today.slice(0, 7));
+  const [fundPeriod, setFundPeriod] = useState(() => today.slice(0, 7));
+  const [varPeriod, setVarPeriod] = useState(() => today.slice(0, 7));
+  const [threshold, setThreshold] = useState(10);
+  const [varFilter, setVarFilter] = useState<'' | VarState | 'changed'>('changed');
 
   const bh = useQuery({
     queryKey: ['nhan-su', 'bao-cao', 'trich-bh', period, branches], enabled: tab === 'trich-bh' && canBh,
@@ -80,7 +95,20 @@ export function BaoCaoPage() {
     queryKey: ['nhan-su', 'bao-cao', 'chi-phi', costPeriod, branches], enabled: tab === 'chi-phi' && canBh,
     queryFn: () => api.get<CostReport>(`${M}/bao-cao/chi-phi-nhan-su`, { period: costPeriod, branchCodes: branches || undefined }),
   });
-  const err = bh.error ?? npt.error ?? cost.error;
+  const fund = useQuery({
+    queryKey: ['nhan-su', 'bao-cao', 'quy-luong', fundPeriod, branches], enabled: tab === 'quy-luong' && canBh,
+    queryFn: () => api.get<FundReport>(`${M}/bao-cao/quy-luong`, { period: fundPeriod, branchCodes: branches || undefined }),
+  });
+  const vr = useQuery({
+    queryKey: ['nhan-su', 'bao-cao', 'bien-dong', varPeriod, threshold, branches], enabled: tab === 'bien-dong' && canBh,
+    queryFn: () => api.get<VarReport>(`${M}/bao-cao/bien-dong-luong`, { period: varPeriod, threshold, branchCodes: branches || undefined }),
+  });
+  const err = bh.error ?? npt.error ?? cost.error ?? fund.error ?? vr.error;
+  const nbFund = useNutBang();
+  const nbVar = useNutBang();
+  const blFund = useBoLoc({ fundPeriod }, (v) => setFundPeriod(v.fundPeriod), { fundPeriod: today.slice(0, 7) });
+  const blVar = useBoLoc({ varPeriod, threshold, varFilter }, (v) => { setVarPeriod(v.varPeriod); setThreshold(v.threshold); setVarFilter(v.varFilter); },
+    { varPeriod: today.slice(0, 7), threshold: 10, varFilter: 'changed' as const });
   const nbBh = useNutBang();
   const nbNpt = useNutBang();
   const nbMst = useNutBang();
@@ -140,6 +168,29 @@ export function BaoCaoPage() {
     { key: 'netRevenue', header: 'Doanh thu thuần', type: 'money', width: 140, sum: true },
     { key: 'ratio', header: 'Chi phí / doanh thu', width: 120, value: (r) => pct(r.ratio) },
   ];
+  const fundCols: GridColumn<FundRow>[] = [
+    { key: 'branchCode', header: 'CN', type: 'code', width: 70 },
+    { key: 'orgUnit', header: 'Bộ phận', type: 'code', width: 130, value: (r) => r.orgUnit ?? 'Chưa gắn bộ phận' },
+    { key: 'costGroup', header: 'Nhóm chi phí', width: 150, value: (r) => COST_GROUP[r.costGroup] ?? r.costGroup },
+    { key: 'employees', header: 'Số người', type: 'number', width: 80, sum: true },
+    { key: 'fixed', header: <span title="Lương cơ bản + phụ cấp tính đóng BHXH của bảng lương tháng">Lương cố định</span>, title: 'Lương cố định', type: 'money', width: 130, sum: true },
+    { key: 'variable', header: <span title="Làm thêm, năng suất, khoản cộng, thưởng, truy lĩnh, quy đổi lương net, quyết toán nghỉ việc, chi cộng tác viên">Lương biến động</span>, title: 'Lương biến động', type: 'money', width: 130, sum: true },
+    { key: 'gross', header: 'Tổng thu nhập', type: 'money', width: 130, sum: true, bold: true },
+    { key: 'employerIns', header: 'DN đóng BH, KPCĐ', type: 'money', width: 130, sum: true },
+    { key: 'cost', header: 'Tổng chi phí', type: 'money', width: 140, sum: true, bold: true },
+  ];
+  const vnum = (f: (r: VarRow) => number | undefined) => (r: VarRow) => (r.masked ? null : f(r) ?? 0);
+  const varCols: GridColumn<VarRow>[] = [
+    { key: 'employeeCode', header: 'Mã NV', type: 'code', width: 80 },
+    { key: 'employeeName', header: 'Họ tên', width: 180, value: (r) => (r.masked ? `${r.employeeName} (bảo mật)` : r.employeeName) },
+    { key: 'branchCodes', header: 'CN', type: 'code', width: 90, value: (r) => r.branchCodes.join(', ') },
+    { key: 'previous', header: 'Tháng trước', type: 'money', width: 130, sum: true, value: vnum((r) => r.previous) },
+    { key: 'current', header: 'Tháng xem', type: 'money', width: 130, sum: true, value: vnum((r) => r.current) },
+    { key: 'diff', header: 'Chênh', type: 'money', width: 120, sum: true, bold: true, value: vnum((r) => r.diff) },
+    { key: 'pct', header: '% chênh', width: 90, value: (r) => (r.masked || r.pct == null ? '' : `${money(r.pct)}%`) },
+    { key: 'state', header: 'Ghi chú', width: 150, value: (r) => (r.masked || !r.state ? '' : VAR_STATE[r.state]) },
+  ];
+  const varRows = (vr.data?.rows ?? []).filter((r) => !varFilter || (varFilter === 'changed' ? r.masked || r.state !== 'ok' : r.state === varFilter));
   const mstCols: GridColumn<NoTaxRow>[] = [
     { key: 'branchCode', header: 'CN', type: 'code', width: 70 },
     { key: 'code', header: 'Mã NV', type: 'code', width: 90 },
@@ -162,6 +213,8 @@ export function BaoCaoPage() {
   if (canBh) tabs.push(['trich-bh', <span title="Lương đóng, phần người lao động, phần doanh nghiệp theo nhân viên">Bảng trích bảo hiểm</span>]);
   if (canNpt) tabs.push(['npt', <span title="Đang giảm trừ, sắp hết hạn, chưa có MST, cần đăng ký">Người phụ thuộc</span>]);
   if (canBh) tabs.push(['chi-phi', <span title="Chi phí nhân sự so với doanh thu thuần theo chi nhánh của tháng">Chi phí nhân sự</span>]);
+  if (canBh) tabs.push(['quy-luong', <span title="Quỹ lương theo chi nhánh × bộ phận × nhóm chi phí: cố định, biến động, phần doanh nghiệp đóng">Quỹ lương</span>]);
+  if (canBh) tabs.push(['bien-dong', <span title="Tổng thu nhập từng người so với tháng trước, đánh dấu khi chênh vượt ngưỡng">Biến động lương</span>]);
   if (canNpt) tabs.push(['chua-mst', <span title="Nhân viên đang làm chưa có MST cá nhân — cần đăng ký MST thay nhân viên">Chưa có MST</span>]);
   return (
     <div>
@@ -220,6 +273,45 @@ export function BaoCaoPage() {
           <div className="muted" style={{ padding: '6px 10px' }}>
             Nhân viên đang làm chưa có MST cá nhân. Đăng ký thay nhân viên rồi nhập MST ở hồ sơ (NSU02) hoặc nhập Excel. Xuất file theo mẫu cổng thuế chưa có — dùng Xuất Excel.
           </div>
+        </>}
+        {tab === 'quy-luong' && canBh && <>
+          <ThanhDanhSach lamMoi={() => void fund.refetch()} bang={nbFund}
+            chiNhanh={{ value: branches, onChange: setBranches }}
+            boLoc={blFund.boLoc(
+              <label>Tháng <input className="input" type="month" value={blFund.nhap.fundPeriod} onChange={(e) => blFund.dat('fundPeriod', e.target.value)} title="Tháng báo cáo YYYY-MM" style={{ width: 140 }} /></label>,
+            )} />
+          <DataGrid<FundRow> gon exportRef={nbFund.xuat} columnsRef={nbFund.cot} rows={fund.data?.rows ?? []} columns={fundCols} rowKey={(r) => `${r.branchCode}|${r.orgUnit ?? ''}|${r.costGroup}`}
+            storageKey="nhan-su-bao-cao-quy-luong" exportName={`quy-luong-${fundPeriod}`} emptyText="Tháng này chưa có bảng đã ghi sổ." />
+          {fund.data && <div className="muted" style={{ padding: '6px 10px' }}>
+            {fund.data.totals.employees} người · cố định {money(fund.data.totals.fixed)} đ · biến động {money(fund.data.totals.variable)} đ · tổng thu nhập {money(fund.data.totals.gross)} đ
+            {' '}· tổng chi phí <b>{money(fund.data.totals.cost)} đ</b> (khớp chi phí nhân sự ở thẻ Chi phí nhân sự cùng tháng). Gồm cả nhóm lương bảo mật.
+          </div>}
+          <div className="muted" style={{ padding: '6px 10px' }}>
+            Lấy mọi bảng đã ghi sổ / đã chi của tháng (bảng lương, đợt thưởng, quyết toán nghỉ việc, chi cộng tác viên), số đúng như lúc ghi sổ. Chi nhánh là chi nhánh của bảng; bộ phận và nhóm chi phí lấy từ hồ sơ nhân viên (NSU02).
+          </div>
+        </>}
+        {tab === 'bien-dong' && canBh && <>
+          <ThanhDanhSach lamMoi={() => void vr.refetch()} bang={nbVar}
+            chiNhanh={{ value: branches, onChange: setBranches }}
+            boLoc={blVar.boLoc(<>
+              <label>Tháng <input className="input" type="month" value={blVar.nhap.varPeriod} onChange={(e) => blVar.dat('varPeriod', e.target.value)} title="Tháng xem, so với tháng liền trước" style={{ width: 140 }} /></label>
+              <label>Ngưỡng <input className="input" type="number" min={1} max={100} value={blVar.nhap.threshold} onChange={(e) => blVar.dat('threshold', Math.max(1, Math.min(100, Number(e.target.value) || 10)))}
+                title="Đánh dấu khi chênh so với tháng trước từ số % này trở lên (tăng hoặc giảm)" style={{ width: 70 }} /> %</label>
+              <label>Hiện <select className="input" value={blVar.nhap.varFilter} onChange={(e) => blVar.dat('varFilter', e.target.value as typeof varFilter)} title="Lọc theo ghi chú" style={{ width: 170 }}>
+                <option value="changed">Cần xem</option>
+                <option value="">Tất cả</option>
+                <option value="flag">Vượt ngưỡng</option>
+                <option value="new">Mới có thu nhập</option>
+                <option value="gone">Không còn thu nhập</option>
+              </select></label>
+            </>)} />
+          <DataGrid<VarRow> gon exportRef={nbVar.xuat} columnsRef={nbVar.cot} rows={varRows} columns={varCols} rowKey={(r) => r.employeeId}
+            storageKey="nhan-su-bao-cao-bien-dong" exportName={`bien-dong-luong-${varPeriod}`} emptyText="Không có người nào cần xem." />
+          {vr.data && <div className="muted" style={{ padding: '6px 10px' }}>
+            So {vr.data.period} với {vr.data.previousPeriod}: {vr.data.totals.people} người · {vr.data.totals.flag} vượt ngưỡng {vr.data.threshold}% · {vr.data.totals.new} mới có thu nhập · {vr.data.totals.gone} không còn thu nhập
+            {vr.data.totals.masked > 0 && ` · ${vr.data.totals.masked} người nhóm lương bảo mật không hiện số`}.
+            {' '}Tổng thu nhập cộng mọi bảng đã ghi sổ / đã chi của tháng trong các chi nhánh đang xem.
+          </div>}
         </>}
         {tab === 'chi-phi' && canBh && <>
           <ThanhDanhSach lamMoi={() => void cost.refetch()} bang={nbCost}

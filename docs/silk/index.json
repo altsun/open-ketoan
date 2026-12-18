@@ -251,13 +251,17 @@
         "union fee",
         "chi phí nhân sự trên doanh thu",
         "labor cost ratio",
+        "quỹ lương",
+        "payroll fund",
+        "biến động lương",
+        "pay variance",
         "cộng tác viên",
         "thuê ngoài",
         "hợp đồng dịch vụ",
         "khấu trừ 10%",
         "contractor payment"
       ],
-      "version": "0.1.0",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -266,7 +270,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "e6210c4c23ce9b935660fb221423d8e9618020e4",
+      "commit": "a1cad47f1f474ca2252c4fd41fc93f8aef86e23b",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [

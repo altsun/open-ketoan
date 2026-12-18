@@ -1,0 +1,17 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_de_nghi_dieu_chuyen.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "47d1cc11e37be3fa59b9d8083e27440a522a9aae52b4935bc07e2eb12d8a6690"
+    },
+    {
+      "file": "0002_kho_nhap_va_da_duyet.sql",
+      "since": "0.5.0",
+      "reversible": false,
+      "sha256": "d01f452e2eabe1fb5e7065641493adc16b7a2b89fc1a26a2dc94c9c257083763"
+    }
+  ]
+}
