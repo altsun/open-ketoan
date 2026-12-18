@@ -250,7 +250,12 @@
         "kinh phí công đoàn",
         "union fee",
         "chi phí nhân sự trên doanh thu",
-        "labor cost ratio"
+        "labor cost ratio",
+        "cộng tác viên",
+        "thuê ngoài",
+        "hợp đồng dịch vụ",
+        "khấu trừ 10%",
+        "contractor payment"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -261,7 +266,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "9ab9ccc558ce4af573bcafe8d944a403e3519bd4",
+      "commit": "48851dc59754fbe6307aea9a0507b44bf168e45d",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
