@@ -122,6 +122,8 @@ export const monthsOverlap = (a: { fromMonth: string; toMonth?: string | null },
 export type ContractIn = {
   kind: ContractKind; probationLevel?: ProbationLevel | null; startDate: string; endDate?: string | null; baseSalary: number; insured: boolean;
   insAllowance?: number; // B2: phụ cấp tính đóng BHXH theo hợp đồng
+  salaryType?: 'gross' | 'net'; // G20: lương trên hợp đồng là gross (mặc định) hay net
+  insSalary?: number | null; // G20: lương đóng BH của hợp đồng net
 };
 /** Tham số thư viện tại ngày bắt đầu hợp đồng (service lấy, kèm phiên bản để lưu căn cứ). */
 export type ContractParams = { minWage: number; probationMaxDays?: number; fixedTermMaxMonths?: number };
@@ -143,6 +145,12 @@ export function checkContractShape(c: ContractIn): Finding[] {
   if (!(c.baseSalary >= 0)) f.push({ field: 'baseSalary', code: 'NS_HD_SALARY', title: 'Lương cơ bản phải là số không âm', level: 'block' });
   // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): phụ cấp tính đóng BHXH không âm (đóng góp)
   if (!((c.insAllowance ?? 0) >= 0)) f.push({ field: 'insAllowance', code: 'NS_HD_INS_ALLOWANCE', title: 'Phụ cấp tính đóng BHXH phải là số không âm', level: 'block' });
+  // [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20: kiểu lương gross / net, lương đóng BH của HĐ net (NT-NS-014) (đóng góp)
+  if (c.salaryType === 'net') {
+    if ((c.insAllowance ?? 0) > 0) f.push({ field: 'insAllowance', code: 'NS_HD_NET_ALLOWANCE', title: 'Hợp đồng lương net: gộp phụ cấp vào lương net; mức đóng BH nhập ở ô Lương đóng BH', level: 'block' });
+    if (c.insured && !((c.insSalary ?? 0) > 0)) f.push({ field: 'insSalary', code: 'NS_HD_INS_SALARY', title: 'Hợp đồng lương net có đóng BH phải nhập lương đóng BH (số trước thuế, theo thang bảng lương)', level: 'block' });
+    else if (c.insSalary !== null && c.insSalary !== undefined && !(c.insSalary >= 0)) f.push({ field: 'insSalary', code: 'NS_HD_INS_SALARY', title: 'Lương đóng BH phải là số không âm', level: 'block' });
+  }
   return f;
 }
 
@@ -157,7 +165,10 @@ export function checkContractShape(c: ContractIn): Finding[] {
 export function checkContract(c: ContractIn, p: ContractParams, others: OtherContract[]): Finding[] {
   const f = checkContractShape(c);
   if (f.some((x) => x.level === 'block')) return f;
-  if (c.baseSalary < p.minWage) {
+  // G20: hợp đồng net có đóng BH so lương đóng BH với lương tối thiểu vùng (lương net nhỏ hơn gross)
+  if (c.salaryType === 'net' && c.insured) {
+    if ((c.insSalary ?? 0) < p.minWage) f.push({ field: 'insSalary', code: 'NS_HD_BELOW_MIN_WAGE', title: `Lương đóng BH ${fmt(c.insSalary ?? 0)} thấp hơn lương tối thiểu vùng ${fmt(p.minWage)}`, level: 'block' });
+  } else if (c.baseSalary < p.minWage) {
     f.push({ field: 'baseSalary', code: 'NS_HD_BELOW_MIN_WAGE', title: `Lương cơ bản ${fmt(c.baseSalary)} thấp hơn lương tối thiểu vùng ${fmt(p.minWage)}`, level: 'block' });
   }
   if (c.kind === 'probation' && c.endDate && p.probationMaxDays !== undefined) {

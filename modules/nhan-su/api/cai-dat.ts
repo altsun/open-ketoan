@@ -19,6 +19,8 @@ export const KEY = {
   // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tài khoản doanh thu / giảm trừ doanh thu cho báo cáo chi phí nhân sự (người dùng khai, module không tự điền) (đóng góp)
   // [2026-12-18 12:07 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do chi phí cộng tác viên, lý do thuế (đóng góp)
   reasonContractor: 'bizcity.nhan_su.reason_contractor', reasonContractorPit: 'bizcity.nhan_su.reason_contractor_pit',
+  // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: lý do chuyển / nhận chi phí lương nhân viên luân chuyển (đóng góp)
+  reasonCostSplitOut: 'bizcity.nhan_su.reason_cost_split_out', reasonCostSplitIn: 'bizcity.nhan_su.reason_cost_split_in',
   revenueAccounts: 'bizcity.nhan_su.revenue_accounts', revenueDeductionAccounts: 'bizcity.nhan_su.revenue_deduction_accounts',
   reasonPayPit: 'bizcity.nhan_su.reason_pay_pit',
   reasonAccrual13: 'bizcity.nhan_su.reason_accrual_13', reasonRelease13: 'bizcity.nhan_su.reason_release_13',

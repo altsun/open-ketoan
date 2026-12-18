@@ -26,12 +26,12 @@ const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wa
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
-  end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean; status: ContractStatus; note: string; checks: Record<string, unknown>;
+  end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean; salary_type: 'gross' | 'net'; ins_salary: string | null; status: ContractStatus; note: string; checks: Record<string, unknown>;
   row_version: number; approved_by: string | null; approved_at: Date | null; ended_on: string | null; ended_reason: string | null;
   employee_code: string; employee_name: string; branch_code: string;
 };
 const CT_COLS = sql`c.id::text, c.employee_id::text, c.contract_no, c.kind, c.probation_level, c.start_date::text, c.end_date::text, c.base_salary::text, c.ins_allowance::text,
-  c.insured, c.status, c.note, c.checks, c.row_version, c.approved_by, c.approved_at, c.ended_on::text, c.ended_reason,
+  c.insured, c.salary_type, c.ins_salary::text, c.status, c.note, c.checks, c.row_version, c.approved_by, c.approved_at, c.ended_on::text, c.ended_reason,
   e.code AS employee_code, e.full_name AS employee_name, e.branch_code`;
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -48,6 +48,7 @@ export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,
   contractNo: r.contract_no, kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date,
   baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured, status: r.status, note: r.note, checks: r.checks, version: r.row_version,
+  salaryType: r.salary_type, insSalary: r.ins_salary === null ? null : Number(r.ins_salary), // [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20: kiểu lương gross / net, lương đóng BH của HĐ net (NT-NS-014) (đóng góp)
   approvedBy: r.approved_by, approvedAt: iso(r.approved_at), endedOn: r.ended_on, endedReason: r.ended_reason,
 });
 
@@ -188,21 +189,22 @@ export async function otherContracts(tx: Tx, employeeId: string, exceptId: strin
 export type ContractValues = {
   employeeId: string; contractNo: string; kind: ContractKind; probationLevel: ProbationLevel | null; startDate: string; endDate: string | null;
   baseSalary: number; insAllowance: number; insured: boolean; note: string; checks: Record<string, unknown>;
+  salaryType: 'gross' | 'net'; insSalary: number | null; // G20
 };
 
 export async function insertContract(tx: Tx, tenantId: string, v: ContractValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.contracts (tenant_id, employee_id, contract_no, kind, probation_level, start_date, end_date, base_salary, ins_allowance, insured,
-      note, checks, created_by, updated_by)
+      salary_type, ins_salary, note, checks, created_by, updated_by)
     VALUES (${tenantId}, ${v.employeeId}::bigint, ${v.contractNo}, ${v.kind}, ${v.probationLevel}, ${v.startDate}::date, ${v.endDate}::date, ${v.baseSalary},
-      ${v.insAllowance}, ${v.insured}, ${v.note}, ${JSON.stringify(v.checks)}::jsonb, ${actor}, ${actor})
+      ${v.insAllowance}, ${v.insured}, ${v.salaryType}, ${v.insSalary}, ${v.note}, ${JSON.stringify(v.checks)}::jsonb, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
 export async function updateContract(tx: Tx, id: string, version: number, v: ContractValues, actor: string): Promise<number> {
   const r = await sql`
     UPDATE mod_nhan_su.contracts SET contract_no = ${v.contractNo}, kind = ${v.kind}, probation_level = ${v.probationLevel}, start_date = ${v.startDate}::date,
-      end_date = ${v.endDate}::date, base_salary = ${v.baseSalary}, ins_allowance = ${v.insAllowance}, insured = ${v.insured}, note = ${v.note}, checks = ${JSON.stringify(v.checks)}::jsonb,
+      end_date = ${v.endDate}::date, base_salary = ${v.baseSalary}, ins_allowance = ${v.insAllowance}, insured = ${v.insured}, salary_type = ${v.salaryType}, ins_salary = ${v.insSalary}, note = ${v.note}, checks = ${JSON.stringify(v.checks)}::jsonb,
       row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
      WHERE id = ${id}::bigint AND row_version = ${version} AND status = 'draft'`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
@@ -289,11 +291,12 @@ export async function payrollStaff(tx: Tx, branchCode: string, from: string, to:
   return (await sql<{
     employee_id: string; code: string; full_name: string; wage_region: number; union_member: boolean; tax_resident: boolean;
     contract_id: string; contract_no: string; base_salary: string; ins_allowance: string; insured: boolean; cover_from: string; cover_to: string;
+    salary_type: 'gross' | 'net'; ins_salary: string | null; // G20
     contract_start: string; contract_end: string | null;
   }>`
     SELECT * FROM (
     SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.union_member, e.tax_resident,
-           c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured,
+           c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured, c.salary_type, c.ins_salary::text,
            c.start_date::text AS contract_start, c.end_date::text AS contract_end, -- B9: hợp đồng dưới 3 tháng → khấu trừ vãng lai
            -- B: khoảng hợp đồng phủ trong kỳ (vào / nghỉ giữa tháng → quy tắc đóng BH theo công hưởng lương)
            (SELECT greatest(e.hire_date, min(x.start_date))::text FROM mod_nhan_su.contracts x WHERE x.employee_id = e.id AND x.status IN ('running', 'terminated')

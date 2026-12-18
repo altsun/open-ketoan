@@ -404,6 +404,38 @@
       "hint": "Cân nhắc chia truy thu sang kỳ sau; vẫn lưu được",
       "test": "apps/api/test/nhan-su-g17.test.ts#NS_LUONG_TRUY_THU_CAP",
       "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-24",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Có nhân viên hỗ trợ cửa hàng khác mà chưa khai lý do chuyển / nhận chi phí (NS_CHIA_REASON_MISSING)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai hai lý do loại journal ở NSU09, nhóm \"Chia chi phí nhân viên luân chuyển\", rồi ghi sổ lại",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_CHIA_REASON_MISSING",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU04-25",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Danh mục đối tượng chưa có đối tượng nội bộ CN-<mã chi nhánh> (NS_CHIA_BRANCH_PARTNER)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Thêm đối tượng loại Nội bộ mã CN-<mã chi nhánh> ở danh mục đối tượng, rồi ghi sổ lại",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_CHIA_BRANCH_PARTNER",
+      "basis": "Q-CHUNG-08"
     }
   ]
 }

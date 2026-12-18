@@ -25,6 +25,11 @@ describe('chỉ tiêu 05/KK-TNCN', () => {
   it('số người: [15] = 3, [16] cư trú = 2 (A, B), đã khấu trừ [17] = [18] 1 + [19] 1', () => {
     expect([f.c15, f.c16, f.c17, f.c18, f.c19]).toEqual([3, 2, 2, 1, 1]);
   });
+  // [2026-12-18 03:13 PM khanhtd] PHASE-044 — Q-QTT-1: [16] chỉ đếm người cư trú có HĐLĐ (chốt 18/12) (đóng góp)
+  it('[16] không đếm cộng tác viên cư trú (không HĐLĐ); [15], [18] vẫn đếm', () => {
+    const g = declare05KK([...rows, row('D', '2027-02', 5_000_000, 500_000, { taxMethod: 'casual', contractor: true, deductions: { self: 0, dependents: 0, insurance: 0 } })]);
+    expect([g.c15, g.c16, g.c18]).toEqual([4, 2, 2]);
+  });
   it('thu nhập: [21] = 65tr + 27tr, [22] = 10tr; [24] miễn làm thêm 500.000; [29] chỉ người bị khấu trừ = 65tr + 10tr', () => {
     expect([f.c20, f.c21, f.c22, f.c24]).toEqual([102_000_000, 92_000_000, 10_000_000, 500_000]);
     expect([f.c29, f.c30, f.c31]).toEqual([75_000_000, 65_000_000, 10_000_000]);
