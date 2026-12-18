@@ -7,7 +7,7 @@ keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 046384b1c54d2bc5962e458181d3e63bcef180e3
+commit: f084b07951406de737990f1fbabd1b7e7f003141
 updated: 2026-12-18
 origin: native
 spec: mixed
@@ -112,6 +112,8 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 18/12/2026 (G18 / G22, khanhtd): G18 — lập bảng ánh xạ chỉ tiêu 05/QTT-TNCN và phụ lục 05-1, 05-2, 05-3 theo mẫu TT 89/2026 vào phiếu nghiệm thu, **kế toán duyệt trước khi code**, XML chờ XSD. G22 — làm **trạng thái đăng ký NPT + danh sách cần đăng ký** trước (NT-NS-009); xuất file theo mẫu cổng thuế khi có mẫu.
 ## Chưa quyết
 - G18 (NT-NS-012, nháp): bảng ánh xạ 05/QTT-TNCN [01]–[45] theo mẫu TT 89/2026 (nguồn hướng dẫn Kế toán Thiên Ưng, Q1) chờ kế toán duyệt; [16] cư trú có HĐLĐ có tính hồ sơ cộng tác viên không (áp cả 05/KK) — đề xuất loại ra; [41] miễn số còn phải nộp ≤ 50.000 đ chưa có luật; cột phụ lục 05-1/05-2/05-3 chưa có nguồn (BLOCKED); chưa đối chiếu văn bản gốc. <!-- [2026-12-18 12:35 PM khanhtd] PHASE-044 — G18: phiếu NT-NS-012 (đóng góp) -->
+- G19 (NT-NS-013, nháp): chia chi phí lương nhân viên luân chuyển theo giờ công từng cửa hàng — ngày HT chưa ghi cửa hàng được hỗ trợ; Kernel không nhận một nhân viên hai dòng trong bảng lương nên phải chia bằng phiếu kế toán sau khi ghi sổ. Chờ chốt: qua 13681 / 33681 giữa hai chi nhánh hay chỉ chuyển bộ phận trong chi nhánh nhà; chia cả BH doanh nghiệp đóng hay chỉ thu nhập; ngưỡng. <!-- [2026-12-18 02:03 PM khanhtd] PHASE-044 — G19: phiếu NT-NS-013 (đóng góp) -->
+- G20 (NT-NS-014, nháp): HĐLĐ lương net, bộ tính quy đổi net → gross theo bảng bậc thư viện. Chờ chốt: net sau BH người lao động và thuế hay chỉ sau thuế; lương đóng BH nhập riêng hay lấy gross quy đổi; khoản cộng khác (làm thêm, thưởng) là net hay gross. <!-- [2026-12-18 02:03 PM khanhtd] PHASE-044 — G20: phiếu NT-NS-014 (đóng góp) -->
 
 - G15: mặc định "sắp hết hạn" của người phụ thuộc = 3 tháng (đề xuất, người xem đổi được) — chờ kế toán xác nhận.
 - G15: báo cáo tổng hợp quỹ lương (nhóm theo gì, "cố định / biến động" gồm khoản nào) và biến động lương kỳ này – kỳ trước (ngưỡng chênh lệch lớn) — chờ kế toán định nghĩa, chưa có mã.
