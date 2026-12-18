@@ -334,3 +334,12 @@ Trong lúc chờ open-silk #789 (tuỳ chọn `sortTrigger="button"`, mục 1 �
 2. **Mũi tên nhóm dòng:** lõi ghi ▾ / ▸ là chữ trần chung ô với giá trị nhóm — CSS không thay được; cần lõi bọc ký tự trong phần tử có lớp (đề xuất lõi).
 3. **Icon nút thanh công cụ** (Bỏ lọc, Xuất Excel, Cột): nút lõi không có lớp riêng từng nút — chưa gắn icon; cần lõi thêm lớp hoặc chỗ cắm icon (đề xuất lõi).
 4. **Mã TS của app tìm theo `dgrid-*`** (`LocCot.tsx`, `lib/colResize.ts`, `HopThoaiChung.tsx`, `BangXemNhanh.tsx`, `QuyTacHachToanPage.tsx`): ngoài phạm vi giữ chỗ, chưa đổi — cần giữ chỗ thêm trước khi bật mặc định.
+
+<!-- [2026-12-18 03:55 PM Võ Hoàng] PHASE-047 — S047-45: lõi đã gộp #789 (SUC-01c) và #796 (SUC-01d); app viết sẵn CSS icon cho móc mới (đóng góp) -->
+**Cập nhật 18/12 chiều:** mục 1 – 3 đã có phần lõi, gộp vào open-silk `main`, **chưa phát hành** (bản đang ghim 0.9.4):
+
+- #789 (SUC-01c): `sortTrigger="button"`, lớp `bz-grid-sort-btn`.
+- #796 (SUC-01d): mũi tên nhóm trong `span.bz-grid-caret`; mỗi nút thanh công cụ có lớp riêng (`bz-grid-btn-clear` / `-export` / `-export-all` / `-export-page` / `-columns` / `-expand` / `-collapse`).
+- App đã viết sẵn CSS icon trong `bang-luoi/bietDanhCss.ts` (`CSS_BIEU_TUONG`): Bỏ lọc = FilterX, Xuất = FileSpreadsheet, Cột = Columns3, mũi tên nhóm = ChevronRight xoay khi mở. Mở hết / Thu hết để chữ như lưới app. Hình lấy đúng lucide-react 0.454, test so với gói đang cài.
+- Chưa ghim bản mới thì luật không khớp phần tử nào, không tác động gì. Đã dựng thử với bản build lõi có #796 và chụp: icon hiện đúng.
+- Việc còn lại sau khi lõi phát hành: nâng ghim, truyền `sortTrigger="button"`, xoá các lớp khỏi `CHO_LOI` trong `bietDanhCss.test.ts` (đợt 2b). Mục 4 vẫn cần giữ chỗ.
