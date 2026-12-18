@@ -49,7 +49,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    | Nộp BHXH | 3383 | 1121 |
    | Nộp BHYT | 3384 | 1121 |
    | Nộp BHTN | 3386 | 1121 |
-   | Nộp KPCĐ, đoàn phí | 3382 | 1121 |
+   | Nộp KPCĐ | 3382 | 1121 |
+   | Nộp đoàn phí (để trống thì dùng lý do nộp KPCĐ) | 3382 | 1121 |
    | Nộp thuế TNCN | 3335 | 1121 |
    | Ghi nhận thưởng phải trả (NSU10) | 64111 (chi phí lương của nhóm) | 33411 |
    | Thuế TNCN trên thưởng (NSU10) | 33411 | 3335 |
@@ -357,7 +358,10 @@ Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bả
 
 1. Bảng bên phải hiện từng khoản: phải nộp, đã nộp, còn.
    - BHXH, BHYT, BHTN = phần người lao động + phần doanh nghiệp.
-   - KPCĐ = phần doanh nghiệp + đoàn phí đã trừ lương.
+   - KPCĐ = phần doanh nghiệp đóng.
+   - Đoàn phí = đoàn phí đã trừ lương của người lao động, **phiếu riêng** với KPCĐ. <!-- [2026-12-18 10:07 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tách phiếu nộp đoàn phí (đóng góp) -->
+     Lý do mặc định là "Nộp đoàn phí" ở NSU09; để trống thì dùng lý do nộp KPCĐ. Đơn vị nhận dùng chung đối tượng công đoàn.
+     Bảng đã có phiếu "Nộp KPCĐ" lập trước khi tách (gộp cả đoàn phí): tiền phiếu cũ trừ vào KPCĐ trước, phần vượt tính là đoàn phí đã nộp.
    - Thuế TNCN = thuế đã khấu trừ.
 2. Bấm nút khoản cần nộp. Số nộp mặc định là số còn phải nộp; nộp từng phần được, nộp vượt thì bị chặn.
 3. Phiếu ghi Nợ 338x / 3335 của cơ quan nhận, Có tiền.
@@ -515,6 +519,17 @@ Cột **Cần xử lý** báo người đang giảm trừ mà **chưa có MST**,
 
 <!-- [2026-12-18 09:50 AM khanhtd] PHASE-044 — G22: danh sách cần đăng ký người phụ thuộc, thẻ Chưa có MST (đóng góp) -->
 Cột **Đăng ký thuế** và **Ngày nộp** lấy từ hồ sơ. Người đang giảm trừ hoặc sắp hết hạn mà chưa ở trạng thái *Đã đăng ký* được đánh dấu **Cần đăng ký** ở cột Cần xử lý. Lọc **Cần đăng ký** để có danh sách gửi cơ quan thuế; lọc *Chưa đăng ký* / *Đã nộp* để theo dõi từng bước. Dòng tổng đếm số người chưa đăng ký và số người đã nộp chờ kết quả. Cơ quan thuế cấp xong thì sửa hồ sơ sang *Đã đăng ký*. Xuất tệp theo mẫu của cổng thuế chưa làm, chờ mẫu tệp (NT-NS-009).
+
+### Chi phí nhân sự / doanh thu (NSU18)
+
+<!-- [2026-12-18 10:07 AM khanhtd] PHASE-044 — G24 / NT-NS-010: thẻ Chi phí nhân sự (đóng góp) -->
+Mở **Báo cáo nhân sự – lương**, thẻ **Chi phí nhân sự** (quyền xem bảng lương), chọn **Tháng** và chi nhánh. Mỗi dòng một chi nhánh:
+
+- **Chi phí nhân sự** = tổng thu nhập + phần doanh nghiệp đóng (BHXH, BHYT, BHTN, KPCĐ) của bảng lương tháng, đợt thưởng, quyết toán nghỉ việc **đã ghi sổ** trong tháng. Trợ cấp BHXH trả thay không tính.
+- **Doanh thu thuần** đọc từ sổ: phát sinh **Có** của tài khoản doanh thu − phát sinh **Nợ** của tài khoản giảm trừ, trong tháng, theo chi nhánh. Khai hai danh sách tài khoản ở Cài đặt nhân sự – lương (NSU09), nhóm "Báo cáo chi phí nhân sự / doanh thu"; mã khớp theo tiền tố (511 gồm 5111, 5112…). Chưa khai thì thẻ chỉ có chi phí.
+- **Chi phí / doanh thu** (%) chỉ hiện khi doanh thu thuần lớn hơn 0.
+
+Vì chỉ lấy chiều Có của tài khoản doanh thu, bút toán kết chuyển cuối kỳ (Nợ doanh thu) không làm mất doanh thu. Đơn vị ghi hàng bán trả lại, chiết khấu thẳng vào bên Nợ tài khoản doanh thu (không qua tài khoản giảm trừ) thì doanh thu bị tính dư phần đó.
 
 ### Nhân viên chưa có MST (NSU18)
 
@@ -711,7 +726,7 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 - **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày chỉ trừ Chủ nhật (chưa trừ ngày lễ, chưa theo lịch 5 ngày / tuần).
 - **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: "tỷ lệ × doanh thu vượt chỉ tiêu" hiểu là tỷ lệ × toàn bộ doanh thu được tính khi đạt ngưỡng (không phải chỉ phần vượt 100%); trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
 - **Nhắc hạn (G14)**: số ngày nhắc dùng chung cho BH, thuế, lương hay tách từng loại (hiện chung, 5 ngày). Đổi vùng pháp lý của mục danh mục vùng khi có hợp đồng thấp hơn mức tối thiểu vùng mới: chặn hay chỉ cảnh báo (hiện không chặn; hợp đồng kiểm lại khi lưu / duyệt).
-- **Q044-10**: đoàn phí nộp chung phiếu KPCĐ hay tách riêng. Hiện gộp chung.
+- **Đoàn phí, chi phí nhân sự (G24)** — máy đang làm theo đề xuất, chờ xác nhận: lý do nộp đoàn phí trống thì dùng lý do KPCĐ; phiếu KPCĐ gộp cũ trừ KPCĐ trước; doanh thu chỉ lấy chiều Có tài khoản doanh thu. Đoàn phí nộp cho đối tượng khác đối tượng KPCĐ chưa làm.
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.
 - Số cấp duyệt mặc định (hiện 1 cấp).
 - Tham số pháp lý trong thư viện chưa được kế toán trưởng xác nhận; màn bảng lương ghi rõ điều này.

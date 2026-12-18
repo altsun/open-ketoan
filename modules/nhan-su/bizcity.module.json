@@ -82,6 +82,7 @@
     "nhan-su.bang-luong.list",
     "nhan-su.bang-luong.tinh",
     "nhan-su.bang-luong.tra-lai",
+    "nhan-su.bao-cao.chi-phi-nhan-su",
     "nhan-su.bao-cao.nguoi-phu-thuoc",
     "nhan-su.bao-cao.trich-bh",
     "nhan-su.c12.chap-nhan",
@@ -226,7 +227,8 @@
     "bizcity.nhan_su.reason_pit_settle_due", "bizcity.nhan_su.reason_pit_settle_refund",
     "bizcity.nhan_su.reason_term_leave", "bizcity.nhan_su.reason_severance", "bizcity.nhan_su.reason_term_comp",
     "bizcity.nhan_su.bank_change_hold_days", "bizcity.nhan_su.remind_days", "bizcity.nhan_su.reason_bhxh_benefit",
-    "bizcity.nhan_su.pit_cert_symbol", "bizcity.nhan_su.payer_name", "bizcity.nhan_su.payer_tax_code", "bizcity.nhan_su.payer_address"],
+    "bizcity.nhan_su.pit_cert_symbol", "bizcity.nhan_su.payer_name", "bizcity.nhan_su.payer_tax_code", "bizcity.nhan_su.payer_address", "bizcity.nhan_su.reason_pay_union_fee",
+    "bizcity.nhan_su.revenue_accounts", "bizcity.nhan_su.revenue_deduction_accounts"],
   "extensions": {
     "screens": [
       { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su/nhan-vien",

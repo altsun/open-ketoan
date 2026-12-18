@@ -153,10 +153,11 @@ export const QUICK_ITEMS: { code: string; label: string; tax: Tax }[] = [
 ];
 
 // ── Chi lương, nộp cơ quan (B5) ──────────────────────────────────────────────────────────────────────────────────────────────────
-export type PayKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'pit';
+// [2026-12-18 09:56 AM khanhtd] PHASE-044 — G24 / NT-NS-010: phiếu nộp đoàn phí riêng (đóng góp)
+export type PayKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'union_fee' | 'pit';
 export type RemitKind = Exclude<PayKind, 'advance' | 'salary'>;
 export const PAY_KIND: Record<PayKind, string> = {
-  advance: 'Tạm ứng lương', salary: 'Chi lương', bhxh: 'Nộp BHXH', bhyt: 'Nộp BHYT', bhtn: 'Nộp BHTN', kpcd: 'Nộp KPCĐ', pit: 'Nộp thuế TNCN',
+  advance: 'Tạm ứng lương', salary: 'Chi lương', bhxh: 'Nộp BHXH', bhyt: 'Nộp BHYT', bhtn: 'Nộp BHTN', kpcd: 'Nộp KPCĐ', union_fee: 'Nộp đoàn phí', pit: 'Nộp thuế TNCN',
 };
 export type Payment = {
   id: string; kind: PayKind; period: string; branchCode: string; runId: string | null; employeeId: string | null; employeeCode: string | null;
@@ -299,6 +300,11 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'payerTaxCode', label: 'MST tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
     { name: 'payerAddress', label: 'Địa chỉ tổ chức trả thu nhập', hint: 'Được để trống', kind: 'text' },
   ] },
+  // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: nhóm tài khoản doanh thu cho báo cáo chi phí nhân sự / doanh thu (đóng góp)
+  { title: 'Báo cáo chi phí nhân sự / doanh thu', note: 'Báo cáo nhân sự – lương (NSU18, thẻ Chi phí nhân sự) đọc doanh thu thuần từ sổ: phát sinh Có của tài khoản doanh thu trừ phát sinh Nợ của tài khoản giảm trừ, theo chi nhánh × tháng. Mã khớp theo tiền tố (511 gồm 5111, 5112…). Trống thì báo cáo chỉ có chi phí.', items: [
+    { name: 'revenueAccounts', label: 'Tài khoản doanh thu', hint: 'Vd 511; nhiều mã cách nhau dấu phẩy', kind: 'text' },
+    { name: 'revenueDeductionAccounts', label: 'Tài khoản giảm trừ doanh thu', hint: 'Vd 521; trống nếu ghi giảm trừ thẳng vào tài khoản doanh thu', kind: 'text' },
+  ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
   ] },
@@ -317,7 +323,8 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonPayBhxh', label: 'Nộp BHXH', hint: 'Nợ 3383 / Có 1121', kind: 'reason' },
     { name: 'reasonPayBhyt', label: 'Nộp BHYT', hint: 'Nợ 3384 / Có 1121', kind: 'reason' },
     { name: 'reasonPayBhtn', label: 'Nộp BHTN', hint: 'Nợ 3386 / Có 1121', kind: 'reason' },
-    { name: 'reasonPayKpcd', label: 'Nộp KPCĐ, đoàn phí', hint: 'Nợ 3382 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayKpcd', label: 'Nộp KPCĐ', hint: 'Nợ 3382 / Có 1121', kind: 'reason' },
+    { name: 'reasonPayUnionFee', label: 'Nộp đoàn phí', hint: 'Nợ 3382 / Có 1121 — trống = lý do nộp KPCĐ', kind: 'reason' },
     { name: 'reasonPayPit', label: 'Nộp thuế TNCN', hint: 'Nợ 3335 / Có 1121', kind: 'reason' },
   ] },
 ];

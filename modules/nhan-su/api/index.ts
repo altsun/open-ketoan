@@ -6,6 +6,8 @@
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: đăng ký action báo cáo bảng trích bảo hiểm, người phụ thuộc (đóng góp)
+// [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: action báo cáo chi phí nhân sự / doanh thu (đóng góp)
+import baoCaoChiPhiNhanSu from './actions/bao-cao-chi-phi-nhan-su.js';
 import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
 import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
 import bangCongChot from './actions/bang-cong-chot.js';
@@ -168,6 +170,7 @@ import nhacHanDaily from './subscribers/nhac-han-daily.js';
 export default defineModule({
   manifest,
   actions: [
+    baoCaoChiPhiNhanSu,
     baoCaoNguoiPhuThuoc,
     baoCaoTrichBh,
     bangCongChot,

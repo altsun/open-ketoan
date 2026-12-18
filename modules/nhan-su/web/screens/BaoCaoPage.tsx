@@ -3,14 +3,24 @@
  * - Bảng trích bảo hiểm: bảng lương tháng đã ghi sổ — lương đóng, phần người lao động, phần doanh nghiệp, đoàn phí theo nhân viên.
  * - Người phụ thuộc: đang giảm trừ, sắp hết hạn, chưa có MST, MST trùng giữa hai nhân viên (quyền xem thuế TNCN).
  * - G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, lọc cần đăng ký; thẻ Chưa có MST (nhân viên đang làm chưa có MST cá nhân).
+ * - G24 / NT-NS-010: thẻ Chi phí nhân sự — chi phí nhân sự / doanh thu thuần theo chi nhánh × tháng (doanh thu đọc từ sổ).
  */
+// [2026-12-18 09:59 AM khanhtd] PHASE-044 — G24 / NT-NS-010: thẻ Chi phí nhân sự / doanh thu (đóng góp)
 // [2026-12-18 09:41 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cột Đăng ký thuế, lọc cần đăng ký, thẻ Chưa có MST (đóng góp)
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: màn báo cáo — bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { DEP_REG, M, P, money, type DanhMuc, type DependentRegStatus } from '../lib';
 
-type Tab = 'trich-bh' | 'npt' | 'chua-mst';
+type Tab = 'trich-bh' | 'npt' | 'chua-mst' | 'chi-phi';
+type CostRow = {
+  branchCode: string; employees: number; gross: number; employerIns: number; staffCost: number;
+  revenue: number | null; deductions: number | null; netRevenue: number | null; ratio: number | null;
+};
+type CostReport = {
+  period: string; revenueAccounts: string[]; deductionAccounts: string[]; invalidAccounts: string[]; rows: CostRow[];
+  totals: { employees: number; gross: number; employerIns: number; staffCost: number; netRevenue: number | null; ratio: number | null };
+};
 
 type InsLine = {
   runId: string; branchCode: string; employeeId: string; employeeCode: string; employeeName: string; socialInsuranceNo: string | null; masked: boolean;
@@ -56,6 +66,7 @@ export function BaoCaoPage() {
   const [within, setWithin] = useState(3);
   const [stateFilter, setStateFilter] = useState<'' | DepState | 'no-tax' | 'dup-tax' | 'need-reg' | 'reg-none' | 'reg-submitted'>('');
   const [branches, setBranches] = useState('');
+  const [costPeriod, setCostPeriod] = useState(() => today.slice(0, 7));
 
   const bh = useQuery({
     queryKey: ['nhan-su', 'bao-cao', 'trich-bh', period, branches], enabled: tab === 'trich-bh' && canBh,
@@ -65,10 +76,16 @@ export function BaoCaoPage() {
     queryKey: ['nhan-su', 'bao-cao', 'npt', month, within, branches], enabled: (tab === 'npt' || tab === 'chua-mst') && canNpt,
     queryFn: () => api.get<DepReport>(`${M}/bao-cao/nguoi-phu-thuoc`, { month, within, branchCodes: branches || undefined }),
   });
-  const err = bh.error ?? npt.error;
+  const cost = useQuery({
+    queryKey: ['nhan-su', 'bao-cao', 'chi-phi', costPeriod, branches], enabled: tab === 'chi-phi' && canBh,
+    queryFn: () => api.get<CostReport>(`${M}/bao-cao/chi-phi-nhan-su`, { period: costPeriod, branchCodes: branches || undefined }),
+  });
+  const err = bh.error ?? npt.error ?? cost.error;
   const nbBh = useNutBang();
   const nbNpt = useNutBang();
   const nbMst = useNutBang();
+  const nbCost = useNutBang();
+  const blCost = useBoLoc({ costPeriod }, (v) => setCostPeriod(v.costPeriod), { costPeriod: today.slice(0, 7) });
   const blBh = useBoLoc({ period }, (v) => setPeriod(v.period), { period: today.slice(0, 7) });
   const blNpt = useBoLoc({ month, within, stateFilter }, (v) => { setMonth(v.month); setWithin(v.within); setStateFilter(v.stateFilter); },
     { month: today.slice(0, 7), within: 3, stateFilter: '' as const });
@@ -111,6 +128,18 @@ export function BaoCaoPage() {
       r.needsRegistration ? (r.regStatus === 'submitted' ? 'Đã nộp, chờ kết quả' : r.hasIdNumber || r.taxCode ? 'Cần đăng ký' : 'Cần đăng ký — thiếu CCCD / giấy khai sinh') : '',
     ].filter(Boolean).join(' · ') },
   ];
+  const pct = (v: number | null) => (v === null ? '' : `${money(v)}%`);
+  const costCols: GridColumn<CostRow>[] = [
+    { key: 'branchCode', header: 'CN', type: 'code', width: 80 },
+    { key: 'employees', header: 'Số người', type: 'number', width: 80, sum: true },
+    { key: 'gross', header: 'Tổng thu nhập', type: 'money', width: 130, sum: true },
+    { key: 'employerIns', header: 'DN đóng BH, KPCĐ', type: 'money', width: 130, sum: true },
+    { key: 'staffCost', header: 'Chi phí nhân sự', type: 'money', width: 140, sum: true },
+    { key: 'revenue', header: 'Doanh thu (Có)', type: 'money', width: 140, sum: true },
+    { key: 'deductions', header: 'Giảm trừ (Nợ)', type: 'money', width: 120, sum: true },
+    { key: 'netRevenue', header: 'Doanh thu thuần', type: 'money', width: 140, sum: true },
+    { key: 'ratio', header: 'Chi phí / doanh thu', width: 120, value: (r) => pct(r.ratio) },
+  ];
   const mstCols: GridColumn<NoTaxRow>[] = [
     { key: 'branchCode', header: 'CN', type: 'code', width: 70 },
     { key: 'code', header: 'Mã NV', type: 'code', width: 90 },
@@ -132,6 +161,7 @@ export function BaoCaoPage() {
   const tabs: [Tab, ReactNode][] = [];
   if (canBh) tabs.push(['trich-bh', <span title="Lương đóng, phần người lao động, phần doanh nghiệp theo nhân viên">Bảng trích bảo hiểm</span>]);
   if (canNpt) tabs.push(['npt', <span title="Đang giảm trừ, sắp hết hạn, chưa có MST, cần đăng ký">Người phụ thuộc</span>]);
+  if (canBh) tabs.push(['chi-phi', <span title="Chi phí nhân sự so với doanh thu thuần theo chi nhánh của tháng">Chi phí nhân sự</span>]);
   if (canNpt) tabs.push(['chua-mst', <span title="Nhân viên đang làm chưa có MST cá nhân — cần đăng ký MST thay nhân viên">Chưa có MST</span>]);
   return (
     <div>
@@ -189,6 +219,25 @@ export function BaoCaoPage() {
             storageKey="nhan-su-bao-cao-chua-mst" exportName="nhan-vien-chua-mst" emptyText="Mọi nhân viên đang làm đều đã có MST cá nhân." />
           <div className="muted" style={{ padding: '6px 10px' }}>
             Nhân viên đang làm chưa có MST cá nhân. Đăng ký thay nhân viên rồi nhập MST ở hồ sơ (NSU02) hoặc nhập Excel. Xuất file theo mẫu cổng thuế chưa có — dùng Xuất Excel.
+          </div>
+        </>}
+        {tab === 'chi-phi' && canBh && <>
+          <ThanhDanhSach lamMoi={() => void cost.refetch()} bang={nbCost}
+            chiNhanh={{ value: branches, onChange: setBranches }}
+            boLoc={blCost.boLoc(
+              <label>Tháng <input className="input" type="month" value={blCost.nhap.costPeriod} onChange={(e) => blCost.dat('costPeriod', e.target.value)} title="Tháng báo cáo YYYY-MM" style={{ width: 140 }} /></label>,
+            )} />
+          <DataGrid<CostRow> gon exportRef={nbCost.xuat} columnsRef={nbCost.cot} rows={cost.data?.rows ?? []} columns={costCols} rowKey={(r) => r.branchCode}
+            storageKey="nhan-su-bao-cao-chi-phi" exportName={`chi-phi-nhan-su-${costPeriod}`} emptyText="Tháng này chưa có bảng lương đã ghi sổ và chưa có doanh thu." />
+          {cost.data && <div className="muted" style={{ padding: '6px 10px' }}>
+            Cả kỳ: chi phí nhân sự <b>{money(cost.data.totals.staffCost)} đ</b>
+            {cost.data.totals.netRevenue === null
+              ? ' · Chưa khai tài khoản doanh thu ở Cài đặt nhân sự – lương (NSU09) nên chưa tính doanh thu và tỉ lệ.'
+              : <> · doanh thu thuần {money(cost.data.totals.netRevenue)} đ · tỉ lệ <b>{pct(cost.data.totals.ratio) || '—'}</b> (tài khoản doanh thu {cost.data.revenueAccounts.join(', ')}{cost.data.deductionAccounts.length ? `, giảm trừ ${cost.data.deductionAccounts.join(', ')}` : ''})</>}
+            {cost.data.invalidAccounts.length > 0 && ` · Bỏ qua mã tài khoản không hợp lệ ở cài đặt: ${cost.data.invalidAccounts.join(', ')}.`}
+          </div>}
+          <div className="muted" style={{ padding: '6px 10px' }}>
+            Chi phí nhân sự = tổng thu nhập + phần doanh nghiệp đóng của bảng lương, đợt thưởng, quyết toán nghỉ việc đã ghi sổ trong tháng. Doanh thu thuần đọc từ sổ: phát sinh Có tài khoản doanh thu − phát sinh Nợ tài khoản giảm trừ; giảm trừ ghi thẳng vào bên Nợ tài khoản doanh thu thì không trừ được.
           </div>
         </>}
       </div>

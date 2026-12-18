@@ -207,6 +207,57 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.nhan_su.reason_pay_union_fee",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_union_fee",
+      "schema": "lý do chi nộp đoàn phí đã trừ lương (loại journal: Nợ 3382 / Có tiền mặt hoặc ngân hàng); trống = dùng lý do nộp KPCĐ",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu nộp đoàn phí — G24)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.revenue_accounts",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.revenue_accounts",
+      "schema": "tài khoản doanh thu (mã, cách nhau dấu phẩy; khớp theo tiền tố) — báo cáo chi phí nhân sự / doanh thu lấy phát sinh Có của các tài khoản này theo chi nhánh × tháng; trống = không tính doanh thu",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/bao-cao.ts (chi phí nhân sự / doanh thu — G24)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.revenue_deduction_accounts",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.revenue_deduction_accounts",
+      "schema": "tài khoản giảm trừ doanh thu (mã, cách nhau dấu phẩy) — báo cáo chi phí nhân sự / doanh thu trừ phát sinh Nợ của các tài khoản này",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/bao-cao.ts (chi phí nhân sự / doanh thu — G24)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.nhan_su.reason_pay_pit",
       "class": "B",
       "owner": "nhan-su",

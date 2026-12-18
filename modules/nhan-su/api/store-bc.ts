@@ -50,3 +50,16 @@ export async function employeesWithoutTaxCode(tx: Tx, branches: readonly string[
        AND ${branches ? sql`e.branch_code = ANY(${branches as string[]})` : sql`true`}
      ORDER BY e.branch_code, e.code`.execute(tx)).rows;
 }
+
+// [2026-12-18 09:57 AM khanhtd] PHASE-044 — G24 / NT-NS-010: chi phí nhân sự theo chi nhánh của tháng (đóng góp)
+export type CostRow = { branch_code: string; employees: number; gross: string; employer_ins: string };
+
+/** Tổng thu nhập + phần doanh nghiệp đóng của mọi bảng lương, đợt thưởng, quyết toán nghỉ việc đã ghi sổ / đã chi của tháng, theo chi nhánh của bảng. */
+export async function staffCostOf(tx: Tx, period: string, branches: readonly string[] | null): Promise<CostRow[]> {
+  return (await sql<CostRow>`
+    SELECT r.branch_code, COUNT(DISTINCT l.employee_id)::int AS employees, COALESCE(SUM(l.gross), 0)::text AS gross, COALESCE(SUM(l.employer_ins), 0)::text AS employer_ins
+      FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+     WHERE r.status IN ('posted', 'paid') AND r.period = ${period}
+       AND ${branches ? sql`r.branch_code = ANY(${branches as string[]})` : sql`true`}
+     GROUP BY r.branch_code ORDER BY r.branch_code`.execute(tx)).rows;
+}

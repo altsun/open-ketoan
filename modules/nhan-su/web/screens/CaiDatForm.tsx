@@ -81,7 +81,10 @@ const MO_TA: Record<string, string[]> = {
   reasonPayBhxh: ['Lý do mặc định khi nộp BHXH: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
   reasonPayBhyt: ['Lý do mặc định khi nộp BHYT: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
   reasonPayBhtn: ['Lý do mặc định khi nộp BHTN: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
-  reasonPayKpcd: ['Lý do mặc định khi nộp KPCĐ, đoàn phí (NSU05).'],
+  reasonPayKpcd: ['Lý do mặc định khi nộp KPCĐ — phần doanh nghiệp đóng (NSU05).'],
+  revenueAccounts: ['Mã tài khoản doanh thu theo hệ thống tài khoản của sổ; khớp theo tiền tố.', 'Chỉ lấy phát sinh Có, nên bút toán kết chuyển cuối kỳ (Nợ doanh thu) không trừ mất doanh thu.'],
+  revenueDeductionAccounts: ['Mã tài khoản giảm trừ doanh thu (chiết khấu, giảm giá, hàng bán trả lại); lấy phát sinh Nợ.', 'Đơn vị ghi giảm trừ thẳng vào bên Nợ tài khoản doanh thu thì báo cáo tính dư phần đó.'],
+  reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì dùng lý do nộp KPCĐ.'],
   reasonPayPit: ['Lý do mặc định khi nộp thuế TNCN (NSU05).'],
 };
 const DONG_CHUNG: Partial<Record<string, string>> = {

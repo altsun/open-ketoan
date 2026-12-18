@@ -18,7 +18,7 @@ import { LEDGER } from '@ketoan/ledger-port';
 import { bankHoldDays, settingText, type SettingName } from './cai-dat.js';
 import { workedUntil } from './cham-cong.js';
 import { advanceCap, bankHoldBlocks, bankHoldUntil } from './domain/tam-ung.js';
-import { REMIT_LABEL, buildPaymentDoc, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
+import { REMIT_LABEL, buildPaymentDoc, paidByRemit, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { getEmployee, getRun, openRun, postingLines, runLines, setRunState, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { settlementOf } from './store-qt.js';
@@ -31,9 +31,9 @@ import { remitOfPayment, unitOfBranch } from './store-bh.js';
 import { benefitByEmployee } from './store-tt.js';
 
 const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = {
-  bhxh: 'reasonPayBhxh', bhyt: 'reasonPayBhyt', bhtn: 'reasonPayBhtn', kpcd: 'reasonPayKpcd', pit: 'reasonPayPit',
+  bhxh: 'reasonPayBhxh', bhyt: 'reasonPayBhyt', bhtn: 'reasonPayBhtn', kpcd: 'reasonPayKpcd', union_fee: 'reasonPayUnionFee', pit: 'reasonPayPit',
 };
-const REMIT: Record<RemitKind, SettingName> = { bhxh: 'remitInsurance', bhyt: 'remitInsurance', bhtn: 'remitInsurance', kpcd: 'remitUnion', pit: 'remitTax' };
+const REMIT: Record<RemitKind, SettingName> = { bhxh: 'remitInsurance', bhyt: 'remitInsurance', bhtn: 'remitInsurance', kpcd: 'remitUnion', union_fee: 'remitUnion', pit: 'remitTax' };
 
 export const c = (n: number) => Math.round(n * 100);
 export const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -233,8 +233,10 @@ export async function dueOf(tx: Tx, run: RunRow): Promise<Due> {
   const totals = remitDue(lines.map((l) => l.result as unknown as LineResult));
   const inRun = new Set(lines.map((l) => l.employee_id));
   totals.pit = (c(totals.pit) + [...settle.entries()].filter(([e]) => inRun.has(e)).reduce((a, [, d]) => a + c(d), 0)) / 100;
+  // [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: số đã nộp tách theo loại, phiếu KPCĐ gộp cũ chia sang đoàn phí (đóng góp)
+  const paidBy = paidByRemit(totals, paid);
   const remit = (Object.keys(totals) as RemitKind[]).map((k) => {
-    const p = paid.filter((x) => x.kind === k).reduce((a, x) => a + x.total, 0);
+    const p = paidBy[k];
     return { kind: k, label: REMIT_LABEL[k], total: totals[k], paid: p, due: (c(totals[k]) - c(p)) / 100 };
   });
   return { salary, remit };
@@ -275,7 +277,9 @@ export async function syncPaid(tx: Tx, run: RunRow, actor: string) {
 export type RemitInput = { runId: string; kind: RemitKind; payDate: string; reasonCode?: string; amount?: number; note?: string };
 
 export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
-  const reason = reasonOf(i.reasonCode, await settingText(ctx, REASON[i.kind]), REMIT_LABEL[i.kind], REASON[i.kind]);
+  // [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: chưa khai lý do nộp đoàn phí thì dùng lý do nộp KPCĐ (cùng Nợ 3382 / Có tiền) (đóng góp)
+  const fromSettings = (await settingText(ctx, REASON[i.kind])) ?? (i.kind === 'union_fee' ? await settingText(ctx, 'reasonPayKpcd') : null);
+  const reason = reasonOf(i.reasonCode, fromSettings, REMIT_LABEL[i.kind], REASON[i.kind]);
   const partner = await settingText(ctx, REMIT[i.kind]);
   const pending = await ctx.data.module(async (tx): Promise<Pending> => {
     const run = await postedRun(ctx, tx, i.runId, true);
@@ -293,7 +297,7 @@ export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
     if (c(amount) > c(row.due)) throw oneBlock('amount', 'NS_CHI_OVERPAID', `${REMIT_LABEL[i.kind]}: nộp ${amount} vượt số còn phải nộp ${row.due}`);
     const { id, docKey } = await insertPayment(tx, ctx.tenant.id, {
       kind: i.kind, period: run.period, branchCode: run.branch_code, runId: run.id, employeeId: null, partnerCode: partner,
-      reasonCode: reason, payDate: i.payDate, amount, note: (i.note ?? '').trim(), docNo: `NOP-${i.kind.toUpperCase()}-${run.period}`,
+      reasonCode: reason, payDate: i.payDate, amount, note: (i.note ?? '').trim(), docNo: `NOP-${i.kind === 'union_fee' ? 'DP' : i.kind.toUpperCase()}-${run.period}`,
     }, ctx.actor.id);
     const p = (await getPayment(tx, id))!;
     return { id, doc: buildPaymentDoc({
