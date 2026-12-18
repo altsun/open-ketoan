@@ -244,7 +244,7 @@ function kiemLint(base) {
 }
 
 // [2026-12-14 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — cổng Silk CHỈ NHẮC: thay đổi chạm nghiệp vụ đã có quyết định CREATE / EVOLVE / REUSE / NO-OP chưa.
-// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5 — Silk Completion Gate qua `bizcity tool run silk.gate` (@bizcity/cli ≥ 0.9.6): công cụ ở commit Platform ĐÃ GHIM, không còn gọi bản ../bizcity-platform đặt cạnh.
+// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] SCG-5 — (open-silk PHASE-009 UIU-05c) Silk Completion Gate qua `bizcity tool run silk.gate` (@bizcity/cli ≥ 0.9.6): công cụ ở commit Platform ĐÃ GHIM, không còn gọi bản ../bizcity-platform đặt cạnh.
 //   Chủ chốt 18/12 (Q-SCG-2): CHỈ NHẮC. NOT_BUSINESS / COVERED ⇒ pass; MISSING / INVALID / UNKNOWN ⇒ warn CHƯA ĐẠT; không chạy được ⇒ skip (BỎ QUA, không phải đạt).
 const SILK_DAT = new Set(['NOT_BUSINESS', 'COVERED']);
 /** Tóm tắt `bizcity tool run silk.gate --json`. status 'pass' | 'warn' (chưa đạt — không chặn) | 'skip' (không đọc được — không phải đạt). */
@@ -558,7 +558,7 @@ function main() {
     const mig = kiemMigration(); // [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — chỉ báo
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[mig.status]} Migration theo bản (chỉ báo, không chặn): ${mig.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${mig.message}`);
     for (const l of mig.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
-    const silk = kiemSilk(choDev ? 'origin/dev' : 'origin/main'); // [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5
+    const silk = kiemSilk(choDev ? 'origin/dev' : 'origin/main'); // [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] SCG-5 — Silk Completion Gate qua tool run
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[silk.status]} Silk Completion Gate (chỉ nhắc, không chặn): ${silk.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${silk.message}`);
     for (const l of silk.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
     // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca: chỉ REGRESSION chặn

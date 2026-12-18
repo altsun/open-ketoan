@@ -176,7 +176,7 @@ test('UIU-07b tomTatMigration: khớp ⇒ pass có số nhắc; lỗi ⇒ warn l
   assert.ok(MIGRATION_DIRS.includes('db/migrations') && MIGRATION_DIRS.every((d) => /migrations$/.test(d)));
 });
 
-// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] open-silk PHASE-009 UIU-05c SCG-5 — Silk Completion Gate qua tool run: chỉ NOT_BUSINESS / COVERED là đạt; MISSING / INVALID / UNKNOWN chưa đạt; không đọc được là BỎ QUA
+// [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] SCG-5 — (open-silk PHASE-009 UIU-05c) Silk Completion Gate qua tool run: chỉ NOT_BUSINESS / COVERED là đạt; MISSING / INVALID / UNKNOWN chưa đạt; không đọc được là BỎ QUA
 test('SCG-5 tomTatSilk: đạt / chưa đạt / BỎ QUA, kèm lỗi và nhắc của công cụ', () => {
   const env = (status, d = {}) => 'tiếng ồn\n' + JSON.stringify({ ok: true, command: 'tool run', data: { status, pin: { commit: 'd4570b763ced4e39' }, output: JSON.stringify(d) } });
   assert.deepEqual(tomTatSilk(env('NOT_BUSINESS')), { status: 'pass', message: 'NOT_BUSINESS @ d4570b76', lines: [] });
