@@ -245,7 +245,12 @@
         "đoàn phí",
         "union fee",
         "chi phí nhân sự / doanh thu",
-        "05/QTT-TNCN"
+        "05/QTT-TNCN",
+        "đoàn phí",
+        "kinh phí công đoàn",
+        "union fee",
+        "chi phí nhân sự trên doanh thu",
+        "labor cost ratio"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -256,7 +261,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "5a8644efb33bbfd35060ddaf4057d258f70b8830",
+      "commit": "9456c4e8b408ec7f2ae6eff3b4200305557e30cc",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
