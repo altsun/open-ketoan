@@ -7,20 +7,17 @@
  *  - Đổi ở thanh ngoài áp ngay (không cần bấm Tìm kiếm).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronDown, FolderTree, Lock, Network } from 'lucide-react';
+import { CalendarDays, ChevronDown, FolderTree, Network } from 'lucide-react';
 import { PERIOD_PRESETS, presetOf, rememberPeriod } from '@/lib/format';
-import { tatCaCn, useCayTheoLamViec, useGioiHanCn } from '@/lib/orgUnits';
+import { useCayTheoLamViec, useGioiHanCn } from '@/lib/orgUnits';
 import { workBranch } from '@/lib/workBranch';
 import { useBranches } from './filters';
-import { CayDonVi } from './CayDonVi';
 import { CayNhomHang, indexNhom, useNhomHang } from './CayNhomHang';
 import type { LocChuan } from './locChuan';
-import { useKhoLoc, WarehouseCheckList } from './ReportPanel';
 import { NgayInput } from '@/components/NgayInput';
 import { useT } from '@bizcity/web-shell/i18n';
-
-/** Giá trị "không chi nhánh nào" (trùng BRANCH_NONE của bảng tham số). */
-const CN_NONE = '-';
+import { ScopePanel, type ScopeAdapter, type ScopeValue } from './khung/LoiDung';
+import { CN_NONE, chuoiTuPhamVi, dungCayPhamVi, phamViTuChuoi } from './phamViChuan';
 
 function useDong(open: boolean, setOpen: (v: boolean) => void) {
   const box = useRef<HTMLDivElement>(null);
@@ -51,69 +48,39 @@ function O({ icon, nhan, tomTat, khongDung, children, rong = 420 }: { icon: Reac
 }
 
 // [2026-12-02 11:31 AM kiennt] NT-MH-039 — xuất ra để MH11 (kiểu gọn) dùng đúng ô chi nhánh dạng cây này trên thanh nút (đóng góp)
+// [2026-12-17 09:34 PM Võ Hoàng] PHASE-047 — S047-47: hộp chọn là ScopePanel của lõi — chỉ Áp dụng mới đổi (trước: mỗi lần tích là áp), Huỷ / Esc / bấm ra ngoài bỏ bản nháp; '-' ≠ rỗng; không nới phạm vi (đóng góp)
 export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
-  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
   // [2026-11-26 07:00 PM Nguyễn Văn Thủy] UX — cây / danh sách chỉ chi nhánh đang làm việc và con cháu (cấp cha không tích được) (đóng góp)
   const { data: raw = [] } = useBranches();
   const { tree: cay, allowed } = useCayTheoLamViec();
   const all = useMemo(() => (allowed ? raw.filter((b) => allowed.includes(b.code)) : raw), [raw, allowed]);
-  const tree = { data: cay };
-  const [the, setThe] = useState<'cay' | 'ds' | 'kho'>('cay');
-  const [tim, setTim] = useState('');
+  const pv = useMemo(() => dungCayPhamVi(cay), [cay]);
   const v = nguon?.value ?? '';
+  const khoV = nguon?.kho?.value ?? '';
   const picked = v === CN_NONE ? [] : v ? v.split(',') : all.map((b) => b.code);
-  const kho = nguon?.kho?.value ? nguon.kho.value.split(',') : [];
+  const kho = khoV ? khoV.split(',') : [];
   useGioiHanCn(v, nguon?.onChange, all.map((b) => b.code), allowed, CN_NONE);
   const tomTat = !nguon || !v || (allowed && picked.length === all.length) ? (allowed ? `Tất cả trong ${workBranch.get()}` : 'Tất cả chi nhánh') : v === CN_NONE ? 'Chưa chọn' : picked.length === 1
     ? `${picked[0]} · ${all.find((b) => b.code === picked[0])?.name ?? ''}` : `${picked.length} / ${all.length} chi nhánh`;
-  const khoDs = useKhoLoc();
-  const dat = (codes: string[]) => {
-    nguon?.onChange(codes.length === 0 ? CN_NONE : codes.length >= all.length ? tatCaCn(allowed, all.map((b) => b.code)) : all.map((b) => b.code).filter((c) => codes.includes(c)).join(','));
-    // Bỏ chi nhánh thì kho của chi nhánh đó rời khỏi danh sách kho đã chọn.
-    if (kho.length) { const kept = kho.filter((c) => codes.includes(khoDs.find((k) => k.code === c)?.branchCode ?? '')); if (kept.length !== kho.length) nguon?.kho?.onChange(kept.join(',')); }
+  // Màn không lọc riêng từng kho: không có thẻ Kho (số liệu gồm mọi kho của chi nhánh đã chọn).
+  const adapter: ScopeAdapter = {
+    loadTree: async () => pv.nut,
+    ...(nguon?.kho ? { loadWarehouses: async (ids: string[]) => pv.kho.filter((k) => !ids.length || ids.includes(k.parentId ?? '')) } : {}),
   };
-  const q = tim.trim().toLowerCase();
-  const hien = all.filter((b) => (b.isActive || picked.includes(b.code)) && (!q || `${b.code} ${b.name}`.toLowerCase().includes(q)));
+  const ap = (x: ScopeValue) => {
+    const r = chuoiTuPhamVi(x, pv, allowed);
+    nguon?.onChange(r.cn);
+    if (nguon?.kho && r.kho !== khoV) nguon.kho.onChange(r.kho);
+  };
   return (
     <O icon={<Network size={14} />} nhan="Chi nhánh" tomTat={tomTat + (kho.length ? ` · ${kho.length} kho` : '')} khongDung={!nguon} rong={520}>
       {(dong) => (
-        <div className="tlc-cn">
-          <div className="tabs" style={{ margin: 0 }}>
-            <button type="button" className={`tab ${the === 'cay' ? 'active' : ''}`} onClick={() => setThe('cay')} title="Cây theo cơ cấu tổ chức: tích một nút = chọn mọi chi nhánh bên dưới">Cây</button>
-            <button type="button" className={`tab ${the === 'ds' ? 'active' : ''}`} onClick={() => setThe('ds')}>{t('ketoan:field.list')}</button>
-            <button type="button" className={`tab ${the === 'kho' ? 'active' : ''}`} disabled={!nguon?.kho} onClick={() => setThe('kho')}
-              title={nguon?.kho ? 'Chọn riêng từng kho (phân kho); tích kho thì chi nhánh của kho được chọn theo' : 'Màn này không lọc riêng từng kho — số liệu gồm mọi kho của chi nhánh đã chọn'}>Kho{!nguon?.kho && <Lock size={11} style={{ marginLeft: 3 }} />}</button>
-          </div>
-          {/* [2026-11-25 Nguyễn Văn Thủy] màn không lọc theo kho: thẻ Kho khoá, rê chuột mới báo (đóng góp) */}
-          {/* [2026-11-25 Nguyễn Văn Thủy] Cây · Danh sách · Kho cùng một lựa chọn (đóng góp) */}
-          {the === 'kho' && nguon?.kho ? (
-            <WarehouseCheckList branches={v} value={nguon.kho.value} onChange={(b, w) => { nguon.onChange(b); nguon.kho?.onChange(w); }} />
-          ) : the === 'cay' ? (
-            <CayDonVi tree={tree.data} showBranches showWarehouses={Boolean(nguon?.kho)} checkable height={340} openLevel={2}
-              picked={picked} pickedWarehouses={kho} onPick={(b, w) => { dat(b); nguon?.kho?.onChange(w.join(',')); }} />
-          ) : (
-            <>
-              <input className="input" placeholder="Tìm mã, tên chi nhánh" value={tim} onChange={(e) => setTim(e.target.value)} autoFocus style={{ width: '100%', margin: '6px 0' }} />
-              {/* [2026-11-25 Nguyễn Văn Thủy] chọn tất / bỏ chọn tất cả; đang tìm thì chỉ áp cho các dòng tìm thấy (đóng góp) */}
-              <div className="row" style={{ gap: 4, marginBottom: 4 }}>
-                <button type="button" className="btn btn-xs" onClick={() => (q ? dat([...new Set([...picked, ...hien.map((b) => b.code)])]) : dat(all.map((b) => b.code)))}>{q ? 'Chọn các dòng tìm thấy' : 'Chọn tất'}</button>
-                <button type="button" className="btn btn-xs" onClick={() => (q ? dat(picked.filter((c) => !hien.some((b) => b.code === c))) : dat([]))}>{q ? 'Bỏ chọn các dòng tìm thấy' : 'Bỏ chọn tất cả'}</button>
-              </div>
-              <div className="tlc-ds">
-                {hien.map((b) => (
-                  <label key={b.code} className="checkbox"><input type="checkbox" checked={picked.includes(b.code)}
-                    onChange={() => dat(picked.includes(b.code) ? picked.filter((c) => c !== b.code) : [...picked, b.code])} /> <span className="mono">{b.code}</span> {b.name}</label>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="row tlc-chan">
-            <span className="muted">{tomTat}</span>
-            <button type="button" className="btn btn-sm" onClick={() => { nguon?.onChange(CN_NONE); nguon?.kho?.onChange(''); }} title="Bỏ chọn mọi chi nhánh, kho rồi tích lại cái cần xem">Bỏ chọn tất cả</button>
-            <button type="button" className="btn btn-sm" onClick={() => { nguon?.onChange(''); nguon?.kho?.onChange(''); }}>{t('ketoan:action.select_all')}</button>
-            <button type="button" className="btn btn-sm btn-primary" onClick={dong}>{t('ketoan:action.done')}</button>
-          </div>
+        <div className="tlc-cn tlc-pham-vi">
+          {pv.nut.length ? (
+            <ScopePanel adapter={adapter} initialNodes={pv.nut} value={phamViTuChuoi(v, khoV, pv)} allowNone
+              onApply={(x) => { ap(x); dong(); }} onCancel={dong} />
+          ) : <p className="muted">{t('state.loading')}</p>}
         </div>
       )}
     </O>

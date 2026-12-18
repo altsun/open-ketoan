@@ -295,3 +295,22 @@ Kết quả máy dev, **LOCAL_ONLY** (CI khoá vì billing).
 | i18n-check | 1452 mới, bằng `dev` gốc (không tăng) |
 | lint `--changed origin/dev` | 0 phát hiện |
 
+
+### 4.11 S047-45 đợt 1 — lưới lõi bật thử (17/12)
+<!-- [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45 đợt 1: chia đợt theo quyết định của người chỉ đạo 17/12, ghi chỗ lưới lõi 0.9.4 còn lệch app (đóng góp) -->
+
+Người chỉ đạo chọn **chia đợt** (17/12): đổi cả 122 màn một lần sẽ vỡ giao diện, vì lưới lõi 0.9.4 còn lệch app ở hai chỗ dưới.
+
+| Mục | Đợt 1 (nhánh `feat/s047-45-luoi-loi`) |
+|---|---|
+| Bộ chuyển | `components/bang-luoi/LuoiLoi.tsx`: props app → lõi (`gon`→`slim`, `khongChan`→`hideCount`, `storagePrefix="ketoan.grid."`, `fitWithin=".ws-panel"`, `empty`=`KhongDuLieu`, `onExport`=`luuExcel` + tiêu đề tên màn, cột "Chức năng" tự ghim phải, nút ngoài bảng `data-dgrid-cot` nhận là nút Cột) |
+| Bật | `DataGrid` vẽ lưới lõi khi màn truyền `loi` hoặc máy bật `?luoi=loi` (tắt: `?luoi=app`). Mặc định lưới app: 122 tệp dùng không đổi, không màn nào bật sẵn |
+| Tệp xuất | phần dựng trang tính tách thành hàm thuần `bang-luoi/xuatBang.ts`; so từng ô với `exportSheet` của lõi trên cùng bộ dữ liệu (tiêu đề hai tầng, ngày / ngày giờ thật, tiền âm, SL lẻ, ô tích, dấu trống, `noExport`, `footerValue`, bảng gọn "Cộng", độ rộng đã kéo): **trùng** |
+| Kiểm (LOCAL_ONLY) | `xuatBang.test.tsx` 8/8 · `DataGrid.test.tsx` 7/7 · NT-BH-098 13/13 · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · lint 0 |
+
+**Còn lệch, chưa đổi mặc định được** (đợt sau, khi lõi có bản mới):
+
+1. **Sắp xếp:** lõi sắp khi bấm chữ tiêu đề; app đã chốt bấm chữ không sắp, chỉ nút ↕ riêng (12/11, S047-43). Cần lõi thêm tuỳ chọn "chỉ sắp bằng nút" — đề xuất PR ở open-silk.
+2. **Giao diện:** lõi dùng lớp `bz-grid-*`; giao diện riêng của app viết cho `dgrid-*` (~170 luật ở 10 tệp CSS, `theme.css` 97) và 7 tệp TS ngoài phạm vi giữ chỗ (`LocCot.tsx`, `lib/colResize.ts`, `HopThoaiChung.tsx`…). Cần giữ chỗ thêm các tệp đó để làm bí danh trước khi bật mặc định.
+3. **Hình nút:** lõi dùng ký tự (▾, ↑ ↓), app dùng biểu tượng lucide.
+4. **`S047-43`:** `buocSapXep` / `locSapXep` của app chỉ xoá khi lưới lõi thành mặc định (quyết định §4.6 giữ nguyên).

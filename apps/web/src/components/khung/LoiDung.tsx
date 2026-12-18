@@ -11,8 +11,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DialogHost, DialogStyles } from '@bizcity/web-shell/dialog-host';
 import { LineGridStyles } from '@bizcity/web-shell/line-grid';
-import { ScopeSelector, ScopeStyles, type ScopeAdapter, type ScopeNode, type ScopeValue } from '@bizcity/web-shell/scope-selector';
+import { ScopeSelector, ScopeStyles, type ScopeAdapter, type ScopeNode } from '@bizcity/web-shell/scope-selector';
 import { api } from '@/lib/api';
+import { maTuPhamVi, phamViTuMa } from '../phamViChuan';
 
 export { alertDialog, confirmDialog, promptDialog, useDialogFocus, type AlertOptions, type ConfirmOptions, type PromptOptions } from '@bizcity/web-shell/dialog-host';
 export { LineGrid, type LineCellType, type LineColumn, type LineEditArgs, type LineGridProps } from '@bizcity/web-shell/line-grid';
@@ -25,10 +26,14 @@ export function KhungLoiGoc() {
       <DialogStyles />
       <LineGridStyles />
       <ScopeStyles />
+      {/* [2026-12-17 09:33 PM Võ Hoàng] PHASE-047 — S047-47: ScopePanel nằm trong hộp của ô Chi nhánh (thanh lọc chuẩn): đứng tại chỗ, bỏ số đếm của lõi (đếm cả nút đơn vị cơ cấu) (đóng góp) */}
+      <style data-bz-style="ketoan-pham-vi">{PHAM_VI_CSS}</style>
       <DialogHost />
     </>
   );
 }
+
+const PHAM_VI_CSS = '.tlc-pham-vi .bz-scope-panel{position:static;width:min(500px,90vw);padding:0;border:0;box-shadow:none}.tlc-pham-vi .bz-scope-count{visibility:hidden}';
 
 interface ChiNhanh { code: string; name: string; isActive: boolean }
 interface DonVi { code: string; parentCode: string | null }
@@ -49,9 +54,9 @@ export function cayPhamVi(chiNhanh: ChiNhanh[], donVi: DonVi[]): ScopeNode[] {
   return chiNhanh.map((b) => ({ id: b.code, code: b.code, name: b.name, parentId: chaGan(b.code), kind: 'branch' as const, active: b.isActive }));
 }
 
-/** Giá trị kiểu cũ của bộ lọc (mã cách nhau dấu phẩy, rỗng = mọi chi nhánh được phép) ⇄ giá trị của ScopeSelector. */
-export const phamViTuMa = (ma: string): ScopeValue => ({ branchIds: ma.split(',').map((s) => s.trim()).filter(Boolean), warehouseIds: [], includeInactive: false });
-export const maTuPhamVi = (v: ScopeValue): string => v.branchIds.join(',');
+/** Giá trị kiểu cũ của bộ lọc (mã cách nhau dấu phẩy, rỗng = mọi chi nhánh được phép, '-' = không chi nhánh nào) ⇄ giá trị của ScopeSelector. */
+// [2026-12-17 09:33 PM Võ Hoàng] PHASE-047 — S047-47: chuyển đổi dời sang phamViChuan.ts; '-' nay là `none` của lõi (trước đọc nhầm thành mã chi nhánh "-") (đóng góp)
+export { maTuPhamVi, phamViTuMa } from '../phamViChuan';
 
 const layChiNhanh = () => api.get<ChiNhanh[]>('/api/v1/branches');
 const layCoCau = () => api.get<{ units: DonVi[] }>('/api/v1/co-cau');
