@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 231
+      "count": 229
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 95
+      "count": 97
     },
     {
       "key": "paused",
@@ -13070,8 +13070,8 @@
       "phase": "PHASE-048",
       "title": "Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -13086,8 +13086,8 @@
       "phase": "PHASE-048",
       "title": "Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.amount của dòng chuyển khi tính giá vốn tháng, để h…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "chung-tu",
