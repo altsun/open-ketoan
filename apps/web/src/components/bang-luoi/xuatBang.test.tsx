@@ -99,4 +99,10 @@ describe('S047-45 — ánh xạ cột và cờ bật thử', () => {
     expect(loi).not.toContain('class="dgrid');
     for (const chu of ['PN001', 'PN003', 'Số phiếu', 'Thành tiền']) expect(loi).toContain(chu);
   });
+
+  // [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: lõi 0.9.6 sắp bằng nút ↕ riêng như lưới app (đóng góp)
+  it('lưới lõi sắp bằng nút ↕ riêng (sortTrigger="button"), không gắn sắp vào cả ô tiêu đề', () => {
+    const loi = renderToStaticMarkup(<DataGrid loi rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+    expect(loi.replace(/<style[\s\S]*?<\/style>/g, '')).toMatch(/<button[^>]*class="[^"]*bz-grid-sort-btn/);
+  });
 });

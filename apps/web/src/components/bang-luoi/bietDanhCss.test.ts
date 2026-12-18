@@ -110,8 +110,7 @@ function maLoi(): string {
   const goi = dirname(createRequire(import.meta.url).resolve('@bizcity/web-shell/data-grid'));
   return ['data-grid.js', 'grid-view.js', 'grid-rows.js', 'grid-footer.js'].map((f) => readFileSync(join(goi, f), 'utf8')).join('\n');
 }
-// lớp lõi đã gộp ở open-silk nhưng chưa phát hành: bz-grid-sort-btn (SUC-01c #789), móc icon (SUC-01d #796) — xoá khi ghim bản có chúng
-const CHO_LOI = new Set(['bz-grid-sort-btn', 'bz-grid-caret', 'bz-grid-btn-clear', 'bz-grid-btn-export', 'bz-grid-btn-export-all', 'bz-grid-btn-export-page', 'bz-grid-btn-columns']);
+// [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: lõi 0.9.6 đã có bz-grid-sort-btn (SUC-01c) và móc icon (SUC-01d) ⇒ không còn lớp nào "chờ phát hành"; mọi lớp phải có thật trong lõi (đóng góp)
 
 describe('CSS thật của app', () => {
   const tep = tepCssCoLuoi();
@@ -124,7 +123,7 @@ describe('CSS thật của app', () => {
 
   it('bản dịch không còn dgrid, và mọi lớp bz-* sinh ra đều có trong lưới lõi', () => {
     const loi = maLoi();
-    const coTrongLoi = (lop: string) => CHO_LOI.has(lop) || loi.includes(lop) || (lop.startsWith('bz-grid-pin-') && loi.includes('bz-grid-pin-${'));
+    const coTrongLoi = (lop: string) => loi.includes(lop) || (lop.startsWith('bz-grid-pin-') && loi.includes('bz-grid-pin-${'));
     let tong = 0;
     for (const f of tep) {
       const ra = doiLopLuoi(readFileSync(join(SRC, f), 'utf8'));
@@ -136,10 +135,10 @@ describe('CSS thật của app', () => {
     expect(tong).toBeGreaterThan(150);
   });
 
-  it('icon: mọi lớp bz-* trong CSS_BIEU_TUONG có trong lưới lõi (hoặc đang chờ phát hành)', () => {
+  it('icon: mọi lớp bz-* trong CSS_BIEU_TUONG có trong lưới lõi', () => {
     const loi = maLoi();
     const lop = new Set([...CSS_BIEU_TUONG.matchAll(/\.(bz-[\w-]+)/g)].map((m) => m[1] ?? ''));
-    for (const l of lop) expect(CHO_LOI.has(l) || loi.includes(l), `.${l} không có trong lưới lõi`).toBe(true);
-    for (const l of CHO_LOI) expect(lop.has(l) || l === 'bz-grid-sort-btn', `.${l} chờ mà không dùng`).toBe(true);
+    for (const l of lop) expect(loi.includes(l), `.${l} không có trong lưới lõi`).toBe(true);
+    for (const l of ['bz-grid-caret', 'bz-grid-btn-clear', 'bz-grid-btn-export', 'bz-grid-btn-columns']) expect(lop.has(l), `.${l} chưa có icon`).toBe(true);
   });
 });

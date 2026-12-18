@@ -1,5 +1,6 @@
 // [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: bộ chuyển DataGrid của app sang DataGrid của lõi (@bizcity/web-shell 0.9.4), bật theo cờ — đợt bật thử, mặc định vẫn lưới app (đóng góp)
 // [2026-12-18 12:42 PM Võ Hoàng] PHASE-047 — S047-45 đợt 2a: nạp bí danh CSS dgrid-* → bz-grid-* (dịch từ CSS gốc) + icon lucide khi lưới lõi vẽ lần đầu (đóng góp)
+// [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: ghim @bizcity/web-shell 0.9.6 ⇒ sắp bằng nút ↕ (`sortTrigger="button"`) như lưới app; icon thanh công cụ dùng móc SUC-01d (đóng góp)
 /**
  * Lưới lõi đứng sau `@/components/DataGrid` (S047-45, đợt bật thử). Màn KHÔNG đổi import:
  * `DataGrid` gọi bộ chuyển này khi màn truyền `loi` hoặc khi cờ `luoiLoiBat()` bật trên máy.
@@ -11,8 +12,8 @@
  *  - Xuất Excel qua `luuExcel` (lib/excelChuan), tiêu đề tệp lấy tên màn ở `.page-title h1` như lưới app;
  *  - cột cuối tiêu đề "Chức năng" mà màn chưa khai `ghim` thì tự ghim phải (như lưới app).
  *  - giao diện riêng của app (viết cho `dgrid-*`, `table.grid`) áp lên lớp `bz-grid-*` qua {@link napBietDanhLuoi}.
- * Chưa khớp (chờ lõi, xem 40-MASTER-CHECKLIST S047-45): lõi sắp khi bấm chữ tiêu đề, app chỉ sắp bằng nút ↕
- * (open-silk #789 thêm `sortTrigger="button"`); nút thanh công cụ của lõi chưa có icon.
+ *  - sắp xếp bằng nút ↕ riêng (`sortTrigger="button"`, lõi 0.9.6), bấm chữ tiêu đề không sắp — như lưới app;
+ *  - icon nút thanh công cụ / mũi tên dòng nhóm vẽ bằng CSS trên móc lớp của lõi (SUC-01d, 0.9.6).
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { DataGrid as LuoiCuaLoi, DataGridStyles, type Column as CotLoi, type ExportSheet } from '@bizcity/web-shell/data-grid';
@@ -102,6 +103,7 @@ export function LuoiLoi<T>(p: DataGridProps<T> & { loi?: boolean }) {
         storagePrefix={TIEN_TO_LUU}
         fitWithin=".ws-panel"
         sortable
+        sortTrigger="button"
         defaultSort={p.defaultSort}
         onRowClick={p.onRowClick}
         onRowDoubleClick={p.onRowDoubleClick}
