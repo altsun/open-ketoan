@@ -102,9 +102,9 @@
     {
       "id": "NSU17T-03",
       "action": "them",
-      "code": "NS_BHXH_TT_DUP",
+      "code": "VALIDATION_ERROR",
       "level": "block",
-      "when": "Người này đã có dòng cùng loại, cùng số quyết định còn hiệu lực",
+      "when": "Người này đã có dòng cùng loại, cùng số quyết định còn hiệu lực (NS_BHXH_TT_DUP)",
       "target": {
         "kind": "field",
         "path": "decisionNo"
@@ -120,9 +120,9 @@
     {
       "id": "NSU17T-04",
       "action": "sua",
-      "code": "NS_BHXH_TT_RUN_POSTED",
+      "code": "VALIDATION_ERROR",
       "level": "block",
-      "when": "Bảng lương tháng của kỳ trả đã ghi sổ",
+      "when": "Bảng lương tháng của kỳ trả đã ghi sổ (NS_BHXH_TT_RUN_POSTED)",
       "target": {
         "kind": "field",
         "path": "payPeriod"
