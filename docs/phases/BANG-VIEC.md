@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 39 |
+| Đang làm | 40 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
-| Chưa ai nhận | 231 |
+| Chưa ai nhận | 230 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
 | Xong | 432 |
@@ -20,17 +20,17 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 46 | 27 | 5 | 99 | 177 |
+| kho | 46 | 27 | 6 | 98 | 177 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 74 | 7 | 2 | 35 | 118 |
+| chung-tu | 74 | 7 | 3 | 34 | 118 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 33 | 43 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (39)
+## Đang làm (40)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -73,6 +73,7 @@
 | [S048-5](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L14) | PHASE-048 | kho | Vai returns; trigger chuyển kho: rejected → cancelled, nối phiếu trả | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
 | [S048-6](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L15) | PHASE-048 | chung-tu · kho | Hàm bizcitydoclines | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
 | [S048-7](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L16) | PHASE-048 | kho | Hàm bizcitytransferreconciliation + test ca A1–A5 | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
+| [S048-15](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L24) | PHASE-048 | chung-tu · kho | Ca C quy mô, đo p50 / p95 / p99 | P2 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
 
 ## Chờ merge (0)
 
@@ -122,7 +123,7 @@
 | [S048-12](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L21) | PHASE-048 | chung-tu · kho | Phiếu một đầu thiếu ánh xạ → unresolved / intakeinbox | P0 | — |
 | [S048-13](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L22) | PHASE-048 | kho | Nhận chuyển kho nhiều lần (D048-8) | P1 | — |
 
-## Chưa ai nhận (231)
+## Chưa ai nhận (230)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -355,7 +356,6 @@
 | [S048-10](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L19) | PHASE-048 | tong-hop | Hàm đối soát cặp đơn vị hạch toán (ca B2) | P1 | — |
 | [S048-11](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L20) | PHASE-048 | chung-tu · kho | meta.scope có phiên bản (D048-5) | P1 | — |
 | [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
-| [S048-15](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L24) | PHASE-048 | chung-tu · kho | Ca C quy mô, đo p50 / p95 / p99 | P2 | — |
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L25) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 
 ## Chờ đủ tín hiệu (97)
