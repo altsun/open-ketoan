@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { CSS_BIEU_TUONG, doiBoChon, doiLopLuoi } from './bietDanhCss';
+import { CSS_BIEU_TUONG, HINH_LUCIDE, doiBoChon, doiLopLuoi } from './bietDanhCss';
 
 const DAY = dirname(fileURLToPath(import.meta.url));
 const SRC = join(DAY, '..', '..');
@@ -72,6 +72,23 @@ describe('doiLopLuoi — cả tệp CSS', () => {
     expect(CSS_BIEU_TUONG).toContain('.luoi-loi .bz-grid-toggle[aria-expanded="true"]');
     expect(CSS_BIEU_TUONG).toContain(encodeURIComponent('22 3 2 3 10 12.46'));
   });
+
+  it('icon nút thanh công cụ và mũi tên nhóm (SUC-01d): Bỏ lọc = FilterX, Xuất = FileSpreadsheet, Cột = Columns3; nhóm xoay khi mở', () => {
+    expect(CSS_BIEU_TUONG).toMatch(/\.bz-grid-btn-clear::before \{ --luoi-hinh: url\("data:image\/svg\+xml,[^"]*M13\.013/);
+    expect(CSS_BIEU_TUONG).toContain(':is(.bz-grid-btn-export, .bz-grid-btn-export-all, .bz-grid-btn-export-page)::before { --luoi-hinh: ' );
+    expect(CSS_BIEU_TUONG).toContain('.bz-grid-grouprow[aria-expanded="true"] .bz-grid-caret::before { transform: rotate(90deg); }');
+    expect(CSS_BIEU_TUONG).not.toMatch(/bz-grid-btn-(expand|collapse)/);
+  });
+
+  it('hình lucide khớp đúng bản lucide-react đang cài (đổi bản thì test báo)', () => {
+    const goc = dirname(createRequire(import.meta.url).resolve('lucide-react/package.json'));
+    const tep: Record<string, string> = { filter: 'filter', chevronRight: 'chevron-right', search: 'search', filterX: 'filter-x', fileSpreadsheet: 'file-spreadsheet', columns3: 'columns-3' };
+    for (const [k, ten] of Object.entries(tep)) {
+      const ma = readFileSync(join(goc, 'dist', 'esm', 'icons', `${ten}.js`), 'utf8');
+      const hinh = HINH_LUCIDE[k as keyof typeof HINH_LUCIDE];
+      for (const m of hinh.matchAll(/(d|points)="([^"]+)"/g)) expect(ma, `${k}: ${m[2]}`).toContain(`${m[1]}: "${m[2]}"`);
+    }
+  });
 });
 
 /** Mọi tệp .css trong src có luật lưới. */
@@ -88,6 +105,14 @@ function tepCssCoLuoi(): string[] {
   return out.sort();
 }
 
+/** Mã của lưới lõi đang ghim — để biết một lớp bz-* có thật hay không. */
+function maLoi(): string {
+  const goi = dirname(createRequire(import.meta.url).resolve('@bizcity/web-shell/data-grid'));
+  return ['data-grid.js', 'grid-view.js', 'grid-rows.js', 'grid-footer.js'].map((f) => readFileSync(join(goi, f), 'utf8')).join('\n');
+}
+// lớp lõi đã gộp ở open-silk nhưng chưa phát hành: bz-grid-sort-btn (SUC-01c #789), móc icon (SUC-01d #796) — xoá khi ghim bản có chúng
+const CHO_LOI = new Set(['bz-grid-sort-btn', 'bz-grid-caret', 'bz-grid-btn-clear', 'bz-grid-btn-export', 'bz-grid-btn-export-all', 'bz-grid-btn-export-page', 'bz-grid-btn-columns']);
+
 describe('CSS thật của app', () => {
   const tep = tepCssCoLuoi();
 
@@ -98,10 +123,7 @@ describe('CSS thật của app', () => {
   });
 
   it('bản dịch không còn dgrid, và mọi lớp bz-* sinh ra đều có trong lưới lõi', () => {
-    const goi = dirname(createRequire(import.meta.url).resolve('@bizcity/web-shell/data-grid'));
-    const loi = ['data-grid.js', 'grid-view.js', 'grid-rows.js', 'grid-footer.js'].map((f) => readFileSync(join(goi, f), 'utf8')).join('\n');
-    // lớp lõi chưa phát hành: bz-grid-sort-btn (open-silk #789) — xoá khỏi danh sách khi ghim bản có nó
-    const CHO_LOI = new Set(['bz-grid-sort-btn']);
+    const loi = maLoi();
     const coTrongLoi = (lop: string) => CHO_LOI.has(lop) || loi.includes(lop) || (lop.startsWith('bz-grid-pin-') && loi.includes('bz-grid-pin-${'));
     let tong = 0;
     for (const f of tep) {
@@ -112,5 +134,12 @@ describe('CSS thật của app', () => {
       for (const l of lop) expect(coTrongLoi(l), `${f}: .${l} không có trong lưới lõi`).toBe(true);
     }
     expect(tong).toBeGreaterThan(150);
+  });
+
+  it('icon: mọi lớp bz-* trong CSS_BIEU_TUONG có trong lưới lõi (hoặc đang chờ phát hành)', () => {
+    const loi = maLoi();
+    const lop = new Set([...CSS_BIEU_TUONG.matchAll(/\.(bz-[\w-]+)/g)].map((m) => m[1] ?? ''));
+    for (const l of lop) expect(CHO_LOI.has(l) || loi.includes(l), `.${l} không có trong lưới lõi`).toBe(true);
+    for (const l of CHO_LOI) expect(lop.has(l) || l === 'bz-grid-sort-btn', `.${l} chờ mà không dùng`).toBe(true);
   });
 });
