@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 35 |
+| Đang làm | 34 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
 | Chưa ai nhận | 225 |
 | Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
-| Xong | 431 |
+| Xong | 432 |
 | **Tổng** | **825** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 54 | 19 | 33 | 41 | 147 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
-| *(chưa gắn phân hệ)* | 50 | 4 | 2 | 13 | 69 |
+| *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (35)
+## Đang làm (34)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,7 +68,6 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
-| [S047-47](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L59) | PHASE-047 | — | SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selec… | P1 | H-Joyy (phiên Claude, s047-47-pham-vi) · `feat/s047-47-pham-vi` |
 
 ## Chờ merge (0)
 
@@ -453,6 +452,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (431)
+## Xong (432)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

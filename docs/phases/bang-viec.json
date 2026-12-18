@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 34
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 431
+      "count": 432
     }
   ],
   "items": [
@@ -12745,14 +12745,8 @@
       "title": "SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selector; lõi thêm G5 (đặt lại chỉ bản nháp, trạng thái…",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (phiên Claude, s047-47-pham-vi)",
-        "branch": "feat/s047-47-pham-vi",
-        "state": "đang làm",
-        "since": "2026-12-17",
-        "dot": "PHASE-047 · SUC-03 — FILTER / SCOPE: ô Chi nhánh của thanh lọc chuẩn qua ScopePanel của lõi (chỉ Áp…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
