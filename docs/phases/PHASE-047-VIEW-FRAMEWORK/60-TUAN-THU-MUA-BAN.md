@@ -74,3 +74,146 @@ Phạm vi đề xuất (Q047-4): `apps/web/src/phan-he/ban-hang` + `modules/phie
 | Người có nghề soát bản `en` | ☐ | ☐ |
 
 Bán hàng **không** được ghi "tuân thủ 100 %" khi bảng này còn ô ☐.
+
+## 4. Rà soát đồng bộ khuôn MH11: Mua hàng, Bán hàng, Kho, Danh mục (18/12/2026)
+
+<!-- [2026-12-18 07:03 PM Võ Hoàng] PHASE-047 — rà soát màn chạy thật 4 phân hệ so với khuôn MH11 (§3g BIZCITY-EXTENSION), ghi việc sửa theo nhóm, người đang giữ tệp (đóng góp) -->
+
+Mục này ghi kết quả rà soát giao diện, để kiểm lại và giao việc sửa. Không đổi mã.
+
+**Chuẩn so sánh.** Một khuôn MH11 ([BIZCITY-EXTENSION §3g](../../contracts/BIZCITY-EXTENSION-v1.md), [30 · Bảng điểm](30-BANG-DIEM.md)); chỉ đạo "đồng bộ 100 %, không vùng ngoại lệ". MH11 = Chứng từ mua hàng (`/mua-hang/tong-hop`):
+
+1. dải thẻ loại (`TheDanhSach`, tuỳ màn);
+2. một card chứa **thanh `ThanhDanhSach`** (`.ct-toolbar`):
+   - bên trái: chi nhánh, kỳ;
+   - bên phải, theo thứ tự: Thêm, Làm mới, Nhập Excel, Xuất Excel, In, Bộ lọc của tôi, Lọc, Cột, Hướng dẫn.
+
+   Không có nút nào trên `PageHeader`, không có tiêu đề trùng.
+3. **lưới `DataGrid gon`** (`.dgrid.gon`): Xuất và Cột nằm trên thanh, không có hàng "N dòng · Xuất Excel · Cột" riêng; có dòng Cộng và Tổng số;
+4. Xem nhanh bên dưới, nếu màn có.
+
+**Cách rà.**
+- Chạy từng mục menu trên bản cài local (Docker). Bản cài ở commit `a6e95d2aa`, **đứng sau `origin/dev` 64 commit**: màn nào đã sửa trên dev thì kiểm lại sau khi cập nhật bản cài.
+- Mỗi màn được chụp 1600×900 và đo phần tử đang hiện:
+  - có `.ct-toolbar` không;
+  - `.dgrid` có `gon` không;
+  - có `<table>` thô không;
+  - có lỗi hiện trên màn không;
+  - có tiêu đề `h1` riêng không.
+- Rồi xem ảnh từng màn lệch.
+- Ảnh và số đo giữ ở máy rà, không đưa vào repo, vì trong ảnh có dữ liệu thử của bản cài.
+
+**Kết quả.** 95 mục menu (MH11 có hai lối vào): **45 đạt · 50 lệch**.
+
+| Nhóm | Số mục | Việc |
+|---|---|---|
+| A. Báo cáo có thanh MH11 nhưng lưới chưa gọn | 16 | đổi lưới sang `gon` và nối Xuất / Cột lên thanh |
+| B. Danh sách chưa có thanh MH11 | 11 | thay `PageHeader` có nút bằng `ThanhDanhSach` và lưới `gon` |
+| C. Màn không phải danh sách (cài đặt, công thức, tài liệu, biểu đồ) | 8 | **chờ chốt khuôn** (Q-RS-1) |
+| D. Lời nhắc, lỗi hiển thị, chưa đủ dữ liệu để kết luận | 15 | sửa chữ hoặc kiểm lại với dữ liệu |
+
+### 4.1 Đạt (45)
+
+- **Mua:** MH11 (cả lối Trả tiền NCC), MH22, MH40, MH31, MH16, MH17, MH02, MH08, MH29, MH21, MH14, KHO05.
+- **Bán:** BH10, BH11.
+- **Kho:** KHO08, KHO09, KHO01, KHO02, KHO10, KHO12.
+- **Danh mục:**
+  - DM04 – DM15: DM04, DM05, DM06, DM07, DM08, DM09, DM10, DM11, DM12, DM13, DM14, DM15;
+  - DM17 – DM21: DM17, DM18, DM19, DM21;
+  - ACC1, ACC19, ACC20, ACC21, ACC24, ACC25, ACC37, ACC43.
+
+### 4.2 Nhóm A: báo cáo có thanh MH11, lưới chưa gọn (16)
+
+**Hiện trạng.** Thanh trên cùng đã đúng (chi nhánh, kỳ, icon Làm mới / In / Lọc / Hướng dẫn). Nhưng `DataGrid` không có `gon`, nên trên lưới còn một hàng "N dòng · Xuất Excel · Cột" và thanh không có icon Xuất, Cột.
+
+**Sửa.** Làm như MH11 ([`ChungTuPage.tsx`](../../../apps/web/src/phan-he/mua-hang/chung-tu/ChungTuPage.tsx), nhánh `gon`):
+- `DataGrid` nhận `gon`, `exportRef={nb.xuat}`, `columnsRef={nb.cot}` (`useNutBang`);
+- thanh nhận `bang={nb}`;
+- giữ tiêu đề in ("BẢNG KÊ…", "TỔNG HỢP…") nếu Q-RS-2 chốt giữ.
+
+| Mã | Màn | Tệp | Ghi chú | Đang giữ tệp |
+|---|---|---|---|---|
+| MH23, MH23A | Sổ chi tiết / Tổng hợp mua theo mặt hàng | `phan-he/mua-hang/chung-tu/ChungTuPage.tsx` (chế độ `report`) | **có thêm một thanh nút thứ hai** (Mở / sửa · In · Lập phiếu ở MH11 · Làm mới · Chi tiết dòng hàng / Cộng dồn theo mã hàng): gộp vào thanh MH11 (nút Thêm, menu dòng) và đưa "Chi tiết / Cộng dồn" thành thẻ | NT-MH-036 (kiennt), DIEUCHINH (hoanganh8389), KHO13 + DM16 (Nguyễn Văn Thủy) |
+| MH23B, MH23C | Tổng hợp mua theo chi nhánh / ngành, nhãn, nhóm | `phan-he/mua-hang/tong-hop/TongHopMuaPage.tsx` | thanh nút Xuất Excel · In riêng ở đầu card | — |
+| MH30 | Công nợ phải trả theo hợp đồng | `phan-he/mua-hang/hop-dong/CongNoHopDongPage.tsx` | | — |
+| MH32 – MH36 | 5 báo cáo hợp đồng / chính sách | `phan-he/mua-hang/hop-dong/BaoCaoHopDong.tsx` | MH32 có 2 lưới trên một màn | — |
+| ACC77 | Sổ nhật ký mua hàng | `phan-he/ke-toan/reports/JournalsPages.tsx` | ACC84 (cùng tệp) ở nhóm D | — |
+| ACC38 | Sổ tổng hợp công nợ | `phan-he/ke-toan/reports/PartnerBalancesPage.tsx` | | — |
+| ACC83 | Nhập – xuất – tồn | `phan-he/kho/inventory/InventoryPages.tsx` | | — |
+| BH04 | Lãi gộp | `phan-he/kho/reports/GoodsReportPages.tsx` | | — |
+| KHO07 | Đối chiếu kho và sổ cái | `phan-he/kho/inventory/DoiChieuKhoSoCaiPage.tsx` | | — |
+| KHO11 | Tồn có / không hoá đơn | `phan-he/kho/inventory/TonTheoHoaDonPage.tsx` | | TACHZ (Nguyễn Văn Thủy) |
+
+### 4.3 Nhóm B: danh sách chưa có thanh MH11 (11)
+
+**Hiện trạng.**
+- Tiêu đề `PageHeader` mang nút Làm mới · In · Hướng dẫn (có màn còn "+ Thêm …") ở góc phải.
+- Bộ lọc, ô tìm, thẻ con tự dựng trong thân màn.
+- Không có thanh `.ct-toolbar`.
+
+**Sửa.**
+- `ThanhDanhSach` (chi nhánh / kỳ nếu màn có lọc; Thêm nếu màn có lập).
+- `DataGrid gon`.
+- Bỏ nút trên `PageHeader`. Thẻ con của màn chuyển thành `TheDanhSach`.
+
+| Mã | Màn | Tệp | Hiện trạng thêm | Đang giữ tệp |
+|---|---|---|---|---|
+| MH05 | Công nợ phải trả NCC | `phan-he/mua-hang/han-muc/HanMucPage.tsx` | thẻ con tự dựng (Hạn mức / Đến hạn); thẻ hợp đồng dạng card, không lưới | — |
+| MH06 | Tính chiết khấu, thưởng cuối kỳ | `phan-he/mua-hang/thuong/ThuongPage.tsx` | dòng chọn tháng riêng trên lưới | — |
+| MH07 | Phân bổ & giá vốn thực tế | `phan-he/mua-hang/phan-bo/PhanBoPage.tsx` | thẻ con tự dựng, chưa có lưới khi trống | — |
+| MH09 | Quà tặng | `phan-he/mua-hang/qua-tang/QuaTangPage.tsx` | ô "Kỳ báo cáo" và 4 ô số tự dựng trên lưới | — |
+| MH04 | Chính sách thương mại NCC | `phan-he/mua-hang/chinh-sach/ChinhSachPage.tsx` | trang tổng quan dạng thẻ số; nút "+ Thêm chính sách", "Tiện ích" trên đầu | — |
+| MH26 | Tách / gộp mã con khi đặt hàng | `phan-he/mua-hang/bien-the/BienTheMatHangPage.tsx` | hai bảng thô, nút "Lưu cấu hình" trên đầu (gần màn cài đặt, xem Q-RS-1, §4.6) | — |
+| MH39 | So sánh chính sách giữa các chi nhánh | `phan-he/mua-hang/chinh-sach/SoSanhChinhSachPage.tsx` | bộ lọc dạng chip, bảng ma trận thô, nút "Tạo đơn mua" riêng | — |
+| KHO13 | Phân tích chuyển kho | `phan-he/kho/phan-tich-chuyen/PhanTichChuyenKhoPage.tsx` | ô chọn kho tổng / kho xuất dạng `<select>`; 4 thẻ số | KHO13 + DM16 (Nguyễn Văn Thủy) |
+| DM16 | Cơ cấu tổ chức | `features/catalog/co-cau/CoCauToChucPage.tsx` | thanh tự dựng (+ Thêm · Xem sơ đồ · ô Tìm kiếm · ô tích); "Giao diện đầy đủ", "…" trên đầu; lưới cây chưa gọn | KHO13 + DM16 (Nguyễn Văn Thủy) |
+| ACC95 | Hành trình mặt hàng | `phan-he/kho/hanh-trinh/HanhTrinhMatHangPage.tsx` | chỉ một ô tìm mặt hàng, chưa có thanh | — |
+| ACC49 | Tính giá vốn | `phan-he/kho/inventory/InventoryPages.tsx` | khung tham số (phạm vi / công thức / loại kho / tháng / nút Tính) + lịch sử bên trái + lưới chưa gọn | — |
+
+### 4.4 Nhóm C: màn không phải danh sách (8), chờ chốt khuôn
+
+Các màn này: MH12 Cài đặt mua hàng, MH18 Công thức đặt hàng, ACC49A Công thức giá vốn, MH20 Nhập dữ liệu khởi đầu, MH00 Tổng quan và dữ liệu mẫu, MH13 Tài liệu thiết kế dữ liệu mua hàng, MH28 Phân tích hàng hoá và giá vốn (tài liệu), BH29 Biểu đồ bán hàng.
+
+Tệp của từng màn:
+- `phan-he/mua-hang/cai-dat/CaiDatMuaPage.tsx`;
+- `ton-max/CongThucPage.tsx`;
+- `phan-he/kho/inventory/CongThucGiaVonPage.tsx`;
+- `khoi-dau/KhoiDauPage.tsx`;
+- `tong-quan/TongQuanMuaPage.tsx`;
+- `csdl/CsdlPage.tsx`;
+- `HieuNghiepVuPage.tsx`;
+- `phan-he/ban-hang/bieu-do/BieuDoBanHangTabs.tsx`.
+
+**Điểm chung.** Đều dùng `PageHeader` mang nút Làm mới · In · Hướng dẫn, thân màn là biểu mẫu / thẻ / văn bản / biểu đồ. MH11 không có khuôn cho loại màn này.
+
+**Đề xuất cho Q-RS-1.** Một thanh chung cho màn không phải danh sách:
+- `ThanhDanhSach` không có lưới, chỉ có Làm mới · In · Hướng dẫn và nút chính của màn (Lưu cấu hình, Nạp dữ liệu, Xuất báo cáo);
+- bỏ nút trên `PageHeader`;
+- thân màn giữ nguyên.
+
+Như vậy mọi màn cùng một chỗ đặt nút.
+
+### 4.5 Nhóm D: lời nhắc, lỗi hiển thị, chưa đủ dữ liệu (15)
+
+| Mã | Màn | Vấn đề | Sửa đề xuất |
+|---|---|---|---|
+| MH24, MH25 | Sổ kho / Tồn kho theo mặt hàng (`phan-he/mua-hang/bao-cao-kho/BaoCaoKhoPages.tsx`) | Lời nhắc "…rồi bấm **Tìm kiếm**". Nút Tìm kiếm nằm trong ngăn lọc bên phải, không thấy trên màn. | Lời nhắc nói đúng chỗ: "bấm biểu tượng Lọc rồi Tìm kiếm"; hoặc đưa nút Xem lên thanh. |
+| KHO06, ACC82 | Thẻ kho / Sổ chi tiết hàng hoá (`phan-he/kho/inventory/InventoryPages.tsx`) | "Chưa chọn mặt hàng, bấm vào ô **Mã hàng ở trên**". Ô Mã hàng nằm trong ngăn lọc đang đóng. | Đưa ô chọn mặt hàng lên thanh (như ô tìm ACC95), hoặc mở sẵn ngăn lọc khi chưa chọn mặt hàng. |
+| MH19 | Điều chuyển hàng về cửa hàng (`phan-he/mua-hang/ton-max/ChuyenShopPage.tsx`) | Mặc định chọn 2 / 3 chi nhánh. Chữ đỏ "Chi nhánh CN01 không có kho" giữa màn, như lỗi hệ thống. | Bỏ chi nhánh không có kho khỏi lựa chọn mặc định, hoặc báo bằng dòng nhắc nhẹ trên lưới, không bằng chữ đỏ. |
+| MH10 | Nhật ký mua hàng (`phan-he/mua-hang/nhat-ky/NhatKyMuaPage.tsx`) | Danh sách không phải `DataGrid` (không lọc cột, không Cột / Xuất); có nút "+ Thêm" trên màn nhật ký chỉ đọc. | `DataGrid gon`; bỏ hoặc giải thích nút Thêm. |
+| MH38 | Bảng giá mua | Chỉ hiện "Chưa đủ điều kiện để so sánh giá" khi chưa chọn chi nhánh. Thanh đúng. | Kiểm lại lưới khi có dữ liệu. |
+| BH01, BH02, BH03, BH05, ACC84, ACC64, ACC65, HH01 | Báo cáo bán hàng, nhật ký bán, thuế, chuyển kho | Thanh đúng. Kỳ mặc định (hôm nay / đầu tháng) không có số liệu ở bản cài thử, nên chưa thấy lưới. | Kiểm lại với kỳ có số liệu. Nếu lưới chưa gọn thì đưa vào nhóm A. |
+
+### 4.6 Câu hỏi chốt
+
+- **Q-RS-1.** Màn không phải danh sách (nhóm C, và MH26) dùng chung thanh `ThanhDanhSach` không lưới như đề xuất ở §4? Hay giữ `PageHeader` có nút?
+- **Q-RS-2.** Báo cáo dạng in (ACC38, ACC64, ACC65, ACC83, KHO07, KHO11) có giữ dòng tiêu đề lớn "BẢNG KÊ… / TỔNG HỢP… / Từ ngày… đến ngày…" giữa màn không? Hay chỉ hiện khi In / Xuất? MH11 không có dòng này.
+
+### 4.7 Thứ tự sửa đề xuất
+
+1. **Nhóm A** (16 mục, 9 tệp, cùng một cách sửa). Làm trước, vì thay đổi nhỏ và đều nhau. Bỏ qua tệp đang có người giữ (ChungTuPage, TonTheoHoaDonPage), hoặc nhờ người giữ làm luôn.
+2. **Nhóm D**, phần lời nhắc (MH24, MH25, KHO06, ACC82) và MH19, MH10: sửa chữ và trạng thái mặc định.
+3. **Nhóm B** (11 mục): mỗi màn một lát. KHO13, DM16 chờ dòng KHO13 + DM16 của Nguyễn Văn Thủy xong, hoặc nhờ Thủy theo §3g trong dòng đó.
+4. **Nhóm C**: sau khi chốt Q-RS-1.
+
+Mỗi lát sửa cần giữ chỗ riêng ở [CLAIMS](../CLAIMS.md) (mã S047 do chủ dự án cấp trong [40 · Checklist](40-MASTER-CHECKLIST.md)). Sửa xong: chụp lại đúng màn đó trên bản cài đã cập nhật, rồi đánh dấu vào mục này.
