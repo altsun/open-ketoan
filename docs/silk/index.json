@@ -60,14 +60,14 @@
         "lineage",
         "chứng từ"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "decided",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "commit": "5700fef955d219c059ef05e8970a8ec0563ae848",
       "path": "docs/silk/accounting.posting-traceability.silk.md",
       "relations": {
         "requires": [],
@@ -146,14 +146,14 @@
         "item identity",
         "gộp mã"
       ],
-      "version": "0.1.2",
+      "version": "0.2.0",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "commit": "5700fef955d219c059ef05e8970a8ec0563ae848",
       "path": "docs/silk/catalog.item-identity.silk.md",
       "relations": {
         "requires": [],
@@ -421,6 +421,48 @@
       }
     },
     {
+      "id": "inventory.replenishment-transfer",
+      "title": "Phân tích chuyển kho theo tồn max (KHO13)",
+      "intent": "Cho kho tổng biết mỗi cửa hàng thiếu bao nhiêu so với tồn max, để lập phiếu chuyển kho bổ sung mà không lập trùng.",
+      "keywords": [
+        "chuyển kho",
+        "tồn max",
+        "bổ sung hàng",
+        "cửa hàng",
+        "KHO13",
+        "replenishment",
+        "stock transfer"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "5700fef955d219c059ef05e8970a8ec0563ae848",
+      "path": "docs/silk/inventory.replenishment-transfer.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.transfer-request",
+          "inventory.stock-transfer"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "inventory.short-receipt-return",
       "title": "Nhận thiếu và chuyển trả",
       "intent": "Bên nhận ghi đủ số trên phiếu, phần thiếu lập thành phiếu chuyển trả nháp về bên gửi.",
@@ -506,6 +548,7 @@
         ],
         "extended_by": [],
         "related_by": [
+          "inventory.replenishment-transfer",
           "inventory.transfer-request"
         ],
         "superseded_by": [],
@@ -549,6 +592,7 @@
         "required_by": [],
         "extended_by": [],
         "related_by": [
+          "inventory.replenishment-transfer",
           "inventory.stock-transfer"
         ],
         "superseded_by": [],
@@ -716,6 +760,10 @@
       "repo": "hoanganh8389/open-ketoan",
       "commit": "75ef550d7b4a96f049c716e846ddb2afdc92a12b",
       "path": "docs/silk/trust.action-authorization.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SI-02"
+      ],
       "relations": {
         "requires": [],
         "extends": [],

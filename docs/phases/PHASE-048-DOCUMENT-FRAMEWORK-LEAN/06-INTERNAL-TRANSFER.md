@@ -17,7 +17,7 @@
 | Phiếu bị bên nhận từ chối | nhóm `done` (sai: đầu xuất đã huỷ) | nhóm `cancelled`, `status_raw = rejected` |
 | Phiếu trả → phiếu gốc | chỉ cột `return_of_id` | thêm liên kết `returns` trong `document_links` |
 | Dòng kho | `line_no` | thêm `line_key` |
-| Đối soát | KHO12 (lệch) | `bizcity_transfer_reconciliation`: lượng và giá trị theo nhóm, cộng riêng rồi ghép |
+| Đối soát | KHO12 (lệch) | `bizcity_transfer_reconciliation`: lượng theo nhóm; giá trị khi dòng kho có `amount`, còn lại theo phiếu giá vốn tháng ([03 §5](03-DATABASE-DESIGN.md)) |
 
 ## 3. Câu hỏi về 13681 ở hai đầu
 
@@ -37,5 +37,5 @@ Chuyển kho khác đơn vị hạch toán đang ghi 13681 ở **cả hai** đ�
 | Giao nhận | `pending_qty` của hàm đối soát |
 | Đồng bộ | `event_outbox`, `intake_inbox` |
 | Ghi sổ | `accounting_events.status` của hai đầu |
-| Đối soát | `pending_value` (khác 0 = còn chờ) |
+| Đối soát | `pending_qty` (khác 0 = còn chờ); `pending_value` khi có giá trị |
 | Thanh toán | không áp dụng cho chuyển kho cùng đơn vị; khác đơn vị theo `settles` (W2) |

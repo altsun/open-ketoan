@@ -49,7 +49,7 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-014 | Nhãn khai báo dịch được (`labelKey` cạnh `label`) | `label` một chuỗi | cột, menu, quy trình: 7 435 nhãn | nháp — **chưa gửi** |
 | VFER-015 | Đổi ngôn ngữ ngay trên màn, lưu theo người | đọc cài đặt lúc nạp | thanh trên cùng của app | nháp — **chưa gửi** |
 | VFER-016 | Danh mục công khai cho màn trước đăng nhập | `core.i18n.catalog` đòi `documents:read` | đăng nhập; người ít quyền | nháp — **chưa gửi** |
-| VFER-017 | Formatter lấy ngôn ngữ từ ngữ cảnh | formatter nhận ngôn ngữ bằng tham số | 654 chỗ tự định dạng | nháp — **chưa gửi** |
+| VFER-017 | Formatter lấy ngôn ngữ từ ngữ cảnh | formatter nhận ngôn ngữ bằng tham số | 654 chỗ tự định dạng | **đã gửi** open-silk (`useFormat`, `FormatProvider`, `intlLocale`) <!-- [2026-12-19 12:10 AM Võ Hoàng] PHASE-047 — Q-I18N-1…6 đã chốt (người phụ trách i18n được chủ giao, 18/12); VFER-017 gửi open-silk (đóng góp) --> |
 | VFER-018 | Thông báo lỗi hai ngôn ngữ theo mã | `message_vi` | lỗi ghi sổ, lỗi quyền | nháp — **chưa gửi** |
 | VFER-019 | Module SDK khai danh mục chữ | `defineMessages` gọi rời | `modules/*` | nháp — **chưa gửi** |
 | VFER-020 | Ngôn ngữ của mẫu in | `lang="vi"` ghi cứng | báo cáo in cho đối tác nước ngoài | nháp — **chưa gửi** |
@@ -62,6 +62,19 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 
 <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: VFER-013…021 là bản nháp i18n -->
 VFER-013 đã phát hành ở 0.9.0 (open-silk PR #719): `parseNum` / `numTyped` nhận `format` tuỳ chọn; không truyền thì đọc số kiểu Việt như cũ. VFER-014…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó.
+
+**Q-I18N-1…6 đã chốt (18/12/2026)** <!-- [2026-12-19 12:10 AM Võ Hoàng] PHASE-047 — Q-I18N-1…6 đã chốt (người phụ trách i18n được chủ giao, 18/12); VFER-017 gửi open-silk (đóng góp) -->: chủ giao Võ Hoàng toàn quyền i18n, VFER và chuyển DataGrid về lõi; Võ Hoàng chốt theo đề xuất.
+
+| Câu | Quyết định |
+|---|---|
+| Q-I18N-1 | Nhãn khai báo dùng `labelKey` cạnh `label` (`label` là chữ tiếng Việt dự phòng) |
+| Q-I18N-2 | Ngày luôn dd/MM/yyyy ở cả hai ngôn ngữ |
+| Q-I18N-3 | Số và tiền theo ngôn ngữ: `vi` 1.234.567,5 · `en` 1,234,567.5 |
+| Q-I18N-4 | Chữ vùng `shell` / `core` / `auth` nạp trước đăng nhập |
+| Q-I18N-5 | Thuật ngữ kế toán tiếng Anh do người có chuyên môn duyệt trước khi phát hành |
+| Q-I18N-6 | Cổng i18n chỉ chặn nợ mới; nợ cũ chỉ được giảm |
+
+Thứ tự làm: VFER-017 → 014 → 019 → 018 → 015, song song VFER-024. Rút gọn chữ trên màn làm **sau** khi chuẩn ngôn ngữ xong, để không phải sửa hai lần.
 
 Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
 

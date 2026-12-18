@@ -1222,6 +1222,9 @@ export interface InventoryMovementsTable {
   doc_type: string;
   doc_date: DateOnly;
   line_no: number;
+  /** lineKey của dòng khuôn nạp — danh tính dòng ổn định (0255, PHASE-048). NULL = dòng ghi trước 0255. */
+  // [2026-12-18 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-3: kiểu cột line_key
+  line_key: ColumnType<string | null, string | null | undefined, string | null>;
   kind: string;
   sku: string;
   name: Generated<string>;
