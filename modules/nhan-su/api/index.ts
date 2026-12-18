@@ -139,6 +139,10 @@ import toKhaiTncnXem from './actions/to-khai-tncn-xem.js';
 import toKhaiTncnMoBoSung from './actions/to-khai-tncn-mo-bo-sung.js';
 import toKhaiTncnDongBoSung from './actions/to-khai-tncn-dong-bo-sung.js';
 import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
+// [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp)
+import chungTuKtList from './actions/chung-tu-kt-list.js';
+import chungTuKtLap from './actions/chung-tu-kt-lap.js';
+import chungTuKtHuy from './actions/chung-tu-kt-huy.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -257,6 +261,7 @@ export default defineModule({
     toKhaiTncnNop,
     toKhaiTncnHuy,
     toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
+    chungTuKtList, chungTuKtLap, chungTuKtHuy,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

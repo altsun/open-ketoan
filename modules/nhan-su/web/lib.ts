@@ -246,7 +246,7 @@ export type OrderSuggest = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'text' }[] }[] = [
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
   { title: 'Nhắc hạn', note: 'Việc chưa xong (nộp BH, tờ khai 05/KK-TNCN, các đợt trả lương khai bên dưới) hiện ở khối "Việc cần làm" và gửi chuông mỗi sáng khi còn ≤ số ngày này tới hạn, khi quá hạn, và khi trả lương chậm từ 15 ngày (phải trả lãi).', items: [
@@ -285,6 +285,13 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   // [2026-12-17 03:05 PM khanhtd] PHASE-044 — G12 / NT-NS-006: nhóm trợ cấp BHXH trả thay lương (đóng góp)
   { title: 'Trợ cấp BHXH trả thay lương (loại journal)', note: 'Trợ cấp ốm đau, thai sản, dưỡng sức nhập ở Nộp BH theo đơn vị BHXH (NSU17, thẻ Trả thay lương); ghi sổ bảng lương tháng của kỳ trả thì mỗi dòng một phiếu theo lý do này, đối tượng = Cơ quan BHXH. Không vào chi phí. Tiền BHXH chuyển về lập phiếu thu ở Quỹ.', items: [
     { name: 'reasonBhxhBenefit', label: 'Trợ cấp BHXH trả thay lương', hint: 'Nợ 3383 / Có 33411', kind: 'reason' },
+  ] },
+  // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: nhóm chứng từ khấu trừ thuế TNCN — ký hiệu, tổ chức trả thu nhập (tạm, tới khi đọc được hồ sơ sổ — obs-0007) (đóng góp)
+  { title: 'Chứng từ khấu trừ thuế TNCN', note: 'Lập ở Thuế TNCN (NSU11, thẻ Chứng từ khấu trừ). Số chứng từ tăng liên tục theo ký hiệu; đổi ký hiệu thì đánh số lại từ 1. Tên, MST, địa chỉ in ở phần tổ chức trả thu nhập — tạm khai ở đây tới khi phần mềm đọc được hồ sơ của sổ; mỗi chứng từ lưu lại thông tin lúc lập.', items: [
+    { name: 'pitCertSymbol', label: 'Ký hiệu chứng từ', hint: 'Vd CT/27E; trống thì chưa lập được chứng từ', kind: 'text' },
+    { name: 'payerName', label: 'Tên tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
+    { name: 'payerTaxCode', label: 'MST tổ chức trả thu nhập', hint: 'Bắt buộc để lập chứng từ', kind: 'text' },
+    { name: 'payerAddress', label: 'Địa chỉ tổ chức trả thu nhập', hint: 'Được để trống', kind: 'text' },
   ] },
   { title: 'Duyệt bảng lương', note: 'Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người duyệt khác nhau.', items: [
     { name: 'approvalLevels', label: 'Số cấp duyệt', hint: '1 = một người duyệt; 2 = hai người duyệt khác nhau', kind: 'levels' },
@@ -432,6 +439,21 @@ export type Pit3335Check = { key: string; label: string; left: number; right: nu
 export type Pit3335 = {
   period: string; from: string; to: string; withheld: number; declared: number | null; declaredSeq: number | null; paid: number;
   ledger: { account: string; credit: number; debit: number; closing: number } | null; checks: Pit3335Check[]; matched: boolean;
+};
+// [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp)
+export type PitCertFigures = { taxable: number; insurance: number; deductions: number; assessable: number; pit: number };
+export type PitCert = {
+  id: string; employeeId: string; year: number; fromMonth: number; toMonth: number; symbol: string; number: number; no: string; issueDate: string;
+  snapshot: {
+    payer: { name: string; taxCode: string; address: string };
+    employee: { code: string; name: string; taxCode: string | null; idNumber: string | null; resident: boolean };
+    figures: PitCertFigures; sources: { runId: string; period: string; kind: 'salary' | 'bonus'; pit: number }[];
+  };
+  status: 'active' | 'cancelled'; replacesId: string | null; replacesNo: string | null; cancelledReason: string | null; cancelledAt: string | null;
+  createdBy: string; createdAt: string; version: number; changed: (keyof PitCertFigures)[] | null; stale: boolean;
+};
+export const PIT_CERT_FIGURE: Record<keyof PitCertFigures, string> = {
+  taxable: 'Tổng thu nhập chịu thuế', insurance: 'BH bắt buộc người lao động đóng', deductions: 'Tổng giảm trừ (gia cảnh + BH)', assessable: 'Thu nhập tính thuế', pit: 'Số thuế đã khấu trừ',
 };
 /** Dòng hiển thị tờ khai 05/KK: chỉ tiêu tổng, cột cư trú / không cư trú (null = không tách), cột cộng. Thứ tự theo mẫu TT 89/2026. */
 export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; non: PitFigureKey | null; total: PitFigureKey; count?: boolean; note?: string }[] = [

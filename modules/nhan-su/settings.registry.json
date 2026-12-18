@@ -477,6 +477,74 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.pit_cert_symbol",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.pit_cert_symbol",
+      "schema": "ký hiệu chứng từ khấu trừ thuế TNCN (G16, NT-NS-008), vd CT/27E: số chứng từ tăng liên tục theo ký hiệu; trống thì không lập được chứng từ",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chung-tu-kt.ts (lập chứng từ khấu trừ thuế TNCN)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.payer_name",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.payer_name",
+      "schema": "tên tổ chức trả thu nhập in trên chứng từ khấu trừ thuế TNCN (G16) — tạm khai ở đây tới khi module đọc được hồ sơ sổ (obs-0007); trống thì không lập được chứng từ",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chung-tu-kt.ts (lập chứng từ khấu trừ thuế TNCN)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.payer_tax_code",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.payer_tax_code",
+      "schema": "MST tổ chức trả thu nhập in trên chứng từ khấu trừ thuế TNCN (G16) — tạm, như payer_name; trống thì không lập được chứng từ",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chung-tu-kt.ts (lập chứng từ khấu trừ thuế TNCN)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.payer_address",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.payer_address",
+      "schema": "địa chỉ tổ chức trả thu nhập in trên chứng từ khấu trừ thuế TNCN (G16) — tạm, như payer_name; được để trống",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chung-tu-kt.ts (lập chứng từ khấu trừ thuế TNCN)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }

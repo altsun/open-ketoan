@@ -31,7 +31,7 @@ Quản lý hồ sơ nhân viên và hợp đồng lao động, chấm công và 
 | NSU13 | Lương năng suất cửa hàng | `/app/nhan-su/nang-suat` | kế toán / nhân sự lập quỹ, kế toán trưởng / chủ đơn vị duyệt |
 | NSU18 | Báo cáo nhân sự – lương | `/app/nhan-su/bao-cao` | kế toán, kế toán trưởng (chỉ xem); thẻ người phụ thuộc cần quyền xem thuế TNCN |
 
-Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML và chứng từ khấu trừ điện tử. Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương; riêng tạm ứng qua phần mềm cần bảng công kỳ đó (để biết công đã làm). <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (đóng góp) -->
+Chưa có: thanh toán phép chưa nghỉ cuối năm (khi nghỉ việc thì có — NSU12), doanh thu đọc thẳng từ POS (lương năng suất NSU13 nhập doanh thu theo báo cáo), hoa hồng cá nhân theo doanh số, lương net (doanh nghiệp chịu thuế thay), tờ khai XML, ký số và gửi điện tử chứng từ khấu trừ (bản giấy / PDF đã có — NSU11 thẻ Chứng từ khấu trừ). Chấm công không bắt buộc: kỳ không lập bảng công thì nhập công tay ở bảng lương; riêng tạm ứng qua phần mềm cần bảng công kỳ đó (để biết công đã làm). <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (đóng góp) -->
 
 ## 1. Thiết lập một lần (kế toán trưởng)
 
@@ -476,6 +476,18 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
    - Đang mở thì không huỷ ghi nhận lần nộp được (NS_TK_OPEN_EXISTS).
 9. **Đối chiếu 3335** (cuối tab Tờ khai 05/KK): nhập tài khoản thuế TNCN phải nộp của đơn vị (thường `3335`), bấm **Xem sổ**. Bốn dòng so: thuế đã khấu trừ trên bảng lương ↔ chỉ tiêu [42] lần nộp gần nhất; ↔ số đã nộp (phiếu nộp thuế TNCN của quý); ↔ phát sinh Có của tài khoản trong quý; phát sinh Nợ ↔ số đã nộp. Lệch thì xem lại trước khi khoá sổ tháng cuối quý — phần mềm **chưa tự chặn khoá sổ** khi lệch (đề xuất lõi obs-0008).
 
+### Chứng từ khấu trừ thuế TNCN (kế toán thuế) <!-- [2026-12-18 08:54 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp) -->
+
+Cấp cho người lao động để họ tự quyết toán hoặc đối chiếu. Chưa ký số, chưa gửi dữ liệu cho cơ quan thuế: in / lưu PDF rồi ký, đóng dấu như chứng từ giấy.
+
+1. NSU09, nhóm **Chứng từ khấu trừ thuế TNCN**: khai **ký hiệu** (vd `CT/27E`), **tên**, **MST** tổ chức trả thu nhập (địa chỉ được để trống). Thiếu thì không lập được (NS_CT_SETUP). Tên / MST / địa chỉ tạm khai ở đây tới khi phần mềm đọc được hồ sơ của sổ.
+2. NSU11, thẻ **Chứng từ khấu trừ**, bấm **+ Lập chứng từ**: chọn nhân viên (cả người đã nghỉ), năm, từ tháng – đến tháng (mặc định 1–12). Người ký HĐLĐ từ 3 tháng thường cấp một chứng từ cả năm; người vãng lai cấp theo lần hoặc khoảng tháng.
+3. Số liệu lấy từ bảng lương / đợt thưởng **đã ghi sổ** của người đó ở mọi chi nhánh: thu nhập chịu thuế, BH bắt buộc, thu nhập tính thuế, thuế đã khấu trừ — lưu lại lúc lập. Số chứng từ tăng liên tục theo ký hiệu (`0000001`…), không tái dùng.
+4. Một người không có hai chứng từ còn hiệu lực trùng tháng trong năm (NS_CT_OVERLAP). Khoảng tháng không có bảng đã ghi sổ thì không lập (NS_CT_NO_INCOME).
+5. Tích một dòng: **In** (hoặc bấm đúp), **Huỷ** (nhập lý do; giữ số), **Lập thay thế** cho dòng đã huỷ — chứng từ mới số mới, ghi "thay thế số …"; mỗi chứng từ huỷ chỉ thay một lần (NS_CT_REPLACE).
+6. Bảng lương bị bỏ ghi sổ / sửa sau khi đã cấp: phần mềm không chặn; dòng chứng từ hiện **Lệch: …** — huỷ và lập thay thế.
+7. Cần quyền *Thuế TNCN — lập* và quyền với mọi chi nhánh.
+
 ### Quyết toán năm thay nhân viên uỷ quyền (kế toán thuế)
 
 Thiết lập một lần: lý do **Thu thuế còn thiếu** (Nợ 33411 / Có 3335) và **Hoàn thuế nộp thừa** (Nợ 3335 / Có 33411) ở ACC18, khai ở NSU09 nhóm *Quyết toán thuế TNCN năm*.
@@ -633,6 +645,11 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_TK_NOT_DECLARED {S} | Mở khai bổ sung cho quý chưa nộp lần nào | Quý chưa nộp thì sửa bảng lương bình thường |
 | NS_TK_OPEN_EXISTS | Quý đã đang mở khai bổ sung; hoặc huỷ ghi nhận nộp khi đang mở | Nộp bổ sung hoặc đóng lần mở trước |
 | NS_TK_NOT_OPEN | Đóng khai bổ sung khi quý không có lần mở | Không cần làm gì |
+| NS_CT_SETUP <!-- [2026-12-18 08:54 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp) --> | Lập chứng từ khấu trừ khi chưa khai ký hiệu, tên hoặc MST tổ chức trả thu nhập | Khai ở NSU09 nhóm Chứng từ khấu trừ thuế TNCN |
+| NS_CT_OVERLAP | Người này đã có chứng từ còn hiệu lực trùng tháng | Huỷ chứng từ cũ rồi lập thay thế, hoặc chọn tháng chưa cấp |
+| NS_CT_NO_INCOME | Khoảng tháng không có bảng lương / đợt thưởng đã ghi sổ của người này | Ghi sổ bảng lương trước, hoặc chọn tháng khác |
+| NS_CT_REPLACE | Lập thay thế cho chứng từ chưa huỷ, của người khác, hoặc đã thay thế rồi | Huỷ chứng từ trước; mỗi chứng từ huỷ chỉ thay một lần |
+| NS_CT_CANCELLED | Huỷ chứng từ đã huỷ | Không cần làm gì |
 | NS_TK_OPEN_CHANGED | Đóng không khai khi số chỉ tiêu đã đổi so với lần nộp | Khai bổ sung trên cổng thuế rồi ghi nhận nộp bổ sung, hoặc sửa bảng lại cho khớp |
 | NS_TK_C16 / C23 / C29 / C32 | Kiểm trước khi nộp tờ khai sai | Kiểm lại bảng lương trong quý ở thẻ Bảng kê |
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |

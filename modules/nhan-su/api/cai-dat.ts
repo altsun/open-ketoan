@@ -31,6 +31,9 @@ export const KEY = {
   remindDays: 'bizcity.nhan_su.remind_days',
   // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: lý do trợ cấp BHXH trả thay lương (Nợ 3383 / Có 334) (đóng góp)
   reasonBhxhBenefit: 'bizcity.nhan_su.reason_bhxh_benefit',
+  // [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: ký hiệu chứng từ khấu trừ; tổ chức trả thu nhập tạm khai ở đây tới khi module đọc được hồ sơ sổ (obs-0007) (đóng góp)
+  pitCertSymbol: 'bizcity.nhan_su.pit_cert_symbol', payerName: 'bizcity.nhan_su.payer_name', payerTaxCode: 'bizcity.nhan_su.payer_tax_code',
+  payerAddress: 'bizcity.nhan_su.payer_address',
 } as const;
 export type SettingName = keyof typeof KEY;
 
