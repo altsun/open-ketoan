@@ -12,13 +12,14 @@
  */
 // [2026-12-16 01:55 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp, ghi sổ khi đã chuyển (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { LEDGER } from '@ketoan/ledger-port';
 import { bankHoldDays, settingText } from './cai-dat.js';
 import { bankFindings, c, dueOf, isDay, post, postedRun, reasonOf, syncPaid, throwFindings, type Finding, type Pending } from './chi-luong.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
 import { ORDER_FLOW, planStep } from './quy-trinh.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { getEmployee, getRun, type EmployeeRow, type RunRow, type Tx } from './store.js';
-import { getPayment, insertPayment, setLedgerStatus, toPayment, type PayMethod } from './store-chi.js';
+import { cancelPayment, getPayment, insertPayment, setLedgerStatus, toPayment, type PayMethod } from './store-chi.js';
 import {
   getOrder, insertOrder, linkPayment, listOrders, openOrderOf, orderLines, replaceLines, setOrder, stateOf, toOrder, toOrderLine, updateHead,
   type OrderHead, type OrderLineValues, type OrderRow, type OrderStatus,
@@ -248,6 +249,44 @@ export async function daChuyenLenhChi(ctx: ActionContext, i: VerbIn) {
     const out = await apply(ctx, tx, fresh, ['approved'], { status: 'transferred', transferred_by: ctx.actor.id, transferred_at: 'now' });
     await syncPaid(tx, (await getRun(tx, run.id, true))!, ctx.actor.id);
     return { ...out, payments };
+  });
+}
+
+// ── Ngân hàng trả về: huỷ cả lệnh (G13) ──────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-17 01:58 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lệnh đã chuyển bị ngân hàng trả về → đảo mọi phiếu chi của lệnh, bảng về còn phải chi (đóng góp)
+
+/**
+ * Ghi "ngân hàng trả về" cho lệnh đã chuyển: huỷ trong sổ từng phiếu chi lương của lệnh (mỗi phiếu ghi nhận ngay sau khi sổ huỷ,
+ * nên lỗi giữa chừng thì gọi lại chỉ huỷ phần còn lại), rồi lệnh → bounced và bảng lương về "đã ghi sổ" nếu đã chi đủ.
+ * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE).
+ */
+export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: string; bouncedOn: string }) {
+  const reason = i.reason.trim();
+  const { o, active } = await ctx.data.module(async (tx) => {
+    const o = await lockOrder(ctx, tx, i.id, i.version);
+    plan(ctx, o, 'tra-ve', reason);
+    if (!isDay(i.bouncedOn) || i.bouncedOn < o.pay_date) {
+      throw oneBlock('bouncedOn', 'NS_LC_BOUNCE_DATE', `Ngày ngân hàng trả về phải từ ngày chi ${o.pay_date} trở đi`);
+    }
+    const active = [];
+    for (const l of await orderLines(tx, o.id)) {
+      const p = l.payment_id ? await getPayment(tx, l.payment_id) : null;
+      if (p && p.status === 'active') active.push(p);
+    }
+    return { o, active };
+  });
+  const why = `Ngân hàng trả về lệnh chi ${o.doc_no}: ${reason}`.slice(0, 500);
+  for (const p of active) {
+    const res = await ctx.port(LEDGER).cancel(p.doc_key, why);
+    await ctx.data.module((tx) => cancelPayment(tx, p.id, why, res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : p.ledger_status, ctx.actor.id));
+  }
+  return ctx.data.module(async (tx) => {
+    const fresh = (await getOrder(tx, o.id, true))!;
+    const out = await apply(ctx, tx, fresh, ['transferred'], {
+      status: 'bounced', bounced_on: i.bouncedOn, bounced_reason: reason, bounced_by: ctx.actor.id, bounced_at: 'now',
+    });
+    await syncPaid(tx, (await getRun(tx, o.run_id, true))!, ctx.actor.id);
+    return out;
   });
 }
 

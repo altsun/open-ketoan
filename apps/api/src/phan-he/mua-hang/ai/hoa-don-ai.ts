@@ -22,6 +22,7 @@ import { writeAudit } from '../../../core/audit.js';
 import { partnerRepository } from '../../../modules/partners/partner.repository.js';
 import { layKetNoi } from './cau-hinh.js';
 import { MIME_DOC_DUOC, goiAi, layJson, type KetQuaAi, type TepGui } from './nha-cung-cap.js';
+import { maTienDoInput, type BaoTienDo } from './tien-do.js';
 import { chu, mstChuan, ngay, so } from './khung-hop-dong.js';
 import { LUONG, daDungThang } from './nhan-dien.js';
 import { importInvoices, invoiceInputSchema, prepareInvoices, saveInvoice, type InvoiceInput } from '../hoa-don.js';
@@ -120,6 +121,8 @@ export const docHoaDonInput = z.object({
   base64: z.string().min(1),
   /** Bỏ qua kết quả đã có của cùng tệp, đọc lại bằng AI. */
   lamLai: z.boolean().default(false),
+  /** Mã màn hình đặt để hỏi tiến độ (GET /api/v1/ai/tien-do/:ma). */
+  maTienDo: maTienDoInput,
 });
 export type DocHoaDonInput = z.infer<typeof docHoaDonInput>;
 
@@ -172,7 +175,8 @@ async function timDaCo(trx: Db, tenantId: string, p: ParsedInvoice) {
   return { id: String(r.id), label: invoiceLabel({ series: r.invoice_series, no: r.invoice_no }), total: Number(r.total), source: r.source, partnerCode: r.partner_code, lech };
 }
 
-export async function docHoaDonAi(trx: Db, tenantId: string, actor: { id: string; name: string }, input: DocHoaDonInput) {
+export async function docHoaDonAi(trx: Db, tenantId: string, actor: { id: string; name: string }, input: DocHoaDonInput, bao?: BaoTienDo) {
+  bao?.viec('Máy chủ đã nhận tệp, đang kiểm tra');
   const { cfg, ketNoi } = await layKetNoi(trx, tenantId, actor.name);
   const tep = tepTu(input);
   if (!(MIME_DOC_DUOC as readonly string[]).includes(tep.mime)) throw Errors.validation(`AI chỉ đọc PDF, PNG, JPG, WEBP, GIF — "${tep.ten}" không đọc được${/heic/i.test(tep.mime) ? ' (ảnh HEIC chụp từ iPhone: chuyển sang JPG)' : ''}`);
@@ -196,10 +200,11 @@ export async function docHoaDonAi(trx: Db, tenantId: string, actor: { id: string
     try {
       for (const them of ['', '\n\nLƯU Ý: lần trước bạn trả về không phải JSON hợp lệ. Chỉ trả về ĐÚNG MỘT đối tượng JSON, không chữ nào khác.']) {
         lanGoi++;
-        raw = await goiAi(ketNoi, { heThong: cauLenh(), noiDung: noiDung + them, tep: [tep], moHinh: cfg.moHinh, mucSuyNghi: cfg.mucSuyNghi });
+        raw = await goiAi(ketNoi, { heThong: cauLenh(), noiDung: noiDung + them, tep: [tep], moHinh: cfg.moHinh, mucSuyNghi: cfg.mucSuyNghi, bao });
         tokenVao += raw.tokenVao; tokenRa += raw.tokenRa; ms += raw.ms;
         ketQua = layJson(raw.text);
         if (ketQua) break;
+        if (lanGoi < 2) bao?.viec('Kết quả chưa đúng khuôn, yêu cầu AI đọc lại');
       }
       if (!ketQua) throw Errors.validation('AI trả kết quả không đúng khuôn JSON hai lần — thử lại, hoặc chọn mô hình khác ở Cấu hình AI (HT21)');
     } catch (e) {
@@ -211,6 +216,7 @@ export async function docHoaDonAi(trx: Db, tenantId: string, actor: { id: string
     ref = e.id;
   }
 
+  bao?.viec(tuBoNho ? 'Tệp này đã đọc trước đó, lấy lại kết quả cũ' : 'Đối chiếu nhà cung cấp, mã hàng, hoá đơn đã có', 'doi_chieu');
   const ds = chuanHoaHoaDonAi(ketQua!);
   const hoaDon: DeXuatHoaDon[] = [];
   for (const d of ds) {

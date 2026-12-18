@@ -24,10 +24,13 @@
 import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
-import { date as fmtDate, dateTime as fmtDateTime, money, ngayExcel, price } from '@/lib/format';
+import { date as fmtDate, dateTime as fmtDateTime, money, price } from '@/lib/format';
 import { Money } from './ui';
 import { KhongDuLieu } from './KhongDuLieu';
 import './khung/khung.css';
+// [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: cổng sang lưới lõi (bật thử theo cờ / prop `loi`) và hàm xuất thuần dùng chung (đóng góp)
+import { LuoiLoi, luoiLoiBat } from './bang-luoi/LuoiLoi';
+import { bangXuatApp } from './bang-luoi/xuatBang';
 
 /** price: đơn giá — như money nhưng giữ số lẻ (tới 4 chữ số); thành tiền vẫn dùng money (tròn đồng). */
 // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: kiểu cột `datetime` (thời điểm): hiện dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày giờ thật (đóng góp)
@@ -139,6 +142,8 @@ export interface DataGridProps<T> {
   khongChan?: boolean;
   /** Thanh nút ngoài bảng mở / đóng hộp ẩn hiện cột (nút gọi phải có thuộc tính data-dgrid-cot). */
   columnsRef?: { current: (() => void) | null };
+  /** S047-45 bật thử: vẽ bằng DataGrid của lõi (@bizcity/web-shell) thay cho lưới app. Mặc định theo cờ máy `?luoi=loi`. */
+  loi?: boolean;
 }
 
 type Display<T> = { kind: 'g'; key: string; label: ReactNode; count: number; level: number; open: boolean } | { kind: 'r'; r: T; i: number; level: number };
@@ -254,9 +259,20 @@ export function locSapXep<T>(rows: T[], columns: Column<T>[], o: {
   return list;
 }
 
+// [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: một chỗ nhận cột thao tác (tiêu đề "Chức năng") cho cả lưới app và bộ chuyển lưới lõi (đóng góp)
+/** Cột thao tác cuối bảng (NT-MH-054): màn chưa khai `ghim` thì tự ghim mép phải. */
+export function laCotChucNang<T>(c: Column<T>): boolean {
+  return c.header === 'Chức năng';
+}
+
 /* ------------------------------------------------------------------ bảng */
 
+/** Bảng lưới dùng chung. S047-45: `loi` (hoặc cờ máy `?luoi=loi`) ⇒ lưới lõi qua bộ chuyển; còn lại lưới app. */
 export function DataGrid<T>(p: DataGridProps<T>) {
+  return (p.loi ?? luoiLoiBat()) ? <LuoiLoi<T> {...p} /> : <LuoiApp<T> {...p} />;
+}
+
+function LuoiApp<T>(p: DataGridProps<T>) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<SapXep | null>(() => (p.defaultSort ? { key: p.defaultSort.key, dir: p.defaultSort.dir === 'desc' ? -1 : 1 } : null));
   const [saved, setSaved] = useState<Saved>(() => loadSaved(p.storageKey));
@@ -305,11 +321,14 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       const top = wrap.getBoundingClientRect().top + (panel?.scrollTop ?? 0);
       // Phần sau bảng trong cùng thẻ: phân trang, ghi chú… cộng lề dưới.
       let after = 18;
+      // [2026-12-17 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5: phần tử nổi (khung phiếu toàn trang, ngăn, hộp thoại — position fixed / absolute) không chiếm
+      //   chỗ dưới bảng: trước cộng cả chiều cao khung phiếu đang mở → bảng thu về tối thiểu (~4 dòng) và đóng phiếu không tính lại (đóng góp)
+      const noi = (el: Element) => { const pos = getComputedStyle(el).position; return pos === 'fixed' || pos === 'absolute'; };
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — trừ cả phần nằm SAU vùng bảng trong khối bảng (chân "Tổng số" của kiểu gọn…): trước không trừ → trang tràn, hai thanh cuộn dọc (đóng góp)
-      for (let el: Element | null = wrap.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
-      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
+      for (let el: Element | null = wrap.nextElementSibling; el; el = el.nextElementSibling) if (!noi(el)) after += (el as HTMLElement).offsetHeight;
+      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) if (!noi(el)) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
-      if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
+      if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask') && !noi(el)) after += (el as HTMLElement).offsetHeight;
       const goc = Math.floor(bottom - top - after);
       let h = Math.max(p.minFitHeight ?? 240, goc - thuBot.current);
       // [2026-12-02 08:38 PM kiennt] NT-MH-039 — kiểm lại: khung cuộn của trang (ws-panel / trang) vẫn tràn (lề, đệm của các lớp bọc ngoài) thì thu bảng đúng bằng phần tràn —
@@ -416,7 +435,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const rongCot = (c: Column<T>) => saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140);
   // [2026-12-09 kiennt] NT-MH-054 — cột cuối là cột thao tác (tiêu đề "Chức năng") mà màn chưa khai ghim → tự ghim mép phải, cuộn ngang vẫn thấy nút (đóng góp)
   const cotCuoi = cols[cols.length - 1];
-  const ghimCua = (c: Column<T>): Column<T>['ghim'] => c.ghim ?? (c === cotCuoi && c.header === 'Chức năng' ? 'phai' : undefined);
+  const ghimCua = (c: Column<T>): Column<T>['ghim'] => c.ghim ?? (c === cotCuoi && laCotChucNang(c) ? 'phai' : undefined);
   const ghimViTri = new Map<string, { side: 'left' | 'right'; off: number; bien: boolean }>();
   { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'phai'); for (let k = ds.length - 1; k >= 0; k--) { ghimViTri.set(ds[k]!.key, { side: 'right', off, bien: k === 0 }); off += rongCot(ds[k]!); } }
   { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'trai'); ds.forEach((c, k) => { ghimViTri.set(c.key, { side: 'left', off, bien: k === ds.length - 1 }); off += rongCot(c); }); }
@@ -457,54 +476,11 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   // Xuất Excel đúng những gì đang thấy: cột đang hiện, dòng sau lọc / sắp xếp, dòng tổng.
   // [2026-11-11 Nguyễn Văn Thủy] xuất qua lib/excelChuan: kẻ ô, tiêu đề cột nền xám (hai tầng gộp ô), số có phân cách, dòng tổng đậm (đóng góp)
   const exportExcel = async () => {
-    const xcols = cols.filter((c) => !c.noExport);
     const { luuExcel } = await import('@/lib/excelChuan');
-    // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: ô ngày / ngày giờ ra Excel là ngày thật (định dạng dd/mm/yyyy, dd/mm/yyyy hh:mm); chuỗi không phải ngày giữ nguyên chữ (đóng góp)
-    const cellValue = (c: Column<T>, r: T): string | number | Date => {
-      const v = valueOf(c, r);
-      if (v === null || v === undefined || oTrong(v)) return '';
-      if (isNumeric(c.type)) return Number(v);
-      if (c.type === 'check') return v ? 'x' : '';
-      if (c.type === 'date') return ngayExcel(String(v)) ?? fmtDate(String(v));
-      if (c.type === 'datetime') return ngayExcel(String(v), true) ?? fmtDateTime(String(v));
-      return String(v);
-    };
-    const aoa: (string | number | Date)[][] = [];
-    const merges: [number, number, number, number][] = [];
     // Dòng đầu tệp: tiêu đề báo cáo (lấy theo tên màn đang mở nếu không truyền riêng).
     const title = p.exportTitle ?? rootRef.current?.closest('.ws-panel, .page')?.querySelector('.page-title h1')?.textContent ?? '';
-    if (title) aoa.push([title], []);
-    const headerRows: number[] = [];
-    if (bands) {
-      // Tiêu đề hai tầng: dòng nhóm (gộp ngang theo nhóm), dòng tên cột; cột không nhóm gộp dọc hai dòng.
-      const r0 = aoa.length;
-      aoa.push(xcols.map((c) => c.band ?? headerTitle(c)), xcols.map((c) => headerTitle(c)));
-      headerRows.push(r0, r0 + 1);
-      let ci = 0;
-      for (const b of bandCells) {
-        if (b.band) { if (b.span > 1) merges.push([r0, ci, r0, ci + b.span - 1]); }
-        else merges.push([r0, ci, r0 + 1, ci]);
-        ci += b.span;
-      }
-    } else { headerRows.push(aoa.length); aoa.push(xcols.map((c) => headerTitle(c))); }
-    for (const { r } of view) aoa.push(xcols.map((c) => cellValue(c, r)));
-    // [2026-12-02 09:30 PM kiennt] NT-MH-039 — bảng gọn: nhãn dòng tổng "Cộng" như bảng hàng của phiếu (đóng góp)
-    if (showFooter) {
-      aoa.push(xcols.map((c, i) => {
-        if (c.footerValue) return c.footerValue(dataRows);
-        if (c.sum) return dataRows.reduce((t, r) => t + Math.round(Number(valueOf(c, r) ?? 0) * 100), 0) / 100;
-        if (typeof c.footer === 'string' || typeof c.footer === 'number') return c.footer;
-        return i === 0 ? `${p.footerLabel ?? (p.gon ? 'Cộng' : 'Tổng cộng')}` : '';
-      }));
-    }
-    const numFmt: Record<number, string> = {};
-    xcols.forEach((c, ci) => {
-      if (c.type === 'qty') numFmt[ci] = '#,##0.###;(#,##0.###)'; else if (c.type === 'price') numFmt[ci] = '#,##0.####;(#,##0.####)';
-      else if (c.type === 'date') numFmt[ci] = 'dd/mm/yyyy'; else if (c.type === 'datetime') numFmt[ci] = 'dd/mm/yyyy hh:mm';
-    });
-    const widths = xcols.map((c) => Math.min(60, Math.max(8, Math.round((saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140)) / 7))));
-    const stamp = new Date().toISOString().slice(0, 10);
-    await luuExcel(`${p.exportName ?? p.storageKey ?? 'bang'}-${stamp}.xlsx`, [{ name: (title || 'Bang').slice(0, 31), rows: aoa, headerRows, merges, numFmt, widths, plainBody: true }]);
+    const t = bangXuatApp({ cols, widths: saved.widths, view, dataRows, title, fileName: p.exportName ?? p.storageKey, footerLabel: p.footerLabel, gon: p.gon, coTong: showFooter });
+    await luuExcel(t.fileName, [{ name: t.name, rows: t.rows, headerRows: t.headerRows, merges: t.merges, numFmt: t.numFmt, widths: t.widths, plainBody: true }]);
   };
 
   if (p.exportRef) p.exportRef.current = () => void exportExcel();

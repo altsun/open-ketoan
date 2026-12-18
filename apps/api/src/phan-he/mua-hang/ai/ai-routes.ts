@@ -6,6 +6,7 @@
  *   PUT  /api/v1/ai/cau-hinh                   lưu cấu hình; apiKey = chuỗi (đặt) | null (xoá) | bỏ trống (giữ)
  *   POST /api/v1/ai/thu-ket-noi                gọi thử AI một câu ngắn, báo mô hình + thời gian
  *   POST /api/v1/ai/hop-dong/nhan-dien         đọc bản scan → JSON hop_dong_ai@1 + gợi ý khớp (KHÔNG ghi hợp đồng)
+ *   GET  /api/v1/ai/tien-do/:ma                tiến độ lượt đọc đang chạy của chính người bấm (hợp đồng, chính sách, hoá đơn)
  *   POST /api/v1/ai/nhat-ky/:id/ap-dung        ghi nhận kết quả đã áp vào hợp đồng nào
  *   POST /api/v1/ai/hop-dong/gan               gắn văn bản rời đã nhận diện (phụ lục, thông báo) vào hợp đồng gốc
  *   GET  /api/v1/ai/nhat-ky                    lịch sử nhận diện (JSONL)
@@ -18,7 +19,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { defineAction, mountActions, sameTx, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { db } from '../../../db/client.js';
-import { authOf, requirePermission } from '../../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../../core/auth.js';
 import { ok } from '../../../core/http.js';
 import { writeAudit } from '../../../core/audit.js';
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
@@ -28,6 +29,7 @@ import { KHUNG } from './khung-hop-dong.js';
 import { chiTiet, daDungThang, ganVaoHopDong, ghiApDung, goiYMauHoc, lichSu, nhanDienHopDong, nhanDienInput } from './nhan-dien.js';
 import { dsMauHoc, luuMauHoc, mauHocObject } from './mau-hoc.js';
 import { Errors } from '../../../core/errors.js';
+import { docTienDo, voiTienDo } from './tien-do.js';
 import './man-hinh-ai.js';
 
 const tags = ['AI nhận diện'];
@@ -47,6 +49,9 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       const khoa = await trangThaiKhoa(db, a.tenantId, a.actorName);
       return ok({ batDat: cfg.batDat, coKhoa: khoa.set, nhaCungCap: cfg.nhaCungCap, moHinh: cfg.moHinh, gioiHanMb: cfg.gioiHanMb, gioiHanThang: cfg.gioiHanThang, daDungThang: await daDungThang(a.tenantId), khung: KHUNG });
     } });
+  // Không cần quyền riêng: chỉ trả lượt do chính người đăng nhập bấm (khoá theo đơn vị + người), hoá đơn và hợp đồng dùng chung
+  r.get('/api/v1/ai/tien-do/:ma', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Tiến độ lượt đọc bằng AI của chính người gọi (null = chưa bắt đầu / đã hết hạn)', params: z.object({ ma: z.string().regex(/^[A-Za-z0-9-]{8,64}$/) }) },
+    handler: async (req) => { const a = authOf(req); return ok(docTienDo(a.tenantId, a.actor, req.params.ma)); } });
   r.get('/api/v1/ai/cau-hinh', { preHandler: xem, schema: { tags, summary: 'Cấu hình AI + tình trạng khoá (không trả giá trị khoá)' },
     handler: async (req) => {
       const a = authOf(req);
@@ -102,7 +107,7 @@ const aiActions: AnyActionDef[] = [
     evidence: { objectType: 'ai_nhan_dien' },
     handler: async (ctx, input) => {
       const a = ctx.legacyAuth;
-      return nhanDienHopDong(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input);
+      return voiTienDo(a.tenantId, a.actor, input.maTienDo, (bao) => nhanDienHopDong(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input, bao));
     },
   }),
   defineAction({

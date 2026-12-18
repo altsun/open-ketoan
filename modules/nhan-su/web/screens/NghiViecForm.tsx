@@ -5,6 +5,7 @@
  * Màn báo trước điều biết chắc (thiếu căn cứ, ngày sai); lỗi máy chủ tô đúng ô theo `error.fields`.
  */
 // [2026-12-14 03:40 PM khanhtd] PHASE-044 — B10 (S044-12): form hồ sơ nghỉ việc, bàn giao, bảng quyết toán (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -13,6 +14,77 @@ import {
 
 /** Một khoản của bảng quyết toán nghỉ việc (hiển thị). */
 type SettleRow = { key: string; label: string; amount: number; note: string; bold?: boolean };
+
+/** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU12 thật sự làm. */
+const dong = (...s: string[]) => s.join('\n');
+const GT = {
+  reason: dong(
+    'Chọn đúng trường hợp chấm dứt: quyết định thời hạn báo trước, trợ cấp thôi việc, bồi thường.',
+    'Nhân viên đơn phương nghỉ: máy tính thời hạn báo trước theo loại hợp đồng (Điều 35 BLLĐ); nghỉ sớm hơn thì cảnh báo kèm ngày nghỉ sớm nhất.',
+    'Nghỉ trước hạn báo trước mà không thoả thuận là nghỉ trái luật: không trợ cấp thôi việc, phải bồi thường (bảng quyết toán gợi ý sẵn). Hai bên đồng ý thì chọn "Hai bên thoả thuận".',
+    'Sa thải, kết thúc thử việc: không trợ cấp thôi việc. "Kết thúc thử việc" chỉ chọn được khi hợp đồng đang hiệu lực là thử việc.',
+  ),
+  requestDate: dong(
+    'Ngày nhân viên nộp đơn, hoặc ngày cửa hàng trưởng ghi nhận nhân viên bỏ việc.',
+    'Thời hạn báo trước đếm từ ngày này; ngày làm việc cuối không được trước ngày này (trừ lý do nghỉ không báo trước / bỏ việc).',
+  ),
+  lastDay: dong(
+    'Duyệt hồ sơ thì hợp đồng chấm dứt tại ngày này; từ ngày sau nhân viên không còn ở bảng công, bảng lương.',
+    'Hạn thanh toán = 14 ngày làm việc sau ngày này (Điều 48).',
+    'Phải có hợp đồng đang hiệu lực vào ngày này. Lý do hết hạn hợp đồng: thường là ngày hết hạn của hợp đồng (khác thì máy nhắc).',
+    'Lương đến ngày nghỉ nằm ở bảng lương tháng chứa ngày này (NSU04).',
+  ),
+  basis: dong(
+    'Bắt buộc: giấy tờ làm căn cứ chấm dứt — đơn xin nghỉ, biên bản vắng mặt, quyết định chấm dứt HĐLĐ số …',
+    'Lưu cùng hồ sơ để người duyệt đối chiếu.',
+  ),
+  note: 'Ghi chú nội bộ của hồ sơ nghỉ việc, chỉ xem ở hồ sơ này.',
+  branchCode: 'Chi nhánh của nhân viên nghỉ; dùng để lọc danh sách nhân viên ở ô bên cạnh.',
+  employeeId: dong(
+    'Danh sách là hồ sơ nhân viên của chi nhánh đã chọn.',
+    'Nhân viên phải có hợp đồng đang hiệu lực vào ngày làm việc cuối, không thì không lập được hồ sơ.',
+    'Hồ sơ lấy hợp đồng đó để tính thời hạn báo trước, tiền phép, trợ cấp, bồi thường.',
+  ),
+  leaveDays: dong(
+    'Ngày phép chưa nghỉ được trả tiền; gợi ý là số dư sổ phép (NSU08) tới ngày làm việc cuối.',
+    'Phép tháng cuối chưa cộng (chưa chốt công) thì sửa tay.',
+    'Tiền phép = lương theo HĐ / công chuẩn × số ngày; chịu thuế TNCN.',
+  ),
+  standardDays: dong(
+    'Gợi ý là công chuẩn của bảng lương tháng nghỉ; chưa có bảng thì 26. Phải lớn hơn 0.',
+    'Đơn giá ngày = lương theo HĐ / công chuẩn — dùng cho tiền phép và phần lương những ngày không báo trước của bồi thường.',
+  ),
+  insuredMonths: dong(
+    'Số tháng này được trừ khỏi thời gian tính trợ cấp thôi việc.',
+    'Nhân viên đã đóng BHTN từ trước khi dùng phần mềm thì nhập theo sổ BHXH.',
+  ),
+  paidBeforeMonths: dong(
+    'Cũng được trừ khỏi thời gian tính trợ cấp thôi việc.',
+    'Không có thì để 0.',
+  ),
+  severancePaid: dong(
+    'Mức luật (Điều 46): mỗi năm tính trợ cấp được nửa tháng lương bình quân 6 tháng liền kề; chỉ khi làm từ đủ 12 tháng và không nghỉ trái luật, không bị sa thải, không chỉ thử việc.',
+    'Phần theo luật không tính thuế. Nhập thấp hơn mức luật thì máy cảnh báo.',
+    'Ghi sổ theo lý do trợ cấp thôi việc khai ở NSU09 (Có 33411).',
+  ),
+  compensation: dong(
+    'Gợi ý chỉ có khi lý do là nghỉ không báo trước / bỏ việc.',
+    'Trừ vào số quyết toán; ghi sổ Nợ 33411 / Có 711 theo lý do bồi thường khai ở NSU09.',
+    'Khấu trừ lớn hơn số quyết toán thì bị chặn: giảm khấu trừ, phần còn lại thu bằng phiếu thu ở Quỹ.',
+  ),
+  shortage: dong(
+    'Nhập số thì bắt buộc ghi số biên bản ở ô "Căn cứ khấu trừ / ghi chú".',
+    'Trừ vào số quyết toán; ghi sổ Nợ 33411 / Có 1388.',
+  ),
+  settleNote: dong(
+    'Số biên bản kiểm quỹ, quyết định bồi thường… làm căn cứ khấu trừ.',
+    'Bắt buộc khi có thiếu hụt quỹ / tài sản.',
+  ),
+  actReason: dong(
+    'Bắt buộc khi huỷ hồ sơ nháp, trả lại, bỏ ghi sổ hoặc huỷ bảng quyết toán.',
+    'Lý do lưu cùng thao tác: hồ sơ huỷ hiện lý do huỷ; bảng bị trả lại / bỏ ghi sổ hiện lý do khi về nháp.',
+  ),
+};
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 type Head = { reason: TermReason; requestDate: string; lastDay: string; basis: string; note: string };
@@ -31,21 +103,21 @@ function HeadFields({ v, set, errs, disabled }: { v: Head; set: (k: keyof Head, 
   const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
   const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
   return <>
-    <div data-field="reason" style={{ gridColumn: 'span 2' }}><Field label="Lý do chấm dứt (bắt buộc)" hint="Nghỉ trước hạn báo trước mà không thoả thuận là nghỉ trái luật: không trợ cấp thôi việc, phải bồi thường">
+    <div data-field="reason" style={{ gridColumn: 'span 2' }}><Field label="Lý do chấm dứt (bắt buộc)" hint={GT.reason}>
       <select className={`input${bad('reason')}`} disabled={disabled} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do chấm dứt hợp đồng">
         {(Object.keys(TERM_REASON) as TermReason[]).map((k) => <option key={k} value={k}>{TERM_REASON[k]}</option>)}
       </select>
     </Field>{msg('reason')}</div>
-    <div data-field="requestDate"><Field label="Ngày nộp đơn / ghi nhận (bắt buộc)">
+    <div data-field="requestDate"><Field label="Ngày nộp đơn / ghi nhận (bắt buộc)" hint={GT.requestDate}>
       <input className={`input${bad('requestDate')}`} type="date" disabled={disabled} value={v.requestDate} onChange={(e) => set('requestDate', e.target.value)} title="Ngày nhân viên nộp đơn hoặc cửa hàng trưởng ghi nhận bỏ việc" />
     </Field>{msg('requestDate')}</div>
-    <div data-field="lastDay"><Field label="Ngày làm việc cuối (bắt buộc)" hint="= ngày chấm dứt hợp đồng; hạn thanh toán tính từ ngày này">
+    <div data-field="lastDay"><Field label="Ngày làm việc cuối (bắt buộc)" hint={`= ngày chấm dứt hợp đồng; hạn thanh toán tính từ ngày này\n${GT.lastDay}`}>
       <input className={`input${bad('lastDay')}`} type="date" disabled={disabled} value={v.lastDay} onChange={(e) => set('lastDay', e.target.value)} title="Ngày làm việc cuối" />
     </Field>{msg('lastDay')}</div>
-    <div data-field="basis" style={{ gridColumn: 'span 2' }}><Field label="Căn cứ (bắt buộc)">
+    <div data-field="basis" style={{ gridColumn: 'span 2' }}><Field label="Căn cứ (bắt buộc)" hint={GT.basis}>
       <input className={`input${bad('basis')}`} disabled={disabled} value={v.basis} onChange={(e) => set('basis', e.target.value)} title="Đơn xin nghỉ, biên bản vắng mặt, quyết định chấm dứt HĐLĐ số …" />
     </Field>{msg('basis')}</div>
-    <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú"><input className="input" disabled={disabled} value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
+    <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú" hint={GT.note}><input className="input" disabled={disabled} value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
   </>;
 }
 
@@ -85,12 +157,12 @@ export function NghiViecLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | unde
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
-          <div data-field="branchCode"><Field label="Chi nhánh">
+          <div data-field="branchCode"><Field label="Chi nhánh" hint={GT.branchCode}>
             <select className="input" value={branch} onChange={(e) => { setBranch(e.target.value); set('employeeId', ''); }} title="Chi nhánh của nhân viên">
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field></div>
-          <div data-field="employeeId" style={{ gridColumn: 'span 2' }}><Field label="Nhân viên (bắt buộc)" hint="Nhân viên đang có hợp đồng hiệu lực">
+          <div data-field="employeeId" style={{ gridColumn: 'span 2' }}><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
             <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên nghỉ việc">
               <option value="">— Chọn nhân viên —</option>
               {(emps.data?.items ?? []).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
@@ -253,14 +325,14 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
         {t && approved && st && <fieldset className="card card-body" data-field="run"><legend><b>Bảng quyết toán nghỉ việc</b>{run ? <span className="muted"> — {RUN_STATUS[run.status]}{run.docNo ? ` · ${run.docNo}` : ''}</span> : null}</legend>
           {run && runDraft && run.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
-            {settleInput('leaveDays', 'Ngày phép còn lại', `Sổ phép tới ngày nghỉ: ${t.suggest.leaveDays} ngày`)}
-            {settleInput('standardDays', 'Công chuẩn', 'Đơn giá ngày phép = lương HĐ / công chuẩn')}
-            {settleInput('insuredMonths', 'Số tháng đã đóng BHTN', `Theo sổ BHXH; phần mềm thấy ${t.suggest.insuredMonths} tháng ở hợp đồng có đóng BH`)}
-            {settleInput('paidBeforeMonths', 'Tháng đã được chi trợ cấp', 'Thời gian đã được chi trợ cấp thôi việc / mất việc trước đây')}
-            {settleInput('severancePaid', 'Trợ cấp thực chi', 'Trống = đúng mức luật; cao hơn thì phần vượt chịu thuế', sev ? String(sev.legal) : '')}
-            {settleInput('compensation', 'Bồi thường (trừ)', 'Nghỉ trái luật: nửa tháng lương + lương ngày không báo trước; trống = theo gợi ý', String(t.suggest.compensation.amount))}
-            {settleInput('shortage', 'Thiếu hụt quỹ / tài sản (trừ)', 'Chỉ khi có biên bản và nhân viên xác nhận')}
-            <div data-field="note"><Field label="Căn cứ khấu trừ / ghi chú"><input className={`input${bad('note')}`} disabled={!(runDraft || !run) || !canLap} value={st.note}
+            {settleInput('leaveDays', 'Ngày phép còn lại', `Sổ phép tới ngày nghỉ: ${t.suggest.leaveDays} ngày\n${GT.leaveDays}`)}
+            {settleInput('standardDays', 'Công chuẩn', GT.standardDays)}
+            {settleInput('insuredMonths', 'Số tháng đã đóng BHTN', `Theo sổ BHXH; phần mềm thấy ${t.suggest.insuredMonths} tháng ở hợp đồng có đóng BH\n${GT.insuredMonths}`)}
+            {settleInput('paidBeforeMonths', 'Tháng đã được chi trợ cấp', `Thời gian đã được chi trợ cấp thôi việc / mất việc trước đây\n${GT.paidBeforeMonths}`)}
+            {settleInput('severancePaid', 'Trợ cấp thực chi', `Trống = đúng mức luật; cao hơn thì phần vượt chịu thuế\n${GT.severancePaid}`, sev ? String(sev.legal) : '')}
+            {settleInput('compensation', 'Bồi thường (trừ)', `Nghỉ trái luật: nửa tháng lương + lương ngày không báo trước; trống = theo gợi ý\n${GT.compensation}`, String(t.suggest.compensation.amount))}
+            {settleInput('shortage', 'Thiếu hụt quỹ / tài sản (trừ)', `Chỉ khi có biên bản và nhân viên xác nhận\n${GT.shortage}`)}
+            <div data-field="note"><Field label="Căn cứ khấu trừ / ghi chú" hint={GT.settleNote}><input className={`input${bad('note')}`} disabled={!(runDraft || !run) || !canLap} value={st.note}
               onChange={(e) => setS('note', e.target.value)} title="Số biên bản kiểm quỹ, quyết định bồi thường…" /></Field>{msg('note')}</div>
           </div>
           {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) — bảng khoản quyết toán: nhãn | số tiền | căn cứ */}
@@ -299,7 +371,7 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
           </div>
         </fieldset>}
 
-        {t && (draft || approved) && (canLap || canDuyet) && <div data-field="reason"><Field label="Lý do (huỷ hồ sơ, trả lại, bỏ ghi sổ, huỷ bảng)">
+        {t && (draft || approved) && (canLap || canDuyet) && <div data-field="reason"><Field label="Lý do (huỷ hồ sơ, trả lại, bỏ ghi sổ, huỷ bảng)" hint={GT.actReason}>
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />
         </Field>{msg('reason')}</div>}
       </div>

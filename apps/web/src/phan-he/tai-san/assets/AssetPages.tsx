@@ -105,7 +105,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const choQ = useQuery({ queryKey: ['assets', 'pending-increase', today()], staleTime: 30_000, queryFn: () => api.get<SoDuCho>('/api/v1/assets/pending-increase', { to: today() }) });
   const soCho = choQ.data?.rows.length ?? 0;
   /** Mở thẻ mới điền sẵn từ dòng chứng từ. Dòng chờ ghi tăng (2411): nguyên giá = số còn lại, TK lấy theo nhóm (không lấy 2411), ngày ghi tăng = hôm nay. */
-  const lapTuDong = (u: UngVien) => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [], name: u.productName || u.description.replace(/\s+của\s+.*$/i, '').replace(/\s+—\s+[^—]*$/, '').slice(0, 200), branchCode: u.branchCode,
+  // [2026-12-17 09:45 PM kiennt] NT-KT-002 — SL / ĐVT điền sẵn từ dòng phiếu mua; gợi ý ACC33 tách TSCĐ (chia ngày) / CCDC (tháng sau mới đổi nơi) — mượn tệp của dòng DIEUCHINH, chỉ các câu này (đóng góp)
+  const lapTuDong = (u: UngVien) => setEditing({ isNew: true, kind, status: 'in_use', quantity: u.qty ?? 1, ...(u.unit ? { unit: u.unit } : {}), allocations: [], name: u.productName || u.description.replace(/\s+của\s+.*$/i, '').replace(/\s+—\s+[^—]*$/, '').slice(0, 200), branchCode: u.branchCode,
     ...(u.choGhiTang
       ? { acquiredDate: today() < u.docDate ? u.docDate : today(), startDate: today() < u.docDate ? u.docDate : today() }
       : { acquiredDate: u.docDate, startDate: u.docDate, ...(kind === 'fixed_asset' ? { assetAccount: u.account } : { depreciationAccount: u.account }) }),
@@ -317,8 +318,8 @@ interface SoKy { code: string; contractCode?: string | null; contractSeq?: numbe
 
 // [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — chọn dòng chứng từ mua đã ghi sổ (Nợ 211 / 213 / 242, đối ứng phải trả / tiền) chưa có thẻ → mở thẻ điền sẵn; lập thẻ không ghi sổ lại (tài liệu 40 B4) (đóng góp)
 // [2026-12-09 kiennt] NT-MH-053 — dòng chờ ghi tăng (Nợ 2411): amount = số còn lại, lineAmount = tiền dòng; lập thẻ dần, mỗi thẻ ghi Nợ TK nguyên giá / Có 2411 (đóng góp)
-interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; lineAmount?: number; choGhiTang?: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null }
-interface SoDuCho { to: string; total: number; ledgerBalance: number; rows: { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; description: string; partnerName: string | null; lineAmount: number; increased: number; remaining: number }[] }
+interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; lineAmount?: number; choGhiTang?: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null; qty?: number | null; unit?: string | null }
+interface SoDuCho { to: string; total: number; ledgerBalance: number; rows: { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; description: string; partnerName: string | null; lineAmount: number; increased: number; remaining: number; sku?: string | null; productName?: string | null; qty?: number | null; unit?: string | null }[] }
 function ChonChungTuMua({ kind, onClose, onPick, ghiChu, partnerCode }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void; ghiChu?: React.ReactNode; /** Chỉ chứng từ của NCC này (kỳ thanh toán hợp đồng). */ partnerCode?: string }) {
   const q = useQuery({ queryKey: ['assets', 'from-purchases', kind, partnerCode ?? ''], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind, ...(partnerCode ? { partnerCode } : {}) }) });
   return (
@@ -378,7 +379,7 @@ function SoDuChoGhiTang({ onClose, onPick }: { onClose: () => void; onPick: (u: 
               { key: 'increased', header: 'Đã ghi tăng', type: 'money', width: 115 },
               { key: 'remaining', header: 'Còn lại', type: 'money', width: 115 },
               { key: 'chon', header: '', noFilter: true, noSort: true, width: 90, value: () => '', render: (r) => den === today() ? <button type="button" className="btn btn-sm btn-primary"
-                onClick={() => onPick({ eventId: r.eventId, lineNo: r.lineNo, docNo: r.docNo, docDate: r.docDate, branchCode: r.branchCode, account: r.account, amount: r.remaining, lineAmount: r.lineAmount, choGhiTang: true, description: r.description, sku: null, productName: null, partnerName: r.partnerName })}>Lập thẻ</button> : null },
+                onClick={() => onPick({ eventId: r.eventId, lineNo: r.lineNo, docNo: r.docNo, docDate: r.docDate, branchCode: r.branchCode, account: r.account, amount: r.remaining, lineAmount: r.lineAmount, choGhiTang: true, description: r.description, sku: r.sku ?? null, productName: r.productName ?? null, partnerName: r.partnerName, qty: r.qty ?? null, unit: r.unit ?? null })}>Lập thẻ</button> : null },
             ] satisfies Column<SoDuCho['rows'][number]>[]} />
         )}
       </div>
@@ -824,7 +825,7 @@ function EventDialog({ kind, assetCode, onClose }: { kind: AssetEvent['kind']; a
         <Field label="Chi nhánh nhận">
           <BranchPicker activeOnly value={f.toBranchCode} onChange={(toBranchCode) => set({ toBranchCode })} />
         </Field>
-        <div className="full muted">Tháng điều chuyển, số trích được chia cho hai chi nhánh theo số ngày dùng ở mỗi nơi. Dòng phân bổ đã chỉ định chi nhánh chịu chi phí thì không đổi.</div>
+        <div className="full muted">{(assets.data ?? []).find((a) => a.code === f.assetCode)?.kind === 'fixed_asset' ? 'Tháng điều chuyển, số khấu hao được chia cho hai chi nhánh theo số ngày dùng ở mỗi nơi.' : 'Tháng điều chuyển vẫn phân bổ cho chi nhánh cũ; từ tháng sau phân bổ cho chi nhánh nhận.'} Dòng phân bổ đã chỉ định chi nhánh chịu chi phí thì không đổi.</div>
       </>}
       {kind === 'audit' && <>
         <Field label="Kết quả">
@@ -1030,7 +1031,7 @@ function CategoryForm({ value, parents, cap = 'nhom', onClose }: { value: Partia
 type EventPageKind = 'revaluation' | 'transfer' | 'audit';
 const EVENT_META: Record<EventPageKind, { title: string; code: string; subtitle: string }> = {
   revaluation: { title: 'Đánh giá lại tài sản', code: 'ACC32', subtitle: 'Điều chỉnh nguyên giá, khấu hao luỹ kế, thời gian sử dụng còn lại; mức trích mới tính từ tháng đánh giá lại' },
-  transfer: { title: 'Điều chuyển tài sản', code: 'ACC33', subtitle: 'Chuyển tài sản giữa chi nhánh; tháng điều chuyển chia số trích theo ngày cho hai nơi' },
+  transfer: { title: 'Điều chuyển tài sản', code: 'ACC33', subtitle: 'Chuyển tài sản giữa chi nhánh; TSCĐ chia số trích tháng điều chuyển theo ngày, CCDC / chờ phân bổ đổi nơi từ tháng sau' },
   audit: { title: 'Kiểm kê tài sản', code: 'ACC35', subtitle: 'Ghi kết quả kiểm kê từng tài sản: còn, hỏng, không dùng, thiếu' },
 };
 
@@ -1094,7 +1095,7 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
               {hachToan && <button type="button" className="btn btn-sm" disabled={!mot || Boolean(mot.postings?.length)} title={t('ketoan:hint.select_row')} onClick={() => mot && setPosting(mot)}>Hạch toán…</button>}
             </> }} />
           {kind === 'revaluation' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Không tự ghi sổ cái; bút toán (nếu có) lập bằng phiếu kế toán.<Hoi text="Phần mềm dùng số liệu ở đây để tính khấu hao các tháng sau." /></GoiY></div>}
-          {kind === 'transfer' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Sang đơn vị hạch toán khác: bấm <b>Hạch toán…</b> để lập phiếu ở cả hai bên.<Hoi text="Cùng đơn vị hạch toán: không ghi sổ, tháng điều chuyển chia số trích theo ngày cho hai nơi. Khác đơn vị: phiếu kế toán bên giao và bên nhận qua phải thu / phải trả nội bộ." /></GoiY></div>}
+          {kind === 'transfer' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Sang đơn vị hạch toán khác: bấm <b>Hạch toán…</b> để lập phiếu ở cả hai bên.<Hoi text="Cùng đơn vị hạch toán: không ghi sổ. TSCĐ: tháng điều chuyển chia số khấu hao theo ngày cho hai nơi. CCDC, chi phí chờ phân bổ: tháng điều chuyển vẫn phân bổ cho nơi cũ, từ tháng sau cho nơi nhận. Khác đơn vị: phiếu kế toán bên giao và bên nhận qua phải thu / phải trả nội bộ." /></GoiY></div>}
           <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
           {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có dòng nào trong khoảng ngày này" /> : <DataGrid gon columnsRef={nb.cot} exportRef={nb.xuat} exportName={meta.title} storageKey={meta.code.toLowerCase()} rows={q.data} rowKey={(r) => r.id} columns={[ch.cot, ...cols]} />}
         </div>
@@ -1313,7 +1314,8 @@ interface RegisterRow {
 }
 interface RegisterData { rows: RegisterRow[]; totals: { originalCost: number; opening: number; charge: number; adjust: number; closing: number; remaining: number } }
 
-function RegisterGrid({ data, storageKey, onRowClick }: { data: RegisterData; storageKey: string; onRowClick?: (r: RegisterRow) => void }) {
+// [2026-12-17 10:15 PM kiennt] NT-KT-002 — soLuong: cột ĐVT, Số lượng (ACC85, người dùng yêu cầu 17/12); không cộng dòng tổng vì khác đơn vị tính (đóng góp)
+function RegisterGrid({ data, storageKey, onRowClick, soLuong }: { data: RegisterData; storageKey: string; onRowClick?: (r: RegisterRow) => void; soLuong?: boolean }) {
   return (
     <DataGrid
       storageKey={storageKey}
@@ -1324,6 +1326,7 @@ function RegisterGrid({ data, storageKey, onRowClick }: { data: RegisterData; st
         { key: 'kindLabel', header: 'Nhóm' },
         { key: 'code', header: 'Mã', type: 'code' },
         { key: 'name', header: 'Tên' },
+        ...(soLuong ? [{ key: 'unit', header: 'ĐVT' }, { key: 'quantity', header: 'Số lượng', type: 'number' }] satisfies Column<RegisterRow>[] : []),
         { key: 'categoryName', header: 'Loại', hidden: true },
         { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
         { key: 'startDate', header: 'Ngày bắt đầu tính khấu hao', type: 'date' },
@@ -1379,7 +1382,7 @@ export function AssetRegisterPage({ preset }: { preset: RegisterPreset }) {
       >
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !q.data?.rows.length ? <Empty /> : <RegisterGrid data={q.data} storageKey={preset.code.toLowerCase()} />}
+          {q.isLoading ? <Loading /> : !q.data?.rows.length ? <Empty /> : <RegisterGrid data={q.data} storageKey={preset.code.toLowerCase()} soLuong={preset.code === 'ACC85'} />}
         </div>
       </FilterLayout>
     </>

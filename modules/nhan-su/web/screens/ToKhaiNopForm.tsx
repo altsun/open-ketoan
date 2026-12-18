@@ -3,11 +3,20 @@
  * Kiểm chặn sai thì máy từ chối; nộp 3335 còn thiếu chỉ cảnh báo. Sau khi ghi nhận, bảng lương / đợt thưởng trong quý không bỏ ghi sổ được.
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): form ghi nhận nộp tờ khai 05/KK-TNCN (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type PitDeclView, type PitDeclaration } from '../lib';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** Chữ của dấu ? cạnh nhãn ô (rê chuột để xem). */
+const H_NGAY_NOP = [
+  'Ngày đã nộp tờ khai trên cổng thuế. Phải sau khi hết quý (từ tháng đầu quý sau).',
+  'Hạn nộp là ngày cuối tháng đầu quý sau (quý 1 → 30/04).',
+  'Ghi nhận xong, máy lưu bản chụp số chỉ tiêu lúc này; bảng lương / đợt thưởng có kỳ trong quý không bỏ ghi sổ được nữa — sửa số thì khai bổ sung.',
+].join('\n');
+const H_GHI_CHU = 'Vd mã giao dịch trên cổng thuế; chỉ lưu để tra, không ảnh hưởng số tờ khai.';
 
 export function ToKhaiNopForm({ view, onClose, onDone }: { view: PitDeclView; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -56,10 +65,10 @@ export function ToKhaiNopForm({ view, onClose, onDone }: { view: PitDeclView; on
         {box('period')}
         {warns.map((w) => <div key={w.code} className="alert alert-warn" role="note">{w.title}</div>)}
         {view.next.kind === 'bo-sung' && view.changed.length > 0 && <div className="muted">Chỉ tiêu đổi so với lần nộp gần nhất: {view.changed.map((c) => `[${c.slice(1)}]`).join(', ')}.</div>}
-        <div data-field="submittedDate"><Field label="Ngày nộp cho cơ quan thuế">
+        <div data-field="submittedDate"><Field label="Ngày nộp cho cơ quan thuế" hint={H_NGAY_NOP}>
           <input className={`input${errs.submittedDate ? ' is-invalid' : ''}`} type="date" value={submittedDate} onChange={(e) => setDate(e.target.value)} title="Ngày đã nộp tờ khai trên cổng thuế" />
         </Field>{box('submittedDate')}</div>
-        <div data-field="note"><Field label="Ghi chú"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Vd mã giao dịch trên cổng thuế" /></Field></div>
+        <div data-field="note"><Field label="Ghi chú" hint={H_GHI_CHU}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Vd mã giao dịch trên cổng thuế" /></Field></div>
         <div className="muted">Phần mềm chưa xuất tệp XML (chờ mẫu / XSD của cơ quan thuế): khai trên cổng thuế theo số ở màn này rồi ghi nhận tại đây.</div>
       </div>
     </Modal>

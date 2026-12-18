@@ -297,6 +297,113 @@
       "hint": "Bấm Tính lại rồi gửi duyệt",
       "test": "apps/api/test/nhan-su-b6.test.ts#NS_BL_TIMESHEET_STALE",
       "basis": "Q-NSUD-06"
+    },
+    {
+      "id": "NSU04-18",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Truy lĩnh / truy thu: kỳ gốc trống hoặc không trước kỳ của bảng (NS_TL_ORIGIN_PERIOD)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.adjustments.*.originPeriod"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn tháng của bảng lương sai, trước kỳ đang làm",
+      "test": "apps/api/test/nhan-su-g17.test.ts#NS_TL_ORIGIN_PERIOD",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-19",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Truy lĩnh / truy thu: kỳ gốc không có bảng lương tháng đã ghi sổ / đã chi của người đó (NS_TL_ORIGIN_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.adjustments.*.originPeriod"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bảng gốc còn nháp / chờ duyệt / đã duyệt thì sửa ngay bảng gốc, không truy lĩnh",
+      "test": "apps/api/test/nhan-su-g17.test.ts#NS_TL_ORIGIN_OPEN",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU04-20",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Truy lĩnh / truy thu: số tiền bằng 0 (NS_TL_AMOUNT)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.adjustments.*.amount"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập số dương để truy lĩnh, số âm để truy thu",
+      "test": "modules/nhan-su/test/truy-linh.test.ts#NS_TL_AMOUNT",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-21",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Truy lĩnh / truy thu: thiếu lý do (NS_TL_REASON)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.adjustments.*.reason"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập lý do — in trên bảng lương và phiếu lương",
+      "test": "apps/api/test/nhan-su-g17.test.ts#NS_TL_REASON",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-22",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Truy thu đánh dấu \"lương đóng BH\" — giảm lương đóng BH hồi tố chưa hỗ trợ (NS_TL_INS_NEGATIVE)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.adjustments.*.insBase"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bỏ chọn \"Lương đóng BH\"; điều chỉnh BH với cơ quan BHXH riêng",
+      "test": "apps/api/test/nhan-su-g17.test.ts#NS_TL_INS_NEGATIVE",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU04-23",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "warn",
+      "when": "Truy thu vượt 30% thu nhập kỳ (trần thu hồi của chính sách) (NS_LUONG_TRUY_THU_CAP) — chỉ cảnh báo",
+      "target": {
+        "kind": "field",
+        "path": "adjustments"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Cân nhắc chia truy thu sang kỳ sau; vẫn lưu được",
+      "test": "apps/api/test/nhan-su-g17.test.ts#NS_LUONG_TRUY_THU_CAP",
+      "basis": "Q-CHUNG-06"
     }
   ]
 }

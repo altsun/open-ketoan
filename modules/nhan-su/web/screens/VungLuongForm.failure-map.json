@@ -1,0 +1,114 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU09",
+    "label": "NSU09 — Danh mục vùng lương (G14)",
+    "file": "modules/nhan-su/web/screens/VungLuongForm.tsx",
+    "route": "/app/nhan-su/cai-dat",
+    "entities": [
+      "nhan-su/vung-luong",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:nhan-vien-xem. Thêm / sửa: nhan-su:cai-dat-sua (chủ đơn vị, kế toán trưởng), và phải có quyền mọi chi nhánh (sửa vùng đổi hồ sơ của mọi chi nhánh). Không quyền → ẩn nút, máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Vùng không ghi sổ. Không xoá — ngừng dùng; mã không đổi sau khi lập (NS_VUNG_CODE_FIXED). Sửa vùng pháp lý → hồ sơ gắn mục đổi vùng theo, bảng lương đã tính giữ số cũ (NT-NS-002 §3.7)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản (rowVersion): người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp dụng — mục vùng không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Mã vùng duy nhất không phân biệt hoa thường (NS_VUNG_DUP): bấm hai lần lần sau bị chặn."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Mã, tên bắt buộc (báo trước ở ô); vùng pháp lý chọn I–IV."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Vùng pháp lý: I–IV cố định; mức tiền từng vùng ở thư viện tham số pháp lý, không chọn ở đây."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU09V-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Mã vùng đã có (NS_VUNG_DUP)",
+      "target": {
+        "kind": "field",
+        "path": "code"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Mỗi mục một mã — sửa mục đã có",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_VUNG_DUP",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU09V-02",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đổi mã của mục đã lập (NS_VUNG_CODE_FIXED)",
+      "target": {
+        "kind": "field",
+        "path": "code"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ngừng dùng mục cũ và lập mục mới",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_VUNG_CODE_FIXED",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU09V-03",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có nhan-su:cai-dat-sua) khai vùng",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị khai",
+      "test": "apps/api/test/nhan-su-g14.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

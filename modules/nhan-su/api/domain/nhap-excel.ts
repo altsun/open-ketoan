@@ -1,0 +1,250 @@
+/**
+ * Nhập Excel nhân sự (PHASE-044) — hàm thuần: đọc ô của tệp (chuỗi) thành đầu vào của hàm lưu. Không chạm CSDL.
+ *
+ * Ô nhận nhiều cách viết người dùng hay gõ: ngày dd/mm/yyyy · yyyy-mm-dd · số ngày của Excel; tháng mm/yyyy · yyyy-mm; có / không,
+ * x, 1 / 0; vùng 1–4 hoặc I–IV; nhãn tiếng Việt (có dấu hay không) hoặc mã máy. Ô sai trả lỗi theo tên cột, không đoán.
+ * Luật nghiệp vụ (CCCD 12 số, lương tối thiểu, ngày công…) vẫn do hàm lưu kiểm — ở đây chỉ đổi dạng.
+ */
+// [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: đọc ô hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
+import { DAY_CODES, HALF_CODES } from './cham-cong.js';
+import type { ContractKind, DependentIn, EmployeeIn, ProbationLevel } from './rules.js';
+
+export type Cells = Record<string, string | undefined>;
+/** Kết quả đọc một dòng: giá trị đã đổi dạng + lỗi theo cột (câu tiếng Việt). */
+export type Doc<T> = { value: T; errors: string[] };
+
+/** Bỏ dấu, chữ thường, gộp khoảng trắng — để so nhãn. */
+export const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+const t = (v: string | undefined) => (v ?? '').trim();
+const pad = (n: number | string) => String(n).padStart(2, '0');
+
+/** Số ngày của Excel (1900) → yyyy-mm-dd. */
+function serial(n: number): string {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+const validDay = (s: string) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+
+/** Ô ngày → yyyy-mm-dd; trống → ''; sai → null. */
+export function oNgay(v: string | undefined): string | null {
+  const s = t(v);
+  if (!s) return '';
+  let out: string | null = null;
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) { const [y, m, d] = s.split('-'); out = `${y}-${pad(m!)}-${pad(d!)}`; }
+  else {
+    const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+    if (m) out = `${m[3]!.length === 2 ? `20${m[3]}` : m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`;
+    else if (/^\d{5}(\.\d+)?$/.test(s)) out = serial(Number(s));
+  }
+  return out && validDay(out) ? out : null;
+}
+
+/** Ô tháng → yyyy-mm; trống → ''; sai → null. Nhận cả một ngày (lấy tháng của ngày đó). */
+export function oThang(v: string | undefined): string | null {
+  const s = t(v);
+  if (!s) return '';
+  let m = s.match(/^(\d{1,2})[/.-](\d{4})$/);
+  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${m[2]}-${pad(m[1]!)}` : null;
+  m = s.match(/^(\d{4})[/.-](\d{1,2})$/);
+  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}-${pad(m[2]!)}` : null;
+  const d = oNgay(s);
+  return d ? d.slice(0, 7) : null;
+}
+
+const CO = new Set(['co', 'x', '1', 'true', 'yes', 'y', 'dung', 'dong', 'cu tru']);
+const KHONG = new Set(['khong', '0', 'false', 'no', 'n', 'sai', 'khong dong', 'khong cu tru']);
+/** Ô có / không → boolean; trống → undefined (giữ mặc định); sai → null. */
+export function oCo(v: string | undefined): boolean | undefined | null {
+  const s = boDau(t(v));
+  if (!s) return undefined;
+  if (CO.has(s)) return true;
+  if (KHONG.has(s)) return false;
+  return null;
+}
+
+/** Ô số tiền / số giờ: "1.000.000", "1,000,000", "7,5", "1 000 000"; trống → undefined; sai → NaN. */
+export function oSo(v: string | undefined): number | undefined {
+  let s = t(v).replace(/\s/g, '');
+  if (!s) return undefined;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  else s = s.replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4 };
+/** Ô vùng lương: 1–4, I–IV, "Vùng II"; trống → undefined; sai → null. */
+export function oVung(v: string | undefined): number | undefined | null {
+  const s = boDau(t(v)).replace(/^vung\s*/, '');
+  if (!s) return undefined;
+  if (/^[1-4]$/.test(s)) return Number(s);
+  return ROMAN[s] ?? null;
+}
+
+/** Ô nhãn: khớp mã máy hoặc nhãn (không dấu, không phân biệt hoa thường); trống → undefined; sai → null. */
+export function oNhan<K extends string>(v: string | undefined, labels: Record<K, string>, extra: Record<string, K> = {}): K | undefined | null {
+  const s = boDau(t(v));
+  if (!s) return undefined;
+  for (const [k, l] of Object.entries(labels) as [K, string][]) if (boDau(k) === s || boDau(l) === s) return k;
+  return extra[s] ?? null;
+}
+
+export const NV_STATUS = { probation: 'Thử việc', official: 'Chính thức', left: 'Đã nghỉ' } as const;
+export const COST_GROUP = { production: 'Trực tiếp sản xuất', production_overhead: 'Quản lý phân xưởng', selling: 'Bán hàng', admin: 'Quản lý doanh nghiệp' } as const;
+const COST_EXTRA: Record<string, keyof typeof COST_GROUP> = { 'san xuat': 'production', 'phan xuong': 'production_overhead', 'quan ly': 'admin', qldn: 'admin' };
+export const HD_KIND: Record<ContractKind, string> = { probation: 'Thử việc', fixed_term: 'Xác định thời hạn', indefinite: 'Không xác định thời hạn' };
+const KIND_EXTRA: Record<string, ContractKind> = { 'co thoi han': 'fixed_term', 'khong thoi han': 'indefinite', xdth: 'fixed_term', kxdth: 'indefinite' };
+export const HD_LEVEL: Record<ProbationLevel, string> = { quan_ly: 'Quản lý doanh nghiệp', cao_dang: 'Cao đẳng trở lên', trung_cap: 'Trung cấp, công nhân kỹ thuật', khac: 'Công việc khác' };
+const LEVEL_EXTRA: Record<string, ProbationLevel> = { 'quan ly': 'quan_ly', 'cao dang': 'cao_dang', 'dai hoc': 'cao_dang', 'trung cap': 'trung_cap', 'cong nhan ky thuat': 'trung_cap', khac: 'khac' };
+
+const opt = (s: string | undefined) => (t(s) ? t(s) : undefined);
+
+// ── Hồ sơ nhân viên ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Các ô hồ sơ đọc được (undefined = ô trống: thêm mới lấy mặc định, cập nhật giữ giá trị cũ). Không gồm người phụ thuộc. */
+export type EmployeeCells = Partial<Omit<EmployeeIn, 'dependents'>>;
+
+export function docNhanVien(c: Cells): Doc<EmployeeCells> {
+  const e: string[] = [];
+  const v: EmployeeCells = {
+    code: t(c.code), fullName: opt(c.fullName), branchCode: opt(c.branchCode), idNumber: opt(c.idNumber), personalTaxCode: opt(c.personalTaxCode),
+    socialInsuranceNo: opt(c.socialInsuranceNo), bankAccount: opt(c.bankAccount), bankName: opt(c.bankName), orgUnitCode: opt(c.orgUnitCode),
+    partnerCode: opt(c.partnerCode), note: opt(c.note),
+    wageZoneCode: opt(c.wageZoneCode), // [2026-12-17 12:00 PM khanhtd] PHASE-044 — G14 / NT-NS-002: mã mục danh mục vùng lương (đóng góp)
+  };
+  const hire = oNgay(c.hireDate);
+  if (hire === null) e.push(`Ngày vào làm "${t(c.hireDate)}" không đọc được — ghi dd/mm/yyyy`); else if (hire) v.hireDate = hire;
+  const region = oVung(c.wageRegion);
+  if (region === null) e.push(`Vùng lương "${t(c.wageRegion)}" phải là I, II, III, IV (hoặc 1–4)`); else if (region) v.wageRegion = region;
+  const st = oNhan(c.status, NV_STATUS);
+  if (st === null) e.push(`Trạng thái "${t(c.status)}" phải là Thử việc, Chính thức hoặc Đã nghỉ`); else if (st) v.status = st;
+  const cg = oNhan(c.costGroup, COST_GROUP, COST_EXTRA);
+  if (cg === null) e.push(`Nhóm chi phí "${t(c.costGroup)}" phải là ${Object.values(COST_GROUP).join(', ')}`); else if (cg) v.costGroup = cg;
+  for (const [k, label] of [['unionMember', 'Đoàn viên'], ['taxResident', 'Cư trú'], ['confidential', 'Lương bảo mật']] as const) {
+    const b = oCo(c[k]);
+    if (b === null) e.push(`${label} "${t(c[k])}" phải là Có hoặc Không`); else if (b !== undefined) v[k] = b;
+  }
+  const al = oSo(c.annualLeaveBase);
+  if (al !== undefined) { if (al === 12 || al === 14 || al === 16) v.annualLeaveBase = al; else e.push(`Phép năm cơ bản "${t(c.annualLeaveBase)}" phải là 12, 14 hoặc 16 ngày`); }
+  return { value: v, errors: e };
+}
+
+/** Thêm mới: ô trống lấy mặc định của form; thiếu ô bắt buộc thì để hàm lưu báo. */
+export function hoSoMoi(v: EmployeeCells): Omit<EmployeeIn, 'dependents'> {
+  return {
+    code: v.code ?? '', fullName: v.fullName ?? '', branchCode: v.branchCode ?? '', hireDate: v.hireDate ?? '', wageRegion: v.wageRegion ?? 1,
+    idNumber: v.idNumber ?? null, personalTaxCode: v.personalTaxCode ?? null, socialInsuranceNo: v.socialInsuranceNo ?? null, bankAccount: v.bankAccount ?? null,
+    bankName: v.bankName ?? null, status: v.status ?? 'probation', note: v.note ?? '', unionMember: v.unionMember ?? false, taxResident: v.taxResident ?? true,
+    costGroup: v.costGroup ?? 'admin', orgUnitCode: v.orgUnitCode ?? null, confidential: v.confidential ?? false, partnerCode: v.partnerCode ?? null,
+    annualLeaveBase: v.annualLeaveBase ?? 12, wageZoneCode: v.wageZoneCode ?? null,
+  };
+}
+
+/** Cập nhật: chỉ ô có giá trị đè lên hồ sơ đang có (ô trống = giữ nguyên). */
+export function hoSoGop(cur: Omit<EmployeeIn, 'dependents'>, v: EmployeeCells): Omit<EmployeeIn, 'dependents'> {
+  const out = { ...cur };
+  for (const [k, x] of Object.entries(v)) if (x !== undefined && x !== '') (out as Record<string, unknown>)[k] = x;
+  return out;
+}
+
+// ── Người phụ thuộc ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export function docNguoiPhuThuoc(c: Cells): Doc<{ employeeCode: string } & DependentIn> {
+  const e: string[] = [];
+  const from = oThang(c.fromMonth);
+  const to = oThang(c.toMonth);
+  if (from === null) e.push(`Từ tháng "${t(c.fromMonth)}" không đọc được — ghi mm/yyyy`);
+  if (to === null) e.push(`Đến tháng "${t(c.toMonth)}" không đọc được — ghi mm/yyyy hoặc để trống`);
+  return {
+    value: {
+      employeeCode: t(c.employeeCode), fullName: t(c.fullName), relation: t(c.relation), idNumber: opt(c.idNumber) ?? null, taxCode: opt(c.taxCode) ?? null,
+      fromMonth: from ?? '', toMonth: to || null,
+    },
+    errors: e,
+  };
+}
+
+/** Cùng một người phụ thuộc: trùng CCCD, trùng MST, hoặc (cả hai không có giấy tờ) trùng họ tên. */
+export function cungNguoi(a: DependentIn, b: DependentIn): boolean {
+  if (a.idNumber && b.idNumber) return a.idNumber.trim() === b.idNumber.trim();
+  if (a.taxCode && b.taxCode) return a.taxCode.trim() === b.taxCode.trim();
+  return boDau(a.fullName) === boDau(b.fullName);
+}
+
+/** Gộp dòng nhập vào danh sách người phụ thuộc đang có: trùng người thì thay, không thì thêm. */
+export function gopNguoiPhuThuoc(list: DependentIn[], d: DependentIn): { list: DependentIn[]; action: 'create' | 'update' } {
+  const k = list.findIndex((x) => cungNguoi(x, d));
+  if (k < 0) return { list: [...list, d], action: 'create' };
+  return { list: list.map((x, i) => (i === k ? d : x)), action: 'update' };
+}
+
+// ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type ContractCells = {
+  employeeCode: string; contractNo: string; kind: ContractKind; probationLevel: ProbationLevel | null; startDate: string; endDate: string | null;
+  baseSalary: number; insAllowance: number; insured: boolean; note?: string;
+};
+
+export function docHopDong(c: Cells): Doc<ContractCells> {
+  const e: string[] = [];
+  const kind = oNhan(c.kind, HD_KIND, KIND_EXTRA);
+  if (!kind) e.push(kind === null ? `Loại hợp đồng "${t(c.kind)}" phải là ${Object.values(HD_KIND).join(', ')}` : 'Thiếu loại hợp đồng');
+  const level = oNhan(c.probationLevel, HD_LEVEL, LEVEL_EXTRA);
+  if (level === null) e.push(`Mức công việc thử việc "${t(c.probationLevel)}" phải là ${Object.values(HD_LEVEL).join(', ')}`);
+  const start = oNgay(c.startDate);
+  if (!start) e.push(start === null ? `Ngày bắt đầu "${t(c.startDate)}" không đọc được — ghi dd/mm/yyyy` : 'Thiếu ngày bắt đầu');
+  const end = oNgay(c.endDate);
+  if (end === null) e.push(`Ngày kết thúc "${t(c.endDate)}" không đọc được — ghi dd/mm/yyyy hoặc để trống`);
+  const salary = oSo(c.baseSalary);
+  if (salary === undefined || Number.isNaN(salary)) e.push(salary === undefined ? 'Thiếu lương cơ bản' : `Lương cơ bản "${t(c.baseSalary)}" không phải số`);
+  const ins = oSo(c.insAllowance);
+  if (Number.isNaN(ins)) e.push(`Phụ cấp tính BHXH "${t(c.insAllowance)}" không phải số`);
+  const insured = oCo(c.insured);
+  if (insured === null) e.push(`Đóng bảo hiểm "${t(c.insured)}" phải là Có hoặc Không`);
+  return {
+    value: {
+      employeeCode: t(c.employeeCode), contractNo: t(c.contractNo), kind: kind ?? 'probation', probationLevel: level ?? null, startDate: start ?? '',
+      endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? true, note: opt(c.note),
+    },
+    errors: e,
+  };
+}
+
+// ── Ngày công ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type DayCells = {
+  employeeCode: string; date: string; code: (typeof DAY_CODES)[number]; halfCode: (typeof HALF_CODES)[number] | null; shiftCode: string | null;
+  otHours: number; otNightHours: number; nightHours?: number; note?: string;
+};
+
+const maCong = <T extends string>(v: string | undefined, list: readonly T[]): T | undefined | null => {
+  const s = t(v).toUpperCase();
+  if (!s) return undefined;
+  return list.find((x) => x.toUpperCase() === s) ?? null;
+};
+
+export function docNgayCong(c: Cells): Doc<DayCells> {
+  const e: string[] = [];
+  const date = oNgay(c.date);
+  if (!date) e.push(date === null ? `Ngày "${t(c.date)}" không đọc được — ghi dd/mm/yyyy` : 'Thiếu ngày');
+  const code = maCong(c.code, DAY_CODES);
+  if (!code) e.push(code === null ? `Ký hiệu công "${t(c.code)}" phải là một trong ${DAY_CODES.join(', ')}` : 'Thiếu ký hiệu công');
+  const half = maCong(c.halfCode, HALF_CODES);
+  if (half === null) e.push(`Nửa ngày còn lại "${t(c.halfCode)}" phải là một trong ${HALF_CODES.join(', ')}`);
+  const num = (k: 'otHours' | 'otNightHours' | 'nightHours', label: string) => {
+    const n = oSo(c[k]);
+    if (Number.isNaN(n) || (n !== undefined && (n < 0 || n > 24))) { e.push(`${label} "${t(c[k])}" phải là số giờ từ 0 tới 24`); return undefined; }
+    return n;
+  };
+  const ot = num('otHours', 'Giờ làm thêm');
+  const otNight = num('otNightHours', 'Giờ làm thêm ban đêm');
+  const night = num('nightHours', 'Giờ làm đêm');
+  return {
+    value: {
+      employeeCode: t(c.employeeCode), date: date ?? '', code: code ?? 'X', halfCode: half ?? null, shiftCode: opt(c.shiftCode) ?? null,
+      otHours: ot ?? 0, otNightHours: otNight ?? 0, ...(night !== undefined ? { nightHours: night } : {}), note: opt(c.note),
+    },
+    errors: e,
+  };
+}

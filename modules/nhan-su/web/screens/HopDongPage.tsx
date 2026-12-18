@@ -2,9 +2,11 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): màn hợp đồng lao động (đóng góp)
 // [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Tìm / Trạng thái vào Bộ lọc,
 //   + Thêm vào nút Thêm, Xem / Xử lý vào thanh "Đã chọn N" (useChonDong); bảng gọn (đóng góp)
+// [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, M, P, money, type CStatus, type Contract, type DanhMuc } from '../lib';
+import { nhapHopDong } from '../nhap-excel';
 import { HopDongForm } from './HopDongForm';
 
 export function HopDongPage() {
@@ -14,6 +16,7 @@ export function HopDongPage() {
   const [status, setStatus] = useState<CStatus | ''>('');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<{ contract: Contract | null } | null>(null);
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
@@ -47,6 +50,7 @@ export function HopDongPage() {
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
           them={can(P.hdLap) ? { chinh: { key: 'them', label: 'Hợp đồng lao động', onClick: () => { setNotice(null); setOpen({ contract: null }); } }, luaChon: [] } : undefined}
+          nhapExcel={can(P.hdLap) ? () => setNhap(nhapHopDong(api, '/app/nhan-su/hop-dong')) : undefined}
           boLoc={bl.boLoc(<>
             <label>Tìm <input className="input" value={bl.nhap.q} onChange={(e) => bl.dat('q', e.target.value)} placeholder="Số HĐ, mã, tên" title="Tìm theo số hợp đồng, mã hoặc tên nhân viên" /></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as CStatus | '')} title="Lọc theo trạng thái">
@@ -62,6 +66,7 @@ export function HopDongPage() {
       </div>
       {open && <HopDongForm contract={open.contract} dm={dm.data} onClose={() => setOpen(null)}
         onSaved={(c, m) => { setNotice(m); setOpen(c.status === 'draft' ? { contract: c } : null); }} />}
+      {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void list.refetch(); }} />}
     </div>
   );
 }

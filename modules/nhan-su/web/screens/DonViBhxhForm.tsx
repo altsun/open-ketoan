@@ -4,11 +4,34 @@
  * có sẵn ở danh mục đối tượng (NS_CHI_REMIT_UNKNOWN). Ngừng dùng thay cho xoá. Nộp BH theo đơn vị ở NSU17.
  */
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05 (S044-18): danh sách + form đơn vị BHXH ở NSU09 (đóng góp)
+// [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, fieldErrors, focusFirst, type InsUnit } from '../lib';
 
 type UnitList = { items: InsUnit[]; branches: { code: string; name: string }[]; freeBranches: string[] };
+
+/** Chữ hiện khi rê chuột vào dấu ? cạnh nhãn ô (mỗi ý một dòng). */
+const GIAI_THICH = {
+  code: [
+    'Mã đơn vị do cơ quan BHXH cấp; mỗi tỉnh một mã, các chi nhánh cùng tỉnh nộp chung mã này.',
+    'Chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới, tối đa 32 ký tự; không trùng mã đơn vị khác.',
+    'Không đổi được sau khi lập — nhập sai thì bỏ tích "Còn dùng" và lập đơn vị mới.',
+  ],
+  name: ['Tên để nhận ra đơn vị trên danh sách và màn Nộp BH theo đơn vị (NSU17), ví dụ "BHXH tỉnh A". Tối đa 200 ký tự.'],
+  province: ['Tỉnh / thành của đơn vị BHXH, để biết mã này dùng cho chi nhánh ở đâu. Chỉ lưu để xem, không dùng để tính. Tối đa 100 ký tự.'],
+  partnerCode: [
+    'Mã đối tượng của cơ quan BHXH nhận tiền; phải có sẵn và đang dùng ở danh mục đối tượng (màn này không tự thêm).',
+    'Phiếu nộp BH theo đơn vị (NSU17) ghi đối tượng này lên các dòng nộp BHXH, BHYT, BHTN trong sổ.',
+    'Đổi mã chỉ áp cho phiếu nộp lập sau; phiếu đã nộp giữ đối tượng cũ.',
+  ],
+  branchCodes: [
+    'Tích các chi nhánh nộp BH chung mã đơn vị này. Một chi nhánh chỉ thuộc một đơn vị — chi nhánh của đơn vị khác hiện mờ, không chọn được.',
+    'Chi nhánh đã thuộc đơn vị thì BHXH, BHYT, BHTN nộp gộp ở NSU17, không nộp lẻ theo bảng ở NSU05; KPCĐ, thuế TNCN vẫn nộp ở NSU05.',
+    'Bỏ tích một chi nhánh đã có phiếu nộp gộp còn hiệu lực của đơn vị này thì bị chặn — huỷ phiếu trước.',
+  ],
+  note: ['Ghi chú nội bộ, tối đa 500 ký tự; không ảnh hưởng việc nộp.'],
+};
 
 export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit | null; list: UnitList; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
@@ -53,7 +76,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
   }
   const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
   const inp = (k: 'code' | 'name' | 'province' | 'partnerCode' | 'note', label: string, title: string) => (
-    <div data-field={k}><Field label={label}>
+    <div data-field={k}><Field label={label} hint={GIAI_THICH[k].join('\n')}>
       <input className={`input${errs[k] ? ' is-invalid' : ''}`} value={v[k]} disabled={k === 'code' && !!unit} title={title} onChange={(e) => set(k, e.target.value)} />
     </Field>{box(k)}</div>
   );
@@ -71,7 +94,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
           {inp('partnerCode', 'Cơ quan nhận (mã đối tượng)', 'Mã đối tượng của cơ quan BHXH tỉnh — phải có sẵn ở danh mục đối tượng')}
         </div>
         <div data-field="branchCodes">
-          <Field label="Chi nhánh nộp chung mã đơn vị này">
+          <Field label="Chi nhánh nộp chung mã đơn vị này" hint={GIAI_THICH.branchCodes.join('\n')}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 6 }}>
               {list.branches.map((b) => {
                 const other = owner.get(b.code);

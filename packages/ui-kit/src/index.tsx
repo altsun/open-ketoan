@@ -14,6 +14,7 @@
  *   Chứng từ     ChungTuKeToan — mở chứng từ kế toán theo mã nguồn (docKey): modal BH01 Chứng từ · Bút toán · Nhật ký định khoản (NT-BH-104)
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
  *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
+ *   Nhập Excel   NhapExcel — trình nhập 4 bước cho một ImportKind của module (1.10.0-draft, §3h; chữ ký ở src/nhap-excel.ts)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
  *
  * Mặt tiền mỏng: mỗi thành phần chuyển sang bản thật khung giao diện đăng ký bằng provideUiKit lúc khởi động — giao diện của
@@ -28,6 +29,7 @@ import type {
 import type { DocSheetPanelProps, DocSheetProps, UiKitDocSheetImpl } from './doc-sheet';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: kiểu ô ngày / giờ / ngày giờ (đóng góp)
 import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
+import type { NhapExcelProps, UiKitNhapExcelImpl } from './nhap-excel';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung (đóng góp)
 import type { ListToolbarProps, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
 
@@ -55,7 +57,8 @@ export interface MoneyProps { value: number | null | undefined; blankZero?: bool
 /** Bản thật khung giao diện cung cấp. */
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: bản thật phải cung cấp DocSheet / DocSheetPanel (đóng góp)
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl {
+// [2026-12-16 10:37 PM khanhtd] PHASE-044 — 1.10.0-draft §3h: ô tuỳ chọn NhapExcel (trình nhập Excel 4 bước) (đóng góp)
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl, UiKitNhapExcelImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -161,6 +164,15 @@ export const NgayInput = (p: OThoiGianProps) => createElement(kit().NgayInput, p
 export const GioInput = (p: OThoiGianProps) => createElement(kit().GioInput, p);
 export const NgayGioInput = (p: OThoiGianProps) => createElement(kit().NgayGioInput, p);
 export type { OThoiGianChangeEvent, OThoiGianProps } from './o-ngay';
+
+// [2026-12-16 10:37 PM khanhtd] PHASE-044 — 1.10.0-draft §3h: hàm chuyển tới trình nhập Excel 4 bước của khung; khung cũ → Modal báo chưa hỗ trợ (đóng góp)
+/** Trình nhập Excel 4 bước cho một `ImportKind` của module (mở từ nút `nhapExcel` của `ThanhDanhSach`). */
+export const NhapExcel = (p: NhapExcelProps): ReactElement => {
+  const C = kit().NhapExcel;
+  if (C) return createElement(C, p);
+  return createElement(kit().Modal, { title: p.loai.title, onClose: p.onClose, children: createElement('div', { className: 'muted' }, 'Khung giao diện chưa hỗ trợ nhập Excel.') });
+};
+export type { ImportField, ImportKind, ImportMode, ImportResult, ImportRowResult, NhapExcelProps } from './nhap-excel';
 
 /** Client API có phiên đăng nhập. Đường dẫn module: `/api/v1/m/<key>/…`. */
 export function useApi(): UiKitApi {

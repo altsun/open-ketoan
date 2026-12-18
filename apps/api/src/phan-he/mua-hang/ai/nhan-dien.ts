@@ -12,6 +12,7 @@ import { Errors } from '../../../core/errors.js';
 import { layKetNoi } from './cau-hinh.js';
 import { MIME_DOC_DUOC, goiAi, layJson, type KetQuaAi, type TepGui } from './nha-cung-cap.js';
 import { KHUNG, cauLenhHeThong, cheCaNhan, chu, chuanHoa, mstChuan, noiDungLuot, so, type BoiCanh, type LoaiChoAi } from './khung-hop-dong.js';
+import { maTienDoInput, type BaoTienDo } from './tien-do.js';
 import { demDung, dsMauHoc, khopKetQua, phamViChu } from './mau-hoc.js';
 import { writeContractExtra } from '../hop-dong.js';
 import { APPENDIX_FIELDS, saveAppendix, type AppendixInput } from '../phu-luc-hop-dong.js';
@@ -30,6 +31,8 @@ export const nhanDienInput = z.object({
   loaiHopDong: z.string().trim().max(64).default(''),
   /** Bỏ qua kết quả đã có của cùng tệp, đọc lại bằng AI. */
   lamLai: z.boolean().default(false),
+  /** Mã màn hình đặt để hỏi tiến độ (GET /api/v1/ai/tien-do/:ma). */
+  maTienDo: maTienDoInput,
 });
 export type NhanDienInput = z.infer<typeof nhanDienInput>;
 
@@ -149,7 +152,8 @@ function bam(tep: TepGui[]) {
   return h.digest('hex');
 }
 
-export async function nhanDienHopDong(trx: Db, tenantId: string, actor: { id: string; name: string }, input: NhanDienInput) {
+export async function nhanDienHopDong(trx: Db, tenantId: string, actor: { id: string; name: string }, input: NhanDienInput, bao?: BaoTienDo) {
+  bao?.viec(`Máy chủ đã nhận ${input.tep.length} tệp, đang kiểm tra`);
   const { cfg, ketNoi } = await layKetNoi(trx, tenantId, actor.name);
   const tep: TepGui[] = input.tep.map((t) => ({ ten: t.ten, mime: t.mime.toLowerCase() === 'image/jpg' ? 'image/jpeg' : t.mime.toLowerCase(), base64: t.base64.replace(/^data:[^,]*,/, '').replace(/\s+/g, '') }));
   const sai = tep.filter((t) => !(MIME_DOC_DUOC as readonly string[]).includes(t.mime));
@@ -165,6 +169,7 @@ export async function nhanDienHopDong(trx: Db, tenantId: string, actor: { id: st
     const cu = (await readRunLog<DongNhatKy>(LUONG, { tenantId, since: new Date(Date.now() - 183 * 86_400_000) })).reverse()
       .find((r) => r.data.loai === 'nhan-dien' && r.data.trangThai === 'xong' && r.data.bam === h && r.data.ketQua);
     if (cu) {
+      bao?.viec('Tệp này đã đọc trước đó, lấy lại kết quả cũ', 'doi_chieu');
       const goiY = await goiYHeThong(trx, tenantId, cu.data.ketQua!);
       await appendRunLog<DongNhatKy>(LUONG, tenantId, { loai: 'dung-lai', nguoi: actor.name, nguoiId: actor.id, ref: cu.id, bam: h, tep: tepLog });
       return { id: cu.id, ketQua: cu.data.ketQua!, goiY, tuBoNho: true, luc: cu.at, moHinh: cu.data.moHinh ?? '', tokenVao: 0, tokenRa: 0, ms: 0, daDungThang: await daDungThang(tenantId), gioiHanThang: cfg.gioiHanThang };
@@ -179,16 +184,18 @@ export async function nhanDienHopDong(trx: Db, tenantId: string, actor: { id: st
   try {
     for (const them of ['', '\n\nLƯU Ý: lần trước bạn trả về không phải JSON hợp lệ. Chỉ trả về ĐÚNG MỘT đối tượng JSON, không chữ nào khác.']) {
       lanGoi++;
-      raw = await goiAi(ketNoi, { heThong, noiDung: noiDungLuot(b) + them, tep, moHinh: cfg.moHinh, mucSuyNghi: cfg.mucSuyNghi });
+      raw = await goiAi(ketNoi, { heThong, noiDung: noiDungLuot(b) + them, tep, moHinh: cfg.moHinh, mucSuyNghi: cfg.mucSuyNghi, bao });
       tokenVao += raw.tokenVao; tokenRa += raw.tokenRa; ms += raw.ms;
       kq = layJson(raw.text);
       if (kq) break;
+      if (lanGoi < 2) bao?.viec('Kết quả chưa đúng khuôn, yêu cầu AI đọc lại');
     }
     if (!kq) throw Errors.validation('AI trả kết quả không đúng khuôn JSON hai lần — thử lại, hoặc chọn mô hình khác ở Cấu hình AI');
   } catch (e) {
     await appendRunLog<DongNhatKy>(LUONG, tenantId, { loai: 'nhan-dien', trangThai: 'loi', nguoi: actor.name, nguoiId: actor.id, tep: tepLog, bam: h, nhaCungCap: cfg.nhaCungCap, moHinh: cfg.moHinh, tokenVao, tokenRa, ms, lanGoi, loi: (e as Error).message.slice(0, 1000) });
     throw e;
   }
+  bao?.viec('Đối chiếu đối tác, mã hàng với danh mục', 'doi_chieu');
   const ketQua = chuanHoa(kq);
   const goiY = await goiYHeThong(trx, tenantId, ketQua, donVi);
   // Mẫu học đã khớp văn bản này → đếm số lần dùng.

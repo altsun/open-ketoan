@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 33
+      "count": 34
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 225
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 431
+      "count": 432
     }
   ],
   "items": [
@@ -12712,9 +12712,15 @@
       "phase": "PHASE-047",
       "title": "SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xuất (mỗi cái có test, phát hành bản vá); rồi @/comp…",
       "priority": "P0",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (phiên Claude, s047-45-luoi)",
+        "branch": "feat/s047-45-luoi-loi",
+        "state": "đang làm",
+        "since": "2026-12-17",
+        "dot": "PHASE-047 · SUC-01b — GRID: @/components/DataGrid vẽ bằng @bizcity/web-shell/data-grid 0.9.4 qua ad…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12738,8 +12744,8 @@
       "phase": "PHASE-047",
       "title": "SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selector; lõi thêm G5 (đặt lại chỉ bản nháp, trạng thái…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F1",

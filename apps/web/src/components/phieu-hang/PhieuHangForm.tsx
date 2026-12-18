@@ -16,6 +16,7 @@
  *   Chỉ đổi chỗ đặt và kiểu hiện; lệnh gọi API, dữ liệu gửi đi, điều kiện chặn Ghi giữ nguyên.
  */
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: phiếu bán / trả bán cùng mẫu phiếu mua — chỉ giao diện, nghiệp vụ giữ nguyên (đóng góp)
+import { DinhKhoanTheoKhoa } from '@/features/documents/DinhKhoanChungTu';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -75,7 +76,7 @@ const lineKey = () => `L${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, onXemDinhKhoan }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey }: {
   khoiPhuc?: GiuPhieuHang;
   /** Khoá giữ hộp thoại (màn chủ đặt); có thì phiếu được giữ qua tải lại trang. */
   giuKey?: string;
@@ -99,8 +100,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   onLapDieuChinh?: () => void;
   onHuy?: () => void;
   onMoPhieu?: (id: string) => void;
-  /** NT-BH-130 P5: mở chứng từ kế toán của phiếu đã ghi sổ (Chứng từ · Bút toán · Nhật ký định khoản). */
-  onXemDinhKhoan?: () => void;
+  /** NT-BH-130 P5: mã chứng từ nguồn (vd phieu-ban:<id>) — phiếu đã ghi sổ có thêm thẻ Bút toán + Nhật ký định khoản ngay trong form (một màn). */
+  dinhKhoanKey?: string;
 }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
@@ -116,7 +117,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const dcV = v as DocDc;
   const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : onLapDieuChinh ? 'Phiếu đã ghi sổ — chỉ xem (bấm Lập điều chỉnh để sửa)' : 'Phiếu đã duyệt — chỉ xem (bấm Bỏ duyệt ở chân phiếu rồi mới sửa)') : 'Đang xem — bấm Sửa (F2) để thay đổi';
   const [headOpen, setHeadOpen] = useState(() => value.lines.filter((l) => l.sku).length < 4);
-  const [tab, setTab] = useState<'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem'>('hang');
+  const [tab, setTab] = useState<'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem' | 'but-toan' | 'nhat-ky'>('hang');
   const set = (p: Partial<TradeDoc>) => setV((x) => recompute({ ...x, ...p }));
   // NT-BH-130 P4: cập nhật theo bản mới nhất (thêm dòng phí ship rồi điền mã ngay trong cùng lượt).
   const setLine = (i: number, p: Partial<TradeLine>) => setV((x) => recompute({ ...x, lines: x.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) }));
@@ -382,13 +383,16 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const showPromo = usePromo && (!ro || (v.policyRefs ?? []).length > 0);
   const showVoucher = isSale && (!ro || voucherCodes.length > 0 || appliedVouchers.length > 0);
   const lineCount = v.lines.filter((l) => l.sku).length;
-  type Tab = 'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem';
+  type Tab = 'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem' | 'but-toan' | 'nhat-ky';
+  const coDinhKhoan = Boolean(dinhKhoanKey && value.id && value.status !== 'draft');
   const tabs: [Tab, string][] = [
     ['hang', `Hàng hoá (${lineCount})`],
     ...(info.hasPayments ? [['thu', isReturn ? 'Trả tiền khách' : 'Thu tiền'] as [Tab, string]] : []),
     // NT-BH-130 P4: phiếu bán có thẻ Giao hàng – ship và Điểm thành viên như máy bán.
     ...(isSale ? [['ship', t('ketoan:sale.ship.tab')] as [Tab, string], ['diem', t('ketoan:sale.loyalty.tab')] as [Tab, string]] : []),
     ...(info.hasInvoice ? [['hoa-don', 'Hoá đơn'] as [Tab, string]] : []),
+    // [2026-12-17 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P5 (góp ý thử tay): bỏ màn chứng từ kế toán riêng — Bút toán, Nhật ký định khoản thành thẻ của form (đóng góp)
+    ...(coDinhKhoan ? [['but-toan', t('ketoan:sale.tab_entries')] as [Tab, string], ['nhat-ky', t('ketoan:sale.tab_posting_log')] as [Tab, string]] : []),
   ];
   const bt = v as TradeDoc & BanThem;
   /** Người mua không vào sổ: sửa không tính lại tiền (phiếu đã ghi sổ vẫn sửa được trước khi phát hành). */
@@ -430,7 +434,6 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       footNote={error ? <span className="mh-bad">{errorText(error)}</span> : problems.length > 0 && !ro ? <span className="muted">Chưa ghi được: {problems.join(' · ')}</span> : null}
       footer={<>
         {printScreen && TRADE_TEMPLATES[v.docType] && value.id && <span data-view-ok><PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /></span>}
-        {onXemDinhKhoan && value.id && value.status !== 'draft' && <button type="button" className="btn" data-view-ok title={t('ketoan:sale.view_posting_hint')} onClick={onXemDinhKhoan}>{t('ketoan:sale.view_posting')}</button>}
         {/* [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-045: chân phiếu như phiếu mua — Ghi nút phụ, Duyệt (ghi sổ) nút chính đậm; Sửa (đang xem) nút phụ
             khi có Duyệt bên cạnh để chỉ một nút chính (đóng góp) */}
         {!ro && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} disabled={saving || problems.length > 0} title={problems.length ? `Chưa ghi được: ${problems.join('; ')}` : 'Lưu nháp (chưa ghi sổ)'} onClick={() => onSave(saleInput(v))}>{t('ketoan:action.save')}</button>}
@@ -788,6 +791,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
 
       {curTab === 'ship' && isSale && <KhungShip v={bt} set={set} ro={ro} methods={methodItems} onThemPhiShip={themPhiShip} />}
       {curTab === 'diem' && isSale && <KhungDiem v={bt} set={set} ro={ro} />}
+      {(curTab === 'but-toan' || curTab === 'nhat-ky') && dinhKhoanKey && <div data-view-ok style={{ marginTop: 6 }}><DinhKhoanTheoKhoa docKey={dinhKhoanKey} phan={curTab} /></div>}
       {curTab === 'hoa-don' && isSale && (<>
         <KhungNguoiMua v={bt} set={setNguoiMua} ro={ro} phatHanhBusy={phBusy} {...(readOnly && value.id ? { onPhatHanh: () => void phatHanh() } : {})} />
         {phErr && <div className="mh-bad" style={{ margin: '4px 0' }}>{phErr}</div>}
