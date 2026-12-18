@@ -16,6 +16,7 @@
  *
  *   GET  /api/v1/kho/kiem-ke?from=&to=&search=          danh sách        GET /api/v1/kho/kiem-ke/:id      một biên bản
  *   GET  /api/v1/kho/kiem-ke/so-ton?branchCode=&warehouse=&date=   số theo sổ từng mặt hàng × lô
+ *   GET  /api/v1/kho/kiem-ke/tra-ma?q=   ô quét: mặt hàng theo mã hàng / mã vạch / mã hàng NCC (đúng tuyệt đối) + gợi ý theo tên  [NT-KHO-017]
  *   POST /api/v1/kho/kiem-ke             lập (nháp)          PUT  /api/v1/kho/kiem-ke/:id          sửa nháp
  *   POST /…/:id/ghi-nhan                 ghi nhận chênh lệch POST /…/:id/bo-ghi-nhan               bỏ ghi nhận (huỷ chứng từ)
  *   POST /…/:id/xac-minh                 biên bản xác minh   POST /…/:id/quyet-dinh                quyết định xử lý
@@ -252,6 +253,43 @@ async function postAdjust(trx: Db, auth: AuthContext, r: Row, lines: Record<stri
 
 /* ------------------------------------------------------------------ biên bản */
 
+// [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét / tra mã trên biên bản kiểm kê: mã hàng, mã vạch, mã hàng NCC, tên (đóng góp)
+const CO_DAU = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+const KHONG_DAU = 'a'.repeat(17) + 'e'.repeat(11) + 'i'.repeat(5) + 'o'.repeat(17) + 'u'.repeat(11) + 'y'.repeat(5) + 'd';
+const boDau = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+const likeOf = (w: string) => `%${w.replace(/[\\%_]/g, '\\$&')}%`;
+export type TraMaRow = { sku: string; name: string; unit: string; via: 'sku' | 'barcode' | 'ncc' | 'name' };
+/**
+ * Ô quét của biên bản kiểm kê. `exact`: khớp đúng tuyệt đối (không phân biệt hoa thường) theo thứ tự mã hàng → mã vạch (một trong
+ * các mã "a/b" của mặt hàng) → mã hàng NCC (bảng giá NCC đang dùng, mã đã ghép từ hoá đơn); trùng mã hàng thì chỉ trả mặt hàng đó.
+ * `goiY`: mặt hàng có mã / tên (không dấu, đủ mọi từ) / mã vạch chứa chuỗi gõ — dùng khi không khớp tuyệt đối hoặc khớp nhiều mặt hàng.
+ */
+export async function traMa(trx: Db, tenantId: string, q: string, limit = 20): Promise<{ exact: TraMaRow[]; goiY: TraMaRow[] }> {
+  const code = q.trim();
+  if (!code) return { exact: [], goiY: [] };
+  const rows = (await sql<TraMaRow>`
+    SELECT p.sku, p.name, coalesce(p.unit, '') AS unit, x.via FROM (
+      SELECT sku, 'sku' AS via, 1 AS ord FROM products WHERE tenant_id = ${tenantId} AND lower(sku) = lower(${code})
+      UNION ALL
+      SELECT sku, 'barcode', 2 FROM products WHERE tenant_id = ${tenantId} AND coalesce(barcode, '') <> ''
+         AND EXISTS (SELECT 1 FROM unnest(string_to_array(barcode, '/')) b WHERE lower(trim(b)) = lower(${code}))
+      UNION ALL
+      SELECT sku, 'ncc', 3 FROM supplier_products WHERE tenant_id = ${tenantId} AND is_active AND lower(ncc_sku) = lower(${code})
+      UNION ALL
+      SELECT sku, 'ncc', 3 FROM supplier_item_aliases WHERE tenant_id = ${tenantId} AND sku IS NOT NULL AND lower(ncc_sku) = lower(${code})
+    ) x JOIN products p ON p.tenant_id = ${tenantId} AND p.sku = x.sku
+    ORDER BY x.ord, p.sku`.execute(trx)).rows;
+  const seen = new Set<string>();
+  let exact = rows.filter((r) => (seen.has(r.sku) ? false : (seen.add(r.sku), true)));
+  if (exact[0]?.via === 'sku') exact = [exact[0]];
+  const words = boDau(code).split(/\s+/).filter(Boolean).slice(0, 6);
+  const tim = (w: string) => sql`AND (lower(sku) LIKE ${likeOf(w)} OR translate(lower(name), ${CO_DAU + CO_DAU.toUpperCase()}, ${KHONG_DAU + KHONG_DAU}) LIKE ${likeOf(w)} OR lower(coalesce(barcode, '')) LIKE ${likeOf(w)})`;
+  const goiY = exact.length === 1 ? [] : (await sql<TraMaRow>`
+    SELECT sku, name, coalesce(unit, '') AS unit, 'name' AS via FROM products WHERE tenant_id = ${tenantId} AND sku <> '' ${sql.join(words.map(tim), sql` `)}
+     ORDER BY is_active DESC, sku LIMIT ${limit}`.execute(trx)).rows;
+  return { exact, goiY };
+}
+
 function checkLines(d: z.infer<typeof countInputSchema>) {
   const seen = new Set<string>();
   for (const l of d.lines) {
@@ -475,6 +513,12 @@ export async function stockCountRoutes(app: FastifyInstance): Promise<void> {
       const except = req.query.exceptId ? Object.values(keys(req.query.exceptId)) : [];
       return ok(await bookStock(db, tenantId, { branchCode: req.query.branchCode, warehouse: req.query.warehouse, date: req.query.date, except }));
     },
+  });
+  // [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét trên biên bản kiểm kê (đóng góp)
+  r.get('/api/v1/kho/kiem-ke/tra-ma', {
+    preHandler: read,
+    schema: { tags, summary: 'Tra mặt hàng theo mã hàng / mã vạch / mã hàng NCC (đúng tuyệt đối) + gợi ý theo mã, tên — ô quét của biên bản kiểm kê', querystring: z.object({ q: z.string().trim().min(1).max(100) }) },
+    handler: async (req) => ok(await traMa(db, authOf(req).tenantId, req.query.q)),
   });
   r.get('/api/v1/kho/kiem-ke/:id', {
     preHandler: read,
