@@ -12,7 +12,7 @@
 // [2026-12-14 11:00 AM khanhtd] PHASE-044 — B10 (S044-12): hồ sơ nghỉ việc, danh sách kiểm, bảng quyết toán nghỉ việc (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { chiTietBangLuong, payParams, type ParamSnap } from './bang-luong.js';
-import { buildPayParams, computePay, periodEnd, type PayPolicy, type PayResult } from './domain/luong.js';
+import { GROSS_UP_CODE, GROSS_UP_LABEL, buildPayParams, computePay, grossUpNet, periodEnd, type PayPolicy, type PayResult } from './domain/luong.js';
 import {
   PAY_WARN_WORKDAYS, TERM_REASON, TERM_STATUS, checkSettleInput, checkTermHead, compensationOf, earliestLastDay, fullMonths, leavePayout, newChecklist,
   noticeRule, payDeadline, settleItems, severanceOf, workdaysLeft, type CheckItem, type SettleInput, type TermReason, type TermStatus,
@@ -271,14 +271,16 @@ async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap,
   const prior = await priorTaxOf(tx, [r.employee_id], period, runId);
   const committed = await commitmentsOf(tx, [r.employee_id], Number(period.slice(0, 4)));
   const p = buildPayParams(snap.values, e.wage_region, TERM_POLICY, snap.snapshot.otExempt);
-  const base = computePay({
+  const payAt = (gu: number) => applyMonthTax(computePay({
     baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
-    items: settleItems(settle), unionMember: false, dependents: deps.get(r.employee_id) ?? 0, advance: 0,
+    items: gu > 0 ? [...settleItems(settle), { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : settleItems(settle), unionMember: false, dependents: deps.get(r.employee_id) ?? 0, advance: 0,
     recovery: settle.shortage, otherDeductions: settle.compensation,
     taxMethod: taxMethodOf(e.tax_resident, c.start_date, c.end_eff), casualCommitment: committed.has(r.employee_id),
-  }, p);
+  }, p), prior.get(r.employee_id) ?? NO_PRIOR, p.pit);
+  // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: người lương net — khoản chi cũng là số net, quy đổi gross (Q-G20-3, chốt 18/12) (đóng góp)
+  const g = c.salary_type === 'net' ? grossUpNet(payAt) : null;
   const result: PayResult & Record<string, unknown> = {
-    ...applyMonthTax(base, prior.get(r.employee_id) ?? NO_PRIOR, p.pit),
+    ...(g ? { ...g.result, netContract: { target: g.target, grossUp: g.grossUp } } : payAt(0)),
     termination: { severance: sev, leaveRate: settle.leaveRate, leaveAmount: settleItems({ ...settle, severanceLegal: 0, severancePaid: 0 })[0]?.amount ?? 0,
       severancePaid: settle.severancePaid, compensation: settle.compensation, shortage: settle.shortage },
   };

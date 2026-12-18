@@ -174,7 +174,10 @@ export async function insuredContracts(tx: Tx, branches: readonly string[], from
   if (!branches.length) return [];
   return (await sql<InsuredContract>`
     SELECT c.employee_id::text, e.code AS employee_code, e.full_name, e.social_insurance_no, e.branch_code, c.contract_no, c.start_date::text,
-           COALESCE(c.ended_on, c.end_date)::text AS cover_end, c.base_salary::text, c.ins_allowance::text
+           -- [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20: hợp đồng lương net báo BH theo lương đóng BH (đóng góp)
+           COALESCE(c.ended_on, c.end_date)::text AS cover_end,
+           (CASE WHEN c.salary_type = 'net' THEN c.ins_salary ELSE c.base_salary END)::text AS base_salary,
+           (CASE WHEN c.salary_type = 'net' THEN 0 ELSE c.ins_allowance END)::text AS ins_allowance
       FROM mod_nhan_su.contracts c JOIN mod_nhan_su.employees e ON e.id = c.employee_id
      WHERE e.branch_code = ANY(${[...branches]}) AND c.insured AND c.status IN ('running', 'terminated')
        AND c.start_date <= ${to}::date AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= ${from}::date

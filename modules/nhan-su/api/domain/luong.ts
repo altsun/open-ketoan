@@ -72,6 +72,7 @@ export type PayInput = {
   taxMethod?: TaxMethod;                     // mặc định progressive
   casualCommitment?: boolean;                // vãng lai: có bản cam kết thu nhập dưới ngưỡng của năm → tạm không khấu trừ
   backIns?: BackIns[];                       // G17: truy đóng BH theo kỳ gốc (tỷ lệ, trần của bảng gốc) — cộng vào BH kỳ này
+  insSalary?: number;                        // G20: lương đóng BH của hợp đồng lương net (thay lương cơ bản + phụ cấp tính đóng BH)
 };
 
 export type PayFinding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -99,6 +100,8 @@ export type PayResult = {
   transfer: number;
   employerCost: number;
   backIns?: BackIns[];
+  /** G20: hợp đồng lương net — tổng net của kỳ và khoản DN chịu thay đã cộng vào gross. */
+  netContract?: { target: number; grossUp: number };
   findings: PayFinding[];
 };
 
@@ -178,7 +181,8 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
 
   // 2. Bảo hiểm: lương đóng theo HĐLĐ (không theo công), có trần; tháng nghỉ không lương từ ngưỡng trở lên thì không đóng.
   const contributes = (i.insured ?? true) && (i.partialMonth ? i.paidDays >= p.noContribDays : i.unpaidDays < p.noContribDays);
-  const insBase = i.baseSalary + i.insAllowance;
+  // [2026-12-18 03:17 PM khanhtd] PHASE-044 — G20: hợp đồng lương net đóng BH theo lương đóng BH nhập riêng (chốt 18/12) (đóng góp)
+  const insBase = i.insSalary ?? i.baseSalary + i.insAllowance;
   const bhxhSal = contributes ? Math.min(insBase, p.capBhxhFactor * p.baseRef) : 0;
   const bhtnSal = contributes ? Math.min(insBase, p.capBhtnFactor * p.minWage) : 0;
   const employeeIns = { bhxh: pct(bhxhSal, p.ins.bhxhEmp), bhyt: pct(bhxhSal, p.ins.bhytEmp), bhtn: pct(bhtnSal, p.ins.bhtnEmp), total: 0 };
@@ -248,6 +252,38 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     ...(i.backIns?.length ? { backIns: i.backIns } : {}),
     findings,
   };
+}
+
+// ── Lương net → gross (G20) ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-18 03:17 PM khanhtd] PHASE-044 — G20 / NT-NS-014: quy đổi net → gross bằng chính bộ tính (lũy tiến, không cư trú, vãng lai) (đóng góp)
+
+/** Mã dòng thu nhập "thuế TNCN, BH người lao động doanh nghiệp chịu thay" của người lương net. */
+export const GROSS_UP_CODE = 'NET_GROSS_UP';
+export const GROSS_UP_LABEL = 'Thuế TNCN, BH người lao động DN chịu thay (quy đổi net → gross)';
+
+/** Phần thực nhận sau BH người lao động và thuế (trước đoàn phí, thu hồi, khoản trừ khác). */
+const netOfInsTax = (r: PayResult) => r.gross - r.employeeIns.total - r.pit;
+
+/**
+ * Hợp đồng lương net (chốt 18/12/2026, NT-NS-014): mọi khoản thu nhập của kỳ (lương theo công, làm thêm, thưởng…) là số net;
+ * doanh nghiệp chịu thay BH người lao động và thuế TNCN. Tìm khoản cộng thêm `gu` (chịu thuế) nhỏ nhất sao cho
+ * gross − BH người lao động − thuế ≥ tổng net của kỳ. Thuế tính bằng chính `evalAt` (bảng bậc thư viện, giảm trừ, thuế tháng gộp đợt thưởng),
+ * không dùng bảng quy đổi rút gọn. Vì thuế suất biên < 100%, gross − BH − thuế tăng theo `gu` nên tìm nhị phân trên đồng.
+ * Ví dụ (thư viện 2026, cư trú, 0 NPT): net 20.000.000, lương đóng BH 10.000.000 (BH 1.050.000) ⇒ thuế 236.842, gross 21.286.842 (test/luong-net.test.ts).
+ * Kết quả: thực nhận lệch net tối đa 1 đồng do làm tròn thuế (quy tắc 8).
+ */
+export function grossUpNet(evalAt: (gu: number) => PayResult): { result: PayResult; target: number; grossUp: number } {
+  const base = evalAt(0);
+  const target = base.gross;
+  if (netOfInsTax(base) >= target) return { result: base, target, grossUp: 0 };
+  let lo = 0;
+  let hi = Math.max(1, base.employeeIns.total + base.pit);
+  while (netOfInsTax(evalAt(hi)) < target) hi *= 2;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (netOfInsTax(evalAt(mid)) >= target) hi = mid; else lo = mid;
+  }
+  return { result: evalAt(hi), target, grossUp: hi };
 }
 
 // ── Ghép tham số kỳ lương ─────────────────────────────────────────────────────────────────────────────────────────────────────────

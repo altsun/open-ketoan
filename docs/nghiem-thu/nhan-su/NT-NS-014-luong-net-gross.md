@@ -7,7 +7,7 @@
 | Màn hình | NSU03 Hợp đồng lao động (kiểu lương) · NSU04 Bảng lương · NSU11 Thuế TNCN |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán lương, kế toán thuế) |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Đã chốt (18/12/2026) |
+| Trạng thái | Đã chốt (18/12/2026); đã làm (test `modules/nhan-su/test/luong-net.test.ts`, `apps/api/test/nhan-su-g20.test.ts`) |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -45,12 +45,21 @@ Bộ tính chỉ đi xuôi: lương HĐLĐ (gross) → BH người lao động �
 - **Q-G20-2 · Lương đóng BH của HĐLĐ net:** (a, đề xuất) nhập riêng trên HĐLĐ (mức đóng BH theo thang bảng lương), không lấy gross quy đổi; (b) lấy gross quy đổi của kỳ.
 - **Q-G20-3 · Khoản cộng khác của người lương net** (làm thêm, thưởng, năng suất): (a, đề xuất) cũng là số net, gross-up cùng lương; (b) là số gross, cộng thẳng vào thu nhập rồi mới tính thuế (người lao động chịu thuế phần đó).
 
+<!-- [2026-12-18 03:32 PM khanhtd] PHASE-044 — G20: kết quả làm (đóng góp) -->
+**Còn mở (làm theo hiện trạng, chờ xác nhận):**
+- Trợ cấp thôi việc, tiền phép quyết toán, bồi thường của hợp đồng net tính trên **lương net** ghi ở hợp đồng (như lương cơ bản), rồi quy đổi gross khi chi. Nếu luật cần tính trên lương đóng BH thì sửa sau.
+- Trần tạm ứng của người lương net tính trên lương net (thấp hơn gross — an toàn).
+- Nhập hợp đồng từ Excel chưa có cột kiểu lương: chỉ lập hợp đồng gross.
+
 ## 6. Tình huống nghiệm thu (tính tay sau khi chốt, theo tham số thư viện của kỳ)
 
 | # | Tình huống | Kết quả đúng |
 |---|---|---|
-| 1 | Net 20.000.000, đủ công, 0 NPT, kiểu (a)(a)(a) | Gross sao cho gross − BH − thuế = 20.000.000; tính tay đối chiếu khi chốt |
+| 1 | Net 20.000.000, lương đóng BH 10.000.000, đủ công, 0 NPT | BH người lao động 1.050.000; thu nhập tính thuế A − 5%·A = 20.000.000 − 15.500.000 ⇒ A = 4.736.842, thuế 236.842; **gross 21.286.842**, thực lĩnh 20.000.000 |
 | 2 | Như 1, 1 NPT | Gross nhỏ hơn ca 1 (giảm trừ NPT làm thuế giảm) |
-| 3 | Net thấp, thuế = 0 | Gross = net + BH người lao động (ca a) |
+| 3 | Net 12.000.000, lương đóng BH 12.000.000, thuế = 0 | Gross = 12.000.000 + 1.260.000 = 13.260.000 |
+| 3a | Net 40.000.000, lương đóng BH 30.000.000 (bậc 2) | A = 26.666.667, thuế 2.166.667, gross 45.316.667 |
+| 3b | Không cư trú, không đóng BH, net 10.000.000 | G − 20%·G = 10.000.000 ⇒ gross 12.500.000, thuế 2.500.000 |
+| 3c | Đợt thưởng net 2.000.000 cùng tháng với lương net | Thực nhận đúng 2.000.000, gross = 2.000.000 + thuế phần thêm của tháng |
 | 4 | Net, nửa tháng công | Phần net = net × công / công chuẩn; quy đổi trên phần đó |
 | 5 | HĐLĐ gross như hiện nay | Không đổi kết quả nào (test hồi quy) |

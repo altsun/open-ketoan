@@ -92,11 +92,11 @@ export async function releasedRuns(tx: Tx, branchCode: string, kind: string, yea
 export async function bonusStaff(tx: Tx, branchCode: string, from: string, to: string) {
   return (await sql<{
     employee_id: string; code: string; full_name: string; wage_region: number; tax_resident: boolean; contract_id: string; contract_no: string;
-    contract_start: string; contract_end: string | null;
+    contract_start: string; contract_end: string | null; salary_type: 'gross' | 'net';
   }>`
     SELECT * FROM (
       SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.tax_resident, c.id::text AS contract_id, c.contract_no,
-             c.start_date::text AS contract_start, c.end_date::text AS contract_end
+             c.start_date::text AS contract_start, c.end_date::text AS contract_end, c.salary_type
         FROM mod_nhan_su.employees e JOIN mod_nhan_su.contracts c ON c.employee_id = e.id
        WHERE e.branch_code = ${branchCode} AND c.status IN ('running', 'terminated')
          AND c.start_date <= ${to}::date AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= ${from}::date

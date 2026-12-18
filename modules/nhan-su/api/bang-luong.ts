@@ -20,7 +20,7 @@
 // [2026-12-11 02:10 PM khanhtd] PHASE-044 — B8 (Q044-7): thuế tháng gộp với đợt thưởng / bảng khác cùng kỳ đã gửi duyệt; danh sách lọc theo loại bảng (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
-  PAY_PARAM_CODES, buildPayParams, checkRunInput, computePay, periodEnd, periodStart,
+  GROSS_UP_CODE, GROSS_UP_LABEL, PAY_PARAM_CODES, buildPayParams, checkRunInput, computePay, grossUpNet, periodEnd, periodStart,
   type FixedItem, type PayFinding, type PayParamCode, type PayPolicy, type PayResult,
 } from './domain/luong.js';
 import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
@@ -87,17 +87,26 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
   ctxLine: { otYearUsed: number; partialMonth: boolean; prior: PriorTax; commitment: boolean; backIns?: BackIns[]; extra?: PayFinding[] }) {
   const findings: PayFinding[] = [...(ctxLine.extra ?? [])];
   const params = buildPayParams(snap.values, s.wage_region, policy, snap.snapshot.otExempt);
-  const base = computePay({
-    baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured,
+  const payAt = (items: FixedItem[], insSalary?: number) => computePay({
+    baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured, insSalary,
     standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays, holidayDays: inp.holidayDays ?? 0,
     otHours: { weekday: inp.otWeekday, weekend: inp.otWeekend, holiday: inp.otHoliday }, nightHours: inp.nightHours, otNightHours: inp.otNightHours,
     otEligibleHours: inp.otEligWeekday === undefined ? undefined : { weekday: inp.otEligWeekday, weekend: inp.otEligWeekend ?? 0, holiday: inp.otEligHoliday ?? 0 },
     otYearUsed: ctxLine.otYearUsed, partialMonth: ctxLine.partialMonth,
-    items: inp.items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
+    items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
     taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: ctxLine.commitment, // B9: không cư trú, vãng lai
     backIns: ctxLine.backIns,
   }, params);
-  const result = applyMonthTax(base, ctxLine.prior, params.pit); // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)
+  // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)
+  // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: hợp đồng lương net → quy đổi gross, DN chịu thay BH người lao động và thuế (NT-NS-014) (đóng góp)
+  let result: PayResult;
+  if (s.salary_type === 'net') {
+    const ins = Number(s.ins_salary ?? 0);
+    const g = grossUpNet((gu) => applyMonthTax(payAt(gu > 0 ? [...inp.items, { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : inp.items, ins), ctxLine.prior, params.pit));
+    result = { ...g.result, netContract: { target: g.target, grossUp: g.grossUp } };
+  } else {
+    result = applyMonthTax(payAt(inp.items), ctxLine.prior, params.pit);
+  }
   findings.push(...result.findings);
   const tag = (f: PayFinding): PayFinding => ({
     ...f, field: `lines[${k}].${f.field ?? 'net'}`, title: `${s.code} ${s.full_name}: ${f.title}`,

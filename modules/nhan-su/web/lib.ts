@@ -63,6 +63,7 @@ export type CStatus = 'draft' | 'running' | 'terminated' | 'cancelled';
 export type Contract = {
   id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; contractNo: string; kind: Kind;
   probationLevel: string | null; startDate: string; endDate: string | null; baseSalary: number; insAllowance?: number; insured: boolean; status: CStatus; note: string;
+  salaryType?: 'gross' | 'net'; insSalary?: number | null; // G20: lương net, lương đóng BH của HĐ net
   version: number; endedOn: string | null; endedReason: string | null; expiringSoon?: boolean;
 };
 export type DanhMuc = { branches: { code: string; name: string }[]; today: string; can: Record<string, boolean> };

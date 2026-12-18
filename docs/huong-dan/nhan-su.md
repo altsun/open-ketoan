@@ -111,6 +111,12 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
 Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bảng lương.
 
+**Hợp đồng lương net** <!-- [2026-12-18 03:32 PM khanhtd] PHASE-044 — G20 / NT-NS-014: lương net → gross (đóng góp) -->: ô **Kiểu lương** chọn *Net* khi hợp đồng thoả thuận số thực nhận.
+- Ô lương là **lương net thoả thuận / tháng**; nhập thêm **Lương đóng BH** (số trước thuế theo thang bảng lương, không thấp hơn lương tối thiểu vùng). Hợp đồng net không có ô phụ cấp tính đóng BHXH: gộp phụ cấp vào lương net.
+- Mỗi kỳ bảng lương tính các khoản như thường (lương theo công, làm thêm, khoản cộng — đều là số net), rồi cộng dòng **"Thuế TNCN, BH người lao động DN chịu thay"** sao cho thực lĩnh (trước đoàn phí, khoản trừ khác, tạm ứng) đúng bằng phần net của kỳ. Thuế tính bằng chính bảng bậc của thư viện, thực lĩnh có thể lệch 1 đồng do làm tròn.
+- Đợt thưởng, quyết toán nghỉ việc của người lương net cũng quy đổi như vậy. Sổ, bảng kê, tờ khai 05/KK, chứng từ khấu trừ dùng gross đã quy đổi; báo tăng / giảm BH (D02-LT) dùng lương đóng BH.
+- Nhập hợp đồng từ Excel chỉ lập hợp đồng gross; hợp đồng net lập tay.
+
 **Nhập hợp đồng từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách. Mỗi dòng lập một hợp đồng **Nháp** (số hợp đồng không trùng), kiểm đủ luật như lập tay; kế toán trưởng vẫn duyệt từng hợp đồng.
 
 ## 4. Chấm công và đơn từ (NSU06, NSU07)
