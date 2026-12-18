@@ -3,11 +3,11 @@ silk: bizcity_silk_thread@1
 id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
-keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH, lương treo, bị trả về, bounced salary transfer, unpaid salary, C12-TS, ốm đau, thai sản, trợ cấp BHXH, sickness benefit, maternity benefit, khai bổ sung, 01/KHBS, supplementary PIT return, đối chiếu 3335, chứng từ khấu trừ thuế TNCN, PIT withholding certificate]
+keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH, lương treo, bị trả về, bounced salary transfer, unpaid salary, C12-TS, ốm đau, thai sản, trợ cấp BHXH, sickness benefit, maternity benefit, khai bổ sung, 01/KHBS, supplementary PIT return, đối chiếu 3335, chứng từ khấu trừ thuế TNCN, PIT withholding certificate, đăng ký người phụ thuộc, dependent registration, cộng tác viên, contractor withholding, đoàn phí, union fee, chi phí nhân sự / doanh thu, 05/QTT-TNCN]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 64613006dea5dc0eb4cc953411bfccd6929f3943
+commit: d53da9f16b96bc9c0f8d15c18a97a19553c0658f
 updated: 2026-12-18
 origin: native
 spec: mixed
@@ -47,6 +47,7 @@ requires: [accounting.posting-traceability]
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
 > Bản nháp. Quy tắc lấy theo mã tại commit ghim; phần G01 của R06 (một chứng từ gộp có chiều nhân viên / chi nhánh theo dòng) là yêu cầu của phiếu nháp, chưa có mã.
+<!-- [2026-12-18 09:38 AM khanhtd] PHASE-044 — G18 / G21 / G22 / G24: quyết định 18/12 (CTV qua hồ sơ loại riêng + bảng chi payroll; hai phiếu nộp KPCĐ / đoàn phí cùng 3382; doanh thu từ phát sinh Có 511 theo chi nhánh; G18 lập ánh xạ 05/QTT để kế toán duyệt, G22 trạng thái + danh sách trước) — tiếp nhận NT-NS-009; ghim lại commit (đóng góp) -->
 
 ## Ý định
 
@@ -102,6 +103,10 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 - 17/12/2026 (G16, khanhtd): chứng từ khấu trừ thuế TNCN làm phần **lập, in, lưu số** từ bảng lương đã ghi sổ; ký số, gửi cơ quan thuế, gửi người lao động để sau (BLOCKED).
 - 18/12/2026 (G16, khanhtd): một chứng từ khấu trừ = **một người × một năm × khoảng tháng** (mặc định cả năm); thông tin tổ chức trả thu nhập (tên, MST, địa chỉ) **tạm khai ở cài đặt nhân sự**, bỏ khi lõi cho đọc hồ sơ sổ (obs-0007); bảng đã cấp chứng từ bị bỏ ghi sổ / sửa thì **không chặn, đánh dấu lệch**, kế toán huỷ và lập thay thế.
+- 18/12/2026 (G21, khanhtd): chi cho cộng tác viên / thuê ngoài không HĐLĐ đi qua **hồ sơ nhân viên loại riêng** (không BH, không chấm công) và **bảng chi thu nhập riêng ghi bằng chứng từ payroll** đang có (khấu trừ 10% từ ngưỡng, cam kết thì không trừ), tự vào bảng kê, 05/KK, chứng từ khấu trừ.
+- 18/12/2026 (G24 · Q044-10, khanhtd): tách **hai phiếu nộp** KPCĐ (doanh nghiệp đóng) và đoàn phí (trừ lương), **cùng tài khoản 3382**; số phải nộp tách theo nguồn.
+- 18/12/2026 (G24, khanhtd): tỉ lệ chi phí nhân sự / doanh thu lấy doanh thu = **phát sinh Có 511 (trừ giảm trừ) theo chi nhánh × kỳ từ sổ cái** qua cổng của lõi; lõi chưa có thì ghi đề xuất lõi. Chỉ tiêu [23], [36], [45] ghi 0, BLOCKED tới khi phát sinh.
+- 18/12/2026 (G18 / G22, khanhtd): G18 — lập bảng ánh xạ chỉ tiêu 05/QTT-TNCN và phụ lục 05-1, 05-2, 05-3 theo mẫu TT 89/2026 vào phiếu nghiệm thu, **kế toán duyệt trước khi code**, XML chờ XSD. G22 — làm **trạng thái đăng ký NPT + danh sách cần đăng ký** trước (NT-NS-009); xuất file theo mẫu cổng thuế khi có mẫu.
 ## Chưa quyết
 
 - G15: mặc định "sắp hết hạn" của người phụ thuộc = 3 tháng (đề xuất, người xem đổi được) — chờ kế toán xác nhận.
@@ -114,7 +119,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - G12: trợ cấp không vào thu nhập chịu thuế / BH (đề xuất theo luật); chặn trùng số quyết định cùng người cùng loại (đề xuất); hiện trên phiếu lương, nhập file C70a-HD, đối chiếu tiền BHXH chuyển về — để sau (NT-NS-006 §5).
 - G10: 3335 lệch vào Việc cần làm (đề xuất, chưa làm); chặn khoá sổ chờ lõi (obs-0008); XML 01/KHBS chờ mẫu (NT-NS-007 §5). Đóng lần mở khi số đã đổi: mã đang chặn theo đề xuất trong NT-NS-007, chờ bộ phận nghiệp vụ xác nhận.
 - G16 (NT-NS-008 §5): ký hiệu / số 7 chữ số tăng liên tục và quyền lập = `thue-tncn-lap` làm theo đề xuất, chờ nghiệp vụ xác nhận; ký số, gửi cơ quan thuế, gửi người lao động BLOCKED.
-- Q044-10: tách phiếu nộp đoàn phí.
+- G22 (NT-NS-009 §5): bắt buộc ngày nộp, bắt buộc MST / số định danh khi Đã đăng ký, thẻ Chưa có MST làm theo đề xuất, chờ kế toán xác nhận; mẫu file cổng thuế BLOCKED.
 - Chia [24] vào [25]–[28] theo loại thu nhập miễn (G08) — chờ kế toán.
 - Chặn 3 ngày tính theo ngày duyệt đổi số tài khoản (phiếu NT-NS-001 dòng ví dụ) — chờ kế toán xác nhận.
 - Kỳ không lập bảng công (nhập công tay ở bảng lương) thì không tạm ứng qua phần mềm được — chờ kế toán xác nhận, hoặc chọn cách tính công khác cho trường hợp này.
@@ -125,7 +130,7 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 
 ## Nghiệm thu
 
-`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-006-bhxh-tra-thay.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-007-khai-bo-sung-doi-chieu-3335.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-008-chung-tu-khau-tru-tncn.md` (Nháp).
+`docs/nghiem-thu/nhan-su/NT-NS-001-chi-luong-p1.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-002-nhac-han-vung-luong.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-003-truy-linh-truy-thu.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-004-luong-treo.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-005-doi-chieu-c12.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-006-bhxh-tra-thay.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-007-khai-bo-sung-doi-chieu-3335.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-008-chung-tu-khau-tru-tncn.md` (Nháp) · `docs/nghiem-thu/nhan-su/NT-NS-009-dang-ky-mst-npt.md` (Nháp).
 
 ## Dùng lại
 

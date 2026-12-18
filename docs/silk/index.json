@@ -237,7 +237,15 @@
         "supplementary PIT return",
         "đối chiếu 3335",
         "chứng từ khấu trừ thuế TNCN",
-        "PIT withholding certificate"
+        "PIT withholding certificate",
+        "đăng ký người phụ thuộc",
+        "dependent registration",
+        "cộng tác viên",
+        "contractor withholding",
+        "đoàn phí",
+        "union fee",
+        "chi phí nhân sự / doanh thu",
+        "05/QTT-TNCN"
       ],
       "version": "0.1.0",
       "spec": "mixed",
@@ -248,7 +256,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "64613006dea5dc0eb4cc953411bfccd6929f3943",
+      "commit": "d53da9f16b96bc9c0f8d15c18a97a19553c0658f",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
