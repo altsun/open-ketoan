@@ -135,6 +135,10 @@ import thueTncnBangKe from './actions/thue-tncn-bang-ke.js';
 import toKhaiTncnHuy from './actions/to-khai-tncn-huy.js';
 import toKhaiTncnNop from './actions/to-khai-tncn-nop.js';
 import toKhaiTncnXem from './actions/to-khai-tncn-xem.js';
+// [2026-12-18 08:23 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở / đóng khai bổ sung, đối chiếu 3335 (đóng góp)
+import toKhaiTncnMoBoSung from './actions/to-khai-tncn-mo-bo-sung.js';
+import toKhaiTncnDongBoSung from './actions/to-khai-tncn-dong-bo-sung.js';
+import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -252,6 +256,7 @@ export default defineModule({
     toKhaiTncnXem,
     toKhaiTncnNop,
     toKhaiTncnHuy,
+    toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

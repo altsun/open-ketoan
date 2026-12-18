@@ -421,6 +421,17 @@ export type PitDeclaration = {
 export type PitDeclView = {
   period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
   history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
+  opening?: PitOpening | null; openings?: PitOpening[]; khbs?: { key: PitFigureKey; label: string; declared: number; now: number; diff: number }[];
+};
+// [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, đối chiếu 3335 (đóng góp)
+export type PitOpening = {
+  id: string; period: string; declarationId: string; reason: string; status: 'open' | 'filed' | 'closed'; filedDeclarationId: string | null;
+  closedReason: string | null; openedBy: string; openedAt: string; closedBy: string | null; closedAt: string | null; rowVersion: number;
+};
+export type Pit3335Check = { key: string; label: string; left: number; right: number | null; state: 'match' | 'mismatch' | 'na' };
+export type Pit3335 = {
+  period: string; from: string; to: string; withheld: number; declared: number | null; declaredSeq: number | null; paid: number;
+  ledger: { account: string; credit: number; debit: number; closing: number } | null; checks: Pit3335Check[]; matched: boolean;
 };
 /** Dòng hiển thị tờ khai 05/KK: chỉ tiêu tổng, cột cư trú / không cư trú (null = không tách), cột cộng. Thứ tự theo mẫu TT 89/2026. */
 export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; non: PitFigureKey | null; total: PitFigureKey; count?: boolean; note?: string }[] = [

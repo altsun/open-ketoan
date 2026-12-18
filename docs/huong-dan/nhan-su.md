@@ -470,6 +470,11 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
 5. Khai trên cổng thuế theo số ở màn (phần mềm chưa xuất XML, chờ mẫu / XSD). Kế toán trưởng / chủ đơn vị bấm **Ghi nhận đã nộp**, nhập ngày nộp (sau khi hết quý), ghi chú. Phần mềm lưu bản chụp số chỉ tiêu: lần đầu, rồi bổ sung lần 1, 2…
 6. Quý đã nộp: bảng lương / đợt thưởng có kỳ trong quý **không bỏ ghi sổ được** (NS_TK_DA_NOP). Sửa số bằng bảng truy lĩnh / truy thu trong quý: màn báo các chỉ tiêu đổi (dấu ●), bấm **Ghi nhận đã nộp (bổ sung lần n)** sau khi khai bổ sung trên cổng thuế. Số không đổi thì không ghi nhận bổ sung được (NS_TK_NO_CHANGE).
 7. Ghi nhận nhầm: chọn lần nộp **mới nhất** ở danh sách bên dưới, bấm **Huỷ ghi nhận**, nhập lý do (NS_TK_NOT_LAST nếu chọn lần cũ hơn).
+8. **Mở khai bổ sung** <!-- [2026-12-18 08:31 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở khai bổ sung, đối chiếu 3335 (đóng góp) --> (kế toán trưởng / chủ đơn vị): quý đã nộp mà cần sửa bảng lương, chọn **Thêm ▾ → Mở khai bổ sung**, nhập lý do. Trong khi mở, bảng lương / đợt thưởng của quý **bỏ ghi sổ được**; màn hiện băng "đang mở khai bổ sung" và bảng **01/KHBS** (chỉ tiêu đã khai · số nay · chênh lệch). Mỗi quý chỉ mở một lần cùng lúc (NS_TK_OPEN_EXISTS); quý chưa nộp lần nào thì không cần mở (NS_TK_NOT_DECLARED).
+   - Sửa xong, khai bổ sung trên cổng thuế rồi bấm **Ghi nhận đã nộp (bổ sung lần n)**: lần mở tự đóng, quý khoá lại.
+   - Kiểm lại thấy không cần sửa: **Thêm ▾ → Đóng khai bổ sung — không khai**, nhập lý do. Chỉ đóng được khi số chỉ tiêu vẫn bằng lần nộp gần nhất (NS_TK_OPEN_CHANGED); đã đổi thì phải nộp bổ sung hoặc sửa lại cho khớp.
+   - Đang mở thì không huỷ ghi nhận lần nộp được (NS_TK_OPEN_EXISTS).
+9. **Đối chiếu 3335** (cuối tab Tờ khai 05/KK): nhập tài khoản thuế TNCN phải nộp của đơn vị (thường `3335`), bấm **Xem sổ**. Bốn dòng so: thuế đã khấu trừ trên bảng lương ↔ chỉ tiêu [42] lần nộp gần nhất; ↔ số đã nộp (phiếu nộp thuế TNCN của quý); ↔ phát sinh Có của tài khoản trong quý; phát sinh Nợ ↔ số đã nộp. Lệch thì xem lại trước khi khoá sổ tháng cuối quý — phần mềm **chưa tự chặn khoá sổ** khi lệch (đề xuất lõi obs-0008).
 
 ### Quyết toán năm thay nhân viên uỷ quyền (kế toán thuế)
 
@@ -625,6 +630,10 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_TK_NO_CHANGE | Ghi nhận khai bổ sung khi số không đổi | Không cần khai bổ sung |
 | NS_TK_DATE | Ngày nộp tờ khai chưa sau ngày cuối quý | Nhập ngày đã nộp trên cổng thuế |
 | NS_TK_NOT_LAST | Huỷ ghi nhận một lần nộp không phải mới nhất | Huỷ lần bổ sung mới nhất trước |
+| NS_TK_NOT_DECLARED {S} | Mở khai bổ sung cho quý chưa nộp lần nào | Quý chưa nộp thì sửa bảng lương bình thường |
+| NS_TK_OPEN_EXISTS | Quý đã đang mở khai bổ sung; hoặc huỷ ghi nhận nộp khi đang mở | Nộp bổ sung hoặc đóng lần mở trước |
+| NS_TK_NOT_OPEN | Đóng khai bổ sung khi quý không có lần mở | Không cần làm gì |
+| NS_TK_OPEN_CHANGED | Đóng không khai khi số chỉ tiêu đã đổi so với lần nộp | Khai bổ sung trên cổng thuế rồi ghi nhận nộp bổ sung, hoặc sửa bảng lại cho khớp |
 | NS_TK_C16 / C23 / C29 / C32 | Kiểm trước khi nộp tờ khai sai | Kiểm lại bảng lương trong quý ở thẻ Bảng kê |
 | NS_CHI_REMIT_MISSING / NS_CHI_REMIT_UNKNOWN | Chưa khai cơ quan nhận, hoặc mã chưa có ở danh mục đối tượng | Khai ở NSU09, thêm đối tượng ở danh mục |
 | NS_TH_KIND / NS_TH_TITLE / NS_TH_BASIS | Đợt thưởng thiếu loại, tên hoặc căn cứ | Điền ô được tô |

@@ -59,3 +59,40 @@ export async function submittedFor(tx: Tx, quarter: string): Promise<{ seq: numb
     SELECT seq, submitted_date::text FROM mod_nhan_su.pit_declarations WHERE period = ${quarter} AND status = 'submitted'
      ORDER BY seq DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
 }
+
+// [2026-12-18 08:22 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung của quý (đóng góp)
+export type OpeningRow = {
+  id: string; period: string; declaration_id: string; reason: string; status: 'open' | 'filed' | 'closed'; filed_declaration_id: string | null;
+  closed_reason: string | null; opened_by: string; opened_at: Date; closed_by: string | null; closed_at: Date | null; row_version: number;
+};
+const OPEN_COLS = sql`id::text, period, declaration_id::text, reason, status, filed_declaration_id::text, closed_reason, opened_by, opened_at, closed_by, closed_at, row_version`;
+
+export const toOpening = (r: OpeningRow) => ({
+  id: r.id, period: r.period, declarationId: r.declaration_id, reason: r.reason, status: r.status, filedDeclarationId: r.filed_declaration_id,
+  closedReason: r.closed_reason, openedBy: r.opened_by, openedAt: new Date(r.opened_at).toISOString(), closedBy: r.closed_by,
+  closedAt: r.closed_at ? new Date(r.closed_at).toISOString() : null, rowVersion: r.row_version,
+});
+
+/** Lần mở đang hiệu lực của quý. */
+export async function openingFor(tx: Tx, period: string, lock = false): Promise<OpeningRow | null> {
+  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} AND status = 'open'
+    ${lock ? sql`FOR UPDATE` : sql``}`.execute(tx)).rows[0] ?? null;
+}
+
+export async function listOpenings(tx: Tx, period: string): Promise<OpeningRow[]> {
+  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} ORDER BY id DESC`.execute(tx)).rows;
+}
+
+export async function insertOpening(tx: Tx, tenantId: string, v: { period: string; declarationId: string; reason: string }, actor: string): Promise<void> {
+  await sql`INSERT INTO mod_nhan_su.pit_declaration_openings (tenant_id, period, declaration_id, reason, opened_by)
+    VALUES (${tenantId}, ${v.period}, ${v.declarationId}::bigint, ${v.reason}, ${actor})`.execute(tx);
+}
+
+/** Đóng lần mở: filed (kèm lần nộp bổ sung) hoặc closed (kèm lý do). */
+export async function closeOpening(tx: Tx, id: string, v: { status: 'filed'; declarationId: string } | { status: 'closed'; reason: string }, actor: string): Promise<number> {
+  const r = await sql`UPDATE mod_nhan_su.pit_declaration_openings SET status = ${v.status},
+      filed_declaration_id = ${v.status === 'filed' ? v.declarationId : null}::bigint, closed_reason = ${v.status === 'closed' ? v.reason : null},
+      closed_by = ${actor}, closed_at = now(), row_version = row_version + 1
+    WHERE id = ${id}::bigint AND status = 'open'`.execute(tx);
+  return Number(r.numAffectedRows ?? 0);
+}

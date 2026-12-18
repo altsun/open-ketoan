@@ -192,7 +192,10 @@
     "nhan-su.thuong.list",
     "nhan-su.thuong.tinh",
     "nhan-su.thuong.tra-lai",
+    "nhan-su.to-khai-tncn.doi-chieu",
+    "nhan-su.to-khai-tncn.dong-bo-sung",
     "nhan-su.to-khai-tncn.huy",
+    "nhan-su.to-khai-tncn.mo-bo-sung",
     "nhan-su.to-khai-tncn.nop",
     "nhan-su.to-khai-tncn.xem",
     "nhan-su.tra-thay.huy",
@@ -297,7 +300,8 @@
         "operations": {
           "xem": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem bảng kê đã khấu trừ, tờ khai 05/KK-TNCN, cam kết / uỷ quyền, quyết toán năm", "kind": "xem" },
           "them": { "permission": "nhan-su:thue-tncn-lap", "label": "Lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán nháp", "kind": "ghi" },
-          "duyet": { "permission": "nhan-su:thue-tncn-duyet", "label": "Ghi sổ, bỏ ghi sổ quyết toán năm; ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN", "kind": "ghi" } } },
+          "duyet": { "permission": "nhan-su:thue-tncn-duyet", "label": "Ghi sổ, bỏ ghi sổ quyết toán năm; ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN", "kind": "ghi" },
+          "mo-bo-sung": { "permission": "nhan-su:thue-tncn-duyet", "label": "Mở / đóng khai bổ sung tờ khai 05/KK-TNCN (G10)", "kind": "ghi" } } },
       { "key": "nhan-su.nghi-viec", "code": "NSU12", "group": "Nhân sự", "label": "Nghỉ việc, quyết toán nghỉ việc", "path": "/app/nhan-su/nghi-viec",
         "operations": {
           "xem": { "permission": "nhan-su:nghi-viec-xem", "label": "Xem hồ sơ nghỉ việc, hạn thanh toán, bảng quyết toán", "kind": "xem" },
