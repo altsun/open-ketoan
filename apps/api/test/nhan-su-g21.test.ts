@@ -166,6 +166,8 @@ describe.skipIf(!HAS)('PHASE-044 G21 — chi cộng tác viên, thuê ngoài', (
     expect([b.summary.byMethod.casual.pit, b.summary.byMethod.non_resident.pit, b.summary.pit]).toEqual([500_000, 600_000, 1_100_000]);
     const f = ok(await req(kt, 'GET', `${M}/thue-tncn/to-khai?period=2027-Q1`)).figures;
     expect([f.c18, f.c19, f.c43, f.c44]).toEqual([1, 1, 500_000, 600_000]);
+    // [2026-12-18 03:13 PM khanhtd] PHASE-044 — Q-QTT-1: bốn cộng tác viên ở [15], không ở [16] (chốt 18/12) (đóng góp)
+    expect(f.c15 - f.c16).toBe(4);
     for (const [name, value] of Object.entries({ pit_cert_symbol: 'CT/27E', payer_name: 'Công ty thử', payer_tax_code: '0100000000', payer_address: 'Địa chỉ thử' })) {
       ok(await req(ctx, 'PUT', `/api/v1/settings/values/bizcity.nhan_su.${name}`, { value, reason: 'Cài đặt thử' }));
     }

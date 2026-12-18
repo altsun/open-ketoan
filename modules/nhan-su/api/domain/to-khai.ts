@@ -20,6 +20,8 @@ const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(n);
 export type DeclRow = {
   employeeId: string; period: string; taxMethod: TaxMethod; taxableIncome: number; exemptOt: number; pit: number;
   deductions: { self: number; dependents: number; insurance: number };
+  /** Hồ sơ cộng tác viên / thuê ngoài (không HĐLĐ, G21): có ở [15], không ở [16] (chốt 18/12/2026). */
+  contractor?: boolean;
 };
 
 /** Số các chỉ tiêu; khoá `cNN` = chỉ tiêu [NN]. */
@@ -48,11 +50,11 @@ export const FIGURE_LABELS: [keyof Figures, string][] = [
  * [42] = 822.780 (tài liệu nghiệp vụ, mockup quý 1/2027).
  */
 export function declare05KK(rows: DeclRow[]): Figures {
-  type Acc = { res: boolean; taxable: number; pit: number; exemptOt: number; ins: number; ded: Map<string, number> };
+  type Acc = { res: boolean; staff: boolean; taxable: number; pit: number; exemptOt: number; ins: number; ded: Map<string, number> };
   const by = new Map<string, Acc>();
   for (const r of rows) {
     const k = `${r.employeeId}|${r.taxMethod === 'non_resident' ? 'n' : 'r'}`;
-    const a = by.get(k) ?? { res: r.taxMethod !== 'non_resident', taxable: 0, pit: 0, exemptOt: 0, ins: 0, ded: new Map<string, number>() };
+    const a = by.get(k) ?? { res: r.taxMethod !== 'non_resident', staff: !r.contractor, taxable: 0, pit: 0, exemptOt: 0, ins: 0, ded: new Map<string, number>() };
     a.taxable += r.taxableIncome;
     a.pit += r.pit;
     a.exemptOt += r.exemptOt;
@@ -81,7 +83,8 @@ export function declare05KK(rows: DeclRow[]): Figures {
   const c35 = roundMoney(c43 + c44);
   const c36 = 0;
   return {
-    c15: people(() => true), c16: people(res), c17: c18 + c19, c18, c19,
+    // [2026-12-18 03:13 PM khanhtd] PHASE-044 — G18 / Q-QTT-1: [16] chỉ đếm người cư trú có HĐLĐ, cộng tác viên chỉ ở [15] (chốt 18/12) (đóng góp)
+    c15: people(() => true), c16: people((a) => a.res && a.staff), c17: c18 + c19, c18, c19,
     c20: roundMoney(c21 + c22), c21, c22, c23: 0, c24: sum(() => true, (a) => a.exemptOt),
     c29: roundMoney(c30 + c31), c30, c31, c32: roundMoney(c33 + c34), c33, c34,
     c35, c36, c42: roundMoney(c35 - c36), c43, c44, c45: 0,

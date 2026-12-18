@@ -295,6 +295,7 @@ export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractIn
     const values = {
       employeeId: i.employeeId, contractNo, kind: i.kind, probationLevel: i.kind === 'probation' ? i.probationLevel ?? null : null, startDate: i.startDate,
       endDate: i.endDate || null, baseSalary: i.baseSalary, insAllowance: i.insAllowance ?? 0, insured: i.insured, note: (i.note ?? '').trim(), checks,
+      salaryType: i.salaryType ?? 'gross', insSalary: i.salaryType === 'net' ? i.insSalary ?? null : null, // G20
     };
     let id = i.id ?? null;
     if (id) {
@@ -308,8 +309,9 @@ export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractIn
 
 /** Duyệt: kiểm lại toàn bộ luật với tham số và hợp đồng khác tại thời điểm duyệt (bản nháp có thể đã cũ). */
 export async function duyetHopDong(ctx: ActionContext, i: { id: string; version: number }) {
-  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean }): ContractIn =>
-    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured });
+  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean; salary_type: 'gross' | 'net'; ins_salary: string | null }): ContractIn =>
+    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured,
+      salaryType: r.salary_type, insSalary: r.ins_salary === null ? null : Number(r.ins_salary) }); // G20
   // Tham số thư viện lấy ngoài khối module (xem luuHopDong); trong khối khoá rồi kiểm lại bản nháp / vùng lương chưa đổi.
   const snap = await ctx.data.module(async (tx) => {
     const h = await getContract(tx, i.id);

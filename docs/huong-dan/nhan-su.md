@@ -111,6 +111,12 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
 Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bảng lương.
 
+**Hợp đồng lương net** <!-- [2026-12-18 03:32 PM khanhtd] PHASE-044 — G20 / NT-NS-014: lương net → gross (đóng góp) -->: ô **Kiểu lương** chọn *Net* khi hợp đồng thoả thuận số thực nhận.
+- Ô lương là **lương net thoả thuận / tháng**; nhập thêm **Lương đóng BH** (số trước thuế theo thang bảng lương, không thấp hơn lương tối thiểu vùng). Hợp đồng net không có ô phụ cấp tính đóng BHXH: gộp phụ cấp vào lương net.
+- Mỗi kỳ bảng lương tính các khoản như thường (lương theo công, làm thêm, khoản cộng — đều là số net), rồi cộng dòng **"Thuế TNCN, BH người lao động DN chịu thay"** sao cho thực lĩnh (trước đoàn phí, khoản trừ khác, tạm ứng) đúng bằng phần net của kỳ. Thuế tính bằng chính bảng bậc của thư viện, thực lĩnh có thể lệch 1 đồng do làm tròn.
+- Đợt thưởng, quyết toán nghỉ việc của người lương net cũng quy đổi như vậy. Sổ, bảng kê, tờ khai 05/KK, chứng từ khấu trừ dùng gross đã quy đổi; báo tăng / giảm BH (D02-LT) dùng lương đóng BH.
+- Nhập hợp đồng từ Excel chỉ lập hợp đồng gross; hợp đồng net lập tay.
+
 **Nhập hợp đồng từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách. Mỗi dòng lập một hợp đồng **Nháp** (số hợp đồng không trùng), kiểm đủ luật như lập tay; kế toán trưởng vẫn duyệt từng hợp đồng.
 
 ## 4. Chấm công và đơn từ (NSU06, NSU07)
@@ -151,7 +157,8 @@ Luật của bản mô tả: **tổng công hưởng lương ≤ công chuẩn +
 2. Sửa mã công. Nghỉ nửa ngày: giữ mã nửa đầu, chọn **Nửa ngày sau** (ví dụ X + P = nửa ngày làm, nửa ngày phép).
 3. Nhập giờ làm thêm, giờ làm đêm, phần làm thêm rơi vào ban đêm. Chọn ca thì máy điền sẵn giờ đêm của ca.
 4. Ô đã sửa tô vàng. Bấm **Lưu ngày công**. Ô sai tô đỏ, rê chuột để xem lý do.
-5. **Chấm cả bảng bằng Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel ngày công (đóng góp) -->: ở danh sách bảng công, tích một bảng **Đang chấm**, bấm **Nhập Excel**. Tệp mẫu có sẵn mọi nhân viên × ngày của bảng với mã công hiện tại: sửa ô cần đổi (xoá dòng không đổi cũng được) rồi nhập lại. Chỉ ghi đè ngày đã có trong bảng; dòng sai (mã công lạ, ngày ngoài kỳ / ngoài hợp đồng) báo lỗi, dòng đúng vẫn ghi. Giờ làm đêm để trống thì máy tính theo ca.
+5. **Đi hỗ trợ cửa hàng khác** <!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) -->: chấm mã **HT** (hoặc nửa ngày sau HT), rồi chọn **Cửa hàng được hỗ trợ**. Khi ghi sổ bảng lương tháng, chi phí lương của nhân viên bán hàng được chia theo giờ làm ở từng cửa hàng (xem Bước 4 ở mục 6). Để trống thì giờ hỗ trợ tính cho cửa hàng nhà. Nhập lại bằng Excel không xoá cửa hàng đã chọn của ngày HT.
+6. **Chấm cả bảng bằng Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel ngày công (đóng góp) -->: ở danh sách bảng công, tích một bảng **Đang chấm**, bấm **Nhập Excel**. Tệp mẫu có sẵn mọi nhân viên × ngày của bảng với mã công hiện tại: sửa ô cần đổi (xoá dòng không đổi cũng được) rồi nhập lại. Chỉ ghi đè ngày đã có trong bảng; dòng sai (mã công lạ, ngày ngoài kỳ / ngoài hợp đồng) báo lỗi, dòng đúng vẫn ghi. Giờ làm đêm để trống thì máy tính theo ca.
 
 Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày lễ là làm thêm ngày lễ, ngày nghỉ tuần là làm thêm nghỉ tuần. Đi làm ngày nghỉ tuần thì giữ mã N, nhập giờ làm thêm.
 
@@ -160,7 +167,7 @@ Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày l�
 ### Đơn từ (NSU07)
 
 1. Bấm **+ Lập đơn**, chọn chi nhánh, nhân viên, loại đơn: phép năm (P), việc riêng có lương (R), không lương (RO), ốm có chứng từ (Ô), thai sản (TS, không chọn nửa ngày được), hỗ trợ cửa hàng khác (HT), làm thêm giờ, quên chấm công (X).
-2. Chọn ngày. Đơn làm thêm, quên chấm công, nghỉ nửa ngày chỉ một ngày. Đơn làm thêm nhập số giờ và phần ban đêm.
+2. Chọn ngày. Đơn làm thêm, quên chấm công, nghỉ nửa ngày chỉ một ngày. Đơn làm thêm nhập số giờ và phần ban đêm. Đơn hỗ trợ cửa hàng khác chọn thêm **Cửa hàng được hỗ trợ**; duyệt đơn thì cửa hàng đó ghi vào ngày HT.
 3. Kế toán trưởng mở đơn, bấm **Duyệt** hoặc **Từ chối** (nhập lý do). Người lập đơn không tự duyệt đơn của mình.
 4. Duyệt thì đơn ghi vào bảng công đang mở (ô có nguồn "đơn"). Đơn nghỉ không trừ vào ngày nghỉ tuần, ngày lễ.
 5. Huỷ đơn đã duyệt thì ngày công trở về như cũ.
@@ -301,6 +308,18 @@ Bấm **Ghi sổ** trên bảng đã duyệt. Phần mềm lập **một chứng
 Sau bút toán này, số dư 334 của mỗi người bằng thực lĩnh trừ tạm ứng đã chi.
 
 Kỳ có **trợ cấp ốm đau / thai sản BHXH trả thay** (NSU17, thẻ *Trả thay lương*) <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) -->: cùng lúc ghi sổ, mỗi dòng trợ cấp thêm một phiếu `TT-…` Nợ 3383 (cơ quan BHXH) / Có 33411 người hưởng, theo lý do *Trợ cấp BHXH trả thay lương* ở NSU09; số dư 334 của người đó cộng thêm khoản này. Chưa khai lý do, hoặc người hưởng không có trong bảng, thì không ghi sổ được. **Bỏ ghi sổ** bảng huỷ luôn các phiếu trợ cấp đó.
+**Nhân viên luân chuyển** <!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) -->: bảng công đã chốt có ngày HT ghi cửa hàng được hỗ trợ thì cùng lúc ghi sổ, với mỗi cửa hàng nhận có thêm một cặp phiếu `CCP-…`:
+
+| Ở đâu | Nợ | Có | Số tiền |
+|---|---|---|---|
+| Chi nhánh của bảng lương | 13681 (đối tượng `CN-<cửa hàng nhận>`) | chi phí lương (641…) | phần chi phí chuyển đi |
+| Cửa hàng được hỗ trợ | chi phí lương (641…) | 33681 (đối tượng `CN-<chi nhánh nhà>`) | cùng số |
+
+- Phần chuyển của một người = (tổng thu nhập + BH, KPCĐ doanh nghiệp đóng) × giờ làm ở cửa hàng đó / tổng giờ làm trong kỳ, làm tròn đồng. Giờ một ngày = giờ của ca xếp ngày đó (không xếp ca: giờ làm mỗi ngày của thư viện tham số); nửa ngày tính một nửa; giờ làm thêm của ngày HT tính cho cửa hàng được hỗ trợ. Phép, lễ, ốm không có giờ làm nên không đổi tỉ lệ.
+- Chỉ chia nhân viên nhóm chi phí **bán hàng**. Nhóm khác có ngày HT thì không chia.
+- Trước lần đầu: khai hai lý do loại journal ở ACC18 (ví dụ *Chuyển chi phí lương sang cửa hàng khác* Nợ 13681 / Có 64111, *Nhận chi phí lương từ cửa hàng khác* Nợ 64111 / Có 33681), chọn ở NSU09 nhóm *Chia chi phí nhân viên luân chuyển*; danh mục đối tượng phải có đối tượng nội bộ `CN-<mã chi nhánh>` của cả hai chi nhánh. Thiếu thì máy chặn ghi sổ và nói thiếu gì.
+- Chi tiết bảng lương có bảng *Chi phí chuyển sang cửa hàng được hỗ trợ*. **Bỏ ghi sổ** bảng huỷ luôn các cặp phiếu này; ghi sổ lại thì gửi phiên bản mới.
+
 Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì. Thiếu cơ quan nhận, hoặc kỳ đã khoá sổ, thì sổ từ chối.
 
 **Bỏ ghi sổ** (kế toán trưởng / chủ đơn vị, nhập lý do): đảo bút toán và đưa bảng về nháp. Sau đó tính lại, duyệt lại rồi ghi sổ lại. Chỉ làm được khi bảng **chưa có phiếu chi / nộp** nào. Đã chi thì huỷ phiếu trước, hoặc điều chỉnh ở kỳ sau.
@@ -490,7 +509,7 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
 
 1. Ghi sổ đủ bảng lương, đợt thưởng có kỳ chi trong quý.
 2. NSU11, tab **Tờ khai 05/KK**, nhập quý `2027-Q1`. Bảng chỉ tiêu tách cư trú / không cư trú:
-   - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú (gồm cả HĐ dưới 3 tháng); [17]–[19] người đã bị khấu trừ thuế.
+   - [15] số người có dòng bảng lương / đợt thưởng trong quý; [16] người cư trú có HĐLĐ (gồm cả HĐ dưới 3 tháng; cộng tác viên, thuê ngoài chỉ tính ở [15] — từ 18/12/2026); [17]–[19] người đã bị khấu trừ thuế.
    - [20]–[22] thu nhập chịu thuế đã trả; [24] thu nhập được miễn = phần làm thêm / làm đêm cao hơn giờ thường ([25]–[28] chưa chia theo loại).
    - [29]–[31] thu nhập chịu thuế của người bị khấu trừ; [32]–[34] thu nhập tính thuế; [35] thuế phát sinh; [42]–[44] thuế đã khấu trừ.
    - [23], [36], [45] chưa có dữ liệu nguồn nên bằng 0. [14] phân bổ chi nhánh khác tỉnh làm sau (G09). [04]–[10] người nộp thuế khai trên cổng thuế.

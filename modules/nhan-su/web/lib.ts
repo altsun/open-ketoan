@@ -63,6 +63,7 @@ export type CStatus = 'draft' | 'running' | 'terminated' | 'cancelled';
 export type Contract = {
   id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; contractNo: string; kind: Kind;
   probationLevel: string | null; startDate: string; endDate: string | null; baseSalary: number; insAllowance?: number; insured: boolean; status: CStatus; note: string;
+  salaryType?: 'gross' | 'net'; insSalary?: number | null; // G20: lương net, lương đóng BH của HĐ net
   version: number; endedOn: string | null; endedReason: string | null; expiringSoon?: boolean;
 };
 export type DanhMuc = { branches: { code: string; name: string }[]; today: string; can: Record<string, boolean> };
@@ -141,6 +142,8 @@ export type Run = {
   approved1By?: string | null; approved1At?: string | null; approvedBy?: string | null; approvedAt?: string | null; returnedReason?: string | null;
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   timesheetId?: string | null; timesheetClosedAt?: string | null;
+  /** G19: phần chi phí lương chuyển sang cửa hàng được hỗ trợ (bảng lương tháng đã ghi sổ). */
+  costSplits?: { employeeCode: string; employeeName: string; toBranch: string; hours: number; totalHours: number; cost: number; amount: number }[];
   kind?: 'salary' | 'bonus' | 'termination' | 'contractor'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number>; otExempt?: 'premium' | 'library' };
@@ -288,6 +291,11 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonContractor', label: 'Chi phí cộng tác viên, thuê ngoài', hint: 'Nợ 641 / 642 (chi phí dịch vụ thuê ngoài) / Có 33411 — bắt buộc để ghi sổ bảng chi', kind: 'reason' },
     { name: 'reasonContractorPit', label: 'Thuế TNCN khấu trừ khi chi cộng tác viên', hint: 'Nợ 33411 / Có 3335; trống = dùng lý do thuế TNCN trên thưởng', kind: 'reason' },
   ] },
+  // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhóm chia chi phí nhân viên luân chuyển (đóng góp)
+  { title: 'Chia chi phí nhân viên luân chuyển (loại journal)', note: 'Ghi sổ bảng lương tháng: phần chi phí lương (thu nhập + BH doanh nghiệp đóng) theo giờ công ở cửa hàng được hỗ trợ (ngày HT) chuyển sang cửa hàng đó bằng một cặp phiếu kế toán; đối tượng là chi nhánh kia (mã CN-<mã chi nhánh>).', items: [
+    { name: 'reasonCostSplitOut', label: 'Chuyển chi phí lương đi (ở cửa hàng nhà)', hint: 'Nợ 13681 phải thu nội bộ / Có 641 chi phí lương', kind: 'reason' },
+    { name: 'reasonCostSplitIn', label: 'Nhận chi phí lương về (ở cửa hàng được hỗ trợ)', hint: 'Nợ 641 chi phí lương / Có 33681 phải trả nội bộ', kind: 'reason' },
+  ] },
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: nhóm quyết toán thuế TNCN năm (đóng góp)
   { title: 'Quyết toán thuế TNCN năm (loại journal)', note: 'Ghi sổ quyết toán: mỗi người thiếu / thừa thuế một phiếu, đối tượng = cơ quan thuế; số thiếu / thừa bù trừ vào bảng lương kỳ bù trừ (NSU11).', items: [
     { name: 'reasonPitSettleDue', label: 'Thu thuế còn thiếu', hint: 'Nợ 33411 / Có 3335', kind: 'reason' },
@@ -354,6 +362,8 @@ export const TS_STATUS: Record<TsStatus, string> = { open: 'Đang chấm', close
 export type TsDay = {
   id: string; date: string; code: DayCode; halfCode: HalfCode | null; shiftCode: string | null; otHours: number; nightHours: number; otNightHours: number;
   source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
+  /** G19: cửa hàng được hỗ trợ của ngày / nửa ngày HT; trống = tính về chi nhánh của bảng công. */
+  supportBranch: string | null;
 };
 export type Attendance = {
   paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
@@ -378,6 +388,8 @@ export type LeaveRequest = {
   id: string; employeeId: string; employeeCode: string; employeeName: string; branchCode: string; kind: LeaveKind; fromDate: string; toDate: string;
   halfDay: boolean; hours: number; nightHours: number; reason: string; status: ReqStatus; decidedBy: string | null; decidedAt: string | null;
   decidedNote: string | null; version: number; createdBy: string;
+  /** G19: đơn hỗ trợ cửa hàng khác — cửa hàng được hỗ trợ. */
+  supportBranch: string | null;
 };
 
 // ── Phép năm (B7) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────

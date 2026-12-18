@@ -18,6 +18,7 @@ import {
   type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind,
 } from './domain/cham-cong.js';
 import { periodEnd, periodStart } from './domain/luong.js';
+import { checkSupportBranch } from './domain/chia-chi-phi.js';
 import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { REQUEST_FLOW, TIMESHEET_FLOW, planStep } from './quy-trinh.js';
@@ -74,7 +75,7 @@ export async function luuCa(ctx: ActionContext, i: ShiftIn) {
 
 const toDay = (d: DayDbRow) => ({
   id: d.id, date: d.work_date, code: d.code, halfCode: d.half_code, shiftCode: d.shift_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours),
-  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note,
+  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note, supportBranch: d.support_branch,
 });
 const asRow = (d: DayDbRow) => ({ date: d.work_date, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours) });
 
@@ -137,11 +138,11 @@ async function applyRequest(ctx: ActionContext, tx: Tx, t: TimesheetRow, r: Requ
     if (!d || (only && !only.has(`${r.employee_id}|${e.date}`))) continue; // ngoài khoảng hợp đồng
     const base = { employeeId: r.employee_id, date: e.date, shiftCode: d.shift_code, note: d.note, source: 'request' as const, requestId: r.id };
     if (e.set) {
-      await upsertDay(tx, ctx.tenant.id, t.id, { ...base, code: e.set.code, halfCode: e.set.halfCode, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours) }, ctx.actor.id);
+      await upsertDay(tx, ctx.tenant.id, t.id, { ...base, code: e.set.code, halfCode: e.set.halfCode, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours), supportBranch: r.kind === 'support' ? r.support_branch : null }, ctx.actor.id);
     } else if (e.addOt) {
       await upsertDay(tx, ctx.tenant.id, t.id, {
         ...base, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours) + e.addOt.hours,
-        nightHours: n(d.night_hours) + e.addOt.nightHours, otNightHours: n(d.ot_night_hours) + e.addOt.nightHours,
+        nightHours: n(d.night_hours) + e.addOt.nightHours, otNightHours: n(d.ot_night_hours) + e.addOt.nightHours, supportBranch: d.support_branch,
       }, ctx.actor.id);
     }
   }
@@ -156,7 +157,7 @@ async function revertRequest(ctx: ActionContext, tx: Tx, t: TimesheetRow, r: Req
       const h = n(r.hours); const nh = n(r.night_hours);
       await upsertDay(tx, ctx.tenant.id, t.id, {
         ...base, code: d.code, halfCode: d.half_code, source: 'manual', otHours: Math.max(0, n(d.ot_hours) - h),
-        nightHours: Math.max(0, n(d.night_hours) - nh), otNightHours: Math.max(0, n(d.ot_night_hours) - nh),
+        nightHours: Math.max(0, n(d.night_hours) - nh), otNightHours: Math.max(0, n(d.ot_night_hours) - nh), supportBranch: d.support_branch,
       }, ctx.actor.id);
     } else {
       await upsertDay(tx, ctx.tenant.id, t.id, {
@@ -248,7 +249,7 @@ export async function suaBangCong(ctx: ActionContext, i: SuaCongInput) {
   });
 }
 
-export type DayEdit = Omit<DayIn, 'nightHours'> & { employeeId: string; nightHours?: number };
+export type DayEdit = Omit<DayIn, 'nightHours'> & { employeeId: string; nightHours?: number; supportBranch?: string | null };
 
 /** Sửa tay ngày công của bảng đang mở. Lỗi trỏ `days[k].<ô>`. */
 // [2026-12-16 10:22 PM khanhtd] PHASE-044 — nhập Excel: tách thân hàm lưu thành hàm nhận tx để trình nhập chạy từng dòng trong SAVEPOINT (đóng góp)
@@ -263,6 +264,7 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
     const cal = calOf(t);
     const have = new Map((await timesheetDays(tx, t.id)).map((d) => [`${d.employee_id}|${d.work_date}`, d]));
     const shifts = new Map((await listShifts(tx)).map((s) => [s.code, s]));
+    const live = new Set((await branches(tx)).map((b) => b.code));
     const f: Finding[] = [];
     const vals = i.days.map((d, k) => {
       const field = `days[${k}]`;
@@ -270,15 +272,19 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
       const sh = d.shiftCode ? shifts.get(d.shiftCode) : null;
       if (d.shiftCode && (!sh || !sh.is_active)) f.push({ field: `${field}.shiftCode`, code: 'NS_CC_SHIFT_UNKNOWN', title: `Không có ca ${d.shiftCode} đang dùng`, level: 'block' });
       const nightHours = d.nightHours ?? (sh ? n(sh.night_hours) : 0) + d.otNightHours;
-      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours };
+      // G19: không truyền ô cửa hàng được hỗ trợ (nhập Excel) thì ngày còn là HT giữ giá trị đang có
+      const ht = d.code === 'HT' || d.halfCode === 'HT';
+      const supportBranch = !ht ? null : d.supportBranch === undefined ? have.get(`${d.employeeId}|${d.date}`)?.support_branch ?? null : d.supportBranch || null;
+      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours, supportBranch };
       f.push(...checkDay(v, cal, field));
+      f.push(...checkSupportBranch(ht, d.supportBranch, t.branch_code, live, `${field}.supportBranch`, 'NS_CC'));
       return v;
     });
     throwIfBlocked('Ngày công chưa đúng — xem các ô được đánh dấu', f);
     for (const v of vals) {
       await upsertDay(tx, ctx.tenant.id, t.id, {
         employeeId: v.employeeId, date: v.date, code: v.code as DayCode, halfCode: v.halfCode as HalfCode | null, shiftCode: v.shiftCode, otHours: v.otHours,
-        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(),
+        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(), supportBranch: v.supportBranch,
       }, ctx.actor.id);
     }
     if (!(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
@@ -362,7 +368,7 @@ export async function dsDonTu(ctx: ActionContext, i: { branchCodes?: string; sta
   });
 }
 
-export type DonTuIn = { employeeId: string; kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number; reason: string };
+export type DonTuIn = { employeeId: string; kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number; reason: string; supportBranch?: string | null };
 
 export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
   throwIfBlocked('Đơn chưa đúng — xem các ô được đánh dấu', checkRequest(i));
@@ -371,6 +377,8 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
     if (!e) throw oneBlock('employeeId', 'NS_DT_EMPLOYEE', `Không có hồ sơ nhân viên ${i.employeeId}`);
     assertBranch(ctx, e.branch_code);
     if (!e.is_active) throw oneBlock('employeeId', 'NS_DT_EMPLOYEE', `Hồ sơ ${e.code} đã ngừng dùng`);
+    throwIfBlocked('Đơn chưa đúng — xem các ô được đánh dấu',
+      checkSupportBranch(i.kind === 'support', i.supportBranch, e.branch_code, new Set((await branches(tx)).map((b) => b.code)), 'supportBranch', 'NS_DT'));
     if (i.kind !== 'ot') {
       const clash = await overlappingLeave(tx, i.employeeId, i.fromDate, i.toDate);
       if (clash.length) {
@@ -379,7 +387,7 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
       }
     }
     if (i.kind === 'annual') await assertLeaveBalance(tx, { employeeId: i.employeeId, fromDate: i.fromDate, toDate: i.toDate, halfDay: i.halfDay, branchCode: e.branch_code });
-    const id = await insertRequest(tx, ctx.tenant.id, { ...i, branchCode: e.branch_code, reason: i.reason.trim() }, ctx.actor.id);
+    const id = await insertRequest(tx, ctx.tenant.id, { ...i, branchCode: e.branch_code, reason: i.reason.trim(), supportBranch: i.supportBranch || null }, ctx.actor.id);
     return toRequest((await getRequest(tx, id))!);
   });
 }
