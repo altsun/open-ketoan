@@ -84,6 +84,7 @@ Sáu Silk cuối có mã (trừ `catalog.combo-identity`) chỉ có căn cứ "m
 | 2 | `apps/api/test/debt-items.test.ts` đỏ 5/7 trên `main`: test đòi chặn thu vượt, mã cho thu vượt từ 15/12 (`9cac856b3`) | trung bình | Nguyễn Văn Thủy |
 | 3 | Hai test đỏ khi chạy từ 0 đến 7 giờ sáng vì lấy ngày theo UTC: `apps/api/test/chinh-sach-ngoai-hop-dong.test.ts`, `apps/api/test/nt-dm-027-gia-ban-theo-gia-ncc.test.ts`. Đổi sang ngày Việt Nam thì đạt 4/4 và 5/5 | thấp | Nguyễn Văn Thủy; Võ Hoàng |
 | 4 | KHO13 bỏ sót phiếu nhận một phần ở hai danh sách. Số lượng cần chuyển không sai | thấp | Nguyễn Văn Thủy |
+| 5 | `npm run typecheck` đỏ trên `main` ở `apps/api/test/nhan-su-b9.test.ts` dòng 209 (giá trị có thể `undefined`) | thấp | khanhtd |
 
 Bài học từ #2093 (chạy test từ đúng thư mục để nạp kiểm bất biến cuối tệp) không thành Trust Silk: chưa có bất biến nào trong danh mục và chưa có phép kiểm lặp lại được.
 
