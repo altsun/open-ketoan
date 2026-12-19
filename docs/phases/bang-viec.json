@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 37
+      "count": 35
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 449
+      "count": 451
     }
   ],
   "items": [
@@ -13144,15 +13144,9 @@
       "phase": "PHASE-048",
       "title": "Biên bản chênh lệch năm nguyên nhân; cảnh báo TRANSFERINTRANSITSTALE",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4b-bien-ban",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho"
       ],
@@ -13165,15 +13159,9 @@
       "phase": "PHASE-048",
       "title": "Màn KHO01: nhận tiếp, biên bản, cột còn chờ",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4b-bien-ban",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho"
       ],

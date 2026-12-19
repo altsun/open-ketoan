@@ -42,6 +42,23 @@ Nhận thiếu thì phần chưa nhận vẫn là *hàng đang chuyển*, phiế
 
 Hàng đã nhận rồi mà phải gửi lại kho xuất (sai mẫu, hỏng, thừa): lập **phiếu trả** từ phiếu gốc — phiếu trả nháp lấy đúng các lô đã nhận, nối về phiếu gốc. Phần chưa nhận không trả bằng phiếu này.
 
+### Biên bản chênh lệch (phần không bao giờ tới)
+<!-- [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: biên bản chênh lệch năm nguyên nhân (17 §2.4) -->
+
+Phần còn chờ mà xác định sẽ không tới thì lập **biên bản chênh lệch**: ghi ngày, nội dung biên bản (ít nhất 5 ký tự), số và nguyên nhân từng dòng. Số biên bản không vượt số còn chờ. Lập xong, phần đó thôi là hàng đang chuyển; đủ hết thì phiếu thành *Đã nhận*.
+
+| Nguyên nhân | Phần mềm ghi |
+|---|---|
+| Bên xuất giao thiếu (hàng còn ở kho xuất) | Ghi lại đầu xuất với số xuất trừ phần biên bản — kho xuất được trả số đó. Kỳ của ngày xuất đã khoá thì không ghi được: lập phiếu trả trong kỳ đang mở |
+| Hàng quay về kho xuất | Như trên |
+| Mất / hỏng trên đường | Nhận phần đó vào kho nhận rồi **giảm ngay** cùng ngày theo **Mục đích xuất** đã chọn (thẻ kho hiện một cặp nhập / xuất "Biên bản chênh lệch") |
+| Quy trách nhiệm (người, bên vận chuyển) | Như trên |
+| Hao hụt trong định mức | Như trên |
+
+Ba nguyên nhân cuối **bắt buộc** chọn Mục đích xuất (chiều giảm). Tài khoản đối ứng do kế toán khai ở danh mục Mục đích xuất; giá trị ghi theo giá vốn khi tính giá vốn tháng. Lập nhầm thì **Bỏ nhận** — bỏ lần cuối là bỏ chính biên bản đó (đầu xuất về số cũ, hai chứng từ nhận / giảm bị huỷ).
+
+Cách lập: chọn phiếu *Đã xuất, chờ nhận* hoặc *Đang nhận* → **Biên bản**. Mỗi dòng ghi số, chọn nguyên nhân và (khi cần) Mục đích xuất, ghi nội dung biên bản → **Lập biên bản**. Một dòng chia cho hai nguyên nhân thì lập hai biên bản.
+
 ## Sửa sau khi duyệt xuất
 
 Phiếu đã duyệt xuất ảnh hưởng cả bên nhận và phiếu xuất kho kiêm vận chuyển nội bộ, nên không sửa thẳng:
