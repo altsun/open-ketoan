@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 37 |
+| Đang làm | 38 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 228 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
 | Xong | 447 |
-| **Tổng** | **850** |
+| **Tổng** | **851** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -27,13 +27,14 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 34 | 42 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 206 | 41 | 0 | 73 | 320 |
+| he-thong | 206 | 41 | 1 | 73 | 321 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (37)
+## Đang làm (38)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
+| [S014-18](PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md#L29) | PHASE-014 | he-thong | SC-FLOW-5 (R-FLOW-11): phép kiểm 50-SCOREBOARD.md khớp nguồn cho mọi phase có scoreboard.json, phase mới (≥ 0… | — | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s014-18-sc-flow-5` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
