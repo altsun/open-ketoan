@@ -128,7 +128,7 @@ Ba chỗ gộp sai:
 | `duyet-dieu-chinh` | `kho:chuyen-kho-duyet-dieu-chinh` | ghi | `adjust-approve` ← `sua` | owner, chief_accountant, accountant |
 | `tu-choi` | `kho:chuyen-kho-tu-choi` | huy | `reject` ← `huy` | không khai (như `huy`) |
 
-Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; `huy` còn `cancel`; `them` và `nhan` không đổi.
+Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; `huy` còn `cancel`; `them` còn tạo, `split-z`; `nhan` thêm `return` (Q-P3-1).
 
 **Không ai mất hay được thêm quyền ở ngày đầu:**
 - Quyền lõi kéo theo quyền mới theo loại thao tác như quyền cũ (`ghi` ← `documents:write`, `huy` ← `documents:write`; `man-hinh.ts`), nên vai trò có `documents:write` giữ nguyên.
@@ -142,7 +142,7 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 |---|---|
 | `apps/api/src/phan-he/kho/man-hinh-kho.ts` | thêm 4 thao tác |
 | `apps/api/src/phan-he/kho/bizcity.module.json` | khai 4 quyền, nhãn tiếng Việt, vai trò mặc định như §5.2 |
-| `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 5 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject` đổi `quyenThaoTac(...)` |
+| `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 6 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject`, `return` đổi `quyenThaoTac(...)` |
 | `apps/web/src/phan-he/kho/chuyen-kho/**` | nút Duyệt xuất / Điều chỉnh / Duyệt điều chỉnh / Từ chối đọc thao tác mới thay `tt.sua` / `tt.huy` |
 | `db/migrations/<số mới>_kho01_tach_quyen.sql` | chép dòng `tenant_role_rules` như §5.2 |
 | HT12 "Sửa vai trò" | không đổi mã: bảng chức năng × thao tác đọc sổ màn hình, cột "Khác" hiện 4 thao tác mới |
@@ -157,9 +157,10 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 
 **Ngoài P3:** tách nhiệm theo **người** (người lập không tự duyệt cùng phiếu, H4) cần cột `*_actor` (Δ5) và điều kiện SoD (Δ2), là P4. P3 chỉ cho tách theo **vai trò**.
 
-### 5.5. Câu hỏi cho chủ
+### 5.5. Câu hỏi cho chủ — đã chốt 2026-12-19
+<!-- [2026-12-19 07:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: chủ duyệt Q-P3-1, Q-P3-2 theo đề xuất -->
 
-| Mã | Câu hỏi | Đề xuất |
+| Mã | Câu hỏi | Chốt |
 |---|---|---|
-| Q-P3-1 | `return` (lập phiếu trả, việc của bên nhận) đang dùng quyền `them` (lập phiếu). Chuyển sang `nhan`? | Chuyển sang `nhan`: người nhận hàng là người trả hàng. Đây là thay đổi có chủ ý: vai trò có `nhan` mà không có `them` được thêm `return`, vai trò có `them` mà không có `nhan` mất `return`. Bảng trước / sau ghi riêng hai nhóm đó |
-| Q-P3-2 | `unreceive` (bỏ nhận, đảo sổ) tách khỏi `nhan`? | Chưa tách. Thêm khi có người dùng xin; tách sau vẫn theo cách chép dòng ở §5.2 |
+| Q-P3-1 | `return` (lập phiếu trả, việc của bên nhận) đang dùng quyền `them` (lập phiếu). Chuyển sang `nhan`? | **Chuyển sang `nhan`** (chủ duyệt): người nhận hàng là người trả hàng. Đây là thay đổi có chủ ý: vai trò có `nhan` mà không có `them` được thêm `return`, vai trò có `them` mà không có `nhan` mất `return`. Bảng trước / sau ghi riêng hai nhóm đó |
+| Q-P3-2 | `unreceive` (bỏ nhận, đảo sổ) tách khỏi `nhan`? | **Chưa tách** (chủ duyệt). Thêm khi có người dùng xin; tách sau vẫn theo cách chép dòng ở §5.2 |
