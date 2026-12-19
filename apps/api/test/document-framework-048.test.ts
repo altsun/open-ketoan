@@ -4,7 +4,7 @@
  *   T-a  xuất: inventory_movements.line_key = lineKey của dòng; đối chiếu nhóm: qty_out 6, qty_in 0, còn treo 6; giá trị NULL,
  *        value_basis = monthly_costing (giá trị hàng chuyển nằm ở phiếu giá vốn tháng, không ở bút toán từng phiếu)
  *   T-b  nhận đủ: còn treo 0, in_doc_key có, line_key đầu nhận theo dòng gốc (a hoặc a.<lô>)
- *   T-c  nhận thiếu → phiếu trả nối `returns` về phiếu gốc
+ *   T-c  nhận thiếu (A1, [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a): phiếu receiving, nhóm còn treo; lần nhận 2 khác tháng vẫn vào nhóm; phiếu trả lập tay nối `returns`
  *   T-d  bên nhận từ chối: business_documents.status = cancelled, status_raw = rejected; nhóm không còn trong đối chiếu
  *   T-e  bizcity_doc_lines đọc được dòng theo docRef (ảnh chụp) và theo ledger.event:<docKey> (payload), có document_item_id
  *   T-f  gọi lại hàm đối chiếu cho cùng kết quả (chỉ đọc)
@@ -67,9 +67,22 @@ describe('PHASE-048 W1 — danh tính dòng và đối chiếu chuyển kho hai 
     for (const r of inKeys) expect(r.line_key).toMatch(/^a(\.\d+)?$/);
   });
 
-  it('T-c nhận thiếu → phiếu trả nối returns về phiếu gốc', async () => {
+  it('T-c nhận thiếu (A1): receiving, còn treo 2; lần nhận 2 (tháng sau) vào nhóm; phiếu trả lập tay nối returns về phiếu gốc', async () => {
     const d = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', transfer('b', 5)));
-    const r = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'b', receivedQty: 3 }] }));
+    const r1 = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'b', receivedQty: 3 }] }));
+    expect(r1).toMatchObject({ status: 'receiving', returns: [] });
+    expect(Number((await group(d.id))!.pending_qty)).toBe(2);
+    const bd = (await sql<{ status: string; status_raw: string }>`
+      SELECT status, status_raw FROM business_documents WHERE tenant_id = ${tid}::bigint AND doc_ref = ${`kho.transfer:${d.id}`}`.execute(db)).rows[0];
+    expect(bd).toEqual({ status: 'in_progress', status_raw: 'receiving' });
+    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-11-02', lines: [{ lineKey: 'b', receivedQty: 1 }] }));
+    const g = await group(d.id);
+    expect(g).toMatchObject({ in_doc_key: `erp:ck:${d.id}:in:2` });
+    expect([Number(g!.qty_in), Number(g!.pending_qty)]).toEqual([4, 1]);
+    const ledger = (await sql<{ to_ref: string }>`
+      SELECT to_ref FROM document_links WHERE tenant_id = ${tid}::bigint AND from_ref = ${`kho.transfer:${d.id}`} AND role = 'ledger' ORDER BY to_ref`.execute(db)).rows.map((x) => x.to_ref);
+    expect(ledger).toEqual([`ledger.event:erp:ck:${d.id}:in`, `ledger.event:erp:ck:${d.id}:in:2`, `ledger.event:erp:ck:${d.id}:out`]);
+    const r = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/return`, { docDate: '2026-11-02', lines: [{ lineKey: 'b', qty: 1 }] }));
     expect(r.returns).toHaveLength(1);
     const l = (await sql<{ from_ref: string; to_ref: string }>`
       SELECT from_ref, to_ref FROM document_links WHERE tenant_id = ${tid}::bigint AND role = 'returns'`.execute(db)).rows;
