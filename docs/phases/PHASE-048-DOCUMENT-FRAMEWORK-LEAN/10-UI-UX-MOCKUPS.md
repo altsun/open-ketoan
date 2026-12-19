@@ -32,7 +32,7 @@ Dùng lại cái đã có trước; mockup là hướng nhìn, không phải dan
 | HT18 chi tiết chứng từ | thẻ **Bút toán** theo từng sự việc của chứng từ, kể cả bút toán đảo; liên kết hiện phiên bản đã ghim (S048-9); tên vai `returns` | `GET /api/v1/documents/:id`, `DanhSachButToan` |
 | HT18 danh sách, hành trình | lọc **nơi nhận** (nơi giao là ô Chi nhánh đang có) | `meta.toBranch`, `meta.toBranchCode` |
 | HH01 | cột và tổng **giá trị đang chờ** = giá trị xuất × lượng chưa nhận / lượng xuất; dòng chưa có giá vốn để trống, không ghi 0 | `GET /api/v1/reports/stock-transfers` |
-| TC02 Trung tâm kiểm soát (mới, module `tra-cuu`) | hai thẻ **không cộng chung**: A hàng còn chờ nhận (từ HH01), B cặp đơn vị hạch toán; bấm dòng mở HH01 / HT18 / sổ công nợ, bộ lọc nằm trên địa chỉ nên quay lại không mất | HH01, `bizcity_internal_pair_reconciliation` |
+| TC02 Trung tâm kiểm soát (mới, module `tra-cuu`) | hai thẻ **không cộng chung**: A hàng còn chờ nhận (từ HH01), B cặp đơn vị hạch toán; bấm dòng A mở hộp xem chứng từ ngay trên màn nên bộ lọc còn nguyên; có lối mở HH01 và sổ chi tiết công nợ | HH01, `bizcity_internal_pair_reconciliation` |
 
 API mới duy nhất: `GET /api/v1/reports/internal-pairs?to=` (quyền `reports:read`, chỉ đọc). API này không có tham số chi nhánh, nên người bị giới hạn chi nhánh không đọc được (quyền theo chi nhánh, NT-HT-003).
 
