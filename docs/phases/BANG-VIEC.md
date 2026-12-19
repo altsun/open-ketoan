@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 39 |
+| Đang làm | 38 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 228 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
-| Xong | 446 |
+| Xong | 447 |
 | **Tổng** | **851** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -27,14 +27,13 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 34 | 42 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 205 | 41 | 2 | 73 | 321 |
+| he-thong | 206 | 41 | 1 | 73 | 321 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (39)
+## Đang làm (38)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S014-17](PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md#L28) | PHASE-014 | he-thong | FLOW-11 Scoreboard của phase (R-FLOW-11 §5): scripts/scoreboard-phase.mjs --phase PHASE-xxx [--report <vitest… | — | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s014-17-scoreboard-phase` |
 | [S014-18](PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md#L29) | PHASE-014 | he-thong | SC-FLOW-5 (R-FLOW-11): phép kiểm 50-SCOREBOARD.md khớp nguồn cho mọi phase có scoreboard.json, phase mới (≥ 0… | — | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s014-18-sc-flow-5` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -464,6 +463,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (446)
+## Xong (447)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
