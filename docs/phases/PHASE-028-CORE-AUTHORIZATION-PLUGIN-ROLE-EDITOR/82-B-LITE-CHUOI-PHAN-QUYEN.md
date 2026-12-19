@@ -63,7 +63,7 @@ Ba ca A không đạt: việc tới chỗ ngồi, chuyển việc tồn khi đ�
 | P7 | bằng chứng thẩm quyền ở sổ, nút "Vì sao" | open-silk (Δ3) + open-ketoan | — |
 | P8 | đồng bộ quyền HO → site, đo tải 500 site / 10 cấp / 20.000 người | open-silk benchmarks | công bố số kèm cấu hình |
 
-Mỗi pha có scoreboard theo R-FLOW-11 khi luật đó vào `main`.
+Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main`.
 
 ## 4. Chữ chốt P0 + P1
 
