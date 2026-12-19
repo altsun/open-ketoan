@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 40
+      "count": 39
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 442
+      "count": 443
     }
   ],
   "items": [
@@ -6127,15 +6127,9 @@
       "phase": "PHASE-028",
       "title": "Lệnh return (PHASE-048 W4a) theo phía bên nhận: thêm vào LENHBENNHAN, ca H8 trong kho01-pham-vi-theo-phia.test.ts; luật cho lệnh mới dưới /:id ở 82 §4",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-26-return-ben-nhan",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · S028-26 — lệnh /api/v1/kho/transfers/:id/return gác theo chi nhánh nhận (bên nhận lập p…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
