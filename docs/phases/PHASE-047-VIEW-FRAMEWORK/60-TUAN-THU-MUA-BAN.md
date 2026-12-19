@@ -345,3 +345,10 @@ Cách đo bổ sung: phép đo DOM tách `BangDong` (`.bang-dong-khung`) khỏi 
 SC-UI-4: hạ 10 mục nợ ở `baseline.json` (9 tệp `table` của đợt này + `GiaoHangCaiDat.tsx`); không nợ mới ở SC-UI-1, SC-UI-4, i18n.
 
 Còn lại sau đợt 2: bảng tài liệu markdown (API02, TI11, MH28) và bảng đã có `vf-ngoai-le:` (HT05, HT06, HT13, HT16, ACC8, ACC9, YC01, TI10, MH10, HT18, BH29, MH39) là đúng luật; màn nhiều lưới (ACC51–54, MH32, BH18, BH19, HT14) chờ lát tách thẻ.
+
+### 5.8 Đợt 3 — một kiểu thẻ (19/12/2026)
+<!-- [2026-12-19 10:55 PM Võ Hoàng] PHASE-047 — rà soát đợt 3: bỏ thẻ nút to tabs-chinh (đóng góp) -->
+
+BH18 (NT-BH-104) và BH29 (NT-BH-123) dùng thẻ nút to `tabs-chinh` — kiểu thẻ thứ hai, chỉ hai màn này có. Theo khuôn MH11 (một kiểu thẻ toàn hệ thống), hai màn về thẻ gạch chân chung (`.tabs .tab`, cùng cấu trúc `TheDanhSach`); luật CSS `tabs-chinh` bỏ khỏi `giao-dien-xanh.css`. Nút điều hướng `btn-dieu-huong` giữ (không phải thẻ).
+
+Màn tổng quan nhiều khối (BH19, HT14, và lưới Xem nhanh của ACC51–54, MH32): mỗi khối một lưới có hàng công cụ riêng — đúng quyết định 19/12 (nhiều lưới giữ hàng công cụ), không tách thẻ.
