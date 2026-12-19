@@ -4,11 +4,11 @@ id: inventory.transfer-request
 title: Đề nghị điều chuyển hàng hoá (KHO04)
 intent: Cửa hàng đề nghị chuyển hàng giữa chi nhánh, được duyệt rồi mới lập phiếu chuyển kho.
 keywords: [điều chuyển, đề nghị, chi nhánh, KHO04, transfer request, stock request]
-version: 0.1.1
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
-updated: 2026-12-15
+commit: d1f40e738757ced33116383efb16f7caea370836
+updated: 2026-12-19
 origin: retrospective
 spec: mixed
 implementation: implemented
@@ -24,6 +24,7 @@ related: [inventory.stock-transfer, catalog.item-identity]
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:09 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại b68e8fe61: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
+<!-- [2026-12-19 03:31 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) hồi cứu R08, R09 từ NT-BH-131 (#1974), ghi công H-Joyy; không tính bằng chứng native (UIU-05b) -->
 
 # Silk — Đề nghị điều chuyển hàng hoá (KHO04)
 
@@ -46,6 +47,8 @@ Cửa hàng thừa hoặc chậm bán lập đề nghị chuyển cho chi nhánh
 | R05 | policy | Shop nhận có quyền riêng để duyệt hoặc từ chối | `docs/nghiem-thu/ban-hang/NT-BH-107-duyet-de-nghi-shop-nhan.md` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-approve-nhan.ts` · `modules/de-nghi-dieu-chuyen/api/actions/phieu-reject-nhan.ts` |
 | R06 | policy | Từ chối cần lý do; được từ chối khi Chờ duyệt hoặc Đã duyệt | `docs/nghiem-thu/kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md` · `modules/de-nghi-dieu-chuyen/api/service.ts#reject` |
 | R07 | policy | Tồn của chi nhánh gửi chỉ trả cho người thuộc chi nhánh gửi hoặc không giới hạn phạm vi (phạm vi đã nêu: API đọc) | `docs/nghiem-thu/ban-hang/NT-BH-093-ton-kho-chua-phan-kho.md` · `modules/de-nghi-dieu-chuyen/api/domain/rules.ts#stripSenderStock` |
+| R08 | policy | Dòng không chọn lô để trống lô và bỏ hạn dùng gõ tay; khi ghi phiếu KHO01, sổ tự lấy lô hạn gần trước (xem `inventory.fefo-picking`) | `modules/de-nghi-dieu-chuyen/api/service.ts#kiemLo` |
+| R09 | invariant | Lô đã chọn phải còn tồn ở kho xuất mặc định cùng mã hàng, không thì chặn lưu (DNDC_LOT_UNKNOWN); hạn dùng lấy theo lô; các dòng cùng lô không vượt tồn lô (DNDC_LOT_OVER); danh sách chọn lô chỉ hiện lô còn tồn, hạn gần trước | `modules/de-nghi-dieu-chuyen/api/service.ts#kiemLo` · `modules/de-nghi-dieu-chuyen/api/service.ts#loHang` |
 
 ## Luồng
 
@@ -75,6 +78,7 @@ NT-BH-056, 080, 083: "Đã chốt". NT-BH-093, NT-KHO-012, 013: "Chờ nghiệm 
 
 ## Lịch sử
 
+- 19/12/2026: 0.2.0, thêm R08, R09 (lô trên đề nghị điều chuyển) — hồi cứu (retrospective) từ NT-BH-131, hoanganh8389/open-ketoan#1974@4acfd5630a61db01fdaeb3ca00625cb950792c93; không tính là bằng chứng native (UIU-05b). Ghim lại `d1f40e738`.
 - 28/11/2026 NT-BH-056: duyệt sinh phiếu xuất ngay (đã bị thay).
 - 02/12 NT-BH-080: chi nhánh nhận theo cơ cấu.
 - 04/12 NT-BH-093: giới hạn dữ liệu tồn.
@@ -94,7 +98,7 @@ Giữ R01–R07 và luồng trạng thái. Tạo phiếu chuyển kho qua KHO01 
 
 ## Ghi công
 
-Theo phiếu: yêu cầu từ Bán hàng / Kho (Hoàng), phiếu NT-BH do Võ Hoàng; NT-KHO-012, 013 do kiennt, yêu cầu Phòng kế toán.
+Theo phiếu: yêu cầu từ Bán hàng / Kho (Hoàng), phiếu NT-BH do Võ Hoàng (gh:H-Joyy; R08, R09 từ NT-BH-131, #1974); NT-KHO-012, 013 do kiennt, yêu cầu Phòng kế toán.
 
 ## Nguồn
 

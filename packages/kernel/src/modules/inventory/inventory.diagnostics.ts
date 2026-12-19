@@ -1,4 +1,5 @@
 // @bizcity-layer K kernel/subledgers/inventory
+// [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: TRANSFER_COUNTER_UNRESOLVED — phiếu chuyển một đầu chưa xác định bên kia chặn khoá kỳ (D048-9 = c)
 // [2026-11-10 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-2 (S032-35): phép kiểm trỏ điều kiện khoá sổ closeRef (RULE-SELF-DIAGNOSTICS §2b, PHASE-032 · 70 §3a)
 // [2026-11-02 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W2: kiểm L3 kho — COGS_STALE (chứng từ kho đổi sau phiếu giá vốn tháng), STOCK_ADJUST_NO_REASON (điều chỉnh kho thiếu lý do); cùng mã với lane DG-STK-1, DG-STK-2.
 /**
@@ -51,6 +52,36 @@ const ledgerVsStock = (s: DiagScope) => {
            coalesce(mv.uncosted, false) AS uncosted
       FROM gl FULL JOIN mv ON mv.branch_id = gl.branch_id AND mv.sku = gl.sku`;
 };
+
+/**
+ * [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c (D048-9 = c): chi nhánh bên kia của dòng chuyển kho (alias `cb`, trên dòng kho alias `m`). Dùng chung cho
+ * phiếu giá vốn tháng (costing.service), TRANSFER_COUNTER_UNRESOLVED và periodCloseGaps — đổi ở đây là đổi cả ba.
+ * Thứ tự tra: counter_branch_id (nối lúc nạp) → mã bên kia trong sự việc (đầu nhận: fromBranchCode; đầu xuất: toBranchCode) theo
+ * branches.code, rồi branches.external_ref → chi nhánh của đầu kia cùng extra.transferGroup. Không ra → cb rỗng: dòng chưa xác định.
+ * Không sửa inventory_movements: khai ánh xạ ở danh mục chi nhánh rồi tính lại giá vốn là đủ (PHASE-048 · 17 §3.2).
+ */
+export const TRANSFER_OTHER_CODE = sql`(SELECT NULLIF(CASE WHEN e0.payload->>'leg' = 'in' THEN e0.payload->>'fromBranchCode' ELSE e0.payload->>'toBranchCode' END, '')
+    FROM accounting_events e0 WHERE e0.id = m.event_id)`;
+const TRANSFER_PAIR_BRANCH = sql`(SELECT e1.branch_id FROM accounting_events e0
+      JOIN accounting_events e1 ON e1.tenant_id = e0.tenant_id AND e1.doc_type = 'transfer' AND e1.status = 'posted' AND e1.branch_id <> e0.branch_id
+                               AND (e1.payload #>> '{extra,transferGroup}') = (e0.payload #>> '{extra,transferGroup}')
+     WHERE e0.id = m.event_id AND (e0.payload #>> '{extra,transferGroup}') <> '' ORDER BY e1.id LIMIT 1)`;
+export const TRANSFER_COUNTER_JOIN = sql`LEFT JOIN LATERAL (
+      SELECT x.id, x.code, x.name, x.accounting_unit_id FROM branches x WHERE x.id = m.counter_branch_id
+      UNION ALL
+      (SELECT x.id, x.code, x.name, x.accounting_unit_id FROM branches x
+        WHERE m.counter_branch_id IS NULL AND m.kind IN ('transfer_out', 'transfer_in') AND x.tenant_id = m.tenant_id
+          AND (x.code = ${TRANSFER_OTHER_CODE} OR x.external_ref = ${TRANSFER_OTHER_CODE} OR x.id = ${TRANSFER_PAIR_BRANCH})
+        ORDER BY (x.code = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, (x.external_ref = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, x.code LIMIT 1)
+      LIMIT 1) cb ON true`;
+/** Dòng chuyển chưa xác định chi nhánh bên kia (cần TRANSFER_COUNTER_JOIN trong câu). */
+export const TRANSFER_UNRESOLVED = sql`(m.kind IN ('transfer_out', 'transfer_in') AND cb.id IS NULL)`;
+const unresolvedTransfers = (s: DiagScope) => sql`
+  SELECT m.branch_id, m.doc_date, m.event_id, ${TRANSFER_OTHER_CODE} AS other
+    FROM inventory_movements m ${TRANSFER_COUNTER_JOIN}
+   WHERE m.tenant_id = ${s.tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.counter_branch_id IS NULL AND m.qty <> 0
+     ${branchCond(s, 'm')} ${s.from ? sql`AND m.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND m.doc_date <= ${s.to}` : sql``}
+     AND cb.id IS NULL`;
 
 export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
   {
@@ -137,5 +168,28 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
             SELECT u.sku FROM product_units u WHERE u.tenant_id = ${s.tenantId} GROUP BY u.sku
             HAVING count(*) FILTER (WHERE u.ratio = 1) <> 1 OR count(*) FILTER (WHERE u.is_purchase_default) > 1) x
            ORDER BY x.sku LIMIT ${SAMPLE}`),
+  },
+  // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: TRANSFER_COUNTER_UNRESOLVED (L3, error — khoá kỳ bị chặn, R-DIAG-4)
+  {
+    code: 'TRANSFER_COUNTER_UNRESOLVED', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Khai chi nhánh bên kia (mã trong mẫu) ở Cơ cấu tổ chức, hoặc ghi mã đó vào "mã tham chiếu ngoài" của chi nhánh đã có', screen: SCREENS.DM02, role: 'chief_accountant' },
+        { text: 'Hoặc hệ thống nguồn gửi lại phiếu (phiên bản mới) với mã chi nhánh đúng', role: 'creator' },
+        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'TRANSFER_COUNTER_UNRESOLVED' },
+      forbid: ['Không lập phiếu điều chỉnh kho để thay cho phiếu chuyển'],
+    },
+    title: 'Phiếu chuyển kho một đầu xác định được chi nhánh bên kia',
+    fix: 'Phiếu chuyển một đầu (POS, hệ thống ngoài) mang mã chi nhánh bên kia không có trong danh mục (hoặc không mang mã): số lượng đã vào kho nhưng giá trị chưa được định khoản ở phiếu giá vốn tháng, vì chưa biết là chuyển trong cùng đơn vị hạch toán hay sang đơn vị khác (D048-9). Mẫu: <chi nhánh>:<YYYY-MM>:<mã bên kia, ? nếu không có>:<khoá chứng từ>. Khai chi nhánh hoặc mã tham chiếu ngoài rồi tính lại giá vốn.',
+    run: (trx, s) => sqlCounts(trx,
+      sql`SELECT count(DISTINCT m.event_id)::int AS n FROM inventory_movements m
+           WHERE m.tenant_id = ${s.tenantId} AND m.kind IN ('transfer_out', 'transfer_in') ${branchCond(s, 'm')}
+             ${s.from ? sql`AND m.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND m.doc_date <= ${s.to}` : sql``}`,
+      sql`SELECT b.code || ':' || to_char(min(u.doc_date), 'YYYY-MM') || ':' || coalesce(u.other, '?') || ':' || a.doc_key AS key, count(*) OVER ()::int AS total
+            FROM (${unresolvedTransfers(s)}) u JOIN branches b ON b.id = u.branch_id JOIN accounting_events a ON a.id = u.event_id
+           GROUP BY b.code, u.other, a.doc_key
+           ORDER BY min(u.doc_date), a.doc_key LIMIT ${SAMPLE}`),
   },
 ];

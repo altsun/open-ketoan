@@ -46,6 +46,52 @@
       }
     },
     {
+      "id": "accounting.document-adjustment",
+      "title": "Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH)",
+      "intent": "Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, không xoá: muốn sửa thì lập phiếu điều chỉnh số mới tham chiếu phiếu trước và phiếu gốc, ghi sổ thì đảo phiếu trước; muốn bỏ thì Huỷ (đảo bút toán rồi khoá).",
+      "keywords": [
+        "điều chỉnh chứng từ",
+        "lập điều chỉnh",
+        "phiếu điều chỉnh",
+        "đã được điều chỉnh",
+        "huỷ chứng từ",
+        "đảo bút toán",
+        "bỏ ghi sổ",
+        "hoá đơn thay thế",
+        "lịch sử điều chỉnh",
+        "DIEUCHINH",
+        "document adjustment",
+        "reversal"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/accounting.document-adjustment.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "accounting.posting-traceability",
       "title": "Hạch toán một cửa và truy vết chứng từ",
       "intent": "Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.",
@@ -83,6 +129,54 @@
           "hr.payroll",
           "inventory.stock-transfer"
         ],
+        "extended_by": [],
+        "related_by": [
+          "accounting.document-adjustment",
+          "accounting.shared-cost-allocation",
+          "sales.pos-einvoice-hold-adjustment"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "accounting.shared-cost-allocation",
+      "title": "Phân bổ chi phí chung xuống shop (ACC11)",
+      "intent": "Chia chi phí chung của HO và chi nhánh xuống từng shop theo trọng số hạng, để mỗi shop có lãi lỗ sau khi gánh phần chi phí chung của mình; tổng 641 / 642 toàn công ty không đổi.",
+      "keywords": [
+        "phân bổ chi phí chung",
+        "chi phí bán hàng",
+        "chi phí quản lý",
+        "641",
+        "642",
+        "hạng shop",
+        "trọng số",
+        "P&L shop",
+        "ACC11",
+        "cost allocation"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "3b2028de26f520550ba42b3b54a169214c6852c2",
+      "path": "docs/silk/accounting.shared-cost-allocation.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
         "extended_by": [],
         "related_by": [],
         "superseded_by": [],
@@ -568,14 +662,14 @@
         "transfer request",
         "stock request"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "implemented",
       "verification": "reported",
       "acceptance": "mixed",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
       "path": "docs/silk/inventory.transfer-request.silk.md",
       "relations": {
         "requires": [],
@@ -595,6 +689,49 @@
           "inventory.replenishment-transfer",
           "inventory.stock-transfer"
         ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "loyalty.sale-doc-points",
+      "title": "Điểm thành viên trên phiếu bán BH10 / phiếu trả BH11 (NT-BH-130)",
+      "intent": "Khớp điểm theo mã đối tượng của phiếu như máy bán: tích, đổi quà / voucher; voucher đổi điểm là chiết khấu thương mại 5211; bỏ duyệt thì đảo; phiếu trả hoàn theo tỉ lệ.",
+      "keywords": [
+        "tích điểm",
+        "đổi điểm",
+        "voucher đổi điểm",
+        "5211",
+        "POS-VOUCHER-DIEM",
+        "loyalty",
+        "BH10",
+        "BH11",
+        "hoàn điểm"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/loyalty.sale-doc-points.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "sales.manual-sale-doc"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
@@ -696,6 +833,139 @@
       }
     },
     {
+      "id": "sales.manual-sale-doc",
+      "title": "Phiếu bán nhập tay BH10: nhân viên bán, người mua, ship thu hộ, phát hành hoá đơn (NT-BH-130)",
+      "intent": "BH10 làm đủ nghiệp vụ như máy bán: nhân viên bán, người mua đủ luật hoá đơn, tiền ship giữ hộ 33888, phát hành hoá đơn điện tử và khoá huỷ / điều chỉnh khi đã phát hành.",
+      "keywords": [
+        "BH10",
+        "phiếu bán",
+        "nhân viên bán",
+        "người mua",
+        "MST",
+        "ship thu hộ",
+        "33888",
+        "hoá đơn điện tử",
+        "phát hành",
+        "giảm tay"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/sales.manual-sale-doc.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "sales.no-invoice-lines"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "loyalty.sale-doc-points"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "sales.no-invoice-lines",
+      "title": "Dòng không lên hoá đơn: ô Xuất VAT, bill Z, thuế gộp doanh thu (NT-BH-127, NT-BH-128)",
+      "intent": "Ô Xuất VAT ở chương trình bán quyết định dòng nào lên hoá đơn ở mọi kênh; dòng có thu tiền mà không lên hoá đơn thì cả tiền gồm thuế vào doanh thu, không 33311.",
+      "keywords": [
+        "Xuất VAT",
+        "bill Z",
+        "hoá đơn điện tử",
+        "không khai thuế",
+        "33311",
+        "doanh thu",
+        "BH18",
+        "máy bán",
+        "POS"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/sales.no-invoice-lines.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "sales.pos-line-money"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "sales.manual-sale-doc"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "sales.pos-einvoice-hold-adjustment",
+      "title": "Hoá đơn chờ BH27: người mua từ quầy, chứng từ điều chỉnh khi sửa đơn (NT-BH-129, NT-BH-132)",
+      "intent": "Sửa đơn đã ghi sổ ở BH27 không sửa tại chỗ: đảo chứng từ trước rồi ghi chứng từ điều chỉnh số mới -DCn có tham chiếu; người mua thu ngân điền đi thẳng vào hàng chờ.",
+      "keywords": [
+        "BH27",
+        "hoá đơn chờ",
+        "chứng từ điều chỉnh",
+        "DC",
+        "đảo bút toán",
+        "người mua",
+        "máy bán",
+        "POS"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/sales.pos-einvoice-hold-adjustment.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "sales.pos-line-money",
       "title": "Tiền một dòng bán tại quầy và tiền hoàn",
       "intent": "Giá niêm yết đã gồm VAT; mỗi dòng tách chưa thuế / thuế theo đồng, tổng đơn cộng các dòng; hoàn từng phần không bao giờ lệch tổng dòng.",
@@ -730,7 +1000,9 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "sales.no-invoice-lines"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []

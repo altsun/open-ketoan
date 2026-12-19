@@ -1,9 +1,10 @@
 # ADR-0040 · Document Framework lean: năm thành phần logic, không năm bảng mới
 <!-- [2026-12-18 09:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ADR-0040: chốt bản phản biện Document Framework v1.0 (D048-1..7); D048-8 chờ Kế toán trưởng -->
+<!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chốt D048-8 (A1) và D048-9 (phiếu một đầu thiếu ánh xạ: phương án c); sửa D048-5 (nơi lưu phân loại) -->
 
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
 
-- **Trạng thái:** Chấp nhận. Chủ dự án chốt bản phản biện ngày 2026-12-18 ("chốt tài liệu phản biện này, tiến hành làm nhé"). D048-8 chờ Kế toán trưởng.
+- **Trạng thái:** Chấp nhận. Chủ dự án chốt bản phản biện ngày 2026-12-18 ("chốt tài liệu phản biện này, tiến hành làm nhé"). D048-8 và D048-9 chốt ngày 2026-12-19 ("chốt chọn A1 và C"); D048-5 sửa cùng ngày.
 - **Ngày:** 2026-12-18 · **Người quyết:** Johnny Chu – Chu Hoàng Anh · **Mức Kernel:** K0 (nguyên tắc). Phần thi hành K2 làm theo [PHASE-048](../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/README.md).
 - **Đầu vào:**
   - Tài liệu "Open Kế Toán × OpenSilk · Document Framework" bản 1.0 (18/12/2026).
@@ -47,16 +48,24 @@ Tài liệu v1.0 đề nghị năm bảng lõi: `business_documents`, `document_
 5. **(D048-5) `business_scope` là kết quả phân loại có phiên bản.**
    - Bốn giá trị: `internal` · `intercompany` · `external` · `unresolved`.
    - Kèm trục `accounting_relation`: `same_unit` · `cross_unit`, chỉ khi `internal`.
-   - Lưu ở `business_documents.meta.scope` cùng căn cứ và `policyVersion`. Phân loại lại là phiên bản mới.
-   - `unresolved` dùng bể chờ `intake_inbox` (ADR-0014). Không suy từ `tenant_id`, không mặc định "cùng đơn vị".
+   - ~~Lưu ở `business_documents.meta.scope`~~ **Sửa 2026-12-19:** `meta` do trigger dựng lại mỗi lần đồng bộ nên không giữ được phân loại. Căn cứ phân loại là danh mục chi nhánh (`branches.code`, `branches.external_ref`, `accounting_unit_id`) tại lúc tính; phân loại lại = khai ánh xạ rồi tính lại giá vốn tháng của kỳ chưa khoá.
+   - ~~`unresolved` dùng bể chờ `intake_inbox`~~ **Sửa 2026-12-19:** bể chờ chỉ giữ chứng từ bị cửa nạp từ chối (R-INTAKE-2). Phiếu `unresolved` đã vào sổ kho được xử lý theo D048-9. Không suy từ `tenant_id`, không mặc định "cùng đơn vị".
 6. **(D048-6) Thêm vai `returns`**: phiếu trả → phiếu gốc. Trigger phiếu chuyển kho tự nối khi có `return_of_id`.
 7. **(D048-7) Ghim phiên bản ở sự việc.**
    - Module ghi `source: { docRef, docVersion }` vào payload sự việc. Đổi khuôn `bizcity_ledger_intake@1` (minor) **sau** khi dòng PHASE-044 trả `BIZCITY-LEDGER-INTAKE-v1.md`.
    - `document_links.to_version` (nullable) chỉ dùng cho `settles` và `adjusts`.
-8. **(D048-8, chờ Kế toán trưởng) Nhận chuyển kho nhiều lần.**
-   - Mỗi lần nhận là một sự việc `erp:ck:<id>:in:<n>`.
-   - Phần thiếu ghi theo thực nhận cộng biên bản (A1), thay cho "nhận đủ rồi trả" (NT-KHO-014, A2)?
-   - Cùng câu Q1 của đặc tả truy vết 18/12. Chưa có quyết định thì giữ A2.
+8. **(D048-8, chốt 2026-12-19: A1) Nhận chuyển kho nhiều lần, phần thiếu theo thực nhận.**
+   - Mỗi lần nhận là một sự việc: lần 1 `erp:ck:<id>:in` (khoá cũ), lần n ≥ 2 `erp:ck:<id>:in:<n>`.
+   - Nhập kho đúng số thực nhận. Phần chưa nhận nằm ở tài khoản hàng đang chuyển (hoặc phải thu nội bộ khi khác đơn vị hạch toán) tới khi có **biên bản chênh lệch** ghi nguyên nhân: bên xuất giao thiếu, hàng quay về kho xuất, mất trên đường, quy trách nhiệm, hao hụt định mức.
+   - Luồng "nhận đủ rồi tự lập phiếu trả" (NT-KHO-014, A2) dừng cho lần nhận từ nay. Phiếu trả chỉ dùng khi có hàng thật gửi về. Phiếu cũ giữ nguyên (ECP-13).
+   - Lý do: phiếu nhập phải khớp hàng thực nhận; cắt kỳ đúng khi nhận qua hai tháng; số dư hàng đang chuyển cho thấy phần chưa xử lý; mỗi nguyên nhân thiếu có cách hạch toán riêng.
+   - Chi tiết: [PHASE-048 · 17 §2](../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md).
+9. **(D048-9, chốt 2026-12-19: phương án c) Phiếu một đầu có mã chi nhánh bên kia chưa khai báo.**
+   - Ghi lượng tồn kho như thường (tồn của chi nhánh mình phải đúng thực tế).
+   - Không định khoản giá trị dòng đó ở phiếu giá vốn tháng tới khi tìm được bên kia qua `branches.code` hoặc `branches.external_ref`. Không mặc định "cùng đơn vị hạch toán".
+   - Khoá kỳ bị chặn khi tháng còn dòng chưa xác định. Gỡ bằng cách khai ánh xạ rồi tính lại giá vốn, hoặc nguồn gửi lại phiếu với mã đúng.
+   - Đã loại: giữ như cũ (sổ có thể sai mà không ai thấy); từ chối cả phiếu (tồn kho sai, POS bị kẹt).
+   - Chi tiết: [PHASE-048 · 17 §3](../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md).
 
 Những điểm khác của v1.0 được giữ nguyên:
 
