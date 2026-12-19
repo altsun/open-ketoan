@@ -1,0 +1,19 @@
+{
+  "$comment": "[2026-12-19 07:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — S014-17: ánh xạ ca nghiệm thu của PHASE-028 (B-lite, 82 §4–§5). Chỉ ánh xạ: kết quả lấy từ báo cáo vitest, không gõ tay.",
+  "contract": "bizcity_phase_scoreboard@1",
+  "phase": "PHASE-028",
+  "ca": [
+    { "id": "BL-H0", "ten": "Thủ kho chỉ ở SD lập phiếu xuất từ PT bị chặn", "nhom": "an-toan", "viec": "S028-24", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H0 đối chứng" } },
+    { "id": "BL-DC1", "ten": "Thủ kho bên xuất duyệt xuất phiếu nháp ở chi nhánh mình", "nhom": "nen", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "đối chứng dương: Bình" } },
+    { "id": "BL-H1", "ten": "Bên nhận duyệt xuất phiếu của bên xuất bị chặn (ship)", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H1 ship" } },
+    { "id": "BL-H2a", "ten": "Bên nhận từ chối được (reject)", "nhom": "nghiep-vu", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H2a reject" } },
+    { "id": "BL-H2b", "ten": "Bên xuất từ chối thay bên nhận bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H2b reject" } },
+    { "id": "BL-H3", "ten": "Bên xuất nhận hàng thay bên nhận bị chặn (receive)", "nhom": "an-toan", "viec": "S028-24", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H3 receive" } },
+    { "id": "BL-H4", "ten": "Người lập phiếu không tự duyệt xuất (SoD, chờ P4)", "nhom": "an-toan", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H4 tự duyệt", "it_fails": true } },
+    { "id": "BL-H5", "ten": "Bên nhận mở / duyệt điều chỉnh phiếu xuất bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H5 adjust" } },
+    { "id": "BL-H6", "ten": "Bên xuất xác nhận điều chỉnh thay bên nhận bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H6 adjust-confirm" } },
+    { "id": "BL-H7", "ten": "Bên nhận sửa hoá đơn điện tử / huỷ điều chỉnh của bên xuất bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H7 einvoice" } },
+    { "id": "BL-H8", "ten": "Bên nhận lập phiếu trả được, bên xuất lập thay bị chặn (return)", "nhom": "an-toan", "viec": "S028-26", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H8 return" } },
+    { "id": "BL-DC2", "ten": "Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình", "nhom": "nen", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "đối chứng dương bên nguồn" } }
+  ]
+}

@@ -993,6 +993,20 @@
           ]
         }
       }
+    },
+    {
+      "root": "flow-scoreboard",
+      "mode": "repo",
+      "checks": {
+        "SC-FLOW-5": {
+          "findings": 3,
+          "keys": [
+            "lech:PHASE-901",
+            "sai:docs/phases/PHASE-902-SAI/scoreboard.json",
+            "thieu:PHASE-049"
+          ]
+        }
+      }
     }
   ]
 }
