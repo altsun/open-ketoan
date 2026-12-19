@@ -15,10 +15,6 @@
     { "id": "BL-H7", "ten": "Bên nhận sửa hoá đơn điện tử / huỷ điều chỉnh của bên xuất bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H7 einvoice" } },
     { "id": "BL-H8", "ten": "Bên nhận lập phiếu trả được, bên xuất lập thay bị chặn (return)", "nhom": "an-toan", "viec": "S028-26", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H8 return" } },
     { "id": "BL-H9", "ten": "Bên nhận lập biên bản chênh lệch được, bên xuất lập thay bị chặn (settle)", "nhom": "an-toan", "viec": "S028-28", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H9 settle" } },
-    { "id": "BL-DC2", "ten": "Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình", "nhom": "nen", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "đối chứng dương bên nguồn" } },
-    { "id": "P3-1", "ten": "Vai trò mặc định: quyền trước / sau bằng nhau, trừ staff thêm duyệt xuất", "nhom": "nen", "viec": "S028-27", "test": { "file": "apps/api/test/kho01-tach-quyen.test.ts", "ten": "bằng nhau từng ô" } },
-    { "id": "P3-2", "ten": "Migration chép Cho và Cấm: Cho Sửa vẫn duyệt xuất, Cấm Sửa vẫn không", "nhom": "an-toan", "viec": "S028-27", "test": { "file": "apps/api/test/kho01-tach-quyen.test.ts", "ten": "vai trò Cho Sửa vẫn duyệt xuất được" } },
-    { "id": "P3-3", "ten": "Bỏ duyệt xuất của kế toán: sửa nháp được, cả ba cửa duyệt xuất đều 403", "nhom": "an-toan", "viec": "S028-27", "test": { "file": "apps/api/test/kho01-tach-quyen.test.ts", "ten": "Kế toán bị Cấm duyệt xuất" } },
-    { "id": "P3-4", "ten": "Cửa hàng chỉ có Từ chối + Nhận: từ chối được, huỷ phiếu 403", "nhom": "nghiep-vu", "viec": "S028-27", "test": { "file": "apps/api/test/kho01-tach-quyen.test.ts", "ten": "Cửa hàng chỉ có Từ chối" } }
+    { "id": "BL-DC2", "ten": "Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình", "nhom": "nen", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "đối chứng dương bên nguồn" } }
   ]
 }

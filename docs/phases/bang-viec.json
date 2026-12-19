@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 454
+      "count": 453
     }
   ],
   "items": [
@@ -6172,9 +6172,15 @@
       "phase": "PHASE-028",
       "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
       "priority": "S028-25",
-      "status": "done",
-      "column": "done",
-      "claim": null,
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "feat/s028-27-tach-quyen-kho01",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · S028-27 — P3 tách quyền KHO01: duyệt xuất, điều chỉnh, duyệt điều chỉnh, từ chối (82 §5)"
+      },
       "modules": [
         "he-thong"
       ],
@@ -13262,8 +13268,8 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-p0-don-vi-noi-bo",
+        "who": "hoanganh8389 (phiên Claude, phase-048-hach-toan-noi-bo)",
+        "branch": "feat/phase-048-p0-cua-nap",
         "state": "đang làm",
         "since": "2026-12-19",
         "dot": "PHASE-048 · S048-18 — P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày …"
