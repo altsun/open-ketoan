@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 export function TienDoTai({ dangTai, soDong, onHuy, chuaTim }: { dangTai: boolean; soDong?: number; onHuy?: () => void; chuaTim?: boolean }) {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
@@ -38,5 +39,5 @@ export function TienDoTai({ dangTai, soDong, onHuy, chuaTim }: { dangTai: boolea
     );
   }
   if (xong === null) return null;
-  return <div className="tdt tdt-done">Xong trong {xong.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây{soDong !== undefined ? ` · ${soDong.toLocaleString('vi-VN')} dòng` : ''}</div>;
+  return <div className="tdt tdt-done">Xong trong {num(xong, 1)} giây{soDong !== undefined ? ` · ${num(soDong)} dòng` : ''}</div>;
 }

@@ -18,6 +18,7 @@ import { KhoiSo } from '../ton-max/chung';
 import { num, qtyFmt } from '../ton-max/api';
 import '../ton-max/ton-max.css';
 import { NgayInput } from '@/components/NgayInput';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 const S = '/api/v1/stock/init';
 /** Số dòng tối đa mỗi lần gửi (tệp hàng trăm nghìn dòng vượt giới hạn một lần gửi của máy chủ). */
@@ -65,7 +66,7 @@ function TaiTep<K extends string>({ spec, keyField, onRead, hint }: { spec: Spec
     const miss = spec.filter((c) => c.required && t.columns[c.key] === undefined).map((c) => c.label);
     if (miss.length) { setErr(`Sheet "${name}" thiếu cột: ${miss.join(', ')}`); onRead([], ''); return; }
     setErr('');
-    onRead(t.rows, `${t.rows.length.toLocaleString('vi-VN')} dòng · cột nhận: ${spec.filter((c) => t.columns[c.key] !== undefined).map((c) => `${c.label} ← "${t.columns[c.key]}"`).join(', ')}`);
+    onRead(t.rows, `${soTheoNgonNgu(t.rows.length)} dòng · cột nhận: ${spec.filter((c) => t.columns[c.key] !== undefined).map((c) => `${c.label} ← "${t.columns[c.key]}"`).join(', ')}`);
   };
   const pick = async (f: File) => {
     setFile(f.name); setErr('');
@@ -195,7 +196,7 @@ function GiaMua() {
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
       {pv && <>
         <div className="tm-stats">
-          <KhoiSo label="Dòng trong tệp" value={pv.rawRows.toLocaleString('vi-VN')} active={!filter} onClick={() => setFilter('')} hint={`Bỏ qua: ${Object.entries(pv.skipped).filter(([, v]) => v).map(([k, v]) => `${({ empty: 'trống', noSku: 'thiếu mã', noSupplier: 'thiếu NCC', badQty: 'SL ≤ 0', badTotal: 'TT < 1', older: 'dòng cũ hơn' } as Record<string, string>)[k] ?? k} ${v}`).join(', ')}`} />
+          <KhoiSo label="Dòng trong tệp" value={soTheoNgonNgu(pv.rawRows)} active={!filter} onClick={() => setFilter('')} hint={`Bỏ qua: ${Object.entries(pv.skipped).filter(([, v]) => v).map(([k, v]) => `${({ empty: 'trống', noSku: 'thiếu mã', noSupplier: 'thiếu NCC', badQty: 'SL ≤ 0', badTotal: 'TT < 1', older: 'dòng cũ hơn' } as Record<string, string>)[k] ?? k} ${v}`).join(', ')}`} />
           <KhoiSo label="NCC" value={`${pv.suppliers.length} (${pv.suppliers.filter((s) => !s.exists).length} mới)`} tone="purple" />
           <KhoiSo label="Giá mới" value={pv.rows.filter((r) => r.status === 'new').length} tone="green" active={filter === 'new'} onClick={() => setFilter('new')} />
           <KhoiSo label="Cập nhật giá" value={pv.rows.filter((r) => r.status === 'update').length} tone="orange" active={filter === 'update'} onClick={() => setFilter('update')} />

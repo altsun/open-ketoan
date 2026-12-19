@@ -12,8 +12,9 @@ import { NumInput } from '@/components/ui';
 import { P, purchaseApi, vnd } from '../du-lieu';
 import { MATCH_LABEL, invoiceApi } from './api';
 import './xu-ly-hoa-don.css';
+import { num } from '@/lib/format';
 
-const q = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+const q = (n: number) => num(n, 4);
 
 /** Thành tiền, tiền thuế của dòng gõ tay: SL × đơn giá − CK; thuế = thành tiền × thuế suất. */
 const recalc = (l: InvoiceLine): InvoiceLine => {

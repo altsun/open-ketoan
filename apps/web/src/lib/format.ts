@@ -6,10 +6,11 @@ import { intlLocale } from '@bizcity/web-shell/format';
 
 let soLocale = 'vi-VN';
 const boDinhDang = new Map<string, Intl.NumberFormat>();
-const dinhDang = (soLe: number): Intl.NumberFormat => {
-  const k = `${soLocale}|${soLe}`;
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: thêm số lẻ tối thiểu (màn cũ dùng minimumFractionDigits) (đóng góp)
+const dinhDang = (soLe: number, toiThieu = 0): Intl.NumberFormat => {
+  const k = `${soLocale}|${soLe}|${toiThieu}`;
   let f = boDinhDang.get(k);
-  if (!f) { f = new Intl.NumberFormat(soLocale, { maximumFractionDigits: soLe }); boDinhDang.set(k, f); }
+  if (!f) { f = new Intl.NumberFormat(soLocale, { maximumFractionDigits: soLe, minimumFractionDigits: Math.min(toiThieu, soLe) }); boDinhDang.set(k, f); }
   return f;
 };
 
@@ -36,10 +37,13 @@ export function price(v: number | null | undefined, opts: { blankZero?: boolean 
   return dinhDang(4).format(v);
 }
 
-/** Số lượng, số đếm: tới `soLe` chữ số lẻ (mặc định 3, như `toLocaleString`) theo ngôn ngữ đang chọn. Trống → "". */
-export function num(v: number | null | undefined, soLe = 3): string {
+/**
+ * Số lượng, số đếm, tỷ lệ: tới `soLe` chữ số lẻ (mặc định 3, như `toLocaleString`), ít nhất `toiThieu` chữ số lẻ, theo ngôn ngữ đang chọn.
+ * Thay cho `x.toLocaleString('vi-VN', …)` trên số ở màn (ngày dùng `date` / `dateTime`). Trống → "".
+ */
+export function num(v: number | null | undefined, soLe = 3, toiThieu = 0): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '';
-  return dinhDang(soLe).format(v);
+  return dinhDang(soLe, toiThieu).format(v);
 }
 
 /** Làm tròn đơn giá sau khi quy đổi (gồm / chưa thuế, đổi ĐVT): giữ 4 chữ số lẻ, không ép về đồng. */

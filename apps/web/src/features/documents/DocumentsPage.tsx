@@ -26,7 +26,7 @@ import { CheckCheck, RefreshCcw, X } from 'lucide-react';
 import { APPROVABLE_DOC_TYPES, DOC_TYPE_LABELS, type DocType, type PostingModes } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { defaultTo, periodFrom } from '@/lib/format';
+import { defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE } from '@/components/ReportPanel';
 import { ErrorBox, Loading, Modal, StatusBadge } from '@/components/ui';
@@ -133,7 +133,7 @@ export function DocumentsPage() {
       const notPosted = new Set([...r.skipped, ...r.errors].map((x) => x.docNo));
       gate.acknowledge(vars.list.filter((d) => !notPosted.has(d.docNo)));
       const few = (xs: { docNo: string; message: string }[]) => xs.slice(0, 5).map((x) => `${x.docNo} (${x.message})`).join('; ') + (xs.length > 5 ? '…' : '');
-      setNotice(`Đã ${r.repost ? 'định khoản lại' : 'định khoản'} ${r.posted.toLocaleString('vi-VN')} chứng từ.${r.unchanged ? ` Không có thay đổi (giữ nguyên bút toán): ${r.unchanged.toLocaleString('vi-VN')}.` : ''}${r.skipped.length ? ` Bỏ qua ${r.skipped.length}: ${few(r.skipped)}.` : ''}${r.errors.length ? ` Lỗi ${r.errors.length}: ${few(r.errors)}.` : ''}`);
+      setNotice(`Đã ${r.repost ? 'định khoản lại' : 'định khoản'} ${num(r.posted)} chứng từ.${r.unchanged ? ` Không có thay đổi (giữ nguyên bút toán): ${num(r.unchanged)}.` : ''}${r.skipped.length ? ` Bỏ qua ${r.skipped.length}: ${few(r.skipped)}.` : ''}${r.errors.length ? ` Lỗi ${r.errors.length}: ${few(r.errors)}.` : ''}`);
       ch.boChon();
     },
     onSettled: () => { setProgress(null); void qc.invalidateQueries(); },
@@ -199,9 +199,9 @@ export function DocumentsPage() {
       />
       <TheDanhSach<Tab>
         ds={[
-          ['inbox', `Cần sửa${inboxCount ? ` (${inboxCount.toLocaleString('vi-VN')})` : ''}`],
-          ['pending', `Chờ định khoản${pendingCount ? ` (${pendingCount.toLocaleString('vi-VN')})` : ''}`],
-          ['error', `Lỗi định khoản${errorCount ? ` (${errorCount.toLocaleString('vi-VN')})` : ''}`],
+          ['inbox', `Cần sửa${inboxCount ? ` (${num(inboxCount)})` : ''}`],
+          ['pending', `Chờ định khoản${pendingCount ? ` (${num(pendingCount)})` : ''}`],
+          ['error', `Lỗi định khoản${errorCount ? ` (${num(errorCount)})` : ''}`],
           ['auto', 'Tự động định khoản'], ['posted', 'Đã định khoản'], ['', 'Tất cả chứng từ'], ['log', 'Nhật ký định khoản'],
           ['resolved', 'Đã xử lý'], ['trial', 'Thử của tôi'],
         ]}
@@ -249,7 +249,7 @@ export function DocumentsPage() {
             )}
             <button type="button" className="btn btn-sm" disabled={busy} onClick={doRemove}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
           </> } : undefined} />
-        {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {progress.done.toLocaleString('vi-VN')} / {progress.total.toLocaleString('vi-VN')}…</div>}
+        {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {num(progress.done)} / {num(progress.total)}…</div>}
         {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
         {canPost && picked.length > 0 && <DocumentGateBanner advisories={gate.advisories} subject={`${picked.length} chứng từ đang chọn`} />}
         {tab === 'auto' && <div className="muted" style={{ margin: '4px 8px', fontSize: 12 }}>Phiếu hệ thống nguồn đẩy vào ngay khi lưu / sửa và tự ghi sổ theo Chế độ định khoản "Tự động". Bấm một dòng để xem chứng từ và thẻ Bút toán.</div>}

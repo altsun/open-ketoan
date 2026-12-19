@@ -10,7 +10,7 @@ import { TAX_RATE, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import type { Workbook } from 'exceljs';
 import { useState } from 'react';
 import { Modal } from '@/components/ui';
-import { roundPrice } from '@/lib/format';
+import { roundPrice, num } from '@/lib/format';
 
 // [2026-11-21 Nguyễn Văn Thủy] khối bên nhận (đơn vị, tên trên HĐ, MST, địa chỉ, điện thoại) + dòng mở rộng tự do (đóng góp)
 /** Bên nhận hàng / nhận hoá đơn — lấy từ cơ cấu tổ chức (DM16): MST kế thừa cấp trên, địa chỉ kho giao (nếu khai) hoặc của đơn vị. */
@@ -39,7 +39,7 @@ function khoiDau(doc: PDoc, info: MauNccInfo): { trai: [string, string][]; phai:
 export interface MauNccPart { key: string; label: string; doc: PDoc; info: MauNccInfo }
 interface Row { stt: number; sku: string; barcode: string; name: string; pack: string; unit: string; price: number; buy: number; gift: number; need: number | ''; stock: number | ''; pending: number | ''; analysis: [string, string][]; pct: number | ''; ck: number; after: number; note: string; newItem: boolean }
 
-const fmt = (n: number | '' | undefined) => (n === '' || n === undefined || n === null ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+const fmt = (n: number | '' | undefined) => (n === '' || n === undefined || n === null ? '' : num(Number(n), 2));
 const dmy = (d?: string) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 /** Giờ đặt hàng: giờ lập đơn (đơn chưa ghi thì giờ hiện tại) + ngày đơn. */
 const orderTime = (doc: PDoc) => `${(doc.createdAt ? new Date(doc.createdAt) : new Date()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${dmy(doc.docDate)}`;

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { date, defaultTo, money } from '@/lib/format';
+import { date, defaultTo, money, num } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lưu phần dài hạn theo thao tác màn B01D (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
@@ -132,7 +132,7 @@ function KhbsTable({ revision, khbs }: { revision: number; khbs: Khbs }) {
           <DongO label="Số thuế phải nộp giảm"><Money value={khbs.payableDecrease} blankZero={false} /></DongO>
           <DongO label="Thuế còn được khấu trừ chuyển kỳ sau [43] thay đổi"><Money value={khbs.carriedDiff} blankZero={false} /></DongO>
           <DongO label="Hạn nộp tờ khai lần đầu / ngày nộp tiền dự kiến">{date(khbs.deadline)} / {date(khbs.payDate)}</DongO>
-          <DongO label={`Số ngày chậm nộp (tỷ lệ ${(khbs.lateRate * 100).toLocaleString('vi-VN')}%/ngày)`}>{khbs.lateDays.toLocaleString('vi-VN')}</DongO>
+          <DongO label={`Số ngày chậm nộp (tỷ lệ ${num(khbs.lateRate * 100)}%/ngày)`}>{num(khbs.lateDays)}</DongO>
           <DongO label="Tiền chậm nộp"><Money value={khbs.lateInterest} blankZero={false} bold /></DongO>
         </div>
       </BangO>

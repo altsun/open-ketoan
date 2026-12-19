@@ -17,6 +17,7 @@ import { Modal } from './ui';
 import { useAuth } from '@/lib/auth';
 import { workBranch } from '@/lib/workBranch';
 import { cotTon, rongBangChon } from './ton-chon-hang';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 // Form thêm nhanh mở từ nút + của ô chọn (tải khi cần, tránh vòng import với màn danh mục).
 const PartnerEditor = lazy(() => import('@/features/catalog/PartnersPage').then((m) => ({ default: m.PartnerEditor })));
@@ -87,7 +88,7 @@ interface CodePickerProps extends BaseProps {
 }
 
 const MAX_SHOWN = 300;
-const fmtCell = (v: string | number | null | undefined) => (typeof v === 'number' ? v.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : v ?? '');
+const fmtCell = (v: string | number | null | undefined) => (typeof v === 'number' ? soTheoNgonNgu(v, 2) : v ?? '');
 
 // [2026-11-26 12:20 PM Nguyễn Văn Thủy] HT — #61 tab Test: chọn nhiều làm lại kiểu tích — danh sách có ô tích, bấm là thêm / bỏ (không đóng),
 //   đã chọn hiện thành thẻ có ×; ô gõ chỉ để tìm; gõ / dán "1561;111" Enter là thêm cả loạt (trước: chọn xong gõ tiếp bị dính "1561111") (đóng góp)

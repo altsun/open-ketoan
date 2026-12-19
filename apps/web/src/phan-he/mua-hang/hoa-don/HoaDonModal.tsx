@@ -21,6 +21,7 @@ import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -163,7 +164,7 @@ function DoiSoat({ data }: { data?: Awaited<ReturnType<typeof invoiceApi.get>> }
   if (!data) return null;
   const rc = data.reconcile;
   if (!data.receipts.length) return <div className="muted" style={{ padding: 8 }}>Chưa có phiếu nhập nào ghi số hoá đơn này (cùng NCC). Bấm "Lập phiếu nhập từ hoá đơn" hoặc ghi số hoá đơn vào phiếu nhập đã có — phần mềm tự đối soát.</div>;
-  const q = (n: number | null) => (n === null ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+  const q = (n: number | null) => (n === null ? '' : num(n, 2));
   return (
     <div>
       <div style={{ margin: '6px 0', fontSize: 13 }}>Phiếu nhập cùng số hoá đơn: {data.receipts.map((r) => <a key={r.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(r.id)}`} style={{ marginRight: 8 }}>{r.docNo || '(nháp)'} · {dmy(r.docDate)} · {STATUS_LABEL[r.status as keyof typeof STATUS_LABEL] ?? r.status}</a>)}</div>

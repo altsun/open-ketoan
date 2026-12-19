@@ -33,6 +33,17 @@ describe('số theo ngôn ngữ', () => {
     expect(date('2026-10-05')).toBe('05/10/2026');
     expect(dateTime('2026-12-03T18:00:00Z')).toBe('04/12/2026 01:00');
   });
+  // [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: num nhận số lẻ tối đa / tối thiểu, thay toLocaleString trên số (đóng góp)
+  it('num: số lẻ tối đa / tối thiểu như toLocaleString cũ, theo ngôn ngữ', () => {
+    expect(num(1234.5, 0)).toBe('1.235');
+    expect(num(2, 3, 2)).toBe('2,00');
+    expect(num(1.23456, 2, 2)).toBe('1,23');
+    expect(num(null)).toBe('');
+    datNgonNguSo('en');
+    expect(num(1234.5, 2)).toBe('1,234.5');
+    expect(num(2, 3, 2)).toBe('2.00');
+    expect(num(2, 1, 4)).toBe('2.0');
+  });
   it('ngôn ngữ lạ ⇒ tiếng Việt', () => {
     datNgonNguSo('xx');
     expect(money(1234567)).toBe('1.234.567');

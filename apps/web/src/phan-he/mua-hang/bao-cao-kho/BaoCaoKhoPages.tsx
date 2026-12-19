@@ -19,6 +19,7 @@ import { ErrorBox } from '@/components/ui';
 import { TienDoTai } from '@/components/TienDoTai';
 import { P, today } from '../du-lieu';
 import '../mua-hang.css';
+import { num } from '@/lib/format';
 
 interface LedgerRow { sku: string; name: string; unit: string; openQty: number; inQty: number; inReturnQty: number; inTransferQty: number; outTransferQty: number; saleQty: number; returnQty: number; outAdjustQty: number; adjustQty: number; otherQty: number; closeQty: number }
 interface OnHandRow { branchCode: string; warehouseCode: string; sku: string; name: string; alias: string; unit: string; qty: number; unitCost: number | null; amount: number | null; uncosted: number; inTransit: number; max: number | null; min: number | null; need: number | null }
@@ -102,7 +103,7 @@ export function TonKhoTheoMatHangPage() {
     { key: 'max', header: 'Tồn max', type: 'qty', width: 90, sum: true, title: 'Tồn max khai theo kho (MH16)' },
     { key: 'min', header: 'Tồn min', type: 'qty', width: 90, sum: true },
     { key: 'need', header: 'SL cần nhập', type: 'qty', width: 110, sum: true, className: 'kb-need', title: '= Tồn max − số lượng. Âm (đỏ) = đang dư so với tồn max; trống = chưa thiết lập tồn max',
-      render: (r) => (r.need === null ? '' : <span style={r.need < 0 ? { color: '#dc2626' } : undefined}>{r.need.toLocaleString('vi-VN', { maximumFractionDigits: 4 })}</span>) },
+      render: (r) => (r.need === null ? '' : <span style={r.need < 0 ? { color: '#dc2626' } : undefined}>{num(r.need, 4)}</span>) },
     { key: 'unit', header: 'ĐVT', width: 70, className: 'kb-unit' },
   ];
   return (

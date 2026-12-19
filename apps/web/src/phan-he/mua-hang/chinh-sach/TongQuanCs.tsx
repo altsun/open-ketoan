@@ -13,12 +13,13 @@ import { duongChiTietCs } from './NutThemCs';
 import { giaTriTheoChinhSach } from './gia-tri';
 import { donCuaChinhSach, duongTaoDon, lichKhaiTruong } from './don-dat';
 import { trangThaiCs } from './trang-thai';
+import { num } from '@/lib/format';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const vnd = (n: number) => Math.round(n).toLocaleString('vi-VN');
+const vnd = (n: number) => num(Math.round(n));
 /** Số tiền ngắn cho nhãn biểu đồ: 1,25 tỷ · 350 tr · 800 k. */
 export const gonTien = (n: number) => {
-  const a = Math.abs(n); const f = (x: number, d: number) => x.toLocaleString('vi-VN', { maximumFractionDigits: d });
+  const a = Math.abs(n); const f = (x: number, d: number) => num(x, d);
   return a >= 1e9 ? `${f(n / 1e9, 2)} tỷ` : a >= 1e6 ? `${f(n / 1e6, 1)} tr` : a >= 1e3 ? `${f(n / 1e3, 0)} k` : f(n, 0);
 };
 const soNgay = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 864e5);

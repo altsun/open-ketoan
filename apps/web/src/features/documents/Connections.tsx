@@ -13,6 +13,7 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Modal } from '@/components/ui';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
 import { NgayInput } from '@/components/NgayInput';
+import { num } from '@/lib/format';
 
 export const useConnections = () => useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections'), staleTime: 30_000 }).data ?? [];
 
@@ -139,7 +140,7 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
             {branchCodes === null
               ? <>Đang chọn <b>tất cả chi nhánh</b>: hệ thống nguồn quét mọi cửa hàng, có thể lâu. Muốn nhanh thì chọn vài chi nhánh ở bảng lọc bên trái rồi bấm Tìm kiếm.</>
               : branchCodes.length
-                ? <>Chỉ kéo chứng từ của <b>{branchCodes.length.toLocaleString('vi-VN')}</b> chi nhánh đang chọn ở bảng lọc bên trái{branchCodes.length <= 5 ? ` (${branchCodes.join(', ')})` : ''}.</>
+                ? <>Chỉ kéo chứng từ của <b>{num(branchCodes.length)}</b> chi nhánh đang chọn ở bảng lọc bên trái{branchCodes.length <= 5 ? ` (${branchCodes.join(', ')})` : ''}.</>
                 : <>Chưa chọn chi nhánh: chọn ở bảng lọc bên trái rồi bấm Tìm kiếm (hệ thống nguồn chỉ quét các cửa hàng đã chọn).</>}
           </div>
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Chứng từ kéo về luôn ở trạng thái Chờ định khoản. Đã có đúng phiên bản thì bỏ qua; phiên bản mới thì chờ định khoản lại.</div>
@@ -147,7 +148,7 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
             <div key={r.connection} className={`alert ${'failed' in r ? 'alert-bad' : r.errors.length || r.ackError ? 'alert-warn' : 'alert-ok'}`} style={{ marginTop: 6 }}>
               <b>{nameOf(r.connection)}</b>:{' '}
               {'failed' in r ? r.failed : <>
-                đọc {r.fetched.toLocaleString('vi-VN')}, mới / phiên bản mới {r.received.toLocaleString('vi-VN')}, không đổi {r.unchanged.toLocaleString('vi-VN')}{r.cancelled ? `, huỷ ${r.cancelled.toLocaleString('vi-VN')} (phiếu đã xoá ở nguồn)` : ''}
+                đọc {num(r.fetched)}, mới / phiên bản mới {num(r.received)}, không đổi {num(r.unchanged)}{r.cancelled ? `, huỷ ${num(r.cancelled)} (phiếu đã xoá ở nguồn)` : ''}
                 {r.errors.length > 0 && <>, lỗi {r.errors.length}: {r.errors.slice(0, 5).map((x) => `${x.docNo} (${x.message})`).join('; ')}{r.errors.length > 5 ? '…' : ''}</>}
                 {r.ackError && <>. Báo nhận cho hệ thống nguồn không được: {r.ackError}</>}
               </>}

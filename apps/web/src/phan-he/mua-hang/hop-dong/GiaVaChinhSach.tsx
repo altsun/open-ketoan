@@ -21,7 +21,7 @@ import { NutThemCs, duongChiTietCs } from '../chinh-sach/NutThemCs';
 import { KIND_HINT } from '../chinh-sach/quyTac';
 import { TEN_TRANG_THAI, badgeTrangThai, trangThaiCs } from '../chinh-sach/trang-thai';
 import { nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
-import { price as donGia } from '@/lib/format';
+import { price as donGia, num } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import { Loading } from '@/components/ui';
@@ -213,7 +213,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
               </tr>
             );
           })}
-          {ds.length > gioiHan && <tr><td colSpan={14}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
+          {ds.length > gioiHan && <tr><td colSpan={14}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {num(ds.length - gioiHan)} dòng</button></td></tr>}
           {!ds.length && <tr><td colSpan={14} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
         </tbody>
       </table></div>

@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { FormulaConfig, MaxRequestItem, MaxRequestKind, MaxRequestStatus, PLine, TransferMode } from '@bizcity/mua-hang-domain';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 const S = '/api/v1/stock';
 
@@ -91,7 +92,7 @@ export const lastParent = {
   set: (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* trình duyệt chặn lưu */ } },
 };
 
-export const qtyFmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+export const qtyFmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : soTheoNgonNgu(Number(n), 2));
 
 /** Một mã trong họ mã / dòng đơn — đủ thông tin như dòng phân tích: tồn kho, tồn shop, max, đi đường, đang đặt, bán. */
 export type StockFacts = { tonKho?: number; tonShop?: number; maxKho?: number; maxShop?: number; diDuong?: number; dangDat?: number; banShop?: number; banThangTruoc?: number };

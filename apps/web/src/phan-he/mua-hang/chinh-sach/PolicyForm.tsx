@@ -30,6 +30,7 @@ import type { ReactNode } from 'react';
 import './chinh-sach.css';
 import { ChonTim } from './ChonTim';
 import { OTien } from './OTien';
+import { num } from '@/lib/format';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
@@ -231,7 +232,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
             <OTien width="100%" value={est.base} onChange={(v) => setEst({ base: v })} placeholder="vd 500tr" />
             <label>Giá trị hỗ trợ dự kiến</label>
             <OTien width="100%" value={est.value} onChange={(v) => setEst({ value: v })} placeholder="vd 15tr" />
-            {goiYUoc !== null && goiYUoc !== est.value && <button type="button" className="cstm-link-nut" onClick={() => setEst({ value: goiYUoc })}>Gợi ý: {goiYUoc.toLocaleString('vi-VN')} ₫ ({pctUoc}% × cơ sở) — dùng số này</button>}
+            {goiYUoc !== null && goiYUoc !== est.value && <button type="button" className="cstm-link-nut" onClick={() => setEst({ value: goiYUoc })}>Gợi ý: {num(goiYUoc)} ₫ ({pctUoc}% × cơ sở) — dùng số này</button>}
             <label>Ghi chú</label>
             <input className="input" maxLength={300} value={est.note ?? ''} onChange={(e) => setEst({ note: e.target.value || undefined })} placeholder="Căn cứ ước tính" />
           </div>}
@@ -247,7 +248,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
                   {i === 0 && TK_SUA.includes(ktOf(p)) ? <>
                     <td style={{ minWidth: 150 }}><AccountPicker value={tk.no ?? ''} placeholder={`${x.debit} (theo nhóm KT)`} onChange={(v) => setTk({ no: v || undefined })} /></td>
                     <td style={{ minWidth: 150 }}><AccountPicker value={tk.co ?? ''} placeholder={`${x.credit} (theo nhóm KT)`} onChange={(v) => setTk({ co: v || undefined })} /></td>
-                  </> : <><td title="Theo phiếu nhập / định khoản của nghiệp vụ gốc">{x.debit}</td><td title="Theo phiếu nhập / định khoản của nghiệp vụ gốc">{x.credit}</td></>}<td className="r">{estValue ? Math.round(x.amount).toLocaleString('vi-VN') : '-'}</td></tr>)}</tbody></table>
+                  </> : <><td title="Theo phiếu nhập / định khoản của nghiệp vụ gốc">{x.debit}</td><td title="Theo phiếu nhập / định khoản của nghiệp vụ gốc">{x.credit}</td></>}<td className="r">{estValue ? num(Math.round(x.amount)) : '-'}</td></tr>)}</tbody></table>
                 : <div className={ktOf(p) === 'KT00' ? 'alert alert-bad' : 'muted'} style={{ fontSize: 12.5 }}>{ktOf(p) === 'KT00' ? 'Chưa xác định bản chất — không sinh bút toán, chặn ghi sổ cho tới khi chọn nhóm KT.' : 'Không sinh bút toán (điều kiện phi tiền tệ, chỉ theo dõi).'}</div>}
             </Hang>
           </div>
@@ -369,7 +370,7 @@ function CachAp({ p, onChange }: { p: Policy; onChange: (rule: Policy['rule']) =
         <input type="checkbox" disabled={!repeatable} checked={repeatable && isRepeat(p)} onChange={(e) => onChange({ ...r, repeat: e.target.checked })} />
         <span><b>Cộng dồn</b> — đủ điều kiện mấy lần thì hưởng mấy lần.
           <span className="muted"> {p.kind === 'promo_gift' ? `Ví dụ mua ${Number(r.buy) || 2} tặng ${Number(r.get) || 1}: tích → mua ${(Number(r.buy) || 2) * 2} được tặng ${(Number(r.get) || 1) * 2}; bỏ tích → mua bao nhiêu cũng chỉ tặng ${Number(r.get) || 1} lần.`
-            : repeatable ? `Ví dụ giảm ${Number(r.amount || 0).toLocaleString('vi-VN')}đ khi đơn từ ${Number(r.minOrder || 0).toLocaleString('vi-VN')}đ: tích → đơn ${(Number(r.minOrder || 0) * 2).toLocaleString('vi-VN')}đ giảm ${(Number(r.amount || 0) * 2).toLocaleString('vi-VN')}đ; bỏ tích → chỉ giảm một lần.`
+            : repeatable ? `Ví dụ giảm ${num(Number(r.amount || 0))}đ khi đơn từ ${num(Number(r.minOrder || 0))}đ: tích → đơn ${num(Number(r.minOrder || 0) * 2)}đ giảm ${num(Number(r.amount || 0) * 2)}đ; bỏ tích → chỉ giảm một lần.`
             : `Không áp dụng: ${why}.`}</span></span>
       </label>
     </div>

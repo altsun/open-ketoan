@@ -60,6 +60,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: danh sách hợp đồng theo bố cục chung như MH11 (ThanhDanhSach · ChipTrangThai · ngăn Bộ lọc · bảng gọn) (đóng góp)
 import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, type MucTrangThai } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
@@ -658,7 +659,7 @@ function HangHoaTomTat({ v, set, editing }: { v: ContractInput; set: (p: Partial
     <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
       <b>Phạm vi hàng hoá:</b>
       {v.brandCodes.slice(0, 4).map((b) => <span key={b} className="mh-brand-chip" title={b}>{ten(b)}</span>)}{v.brandCodes.length > 4 && <span className="muted">+{v.brandCodes.length - 4} nhãn</span>}
-      <span>{v.skus.length ? <><b>{v.skus.length.toLocaleString('vi-VN')}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
+      <span>{v.skus.length ? <><b>{num(v.skus.length)}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
       <button type="button" className="btn btn-sm" onClick={() => setMo(true)}>Danh sách hàng hoá</button>
       {mo && <Modal wide title="Hàng hoá theo hợp đồng" onClose={() => setMo(false)} footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{editing ? 'Thay đổi được ghi khi bấm Ghi trên hợp đồng' : 'Chế độ xem — bấm Điều chỉnh / Sửa trên hợp đồng để thay đổi'}</span><button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button></>}>
         <fieldset disabled={!editing} title={editing ? undefined : 'Chế độ xem — bấm Sửa / Điều chỉnh để đổi hàng hoá'} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, gridColumn: '1 / -1', width: '100%' }}><HangTheoHopDong v={v} set={set} /></fieldset>
@@ -701,7 +702,7 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
       <div className="field full">
         <label>Mặt hàng ({v.skus.length})</label>
         <div style={{ width: 380, marginBottom: 6 }}><ItemPicker key={v.skus.length} brands={v.brandCodes} value="" onChange={(s) => s && !v.skus.includes(s) && set({ skus: [...v.skus, s] })} placeholder={v.brandCodes.length ? 'Thêm mã thuộc nhãn đã chọn: gõ mã hoặc tên' : 'Thêm mã: gõ mã hoặc tên mặt hàng'} /></div>
-        {v.skus.length > 20 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}><input className="input" style={{ width: 260 }} placeholder="Tìm mã / tên trong danh sách" value={timMa} onChange={(e) => { setTimMa(e.target.value); setGioiHan(200); }} /><span className="muted" style={{ fontSize: 12 }}>{dsMa.length.toLocaleString('vi-VN')} / {v.skus.length.toLocaleString('vi-VN')} mã</span></div>}
+        {v.skus.length > 20 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}><input className="input" style={{ width: 260 }} placeholder="Tìm mã / tên trong danh sách" value={timMa} onChange={(e) => { setTimMa(e.target.value); setGioiHan(200); }} /><span className="muted" style={{ fontSize: 12 }}>{num(dsMa.length)} / {num(v.skus.length)} mã</span></div>}
         {v.skus.length > 0 && (
           <div className="scroll-box" style={{ maxHeight: 420 }}>
             <table className="mh-mini">
@@ -710,7 +711,7 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
                 <tr key={s}><td>{i + 1}</td><td className="mono">{s}</td><td>{p?.name ?? ''}</td><td>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="badge badge-bad" style={{ marginLeft: 6, whiteSpace: 'nowrap' }} title="Mặt hàng không thuộc nhãn đã chọn của hợp đồng — bỏ mã hoặc thêm nhãn">Khác nhãn</span>}</td>
                   <td><button type="button" className="btn btn-xs btn-ghost" title="Bỏ mã này" onClick={() => set({ skus: v.skus.filter((x) => x !== s) })}><X size={11} /></button></td></tr>); })}</tbody>
             </table>
-            {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({(dsMa.length - gioiHan).toLocaleString('vi-VN')} mã)</button>}
+            {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({num(dsMa.length - gioiHan)} mã)</button>}
           </div>
         )}
       </div>
@@ -866,7 +867,7 @@ export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: strin
 }
 
 
-const hienGiaTri = (k: string, x: unknown, ten: (c: string) => string = (c) => c): string => (x && typeof x === 'object' && !Array.isArray(x) ? (Object.entries(x as Record<string, number>).map(([b, n]) => `${ten(b)} ${n}%`).join(', ') || '—') : Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
+const hienGiaTri = (k: string, x: unknown, ten: (c: string) => string = (c) => c): string => (x && typeof x === 'object' && !Array.isArray(x) ? (Object.entries(x as Record<string, number>).map(([b, n]) => `${ten(b)} ${n}%`).join(', ') || '—') : Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? num(x) : String(x));
 const loaiDieuChinh = (fs: string[]) => (fs.every((f) => f === 'otherTerms') ? 'dieu-khoan' : fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'returnDateMin', 'returnDateMax', 'returnBrandPct', 'returnQtyPct', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');
 /** Hợp đồng đã duyệt bấm Điều chỉnh → Ghi: bảng Trước / Sau + hiệu lực từ + lý do → lập phụ lục (nháp hoặc gửi duyệt). */
 /** [2026-12-16 Nguyễn Văn Thủy] HD-DK — điều khoản bổ sung trước / sau: chỉ dòng thêm, sửa, bỏ (theo tiêu đề) (đóng góp) */

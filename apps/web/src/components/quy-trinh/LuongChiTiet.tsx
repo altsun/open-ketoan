@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as Icons from 'lucide-react';
 import './luong-chi-tiet.css';
+import { num } from '@/lib/format';
 
 export interface LuongNode {
   label: string;
@@ -90,7 +91,7 @@ export function LuongChiTiet({ title, stages, lanes, column, badge, extra, todo,
             <div className="mf-todo-ok" role="alert">Chưa tải được việc cần làm. {todo.retry && <button type="button" className="btn btn-xs" onClick={todo.retry}>Thử lại</button>}</div>
           ) : todo.items.length ? (
             <div className="mf-todo">
-              {todo.items.map((t) => <Link key={t.key} to={t.path} className={`mf-todo-item ${t.level}`}><b>{t.count}</b><span>{t.text}{t.amount ? ` · ${todo.money ? todo.money(t.amount) : t.amount.toLocaleString('vi-VN')}` : ''}</span></Link>)}
+              {todo.items.map((t) => <Link key={t.key} to={t.path} className={`mf-todo-item ${t.level}`}><b>{t.count}</b><span>{t.text}{t.amount ? ` · ${todo.money ? todo.money(t.amount) : num(t.amount)}` : ''}</span></Link>)}
             </div>
           ) : <div className="mf-todo-ok">{todo.loading ? 'Đang kiểm tra…' : (todo.okText ?? '✓ Không có việc tồn đọng — mọi chứng từ đã xử lý.')}</div>}
         </div>

@@ -17,6 +17,7 @@ import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; invoiceLater?: boolean; invoiceList?: boolean; transferEInvoice?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
@@ -134,7 +135,7 @@ export function CaiDatMuaPage() {
                     {Object.entries(s.controlLevels ?? {}).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select> },
                 ]} />
               </div>
-              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={(s.contractOwnerApproveFrom ?? 0).toLocaleString('vi-VN')} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
+              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={soTheoNgonNgu(s.contractOwnerApproveFrom ?? 0)} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
           </section>
           {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
           <section className="blk blk-green">

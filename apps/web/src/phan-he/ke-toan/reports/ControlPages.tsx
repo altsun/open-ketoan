@@ -8,7 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ANALYSIS_DIMS, CONTRACT_TYPES, DOC_TYPE_LABELS, type AnalysisDimField, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, periodFrom } from '@/lib/format';
+import { date, defaultFrom, defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -155,7 +155,7 @@ function Section({ title, count, ok, hint, children }: { title: string; count: n
     <div className="card" style={{ marginBottom: 14 }}>
       <div className="card-body row" style={{ paddingBottom: 8 }}>
         <b>{title}</b>
-        <span className={`badge ${count ? 'badge-warn' : 'badge-ok'}`}>{count ? `${count.toLocaleString('vi-VN')} trường hợp` : ok}</span>
+        <span className={`badge ${count ? 'badge-warn' : 'badge-ok'}`}>{count ? `${num(count)} trường hợp` : ok}</span>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12 }}>{hint}</span>
       </div>
@@ -217,8 +217,8 @@ export function ChecksPage() {
                 { key: 'invoiceSerial', header: 'Ký hiệu', className: 'mono' },
                 { key: 'firstNo', header: 'Từ số', className: 'mono' },
                 { key: 'lastNo', header: 'Đến số', className: 'mono' },
-                { key: 'issued', header: 'Đã nhận', className: 'num', render: (r) => r.issued.toLocaleString('vi-VN') },
-                { key: 'missing', header: 'Thiếu', className: 'num neg', render: (r) => r.missing.toLocaleString('vi-VN') },
+                { key: 'issued', header: 'Đã nhận', className: 'num', render: (r) => num(r.issued) },
+                { key: 'missing', header: 'Thiếu', className: 'num neg', render: (r) => num(r.missing) },
                 { key: 'sample', header: 'Các số thiếu', className: 'mono' },
               ]} />
             </Section>
@@ -234,7 +234,7 @@ export function ChecksPage() {
                 { key: 'amount', header: 'Số tiền', className: 'num', render: (r) => <Money value={r.amount} blankZero={false} /> },
               ]} />
             </Section>
-            <Section title="5. Phiếu bán, trả lại không có hoá đơn" count={d.noInvoice.count} ok="Không có" hint={d.noInvoice.count ? `Tổng ${d.noInvoice.total.toLocaleString('vi-VN')} đ, không có trong sổ hoá đơn. Bình thường với phiếu nội bộ; bất thường nếu lẽ ra phải xuất hoá đơn.` : 'Mọi phiếu bán trong kỳ đều có hoá đơn.'}>
+            <Section title="5. Phiếu bán, trả lại không có hoá đơn" count={d.noInvoice.count} ok="Không có" hint={d.noInvoice.count ? `Tổng ${num(d.noInvoice.total)} đ, không có trong sổ hoá đơn. Bình thường với phiếu nội bộ; bất thường nếu lẽ ra phải xuất hoá đơn.` : 'Mọi phiếu bán trong kỳ đều có hoá đơn.'}>
               {docTable(d.noInvoice.rows, 'Ghi chú')}
             </Section>
             <Section title="6. Phiếu trả lại không nối được phiếu gốc" count={d.orphanReturns.count} ok="Không có" hint="Phiếu trả hàng vẫn ghi sổ đủ, nhưng không tra ngược được phiếu bán / phiếu nhập gốc: bên gửi không gửi mã phiếu gốc, phiếu gốc chưa nhận, hoặc phiếu gốc đã huỷ.">

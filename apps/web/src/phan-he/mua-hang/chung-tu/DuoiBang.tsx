@@ -2,6 +2,7 @@
 //   mã / đường dẫn tra cứu hoá đơn điện tử, ô đính kèm; bên phải khối tổng (tiền hàng, chiết khấu, thuế, thanh toán, chi phí mua, giá trị nhập kho) (đóng góp)
 import type { ReactNode } from 'react';
 import { Paperclip } from 'lucide-react';
+import { num } from '@/lib/format';
 
 export interface DongTong { nhan: string; so: number; dam?: boolean; title?: string; an?: boolean }
 
@@ -24,7 +25,7 @@ export function DuoiBang({ tep, readOnly, onThemDong, onThemGhiChu, onXoaHet, nu
   /** Dòng nhỏ dưới khối tổng (hạn thanh toán, ứng trước…). */
   phu?: string[];
 }) {
-  const vnd = (n: number) => Math.round(n).toLocaleString('vi-VN');
+  const vnd = (n: number) => num(Math.round(n));
   return (
     <div className="db-khung">
       <div className="db-trai">

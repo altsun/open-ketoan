@@ -10,7 +10,7 @@ import { BarChart3 } from 'lucide-react';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { ExternalLink } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
-import { money } from '@/lib/format';
+import { money, num } from '@/lib/format';
 
 // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (kế toán 15/12): giá làm gốc của giá bán cố định = giá mua NCC cao nhất (mọi NCC, mọi chi nhánh),
 // chưa có thì giá vốn bình quân. Nguồn đi kèm để ghi rõ "lấy từ đâu" và bấm mở màn gốc: giá mua → MH38 lọc sẵn mã + NCC; giá vốn → ACC49 (đóng góp)
@@ -44,7 +44,7 @@ export function NguonGiaLink({ sku, source, compact }: { sku: string; source: Ng
 interface Markup { kind: 'industry' | 'brand' | 'group'; code: string; name: string; parentCode: string | null; isActive: boolean; pct: number | null }
 interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; costFrom?: string; costSource?: NguonGia | null; pct: number | null; pctFrom: string; taxRate: number;
   suggested: number | null; price: number | null; companyPrice: number | null; preselect: boolean; reason: string }
-const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
+const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : num(n));
 const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
 
 /** Gợi ý giá bán theo tỷ lệ lãi cho form khai mặt hàng (bước Bán hàng & giá). cost = giá vốn ĐVT gốc, chưa thuế. */
@@ -204,7 +204,7 @@ export function TinhGiaTheoLai({ code, name, onClose }: { code: string; name: st
             })}
               {!hien.length && <tr><td colSpan={11} className="muted">{loc === 'tinh-duoc' ? 'Chưa dòng nào tính được — khai tỷ lệ lãi theo nhóm hàng và tính giá vốn kỳ trước.' : 'Không có dòng nào.'}</td></tr>}</tbody>
           </table>
-          {hien.length > 2000 && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Đang hiện 2.000 / {hien.length.toLocaleString('vi-VN')} dòng — Áp dụng vẫn ghi đủ mọi dòng đã chọn.</div>}
+          {hien.length > 2000 && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Đang hiện 2.000 / {num(hien.length)} dòng — Áp dụng vẫn ghi đủ mọi dòng đã chọn.</div>}
         </div>
       </>}
       </div>

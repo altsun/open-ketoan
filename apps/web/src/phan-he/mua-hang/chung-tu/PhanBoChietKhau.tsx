@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NumInput } from '@/components/ui';
 import { NganTruot } from '@/components/NganTruot';
 import { vnd } from '../du-lieu';
+import { num } from '@/lib/format';
 
 export interface DongPhanBo { lineKey: string; sku: string; name: string; unit: string; qty: number; qtyGoc: number; gross: number }
 export type CachPhanBo = 'gia_tri' | 'so_luong' | 'tu_nhap';
@@ -76,16 +77,16 @@ export function PhanBoChietKhau({ dong, goiY, tieuDe = 'Phân bổ chiết khấ
         <table className="mh-mini" style={{ width: '100%' }}>
           <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Số lượng</th><th className="num">Thành tiền</th><th className="num">Tỷ lệ phân bổ (%)</th><th className="num" style={{ width: 170 }}>Số phân bổ</th></tr></thead>
           <tbody>{dong.map((d) => { const x = kq.get(d.lineKey) ?? 0; return (
-            <tr key={d.lineKey}><td className="mono">{d.sku}</td><td>{d.name}</td><td className="num">{d.qty.toLocaleString('vi-VN', { minimumFractionDigits: 2 })}</td><td className="num">{vnd(d.gross)}</td>
+            <tr key={d.lineKey}><td className="mono">{d.sku}</td><td>{d.name}</td><td className="num">{num(d.qty, 3, 2)}</td><td className="num">{vnd(d.gross)}</td>
               {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — tự nhập như mẫu: sửa được cả tỷ lệ (%) — số phân bổ = số tiền × %; cộng đủ 100% thì phần lẻ làm tròn dồn vào dòng vừa sửa (đóng góp) */}
               <td className="num">{cach === 'tu_nhap'
                 ? <NumInput style={{ width: 90 }} decimals={2} value={tong && x ? Math.round((x / tong) * 10000) / 100 : null} disabled={!tong} title={tong ? 'Tỷ lệ phân bổ của dòng — số phân bổ = số tiền × tỷ lệ' : 'Nhập số tiền trước'} onChange={(n) => datTyLe(d.lineKey, n ?? 0)} />
-                : (tong ? (Math.round((x / tong) * 10000) / 100).toLocaleString('vi-VN') : 0)}</td>
+                : (tong ? num(Math.round((x / tong) * 10000) / 100) : 0)}</td>
               <td className={`num${x > d.gross ? ' mh-bad' : ''}`}>{cach === 'tu_nhap'
                 ? <NumInput style={{ width: 150 }} decimals={0} value={x || null} onChange={(n) => setKq((m) => new Map(m).set(d.lineKey, Math.max(0, n ?? 0)))} />
                 : <b>{x ? vnd(x) : 0}</b>}</td></tr>); })}
             {!dong.length && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 24 }}>Không có dữ liệu</td></tr>}</tbody>
-          <tfoot><tr><td colSpan={3}><b>Tổng</b></td><td className="num">{vnd(tongTien)}</td><td className={`num${tong && Math.round(cong) !== Math.round(tong) ? ' mh-bad' : ''}`}>{tong ? (Math.round((cong / tong) * 10000) / 100).toLocaleString('vi-VN') : 0}</td><td className="num"><b>{vnd(cong)}</b></td></tr></tfoot>
+          <tfoot><tr><td colSpan={3}><b>Tổng</b></td><td className="num">{vnd(tongTien)}</td><td className={`num${tong && Math.round(cong) !== Math.round(tong) ? ' mh-bad' : ''}`}>{tong ? num(Math.round((cong / tong) * 10000) / 100) : 0}</td><td className="num"><b>{vnd(cong)}</b></td></tr></tfoot>
         </table>
       </div>
     </NganTruot>

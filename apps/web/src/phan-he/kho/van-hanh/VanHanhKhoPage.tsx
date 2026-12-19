@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { today } from '@/lib/format';
+import { today, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -47,7 +47,7 @@ const LECH: Record<DongLech['kind'], { ten: string; title: string }> = {
   treo: { ten: 'Đi đường quá hạn', title: 'Đã xuất, bên nhận chưa nhận quá số ngày chọn' },
 };
 
-const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+const so = (n: number) => num(n, 3);
 const dmy = (d?: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 const dauThang = () => `${today().slice(0, 8)}01`;
 const noi = (cn: string, kho: string) => [cn, kho].filter(Boolean).join(' · ');

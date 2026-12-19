@@ -6,6 +6,7 @@ import { errorText } from '@/lib/api';
 import { pct, useTracking } from './api';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 function Cell({ title, big, sub, children }: { title: string; big?: string; sub?: string; children?: React.ReactNode }) {
   return (
@@ -43,7 +44,7 @@ function Body({ t }: { t: NonNullable<ReturnType<typeof useTracking>['data']> })
       <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Kỳ {t.range.from} → {t.range.to} theo ngày chứng từ{noData ? ' · chưa có chứng từ nào gửi tham chiếu chính sách trong kỳ' : ''}</div>
       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', marginBottom: 10 }}>
         <Cell title="Đạt chính sách" big={pct(t.pass.rate)} sub={`${t.pass.passed}/${t.pass.events} chứng từ đạt cả ba phép kiểm`} />
-        <Cell title="Chứng từ đã áp" big={String(t.applied.events)} sub={`Tổng tiền ${t.applied.total.toLocaleString('vi-VN')}`} />
+        <Cell title="Chứng từ đã áp" big={String(t.applied.events)} sub={`Tổng tiền ${num(t.applied.total)}`} />
         <Cell title="Lệch theo mã">
           {t.codes.length === 0 ? <div className="muted">Không có</div> : t.codes.map((c) => <div key={c.code}><span className="badge badge-warn">{c.code}</span> {c.n}</div>)}
         </Cell>

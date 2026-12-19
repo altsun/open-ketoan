@@ -10,7 +10,7 @@ import { Fragment, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DOC_TYPE_LABELS, DOC_TYPE_LIST, type DocType } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
-import { date, defaultFrom, defaultTo, firstDayOfMonth, kyText, periodFrom, today } from '@/lib/format';
+import { date, defaultFrom, defaultTo, firstDayOfMonth, kyText, periodFrom, today, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
@@ -290,7 +290,7 @@ export function VoucherListingPage() {
                 rows={d.rows}
                 rowKey={(r, i) => `${r.entryId}-${i}`}
                 onRowClick={(r) => setEntryId(r.entryId)}
-                note={`Tổng cả kỳ: ${d.total.toLocaleString('vi-VN')} dòng`}
+                note={`Tổng cả kỳ: ${num(d.total)} dòng`}
                 columns={[
                   { key: 'postingDate', header: 'Ngày', type: 'date' },
                   { key: 'docNo', header: 'Số chứng từ', type: 'code' },
