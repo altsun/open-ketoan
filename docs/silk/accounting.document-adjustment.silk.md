@@ -40,6 +40,12 @@ Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, khôn
 | R07 | Phiếu nhập kho đã có chứng từ mua hàng thì điều chỉnh từ chứng từ mua hàng, không từ Kho; trước khi ghi sổ điều chỉnh hoặc huỷ phiếu kho, báo nếu tồn âm (nhắc, không chặn) | `apps/api/src/phan-he/kho/phieu-kho.ts#dieuChinhCua` |
 | R08 | Lịch sử điều chỉnh chỉ đọc: phiếu gốc và mọi phiếu điều chỉnh theo thứ tự lập, kèm trạng thái, lý do, người, lúc, hoá đơn từng bản | `apps/api/src/phan-he/mua-hang/dieu-chinh.ts#lichSuDieuChinh` |
 
+## Mâu thuẫn chưa giải
+
+<!-- [2026-12-19 03:22 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) tài liệu còn tả luồng Bỏ ghi sổ đã bị chặn -->
+- `docs/huong-dan/mua-hang-chung-tu.md` (mục Ghi sổ / Bỏ ghi sổ) và `docs/huong-dan/mua-hang-hoa-don-thay-the.md` (bước 3) còn tả Bỏ ghi sổ; mã đã chặn và chuyển sang Lập điều chỉnh / Huỷ.
+- `docs/kiem-thu/mua-hang-ghi-so-bo-ghi-so.md` mục A còn kiểm luồng Bỏ ghi sổ.
+
 ## Ghi công
 
 - gh:Thuy2k — làm ra luật trong hoanganh8389/open-ketoan#1955@183e9048d5f94b0ad04820bb4088862f2e3def99, hoanganh8389/open-ketoan#1969@c6a65a69d20a0d70ff369389b2753ee482327fe7
