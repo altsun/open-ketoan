@@ -108,7 +108,7 @@ Không cần chữ chốt riêng: làm thêm theo **khuôn đã chốt** (vd chu
 
 **Ảnh hưởng.** PR đổi checklist của phase hoặc chạy lại ca nghiệm thu thì chạy lại `scoreboard-phase.mjs --write` trong cùng PR (như `bang-viec.mjs`, R-FLOW-8). `50-SCOREBOARD.md` và `scoreboard-lich-su.jsonl` vào bảng "Sổ dùng chung" khi có lệnh.
 
-**Kiểm bằng.** Duyệt PR (người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?"). SC-FLOW-5 (dự kiến): `scoreboard-phase.mjs --check` cho mọi phase có `scoreboard.json`; phase mới thiếu `scoreboard.json` thì chặn.
+**Kiểm bằng.** Duyệt PR (người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?"). SC-FLOW-5 (chặn, S014-18, `tests/conformance/checks/flow/scoreboard.check.mjs`) <!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — S014-18 xong -->: `scoreboard-phase.mjs --check` cho mọi phase có `scoreboard.json`; phase mới thiếu `scoreboard.json` thì chặn.
 
 ## Sổ dùng chung (không tính là ngoài phạm vi)
 <!-- [2026-11-04 12:04 AM Johnny Chu - Chu Hoàng Anh] FLOW — sổ đăng ký dùng chung của bộ kiểm; khuôn mã việc có hậu tố chữ cái (gặp khi làm FLOW-2) -->
