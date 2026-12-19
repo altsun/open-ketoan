@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 37
+      "count": 38
     },
     {
       "key": "merging",
@@ -2098,6 +2098,27 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
       "line": 27
+    },
+    {
+      "id": "S014-17",
+      "phase": "PHASE-014",
+      "title": "FLOW-11 Scoreboard của phase (R-FLOW-11 §5): scripts/scoreboard-phase.mjs --phase PHASE-xxx [--report <vitest json>] [--write | --check] sinh 50-SCOREBOARD.md …",
+      "priority": null,
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "feat/s014-17-scoreboard-phase",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-014 · S014-17 — FLOW-11: lệnh scripts/scoreboard-phase.mjs sinh 50-SCOREBOARD.md của phase từ…"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F6",
+      "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
+      "line": 28
     },
     {
       "id": "S015-1",
