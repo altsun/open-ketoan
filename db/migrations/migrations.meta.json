@@ -1566,6 +1566,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "7258a55d54629c102ca5732eeb65313f5c2ef59cd0520780353e764abed39c46"
+    },
+    {
+      "file": "0258_ghim_phien_ban_lien_ket.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "b6bb66f258628a1cdca2ff2bc396f5740a10f4501fa50a711d7275f2aaaebcf7"
     }
   ]
 }
