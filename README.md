@@ -70,41 +70,13 @@ Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gi
 | <https://quantri.bizcity.vn/> | Quản trị: admin / Otc-464cb5973c | 
 
 <!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] README — video giới thiệu ngay dưới link demo -->
-**Video:** [![Xem video open-ketoan trên YouTube](https://img.youtube.com/vi/E2vk-bEWvJg/hqdefault.jpg)](https://youtu.be/E2vk-bEWvJg)
+<!-- [2026-12-19 08:06 PM Johnny Chu - Chu Hoàng Anh] README-EXP — video đủ chiều rộng (ảnh maxres, width 100%), bỏ khối campaign + value theo chủ 19/12 -->
+**Video:**
+
+<a href="https://youtu.be/E2vk-bEWvJg"><img src="https://img.youtube.com/vi/E2vk-bEWvJg/maxresdefault.jpg" alt="Xem video open-ketoan trên YouTube" width="100%"></a>
 
 <https://youtu.be/E2vk-bEWvJg>
 
-
-<!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.vi.svg" alt="Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn." width="720"></a></p>
-
-**Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn.**
-
-**Bỏ một SaaS. Làm chủ doanh nghiệp của bạn.**
-
-- **Sở hữu khách hàng** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Sở hữu bán hàng** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Sở hữu số liệu** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Sở hữu công nghệ** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
-
-**Repo này: Bỏ SaaS kế toán. Sở hữu số liệu.**
-
-<sub>Bỏ nghĩa là tự chọn dừng thuê bao, sau khi đã chuyển dữ liệu, sao lưu và nghiệm thu. Thấy SaaS vẫn hợp thì cứ giữ.</sub>
-<!-- opensilk:campaign:end -->
-
-<!-- opensilk:value:start -->
-> **Agent Less. Build More.** Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?
->
-> - **Less Rebuilding:** dùng lại nền tảng OpenSilk.
-> - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
-> - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
->
-> **Repo này — Less Rediscovery:** quy tắc kế toán, kho, giá vốn dưới dạng Silk Thread, kèm sổ cái chạy thật.
->
-> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
->
-> **OpenSilk — Framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng.** Open Neuralese, chuẩn ngữ nghĩa mở giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ, hiện là bản nháp. Sổ đúng. Dữ liệu của mình.
-<!-- opensilk:value:end -->
 
 ## Dual Trust — giá trị khác biệt lớn nhất
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
