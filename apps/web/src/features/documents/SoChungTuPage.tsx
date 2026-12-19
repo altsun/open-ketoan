@@ -20,6 +20,8 @@ import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { CayChungTu, HanhTrinhChungTu, tenLoai, type Journey } from './HanhTrinhChungTu';
 import { BangNho } from '@/components/khung';
+// [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: thẻ Bút toán trong chi tiết chứng từ, phiên bản đã ghim, lọc nơi nhận
+import { DanhSachButToan, useChungTu } from './DinhKhoanChungTu';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -33,7 +35,10 @@ interface Detail {
   versions: { version: number; contentHash: string; createdBy: string; createdAt: string }[];
   links: { from: string; to: string; role: string; createdBy: string; createdAt: string; label: string; openable: boolean }[];
   files: { id: string; fileName: string; kind: string; sizeBytes: number; createdBy: string; createdAt: string }[];
+  events: SuViec[];
+  pinned: { to: string; role: string; version: number; current: number | null }[];
 }
+interface SuViec { id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number }
 
 const STATUS_TEXT: Record<Status, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt', in_progress: 'Đang thực hiện', done: 'Hoàn tất', cancelled: 'Đã huỷ' };
 const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-warn', approved: 'text-ok', in_progress: 'text-warn', done: 'text-ok', cancelled: 'text-bad' };
@@ -98,6 +103,19 @@ function buocTiep(d: Doc, j: Journey | undefined): { text: string; to: string; h
 }
 
 // [2026-12-08 kiennt] NT-KHO-009 — xuất ra để màn khác (phiếu kho) mở xem chứng từ nguồn bằng cùng hộp xem của Sổ chứng từ (đóng góp)
+/** Bút toán của một sự việc kế toán; chỉ tải khi mở. */
+function ButToanSuViec({ s, moSan }: { s: SuViec; moSan: boolean }) {
+  const [mo, setMo] = useState(moSan);
+  const q = useChungTu(mo ? s.id : null);
+  return (
+    <details open={moSan} onToggle={(e) => setMo(e.currentTarget.open)}>
+      <summary style={{ cursor: 'pointer' }} title={`Mã sự việc ${s.docKey}`}>{s.docNo || s.docKey} <span className="muted">· {s.docDate} · phiên bản {s.version}</span></summary>
+      <ErrorBox error={q.error ? errorText(q.error) : null} />
+      {q.isLoading ? <Loading /> : q.data ? <DanhSachButToan d={q.data} /> : null}
+    </details>
+  );
+}
+
 export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => void; onOpen: (ref: string) => void }) {
   const q = useQuery({ queryKey: ['business-document', docRef], queryFn: () => api.get<Detail>('/api/v1/business-documents/detail', { docRef }) });
   const d = q.data?.document;
@@ -129,6 +147,18 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
                 Sự việc kế toán: {q.data.links.filter((l) => !l.openable).map((l) => l.label).join(' · ')}
               </div>
             ) : null}
+            {q.data.pinned.map((p) => (
+              <div key={`${p.role}|${p.to}`} className={p.current !== null && p.current > p.version ? 'text-warn' : 'muted'} style={{ marginTop: 4 }}
+                title="Phiên bản của chứng từ kia lúc hai chứng từ được nối">
+                Nối với {q.data.links.find((l) => l.to === p.to)?.label ?? p.to} ở phiên bản {p.version}{p.current !== null && p.current > p.version ? ` — nay đã là phiên bản ${p.current}` : ''}
+              </div>
+            ))}
+          </section>
+
+          <section>
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Bút toán đã ghi từ chứng từ này, kể cả bút toán đã đảo">Bút toán ({q.data.events.length} sự việc kế toán)</h3>
+            {!q.data.events.length ? <div className="muted">Chứng từ này chưa sinh sự việc kế toán.</div>
+              : q.data.events.map((s) => <ButToanSuViec key={s.id} s={s} moSan={q.data.events.length === 1} />)}
           </section>
 
           <section>
@@ -164,12 +194,12 @@ export function SoChungTuPage() {
   const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
   // [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — ?co-cau=u:MÃ (mở từ Xem dữ liệu phát sinh): mọi kỳ, kể cả chứng từ ngày sau hôm nay (đóng góp)
   const coCauDau = sp.get('co-cau') ?? '';
-  const [f, setF] = useState({ coCau: coCauDau, from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: coCauDau ? '2099-12-31' : defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
+  const [f, setF] = useState({ coCau: coCauDau, from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: coCauDau ? '2099-12-31' : defaultTo(), branchCode: '', toBranchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
   const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
-  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}), ...(f.coCau ? { coCau: f.coCau } : {}) };
+  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}), ...(f.toBranchCode ? { toBranchCode: f.toBranchCode } : {}), ...(f.coCau ? { coCau: f.coCau } : {}) };
   const q = useQuery({
     queryKey: ['business-documents', f, tab],
     queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[] }>('/api/v1/business-documents', {
@@ -217,6 +247,7 @@ export function SoChungTuPage() {
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
             <BranchSelect multiple={false} value={f.branchCode} onChange={(branchCode) => set({ branchCode })} />
+            <BranchSelect multiple={false} label="Nơi nhận" value={f.toBranchCode} onChange={(toBranchCode) => set({ toBranchCode })} />
             <label className="field" title="Loại chứng từ">Loại chứng từ
               <select value={f.docType} onChange={(e) => set({ docType: e.target.value })}>
                 {f.docType && !TYPES.some(([v]) => v === f.docType) && <option value={f.docType}>{f.docType.split(',').map((t) => TYPES.find(([v]) => v === t)?.[1] ?? t).join(', ')}</option>}

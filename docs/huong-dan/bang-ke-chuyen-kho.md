@@ -8,6 +8,7 @@ Hàng chuyển giữa các chi nhánh trong khoảng ngày (theo ngày xuất), 
 | SL xuất, giá trị xuất | Số lượng và giá trị theo giá vốn (tháng chưa tính giá vốn thì giá trị chưa đủ) |
 | SL đã nhận, ngày nhận | Phần chi nhánh nhận đã xác nhận |
 | SL trên đường | Xuất − đã nhận: hàng chưa về nơi nhận, nằm trên tài khoản hàng đang chuyển (1579; khác đơn vị hạch toán là 13681) |
+| Giá trị đang chờ | Giá trị xuất của phần chưa nhận. Để trống khi tháng chưa tính giá vốn; dòng để trống không được cộng vào tổng |
 | Trạng thái | Đã nhận, nhận một phần, đang trên đường (tô đỏ) |
 
 - Lọc **Chi nhánh** lấy phiếu mà chi nhánh đó là bên xuất hoặc bên nhận.

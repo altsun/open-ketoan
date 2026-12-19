@@ -165,6 +165,8 @@ const itemInput = {
   item: z.string().trim().max(100).optional().describe('Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC'),
   lot: z.string().trim().max(64).optional().describe('Số lô'),
 };
+// [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: lọc nơi nhận của phiếu chuyển (kho: meta.toBranch, tiền: meta.toBranchCode)
+const noiNhan = (code: string) => sql<boolean>`(meta->>'toBranch' = ${code} OR meta->>'toBranchCode' = ${code})`;
 async function itemRefs(tx: Db, t: string, q: { item?: string; lot?: string; from?: string; to?: string }): Promise<{ refs: string[]; skus: string[] } | null> {
   const item = q.item?.trim() || '';
   const lot = q.lot?.trim() || null;
@@ -201,6 +203,7 @@ const businessDocList = defineAction({
   input: z.object({
     docType: z.string().max(600).optional().describe('Loại chứng từ, vd purchase.order, inventory.receipt, pricing.policy; hoặc tiền tố inventory.'),
     status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
+    toBranchCode: z.string().max(60).optional().describe('Nơi nhận của phiếu chuyển kho / chuyển tiền'),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     q: z.string().max(100).optional().describe('Tìm theo số chứng từ hoặc đối tượng'),
     ...itemInput,
@@ -212,6 +215,7 @@ const businessDocList = defineAction({
     let base = ctx.data.tx.selectFrom('business_documents').where('tenant_id', '=', ctx.tenant.id);
     if (q.docType) base = locLoai(base, q.docType);
     if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+    if (q.toBranchCode) base = base.where(noiNhan(q.toBranchCode));
     if (q.coCau) { const p = await phamViCoCau(ctx.data.tx as unknown as Db, ctx.tenant.id, q.coCau); base = base.where(sql<boolean>`${sql.ref(p.cot)} = ANY(${p.uids}::text[])`); }
     if (q.from) base = base.where('doc_date', '>=', q.from);
     if (q.to) base = base.where('doc_date', '<=', q.to);
@@ -318,6 +322,28 @@ async function labelLinks(tx: Db, tenantId: string, self: string, links: Awaited
   return links.map((l) => ({ ...l, label: label.get(other(l)) ?? other(l), openable: docSet.has(other(l)) }));
 }
 
+// [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: sự việc kế toán của chứng từ (để mở bút toán) và phiên bản đã ghim của liên kết settles / adjusts (0258)
+/** Sự việc kế toán của chứng từ: liên kết `ledger` đi ra, và chính sự việc có khoá = meta.docKey. */
+async function suViecCua(tx: Db, t: string, docRef: string, docKey: string | null) {
+  return (await sql<{ id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number }>`
+    SELECT e.id::text, e.doc_key AS "docKey", e.doc_no AS "docNo", e.doc_type AS "docType", e.doc_date::text AS "docDate", e.status, e.version
+      FROM accounting_events e
+     WHERE e.tenant_id = ${t} AND (e.doc_key = ${docKey} OR e.doc_key IN (
+       SELECT substr(l.to_ref, ${'ledger.event:'.length + 1}::int) FROM document_links l
+        WHERE l.tenant_id = ${t} AND l.from_ref = ${docRef} AND l.role = 'ledger' AND l.to_ref LIKE 'ledger.event:%'))
+     ORDER BY e.doc_date, e.id`.execute(tx)).rows;
+}
+/** Liên kết có ghim phiên bản: đích ở phiên bản nào lúc nối, nay ở phiên bản nào. */
+async function phienBanGhim(tx: Db, t: string, docRef: string) {
+  return (await sql<{ to: string; role: string; version: number; current: number | null }>`
+    SELECT l.to_ref AS "to", l.role, l.to_version AS version, COALESCE(e.version, b.version) AS current
+      FROM document_links l
+      LEFT JOIN accounting_events e ON e.tenant_id = l.tenant_id AND l.to_ref LIKE 'ledger.event:%' AND e.doc_key = substr(l.to_ref, ${'ledger.event:'.length + 1}::int)
+      LEFT JOIN business_documents b ON b.tenant_id = l.tenant_id AND b.doc_ref = l.to_ref
+     WHERE l.tenant_id = ${t} AND l.from_ref = ${docRef} AND l.to_version IS NOT NULL
+     ORDER BY l.id`.execute(tx)).rows;
+}
+
 const businessDocGet = defineAction({
   id: 'core.business-document.get', title: 'Một chứng từ (sổ chứng từ chung)', tags,
   description: 'Đầu phiếu của chứng từ (docRef) kèm các phiên bản, chứng từ liên quan (lập từ, sự việc kế toán sinh ra…) và tệp đính kèm.',
@@ -328,6 +354,10 @@ const businessDocGet = defineAction({
     links: z.array(z.object({ from: z.string(), to: z.string(), role: z.enum(DOC_LINK_ROLES), createdBy: z.string(), createdAt: z.string(),
       label: z.string().describe('Tên dễ đọc của chứng từ / đối tượng phía bên kia'), openable: z.boolean().describe('Có trong sổ chứng từ chung (mở được)') })),
     files: z.array(attachmentOut),
+    events: z.array(z.object({ id: z.string(), docKey: z.string(), docNo: z.string().nullable(), docType: z.string(), docDate: z.string(), status: z.string(), version: z.number() }))
+      .describe('Sự việc kế toán của chứng từ; bút toán đọc ở GET /api/v1/documents/:id'),
+    pinned: z.array(z.object({ to: z.string(), role: z.string(), version: z.number(), current: z.number().nullable() }))
+      .describe('Phiên bản của chứng từ đích lúc nối (settles / adjusts) và phiên bản hiện hành'),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents/detail' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
@@ -339,6 +369,8 @@ const businessDocGet = defineAction({
       versions: await documents.versions(tx, ctx.tenant.id, q.docRef),
       links: await labelLinks(tx, ctx.tenant.id, q.docRef, await documents.links(tx, ctx.tenant.id, q.docRef)),
       files: await documents.attachments(tx, ctx.tenant.id, q.docRef),
+      events: await suViecCua(tx, ctx.tenant.id, q.docRef, typeof (r.meta as { docKey?: unknown } | null)?.docKey === 'string' ? String((r.meta as { docKey: string }).docKey) : null),
+      pinned: await phienBanGhim(tx, ctx.tenant.id, q.docRef),
     };
   },
 });
@@ -357,7 +389,7 @@ const businessDocJourney = defineAction({
   description: 'Chứng từ trong bộ lọc kèm mọi chứng từ cha / con nối với nó (lập từ, sinh ra, thanh toán cho, đính kèm, điều chỉnh, áp hợp đồng), trả nút + cạnh cha → con để vẽ cây.',
   permission: 'documents:read', effect: 'read', idempotency: 'none',
   input: z.object({
-    docType: z.string().max(600).optional(), status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
+    docType: z.string().max(600).optional(), status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(), toBranchCode: z.string().max(60).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     q: z.string().max(100).optional(), docRef: docRefSchema.optional().describe('Chỉ hành trình của một chứng từ'), ...itemInput,
     limit: z.coerce.number().int().min(1).max(1000).default(300),
@@ -376,6 +408,7 @@ const businessDocJourney = defineAction({
     else {
       if (q.docType) base = locLoai(base, q.docType);
       if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+      if (q.toBranchCode) base = base.where(noiNhan(q.toBranchCode));
       if (q.coCau) { const p = await phamViCoCau(tx as unknown as Db, t, q.coCau); base = base.where(sql<boolean>`${sql.ref(p.cot)} = ANY(${p.uids}::text[])`); }
       if (q.from) base = base.where('doc_date', '>=', q.from);
       if (q.to) base = base.where('doc_date', '<=', q.to);
