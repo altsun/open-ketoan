@@ -32,11 +32,12 @@ export function PageHeader({ title, code, subtitle, note, actions, helpKey, help
   const t = tenMan(pathname);
   // [2026-11-17 kiennt] tiêu đề, mã đồng nhất với menu: màn có trong menu thì lấy tên + mã ở menu (đóng góp)
   const menu = useAppMenu();
-  const m = t ? undefined : menu.flatMap((g) => [g, ...(g.children ?? [])]).find((x) => x.path === pathname);
-  if (t) { title = t.label; code = t.code ?? code; } else if (m) { title = m.label; code = code ?? m.code; } // mã của màn giữ nguyên (dùng tra nút Khôi phục dữ liệu chuẩn)
+  const { t: chu, locale } = useT();
+  // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: ngoài tiếng Việt, tên màn lấy ở mục menu đã dịch cùng đường dẫn (useAppMenu); tiếng Việt giữ ten-man.ts (đóng góp)
+  const m = t && locale === 'vi' ? undefined : menu.flatMap((g) => [g, ...(g.children ?? [])]).find((x) => x.path === pathname);
+  if (t) { title = m?.label ?? t.label; code = t.code ?? code; } else if (m) { title = m.label; code = code ?? m.code; } // mã của màn giữ nguyên (dùng tra nút Khôi phục dữ liệu chuẩn)
   // Lưới chính duy nhất của màn (khung/BangChinh): Xuất / Cột nằm trên thanh này khi màn không có thanh nút riêng.
   const bang = useBangCuaThanh(1);
-  const { t: chu } = useT();
   const lamMoi = () => void taiLaiNeuCoBanMoi().then((moi) => { if (!moi) void qc.invalidateQueries({ type: 'active' }); });
   return (
     <div className="page-header">
