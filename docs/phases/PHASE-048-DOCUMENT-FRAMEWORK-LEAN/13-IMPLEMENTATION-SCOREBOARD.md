@@ -24,3 +24,8 @@ Cột "Sau W1" điền khi test W1 đã chạy.
 
 <!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W3c -->
 **Sau W3c (2026-12-19):** Phân loại phạm vi nghiệp vụ 2 → 7 (giá vốn tháng phân loại bên kia theo danh mục chi nhánh; dòng chưa xác định không định khoản, chặn khoá kỳ — 14 · W3c; cửa nạp còn mặc định cùng đơn vị với dòng có giá trị gửi kèm, S048-12b). Tổng **75**.
+
+<!-- [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau S048-10 -->
+**Sau S048-10 (2026-12-19):** Đối soát nội bộ 11 → 13 (ca B: cặp đơn vị hạch toán 136 / 336 theo khoá tài khoản mọi phiên bản chính sách, tách "khớp còn phải thanh toán" với "đã tất toán", phép kiểm cảnh báo — 14 · S048-10; chưa có màn đối soát cặp, W5). Tổng **77**.
+<!-- [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W4b + W4c -->
+**Sau W4b + W4c (2026-12-19):** Trạng thái tách 10 (giữ); Đối soát nội bộ +1 (phần chênh của phiếu chuyển được khép bằng biên bản có nguyên nhân, cảnh báo hàng đi đường quá hạn — 14 · W4b). Cộng với S048-10 (nhánh riêng) khi cả hai đã vào `main`.
