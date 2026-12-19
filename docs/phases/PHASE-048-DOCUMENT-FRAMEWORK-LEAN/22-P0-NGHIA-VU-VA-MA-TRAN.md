@@ -1,7 +1,7 @@
 <!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chữ chốt phần nối cửa nạp, đối soát theo nghĩa vụ; ma trận 14 nghiệp vụ; ca T12–T25; kế hoạch đo -->
 # 22 · P0 — Một quyết định cho mọi đường ghi, đối soát theo nghĩa vụ
 
-Bổ sung cho [19](19-THIET-KE-P0-DON-VI-NOI-BO.md); chỗ khác nhau thì tệp này thắng. Chính sách kế toán Q1–Q6 **chưa duyệt**. Mặc định vẫn là `cost_group`.
+Bổ sung cho [19](19-THIET-KE-P0-DON-VI-NOI-BO.md); chỗ khác nhau thì tệp này thắng. Chính sách kế toán Q1–Q6 **chưa duyệt đủ**: câu trả lời từng phần ở mục 9. Mặc định vẫn là `cost_group`.
 
 ## 1. Vì sao phải sửa tiếp
 
@@ -128,9 +128,9 @@ Dữ liệu mô phỏng trên máy dev, PostgreSQL dùng chung với các việc
 
 Ba chỗ đã sửa: tra đơn vị theo **mốc đổi cơ cấu** thay vì theo từng ngày; khai `ROWS 1` và tắt JIT; `pair_detail` không quét sổ lần thứ hai. Kết quả trước và sau giống hệt nhau trên dữ liệu có đổi cơ cấu giữa năm, có lệch và có chi nhánh chưa khai.
 
-Hàm đọc từ đầu sổ nên thời gian tăng theo số dòng nội bộ. Đủ dùng cho khoá kỳ và chạy theo yêu cầu; **không** gọi mỗi lần mở màn. Nếu QR ghi 136 / 336 theo từng giao dịch (Q4) thì cần số dư luỹ kế theo kỳ.
+Hàm đọc từ đầu sổ nên thời gian tăng theo số dòng nội bộ. Đủ dùng cho khoá kỳ và chạy theo yêu cầu; **không** gọi mỗi lần mở màn. QR ghi theo từng bill (mục 9) nên cần số dư luỹ kế theo kỳ.
 
-4,9 triệu hoá đơn / năm là khoảng 13.400 mỗi ngày. Nếu phía công ty ghi theo từng giao dịch QR thì số bút toán thu tiền tăng gấp đôi; tài liệu kỹ thuật gợi ý gộp theo ngày × hình thức × đơn vị bán. Chọn cách nào thuộc Q4.
+4,9 triệu hoá đơn / năm là khoảng 13.400 mỗi ngày. Phía công ty ghi theo từng bill QR (mục 9), nên mỗi bill QR thêm một bút toán; cần số dư luỹ kế theo kỳ cho đối soát.
 
 Nghiệm thu tháng 9/2026 Nghệ An – Hà Tĩnh với HTsoft (T11): cần bản sao dữ liệu được phép, ánh xạ Q1 đã duyệt, số dư đầu kỳ. Chưa có cả ba.
 
@@ -139,3 +139,35 @@ Nghiệm thu tháng 9/2026 Nghệ An – Hà Tĩnh với HTsoft (T11): cần b�
 1. #2009 (PHASE-044 trả `document.service.ts`, `BIZCITY-LEDGER-INTAKE-v1.md`): **xong** 19/12.
 2. S028-27 (migration 0259, trả `migrations.meta.json`).
 3. PR mã P0 (migration 0260). Dòng S048-18 đã giữ `document.service.ts`; sau đó trả tệp cho S048-8.
+
+## 9. Chủ dự án trả lời Q1, Q2, Q4 (19/12)
+<!-- [2026-12-19 11:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ghi câu trả lời Q1, Q2, Q4; phần còn hai cách hiểu để chờ xác nhận, chưa đổi mã -->
+
+| Câu | Trả lời | Ghi nhận | Còn phải xác nhận |
+|---|---|---|---|
+| Q1 | Đơn vị công nợ là nơi có nhân viên được giao quyền trên phần mềm: chi nhánh phụ thuộc có kế toán, cửa hàng, kho chi nhánh. Vùng, tỉnh chỉ là địa lý | Nút vùng, tỉnh **không** được làm đơn vị công nợ. Thay giả định "mỗi tỉnh có MST là một đơn vị" | Q1a |
+| Q2 | "Có, đang ghi vậy" | Chưa đổi mã | Q2a |
+| Q4 | Tiền QR về công ty, ghi theo từng bill của từng shop để giữ nguồn; đối soát làm sau | Phía công ty ghi theo **từng bill**, không gộp ngày. Bỏ phương án gộp ngày × hình thức × đơn vị ở mục 7 | Q4a, Q4b |
+
+**Q1a.** Hai cửa hàng cùng một chi nhánh phụ thuộc chuyển hàng cho nhau:
+
+- cách A: mỗi cửa hàng là một đơn vị riêng, nên ghi 136 / 336 giữa hai cửa hàng;
+- cách B: cửa hàng thuộc chi nhánh phụ thuộc có kế toán, nên ghi hàng đang chuyển (1579), không có công nợ.
+
+Đề xuất in ngày 19/12 gửi phòng Kế toán chọn tỉnh có MST, khác cả hai cách trên. Bộ phân loại 0260 chạy được cả A và B chỉ bằng khai báo, không cần sửa mã. Cách A có thể tạo số cặp đơn vị lớn hơn nhiều so với 35 đơn vị đã đo, phải đo lại.
+
+**Q2a.** Mã hiện hành và HTsoft ghi bên nhận hàng là **Có 13681**. Cần biết giữ cách này, hay chuyển sang Có 33681. Bút toán cũ không sửa trong cả hai trường hợp.
+
+**Q4 — bút toán dự kiến cho mỗi bill QR về tài khoản công ty (chưa làm):**
+
+| Nơi ghi | Bút toán | Hiện trạng |
+|---|---|---|
+| Cửa hàng bán | Nợ 13681 (công ty) / Có 1311 | đã có |
+| Công ty | Nợ tài khoản ngân hàng công ty / Có 33681 (cửa hàng bán) | thiếu |
+
+Hai phía nằm trong cùng phiếu thu QR, cùng khoá `pos:<chi nhánh>:qr-receipt:<mã đơn>:<hình thức>`, nên gửi lại không ghi trùng và truy được về bill.
+
+- **Q4a.** Trước khi đối soát ngân hàng, công ty ghi thẳng Nợ 112 hay treo ở tiền đang chuyển 113?
+- **Q4b.** Cửa hàng nộp tiền về công ty thì ghi là trả nợ nội bộ hay phát sinh phải thu mới? Phí, hoàn tiền và giao dịch chờ cũng chưa có câu trả lời, nên T24 vẫn bị chặn.
+
+Q3, Q5, Q6 chưa trả lời. Mặc định vẫn là `cost_group`; không khai ánh xạ cho dữ liệu thật.

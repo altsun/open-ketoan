@@ -36,4 +36,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [21-THIET-KE-S048-8](21-THIET-KE-S048-8.md) | S048-8: sự việc kế toán chỉ đúng phiên bản phiếu, `sourceRef.version` (D048-10 = A) <!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 21 --> |
 | [20-THIET-KE-S048-9](20-THIET-KE-S048-9.md) | chữ chốt S048-9: ghim phiên bản đích cho liên kết `settles` / `adjusts` (D048-7) <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [22-P0-NGHIA-VU-VA-MA-TRAN](22-P0-NGHIA-VU-VA-MA-TRAN.md) | chữ chốt P0 đợt 2: nối cửa nạp, đối soát theo nghĩa vụ, ma trận 14 nghiệp vụ, ca T12–T25 <!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
+| [23](23-BAN-GIAO-P0.md) | Bàn giao P0: mã ở đâu, việc còn lại, câu trả lời Q1–Q6 còn trái nhau |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |
