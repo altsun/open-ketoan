@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 453
+      "count": 452
     }
   ],
   "items": [
@@ -13053,7 +13053,7 @@
     {
       "id": "S048-8",
       "phase": "PHASE-048",
-      "title": "Khuôn nạp source{docRef, docVersion} (D048-7)",
+      "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
@@ -13103,8 +13103,14 @@
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
       "status": "done",
-      "column": "done",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "fix/phase-048-w3c-inventory-test",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-11 — sửa ba tệp test đỏ do W1 / W3c (dữ liệu test, digest fixture), không đổi mã c…"
+      },
       "modules": [
         "chung-tu",
         "kho"
