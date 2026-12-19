@@ -104,10 +104,11 @@ Không cần chữ chốt riêng: làm thêm theo **khuôn đã chốt** (vd chu
 4. **Điểm phase** = 40% bước + 60% nghiệm thu (`CHƯA CHẠY` tính 0). Phase `hoàn tất` chỉ khi mọi bước ✅ **và** mọi ca `ĐẠT`.
 5. `50-SCOREBOARD.md` gồm: tổng quan (điểm, đạt / đỏ / chưa chạy, lỗ đã chứng minh chưa vá, ca nền có hồi quy không) · bước theo checklist kèm **việc tiếp** · bảng ca nghiệm thu · bảng phương án (điểm theo tiêu chí, đổi trọng số theo quy mô, ca đạt được khi làm xong từng phương án) nếu phase có lựa chọn · lịch sử 10 lần gần nhất.
 6. Lệnh: `node scripts/scoreboard-phase.mjs --phase PHASE-xxx [--report <báo cáo test>] [--write | --check]` — viết ở PR code sau PR này (R-FLOW-2). Bản mẫu đã chạy ngoài repo trên đợt khảo sát phân quyền chuỗi (18/12/2026): sinh từ dữ liệu + log vitest, đổi đúng khi log đổi, `--check` thoát 1 khi bảng cũ hơn dữ liệu.
+   <!-- [2026-12-19 07:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — S014-17: lệnh đã có --> **Đã có (S014-17):** `scripts/scoreboard-phase.mjs` + `scripts/scoreboard-phase.test.mjs`. Lần chạy đầu: PHASE-028. Báo cáo test lấy bằng `npx vitest run <tệp> --reporter=json --outputFile=<tệp>`; ca không có trong báo cáo giữ kết quả lần trước (đọc ở `scoreboard-lich-su.jsonl`). `bang_chung` của ca không có test là `{ tep, luc }`.
 
 **Ảnh hưởng.** PR đổi checklist của phase hoặc chạy lại ca nghiệm thu thì chạy lại `scoreboard-phase.mjs --write` trong cùng PR (như `bang-viec.mjs`, R-FLOW-8). `50-SCOREBOARD.md` và `scoreboard-lich-su.jsonl` vào bảng "Sổ dùng chung" khi có lệnh.
 
-**Kiểm bằng.** Duyệt PR (người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?"). SC-FLOW-5 (dự kiến): `scoreboard-phase.mjs --check` cho mọi phase có `scoreboard.json`; phase mới thiếu `scoreboard.json` thì chặn.
+**Kiểm bằng.** Duyệt PR (người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?"). SC-FLOW-5 (chặn, S014-18, `tests/conformance/checks/flow/scoreboard.check.mjs`) <!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — S014-18 xong -->: `scoreboard-phase.mjs --check` cho mọi phase có `scoreboard.json`; phase mới thiếu `scoreboard.json` thì chặn.
 
 ## Sổ dùng chung (không tính là ngoài phạm vi)
 <!-- [2026-11-04 12:04 AM Johnny Chu - Chu Hoàng Anh] FLOW — sổ đăng ký dùng chung của bộ kiểm; khuôn mã việc có hậu tố chữ cái (gặp khi làm FLOW-2) -->
@@ -120,6 +121,7 @@ Vài tệp là **sổ đăng ký** mà mọi PR cùng loại phải thêm một 
 | `docs/phases/CLAIMS.md` | dòng giữ chỗ của đợt (và xoá khi xong, R-FLOW-6) |
 | `docs/phases/*/40-MASTER-CHECKLIST.md` | trạng thái việc con của đợt, nhật ký |
 | `docs/phases/BANG-VIEC.md`, `docs/phases/bang-viec.json` | sinh lại bằng `node scripts/bang-viec.mjs --write` (R-FLOW-8) |
+| `docs/phases/*/50-SCOREBOARD.md`, `docs/phases/*/scoreboard-lich-su.jsonl` | sinh lại bằng `node scripts/scoreboard-phase.mjs --phase PHASE-xxx --write` (R-FLOW-11) <!-- [2026-12-19 07:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — S014-17: lệnh đã có --> |
 | `tests/conformance/fixtures/expect.json` | kết quả mong đợi của ca tự kiểm cho phép kiểm của đợt |
 | `tests/conformance/baseline.json` | nợ đã biết của phép kiểm của đợt, kèm `ref` (thêm nợ cần người duyệt, RULE-QUALITY-GATE) |
 

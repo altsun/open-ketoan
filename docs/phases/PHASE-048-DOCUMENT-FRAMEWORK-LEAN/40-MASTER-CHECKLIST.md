@@ -17,7 +17,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S048-7 | Hàm `bizcity_transfer_reconciliation` + test ca A1–A5 {kho} | W1 | P0 | có | ✅ W1 — test A1–A4 + đọc dòng; A5 dựa test cửa nạp có sẵn; giá trị theo phiếu chuyển → S048-17 |
 | S048-8 | Khuôn nạp `source{docRef, docVersion}` (D048-7) | W2 | P1 | có | ⛔ chờ PHASE-044 trả `BIZCITY-LEDGER-INTAKE-v1.md` |
 | S048-9 | `document_links.to_version` cho `settles` / `adjusts` | W2 | P1 | có | ☐ |
-| S048-10 | Hàm đối soát cặp đơn vị hạch toán (ca B2) {tong-hop} <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — tách khỏi W2: chỉ đọc sổ, không chờ S048-8; chữ chốt 18 --> | W2 | P1 | có | ☐ |
+| S048-10 | Hàm đối soát cặp đơn vị hạch toán (ca B2) {tong-hop} <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — tách khỏi W2: chỉ đọc sổ, không chờ S048-8; chữ chốt 18 --> | W2 | P1 | có | ✅ <!-- [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-10 xong: 0257 + INTERNAL_PAIR_MISMATCH, test s10 --> |
 | S048-11 | Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (`code`, `external_ref`) lúc tính giá vốn (D048-5 sửa 19/12) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — đổi nội dung theo D048-5 sửa --> | W3c | P1 | có | ✅ <!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: test W3-1, W3-2 --> |
 | S048-12a | Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm `TRANSFER_COUNTER_UNRESOLVED` (D048-9) | W3c | P0 | có | ✅ |
 | S048-12b | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | W3b | P1 | có | ⛔ chờ PHASE-044 trả `document.service.ts` |
@@ -35,3 +35,4 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 - 2026-12-19 — chủ dự án chốt D048-8 = A1, D048-9 = phương án c; chữ chốt W3 / W4 ở [17](17-THIET-KE-W3-W4.md); S048-12, S048-13 tách đợt nhỏ.
 - 2026-12-19 — W4a: migration 0256, nhận nhiều lần, phiếu trả lập tay; màn KHO01 nhận tiếp. Test cũ của NT-KHO-014 / NT-KHO-015 / KHO01 đổi kỳ vọng theo A1.
 - 2026-12-19 — W3c: giá vốn tháng tra chi nhánh bên kia theo mã / `external_ref` / đầu kia cùng `transferGroup`; dòng chưa xác định không định khoản, trả `unresolvedTransfers`; `TRANSFER_COUNTER_UNRESOLVED` (L3 error) chặn khoá kỳ; `periodCloseGaps` thêm `chuyen-chua-xac-dinh`. <!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — nhật ký W3c -->
+- 2026-12-19 — S048-10: hàm `bizcity_internal_pair_reconciliation` (0257, chỉ đọc) đối soát cặp đơn vị hạch toán theo khoá tài khoản nội bộ của mọi phiên bản chính sách; phép kiểm `INTERNAL_PAIR_MISMATCH` (L3 cảnh báo, PC-013) + lane DG-REC-3; test B2, tất toán, lệch, đổi tài khoản. <!-- [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — nhật ký S048-10 -->
