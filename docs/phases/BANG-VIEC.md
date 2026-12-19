@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 35 |
+| Đang làm | 36 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
-| Chưa ai nhận | 226 |
+| Chưa ai nhận | 225 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
 | Xong | 454 |
@@ -20,17 +20,17 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 60 | 27 | 1 | 94 | 182 |
+| kho | 60 | 27 | 2 | 93 | 182 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 82 | 7 | 1 | 31 | 121 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
-| tong-hop | 55 | 19 | 33 | 42 | 149 |
+| tong-hop | 55 | 19 | 34 | 41 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 209 | 41 | 0 | 72 | 322 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (35)
+## Đang làm (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,6 +68,7 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
+| [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w5-man-hinh` |
 | [S048-18](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L31) | PHASE-048 | chung-tu · kho | P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / di… | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-p0-don-vi-noi-bo` |
 
 ## Chờ merge (0)
@@ -114,10 +115,10 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Khuôn nạp source{docRef, docVersion} (D048-7) | P1 | — |
+| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
 | [S048-12b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | chung-tu · kho | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | P1 | — |
 
-## Chưa ai nhận (226)
+## Chưa ai nhận (225)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -346,7 +347,6 @@
 | [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
-| [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
 
 ## Chờ đủ tín hiệu (97)
 

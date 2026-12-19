@@ -6,7 +6,7 @@
 > **Phân hệ:** chung-tu · kho
 > **Trạng thái:** 🟡 W0, W1, W6 xong; W3c, W4 làm theo chữ chốt 17 (2026-12-19); W2, W3b, W5 chờ tệp đang được giữ <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau khi chốt D048-8 / D048-9 -->
 > **Nền:** open-ketoan `origin/main` `c1b8f205` · `@bizcity/*` 0.9.4
-> **Quyết định:** [ADR-0040](../../adr/ADR-0040-document-framework-lean.md) (D048-1..7 chấp nhận 2026-12-18; D048-8 = A1, D048-9 = phương án c chốt 2026-12-19)
+> **Quyết định:** [ADR-0040](../../adr/ADR-0040-document-framework-lean.md) (D048-1..7 chấp nhận 2026-12-18; D048-8 = A1, D048-9 = phương án c, D048-10 = A chốt 2026-12-19)
 > **Liên quan:** [PHASE-029](../PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) (lịch sử chứng từ) · [PHASE-040](../PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/README.md) (trụ cột X) · [PHASE-032](../PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) (Inventory Engine)
 
 Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hàng, tới bút toán và ngược lại, **không thêm nguồn sự thật thứ hai**. Năm thành phần logic của Document Framework v1.0 được giữ; phần lớn đã có dưới tên khác ([02](02-LEAN-ARCHITECTURE-REVIEW.md) §1).
@@ -33,5 +33,6 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [17-THIET-KE-W3-W4](17-THIET-KE-W3-W4.md) | chữ chốt W3 (phiếu một đầu thiếu ánh xạ) và W4 (nhận nhiều lần, biên bản) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm 17 --> |
 | [18-THIET-KE-S048-10](18-THIET-KE-S048-10.md) | chữ chốt S048-10: đối soát cặp đơn vị hạch toán 136 / 336 (ca B2) <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [19-THIET-KE-P0-DON-VI-NOI-BO](19-THIET-KE-P0-DON-VI-NOI-BO.md) | P0: đơn vị công nợ nội bộ tách khỏi nhóm giá vốn — ánh xạ có ngày, phân loại, đối soát có chiều (bản làm việc, chưa chữ chốt) <!-- [2026-12-19 07:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
+| [21-THIET-KE-S048-8](21-THIET-KE-S048-8.md) | S048-8: sự việc kế toán chỉ đúng phiên bản phiếu, `sourceRef.version` (D048-10 = A) <!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 21 --> |
 | [20-THIET-KE-S048-9](20-THIET-KE-S048-9.md) | chữ chốt S048-9: ghim phiên bản đích cho liên kết `settles` / `adjusts` (D048-7) <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |

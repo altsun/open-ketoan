@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 36
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 226
+      "count": 225
     },
     {
       "key": "partial",
@@ -13047,7 +13047,7 @@
     {
       "id": "S048-8",
       "phase": "PHASE-048",
-      "title": "Khuôn nạp source{docRef, docVersion} (D048-7)",
+      "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
@@ -13190,8 +13190,14 @@
       "title": "Màn HT18 / HH01 / Trung tâm kiểm soát",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-w5-man-hinh",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-14 (W5) — HT18 thẻ Bút toán, lọc nơi nhận, vai returns; HH01 giá trị đang chờ; màn…"
+      },
       "modules": [
         "kho",
         "tong-hop"
