@@ -53,9 +53,10 @@ export const DANG_PHAT_TRIEN_PAGE = '/dang-phat-trien';
 export const GON_DEFS: GonDef[] = [
   // [2026-11-20 khanhtd] TRA-CUU — nhóm Tra cứu đứng đầu menu: các màn chỉ đọc của module modules/tra-cuu (TC01 Tra chính sách theo mã hàng) (đóng góp)
   {
-    key: 'tra-cuu', label: 'Tra cứu', icon: 'Search', description: 'Tra nhanh: chính sách mua nào áp cho một mã hàng và vì sao', color: '#1a73e8',
-    the: ['/app/tra-cuu/chinh-sach'],
-    sections: [{ paths: ['/app/tra-cuu/chinh-sach'] }],
+    key: 'tra-cuu', label: 'Tra cứu', icon: 'Search', description: 'Tra nhanh: chính sách mua nào áp cho một mã hàng; hàng chuyển kho còn chờ, công nợ nội bộ chưa khớp', color: '#1a73e8',
+    // [2026-12-19 11:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: màn TC02 Trung tâm kiểm soát nội bộ
+    the: ['/app/tra-cuu/chinh-sach', '/app/tra-cuu/kiem-soat-noi-bo'],
+    sections: [{ paths: ['/app/tra-cuu/chinh-sach', '/app/tra-cuu/kiem-soat-noi-bo'] }],
   },
   // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách lại hai phân hệ Tiền mặt / Tiền gửi theo mẫu (tài liệu 57): mỗi phân hệ một thẻ "Thu, chi tiền"
   // là nơi mọi thu, chi đi qua; Tiền gửi sau có đối chiếu ngân hàng, báo cáo khác hẳn (đóng góp)
