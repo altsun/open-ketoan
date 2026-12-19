@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 38
+      "count": 37
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 451
+      "count": 452
     }
   ],
   "items": [
@@ -6193,15 +6193,9 @@
       "phase": "PHASE-028",
       "title": "Lệnh settle (PHASE-048 W4b) theo phía bên nhận: thêm vào LENHBENNHAN, ca H9 trong kho01-pham-vi-theo-phia.test.ts (82 §4)",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-28-settle-ben-nhan",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · S028-28 — settle của KHO01 gác chi nhánh theo bên nhận (82 §4)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],

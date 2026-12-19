@@ -121,13 +121,13 @@ Ba chỗ gộp sai:
 
 **Hai đường duyệt xuất không qua `ship`** <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: hai cửa duyệt xuất khác đọc thấy khi chuẩn bị mã -->. Tách quyền của riêng lệnh `ship` thì hai đường này vẫn đi vòng qua `duyet-xuat`:
 - `PUT /:id` với `mode: 'ship'`: sửa phiếu nháp rồi duyệt xuất luôn, chỉ cần `sua`. P3 đòi thêm `duyet-xuat` trong lệnh; ngày đầu không ai mất quyền vì `duyet-xuat` được chép từ `sua`.
-- `POST /api/v1/kho/transfers` với `mode` khác `draft` (mặc định): lập và xuất luôn, chỉ cần `them`. Vai trò `staff` có `them` mà không có `sua`, và nút lập chuyển kho từ đơn bán (`modules/phieu-ban/api/order-service.ts`) đang dùng đường này. Gác hay không là câu hỏi **Q-P3-3** (§5.5).
+- `POST /api/v1/kho/transfers` với `mode` khác `draft` (mặc định): lập và xuất luôn, chỉ cần `them`. Vai trò `staff` có `them` mà không có `sua`, và nút lập chuyển kho từ đơn bán (`modules/phieu-ban/api/order-service.ts`) đang dùng đường này. Đòi thêm `duyet-xuat`, theo **Q-P3-3** (§5.5).
 
 ### 5.2. Sau P3: 9 quyền
 
 | Thao tác mới (khoá trong mã viết liền: `duyetXuat`, `dieuChinh`, `duyetDieuChinh`, `tuChoi`) | Quyền | Loại | Lệnh lấy ra từ | Vai trò mặc định = của quyền cũ |
 |---|---|---|---|---|
-| `duyet-xuat` | `kho:chuyen-kho-duyet-xuat` | ghi | `ship` ← `sua` | owner, chief_accountant, accountant |
+| `duyet-xuat` | `kho:chuyen-kho-duyet-xuat` | ghi | `ship` ← `sua`; lập và xuất luôn ← `them` (Q-P3-3) | owner, chief_accountant, accountant, staff |
 | `dieu-chinh` | `kho:chuyen-kho-dieu-chinh` | ghi | `adjust`, `adjust-cancel` ← `sua` | owner, chief_accountant, accountant |
 | `duyet-dieu-chinh` | `kho:chuyen-kho-duyet-dieu-chinh` | ghi | `adjust-approve` ← `sua` | owner, chief_accountant, accountant |
 | `tu-choi` | `kho:chuyen-kho-tu-choi` | huy | `reject` ← `huy` | không khai (như `huy`) |
@@ -159,6 +159,7 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 4. Thủ kho cửa hàng chỉ có `tu-choi` + `nhan` → từ chối được, `cancel` trả 403.
 5. `kho01-pham-vi-theo-phia` (13 ca sau S028-28) và các test KHO01 ở §4 vẫn đạt.
 6. Vai trò có `sua` mà không có `duyet-xuat` → `PUT /:id` với `mode: 'ship'` trả 403, phiếu còn nháp.
+7. Vai trò có `them` mà không có `duyet-xuat` → lập nháp được, lập và xuất luôn trả 403. `staff` mặc định vẫn lập và xuất luôn được (Q-P3-3); bảng ở mục 1 ghi riêng việc `staff` được thêm `ship`.
 
 **Ngoài P3:** tách nhiệm theo **người** (người lập không tự duyệt cùng phiếu, H4) cần cột `*_actor` (Δ5) và điều kiện SoD (Δ2), là P4. P3 chỉ cho tách theo **vai trò**.
 
@@ -169,4 +170,4 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 |---|---|---|
 | Q-P3-1 | `return` (lập phiếu trả, việc của bên nhận) đang dùng quyền `them` (lập phiếu). Chuyển sang `nhan`? | **Chuyển sang `nhan`** (chủ duyệt): người nhận hàng là người trả hàng. Đây là thay đổi có chủ ý: vai trò có `nhan` mà không có `them` được thêm `return`, vai trò có `them` mà không có `nhan` mất `return`. Bảng trước / sau ghi riêng hai nhóm đó |
 | Q-P3-2 | `unreceive` (bỏ nhận, đảo sổ) tách khỏi `nhan`? | **Chưa tách** (chủ duyệt). Thêm khi có người dùng xin; tách sau vẫn theo cách chép dòng ở §5.2 |
-| Q-P3-3 <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: câu hỏi mới, chờ chủ --> | Lập phiếu và **xuất luôn** (`POST` không phải nháp) đang chỉ cần `them`. Có đòi thêm `duyet-xuat` không? | **Chờ chủ.** Đề xuất: **có**, đồng thời cho `staff` quyền `duyet-xuat` mặc định và chép `duyet-xuat` từ dòng Cho `lap` của vai trò đơn vị, để bán hàng không gãy ngày đầu. Đổi lại: những người này duyệt xuất được cả phiếu nháp do người khác lập (trong chi nhánh mình); đơn vị muốn chặt thì bỏ quyền ở HT12. Không đòi thì bỏ `duyet-xuat` của một vai trò vẫn để vai trò đó lập và xuất luôn |
+| Q-P3-3 <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: câu hỏi mới, chờ chủ --> | Lập phiếu và **xuất luôn** (`POST` không phải nháp) đang chỉ cần `them`. Có đòi thêm `duyet-xuat` không? | **Có** (chủ duyệt 2026-12-19) <!-- [2026-12-19 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: chủ chốt Q-P3-3 -->. Đồng thời cho `staff` quyền `duyet-xuat` mặc định và chép `duyet-xuat` từ dòng Cho `lap` của vai trò đơn vị, để bán hàng không gãy ngày đầu. Đổi lại: những người này duyệt xuất được cả phiếu nháp do người khác lập (trong chi nhánh mình); đơn vị muốn chặt thì bỏ quyền ở HT12. Không đòi thì bỏ `duyet-xuat` của một vai trò vẫn để vai trò đó lập và xuất luôn |
