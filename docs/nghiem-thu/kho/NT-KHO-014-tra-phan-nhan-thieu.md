@@ -1,5 +1,8 @@
 # NT-KHO-014 · Chuyển kho nhận thiếu: tự lập phiếu chuyển trả nháp về bên chuyển
 <!-- [2026-12-10 kiennt] NGHIEM-THU — tạo phiếu theo yêu cầu người dùng 10/12/2026; chốt qua câu trả lời 10/12: bên nhận nhập đủ rồi xuất trả; phiếu trả lập ở trạng thái Nháp. -->
+<!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ghi chú thay thế: chủ dự án chốt D048-8 = A1 ngày 19/12 (ADR-0040) -->
+
+> **Đã thay bằng ADR-0040 D048-8 (A1), chủ dự án chốt 2026-12-19.** Nhận thiếu nay nhập **đúng số thực nhận**, phần chưa nhận nằm ở hàng đang chuyển (phiếu *Đang nhận*), nhận được nhiều lần; phần mềm **không** tự lập phiếu trả. Phiếu trả chỉ lập tay cho hàng **đã nhận** gửi lại (`POST /api/v1/kho/transfers/:id/return`), dùng lại cách chia lô của phiếu này. Phiếu và phiếu trả lập trước ngày đổi giữ nguyên. Chi tiết: [PHASE-048 · 17 §2](../../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md).
 
 | | |
 |---|---|

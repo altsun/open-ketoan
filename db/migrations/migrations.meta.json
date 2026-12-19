@@ -1554,6 +1554,18 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "3e31179d738f8908c159b438fb07cc1131a1da4b5a08a0300e5cbea9a3bc27f2"
+    },
+    {
+      "file": "0256_chuyen_kho_nhan_nhieu_lan.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "6b044f3fb39c5076da028b92f884f6d8f0f02009b5efd90b70502506bbeda629"
+    },
+    {
+      "file": "0257_doi_soat_cap_don_vi.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "7258a55d54629c102ca5732eeb65313f5c2ef59cd0520780353e764abed39c46"
     }
   ]
 }

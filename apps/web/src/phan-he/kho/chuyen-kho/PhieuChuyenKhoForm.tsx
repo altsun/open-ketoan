@@ -51,7 +51,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   // [2026-11-15 Nguyễn Văn Thủy] đã duyệt xuất / đã nhận: chỉ sửa khi đang điều chỉnh (đóng góp)
   const adj = value.adjust;
   const posted = value.status === 'shipped' || value.status === 'received';
-  const readOnly = value.status === 'cancelled' || value.status === 'rejected' || (posted && !adj);
+  // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (A1): phiếu đang nhận dở (receiving) chỉ xem — nhận tiếp / bỏ lần nhận cuối, không sửa, không điều chỉnh
+  const readOnly = value.status === 'cancelled' || value.status === 'rejected' || value.status === 'receiving' || (posted && !adj);
   const draftLike = isNew || value.status === 'draft';
   // [2026-12-08 kiennt] NT-KHO-009 — hỏi lý do bằng hộp chung (hoiNhap), không dùng hộp của trình duyệt (đóng góp)
   const ask = (tieuDe: string, nhan = 'Lý do', min = 5) => hoiNhap({ tieuDe, nhan, toiThieu: min });
@@ -201,9 +202,9 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
-  const showRec = value.status === 'received';
+  const showRec = value.status === 'received' || value.status === 'receiving';
   const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected' && !(batDauSua && value.status === 'draft');
-  const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
+  const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'receiving' ? `Đang nhận: ${value.receipts?.filter((x) => x.kind === 'receipt').length ?? 1} lần, lần cuối ${viDate(value.receivedDate)}, còn chờ ${value.pendingQty ?? ''}` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
   const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {
     if (value.einvoice) { const no = await ask(`Phiếu XK-VCNB điện tử ${value.einvoice.no} đã phát hành`, 'Số phiếu thay thế / điều chỉnh', 1); if (!no) return; doAct(() => ckApi.adjustApprove(value.id, { no, serial: value.einvoice?.serial })); }
@@ -214,13 +215,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   type Dg = CkLine;
   return (
     <HopThoaiChung toanMan onClose={onClose} title={<>Phiếu chuyển kho {v.docNo && <span className="mono">{v.docNo}</span>}</>}
-      xem={{ viewFirst: coXem, viewActions: !isNew && value.status === 'shipped' && !adj && onReceive ? <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận đã nhận hàng (cộng tồn bên nhận)">Nhận hàng</button> : undefined }}
+      xem={{ viewFirst: coXem, viewActions: !isNew && (value.status === 'shipped' || value.status === 'receiving') && !adj && onReceive ? <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận số thực nhận (cộng tồn bên nhận; nhận được nhiều lần)">{value.status === 'receiving' ? 'Nhận tiếp' : 'Nhận hàng'}</button> : undefined }}
       chanTrai={<>
         <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
         {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {posted && !adj && <>
           <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>
-          {value.status === 'received' && onReceive && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Lệch số nhận: ghi lại số thực nhận, bắt buộc lý do, lưu lịch sử'} onClick={onReceive}>Biên bản chênh lệch</button>}
           {!value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
         </>}
         {adj && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}

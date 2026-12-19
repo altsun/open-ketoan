@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 37
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 39
+      "count": 38
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 229
+      "count": 228
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 440
+      "count": 447
     }
   ],
   "items": [
@@ -2098,6 +2098,21 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
       "line": 27
+    },
+    {
+      "id": "S014-17",
+      "phase": "PHASE-014",
+      "title": "FLOW-11 Scoreboard của phase (R-FLOW-11 §5): scripts/scoreboard-phase.mjs --phase PHASE-xxx [--report <vitest json>] [--write | --check] sinh 50-SCOREBOARD.md …",
+      "priority": null,
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F6",
+      "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
+      "line": 28
     },
     {
       "id": "S015-1",
@@ -6091,6 +6106,66 @@
       "facet": "F4",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 32
+    },
+    {
+      "id": "S028-24",
+      "phase": "PHASE-028",
+      "title": "P0 phân quyền chuỗi (82 §4): sáu ca H0–H5 KHO01 phạm vi theo phía vào apps/api/test/kho01-pham-vi-theo-phia.test.ts, ca đang sai viết it.fails",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S028-25",
+      "phase": "PHASE-028",
+      "title": "P1 phân quyền chuỗi (82 §4): mọi lệnh /api/v1/kho/transfers/:id… đăng ký chi nhánh của bản ghi theo phía (nguồn / đích), reject và adjust-confirm theo đích; H1…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 34
+    },
+    {
+      "id": "S028-26",
+      "phase": "PHASE-028",
+      "title": "Lệnh return (PHASE-048 W4a) theo phía bên nhận: thêm vào LENHBENNHAN, ca H8 trong kho01-pham-vi-theo-phia.test.ts; luật cho lệnh mới dưới /:id ở 82 §4",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 35
+    },
+    {
+      "id": "S028-27",
+      "phase": "PHASE-028",
+      "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
+      "priority": "S028-25",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 36
     },
     {
       "id": "S029-1",
@@ -12976,9 +13051,15 @@
       "phase": "PHASE-048",
       "title": "Hàm đối soát cặp đơn vị hạch toán (ca B2)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "done",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s048-10-doi-soat-cap",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-10 — đối soát cặp đơn vị hạch toán 136 / 336: hàm chỉ đọc 0257 + phép kiểm INTERNA…"
+      },
       "modules": [
         "tong-hop"
       ],
@@ -12989,49 +13070,107 @@
     {
       "id": "S048-11",
       "phase": "PHASE-048",
-      "title": "meta.scope có phiên bản (D048-5)",
+      "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
         "kho"
       ],
-      "facet": "F1",
+      "facet": "F3",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 21
     },
     {
-      "id": "S048-12",
+      "id": "S048-12a",
       "phase": "PHASE-048",
-      "title": "Phiếu một đầu thiếu ánh xạ → unresolved / intakeinbox",
+      "title": "Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm TRANSFERCOUNTERUNRESOLVED (D048-9)",
       "priority": "P0",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
         "kho"
       ],
-      "facet": "F1",
+      "facet": "F5",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 22
     },
     {
-      "id": "S048-13",
+      "id": "S048-12b",
       "phase": "PHASE-048",
-      "title": "Nhận chuyển kho nhiều lần (D048-8)",
+      "title": "Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9)",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
       "claim": null,
       "modules": [
+        "chung-tu",
         "kho"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 23
+    },
+    {
+      "id": "S048-13a",
+      "phase": "PHASE-048",
+      "title": "Nhận chuyển kho nhiều lần, phần thiếu ở hàng đang chuyển, bỏ nhận lần cuối, migration 0256 (D048-8)",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "kho"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 24
+    },
+    {
+      "id": "S048-13b",
+      "phase": "PHASE-048",
+      "title": "Biên bản chênh lệch năm nguyên nhân; cảnh báo TRANSFERINTRANSITSTALE",
+      "priority": "P1",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-w4b-bien-ban",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
+      },
+      "modules": [
+        "kho"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 25
+    },
+    {
+      "id": "S048-13c",
+      "phase": "PHASE-048",
+      "title": "Màn KHO01: nhận tiếp, biên bản, cột còn chờ",
+      "priority": "P1",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-w4b-bien-ban",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
+      },
+      "modules": [
+        "kho"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 26
     },
     {
       "id": "S048-14",
@@ -13047,7 +13186,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 24
+      "line": 27
     },
     {
       "id": "S048-15",
@@ -13063,7 +13202,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 25
+      "line": 28
     },
     {
       "id": "S048-16",
@@ -13079,7 +13218,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 26
+      "line": 29
     },
     {
       "id": "S048-17",
@@ -13095,7 +13234,7 @@
       ],
       "facet": "F3",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
-      "line": 27
+      "line": 30
     }
   ]
 }
