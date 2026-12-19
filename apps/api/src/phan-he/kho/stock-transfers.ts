@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { sql } from 'kysely';
+import { fromCents, toCents } from '@ketoan/contracts';
 import { db, toNumber } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
@@ -17,6 +18,13 @@ import { valuedMovements } from '../../modules/inventory/inventory-report.servic
 const tags = ['Báo cáo hàng hoá'];
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const branchCodes = z.string().optional().transform((s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : undefined));
+
+// [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: giá trị đang chờ của dòng chưa nhận đủ; chưa có giá vốn → null, không ghi 0
+/** Giá trị phần chưa nhận = giá trị xuất × lượng chờ / lượng xuất (giá của đầu xuất). */
+export function giaTriCho(outQty: number, outValue: number, pendingQty: number, uncosted: number): number | null {
+  if (pendingQty <= 0 || outQty <= 0) return 0;
+  return uncosted > 0 ? null : fromCents(Math.round(toCents(outValue) * (pendingQty / outQty)));
+}
 
 export async function stockTransferRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -67,9 +75,10 @@ export async function stockTransferRoutes(app: FastifyInstance): Promise<void> {
       const rows = res.rows
         .map((x) => {
           const outQty = toNumber(x.out_qty), inQty = toNumber(x.in_qty);
+          const pendingQty = x.out_date === null ? 0 : outQty - inQty;
           return {
             eventId: x.event_id, docNo: x.in_doc_no && x.in_doc_no !== x.doc_no ? (x.out_date ? `${x.doc_no} → ${x.in_doc_no}` : x.in_doc_no) : x.doc_no, docKey: x.doc_key, outDate: x.out_date, inDate: x.in_date, fromBranch: x.from_code ?? '', toBranch: x.to_code ?? '',
-            sku: x.sku, name: x.name, unit: x.unit, outQty, outValue: toNumber(x.out_value), inQty, pendingQty: x.out_date === null ? 0 : outQty - inQty,
+            sku: x.sku, name: x.name, unit: x.unit, outQty, outValue: toNumber(x.out_value), inQty, pendingQty, pendingValue: giaTriCho(outQty, toNumber(x.out_value), pendingQty, Number(x.uncosted)),
             // Chỉ có phiếu nhận (phiếu xuất của shop gửi chưa vào sổ / chưa kéo): coi như đã nhận, phần xuất để trống.
             status: x.out_date === null ? 'received' : inQty >= outQty && outQty > 0 ? 'received' : inQty > 0 ? 'partial' : 'pending', uncosted: Number(x.uncosted),
           };
@@ -78,7 +87,8 @@ export async function stockTransferRoutes(app: FastifyInstance): Promise<void> {
         .filter((x) => q.status === 'all' || (q.status === 'received' ? x.status === 'received' : x.status !== 'received'));
       return ok({
         rows,
-        totals: { outValue: rows.reduce((t, x) => t + x.outValue, 0), pendingLines: rows.filter((x) => x.status !== 'received').length },
+        totals: { outValue: rows.reduce((t, x) => t + x.outValue, 0), pendingLines: rows.filter((x) => x.status !== 'received').length,
+          pendingValue: fromCents(rows.reduce((t, x) => t + toCents(x.pendingValue ?? 0), 0)), pendingUnvalued: rows.filter((x) => x.pendingValue === null).length },
         uncosted: rows.reduce((t, x) => t + x.uncosted, 0),
       });
     },

@@ -21,7 +21,13 @@ Bấm vào dòng:
 - **Phiên bản**: mỗi lần **nội dung** đổi (số lượng, giá, hàng, ngày…) lưu một bản, có người lưu và băm nội dung. Đổi trạng thái (trình, duyệt) không tạo bản mới.
 - **Chứng từ liên quan**: phiếu này **lập từ** chứng từ nào (phiếu nhập lập từ đơn đặt), chứng từ nào **được lập** từ nó (phiếu thưởng, chi phí…), **sự việc kế toán** nó đã sinh, **hợp đồng**, **chính sách / chương trình** đã áp (mã + tên), **lô hàng** đã dùng (số lô, HSD), kỳ **hợp đồng** được thanh toán. Bấm tên chứng từ để mở.
 - **Duyệt**: người duyệt cấp cuối và lúc duyệt (cột Người duyệt ở danh sách); chuyển kho không có bước duyệt nên để trống.
+- **Bút toán**: bút toán Nợ / Có đã ghi từ chứng từ này, kể cả bút toán đã đảo, xếp theo từng sự việc kế toán. Phiếu chuyển kho có thể chưa có bút toán: giá trị vào phiếu giá vốn tháng khi tính giá vốn.
+- **Nối với … ở phiên bản**: phiếu trả tiền, phiếu điều chỉnh ghi lại phiên bản của chứng từ kia lúc nối. Chữ cam nghĩa là chứng từ kia đã sửa sau đó, nên xem lại số tiền.
 - **Đính kèm**: tệp đã đính vào chứng từ.
+
+## Lọc nơi nhận
+
+Ô **Nơi nhận** chỉ lấy phiếu chuyển kho và chuyển tiền tới chi nhánh đó. Ô **Chi nhánh** là nơi giao.
 
 ## Ghi chú
 

@@ -288,3 +288,19 @@ function consume(debt: Map<string, number>, cents: number, onTake: (sku: string,
     onTake(sku, parts[k]!);
   });
 }
+
+// [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: đối soát cặp đơn vị hạch toán cho màn TC02, đọc hàm 0257, không tính lại
+/** Cặp đơn vị hạch toán: số dư nội bộ hai phía tới ngày. state do hàm CSDL kết luận. */
+export async function internalPairs(tenantId: string, to: string) {
+  const res = await sql<{ unit: string; counter: string; unit_name: string | null; counter_name: string | null; balance: string; counter_balance: string; diff: string; state: string }>`
+    SELECT r.unit_code AS unit, r.counter_unit_code AS counter, a.name AS unit_name, b.name AS counter_name, r.balance, r.counter_balance, r.diff, r.state
+      FROM bizcity_internal_pair_reconciliation(${tenantId}::bigint, ${to}::date) r
+      LEFT JOIN accounting_units a ON a.tenant_id = ${tenantId} AND a.code = r.unit_code
+      LEFT JOIN accounting_units b ON b.tenant_id = ${tenantId} AND b.code = r.counter_unit_code
+     ORDER BY 1, 2`.execute(db);
+  const rows = res.rows.map((x) => ({ unitCode: x.unit, unitName: x.unit_name ?? '', counterUnitCode: x.counter, counterUnitName: x.counter_name ?? '',
+    balance: toNumber(x.balance), counterBalance: toNumber(x.counter_balance), diff: toNumber(x.diff), state: x.state }));
+  // Trạng thái hàm CSDL thêm sau cũng là chưa khớp: chỉ hai trạng thái matched_* được coi là khớp.
+  const lech = rows.filter((x) => x.state !== 'matched_open' && x.state !== 'matched_settled');
+  return { to, rows, totals: { mismatched: lech.length, mismatchAmount: fromCents(lech.reduce((s, x) => s + Math.abs(toCents(x.diff)), 0)), open: rows.filter((x) => x.state === 'matched_open').length } };
+}
