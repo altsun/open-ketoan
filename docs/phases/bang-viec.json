@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 454
+      "count": 455
     }
   ],
   "items": [
@@ -6172,15 +6172,9 @@
       "phase": "PHASE-028",
       "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
       "priority": "S028-25",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "feat/s028-27-tach-quyen-kho01",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · S028-27 — P3 tách quyền KHO01: duyệt xuất, điều chỉnh, duyệt điều chỉnh, từ chối (82 §5)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -6202,6 +6196,27 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 37
+    },
+    {
+      "id": "S028-29",
+      "phase": "PHASE-028",
+      "title": "Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được (82 §4); ca H10",
+      "priority": "P0",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-29-ben-nhan-doc-phieu",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-29 — KHO01 đọc phiếu theo mã: một trong hai phía (82 §4)"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 38
     },
     {
       "id": "S029-1",
