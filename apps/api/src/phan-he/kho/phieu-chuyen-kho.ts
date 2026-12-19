@@ -1021,6 +1021,12 @@ const reasonBody = z.object({ reason: z.string().trim().max(500).default('') });
 // documents:write. Bộ action là hằng (registry so đúng đối tượng — dựng app nhiều lần trong một tiến trình không báo trùng mã).
 // [2026-11-11 10:55 AM kiennt] PHASE-028 — S028-22 sửa: hàm dựng action mỗi lần gắn route làm registry báo "Trùng mã action" khi dựng app lần hai → getter
 // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: lệnh chuyển kho gác theo thao tác của màn KHO01 (them / sua / nhan / huy) thay quyền chung theo loại chứng từ (đóng góp)
+// [2026-12-19 09:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: lập / sửa kèm duyệt xuất (mode ≠ draft) đòi thêm quyền duyệt xuất — không đi vòng qua lệnh ship được (82 §5.1, Q-P3-3)
+function canDuyetXuat(auth: AuthContext): void {
+  const quyen = quyenThaoTac('kho.chuyen-kho', 'duyetXuat');
+  if (!auth.permissions.has(quyen)) throw Errors.forbidden(`Không có quyền "Duyệt xuất" ở màn Phiếu chuyển kho (${quyen}). Lưu nháp rồi nhờ người có quyền duyệt xuất`);
+}
+// [2026-12-19 09:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: quyền từng lệnh theo thao tác đã tách: ship, adjust, adjust-cancel, adjust-approve, reject; return theo Nhận hàng (Q-P3-1)
 export const transferActions: AnyActionDef[] = [
   defineAction({
     id: 'kho.transfer.create', title: 'Lập phiếu chuyển kho (lưu là xuất: trừ tồn bên chuyển)', tags,
@@ -1028,7 +1034,7 @@ export const transferActions: AnyActionDef[] = [
     input: transferInputSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => i.docNo || 'new' },
-    handler: (ctx, i) => createTransfer(ctx.data.tx, ctx.legacyAuth, i),
+    handler: (ctx, i) => { if (i.mode !== 'draft') canDuyetXuat(ctx.legacyAuth); return createTransfer(ctx.data.tx, ctx.legacyAuth, i); },
   }),
   defineAction({
     id: 'kho.transfer.update', title: 'Sửa phiếu chuyển kho (ghi lại hai đầu)', tags,
@@ -1036,7 +1042,7 @@ export const transferActions: AnyActionDef[] = [
     input: transferInputSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/kho/transfers/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
-    handler: (ctx, i) => { const { id, ...body } = i; return updateTransfer(ctx.data.tx, ctx.legacyAuth, String(id), body); },
+    handler: (ctx, i) => { const { id, ...body } = i; if (body.mode === 'ship') canDuyetXuat(ctx.legacyAuth); return updateTransfer(ctx.data.tx, ctx.legacyAuth, String(id), body); },
   }),
   defineAction({
     id: 'kho.transfer.receive', title: 'Thủ kho nhập xác nhận nhận hàng (cộng tồn bên nhận theo số thực nhận)', tags,
@@ -1049,7 +1055,7 @@ export const transferActions: AnyActionDef[] = [
   // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: phiếu trả lập tay cho hàng đã nhận (tạo phiếu nháp, chưa ghi sổ)
   defineAction({
     id: 'kho.transfer.return', title: 'Lập phiếu trả nháp cho hàng đã nhận gửi lại kho xuất (nối về phiếu gốc)', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'them'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'nhan'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: returnSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/return' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
@@ -1074,7 +1080,7 @@ export const transferActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.transfer.reject', title: 'Bên nhận từ chối (huỷ đầu xuất, trả tồn bên chuyển)', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'huy'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'tuChoi'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: reasonBody.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/reject' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
@@ -1092,7 +1098,7 @@ export const transferActions: AnyActionDef[] = [
   // [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-2 (#807): duyệt xuất ghi sổ kho (trừ tồn) ⇒ khai sideEffects 'ledger'
   defineAction({
     id: 'kho.transfer.ship', title: 'Duyệt xuất phiếu chuyển kho nháp (trừ tồn bên chuyển)', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'duyetXuat'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: z.object({ receiveNow: z.boolean().optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/ship' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
@@ -1110,7 +1116,7 @@ export const transferActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.transfer.adjust', title: 'Lập điều chỉnh phiếu đã duyệt xuất (khoá nhận; sổ giữ bản cũ tới khi duyệt) — body { reason }', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'dieuChinh'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ reason: z.string().trim().min(5).max(500) }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/adjust' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
@@ -1126,7 +1132,7 @@ export const transferActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.transfer.adjust-approve', title: 'Duyệt điều chỉnh: đảo bút toán cũ, ghi phiên bản mới từng đầu', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'duyetDieuChinh'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: z.object({ einvoiceReplacement: z.object({ no: z.string().trim().min(1).max(64), serial: z.string().trim().max(32).optional(), date: day.optional() }).optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/adjust-approve' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
@@ -1134,7 +1140,7 @@ export const transferActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.transfer.adjust-cancel', title: 'Huỷ điều chỉnh: phiếu về bản đã duyệt, sổ không đổi', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'dieuChinh'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/adjust-cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
