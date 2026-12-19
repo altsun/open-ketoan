@@ -29,7 +29,7 @@ import { NgayInput } from '@/components/NgayInput';
 //   · Nhập Excel · Xuất · In · Cột · Hướng dẫn; nút nhóm + nút Theo tài khoản / Theo phiếu thành một hàng thẻ (TheDanhSach, thẻ cuối "Theo phiếu");
 //   bảng thô Theo phiếu → DataGrid, nút Bút toán trên dòng thành việc trên dòng đã tích (useChonDong); hộp nhập số dư giữ nguyên (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
-import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang, BangDong } from '@/components/khung';
 
 interface Row { id: string; docKey: string; docNo: string; docDate: string; total: number; status: string; branchCode: string; description: string; version: number }
 interface Existing { id: string; docKey: string; docNo: string; status: string; version: number; payload: OpeningInput }
@@ -197,6 +197,7 @@ export function OpeningBalancesPage() {
 }
 
 function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing?: Existing; goiY?: string; ngayChung: string; onClose: () => void; onSaved: (docNo: string) => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const p = existing?.payload;
   const tt = useThaoTac('ke-toan.so-du-dau-ky'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa / huỷ theo thao tác màn ACC15 (đóng góp)
@@ -297,38 +298,24 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
           </div>
         )}
         <div style={{ maxHeight: '42vh', overflow: 'auto' }}>
-          <table className="voucher-lines">
-            <thead><tr><th style={{ width: 170 }} title="Tài khoản chi tiết">Tài khoản</th><th style={{ width: 200 }} title="Bắt buộc với tài khoản công nợ (131, 331, 141, 334…)">Mã đối tượng</th><th style={{ width: 170 }} className="num" title="Số dư bên Nợ tại ngày chốt">Dư Nợ</th><th style={{ width: 170 }} className="num" title="Số dư bên Có tại ngày chốt">Dư Có</th><th>Tên tài khoản · kiểm tra</th><th style={{ width: 36 }} /></tr></thead>
-            <tbody>
-              {lines.map((l, i) => {
-                const acc = accountMap.get(l.account);
-                const needPartner = Boolean(acc && (acc.trackPartner || acc.isDebt));
-                const k = kiem[i]!;
-                return (
-                  <tr key={i} className={k.loi ? 'so-du-dong-loi' : undefined}>
-                    <td><AccountPicker postingOnly hideName className="input mono" value={l.account} disabled={readOnly} onChange={(account) => setLine(i, { account })} placeholder="Bấm để chọn" /></td>
-                    <td><PartnerPicker value={l.partner} disabled={readOnly} onChange={(partner) => setLine(i, { partner })} placeholder={needPartner ? 'Bắt buộc' : ''} /></td>
-                    <td><input className="input num" inputMode="numeric" value={l.debit} disabled={readOnly} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value ? '' : l.credit })} onBlur={() => setLine(i, { debit: show(l.debit) })} /></td>
-                    <td><input className="input num" inputMode="numeric" value={l.credit} disabled={readOnly} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value ? '' : l.debit })} onBlur={() => setLine(i, { credit: show(l.credit) })} /></td>
-                    <td className="acc-name" style={{ paddingTop: 6 }}>
-                      {l.account && acc ? acc.name : ''}
-                      {k.loi && <div className="so-du-loi"><AlertTriangle size={13} /> {k.loi}</div>}
-                      {k.canhBao && <div className="so-du-canh-bao"><AlertTriangle size={13} /> {k.canhBao}</div>}
-                    </td>
-                    <td>{!readOnly && lines.length > 1 && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>{!readOnly && <button className="btn btn-sm" onClick={() => setLines((xs) => [...xs, blank()])}><Plus size={14} /> Thêm dòng</button>}</td>
-                <td className="num" title="Tổng Dư Nợ">{money(totalDebit, { blankZero: false })}</td>
-                <td className="num" title="Tổng Dư Có">{money(totalCredit, { blankZero: false })}</td>
-                <td colSpan={2} style={{ fontWeight: 400 }} className={diff === 0 ? 'muted' : 'neg'}>{diff === 0 ? 'Đã cân' : `Lệch ${money(Math.abs(diff))} (${diff > 0 ? 'Nợ lớn hơn' : 'Có lớn hơn'}) → tự ghi vào TK trung gian 999; nhập đủ mọi chi nhánh thì về 0`}</td>
-              </tr>
-            </tfoot>
-          </table>
+          <BangDong
+            rows={lines}
+            rowKey={(_l, i) => String(i)}
+            rowClass={(_l, i) => (kiem[i]!.loi ? 'so-du-dong-loi' : undefined)}
+            khoa={readOnly ? t('bang:opening.view_only') : undefined}
+            cot={[
+              { key: 'tk', ten: 'Tài khoản', title: 'Tài khoản chi tiết', rong: 170, cong: !readOnly && <button className="btn btn-sm" onClick={() => setLines((xs) => [...xs, blank()])}><Plus size={14} /> Thêm dòng</button>, o: (l, i) => <AccountPicker postingOnly hideName className="input mono" value={l.account} onChange={(account) => setLine(i, { account })} placeholder="Bấm để chọn" /> },
+              { key: 'dt', ten: 'Mã đối tượng', title: 'Bắt buộc với tài khoản công nợ (131, 331, 141, 334…)', rong: 200, cong: null, o: (l, i) => { const acc = accountMap.get(l.account); return <PartnerPicker value={l.partner} onChange={(partner) => setLine(i, { partner })} placeholder={acc && (acc.trackPartner || acc.isDebt) ? 'Bắt buộc' : ''} />; } },
+              { key: 'no', ten: 'Dư Nợ', title: 'Số dư bên Nợ tại ngày chốt', so: true, rong: 170, cong: <span title="Tổng Dư Nợ">{money(totalDebit, { blankZero: false })}</span>, o: (l, i) => <input className="input num" inputMode="numeric" aria-label={t('bang:opening.debit')} value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value ? '' : l.credit })} onBlur={() => setLine(i, { debit: show(l.debit) })} /> },
+              { key: 'co', ten: 'Dư Có', title: 'Số dư bên Có tại ngày chốt', so: true, rong: 170, cong: <span title="Tổng Dư Có">{money(totalCredit, { blankZero: false })}</span>, o: (l, i) => <input className="input num" inputMode="numeric" aria-label={t('bang:opening.credit')} value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value ? '' : l.debit })} onBlur={() => setLine(i, { credit: show(l.credit) })} /> },
+              { key: 'ten', ten: 'Tên tài khoản · kiểm tra', rong: 320, oClass: () => 'acc-name', cong: <span style={{ fontWeight: 400 }} className={diff === 0 ? 'muted' : 'neg'}>{diff === 0 ? 'Đã cân' : `Lệch ${money(Math.abs(diff))} (${diff > 0 ? 'Nợ lớn hơn' : 'Có lớn hơn'}) → tự ghi vào TK trung gian 999; nhập đủ mọi chi nhánh thì về 0`}</span>, o: (l, i) => { const acc = accountMap.get(l.account); const k = kiem[i]!; return <>
+                {l.account && acc ? acc.name : ''}
+                {k.loi && <div className="so-du-loi"><AlertTriangle size={13} /> {k.loi}</div>}
+                {k.canhBao && <div className="so-du-canh-bao"><AlertTriangle size={13} /> {k.canhBao}</div>}
+              </>; } },
+              { key: 'cn', ten: '', rong: 36, o: (_l, i) => !readOnly && lines.length > 1 && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button> },
+            ]}
+          />
         </div>
       </div>
       {save.error && <div className="alert alert-bad full">{errorText(save.error)}</div>}

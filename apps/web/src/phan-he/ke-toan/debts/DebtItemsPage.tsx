@@ -24,7 +24,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho CN01 — ThanhDanhSach: Thêm ▾ (Tự đối trừ (cũ trước), giữ quyền + hỏi lại) · Làm mới · Xuất · In
 //   · Bộ lọc (Đối tượng, Tài khoản, Bên, Trạng thái, Hạn TT, Số chứng từ) · Cột · Hướng dẫn; nút Chứng từ trên dòng thành việc trên dòng đã tích (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, BangDong } from '@/components/khung';
 
 export type { DebtItem } from '@/lib/debts';
 interface Meta { total: number; debitRemaining: number; creditRemaining: number; overdue: number }
@@ -117,6 +117,7 @@ export function DebtItemsPage() {
 
 /** Đối trừ một khoản với các khoản bên đối ứng cùng đối tượng, cùng tài khoản. */
 function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: boolean; onClose: () => void }) {
+  const { t } = useT();
   const tt = useThaoTac('ke-toan.doi-tru-cong-no');
   const qc = useQueryClient();
   const other = item.side === 'debit' ? 'credit' : 'debit';
@@ -164,19 +165,21 @@ function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: bo
         <h3 style={{ fontSize: 14, margin: '6px 0' }}>Khoản {SIDE[other]!.toLowerCase()} còn mở của cùng đối tượng, cùng tài khoản</h3>
         {open.isLoading ? <Loading /> : !candidates.length ? <div className="muted">Không còn khoản bên đối ứng nào để đối trừ. Bù trừ khác tài khoản (131 với 331) dùng màn Cấn trừ công nợ.</div> : (
           <div style={{ maxHeight: '34vh', overflow: 'auto' }}>
-            <table className="grid">
-              <thead><tr><th>Hạn TT</th><th>Ngày CT</th><th>Số chứng từ</th><th>Loại</th><th className="num">Còn lại</th><th className="num" style={{ width: 170 }}>Đối trừ lần này</th></tr></thead>
-              <tbody>
-                {candidates.map((c) => (
-                  <tr key={c.id}>
-                    <td>{date(c.dueDate)}</td><td>{date(c.docDate)}</td><td className="mono">{c.docNo}</td><td>{docKindLabel(c)}</td><td className="num">{money(c.remaining)}</td>
-                    <td><input className="input num" inputMode="numeric" disabled={!canWrite} value={amounts[c.id] ?? ''} placeholder="0"
-                      onChange={(e) => setAmounts((a) => ({ ...a, [c.id]: e.target.value }))}
-                      onBlur={() => setAmounts((a) => ({ ...a, [c.id]: parseAmount(a[c.id] ?? '') ? money(Math.min(parseAmount(a[c.id] ?? ''), c.remaining)) : '' }))} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <BangDong
+              rows={candidates}
+              rowKey={(c) => c.id}
+              khoa={canWrite ? undefined : t('bang:debt.offset_need_permission')}
+              cot={[
+                { key: 'han', ten: 'Hạn TT', o: (c) => date(c.dueDate) },
+                { key: 'ngay', ten: 'Ngày CT', o: (c) => date(c.docDate) },
+                { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (c) => c.docNo },
+                { key: 'loai', ten: 'Loại', o: (c) => docKindLabel(c) },
+                { key: 'con', ten: 'Còn lại', so: true, o: (c) => money(c.remaining) },
+                { key: 'tru', ten: 'Đối trừ lần này', so: true, rong: 170, o: (c) => <input className="input num" inputMode="numeric" aria-label={t('bang:debt.offset_line', { docNo: c.docNo })} value={amounts[c.id] ?? ''} placeholder="0"
+                  onChange={(e) => setAmounts((a) => ({ ...a, [c.id]: e.target.value }))}
+                  onBlur={() => setAmounts((a) => ({ ...a, [c.id]: parseAmount(a[c.id] ?? '') ? money(Math.min(parseAmount(a[c.id] ?? ''), c.remaining)) : '' }))} /> },
+              ]}
+            />
           </div>
         )}
         {over && <div className="alert alert-warn" style={{ marginTop: 8 }}>Tổng đối trừ {money(total)} lớn hơn phần còn lại {money(me.remaining)} của chứng từ {item.docNo}.</div>}
@@ -184,17 +187,19 @@ function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: bo
       {Boolean(used.data?.length) && (
         <div className="full">
           <h3 style={{ fontSize: 14, margin: '6px 0' }}>Đã đối trừ</h3>
-          <table className="grid">
-            <thead><tr><th>Ngày đối trừ</th><th>Với chứng từ</th><th>Ngày CT</th><th className="num">Số tiền</th><th>Cách ghép</th><th>Người ghép</th><th /></tr></thead>
-            <tbody>
-              {used.data!.map((a) => (
-                <tr key={a.id}>
-                  <td>{date(a.date)}</td><td className="mono">{a.docNo}</td><td>{date(a.docDate)}</td><td className="num">{money(a.amount)}</td><td>{a.isAuto ? 'Tự động' : 'Chọn tay'}</td><td>{a.createdBy}</td>
-                  <td>{canWrite && tt.goDoiTru && <button className="btn btn-sm" disabled={undo.isPending} onClick={() => undo.mutate(a.id)}>Gỡ</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <BangDong
+            rows={used.data!}
+            rowKey={(a) => a.id}
+            cot={[
+              { key: 'ngay', ten: 'Ngày đối trừ', o: (a) => date(a.date) },
+              { key: 'ct', ten: 'Với chứng từ', oClass: () => 'mono', o: (a) => a.docNo },
+              { key: 'ngayct', ten: 'Ngày CT', o: (a) => date(a.docDate) },
+              { key: 'tien', ten: 'Số tiền', so: true, o: (a) => money(a.amount) },
+              { key: 'cach', ten: 'Cách ghép', o: (a) => (a.isAuto ? 'Tự động' : 'Chọn tay') },
+              { key: 'nguoi', ten: 'Người ghép', o: (a) => a.createdBy },
+              { key: 'cn', ten: '', o: (a) => canWrite && tt.goDoiTru && <button className="btn btn-sm" disabled={undo.isPending} title={undo.isPending ? t('bang:debt.undo_pending') : t('bang:debt.undo_tip')} onClick={() => undo.mutate(a.id)}>Gỡ</button> },
+            ]}
+          />
         </div>
       )}
       {(save.error || undo.error) && <div className="alert alert-bad full">{errorText(save.error ?? undo.error)}</div>}

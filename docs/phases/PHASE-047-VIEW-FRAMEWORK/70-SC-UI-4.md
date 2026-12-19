@@ -27,3 +27,13 @@
 - Không chặn `style={{…}}` / màu hex ở bước này (4 798 / 567 chỗ — cần lộ trình token riêng).
 - Không bắt màn cũ sửa trong PR không liên quan (nợ cũ ở baseline).
 - Không đổi màn trong PR thêm phép kiểm.
+
+## 4. Trả nợ — lượt A (bảng thô → `BangDong`)
+<!-- [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: ghi kết quả trả nợ, cách làm, chỗ còn lại (đóng góp) -->
+
+- **Phạm vi:** 17 tệp `features/`, kế toán, tài sản, thử API không có dòng giữ chỗ khác (bảng nhỏ / bảng nhập trong phiếu và hộp thoại). Đổi `<table>` sang `BangDong` (`@/components/khung`): ô nhập, dòng Cộng, dòng "Thêm dòng" giữ nguyên; không đổi nghiệp vụ.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 88 → 91,1 (66 → 48 mục nợ); SC-UI-1 376 → 330 mục nợ (ô bị khoá có lý do: `khoa` của `BangDong` hoặc `title`). Baseline chỉ bớt — lấy giao của nợ cũ và nợ đo lại cho hai kiểm này, không ghi thêm nợ của kiểm khác.
+- **Đa ngôn ngữ:** lý do khoá ô, nhãn ô mới đi qua `t()` — vùng `bang` (`apps/web/src/i18n/bang.ts`), chữ dùng chung lấy vùng `ketoan`. Nợ SC-UI-5 mới do lượt này: 0.
+- **Ngoại lệ:** `LapBctcPage` bảng B01/B02/B03 ghi `vf-ngoai-le:` (mẫu của Bộ Tài chính, R-VF-3).
+- **Còn lại, chưa đổi:** `DvtGiaBan` (ô nhiều tầng, CSS riêng `dvt-gia-ban.css` — `BangDong` dòng 27px không xuống dòng sẽ vỡ); bảng dòng của `VoucherForm` (có dòng phụ chiều phân tích / thuế trải hết bề ngang và dán Excel theo `data-dong` — chờ `LineGrid` của lõi có dòng phụ). Không ghi ngoại lệ cho hai chỗ này vì không phải mẫu in.
+- **Lưu ý khi dùng `BangDong`:** `rong` là bề rộng **tối thiểu** (px); phần trăm không có tác dụng trên ô bảng. Trong thân `Modal` (lưới 2 cột) bảng là con trực tiếp thì thêm `className="full"`.

@@ -11,7 +11,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
+import { BangDong } from '@/components/khung';
 import { api, errorText } from '@/lib/api';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface AutoCreatedReport {
   days: number; count: number; noUnit: number; drafts: number;
@@ -58,6 +60,7 @@ interface DraftRow { sku: string; name: string; unit: string; draftCodes?: strin
 interface ActivateResult { activated: string[]; stillDraft: { sku: string; codes: string[] }[]; inboxRechecked: { checked: number; cleared: number } }
 
 export function BulkActivateModal({ onClose }: { onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const drafts = useQuery({ queryKey: ['products', 'drafts-all'], queryFn: () => api.get<DraftRow[]>('/api/v1/products?status=draft&pageSize=200') });
   const rows = drafts.data ?? [];
@@ -86,21 +89,14 @@ export function BulkActivateModal({ onClose }: { onClose: () => void }) {
             Ô để trống sẽ được điền cho những mặt hàng <b>đang thiếu</b>, không ghi đè ô đã có. Mặt hàng nào vẫn thiếu thứ bắt buộc thì giữ nháp và được liệt kê sau khi chạy.
           </div>
           <Field label="Đơn vị tính gốc (cho mặt hàng chưa có)"><input className="input" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="vd Cái, Hộp" /></Field>
-          <div className="full" style={{ maxHeight: 280, overflow: 'auto', border: '1px solid var(--line, #dfe6ef)', borderRadius: 6 }}>
-            <table className="table">
-              <thead><tr>
-                <th style={{ width: 28 }}><input type="checkbox" checked={sel.size === rows.length} onChange={() => setPicked(sel.size === rows.length ? new Set() : null)} /></th>
-                <th>Mã</th><th>Tên</th><th>ĐVT</th><th>Còn thiếu</th>
-              </tr></thead>
-              <tbody>{rows.map((r) => (
-                <tr key={r.sku}>
-                  <td><input type="checkbox" checked={sel.has(r.sku)} onChange={() => toggle(r.sku)} /></td>
-                  <td>{r.sku}</td><td>{r.name}</td><td>{r.unit || <span className="muted">—</span>}</td>
-                  <td className="muted">{(r.draftCodes ?? []).join(', ')}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
+          {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung (đóng góp) */}
+          <BangDong className="full" style={{ maxHeight: 280, overflow: 'auto' }} rows={rows} rowKey={(r) => r.sku} cot={[
+            { key: 'chon', ten: <input type="checkbox" aria-label="Chọn tất cả" checked={sel.size === rows.length} onChange={() => setPicked(sel.size === rows.length ? new Set() : null)} />, rong: 28, o: (r) => <input type="checkbox" aria-label={t('bang:chon', { ten: r.sku })} checked={sel.has(r.sku)} onChange={() => toggle(r.sku)} /> },
+            { key: 'ma', ten: 'Mã', o: (r) => r.sku },
+            { key: 'ten', ten: 'Tên', o: (r) => r.name },
+            { key: 'dvt', ten: 'ĐVT', o: (r) => r.unit || <span className="muted">—</span> },
+            { key: 'thieu', ten: 'Còn thiếu', oClass: () => 'muted', o: (r) => (r.draftCodes ?? []).join(', ') },
+          ]} />
         </>
       )}
       <ErrorBox error={run.error ? errorText(run.error) : drafts.error ? errorText(drafts.error) : null} />

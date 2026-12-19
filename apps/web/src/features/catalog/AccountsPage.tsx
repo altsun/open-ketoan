@@ -19,7 +19,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; ô tìm, Mở rộng / Thu gọn, Thùng rác vào Bộ lọc (đóng góp)
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { BangDong, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { AccountPicker } from '@/components/pickers';
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
@@ -341,22 +341,18 @@ function TheoDoiChiTiet({ v, set }: { v: Partial<Account>; set: (p: Partial<Acco
   return (
     <fieldset className="fgroup">
       <legend title="Tích = dòng hạch toán vào tài khoản này có ô nhập thông tin đó; cột Mức quyết định có bắt buộc hay không">Theo dõi chi tiết theo</legend>
-      <table className="tk-muc">
-        <thead><tr><th>Theo dõi</th><th title={MUC_RANG_BUOC.map((m) => `${NHAN_MUC_RANG_BUOC[m]}: ${GIAI_THICH_MUC_RANG_BUOC[m]}`).join(' · ')}>Mức khi hạch toán <span className="hoi-nho">?</span></th></tr></thead>
-        <tbody>{THEO_DOI.map(([k, l, tip]) => {
+      {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung, ô giữ nguyên (đóng góp) */}
+      <BangDong className="tk-muc-khung" rows={THEO_DOI} rowKey={([k]) => k} rowClass={([k]) => (v[k] ? 'bat' : undefined)} cot={[
+        { key: 'theo-doi', ten: 'Theo dõi', o: ([k, l, tip]) => <label className="checkbox" title={tip}><input type="checkbox" checked={Boolean(v[k])} onChange={(e) => set({ [k]: e.target.checked } as Partial<Account>)} /> {l}</label> },
+        { key: 'muc', ten: <>Mức khi hạch toán <span className="hoi-nho">?</span></>, title: MUC_RANG_BUOC.map((m) => `${NHAN_MUC_RANG_BUOC[m]}: ${GIAI_THICH_MUC_RANG_BUOC[m]}`).join(' · '), o: ([k]) => {
           const chieu = CHIEU_CHI_TIET.find((x) => x.flag === k);
-          return (
-            <tr key={k} className={v[k] ? 'bat' : ''}>
-              <td><label className="checkbox" title={tip}><input type="checkbox" checked={Boolean(v[k])} onChange={(e) => set({ [k]: e.target.checked } as Partial<Account>)} /> {l}</label></td>
-              <td>{!v[k] ? <span className="muted">—</span>
-                : k === 'trackPartner' ? <span className="muted" title="Tài khoản theo dõi đối tượng ghi sổ công nợ theo từng đối tượng nên luôn phải chọn">Luôn bắt buộc</span>
-                  : KHONG_MUC.has(k) || !chieu ? <span className="muted">Phân loại, không chặn</span>
-                    : <select className="select input tk-muc-chon" value={muc(chieu.key)} title={GIAI_THICH_MUC_RANG_BUOC[muc(chieu.key)]} onChange={(e) => datMuc(chieu.key, e.target.value as MucRangBuoc)}>
-                      {MUC_RANG_BUOC.map((m) => <option key={m} value={m}>{NHAN_MUC_RANG_BUOC[m]}</option>)}</select>}</td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
+          return !v[k] ? <span className="muted">—</span>
+            : k === 'trackPartner' ? <span className="muted" title="Tài khoản theo dõi đối tượng ghi sổ công nợ theo từng đối tượng nên luôn phải chọn">Luôn bắt buộc</span>
+              : KHONG_MUC.has(k) || !chieu ? <span className="muted">Phân loại, không chặn</span>
+                : <select className="select input tk-muc-chon" value={muc(chieu.key)} title={GIAI_THICH_MUC_RANG_BUOC[muc(chieu.key)]} onChange={(e) => datMuc(chieu.key, e.target.value as MucRangBuoc)}>
+                  {MUC_RANG_BUOC.map((m) => <option key={m} value={m}>{NHAN_MUC_RANG_BUOC[m]}</option>)}</select>;
+        } },
+      ]} />
       <div className={`tk-muc-cau${cau.length ? '' : ' muted'}`}>{cau.length ? <>Khi hạch toán vào tài khoản này: <b>{cau.join('; ')}</b>.</> : 'Không tích mục nào: hạch toán không cần thông tin chi tiết.'}
         {c.motTrong.length === 0 && CHIEU_CHI_TIET.filter((x) => v[x.flag] && v.detailRule?.[x.key] === 'mot_trong').length === 1 && <span className="muted"> (nhóm "ít nhất một" chỉ có một mục nên mục đó là bắt buộc)</span>}</div>
     </fieldset>

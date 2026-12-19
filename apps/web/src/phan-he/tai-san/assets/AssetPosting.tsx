@@ -18,6 +18,8 @@ import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { ChonThue } from '@/lib/thueGtgt';
 import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Line = { debitAccount: string; creditAccount: string; amount: string; description: string; partnerCode: string; taxCode: string; taxAmount: string; costItem?: string; department?: string; contract?: string };
 interface Suggestion { asset: { code: string; name: string; kind: string; branchCode: string; currentCost: number; accumulated: number; remaining: number; lastPeriod: string | null }; lines: (Omit<Line, 'amount' | 'partnerCode' | 'taxCode' | 'taxAmount'> & { amount: number })[]; warnings: string[] }
@@ -26,6 +28,7 @@ const parseMoney = (s: string) => (s.trim() === '' ? undefined : Number(s.replac
 const blank = (p: Partial<Line> = {}): Line => ({ debitAccount: '', creditAccount: '', amount: '', description: '', partnerCode: '', taxCode: '', taxAmount: '', ...p });
 
 export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'increase' | 'decrease'; onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const [docDate, setDocDate] = useState(today());
   const [description, setDescription] = useState('');
@@ -71,25 +74,22 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
       <Field label={kind === 'increase' ? 'Nhà cung cấp (đối tượng của phiếu)' : 'Đối tượng của phiếu'}><PartnerPicker activeOnly value={partnerCode} onChange={setPartnerCode} placeholder="Không bắt buộc" /></Field>
       <Field label="Diễn giải" full><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
       <div className="full">
-        <table className="grid">
-          <thead><tr><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th><th>Thuế (mã / tiền)</th><th>Đối tượng dòng</th><th>Diễn giải</th><th /></tr></thead>
-          <tbody>
-            {lines.map((l, i) => (
-              <tr key={i}>
-                <td style={{ minWidth: 120 }}><AccountPicker postingOnly value={l.debitAccount} onChange={(debitAccount) => setLine(i, { debitAccount })} /></td>
-                <td style={{ minWidth: 120 }}><AccountPicker postingOnly value={l.creditAccount} onChange={(creditAccount) => setLine(i, { creditAccount })} placeholder="331, 112, 241…" /></td>
-                <td><input className="input num" style={{ width: 130 }} inputMode="numeric" value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: money(parseMoney(l.amount) ?? 0) })} /></td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <ChonThue value={l.taxCode} trong ngay={docDate} style={{ width: 130 }} onChange={(c) => setLine(i, { taxCode: c })} />{' '}
-                  {l.taxCode && <input className="input num" style={{ width: 100 }} value={l.taxAmount} onChange={(e) => setLine(i, { taxAmount: e.target.value })} />}
-                </td>
-                <td style={{ minWidth: 150 }}><PartnerPicker activeOnly value={l.partnerCode} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Như phiếu" /></td>
-                <td><input className="input" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
-                <td><button className="btn btn-sm" title="Bỏ dòng" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 size={14} /></button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <BangDong
+          rows={lines}
+          rowKey={(_l, i) => String(i)}
+          cot={[
+            { key: 'no', ten: 'TK Nợ', rong: 120, o: (l, i) => <AccountPicker postingOnly value={l.debitAccount} onChange={(debitAccount) => setLine(i, { debitAccount })} /> },
+            { key: 'co', ten: 'TK Có', rong: 120, o: (l, i) => <AccountPicker postingOnly value={l.creditAccount} onChange={(creditAccount) => setLine(i, { creditAccount })} placeholder="331, 112, 241…" /> },
+            { key: 'tien', ten: 'Số tiền', so: true, o: (l, i) => <input className="input num" style={{ width: 130 }} inputMode="numeric" aria-label={t('ketoan:amount')} value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: money(parseMoney(l.amount) ?? 0) })} /> },
+            { key: 'thue', ten: 'Thuế (mã / tiền)', o: (l, i) => <>
+              <ChonThue value={l.taxCode} trong ngay={docDate} style={{ width: 130 }} onChange={(c) => setLine(i, { taxCode: c })} />{' '}
+              {l.taxCode && <input className="input num" style={{ width: 100 }} aria-label={t('ketoan:tax.amount')} value={l.taxAmount} onChange={(e) => setLine(i, { taxAmount: e.target.value })} />}
+            </> },
+            { key: 'dt', ten: 'Đối tượng dòng', rong: 150, o: (l, i) => <PartnerPicker activeOnly value={l.partnerCode} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Như phiếu" /> },
+            { key: 'dg', ten: 'Diễn giải', o: (l, i) => <input className="input" aria-label={t('bang:line.description')} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /> },
+            { key: 'cn', ten: '', o: (_l, i) => <button className="btn btn-sm" title="Bỏ dòng" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 size={14} /></button> },
+          ]}
+        />
         <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
           <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank()])}><Plus size={14} /> Thêm dòng</button>
           {kind === 'decrease' && (
@@ -156,19 +156,19 @@ export function PlanDialog({ code, ky, onClose }: { code: string; /** Tháng đa
               {d.sourceDocNo ? <> · nguồn {d.sourceDocNo}</> : null} · Giá trị phân bổ <b>{money(d.depreciable)} đ</b>
             </div>
             <div className="table-wrap" style={{ maxHeight: 440 }}>
-              <table className="grid">
-                <thead><tr><th>Tháng</th><th>Trạng thái</th><th className="num" title="Số theo công thức của tháng (tháng đã ghi vẫn hiện để đối chiếu)">Theo lịch</th><th className="num">Đã ghi sổ</th>
-                  <th className="num" title="Cộng dồn số theo lịch">Luỹ kế theo lịch</th><th className="num">Còn theo lịch</th><th>Chứng từ ghi sổ</th></tr></thead>
-                <tbody>
-                  {d.months.map((m) => { const s = tt(m); return (
-                    <tr key={m.period}>
-                      <td>{mm(m.period)}</td><td><span className={s.c}>{s.t}</span></td>
-                      <td className="num">{money(m.scheduled ?? m.amount)}</td><td className="num">{m.status === 'posted' ? money(m.posted ?? m.amount) : 0}</td>
-                      <td className="num">{money(m.scheduledAccumulated ?? m.accumulated)}</td><td className="num">{money(m.scheduledRemaining ?? m.remaining)}</td>
-                      <td className="mono">{m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : <span className="muted">—</span>}</td>
-                    </tr>); })}
-                </tbody>
-              </table>
+              <BangDong
+                rows={d.months}
+                rowKey={(m) => m.period}
+                cot={[
+                  { key: 'thang', ten: 'Tháng', o: (m) => mm(m.period) },
+                  { key: 'tt', ten: 'Trạng thái', o: (m) => { const s = tt(m); return <span className={s.c}>{s.t}</span>; } },
+                  { key: 'lich', ten: 'Theo lịch', so: true, title: 'Số theo công thức của tháng (tháng đã ghi vẫn hiện để đối chiếu)', o: (m) => money(m.scheduled ?? m.amount) },
+                  { key: 'ghi', ten: 'Đã ghi sổ', so: true, o: (m) => (m.status === 'posted' ? money(m.posted ?? m.amount) : 0) },
+                  { key: 'lk', ten: 'Luỹ kế theo lịch', so: true, title: 'Cộng dồn số theo lịch', o: (m) => money(m.scheduledAccumulated ?? m.accumulated) },
+                  { key: 'con', ten: 'Còn theo lịch', so: true, o: (m) => money(m.scheduledRemaining ?? m.remaining) },
+                  { key: 'ct', ten: 'Chứng từ ghi sổ', oClass: () => 'mono', o: (m) => (m.status === 'posted' ? <a className="ct-link" href={`/he-thong/so-chung-tu?q=${encodeURIComponent(`KH ${mm(m.period)} ${d.branchCode}`)}&xem=danh-sach&trang-thai=all`} title="Mở chứng từ ở Sổ chứng từ (HT18)">KH {mm(m.period)} {d.branchCode}</a> : <span className="muted">—</span>) },
+                ]}
+              />
             </div>
             {thangXem && (
               <div style={{ marginTop: 8, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>

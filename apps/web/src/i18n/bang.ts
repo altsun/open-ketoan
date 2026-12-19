@@ -1,0 +1,53 @@
+// [2026-12-20 01:42 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: vùng chữ `bang` — lý do khoá ô, nhãn ô của các bảng đã chuyển sang BangDong (đóng góp)
+/**
+ * Vùng `bang`: chữ của các bảng nhập liệu đã chuyển sang `BangDong` (bộ khung chung) — lý do ô bị khoá (SC-UI-1)
+ * và nhãn đọc màn hình của ô không có tiêu đề riêng. Chữ dùng chung nhiều màn (Số tiền, Tiền thuế, Diễn giải, ĐVT) lấy ở vùng `ketoan`.
+ */
+export const CHU_BANG = {
+  vi: {
+    'chon': 'Chọn {ten}',
+    'connection.enable': 'Bật kết nối {code}',
+    'connection.primary': 'Kết nối chính {code}',
+    'connection.code_locked': 'Mã kết nối đã lưu không đổi được: là Nguồn của chứng từ đã kéo về',
+    'connection.testing': 'Đang thử kết nối…',
+    'connection.test_tip': 'Thử kéo từ kết nối này',
+    'doc_mode.need_permission': 'Đổi chế độ cần quyền cấu hình (kế toán trưởng)',
+    'intake.compare': 'So {label}',
+    'schedule.paid_only': 'Chỉ nhập khi kỳ ở trạng thái Đã trả — đổi Trạng thái sang Đã trả trước',
+    'voucher.settle_view_only': 'Phiếu đang ở chế độ xem — bấm Sửa để chọn khoản trả',
+    'api_try.param_in': 'Ở',
+    'debt.offset_need_permission': 'Cần quyền ghi công nợ để đối trừ',
+    'debt.offset_line': 'Đối trừ {docNo}',
+    'debt.undo_pending': 'Đang gỡ một lần đối trừ, chờ xong',
+    'debt.undo_tip': 'Gỡ lần đối trừ này',
+    'opening.view_only': 'Số dư đầu kỳ đang ở chế độ xem — bấm Sửa để chỉnh',
+    'opening.debit': 'Dư Nợ',
+    'opening.credit': 'Dư Có',
+    'line.description': 'Diễn giải dòng',
+    'asset.name': 'Tên tài sản',
+    'asset.card_per_unit': 'Mỗi chiếc một thẻ',
+  },
+  en: {
+    'chon': 'Select {ten}',
+    'connection.enable': 'Enable connection {code}',
+    'connection.primary': 'Primary connection {code}',
+    'connection.code_locked': 'A saved connection code cannot change: it is the Source of documents already pulled',
+    'connection.testing': 'Testing connection…',
+    'connection.test_tip': 'Test pulling from this connection',
+    'doc_mode.need_permission': 'Changing the mode needs the configuration permission (chief accountant)',
+    'intake.compare': 'Compare {label}',
+    'schedule.paid_only': 'Only when the period is Paid — set Status to Paid first',
+    'voucher.settle_view_only': 'The voucher is read-only — click Edit to choose what it pays',
+    'api_try.param_in': 'In',
+    'debt.offset_need_permission': 'Offsetting needs the debt write permission',
+    'debt.offset_line': 'Offset {docNo}',
+    'debt.undo_pending': 'Removing an offset, please wait',
+    'debt.undo_tip': 'Remove this offset',
+    'opening.view_only': 'Opening balances are read-only — click Edit to change them',
+    'opening.debit': 'Debit balance',
+    'opening.credit': 'Credit balance',
+    'line.description': 'Line description',
+    'asset.name': 'Asset name',
+    'asset.card_per_unit': 'One card per unit',
+  },
+} as const;

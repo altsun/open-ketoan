@@ -18,7 +18,9 @@ import { getLesson } from '@/help/guides';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { RemedyView } from '@/components/RemedyView';
 import { Drawer, Empty, ErrorBox, Loading, Modal } from '@/components/ui';
+import { BangDong } from '@/components/khung';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type IntakeTab = 'inbox' | 'resolved' | 'trial';
 
@@ -286,6 +288,7 @@ function IntakeDetail({ id, onClose }: { id: string; onClose: () => void }) {
 
 /** Lịch sử lần thử: nguồn gửi + từng bản vá; chọn hai dòng để so mã. */
 function History({ item }: { item: InboxItem }) {
+  const { t } = useT();
   const rows = useMemo(() => {
     const p = item.patches;
     // Mã lúc nguồn gửi = mã sau bản vá đầu, bỏ mã mới, thêm mã đã hết (máy chủ chỉ giữ phát hiện mới nhất).
@@ -301,18 +304,16 @@ function History({ item }: { item: InboxItem }) {
   return (
     <div style={{ marginTop: 10 }}>
       <div style={{ fontWeight: 600, marginBottom: 4 }}>Lịch sử lần thử</div>
-      <table className="grid full">
-        <thead><tr><th>So</th><th>Lần</th><th>Lúc</th><th>Ai / nguồn</th><th>Điểm</th><th>Mã</th><th>Lý do</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <td><input type="checkbox" checked={pick.includes(r.key)} onChange={() => toggle(r.key)} /></td>
-              <td>{r.label}</td><td>{dateTimeShort(r.at)}</td><td>{r.who}</td><td>{r.score ?? '—'}</td>
-              <td style={{ fontSize: 12 }}>{r.codes.join(' ') || '—'}</td><td style={{ fontSize: 12 }}>{r.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung (đóng góp) */}
+      <BangDong className="full" rows={rows} rowKey={(r) => r.key} cot={[
+        { key: 'so', ten: 'So', o: (r) => <input type="checkbox" aria-label={t('bang:intake.compare', { label: r.label })} checked={pick.includes(r.key)} onChange={() => toggle(r.key)} /> },
+        { key: 'lan', ten: 'Lần', o: (r) => r.label },
+        { key: 'luc', ten: 'Lúc', o: (r) => dateTimeShort(r.at) },
+        { key: 'ai', ten: 'Ai / nguồn', o: (r) => r.who },
+        { key: 'diem', ten: 'Điểm', o: (r) => r.score ?? '—' },
+        { key: 'ma', ten: 'Mã', o: (r) => r.codes.join(' ') || '—' },
+        { key: 'ly-do', ten: 'Lý do', o: (r) => r.note },
+      ]} />
       {a && b && (
         <div style={{ fontSize: 12, marginTop: 4 }}>
           {a.label} → {b.label}: hết <b className="text-ok">{a.codes.filter((c) => !b.codes.includes(c)).join(', ') || '—'}</b> · mới <b className="text-bad">{b.codes.filter((c) => !a.codes.includes(c)).join(', ') || '—'}</b>

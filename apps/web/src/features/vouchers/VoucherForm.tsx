@@ -31,6 +31,8 @@ import { PrintButton } from '@/components/print';
 import { SignaturePanel, useSignatures } from './Signatures';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export const VOUCHER_META: Record<VoucherType, { title: string; code: string; path: string; helpKey: string; party: string; moneyLabel: string; counterLabel: string }> = {
   receipt: { title: 'Phiếu thu', code: 'ACC51', path: '/nghiep-vu/phieu-thu', helpKey: 'phieu-thu-chi', party: 'Người nộp tiền', moneyLabel: 'Thu vào quỹ tiền mặt (TK Nợ)', counterLabel: 'TK ghi Có' },
@@ -67,6 +69,7 @@ const showAmount = (s: string): string => (parseAmount(s) ? money(parseAmount(s)
 const useDimension = (kind: string) => useQuery({ queryKey: ['dimensions', kind], queryFn: () => api.get<Dimension[]>(`/api/v1/dimensions/${kind}`), staleTime: 60_000 });
 
 export function VoucherForm({ type, existing, initial, template, onClose, onSaved }: { type: VoucherType; existing?: ExistingVoucher; initial?: VoucherTemplateInput; template?: TemplateDraft; onClose: () => void; onSaved: (docNo: string, docDate: string) => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const meta = VOUCHER_META[type];
   /** Phiếu có một tài khoản tiền chung cho cả phiếu (thu, chi, báo có, báo nợ). */
@@ -420,18 +423,21 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
           <h3 style={{ fontSize: 14, margin: '4px 0 6px' }}>Khoản công nợ còn mở của {partnerName ?? h.partnerCode} — phiếu này thanh toán cho khoản nào</h3>
           {!partnerName ? <div className="muted">Chọn đối tượng công nợ trước.</div> : openItemsQ.isLoading ? <div className="muted">Đang tải…</div> : !openItems.length ? <div className="muted">Đối tượng không còn khoản nào để thanh toán; số tiền của phiếu sẽ nằm lại là khoản trả trước.</div> : (
             <div style={{ maxHeight: '26vh', overflow: 'auto' }}>
-              <table className="grid">
-                {/* [2026-12-11 06:40 PM Nguyễn Văn Thủy] BANG-LOI — khoản công nợ của phiếu mua mang số bút toán (PK…); thêm cột Diễn giải có số phiếu mua (NM… / CP…) để chọn đúng khoản trả (đóng góp) */}
-                <thead><tr><th>Hạn TT</th><th>Ngày CT</th><th>Số chứng từ</th><th title="Diễn giải của chứng từ gốc — có số phiếu mua / phiếu bán (vd NM…, CP…) để nhận ra khoản cần trả">Diễn giải</th><th>TK</th><th className="num">Còn lại</th><th className="num" style={{ width: 170 }}>Trả lần này</th></tr></thead>
-                <tbody>
-                  {openItems.map((i) => (
-                    <tr key={i.id}>
-                      <td className={i.overdueDays ? 'text-bad' : undefined}>{showDate(i.dueDate)}</td><td>{showDate(i.docDate)}</td><td className="mono">{i.docNo}</td><td style={{ maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={i.description}>{i.description}</td><td className="mono">{i.accountCode}</td><td className="num">{money(i.remaining, { blankZero: false })}</td>
-                      <td><input className="input num" inputMode="numeric" disabled={readOnly} value={settle[i.id] ?? ''} placeholder="0" onChange={(e) => setSettle((s) => ({ ...s, [i.id]: e.target.value }))} onBlur={() => setSettle((s) => ({ ...s, [i.id]: showAmount(s[i.id] ?? '') }))} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* [2026-12-11 06:40 PM Nguyễn Văn Thủy] BANG-LOI — khoản công nợ của phiếu mua mang số bút toán (PK…); thêm cột Diễn giải có số phiếu mua (NM… / CP…) để chọn đúng khoản trả (đóng góp) */}
+              {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng khoản còn mở dùng BangDong của khung thay <table> thô; ô Trả lần này khoá có lý do khi phiếu chỉ xem (đóng góp) */}
+              <BangDong
+                rows={openItems}
+                rowKey={(i) => i.id}
+                cot={[
+                  { key: 'han', ten: 'Hạn TT', o: (i) => <span className={i.overdueDays ? 'text-bad' : undefined}>{showDate(i.dueDate)}</span> },
+                  { key: 'ngay', ten: 'Ngày CT', o: (i) => showDate(i.docDate) },
+                  { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (i) => i.docNo },
+                  { key: 'dg', ten: 'Diễn giải', title: 'Diễn giải của chứng từ gốc — có số phiếu mua / phiếu bán (vd NM…, CP…) để nhận ra khoản cần trả', oTitle: (i) => i.description, o: (i) => <span style={{ display: 'inline-block', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>{i.description}</span> },
+                  { key: 'tk', ten: 'TK', oClass: () => 'mono', o: (i) => i.accountCode },
+                  { key: 'con', ten: 'Còn lại', so: true, o: (i) => money(i.remaining, { blankZero: false }) },
+                  { key: 'tra', ten: 'Trả lần này', so: true, rong: 170, o: (i) => <input className="input num" inputMode="numeric" disabled={readOnly} title={readOnly ? t('bang:voucher.settle_view_only') : undefined} value={settle[i.id] ?? ''} placeholder="0" onChange={(e) => setSettle((s) => ({ ...s, [i.id]: e.target.value }))} onBlur={() => setSettle((s) => ({ ...s, [i.id]: showAmount(s[i.id] ?? '') }))} /> },
+                ]}
+              />
             </div>
           )}
           {settleTotal > 0 && <div className="muted" style={{ marginTop: 6 }}>Thanh toán cho các khoản đã chọn: <b>{money(settleTotal)}</b>{total > settleTotal ? <> · phần còn lại <b>{money(total - settleTotal)}</b> là khoản trả trước, đối trừ sau ở màn Khoản công nợ và đối trừ</> : null}</div>}

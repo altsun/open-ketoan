@@ -11,15 +11,18 @@ import { Plug, Plus, Trash2 } from 'lucide-react';
 import { CONNECTION_KINDS, CONNECTION_KIND_TEXT, type Connection, type ConnectionView, type PullResult } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Modal } from '@/components/ui';
+import { BangDong } from '@/components/khung';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
 import { NgayInput } from '@/components/NgayInput';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export const useConnections = () => useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections'), staleTime: 30_000 }).data ?? [];
 
 const blank = (): Connection => ({ code: '', name: '', kind: 'standard', url: '', apiKey: '', apiSecret: '', branchCode: '', taxCode: 'KCT', methodMap: {}, enabled: true, primary: false, note: '' });
 
 export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; canEdit: boolean }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections') });
   const [draft, setDraft] = useState<Connection[] | null>(null);
@@ -34,6 +37,10 @@ export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; ca
     mutationFn: (code: string) => api.post<{ ok: boolean; message: string }>(`/api/v1/connections/${code}/test`),
     onSuccess: (r, code) => setTested((t) => ({ ...t, [code]: `${r.ok ? '✓' : '✗'} ${r.message}` })),
   });
+  // [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-1: lý do khoá ô của bảng kết nối (đóng góp)
+  const khoaSua = canEdit ? undefined : 'Cần quyền cấu hình (kế toán trưởng) để sửa kết nối';
+  const luuRoi = (c: Connection) => Boolean(q.data?.some((x) => x.code === c.code));
+  const chiWoo = (c: Connection) => khoaSua ?? (c.kind !== 'woocommerce' ? 'Chỉ dùng cho kết nối WooCommerce' : undefined);
   return (
     <Modal wide title="Kết nối hệ thống khác" onClose={onClose}
       footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} onClick={() => save.mutate()}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
@@ -44,46 +51,39 @@ export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; ca
         <b> Đổi hình thức</b>: hình thức thanh toán bên nguồn đặt tên khác danh mục thì khai <span className="mono">MÃ NGUỒN=MÃ HÌNH THỨC</span>, mỗi dòng một cặp.
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
-      <table className="grid full">
-        <thead><tr><th>Mã</th><th>Tên</th><th>Kiểu</th><th>Đường dẫn</th><th>Khoá</th><th>Khoá bí mật</th><th>Chi nhánh</th><th>Loại thuế</th><th title="Mã hình thức thanh toán bên nguồn = mã đã khai ở Hình thức thanh toán, mỗi dòng một cặp">Đổi hình thức</th><th>Bật</th><th title="Kết nối chính tới hệ thống bán hàng: danh mục Chi nhánh hiện website đang nối với từng chi nhánh qua kết nối này">Chính</th><th>Lần kéo gần nhất</th><th /></tr></thead>
-        <tbody>
-          {list.map((c, i) => {
-            const saved = q.data?.find((x) => x.code === c.code);
-            return (
-              <tr key={i}>
-                <td><input className="input mono" style={{ width: 110 }} value={c.code} disabled={!canEdit || Boolean(saved)} onChange={(e) => put(i, { code: e.target.value.toLowerCase() })} placeholder="btsoft" /></td>
-                <td><input className="input" style={{ width: 160 }} value={c.name} disabled={!canEdit} onChange={(e) => put(i, { name: e.target.value })} /></td>
-                <td>
-                  <select className="select input" value={c.kind} disabled={!canEdit} onChange={(e) => put(i, { kind: e.target.value as Connection['kind'] })}>
-                    {CONNECTION_KINDS.map((k) => <option key={k} value={k}>{CONNECTION_KIND_TEXT[k]}</option>)}
-                  </select>
-                </td>
-                <td><input className="input mono" style={{ width: 260 }} value={c.url} disabled={!canEdit} onChange={(e) => put(i, { url: e.target.value })} placeholder={c.kind === 'woocommerce' ? 'https://shop.vn' : 'https://…/wp-json/tgs-acc/v1/pending'} /></td>
-                <td><input className="input mono" style={{ width: 120 }} value={c.apiKey} disabled={!canEdit} onChange={(e) => put(i, { apiKey: e.target.value })} /></td>
-                <td><input className="input mono" style={{ width: 120 }} value={c.apiSecret} disabled={!canEdit || c.kind !== 'woocommerce'} onChange={(e) => put(i, { apiSecret: e.target.value })} /></td>
-                <td><input className="input mono" style={{ width: 90 }} value={c.branchCode} disabled={!canEdit || c.kind !== 'woocommerce'} onChange={(e) => put(i, { branchCode: e.target.value })} /></td>
-                <td><input className="input mono" style={{ width: 60 }} value={c.taxCode} disabled={!canEdit || c.kind !== 'woocommerce'} onChange={(e) => put(i, { taxCode: e.target.value.toUpperCase() })} /></td>
-                <td>
-                  <textarea className="input mono" rows={1} style={{ width: 190, fontSize: 12 }} disabled={!canEdit} placeholder="QR-DI-BIDB=QR-VTB-CT"
-                    key={`${i}-${JSON.stringify(c.methodMap)}`} defaultValue={Object.entries(c.methodMap).map(([k, v]) => `${k}=${v}`).join('\n')}
-                    onBlur={(e) => put(i, { methodMap: parseMethodMap(e.target.value) })} />
-                </td>
-                <td><input type="checkbox" checked={c.enabled} disabled={!canEdit} onChange={(e) => put(i, { enabled: e.target.checked })} /></td>
-                <td><input type="radio" name="conn-primary" checked={Boolean(c.primary)} disabled={!canEdit || c.kind !== 'standard'} title={c.kind !== 'standard' ? 'Chỉ kết nối đầu chuẩn' : 'Kết nối chính'}
-                  onChange={() => setDraft(list.map((x, j) => ({ ...x, primary: j === i })))} /></td>
-                <td className="muted" style={{ fontSize: 12 }}>
-                  {saved?.lastPull ? `${dateTimeShort(saved.lastPull.at)}: ${saved.lastPull.received} mới, ${saved.lastPull.unchanged} không đổi${saved.lastPull.errors ? `, ${saved.lastPull.errors} lỗi` : ''}` : ''}
-                  {tested[c.code] && <div>{tested[c.code]}</div>}
-                </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  {saved && !draft && <button className="btn btn-sm" disabled={test.isPending} onClick={() => test.mutate(c.code)}><Plug size={13} /> Thử</button>}
-                  {canEdit && <button className="btn btn-sm" title="Bỏ kết nối" onClick={() => setDraft(list.filter((_, k) => k !== i))}><Trash2 size={13} /></button>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung, ô giữ nguyên; ô bị khoá nói lý do (SC-UI-1) (đóng góp) */}
+      <BangDong className="full" rows={list} rowKey={(_, i) => String(i)} cot={[
+        { key: 'ma', ten: 'Mã', o: (c, i) => { const saved = luuRoi(c); return <input className="input mono" style={{ width: 110 }} value={c.code} disabled={!canEdit || saved} title={!canEdit ? khoaSua : saved ? t('bang:connection.code_locked') : undefined} onChange={(e) => put(i, { code: e.target.value.toLowerCase() })} placeholder="btsoft" />; } },
+        { key: 'ten', ten: 'Tên', o: (c, i) => <input className="input" style={{ width: 160 }} value={c.name} disabled={!canEdit} title={khoaSua} onChange={(e) => put(i, { name: e.target.value })} /> },
+        { key: 'kieu', ten: 'Kiểu', o: (c, i) => (
+          <select className="select input" value={c.kind} disabled={!canEdit} title={khoaSua} onChange={(e) => put(i, { kind: e.target.value as Connection['kind'] })}>
+            {CONNECTION_KINDS.map((k) => <option key={k} value={k}>{CONNECTION_KIND_TEXT[k]}</option>)}
+          </select>
+        ) },
+        { key: 'url', ten: 'Đường dẫn', o: (c, i) => <input className="input mono" style={{ width: 260 }} value={c.url} disabled={!canEdit} title={khoaSua} onChange={(e) => put(i, { url: e.target.value })} placeholder={c.kind === 'woocommerce' ? 'https://shop.vn' : 'https://…/wp-json/tgs-acc/v1/pending'} /> },
+        { key: 'khoa', ten: 'Khoá', o: (c, i) => <input className="input mono" style={{ width: 120 }} value={c.apiKey} disabled={!canEdit} title={khoaSua} onChange={(e) => put(i, { apiKey: e.target.value })} /> },
+        { key: 'bi-mat', ten: 'Khoá bí mật', o: (c, i) => <input className="input mono" style={{ width: 120 }} value={c.apiSecret} disabled={Boolean(chiWoo(c))} title={chiWoo(c)} onChange={(e) => put(i, { apiSecret: e.target.value })} /> },
+        { key: 'chi-nhanh', ten: 'Chi nhánh', o: (c, i) => <input className="input mono" style={{ width: 90 }} value={c.branchCode} disabled={Boolean(chiWoo(c))} title={chiWoo(c)} onChange={(e) => put(i, { branchCode: e.target.value })} /> },
+        { key: 'thue', ten: 'Loại thuế', o: (c, i) => <input className="input mono" style={{ width: 60 }} value={c.taxCode} disabled={Boolean(chiWoo(c))} title={chiWoo(c)} onChange={(e) => put(i, { taxCode: e.target.value.toUpperCase() })} /> },
+        { key: 'doi-hinh-thuc', ten: 'Đổi hình thức', title: 'Mã hình thức thanh toán bên nguồn = mã đã khai ở Hình thức thanh toán, mỗi dòng một cặp', o: (c, i) => (
+          <textarea className="input mono" rows={1} style={{ width: 190, fontSize: 12 }} disabled={!canEdit} title={khoaSua} placeholder="QR-DI-BIDB=QR-VTB-CT"
+            key={`${i}-${JSON.stringify(c.methodMap)}`} defaultValue={Object.entries(c.methodMap).map(([k, v]) => `${k}=${v}`).join('\n')}
+            onBlur={(e) => put(i, { methodMap: parseMethodMap(e.target.value) })} />
+        ) },
+        { key: 'bat', ten: 'Bật', o: (c, i) => <input type="checkbox" aria-label={t('bang:connection.enable', { code: c.code })} checked={c.enabled} disabled={!canEdit} title={khoaSua} onChange={(e) => put(i, { enabled: e.target.checked })} /> },
+        { key: 'chinh', ten: 'Chính', title: 'Kết nối chính tới hệ thống bán hàng: danh mục Chi nhánh hiện website đang nối với từng chi nhánh qua kết nối này', o: (c, i) => (
+          <input type="radio" name="conn-primary" aria-label={t('bang:connection.primary', { code: c.code })} checked={Boolean(c.primary)} disabled={!canEdit || c.kind !== 'standard'} title={!canEdit ? khoaSua : c.kind !== 'standard' ? 'Chỉ kết nối đầu chuẩn' : 'Kết nối chính'}
+            onChange={() => setDraft(list.map((x, j) => ({ ...x, primary: j === i })))} />
+        ) },
+        { key: 'lan-keo', ten: 'Lần kéo gần nhất', oClass: () => 'muted', o: (c) => { const saved = q.data?.find((x) => x.code === c.code); return (<>
+          {saved?.lastPull ? `${dateTimeShort(saved.lastPull.at)}: ${saved.lastPull.received} mới, ${saved.lastPull.unchanged} không đổi${saved.lastPull.errors ? `, ${saved.lastPull.errors} lỗi` : ''}` : ''}
+          {tested[c.code] && <div>{tested[c.code]}</div>}
+        </>); } },
+        { key: 'chuc-nang', ten: '', o: (c, i) => (<>
+          {luuRoi(c) && !draft && <button className="btn btn-sm" disabled={test.isPending} title={test.isPending ? t('bang:connection.testing') : t('bang:connection.test_tip')} onClick={() => test.mutate(c.code)}><Plug size={13} /> Thử</button>}
+          {canEdit && <button className="btn btn-sm" title="Bỏ kết nối" onClick={() => setDraft(list.filter((_, k) => k !== i))}><Trash2 size={13} /></button>}
+        </>) },
+      ]} />
       {canEdit && <button className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setDraft([...list, blank()])}><Plus size={13} /> Thêm kết nối</button>}
       {!canEdit && <div className="full muted" style={{ marginTop: 6, fontSize: 12 }}>Sửa kết nối cần quyền cấu hình (kế toán trưởng).</div>}
     </Modal>
