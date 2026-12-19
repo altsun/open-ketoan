@@ -38,7 +38,6 @@ import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
 import type { PostingPart } from './stock.rule.js';
 import { assertUnitResolved } from '../internal-unit.js';
-
 function cashAccount(ctx: RuleContext, methodCode: string): string {
   const { account, isReceivable } = ctx.resolver.paymentAccount(methodCode);
   if (isReceivable) throw Errors.posting(`Hình thức ${methodCode} là ghi nợ, không phải tiền: không dùng cho phiếu tiền`);

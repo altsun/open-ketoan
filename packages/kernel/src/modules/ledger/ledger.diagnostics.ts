@@ -20,7 +20,6 @@ import { MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
 import { internalUnitPolicy } from '../posting/internal-unit.js';
 import { SCREENS, STOP_THE_LINE_STEP } from '@ketoan/contracts';
-
 const SAMPLE = 20;
 /** Sự việc Kernel tự sinh (kết chuyển, giá vốn, khấu hao): ghi sổ qua eventStore (PHASES 2.1). */
 const INTERNAL = ['closing', 'cogs', 'depreciation'];
