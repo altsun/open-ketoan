@@ -1,5 +1,5 @@
 <!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chữ chốt phần nối cửa nạp, đối soát theo nghĩa vụ; ma trận 14 nghiệp vụ; ca T12–T25; kế hoạch đo -->
-# 21 · P0 — Một quyết định cho mọi đường ghi, đối soát theo nghĩa vụ
+# 22 · P0 — Một quyết định cho mọi đường ghi, đối soát theo nghĩa vụ
 
 Bổ sung cho [19](19-THIET-KE-P0-DON-VI-NOI-BO.md); chỗ khác nhau thì tệp này thắng. Chính sách kế toán Q1–Q6 **chưa duyệt**. Mặc định vẫn là `cost_group`.
 
