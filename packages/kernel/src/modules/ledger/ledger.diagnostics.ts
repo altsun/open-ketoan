@@ -383,3 +383,36 @@ LEDGER_DIAGNOSTICS.push({
     sql`SELECT count(*)::int AS n FROM bizcity_internal_pair_reconciliation(${s.tenantId}, ${s.to ? sql`${s.to}::date` : sql`current_date`})`,
     sql`SELECT x.key, count(*) OVER ()::int AS total FROM (${internalPairSamples(s)}) x ORDER BY x.ord, x.key LIMIT ${SAMPLE}`),
 });
+
+// [2026-12-19 08:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-9: khoản đối trừ lập theo phiên bản cũ của chứng từ được trả (to_version 0258, chữ chốt PHASE-048 · 20)
+/** Khoản đối trừ còn hiệu lực, hai chiều (chứng từ tiền → chứng từ được trả), có liên kết settles đã ghim phiên bản. */
+const pinnedSettlements = (s: DiagScope) => sql`
+    SELECT x.src_key, x.tgt_key, l.to_version AS pinned, x.tgt_version AS current, a.created_at < x.tgt_received AS before_current
+      FROM debt_allocations a
+      JOIN debt_items di ON di.id = a.debit_item_id JOIN accounting_events d ON d.id = di.event_id
+      JOIN debt_items ci ON ci.id = a.credit_item_id JOIN accounting_events c ON c.id = ci.event_id
+      CROSS JOIN LATERAL (VALUES (d.id, d.doc_type, d.doc_key, di.branch_id, c.doc_key, c.version, c.received_at), (c.id, c.doc_type, c.doc_key, ci.branch_id, d.doc_key, d.version, d.received_at))
+        x(src_id, src_type, src_key, src_branch, tgt_key, tgt_version, tgt_received)
+      JOIN document_links l ON l.tenant_id = a.tenant_id AND l.role = 'settles' AND l.to_version IS NOT NULL
+       AND l.from_ref = bizcity_ledger_doc_ref(x.src_type, x.src_id) AND l.to_ref = 'ledger.event:' || x.tgt_key
+     WHERE ${scoped(s, 'a', 'alloc_date', null)} ${s.branchId ? sql`AND x.src_branch = ${s.branchId}` : sql``}`;
+
+LEDGER_DIAGNOSTICS.push({
+  code: 'DOC_LINK_VERSION_STALE', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
+  remedy: {
+    steps: [
+      { text: 'Mở chứng từ được thanh toán trong mẫu (bên phải dấu →), so số tiền bản hiện hành với phiên bản lúc đối trừ', screen: SCREENS.ACC40, role: 'accountant' },
+      { text: 'Khoản đối trừ không còn đúng thì gỡ rồi đối trừ lại theo bản hiện hành', screen: SCREENS.ACC40, role: 'accountant' },
+    ],
+    owner: 'accountant', verify: { code: 'DOC_LINK_VERSION_STALE' },
+    forbid: ['Không sửa to_version trong CSDL để hết cảnh báo'],
+  },
+  title: 'Khoản đối trừ công nợ lập theo phiên bản hiện hành của chứng từ được thanh toán',
+  fix: 'Chứng từ được thanh toán đã ra phiên bản mới sau khi đối trừ: khoản đối trừ vẫn đứng nhưng dựa trên nội dung cũ. So lại số tiền; cần thì gỡ và đối trừ lại.',
+  run: (trx, s) => sqlCounts(trx,
+    sql`SELECT count(*)::int AS n FROM (${pinnedSettlements(s)}) p`,
+    sql`SELECT y.key, count(*) OVER ()::int AS total FROM (
+          SELECT DISTINCT p.src_key || '→' || p.tgt_key || ':v' || p.pinned || '/v' || p.current AS key
+            FROM (${pinnedSettlements(s)}) p WHERE p.before_current AND p.pinned < p.current) y
+         ORDER BY y.key LIMIT ${SAMPLE}`),
+});
