@@ -12,6 +12,7 @@ const P = 'phieu-ban:read';
 export default defineWebModule({
   key: 'phieu-ban',
   label: 'Phiếu bán nhập tay',
-  menu: [{ key: 'don-dat-hang', label: 'Đơn đặt hàng', path: '/app/phieu-ban/don-dat-hang', code: 'BH20', permission: P }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'don-dat-hang', label: 'Đơn đặt hàng', labelKey: 'phieu-ban:menu.don_dat_hang', path: '/app/phieu-ban/don-dat-hang', code: 'BH20', permission: P }],
   routes: [{ path: '/app/phieu-ban/don-dat-hang', component: DonDatHangPage, permission: P }],
 });

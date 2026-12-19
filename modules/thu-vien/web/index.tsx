@@ -5,6 +5,7 @@ import { KhoThuVienPage } from './screens/KhoThuVienPage';
 export default defineWebModule({
   key: 'thu-vien',
   label: 'Kho thư viện',
-  menu: [{ key: 'kho-thu-vien', label: 'Kho thư viện', path: '/app/thu-vien/kho', code: 'HT14', permission: 'catalog:read' }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'kho-thu-vien', label: 'Kho thư viện', labelKey: 'thu-vien:menu.kho_thu_vien', path: '/app/thu-vien/kho', code: 'HT14', permission: 'catalog:read' }],
   routes: [{ path: '/app/thu-vien/kho', component: KhoThuVienPage, permission: 'catalog:read' }],
 });

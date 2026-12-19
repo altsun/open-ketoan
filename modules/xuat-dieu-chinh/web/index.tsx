@@ -8,6 +8,7 @@ const P = 'xuat-dieu-chinh:phieu-xem';
 export default defineWebModule({
   key: 'xuat-dieu-chinh',
   label: 'Phiếu xuất điều chỉnh',
-  menu: [{ key: 'xuat-dieu-chinh-phieu', label: 'Phiếu xuất điều chỉnh', path: '/app/xuat-dieu-chinh', code: 'BH06', permission: P }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'xuat-dieu-chinh-phieu', label: 'Phiếu xuất điều chỉnh', labelKey: 'xuat-dieu-chinh:menu.phieu', path: '/app/xuat-dieu-chinh', code: 'BH06', permission: P }],
   routes: [{ path: '/app/xuat-dieu-chinh', component: XuatDieuChinhPage, permission: P }],
 });
