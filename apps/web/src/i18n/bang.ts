@@ -56,6 +56,9 @@ export const CHU_BANG = {
     'debt.over': 'Tổng đối trừ vượt số còn lại của khoản này',
     'bctc.custom_only': 'Chọn Kỳ báo cáo = Tùy chọn để sửa ngày',
     'bctc.need_audited': 'Tích "BCTC đã được kiểm toán" để chọn ý kiến kiểm toán',
+    'chon_het': 'Chọn hết',
+    'tong': 'Tổng',
+    'discount.account': 'TK chiết khấu',
   },
   en: {
     'chon': 'Select {ten}',
@@ -109,5 +112,8 @@ export const CHU_BANG = {
     'debt.over': 'The total offset exceeds what remains on this item',
     'bctc.custom_only': 'Set Report period = Custom to edit the dates',
     'bctc.need_audited': 'Tick "Financial statements audited" to choose the audit opinion',
+    'chon_het': 'Select all',
+    'tong': 'Total',
+    'discount.account': 'Discount account',
   },
 } as const;

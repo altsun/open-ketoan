@@ -80,6 +80,7 @@ function TongTien({ c, label }: { c: DocCalc; label: string }) {
   const total = c.beforeTax + c.tax;
   return (
     <>
+      {/* vf-ngoai-le: mẫu in phiếu mua (khối ký, tổng tiền canh phải theo mẫu chứng từ giấy) */}
       <table className="pd-fields" style={{ width: '58%', marginLeft: 'auto' }}>
         <tbody>
           <tr><td>Tiền hàng:</td><td className="pd-right">{m(c.gross)}</td></tr>
@@ -241,7 +242,7 @@ function DoiHangSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
       {part('I. HÀNG TRẢ LẠI NHÀ CUNG CẤP', out)}
       {part(out.length ? 'II. HÀNG NHẬN VỀ' : 'HÀNG ĐỔI', inn)}
       {x && (
-        <table className="pd-fields" style={{ width: '62%', marginLeft: 'auto', marginTop: 6 }}>
+        <table className="pd-fields" style={{ width: '62%', marginLeft: 'auto', marginTop: 6 }}>{/* vf-ngoai-le: mẫu in phiếu mua (khối ký, tổng tiền canh phải theo mẫu chứng từ giấy) */}
           <tbody>
             <tr><td>Giá trị hàng trả đi (gồm thuế):</td><td className="pd-right">{m(x.outBeforeTax + x.outTax)}</td></tr>
             <tr><td>Giá trị hàng nhận về (gồm thuế):</td><td className="pd-right">{m(x.inBeforeTax + x.inTax)}</td></tr>

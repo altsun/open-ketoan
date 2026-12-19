@@ -10,6 +10,8 @@ import { RequestDialog } from '@/features/catalog/ContractSchedulesPage';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { NgayInput } from '@/components/NgayInput';
 import { useNavigate } from 'react-router-dom';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Recon { revenue: number; fee: number; other: number; net: number; note: string; by: string; at: string }
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
@@ -24,6 +26,7 @@ const TRANG_THAI: Record<Ky['status'], string> = { pending: 'Chưa trả', paid:
 const congThang = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
 
 export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hieuLuc }: { code: string; value: number | null; readOnly?: boolean; co?: KyCo; hd?: KyHd; /** Hợp đồng đã duyệt, đang hiệu lực (đủ điều kiện lập thẻ chi phí từ kỳ). */ hieuLuc?: boolean; /** Mở sẵn chế độ sửa (bấm Lập thủ công khi chưa có kỳ). */ batDauSua?: boolean }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const [ycFor, setYcFor] = useState<Ky | null>(null);
   const [dsFor, setDsFor] = useState<Ky | null>(null);
@@ -84,30 +87,28 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hie
         </>}
       </div>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
-      <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th>Kỳ</th><th>Đến hạn</th><th>Diễn giải</th><th title="Thời gian sử dụng dịch vụ của kỳ (thuê nhà, bảo hiểm…) — mốc phân bổ chi phí">Sử dụng từ – đến</th><th className="num">Số tiền (chưa thuế)</th><th className="num">Thuế</th><th>Tình trạng</th><th>Đã trả ngày / chứng từ</th>{!sua && co.hasAcceptance && <th title="Kỳ phải nghiệm thu mới lập yêu cầu thanh toán">Nghiệm thu</th>}{!sua && co.hasReconcile && <th className="num" title="Doanh thu − phí − khấu trừ = còn thu">Đối soát (còn thu)</th>}{!sua && !laBan && <th>Yêu cầu thanh toán</th>}{!sua && !laBan && <th title="Thẻ chi phí chờ phân bổ (ACC23) lập từ kỳ">Chi phí chờ phân bổ</th>}{sua && <th />}</tr></thead>
-        <tbody>
-          {rows.map((k, i) => {
-            const khoa = !sua || k.status === 'paid';
-            return (
-              <tr key={i}>
-                <td>{i + 1}</td>
-                <td>{khoa ? k.dueDate.split('-').reverse().join('/') : <NgayInput className="input" value={k.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />}</td>
-                <td>{khoa ? k.description : <input className="input" value={k.description} onChange={(e) => set(i, { description: e.target.value })} />}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{!sua ? (k.serviceFrom ? `${k.serviceFrom.split('-').reverse().join('/')} – ${k.serviceTo ? k.serviceTo.split('-').reverse().join('/') : ''}` : '')
-                  : <span className="row" style={{ gap: 4 }}><NgayInput className="input" value={k.serviceFrom ?? ''} onChange={(e) => set(i, { serviceFrom: e.target.value || null })} /><NgayInput className="input" value={k.serviceTo ?? ''} onChange={(e) => set(i, { serviceTo: e.target.value || null })} /></span>}</td>
-                <td className="num">{khoa ? vnd(k.amount) : <NumInput value={k.amount} decimals={0} onChange={(n) => set(i, { amount: n ?? 0 })} />}</td>
-                <td className="num">{khoa ? vnd(k.taxAmount) : <NumInput value={k.taxAmount} decimals={0} onChange={(n) => set(i, { taxAmount: n ?? 0 })} />}</td>
-                <td><span className={`badge ${k.status === 'paid' ? 'badge-ok' : k.status === 'cancelled' ? 'badge-gray' : k.dueDate < new Date().toISOString().slice(0, 10) ? 'badge-bad' : 'badge-warn'}`}>{k.status === 'pending' && k.dueDate < new Date().toISOString().slice(0, 10) ? 'Quá hạn' : TRANG_THAI[k.status]}</span></td>
-                <td className="muted" style={{ fontSize: 12 }}>{k.paidDate ? k.paidDate.split('-').reverse().join('/') : ''} {k.paidRef}</td>
-                {!sua && co.hasAcceptance && <td style={{ fontSize: 12 }}>{k.acceptedAt
+      <BangDong
+        rows={rows}
+        rowKey={(_k, i) => String(i)}
+        trong="Chưa có kỳ thanh toán — bấm Sửa, chia đều theo số kỳ hoặc thêm từng kỳ."
+        cot={[
+          { key: 'ky', ten: 'Kỳ', o: (_k, i) => i + 1 },
+          { key: 'han', ten: 'Đến hạn', o: (k, i) => (!sua || k.status === 'paid' ? k.dueDate.split('-').reverse().join('/') : <NgayInput className="input" value={k.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />) },
+          { key: 'dg', ten: 'Diễn giải', o: (k, i) => (!sua || k.status === 'paid' ? k.description : <input className="input" aria-label={t('ketoan:voucher.description')} value={k.description} onChange={(e) => set(i, { description: e.target.value })} />) },
+          { key: 'sd', ten: 'Sử dụng từ – đến', title: 'Thời gian sử dụng dịch vụ của kỳ (thuê nhà, bảo hiểm…) — mốc phân bổ chi phí', o: (k, i) => (!sua ? (k.serviceFrom ? `${k.serviceFrom.split('-').reverse().join('/')} – ${k.serviceTo ? k.serviceTo.split('-').reverse().join('/') : ''}` : '')
+            : <span className="row" style={{ gap: 4 }}><NgayInput className="input" value={k.serviceFrom ?? ''} onChange={(e) => set(i, { serviceFrom: e.target.value || null })} /><NgayInput className="input" value={k.serviceTo ?? ''} onChange={(e) => set(i, { serviceTo: e.target.value || null })} /></span>) },
+          { key: 'tien', ten: 'Số tiền (chưa thuế)', so: true, o: (k, i) => (!sua || k.status === 'paid' ? vnd(k.amount) : <NumInput value={k.amount} decimals={0} onChange={(n) => set(i, { amount: n ?? 0 })} />) },
+          { key: 'thue', ten: 'Thuế', so: true, o: (k, i) => (!sua || k.status === 'paid' ? vnd(k.taxAmount) : <NumInput value={k.taxAmount} decimals={0} onChange={(n) => set(i, { taxAmount: n ?? 0 })} />) },
+          { key: 'tt', ten: 'Tình trạng', o: (k) => <span className={`badge ${k.status === 'paid' ? 'badge-ok' : k.status === 'cancelled' ? 'badge-gray' : k.dueDate < new Date().toISOString().slice(0, 10) ? 'badge-bad' : 'badge-warn'}`}>{k.status === 'pending' && k.dueDate < new Date().toISOString().slice(0, 10) ? 'Quá hạn' : TRANG_THAI[k.status]}</span> },
+          { key: 'tra', ten: 'Đã trả ngày / chứng từ', oClass: () => 'muted', o: (k) => <span style={{ fontSize: 12 }}>{k.paidDate ? k.paidDate.split('-').reverse().join('/') : ''} {k.paidRef}</span> },
+          { key: 'nt', ten: 'Nghiệm thu', title: 'Kỳ phải nghiệm thu mới lập yêu cầu thanh toán', an: sua || !co.hasAcceptance, o: (k) => <span style={{ fontSize: 12 }}>{k.acceptedAt
                   ? <><span className="badge badge-ok" title={`${k.acceptanceNote ?? ''} — ${k.acceptedBy ?? ''} ${new Date(k.acceptedAt).toLocaleDateString('vi-VN')}`}>Đã nghiệm thu</span>{!readOnly && k.status === 'pending' && !k.paymentRequestNo && <> <button className="btn btn-xs" onClick={() => void nghiemThu(k, false)}>Bỏ</button></>}</>
-                  : k.status === 'pending' && !readOnly && k.id ? <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void nghiemThu(k, true)}>Nghiệm thu</button> : <span className="muted">—</span>}</td>}
-                {!sua && co.hasReconcile && <td className="num" style={{ fontSize: 12 }}>{k.recon ? <span title={`Doanh thu ${vnd(k.recon.revenue)} − phí ${vnd(k.recon.fee)} − khấu trừ ${vnd(k.recon.other)}${k.recon.note ? ` · ${k.recon.note}` : ''}`}>{vnd(k.recon.net)}</span> : <span className="muted">chưa</span>}
-                  {!readOnly && k.status === 'pending' && k.id && <> <button className="btn btn-xs" onClick={() => setDsFor(k)}>{k.recon ? 'Sửa' : 'Đối soát'}</button></>}</td>}
-                {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.paymentRequestNo ? <span className="mono" title={`Tình trạng: ${k.paymentRequestStatus}`}>{k.paymentRequestNo}</span>
-                  : k.status === 'pending' && !readOnly && k.id && hd ? <button className="btn btn-xs" disabled={Boolean(co.hasAcceptance && !k.acceptedAt)} title={co.hasAcceptance && !k.acceptedAt ? 'Nghiệm thu kỳ trước rồi mới lập yêu cầu thanh toán' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này'} onClick={() => setYcFor(k)}>Lập yêu cầu TT</button> : null}</td>}
-                {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.cards?.length
+                  : k.status === 'pending' && !readOnly && k.id ? <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void nghiemThu(k, true)}>Nghiệm thu</button> : <span className="muted">—</span>}</span> },
+          { key: 'ds', ten: 'Đối soát (còn thu)', title: 'Doanh thu − phí − khấu trừ = còn thu', so: true, an: sua || !co.hasReconcile, o: (k) => <span style={{ fontSize: 12 }}>{k.recon ? <span title={`Doanh thu ${vnd(k.recon.revenue)} − phí ${vnd(k.recon.fee)} − khấu trừ ${vnd(k.recon.other)}${k.recon.note ? ` · ${k.recon.note}` : ''}`}>{vnd(k.recon.net)}</span> : <span className="muted">chưa</span>}
+                  {!readOnly && k.status === 'pending' && k.id && <> <button className="btn btn-xs" onClick={() => setDsFor(k)}>{k.recon ? 'Sửa' : 'Đối soát'}</button></>}</span> },
+          { key: 'yc', ten: 'Yêu cầu thanh toán', an: sua || laBan, o: (k) => <span style={{ fontSize: 12 }}>{k.paymentRequestNo ? <span className="mono" title={`Tình trạng: ${k.paymentRequestStatus}`}>{k.paymentRequestNo}</span>
+                  : k.status === 'pending' && !readOnly && k.id && hd ? <button className="btn btn-xs" disabled={Boolean(co.hasAcceptance && !k.acceptedAt)} title={co.hasAcceptance && !k.acceptedAt ? 'Nghiệm thu kỳ trước rồi mới lập yêu cầu thanh toán' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này'} onClick={() => setYcFor(k)}>Lập yêu cầu TT</button> : null}</span> },
+          { key: 'cp', ten: 'Chi phí chờ phân bổ', title: 'Thẻ chi phí chờ phân bổ (ACC23) lập từ kỳ', an: sua || laBan, o: (k) => <span style={{ fontSize: 12 }}>{k.cards?.length
                   ? k.cards.map((c) => <button key={c.code} type="button" className="btn btn-xs" title={`Mở thẻ ${c.code} (ACC23)`} onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?the=${encodeURIComponent(c.code)}`)}>Mở thẻ chi phí đã liên kết</button>)
                   : (() => {
                     const cho = choCua(k.seq);
@@ -120,14 +121,10 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hie
                         onClick={() => navigate(`/tai-san/chi-phi-tra-truoc?lap-tu-hd=${encodeURIComponent(code)}&ky=${k.seq}${hd?.partnerCode ? `&ncc=${encodeURIComponent(hd.partnerCode)}` : ''}${cho?.nguon ? `&nguon=${cho.nguon.eventId}:${cho.nguon.lineNo}` : ''}`)}>Lập thẻ chi phí chờ phân bổ</button>
                       {!ly && nguon.slice(0, 2).map((n) => <button key={n.docNo} type="button" className="ct-link mono" title={`Mở chứng từ nguồn ${n.docNo}`} onClick={() => navigate(`/he-thong/so-chung-tu?q=${encodeURIComponent(n.docNo)}&xem=danh-sach&trang-thai=all`)}>{n.docNo}</button>)}
                     </span>;
-                  })()}</td>}
-                {sua && <td>{k.status !== 'paid' && !(rows.some((x, j) => j >= i && x.cards?.length)) && <button type="button" className="btn btn-xs btn-ghost" title="Bỏ kỳ này" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={11} /></button>}</td>}
-              </tr>
-            );
-          })}
-          {!rows.length && <tr><td colSpan={10} className="muted">Chưa có kỳ thanh toán — bấm Sửa, chia đều theo số kỳ hoặc thêm từng kỳ.</td></tr>}
-        </tbody>
-      </table>
+                  })()}</span> },
+          { key: 'bo', ten: '', an: !sua, o: (k, i) => <>{k.status !== 'paid' && !(rows.some((x, j) => j >= i && x.cards?.length)) && <button type="button" className="btn btn-xs btn-ghost" title="Bỏ kỳ này" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={11} /></button>}</> },
+        ]}
+      />
       {/* [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: hợp đồng có cọc — thêm một kỳ Đặt cọc đúng số tiền cọc (đóng góp) */}
       {sua && co.hasDeposit && Number(hd?.deposit) > 0 && !rows.some((k) => /^đặt cọc/i.test(k.description)) && <button type="button" className="btn btn-sm" style={{ marginTop: 6, marginRight: 6 }} onClick={() => setRows([{ seq: 0, dueDate: hd?.startDate || new Date().toISOString().slice(0, 10), amount: Number(hd!.deposit), taxAmount: 0, description: 'Đặt cọc', status: 'pending', paidDate: null, paidRef: '' }, ...rows])}><Plus size={13} /> Kỳ đặt cọc ({vnd(Number(hd!.deposit))})</button>}
       {sua && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setRows([...rows, { seq: 0, dueDate: rows.at(-1)?.dueDate ? congThang(rows.at(-1)!.dueDate, 1) : new Date().toISOString().slice(0, 10), amount: 0, taxAmount: 0, description: `Kỳ ${rows.length + 1}`, status: 'pending', paidDate: null, paidRef: '' }])}><Plus size={13} /> Thêm kỳ</button>}
