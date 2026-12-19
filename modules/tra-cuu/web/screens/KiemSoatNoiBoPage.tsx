@@ -32,13 +32,13 @@ export function KiemSoatNoiBoPage() {
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 130, bold: true },
     { key: 'fromBranch', header: 'Nơi giao', type: 'code', width: 90 },
     { key: 'toBranch', header: 'Nơi nhận', type: 'code', width: 90 },
+    { key: 'pendingQty', header: 'SL còn chờ', type: 'qty', sum: true, width: 85, bold: true },
+    { key: 'pendingValue', header: 'Giá trị đang chờ', type: 'money', sum: true, width: 120, title: 'Để trống khi tháng chưa tính giá vốn' },
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
     { key: 'name', header: 'Tên hàng', width: 230 },
     { key: 'unit', header: 'ĐVT', width: 60 },
     { key: 'outQty', header: 'SL xuất', type: 'qty', sum: true, width: 85 },
     { key: 'inQty', header: 'SL đã nhận', type: 'qty', sum: true, width: 85 },
-    { key: 'pendingQty', header: 'SL còn chờ', type: 'qty', sum: true, width: 85, bold: true },
-    { key: 'pendingValue', header: 'Giá trị đang chờ', type: 'money', sum: true, width: 120, title: 'Để trống khi tháng chưa tính giá vốn' },
   ];
   const cotB: GridColumn<CapDonVi>[] = [
     { key: 'state', header: 'Tình trạng', width: 190, value: (r) => trangThaiCap(r.state).text, render: (r) => <span className={`badge ${trangThaiCap(r.state).badge}`}>{trangThaiCap(r.state).text}</span> },

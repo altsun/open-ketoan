@@ -325,8 +325,8 @@ async function labelLinks(tx: Db, tenantId: string, self: string, links: Awaited
 // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: sự việc kế toán của chứng từ (để mở bút toán) và phiên bản đã ghim của liên kết settles / adjusts (0258)
 /** Sự việc kế toán của chứng từ: liên kết `ledger` đi ra, và chính sự việc có khoá = meta.docKey. */
 async function suViecCua(tx: Db, t: string, docRef: string, docKey: string | null) {
-  return (await sql<{ id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number }>`
-    SELECT e.id::text, e.doc_key AS "docKey", e.doc_no AS "docNo", e.doc_type AS "docType", e.doc_date::text AS "docDate", e.status, e.version
+  return (await sql<{ id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number; leg: string | null }>`
+    SELECT e.id::text, e.doc_key AS "docKey", e.doc_no AS "docNo", e.doc_type AS "docType", e.doc_date::text AS "docDate", e.status, e.version, e.payload->>'leg' AS leg
       FROM accounting_events e
      WHERE e.tenant_id = ${t} AND (e.doc_key = ${docKey} OR e.doc_key IN (
        SELECT substr(l.to_ref, ${'ledger.event:'.length + 1}::int) FROM document_links l
@@ -354,7 +354,8 @@ const businessDocGet = defineAction({
     links: z.array(z.object({ from: z.string(), to: z.string(), role: z.enum(DOC_LINK_ROLES), createdBy: z.string(), createdAt: z.string(),
       label: z.string().describe('Tên dễ đọc của chứng từ / đối tượng phía bên kia'), openable: z.boolean().describe('Có trong sổ chứng từ chung (mở được)') })),
     files: z.array(attachmentOut),
-    events: z.array(z.object({ id: z.string(), docKey: z.string(), docNo: z.string().nullable(), docType: z.string(), docDate: z.string(), status: z.string(), version: z.number() }))
+    events: z.array(z.object({ id: z.string(), docKey: z.string(), docNo: z.string().nullable(), docType: z.string(), docDate: z.string(), status: z.string(), version: z.number(),
+      leg: z.string().nullable().describe('Phiếu chuyển: out = đầu xuất, in = đầu nhận') }))
       .describe('Sự việc kế toán của chứng từ; bút toán đọc ở GET /api/v1/documents/:id'),
     pinned: z.array(z.object({ to: z.string(), role: z.string(), version: z.number(), current: z.number().nullable() }))
       .describe('Phiên bản của chứng từ đích lúc nối (settles / adjusts) và phiên bản hiện hành'),

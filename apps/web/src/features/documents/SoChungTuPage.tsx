@@ -38,7 +38,8 @@ interface Detail {
   events: SuViec[];
   pinned: { to: string; role: string; version: number; current: number | null }[];
 }
-interface SuViec { id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number }
+interface SuViec { id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number; leg: string | null }
+const DAU: Record<string, string> = { out: 'đầu xuất', in: 'đầu nhận' };
 
 const STATUS_TEXT: Record<Status, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt', in_progress: 'Đang thực hiện', done: 'Hoàn tất', cancelled: 'Đã huỷ' };
 const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-warn', approved: 'text-ok', in_progress: 'text-warn', done: 'text-ok', cancelled: 'text-bad' };
@@ -109,7 +110,7 @@ function ButToanSuViec({ s, moSan }: { s: SuViec; moSan: boolean }) {
   const q = useChungTu(mo ? s.id : null);
   return (
     <details open={moSan} onToggle={(e) => setMo(e.currentTarget.open)}>
-      <summary style={{ cursor: 'pointer' }} title={`Mã sự việc ${s.docKey}`}>{s.docNo || s.docKey} <span className="muted">· {s.docDate} · phiên bản {s.version}</span></summary>
+      <summary style={{ cursor: 'pointer' }} title={`Mã sự việc ${s.docKey}`}>{s.docNo || s.docKey}{s.leg && DAU[s.leg] ? ` ${DAU[s.leg]}` : ''} <span className="muted">· {s.docDate} · phiên bản {s.version}</span></summary>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : q.data ? <DanhSachButToan d={q.data} /> : null}
     </details>

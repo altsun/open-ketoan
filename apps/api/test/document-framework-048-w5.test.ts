@@ -66,7 +66,8 @@ describe('S048-14 — HT18', () => {
     expect(ok<{ seeds: string[] }>(await call(ctx, 'GET', '/api/v1/business-documents/journey?docType=inventory.transfer&toBranchCode=SW5')).seeds).toEqual([`kho.transfer:${id}`]);
   });
   it('chi tiết phiếu chuyển: đầu xuất và cả hai lần nhận, mở được bút toán theo id', async () => {
-    const d = ok<{ events: { id: string; docKey: string; status: string }[]; pinned: unknown[] }>(await call(ctx, 'GET', `/api/v1/business-documents/detail?docRef=kho.transfer:${id}`));
+    const d = ok<{ events: { id: string; docKey: string; status: string; leg: string | null }[]; pinned: unknown[] }>(await call(ctx, 'GET', `/api/v1/business-documents/detail?docRef=kho.transfer:${id}`));
+    expect(d.events.map((e) => e.leg)).toEqual(['out', 'in', 'in']);
     expect(d.events.map((e) => e.docKey).sort()).toEqual([`erp:ck:${id}:in`, `erp:ck:${id}:in:2`, `erp:ck:${id}:out`]);
     expect(d.pinned).toEqual([]);
     expect(ok<{ docKey: string }>(await call(ctx, 'GET', `/api/v1/documents/${d.events[0]!.id}`)).docKey).toBe(d.events[0]!.docKey);
