@@ -30,9 +30,11 @@ const STATUS_TEXT: Record<Status, string> = { draft: 'Nháp', pending: 'Chờ du
 const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-warn', approved: 'text-ok', in_progress: 'text-warn', done: 'text-ok', cancelled: 'text-bad' };
 /** Quan hệ nhìn từ chứng từ con tới cha. */
 const ROLE_TEXT: Record<string, string> = {
+  // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: vai returns (phiếu trả phần nhận thiếu → phiếu chuyển gốc, 0255)
+  returns: 'Trả hàng của',
   source: 'Lập từ', ledger: 'Sinh từ', attachesTo: 'Đính vào', settles: 'Thanh toán cho', adjusts: 'Điều chỉnh cho', replaces: 'Thay thế', reverses: 'Đảo', applies: 'Áp dụng',
 };
-const ROLE_ORDER = ['source', 'ledger', 'attachesTo', 'settles', 'adjusts', 'replaces', 'reverses', 'applies'];
+const ROLE_ORDER = ['source', 'returns', 'ledger', 'attachesTo', 'settles', 'adjusts', 'replaces', 'reverses', 'applies'];
 const rank = (role: string) => { const i = ROLE_ORDER.indexOf(role); return i < 0 ? 99 : i; };
 const byDate = (a: Doc, b: Doc) => (a.docDate ?? '').localeCompare(b.docDate ?? '') || a.docNo.localeCompare(b.docNo);
 /** Cây có nhiều hơn số con này thì mở ra mới thấy con. */
