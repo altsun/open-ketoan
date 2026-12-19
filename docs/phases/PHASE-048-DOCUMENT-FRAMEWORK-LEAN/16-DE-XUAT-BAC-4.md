@@ -51,5 +51,5 @@ Giá trị đầu nhận bằng giá trị đầu xuất (đầu nhận định 
 
 | Mã | Gửi tới | Trạng thái |
 |---|---|---|
-| S048-16 | open-silk, issue "Đề xuất năng lực" | xem [40](40-MASTER-CHECKLIST.md) |
-| S048-17 | PHASE-032 (Inventory Engine W2) | ghi vào tài liệu này; làm khi Engine W2 có `cost_allocations` |
+| S048-16 | open-silk, issue "Đề xuất năng lực" | #815 đang mở; chuyển theo dõi sang PHASE-032 (S032-9, S032-17) <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — rời phase --> |
+| S048-17 | PHASE-032 (Inventory Engine W2) | chuyển hẳn sang PHASE-032 (S032-17); làm khi Engine W2 có `cost_allocations` <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — rời phase --> |

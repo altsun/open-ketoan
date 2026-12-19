@@ -31,6 +31,8 @@ Cột "Sau W1" điền khi test W1 đã chạy.
 **Sau W4b + W4c (2026-12-19):** Trạng thái tách 10 (giữ); Đối soát nội bộ +1 (phần chênh của phiếu chuyển được khép bằng biên bản có nguyên nhân, cảnh báo hàng đi đường quá hạn — 14 · W4b). Cộng với S048-10 (nhánh riêng) khi cả hai đã vào `main`.
 <!-- [2026-12-19 09:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau S048-9 -->
 **Sau S048-9 (2026-12-19):** Định danh chứng từ, phiên bản 12 → 13 (liên kết `settles` / `adjusts` ghim phiên bản đích, cảnh báo đối trừ theo bản cũ — 14 · S048-9; nối phiên bản phiếu ↔ sự việc còn chờ S048-8). Tổng **79** (gồm +1 của W4b + W4c).
+<!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W5 -->
+**Sau W5 (2026-12-19):** Tổng giữ **79**. Đối soát nội bộ đã có màn (TC02, HH01 giá trị đang chờ) nhưng còn 14 / 15 vì đơn vị công nợ nội bộ (S048-18) chưa vào `main`; "che cột theo quyền" chưa làm nên Quyền đọc giữ 6.
 
 ## Bảng điểm hạch toán nội bộ (mười nhóm của đề bài 19/12)
 <!-- [2026-12-19 11:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — bảng điểm mười nhóm, tách khỏi bảng Document Framework ở trên -->
@@ -50,6 +52,9 @@ Bảng này khác bảng phía trên: nó chấm **khả năng hạch toán nộ
 | Hiệu năng | 5 | 1 | 2 | Mới đo đối soát; chưa đo nạp, giá vốn tháng, khoá kỳ |
 | Nghiệm thu HTsoft | 5 | 0 | 0 | Chưa có dữ liệu, ánh xạ, số dư đầu kỳ được phép |
 | **Tổng** | 100 | **38** | **63** | |
+
+<!-- [2026-12-20 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — Q1–Q6 đã chốt -->
+**20/12:** Q1–Q6 đã chốt ([22 §10](22-P0-NGHIA-VU-VA-MA-TRAN.md)). Các ô "chờ Q…" ở trên nay là việc phải làm, chưa thêm điểm nào.
 
 | Mức sẵn sàng | Trạng thái |
 |---|---|

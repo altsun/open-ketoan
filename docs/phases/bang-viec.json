@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 37
+      "count": 36
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 37
     },
     {
       "key": "todo",
@@ -25,17 +25,17 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 97
+      "count": 96
     },
     {
       "key": "paused",
       "label": "Hoãn",
-      "count": 3
+      "count": 5
     },
     {
       "key": "done",
       "label": "Xong",
-      "count": 453
+      "count": 455
     }
   ],
   "items": [
@@ -6172,15 +6172,9 @@
       "phase": "PHASE-028",
       "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
       "priority": "S028-25",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "feat/s028-27-tach-quyen-kho01",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · S028-27 — P3 tách quyền KHO01: duyệt xuất, điều chỉnh, duyệt điều chỉnh, từ chối (82 §5)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -6202,6 +6196,27 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 37
+    },
+    {
+      "id": "S028-29",
+      "phase": "PHASE-028",
+      "title": "Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được (82 §4); ca H10",
+      "priority": "P0",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-29-ben-nhan-doc-phieu",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-29 — KHO01 đọc phiếu theo mã: một trong hai phía (82 §4)"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 38
     },
     {
       "id": "S029-1",
@@ -8283,7 +8298,7 @@
     {
       "id": "S032-9",
       "phase": "PHASE-032",
-      "title": "Cửa nạp: lô trên dòng lotNo / expDate (có, 0098); còn originalLineRef; IN-INV-010..013 + bài học loi-dau-vao/IN-INV-01x.md; khoá bizcity.intake.lotcheck",
+      "title": "Cửa nạp: lô trên dòng lotNo / expDate (có, 0098); còn originalLineRef (open-silk #815, gồm dòng transfer — nhận từ S048-16, xem PHASE-048 · 16) ; IN-INV-010..0…",
       "priority": "P0",
       "status": "todo",
       "column": "todo",
@@ -8403,7 +8418,7 @@
     {
       "id": "S032-17",
       "phase": "PHASE-032",
-      "title": "Đảo chiều hoàn đúng phân bổ gốc (reversesallocationid, tỷ lệ số lượng, còn được trả); bán hàng gửi originalLineRef; CT-COST-010..012; lô quarantine cho hàng tr…",
+      "title": "Giá trị theo từng phiếu chuyển từ costallocations (nhận từ S048-17, PHASE-048 · 16) ; đảo chiều hoàn đúng phân bổ gốc (reversesallocationid, tỷ lệ số lượng, cò…",
       "priority": "P0",
       "status": "partial",
       "column": "partial",
@@ -8411,7 +8426,7 @@
       "modules": [
         "kho"
       ],
-      "facet": "F5",
+      "facet": "F3",
       "file": "docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/40-MASTER-CHECKLIST.md",
       "line": 26
     },
@@ -13134,8 +13149,8 @@
       "phase": "PHASE-048",
       "title": "Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9)",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -13195,15 +13210,9 @@
       "phase": "PHASE-048",
       "title": "Màn HT18 / HH01 / Trung tâm kiểm soát",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w5-man-hinh",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · S048-14 (W5) — HT18 thẻ Bút toán, lọc nơi nhận, vai returns; HH01 giá trị đang chờ; màn…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho",
         "tong-hop"
@@ -13233,8 +13242,8 @@
       "phase": "PHASE-048",
       "title": "Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "paused",
+      "column": "paused",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -13249,8 +13258,8 @@
       "phase": "PHASE-048",
       "title": "Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.amount của dòng chuyển khi tính giá vốn tháng, để h…",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "paused",
+      "column": "paused",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -13268,7 +13277,7 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "hoanganh8389 (phiên Claude, phase-048-hach-toan-noi-bo)",
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
         "branch": "feat/phase-048-p0-cua-nap",
         "state": "đang làm",
         "since": "2026-12-19",
