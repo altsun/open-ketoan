@@ -13010,10 +13010,10 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-s048-10-doi-soat-cap",
+        "branch": "feat/phase-048-w4-chuyen-kho-a1",
         "state": "đang làm",
         "since": "2026-12-19",
-        "dot": "PHASE-048 · S048-10 — đối soát cặp đơn vị hạch toán (136 / 336, ca B2): hàm bizcityinternalpairreco…"
+        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
       },
       "modules": [
         "tong-hop"

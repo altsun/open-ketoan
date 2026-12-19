@@ -29,14 +29,14 @@ Quy tắc:
 
 - **Tài khoản nội bộ** tra theo khoá, không viết số: `internal_receivable`, `internal_receivable_goods`, `internal_payable` ở `posting_defaults` hiện hành **và** ở mọi phiên bản `posting_policy_versions.snapshot->'defaults'` (đổi số tài khoản giữa năm vẫn đọc đủ lịch sử). Tài khoản con cùng đầu số tính vào.
 - **Đối tượng → chi nhánh:** đối tượng nội bộ `partners.kind = 'internal'`, mã `CN-<mã chi nhánh>` (như cửa nạp và phiếu giá vốn đang lập). Dòng nội bộ không gắn đối tượng chi nhánh thì không vào cặp nào; phép kiểm đếm riêng (mẫu `<đơn vị>:khong-doi-tuong`).
-- Chỉ bút toán `posted`, gồm cả bút toán đảo (đảo triệt tiêu dòng gốc). Cùng đơn vị (A = B) bỏ qua: đó là hàng / tiền đang chuyển, đã có PC-008.
+- Cộng **mọi dòng sổ** tới `p_to` như số dư sổ cái (sổ chỉ thêm: bút toán đảo triệt tiêu dòng gốc). Cùng đơn vị (A = B) bỏ qua: đó là hàng / tiền đang chuyển, đã có PC-008.
 - `SECURITY INVOKER`, `STABLE`, cấp cho `ketoan_app`. Không bảng mới, không cột mới.
 
 ## 3. Phép kiểm `INTERNAL_PAIR_MISMATCH` (L3, cảnh báo)
 
 - Mẫu: `<A>↔<B>:lech <diff>` cho cặp `mismatch` / `one_sided`; `<đơn vị>:khong-doi-tuong` khi có dòng nội bộ không gắn đối tượng chi nhánh.
 - Cảnh báo, không chặn khoá kỳ: lệch thường do một phía chưa ghi (đi đường) — kế toán trưởng quyết.
-- `closeRef: 'PC-013'` (công nợ khớp sổ cái).
+- `closeRef: 'PC-013'` (công nợ khớp sổ cái). Đặt ở `ledger.diagnostics.ts`; sổ cổng kiểm `cong-kiem.json` đang thuộc dòng PHASE-044 nên thêm mã ở đợt sau (SC-GATE-2 chỉ cảnh báo).
 
 ## 4. Chưa làm ở bước này
 
