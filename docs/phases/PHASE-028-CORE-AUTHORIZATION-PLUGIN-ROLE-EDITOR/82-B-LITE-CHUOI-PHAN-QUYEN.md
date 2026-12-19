@@ -76,7 +76,8 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 
 | Lệnh | Phía |
 |---|---|
-| `GET /:id`, `PUT /:id`, `cancel`, `ship`, `split-z`, `adjust`, `adjust-approve`, `adjust-cancel`, `einvoice` | nguồn (`from_branch_code`) |
+| `GET /:id` (S028-29) | một trong hai phía |
+| `PUT /:id`, `cancel`, `ship`, `split-z`, `adjust`, `adjust-approve`, `adjust-cancel`, `einvoice` | nguồn (`from_branch_code`) |
 | `receive`, `unreceive`, `reject`, `adjust-confirm`, `return`, `settle` (S028-28) | đích (`to_branch_code`) |
 
 - Header `X-Chi-Nhanh` không bao giờ quyết định phạm vi của lệnh theo mã. Đây đã là luật của hook (bản ghi đứng trước header); P1 chỉ đăng ký đủ lệnh.
@@ -90,7 +91,7 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 - **Luật cho lệnh mới dưới `/api/v1/kho/transfers/:id/…`:** người thêm lệnh tự quyết phía. Lệnh của bên nhận phải thêm vào `LENH_BEN_NHAN` ở `apps/api/src/modules/access/quyen-chi-nhanh.ts` cùng PR, kèm một ca trong `apps/api/test/kho01-pham-vi-theo-phia.test.ts`. Không thêm thì lệnh gác theo nguồn (an toàn với bên xuất, nhưng bên nhận bị chặn).
 
 **Ngoài P1, ghi để không quên:**
-- `GET /:id` chỉ gác theo nguồn, nên thủ kho bên nhận không mở được phiếu theo mã, chỉ thấy phiếu ở danh sách. Muốn cho cả hai phía đọc thì hook phải nhận luật "một trong các chi nhánh", là việc của P4 khi KHO01 đi `authorizeScoped`.
+- ~~`GET /:id` chỉ gác theo nguồn~~ ⇒ kéo lên làm ở **S028-29** <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: không chờ P4 -->: bật công tắc chi nhánh thì thủ kho bên nhận không mở được hộp Nhận hàng. Đăng ký chi nhánh bản ghi có thêm `docMotPhia`: lệnh GET đọc được khi làm việc ở **một** trong các phía; lệnh ghi không đổi.
 - Ma trận trường logic → cột thật (Document Framework) thuộc PHASE-048, không làm ở đây.
 
 **Kiểm bằng:** `npx vitest run apps/api/test/kho01-pham-vi-theo-phia.test.ts` và các test KHO01 hiện có (`phieu-chuyen-kho`, `phan-quyen-chi-nhanh`, `phan-quyen-pham-vi-chi-nhanh`, `nt-bh-107-duyet-de-nghi-shop-nhan`, `nt-kho-014-tra-phan-nhan-thieu`).
@@ -100,7 +101,7 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 
 > **Việc:** S028-27. Chủ chọn **phương án A** ngày 2026-12-19: tách ở open-ketoan bằng sổ màn hình `dangKyManHinh`, không đổi lõi.
 > Phương án B (lõi cho quyền module kéo theo quyền module) bỏ: lõi chỉ cho quyền lõi kéo theo quyền module.
-> **Mã:** PHASE-048 W3c + W4 đã trả chỗ (#2062), nên P3 giữ chỗ `feat/s028-27-tach-quyen-kho01`. Migration số 0260; dòng của nó trong `db/migrations/migrations.meta.json` thêm **sau khi S048-9 vào main** vì dòng đó đang giữ tệp (R-FLOW-3). <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: W4 đã trả chỗ, giữ chỗ mã P3 -->
+> **Mã:** xong ở `feat/s028-27-tach-quyen-kho01`: migration `db/migrations/0259_kho01_tach_quyen.sql`, nghiệm thu `apps/api/test/kho01-tach-quyen.test.ts`. <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: mã xong; số 0259 vì S048-18 nhường -->
 
 ### 5.1. Hiện trạng (đọc ở `origin/main` 2026-12-19)
 
@@ -140,7 +141,12 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 - **Migration dữ liệu** (không thêm bảng): với mỗi dòng `tenant_role_rules` còn hiệu lực (`removed_at IS NULL`) có quyền cũ `kho:chuyen-kho-sua` / `kho:chuyen-kho-huy`, ghi thêm một dòng cho từng quyền mới tách ra từ nó, **cùng `effect`**. Chép cả `deny`: vai trò đang **Cấm** `sua` mà không chép thì tự nhiên được duyệt xuất. Ghi chú dòng: "P3 tách quyền KHO01, chép từ <quyền cũ>". Idempotent: bỏ qua nếu dòng mới đã có.
 - Quyền `*` / `kho:*` khớp quyền mới như cũ (mẫu quyền của bảng cho `*`).
 
-### 5.3. Mã sẽ đổi (khi giữ chỗ)
+**Ai mất gì ở ngày đầu** <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: hệ quả khi chép Cấm, đo bằng test -->:
+- Vai trò mặc định: không ai mất; `staff` được thêm `ship`.
+- Vai trò đơn vị đang **Cấm** `sua` mà vẫn lập được phiếu: lưu nháp được, **không lập và xuất luôn được nữa**, vì Cấm chép sang `duyet-xuat` và Cấm thắng Cho. Chọn phía chặt: không chép thì họ duyệt được phiếu nháp của người khác. Muốn cho lại thì gỡ dòng Cấm `duyet-xuat` ở HT12.
+- Vai trò đơn vị **tạo sau** migration chỉ Cho `lap`: lưu nháp được, muốn xuất luôn phải Cho thêm `duyet-xuat`.
+
+### 5.3. Mã đã đổi
 
 | Tệp | Đổi |
 |---|---|
@@ -148,7 +154,7 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 | `apps/api/src/phan-he/kho/bizcity.module.json` | khai 4 quyền, nhãn tiếng Việt, vai trò mặc định như §5.2 |
 | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 6 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject`, `return` đổi `quyenThaoTac(...)`; `PUT /:id` với `mode: 'ship'` đòi thêm `duyet-xuat`; lập và xuất luôn theo Q-P3-3 |
 | `apps/web/src/phan-he/kho/chuyen-kho/**` | nút Duyệt xuất / Điều chỉnh / Duyệt điều chỉnh / Từ chối đọc thao tác mới thay `tt.sua` / `tt.huy` |
-| `db/migrations/<số mới>_kho01_tach_quyen.sql` | chép dòng `tenant_role_rules` như §5.2 |
+| `db/migrations/0259_kho01_tach_quyen.sql` | chép dòng `tenant_role_rules` như §5.2, thêm `lap` (chỉ Cho) → `duyet-xuat` (Q-P3-3) |
 | HT12 "Sửa vai trò" | không đổi mã: bảng chức năng × thao tác đọc sổ màn hình, cột "Khác" hiện 4 thao tác mới |
 
 ### 5.4. Nghiệm thu
