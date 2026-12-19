@@ -416,7 +416,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: `tenCotTrai` = tên đầu thẻ cột trái (đóng góp)
 // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` chuyển tiếp xuống ReportSideLayout (đóng góp)
 // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: `xuat` = nút Xuất Excel riêng của báo cáo (mẫu có đầu trang) đặt trong bảng lọc ⇒ thanh MH11 hiện biểu tượng Xuất, đầu trang không còn nút chữ (ACC8, ACC9, B09) (đóng góp)
-export function FilterLayout({ filters, children, onSearch, print, xuat, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; /** Xuất Excel riêng của báo cáo (thanh trên hiện biểu tượng Xuất gọi nút này). */ xuat?: { onClick: () => void; disabled?: boolean }; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
+export function FilterLayout({ filters, children, onSearch, print, xuat, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; /** Xuất Excel riêng của báo cáo (thanh trên hiện biểu tượng Xuất gọi nút này); `disabled` = chưa có số liệu, nút không hiện. */ xuat?: { onClick: () => void; disabled?: boolean }; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -441,7 +441,8 @@ export function FilterLayout({ filters, children, onSearch, print, xuat, boThamS
             <div className="rp-filters" ref={box}>{filters}</div>
             <div className="rp-actions">
               <button type="button" className="btn btn-primary" onClick={search}><Search size={14} /> Tìm kiếm</button>
-              {xuat && <button type="button" className="btn" onClick={xuat.onClick} disabled={xuat.disabled} title={xuat.disabled ? 'Chưa có số liệu để xuất — chọn tham số rồi bấm Tìm kiếm' : undefined}><FileSpreadsheet size={14} /> Xuất Excel</button>}
+              {/* Chưa có số liệu thì không vẽ nút (thanh trên chỉ nhận nút Xuất bấm được). */}
+              {xuat && !xuat.disabled && <button type="button" className="btn" onClick={xuat.onClick}><FileSpreadsheet size={14} /> Xuất Excel</button>}
               {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
             </div>
             {/* 2026-12-15 10:23 AM S047-39: không còn ghim — `side` vẫn nhận để màn cũ không vỡ */}
