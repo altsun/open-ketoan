@@ -3,8 +3,10 @@ import { SHELL_CATALOGS, type ShellCatalogState, type ShellLocale } from '@bizci
 import { CHU_KETOAN } from './ketoan';
 // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: thêm vùng `man` (tên màn / menu) và chữ của module (modules/<key>/web/messages.ts, vùng = khoá module) (đóng góp)
 import { CHU_MAN } from './man';
+// [2026-12-20 01:42 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: thêm vùng `bang` (chữ của bảng BangDong: lý do khoá ô, nhãn ô) (đóng góp)
+import { CHU_BANG } from './bang';
 
-export { CHU_KETOAN, CHU_MAN };
+export { CHU_BANG, CHU_KETOAN, CHU_MAN };
 
 type BoChuVung = { vi: Record<string, string>; en: Record<string, string> };
 const tepModule = import.meta.glob<BoChuVung>('../../../../modules/*/web/messages.ts', { eager: true, import: 'messages' });
@@ -21,8 +23,8 @@ export function boChu(locale: ShellLocale): ShellCatalogState {
     locale,
     catalogs: {
       ...SHELL_CATALOGS,
-      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi },
-      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en },
+      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi },
+      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en },
     },
   };
 }

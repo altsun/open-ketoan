@@ -11,6 +11,7 @@ import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { ExternalLink } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { money, num } from '@/lib/format';
+import { BangDong } from '@/components/khung';
 
 // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (kế toán 15/12): giá làm gốc của giá bán cố định = giá mua NCC cao nhất (mọi NCC, mọi chi nhánh),
 // chưa có thì giá vốn bình quân. Nguồn đi kèm để ghi rõ "lấy từ đâu" và bấm mở màn gốc: giá mua → MH38 lọc sẵn mã + NCC; giá vốn → ACC49 (đóng góp)
@@ -126,20 +127,19 @@ export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
       <input className="input" style={{ width: 320, marginBottom: 8 }} placeholder="Tìm ngành, nhãn, nhóm…" value={tim} onChange={(e) => setTim(e.target.value)} />
       {q.isLoading ? <Loading /> : (
         <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
-          <table className="mh-mini tll-bang" style={{ width: '100%' }}>
-            <thead><tr><th>Ngành / nhãn / nhóm hàng</th><th className="num" style={{ width: 140 }}>% lãi</th><th style={{ width: 150 }}>Đang áp</th><th style={{ width: 44 }} /></tr></thead>
-            <tbody>{dong.map(({ m, cap, theo }) => {
-              const v = pctOf(m);
-              return (
-                <tr key={key(m)} className={cap === 0 ? 'tll-nganh' : ''}>
-                  <td style={{ paddingLeft: 8 + cap * 18 }}>{m.name} <span className="muted mono" style={{ fontSize: 11 }}>{m.code}</span></td>
-                  <td className="num"><NumInput value={v} decimals={2} blankZero={false} onChange={(n) => datPct(m, n)} /></td>
-                  <td className="muted" style={{ fontSize: 12 }}>{v !== null ? <b className="mh-ok">{v}%</b> : theo ? `theo ${theo}` : 'chưa khai'}</td>
-                  <td><button type="button" className="btn btn-xs" title="Xem lãi thực tế các mã của cấp này (biểu đồ) trước khi khai %" onClick={() => setXem(m)}><BarChart3 size={14} /></button></td>
-                </tr>);
-            })}
-              {!dong.length && <tr><td colSpan={4} className="muted">Không có nhóm hàng khớp.</td></tr>}</tbody>
-          </table>
+          <BangDong
+            className="tll-bang"
+            rows={dong}
+            rowKey={({ m }) => key(m)}
+            rowClass={({ cap }) => (cap === 0 ? 'tll-nganh' : undefined)}
+            trong="Không có nhóm hàng khớp."
+            cot={[
+              { key: 'ten', ten: 'Ngành / nhãn / nhóm hàng', o: ({ m, cap }) => <span style={{ paddingLeft: cap * 18 }}>{m.name} <span className="muted mono" style={{ fontSize: 11 }}>{m.code}</span></span> },
+              { key: 'pct', ten: '% lãi', so: true, rong: 140, o: ({ m }) => <NumInput value={pctOf(m)} decimals={2} blankZero={false} onChange={(n) => datPct(m, n)} /> },
+              { key: 'ap', ten: 'Đang áp', rong: 150, oClass: () => 'muted', o: ({ m, theo }) => { const v = pctOf(m); return <span style={{ fontSize: 12 }}>{v !== null ? <b className="mh-ok">{v}%</b> : theo ? `theo ${theo}` : 'chưa khai'}</span>; } },
+              { key: 'cn', ten: '', rong: 44, o: ({ m }) => <button type="button" className="btn btn-xs" title="Xem lãi thực tế các mã của cấp này (biểu đồ) trước khi khai %" onClick={() => setXem(m)}><BarChart3 size={14} /></button> },
+            ]}
+          />
         </div>)}
       </div>
       {xem && <BieuDoLaiThuc kind={xem.kind} code={xem.code} onClose={() => setXem(null)} onPick={(n) => datPct(xem, n)} />}
@@ -185,25 +185,25 @@ export function TinhGiaTheoLai({ code, name, onClose }: { code: string; name: st
           <button type="button" className="btn btn-sm" onClick={() => setKhai(true)}>Tỷ lệ lãi theo nhóm hàng</button>
         </div>
         <div style={{ maxHeight: '58vh', overflow: 'auto' }}>
-          <table className="mh-mini" style={{ width: '100%' }}>
-            <thead><tr><th style={{ width: 28 }} /><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num" title={t('ketoan:price.base_col_tip')}>{t('ketoan:price.base_col')}</th><th className="num">% lãi</th><th className="num">Thuế</th><th className="num">Giá đề xuất</th><th className="num">Giá đang có</th>{!q.data?.isCompany && <th className="num">Giá công ty</th>}<th>Ghi chú</th></tr></thead>
-            <tbody>{hien.slice(0, 2000).map((r) => {
-              const k = `${r.sku}|${r.unit}`;
-              return (
-                <tr key={k} className={r.suggested === null ? 'muted' : ''}>
-                  <td>{r.suggested !== null && <input type="checkbox" checked={sel.has(k)} onChange={() => doi(k)} />}</td>
-                  <td className="mono">{r.sku}</td><td>{r.name}</td><td>{r.unit}</td>
-                  <td className="num" title={r.costFrom || undefined}>{vnd(r.cost)}{r.costSource && <> <NguonGiaLink sku={r.sku} source={r.costSource} compact /></>}</td>
-                  <td className="num" title={r.pctFrom ? `Theo ${r.pctFrom}` : undefined}>{r.pct === null ? '' : `${r.pct}%`}</td>
-                  <td className="num">{r.cost === null ? '' : `${r.taxRate}%`}</td>
-                  <td className="num"><b>{vnd(r.suggested)}</b></td>
-                  <td className={`num ${r.price !== null && r.suggested !== null && r.price !== r.suggested ? 'mh-warn' : ''}`}>{vnd(r.price)}</td>
-                  {!q.data?.isCompany && <td className="num muted">{vnd(r.companyPrice)}</td>}
-                  <td className="muted" style={{ fontSize: 12 }}>{r.reason}</td>
-                </tr>);
-            })}
-              {!hien.length && <tr><td colSpan={11} className="muted">{loc === 'tinh-duoc' ? 'Chưa dòng nào tính được — khai tỷ lệ lãi theo nhóm hàng và tính giá vốn kỳ trước.' : 'Không có dòng nào.'}</td></tr>}</tbody>
-          </table>
+          <BangDong
+            rows={hien.slice(0, 2000)}
+            rowKey={(r) => `${r.sku}|${r.unit}`}
+            rowClass={(r) => (r.suggested === null ? 'muted' : undefined)}
+            trong={loc === 'tinh-duoc' ? 'Chưa dòng nào tính được — khai tỷ lệ lãi theo nhóm hàng và tính giá vốn kỳ trước.' : 'Không có dòng nào.'}
+            cot={[
+              { key: 'chon', ten: '', rong: 28, o: (r) => { const k = `${r.sku}|${r.unit}`; return r.suggested !== null && <input type="checkbox" aria-label={t('bang:chon', { ten: r.sku })} checked={sel.has(k)} onChange={() => doi(k)} />; } },
+              { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (r) => r.sku },
+              { key: 'ten', ten: 'Tên hàng', o: (r) => r.name },
+              { key: 'dvt', ten: 'ĐVT', o: (r) => r.unit },
+              { key: 'von', ten: t('ketoan:price.base_col'), title: t('ketoan:price.base_col_tip'), so: true, oTitle: (r) => r.costFrom || undefined, o: (r) => <>{vnd(r.cost)}{r.costSource && <> <NguonGiaLink sku={r.sku} source={r.costSource} compact /></>}</> },
+              { key: 'pct', ten: '% lãi', so: true, oTitle: (r) => (r.pctFrom ? `Theo ${r.pctFrom}` : undefined), o: (r) => (r.pct === null ? '' : `${r.pct}%`) },
+              { key: 'thue', ten: 'Thuế', so: true, o: (r) => (r.cost === null ? '' : `${r.taxRate}%`) },
+              { key: 'de', ten: 'Giá đề xuất', so: true, o: (r) => <b>{vnd(r.suggested)}</b> },
+              { key: 'gia', ten: 'Giá đang có', so: true, oClass: (r) => (r.price !== null && r.suggested !== null && r.price !== r.suggested ? 'mh-warn' : undefined), o: (r) => vnd(r.price) },
+              { key: 'cty', ten: 'Giá công ty', so: true, an: Boolean(q.data?.isCompany), oClass: () => 'muted', o: (r) => vnd(r.companyPrice) },
+              { key: 'gc', ten: 'Ghi chú', oClass: () => 'muted', o: (r) => <span style={{ fontSize: 12 }}>{r.reason}</span> },
+            ]}
+          />
           {hien.length > 2000 && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Đang hiện 2.000 / {num(hien.length)} dòng — Áp dụng vẫn ghi đủ mọi dòng đã chọn.</div>}
         </div>
       </>}
