@@ -281,7 +281,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       </Field>
       <Field label="Ngày chốt số dư" hint="Ngày cuối cùng TRƯỚC khi bắt đầu dùng phần mềm (thường là cuối tháng). Dùng từ 01/11 → chốt 31/10. Sổ, báo cáo luôn hiện số này ở dòng Số dư đầu kỳ."
         error={ngayKhac ? `Các phiếu số dư khác đang chốt ngày ${date(ngayChung)} — nên cùng một ngày` : !readOnly && h.docDate && !laCuoiThang(h.docDate) ? 'Ngày chốt thường là ngày cuối tháng' : null}>
-        <NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} />
+        <NgayInput className="input" value={h.docDate} disabled={readOnly} title={readOnly ? t('bang:opening.view_only') : undefined} onChange={(e) => set({ docDate: e.target.value })} />
       </Field>
 
       <div className="full">

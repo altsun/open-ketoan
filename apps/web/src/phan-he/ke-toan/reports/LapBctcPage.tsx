@@ -224,8 +224,8 @@ function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => vo
       <div className="form-grid">
         <Field label="Kỳ báo cáo"><select className="select input" value={ky} onChange={(e) => setK(e.target.value)}>{KY.map((k) => <option key={k.k} value={k.k}>{k.label}</option>)}</select></Field>
         <Field label="Năm"><input className="input" type="number" min={2000} max={2100} value={year} onChange={(e) => { const y = Number(e.target.value) || y0; setYear(y); setK(ky, y); }} /></Field>
-        <Field label="Từ"><NgayInput className="input" value={range[0]} disabled={ky !== 'custom'} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
-        <Field label="Đến"><NgayInput className="input" value={range[1]} disabled={ky !== 'custom'} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
+        <Field label="Từ"><NgayInput className="input" value={range[0]} disabled={ky !== 'custom'} title={ky !== 'custom' ? t('bang:bctc.custom_only') : undefined} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
+        <Field label="Đến"><NgayInput className="input" value={range[1]} disabled={ky !== 'custom'} title={ky !== 'custom' ? t('bang:bctc.custom_only') : undefined} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
       </div>
       <div style={{ display: 'grid', gap: 6, margin: '12px 0' }}>
         <label><input type="radio" checked={going} onChange={() => setGoing(true)} /> Doanh nghiệp đáp ứng giả định hoạt động liên tục</label>
@@ -248,6 +248,7 @@ function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => vo
 /* ------------------------------------------------------------------ hộp lập / xem */
 function BctcForm({ id, init, onClose, onSaved }: { id?: number; init?: Saved; onClose: () => void; onSaved: () => void }) {
   const branch = useWorkBranch();
+  const { t } = useT();
   const profile = usePrintProfile(branch).data?.effective;
   const saved = useQuery({ queryKey: ['bctc', id], enabled: Boolean(id), queryFn: () => api.get<Saved & { id: number }>(`/api/v1/financial-statements/${id}`) });
   const head = init ?? saved.data;
@@ -325,7 +326,7 @@ function BctcForm({ id, init, onClose, onSaved }: { id?: number; init?: Saved; o
         <div style={{ display: 'flex', gap: 24, alignItems: 'center', margin: '0 0 10px' }}>
           <label><input type="checkbox" checked={s.audited} onChange={(e) => setS({ ...s, audited: e.target.checked, auditOpinion: e.target.checked ? s.auditOpinion : '' })} /> BCTC đã được kiểm toán</label>
           <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>Ý kiến kiểm toán
-            <select className="select input" style={{ width: 260 }} disabled={!s.audited} value={s.auditOpinion} onChange={(e) => setS({ ...s, auditOpinion: e.target.value })}>
+            <select className="select input" style={{ width: 260 }} disabled={!s.audited} title={s.audited ? undefined : t('bang:bctc.need_audited')} value={s.auditOpinion} onChange={(e) => setS({ ...s, auditOpinion: e.target.value })}>
               <option value="" />{OPINIONS.map((o) => <option key={o}>{o}</option>)}
             </select>
           </label>

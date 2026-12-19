@@ -152,9 +152,9 @@ function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: bo
   return (
     <Modal wide title={`Đối trừ ${item.docNo} — ${item.partnerCode} ${item.partnerName}`} onClose={onClose}
       footer={<>
-        {canWrite && tt.doiTru && <button className="btn" style={{ marginRight: 'auto' }} disabled={!candidates.length || me.remaining <= 0} onClick={suggest}>Gợi ý theo hạn cũ trước</button>}
+        {canWrite && tt.doiTru && <button className="btn" style={{ marginRight: 'auto' }} disabled={!candidates.length || me.remaining <= 0} title={!candidates.length ? t('bang:debt.no_candidate') : me.remaining <= 0 ? t('bang:debt.fully_offset') : undefined} onClick={suggest}>Gợi ý theo hạn cũ trước</button>}
         <button className="btn" onClick={onClose}>Đóng</button>
-        {canWrite && tt.doiTru && <button className="btn btn-primary" disabled={!picked.length || over || save.isPending} onClick={() => save.mutate()}>Ghi đối trừ {total ? money(total) : ''}</button>}
+        {canWrite && tt.doiTru && <button className="btn btn-primary" disabled={!picked.length || over || save.isPending} title={save.isPending ? t('bang:busy') : !picked.length ? t('bang:debt.need_amount') : over ? t('bang:debt.over') : undefined} onClick={() => save.mutate()}>Ghi đối trừ {total ? money(total) : ''}</button>}
       </>}>
       <div className="full row" style={{ gap: 24, flexWrap: 'wrap' }}>
         <span>{docKindLabel(item)} ngày {date(item.docDate)}, hạn {date(item.dueDate)}</span>

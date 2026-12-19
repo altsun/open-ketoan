@@ -263,6 +263,15 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
   const canSave = template
     ? tpl.code.trim() && tpl.name.trim() && h.description.trim() && filled.length > 0 && (!cash || h.moneyAccount)
     : !readOnly && branchCode && h.description.trim() && filled.length > 0 && subtotal > 0 && (!cash || h.moneyAccount);
+  // [2026-12-20 02:06 AM Võ Hoàng] PHASE-047 — SC-UI-1: lý do khoá ô / nút Ghi của phiếu (đóng góp)
+  const xem = readOnly ? t('bang:voucher.view_only') : undefined;
+  const lyDoGhi = save.isPending ? t('bang:busy') : canSave ? undefined
+    : template && !(tpl.code.trim() && tpl.name.trim()) ? t('bang:need.template_name')
+    : !template && !branchCode ? t('bang:need.branch')
+    : !h.description.trim() ? t('bang:need.description')
+    : filled.length === 0 ? t('bang:need.line')
+    : cash && !h.moneyAccount ? t('bang:need.money_account')
+    : t('bang:need.amount');
   const accName = (code: string) => (code ? accountMap.get(code)?.name ?? 'Chưa có trong danh mục tài khoản chi tiết' : '');
   const cols = (cash ? 1 : 2) + 3;
   const dimInput = (i: number, l: LineDraft, field: 'costItem' | 'department' | 'contract' | 'employee' | 'case' | 'project' | 'capitalSource', label: string, list: Dimension[], listId: string, required: boolean) => (
@@ -285,14 +294,14 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
           {existing && <span data-view-ok><PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} label="In phiếu" title="In phiếu theo nội dung đã ghi sổ"
             getDocs={(): PrintSheet[] => [{ type, docNo: existing.docNo, voucher: existing.payload, signatures, branchName: branches?.find((b) => b.code === existing.payload.branchCode)?.name ?? existing.payload.branchCode }]} /></span>}
           <button className="btn" onClick={onClose}>Đóng</button>
-          {!readOnly && <button className="btn btn-primary" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{template ? 'Ghi mẫu' : existing ? 'Ghi lại' : 'Ghi sổ'}</button>}
+          {!readOnly && <button className="btn btn-primary" disabled={!canSave || save.isPending} title={lyDoGhi} onClick={() => save.mutate()}>{template ? 'Ghi mẫu' : existing ? 'Ghi lại' : 'Ghi sổ'}</button>}
         </>
       }
     >
       {!template && !readOnly && <DocumentGateBanner advisories={gate.advisories} />}
       {template && (
         <>
-          <Field label="Mã mẫu"><input className="input mono" value={tpl.code} disabled={!template.isNew} onChange={(e) => setTpl((x) => ({ ...x, code: e.target.value.trim() }))} /></Field>
+          <Field label="Mã mẫu"><input className="input mono" value={tpl.code} disabled={!template.isNew} title={template.isNew ? undefined : t('bang:template.code_locked')} onChange={(e) => setTpl((x) => ({ ...x, code: e.target.value.trim() }))} /></Field>
           <Field label="Tên mẫu"><input className="input" value={tpl.name} onChange={(e) => setTpl((x) => ({ ...x, name: e.target.value }))} placeholder="Ví dụ: Chi tiền thuê nhà HN01" /></Field>
           <Field label="Trạng thái"><label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={tpl.isActive} onChange={(e) => setTpl((x) => ({ ...x, isActive: e.target.checked }))} /> Đang dùng</label></Field>
           <div className="alert alert-info" style={{ gridColumn: 'span 1', margin: 0 }}>Diễn giải dùng được <b>{'{ky}'}</b>, <b>{'{thang}'}</b>, <b>{'{nam}'}</b>; số tiền để trống thì nhập khi lập phiếu.</div>
@@ -301,23 +310,23 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <Field label="Chi nhánh lập chứng từ">
         <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
       </Field>
-      {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
-      <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
-      <Field label="Chứng từ kèm theo"><input className="input" value={h.reference} disabled={readOnly} onChange={(e) => set({ reference: e.target.value })} placeholder="Số hoá đơn, giấy báo…" /></Field>
+      {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} title={xem} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
+      <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} title={xem} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
+      <Field label="Chứng từ kèm theo"><input className="input" value={h.reference} disabled={readOnly} title={xem} onChange={(e) => set({ reference: e.target.value })} placeholder="Số hoá đơn, giấy báo…" /></Field>
 
       <div className="field" style={{ gridColumn: 'span 2' }}>
         <label>Diễn giải</label>
-        <input className="input" value={h.description} disabled={readOnly} onChange={(e) => set({ description: e.target.value })} placeholder="Nội dung thu / chi / hạch toán" />
+        <input className="input" value={h.description} disabled={readOnly} title={xem} onChange={(e) => set({ description: e.target.value })} placeholder="Nội dung thu / chi / hạch toán" />
       </div>
       <Field label={`Đối tượng công nợ${needsPartner ? ' (bắt buộc)' : ''}`} hint={partnerName ?? (h.partnerCode ? 'Gõ mã hoặc tên rồi chọn trong danh sách' : undefined)}>
         <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
       </Field>
-      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} /></Field>}
+      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} title={xem} onChange={(e) => setDueDate(e.target.value)} /></Field>}
 
       {cash && (
         <div className="field" style={{ gridColumn: 'span 2' }}>
           <label>{meta.moneyLabel}</label>
-          <select className="select input" value={h.moneyAccount} disabled={readOnly} onChange={(e) => set({ moneyAccount: e.target.value })}>
+          <select className="select input" value={h.moneyAccount} disabled={readOnly} title={xem} onChange={(e) => set({ moneyAccount: e.target.value })}>
             <option value="">— Chọn tài khoản tiền —</option>
             {moneyAccounts.map((a) => { const b = banks.find((x) => x.accountCode === a.code && x.isActive); return <option key={a.code} value={a.code}>{a.code} — {b ? `${b.bankName} ${b.accountNo}${b.holder ? ` (${b.holder})` : ''}` : a.name}</option>; })}
           </select>
@@ -326,9 +335,9 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <div className="field" style={{ gridColumn: cash ? 'span 2' : '1 / -1' }}>
         <label>Nhập thêm cho từng dòng</label>
         <div className="row" style={{ height: 34, gap: 18 }}>
-          <label className="checkbox"><input type="checkbox" checked={dimsVisible} disabled={dimsVisible && !showDims} onChange={(e) => setShowDims(e.target.checked)} /> Khoản mục, bộ phận, hợp đồng</label>
+          <label className="checkbox"><input type="checkbox" checked={dimsVisible} disabled={dimsVisible && !showDims} title={dimsVisible && !showDims ? t('bang:voucher.dims_forced') : undefined} onChange={(e) => setShowDims(e.target.checked)} /> Khoản mục, bộ phận, hợp đồng</label>
           <label className="checkbox"><input type="checkbox" checked={showTax} onChange={(e) => setShowTax(e.target.checked)} /> Thuế GTGT, hoá đơn</label>
-          {cash && !template && <label className="checkbox" title="Chọn phiếu này trả cho khoản công nợ nào của đối tượng"><input type="checkbox" checked={showSettle} disabled={readOnly || !h.partnerCode} onChange={(e) => setShowSettle(e.target.checked)} /> Thanh toán cho khoản công nợ</label>}
+          {cash && !template && <label className="checkbox" title="Chọn phiếu này trả cho khoản công nợ nào của đối tượng"><input type="checkbox" checked={showSettle} disabled={readOnly || !h.partnerCode} title={xem ?? (h.partnerCode ? undefined : t('bang:voucher.need_partner'))} onChange={(e) => setShowSettle(e.target.checked)} /> Thanh toán cho khoản công nợ</label>}
         </div>
       </div>
 
@@ -351,8 +360,8 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                         <div className="acc-name">{accName(l[side])}</div>
                       </td>
                     ))}
-                    <td><input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: showAmount(l.amount) })} placeholder="0" /></td>
-                    <td><input className="input" value={l.description} disabled={readOnly} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Để trống = diễn giải chung" /></td>
+                    <td><input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: showAmount(l.amount) })} placeholder="0" /></td>
+                    <td><input className="input" value={l.description} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Để trống = diễn giải chung" /></td>
                     <td>{!readOnly && lines.length > 1 && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}</td>
                   </tr>
                   {(dimsVisible || showTax || l.creditPartner) && (
@@ -377,7 +386,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                               {cash && (
                                 <label className="sub-field" title="Chỉ tiêu trên báo cáo lưu chuyển tiền tệ. Để trống: lấy theo lý do hoặc tự xếp theo tài khoản đối ứng.">
                                   <span>Lưu chuyển tiền tệ</span>
-                                  <select className="select input" value={l.cashflowCode} disabled={readOnly} onChange={(e) => setLine(i, { cashflowCode: e.target.value })}>
+                                  <select className="select input" value={l.cashflowCode} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { cashflowCode: e.target.value })}>
                                     <option value="">Tự xếp</option>
                                     {CASHFLOW_CODES.map(([c, n]) => <option key={c} value={c}>{c} — {n}</option>)}
                                   </select>
@@ -389,14 +398,14 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                             <>
                               <label className="sub-field">
                                 <span>Loại thuế</span>
-                                <ChonThue value={l.taxCode} trong ngay={h.docDate} disabled={readOnly} onChange={(c) => pickTax(i, c)} />
+                                <ChonThue value={l.taxCode} trong ngay={h.docDate} disabled={readOnly} title={xem} onChange={(c) => pickTax(i, c)} />
                               </label>
-                              <label className="sub-field"><span>Tiền thuế</span><input className="input num" inputMode="numeric" value={l.taxAmount} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { taxAmount: e.target.value })} onBlur={() => setLine(i, { taxAmount: showAmount(l.taxAmount) })} /></label>
-                              <label className="sub-field"><span>Ký hiệu HĐ</span><input className="input mono" value={l.invoiceSerial} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceSerial: e.target.value })} /></label>
-                              <label className="sub-field"><span>Số hoá đơn</span><input className="input mono" value={l.invoiceNo} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceNo: e.target.value })} /></label>
-                              <label className="sub-field"><span>Ngày hoá đơn</span><NgayInput className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
-                              <label className="sub-field wide"><span>Đơn vị trên hoá đơn</span><input className="input" value={l.invoicePartnerName} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerName: e.target.value })} placeholder={h.counterparty || 'Tên người bán'} /></label>
-                              <label className="sub-field"><span>Mã số thuế</span><input className="input mono" value={l.invoicePartnerTaxCode} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerTaxCode: e.target.value })} /></label>
+                              <label className="sub-field"><span>Tiền thuế</span><input className="input num" inputMode="numeric" value={l.taxAmount} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { taxAmount: e.target.value })} onBlur={() => setLine(i, { taxAmount: showAmount(l.taxAmount) })} /></label>
+                              <label className="sub-field"><span>Ký hiệu HĐ</span><input className="input mono" value={l.invoiceSerial} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { invoiceSerial: e.target.value })} /></label>
+                              <label className="sub-field"><span>Số hoá đơn</span><input className="input mono" value={l.invoiceNo} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { invoiceNo: e.target.value })} /></label>
+                              <label className="sub-field"><span>Ngày hoá đơn</span><NgayInput className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
+                              <label className="sub-field wide"><span>Đơn vị trên hoá đơn</span><input className="input" value={l.invoicePartnerName} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { invoicePartnerName: e.target.value })} placeholder={h.counterparty || 'Tên người bán'} /></label>
+                              <label className="sub-field"><span>Mã số thuế</span><input className="input mono" value={l.invoicePartnerTaxCode} disabled={readOnly || !l.taxCode} title={xem ?? (l.taxCode ? undefined : t('bang:voucher.need_tax'))} onChange={(e) => setLine(i, { invoicePartnerTaxCode: e.target.value })} /></label>
                             </>
                           )}
                         </div>

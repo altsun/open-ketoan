@@ -112,6 +112,7 @@ function BalanceTable({ data, picked, side, onPick }: { data?: Balances; picked:
 
 export function OffsetPage() {
   const qc = useQueryClient();
+  const { t } = useT();
   const { data: branches } = useBranches();
   const [mode, setMode] = useState<'same' | 'two'>('same');
   const [f, setF] = useState({ docDate: today(), branchCode: workBranch.get(), partnerA: '', partnerB: '', debitAccount: '', creditAccount: '', amount: '', description: '' });
@@ -256,7 +257,7 @@ export function OffsetPage() {
         {save.error && <div className="alert alert-bad" style={{ marginTop: 8 }}>{errorText(save.error)}</div>}
         <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
           <PrintButton screen="BT03" templates={OFFSET_TEMPLATES} label="In bản nháp" disabled={!canSave} title="In biên bản theo nội dung đang lập (chưa ghi sổ, chưa có số phiếu) để các bên ký" getDocs={async () => [await withParties(buildSheet(''))]} />
-          <button className="btn btn-primary" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>Ghi sổ phiếu cấn trừ</button>
+          <button className="btn btn-primary" disabled={!canSave || save.isPending} title={save.isPending ? t('bang:busy') : canSave ? undefined : t('bang:offset.need')} onClick={() => save.mutate()}>Ghi sổ phiếu cấn trừ</button>
         </div>
         </div>
       </div>

@@ -66,7 +66,7 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
   const a = sug.data?.asset;
   return (
     <Modal wide title={`${kind === 'increase' ? 'Hạch toán ghi tăng' : 'Hạch toán ghi giảm / thanh lý'} — ${code}`} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button>{!done && <button className="btn btn-primary" disabled={!ok || save.isPending} onClick={() => save.mutate()}>Ghi sổ phiếu kế toán</button>}</>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button>{!done && <button className="btn btn-primary" disabled={!ok || save.isPending} title={save.isPending ? t('bang:busy') : ok ? undefined : t('bang:asset_posting.need')} onClick={() => save.mutate()}>Ghi sổ phiếu kế toán</button>}</>}>
       {done && <div className="alert alert-ok full">{done}</div>}
       {a && <div className="full muted">{a.name} · nguyên giá <b>{money(a.currentCost)}</b> · đã {a.kind === 'fixed_asset' ? 'khấu hao' : 'phân bổ'} <b>{money(a.accumulated)}</b> · còn lại <b>{money(a.remaining)}</b>{a.lastPeriod ? ` · tới tháng ${a.lastPeriod.slice(5)}/${a.lastPeriod.slice(0, 4)}` : ''}</div>}
       {sug.data?.warnings.map((w) => <div key={w} className="alert alert-warn full">{w}</div>)}
