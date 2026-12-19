@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 38 |
+| Đang làm | 37 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
-| Chưa ai nhận | 227 |
+| Chưa ai nhận | 228 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
-| Xong | 445 |
-| **Tổng** | **848** |
+| Xong | 447 |
+| **Tổng** | **850** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -27,14 +27,13 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 34 | 42 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 204 | 41 | 1 | 72 | 318 |
+| he-thong | 206 | 41 | 0 | 73 | 320 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (38)
+## Đang làm (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S028-26](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L35) | PHASE-028 | he-thong | Lệnh return (PHASE-048 W4a) theo phía bên nhận: thêm vào LENHBENNHAN, ca H8 trong kho01-pham-vi-theo-phia.tes… | P0 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/s028-26-return-ben-nhan` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -120,7 +119,7 @@
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Khuôn nạp source{docRef, docVersion} (D048-7) | P1 | — |
 | [S048-12b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | chung-tu · kho | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | P1 | — |
 
-## Chưa ai nhận (227)
+## Chưa ai nhận (228)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -228,6 +227,7 @@
 | [S027-8](PHASE-027-CORE-KE-TOAN-CHO-DEV/40-MASTER-CHECKLIST.md#L13) | PHASE-027 | he-thong | Q027-3 quy tắc cho skill | P2 | — |
 | [S027-9](PHASE-027-CORE-KE-TOAN-CHO-DEV/40-MASTER-CHECKLIST.md#L14) | PHASE-027 | he-thong | Q027-4 cổng phát hành (CI xanh, bảo vệ main, SBOM) | P1 | — |
 | [S028-11](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L20) | PHASE-028 | he-thong | W6: S-5..S-n vào pillar VII tru-cot.json, SC-AUTH-01..12 | P1 | — |
+| [S028-27](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L36) | PHASE-028 | he-thong | P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-cho… | S028-25 | — |
 | [S029-6](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L15) | PHASE-029 | chung-tu | Migration người sửa / lý do cho phiên bản sự việc; IN-DOC-REASON (warn) | P1 | — |
 | [S029-7](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L16) | PHASE-029 | chung-tu | module check bắt module nộp sổ không qua W2a; DG-DOC- lane SQL | P1 | — |
 | [S029-11](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L21) | PHASE-029 | chung-tu | Chứng từ documents + documentmeta (mô hình posts / postmeta), ctx.documents.transition, quan hệ có đóng hiệu … | P1 | — |
@@ -462,6 +462,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (445)
+## Xong (447)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
