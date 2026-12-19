@@ -35,3 +35,16 @@ Dữ liệu: 500 chi nhánh, cây 10 cấp. Đo p50 / p95 / p99 của:
 - `bizcity_doc_lines`.
 
 Đo thêm: số câu SQL, trùng, liên kết mồ côi, truy cập trái quyền. Làm ở W6 trên dữ liệu mô phỏng, **không** coi là bằng chứng sản xuất. Trạng thái: ✅ đã đo, kết quả ở [15](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ca C đã đo -->.
+
+## Ca T — công nợ nội bộ giữa hai đơn vị (P0)
+<!-- [2026-12-19 11:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — tổng hợp T01–T25 -->
+
+Đầu vào, số mong đợi và câu truy vấn sổ nằm trong tệp test. Kết quả chạy trên nhánh mã, chưa vào `main`; dữ liệu giả lập. Bằng chứng: [14](14-EVIDENCE-LEDGER.md).
+
+| Trạng thái | Ca |
+|---|---|
+| PASS (21) | T01–T07, T10, T12–T23, T25 |
+| Một phần (2) | T08: 5 / 6 tình huống, "trả đủ bằng chứng từ trả nợ nội bộ" chờ Q4. T09: chặn khác tenant ở CSDL đạt; quyền shop A / B trên màn truy xuống chưa có |
+| BLOCKED (2) | T11: chưa có dữ liệu thật được phép. T24: chờ Q4 |
+
+T05 ở `document-framework-048-w4`; T01–T04, T06, T08–T10 ở `document-framework-048-p0`; T07, T12–T25 ở `document-framework-048-p0-doi-soat`.

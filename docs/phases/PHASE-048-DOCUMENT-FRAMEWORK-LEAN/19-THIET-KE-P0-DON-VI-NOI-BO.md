@@ -46,7 +46,7 @@ Bộ phân loại dùng chung `packages/kernel/src/modules/posting/internal-unit
 | Giá vốn tháng (`costing.service.ts`) | **đã nối.** Ngày quyết định = ngày xuất đầu tiên của nhóm chuyển (`TRANSFER_REF_DATE`: ngày phiếu xuất sớm nhất cùng `transferGroup`, không có thì ngày của chính phiếu) → hai đầu phiếu một đầu dùng **cùng** quyết định dù ánh xạ đổi giữa ngày xuất và ngày nhận (T06). Dòng `unresolved` không định khoản, trả `unresolvedUnits`; tính lại sau khi khai ánh xạ thì định khoản một lần (bút toán cũ đảo, bản mới ghi — cơ chế tính lại sẵn có). |
 | Phép kiểm `INTERNAL_UNIT_UNRESOLVED` (L3, error, PC-008) | **đã có.** Chỉ chạy khi chính sách tại cuối kỳ = `mapping`, chỉ xét dòng từ ngày bật chính sách → **khoá kỳ bị chặn** bằng cơ chế sẵn có (R-DIAG-4). |
 | `stock.rule.ts`, `cash.rule.ts` | **đã nhận quyết định**: `StockContext.unitDecision` (khai báo bổ sung kiểu trong `internal-unit.ts`, không sửa `sale.rule.ts`); `unresolved` → lỗi xử lý lại được. |
-| Cửa nạp `document.service.ts` (`stockContext`) | **bị chặn** — tệp thuộc giữ chỗ PHASE-044. Bản vá dự kiến: gọi `classifyInternalPair` với id hai chi nhánh + ngày chứng từ + `accounting_unit_id` hai bên, gán `ctx.unitDecision`, `ctx.sameAccountingUnit = decision.state === 'same'`. Tới khi vá: phiếu chuyển **có giá trị** gửi qua cửa nạp vẫn theo nhóm giá vốn ngay cả khi chính sách = `mapping` → **không bật `mapping` cho đơn vị có phiếu chuyển có giá trị / chuyển tiền nội bộ** (T07 chưa chạy). |
+| Cửa nạp `document.service.ts` (`stockContext`) | **đã nối** ([22 §2](22-P0-NGHIA-VU-VA-MA-TRAN.md)). Cùng chính sách, ngày quyết định và bộ phân loại với giá vốn tháng (T07 đạt). |
 | `posting.service.ts` | không đổi (PHASE-044 giữ). |
 
 Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử ánh xạ** (tái hiện được vì lịch sử chỉ thêm, chặn lùi ngày) và thẻ `sameUnit` trên dòng giá vốn. Lưu `UnitDecision` vào payload sự việc ở cửa nạp đi cùng bản vá `document.service.ts`.
@@ -85,7 +85,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 | T04 | thiếu hai bên, một bên, trùng hiệu lực; xử lý lại một lần | chạy |
 | T05 | nhận 60 + 38, đảo 38 | test W4a có sẵn (`document-framework-048-w4.test.ts`) |
 | T06 | đổi ánh xạ sau ngày xuất | chạy — phiếu một đầu |
-| T07 | ghi ngay ↔ tính giá cuối tháng cùng quyết định | **bị chặn** (cửa nạp, PHASE-044) |
+| T07 | ghi ngay ↔ tính giá cuối tháng cùng quyết định | đã nối và chạy ([22 §2](22-P0-NGHIA-VU-VA-MA-TRAN.md)) |
 | T08 | sáu tình huống đối soát | chạy 5 / 6 (s10 + p0); "trả đủ → settled" chờ Q4 |
 | T09 | quyền shop A / B, tenant khác | một phần: chặn ánh xạ khác tenant ở CSDL; giao diện truy xuống chưa có |
 | T10 | gửi lại sự việc, tính lại | chạy — gửi lại cùng sự việc, tính lại giá vốn |

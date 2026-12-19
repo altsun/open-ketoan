@@ -110,11 +110,25 @@ T13 và T14 dùng phiếu kế toán tay làm chứng từ tất toán. Đó là
 
 | Phép đo | Quy mô | Đo gì | Trạng thái |
 |---|---|---|---|
-| Đối soát công nợ | 750 cửa hàng, 35 đơn vị | p50 / p95 / p99 | chưa đo với hàm mới |
+| Đối soát công nợ | 750 cửa hàng, 35 đơn vị, 200.000 chứng từ, 400.000 dòng nội bộ | p50 / lớn nhất của 12 lượt | đã đo, mục 7.1 |
 | Nạp QR / POS hai phía | 4,9 triệu hoá đơn / năm | thông lượng, số bút toán, số dòng sổ | chờ Q4: chưa có phía công ty |
 | Chuyển kho liên tỉnh | 35 tỉnh | thông lượng, tranh chấp khoá | chưa đo |
 | Giá vốn tháng | 750 cửa hàng | thời gian, bộ nhớ | chưa đo |
 | Khoá kỳ | 750 cửa hàng | thời gian từng phép kiểm | chưa đo |
+
+### 7.1 Kết quả đo đối soát
+<!-- [2026-12-19 11:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — đo đối soát quy mô 750 cửa hàng -->
+
+Dữ liệu mô phỏng trên máy dev, PostgreSQL dùng chung với các việc khác, `work_mem` 4 MB. Đây không phải bằng chứng sản xuất. 12 lượt chưa đủ để nêu p95 / p99.
+
+| Hàm | Bản đầu (1 lượt, máy bận) | Bản cuối p50 | Bản cuối lớn nhất |
+|---|---|---|---|
+| `bizcity_internal_pair_detail` | 71,7 giây | 12,5 giây | 18,7 giây |
+| `bizcity_internal_pair_exceptions` | 33,2 giây | 10,8 giây | 13,8 giây |
+
+Ba chỗ đã sửa: tra đơn vị theo **mốc đổi cơ cấu** thay vì theo từng ngày; khai `ROWS 1` và tắt JIT; `pair_detail` không quét sổ lần thứ hai. Kết quả trước và sau giống hệt nhau trên dữ liệu có đổi cơ cấu giữa năm, có lệch và có chi nhánh chưa khai.
+
+Hàm đọc từ đầu sổ nên thời gian tăng theo số dòng nội bộ. Đủ dùng cho khoá kỳ và chạy theo yêu cầu; **không** gọi mỗi lần mở màn. Nếu QR ghi 136 / 336 theo từng giao dịch (Q4) thì cần số dư luỹ kế theo kỳ.
 
 4,9 triệu hoá đơn / năm là khoảng 13.400 mỗi ngày. Nếu phía công ty ghi theo từng giao dịch QR thì số bút toán thu tiền tăng gấp đôi; tài liệu kỹ thuật gợi ý gộp theo ngày × hình thức × đơn vị bán. Chọn cách nào thuộc Q4.
 
