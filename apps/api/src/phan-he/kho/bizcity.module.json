@@ -130,6 +130,42 @@
       "risk": "low"
     },
     {
+      "key": "kho:chuyen-kho-duyet-xuat",
+      "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:chuyen-kho-dieu-chinh",
+      "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:chuyen-kho-duyet-dieu-chinh",
+      "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:chuyen-kho-tu-choi",
+      "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
+      "risk": "low"
+    },
+    {
       "key": "kho:chuyen-kho-nhan",
       "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
       "roles": [
