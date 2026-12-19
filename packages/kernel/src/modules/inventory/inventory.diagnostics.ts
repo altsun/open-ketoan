@@ -9,8 +9,11 @@
 import { sql } from 'kysely';
 import { SCREENS } from '@ketoan/contracts';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
+import { getSetting } from '@bizcity/platform/core/settings';
 
 const SAMPLE = 20;
+/** Số ngày hàng đang chuyển được treo trước khi cảnh báo (W4b, registry bizcity-settings). */
+const TRANSIT_STALE_KEY = 'bizcity.kho.transit_stale_days';
 const branchCond = (s: DiagScope, t: string) => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 const ymRange = (s: DiagScope, col: string) => sql`${s.from ? sql`AND ${sql.ref(col)} >= to_char(${s.from}::date, 'YYYY-MM')` : sql``} ${s.to ? sql`AND ${sql.ref(col)} <= to_char(${s.to}::date, 'YYYY-MM')` : sql``}`;
 
@@ -191,5 +194,32 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
             FROM (${unresolvedTransfers(s)}) u JOIN branches b ON b.id = u.branch_id JOIN accounting_events a ON a.id = u.event_id
            GROUP BY b.code, u.other, a.doc_key
            ORDER BY min(u.doc_date), a.doc_key LIMIT ${SAMPLE}`),
+  },
+  // [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b (S048-13b): TRANSFER_IN_TRANSIT_STALE — phiếu chuyển còn chờ nhận quá N ngày (D048-8 = A1, chữ chốt 17 §2.4)
+  {
+    code: 'TRANSFER_IN_TRANSIT_STALE', closeRef: 'PC-008', layer: 'L3', level: 'warn', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Mở Kho → Phiếu chuyển kho (KHO01), lọc "Còn chờ nhận", tìm phiếu trong mẫu' },
+        { text: 'Hàng đã tới: kho nhận ghi nhận tiếp phần còn lại', role: 'creator' },
+        { text: 'Hàng không tới đủ: lập biên bản chênh lệch với đúng nguyên nhân (thiếu từ nơi gửi, trả về, hao hụt, bồi thường, hao hụt định mức)', role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'TRANSFER_IN_TRANSIT_STALE' },
+      forbid: ['Không lập phiếu điều chỉnh kho để xoá phần đang chuyển'],
+    },
+    title: 'Hàng đang chuyển giữa kho không treo quá hạn (khoá bizcity.kho.transit_stale_days, mặc định 30 ngày)',
+    fix: 'Phiếu chuyển đã xuất nhưng kho nhận chưa nhận đủ sau N ngày: phần còn lại nằm trên hàng đang chuyển (D048-8 = A1). Nhận tiếp hoặc lập biên bản chênh lệch; không tự sinh phiếu trả.',
+    run: async (trx, s) => {
+      const days = Math.max(1, Math.trunc(Number((await getSetting(trx, s.tenantId, TRANSIT_STALE_KEY)).value) || 30));
+      const cutoff = sql`(${s.to ? sql`${s.to}::date` : sql`current_date`} - ${days}::int)`;
+      const rows = sql`SELECT r.*, a.branch_id, a.doc_date FROM bizcity_transfer_reconciliation(${s.tenantId}, ${cutoff} - 730, ${cutoff}) r
+          JOIN accounting_events a ON a.tenant_id = ${s.tenantId} AND a.doc_key = r.out_doc_key`;
+      return sqlCounts(trx,
+        sql`SELECT count(*)::int AS n FROM (${rows}) x WHERE x.doc_date <= ${cutoff} ${branchCond(s, 'x')}`,
+        sql`SELECT b.code || ':' || x.out_doc_key || ':con ' || trim(to_char(x.pending_qty, 'FM999999999990.####')) AS key, count(*) OVER ()::int AS total
+              FROM (${rows}) x JOIN branches b ON b.id = x.branch_id
+             WHERE x.doc_date <= ${cutoff} AND x.pending_qty > 0 ${branchCond(s, 'x')}
+             ORDER BY x.doc_date, x.out_doc_key LIMIT ${SAMPLE}`);
+    },
   },
 ];
