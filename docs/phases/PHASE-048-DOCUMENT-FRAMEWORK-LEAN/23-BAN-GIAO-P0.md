@@ -30,6 +30,9 @@ Sửa 0260 thì phải cập nhật `sha256` của nó trong `migrations.meta.js
 
 ## 3. Trả lời Q1–Q6: hai bản khác nhau, phải hỏi lại chủ dự án
 
+<!-- [2026-12-20 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chủ dự án đã chốt các câu ở mục này -->
+**Đã chốt 20/12, xem [22 §10](22-P0-NGHIA-VU-VA-MA-TRAN.md).** Phần dưới giữ làm lịch sử.
+
 Chủ dự án trả lời ở hai phiên, gần như cùng lúc (19/12, khoảng 23:56–23:58).
 
 | Câu | Trả lời trực tiếp, nguyên ý ([22 §9](22-P0-NGHIA-VU-VA-MA-TRAN.md)) | "Đồng ý theo đề xuất" ở phiên kia | Khớp? |
