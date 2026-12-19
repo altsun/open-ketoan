@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 38
+      "count": 39
     },
     {
       "key": "merging",
@@ -2119,6 +2119,27 @@
       "facet": "F6",
       "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
       "line": 28
+    },
+    {
+      "id": "S014-18",
+      "phase": "PHASE-014",
+      "title": "SC-FLOW-5 (R-FLOW-11): phép kiểm 50-SCOREBOARD.md khớp nguồn cho mọi phase có scoreboard.json, phase mới (≥ 049) phải có scoreboard; lõi tách tests/conformance…",
+      "priority": null,
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "feat/s014-18-sc-flow-5",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-014 · S014-18 — SC-FLOW-5: phép kiểm scoreboard của phase khớp nguồn, phase mới (≥ 049) phải …"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-014-CLI-TEMPLATE-CA-CHUAN/40-MASTER-CHECKLIST.md",
+      "line": 29
     },
     {
       "id": "S015-1",
