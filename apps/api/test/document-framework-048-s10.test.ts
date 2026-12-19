@@ -2,7 +2,7 @@
 /**
  * PHASE-048 S048-10 — hàm bizcity_internal_pair_reconciliation (0257) và phép kiểm INTERNAL_PAIR_MISMATCH:
  *   B2          cấp tiền 100 triệu giữa hai đơn vị hạch toán, trả lại 60 triệu → còn phải thanh toán, hai phía khớp (40 / −40).
- *   trả nốt   trả nốt 40 triệu → số thuần hai phía về 0, vẫn matched_open (0259: số thuần 0 không chứng minh tất toán).
+ *   trả nốt   trả nốt 40 triệu → số thuần hai phía về 0, vẫn matched_open (0260: số thuần 0 không chứng minh tất toán).
  *   lệch        một phía đã ghi, phía kia chưa nhận → lệch đúng số tiền, phép kiểm có mẫu; nhận xong → khớp lại.
  *   đổi TK      đổi tài khoản phải trả nội bộ của quy tắc: số dư trên tài khoản cũ vẫn được cộng (tra theo mọi phiên bản chính sách).
  * Dữ liệu giả lập.
@@ -58,7 +58,7 @@ describe('S048-10 — đối soát cặp đơn vị hạch toán', () => {
   });
 
   // [2026-12-19 07:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 (0258 M8): số thuần 0 không còn là matched_settled — tiền trả lại đi thành phải thu chiều ngược, phải thu / phải trả gộp còn nguyên
-  it('trả nốt 40 triệu → số thuần hai phía về 0 nhưng chưa chứng minh tất toán (matched_open, 0259)', async () => {
+  it('trả nốt 40 triệu → số thuần hai phía về 0 nhưng chưa chứng minh tất toán (matched_open, 0260)', async () => {
     await post(transfer('S10-3', 'HCM-B', 'HN-A', 40_000_000));
     expect(await pairs()).toEqual([{ unit_code: 'DV-HCM', counter_unit_code: 'DV-HN', balance: 0, counter_balance: 0, diff: 0, state: 'matched_open' }]);
   });

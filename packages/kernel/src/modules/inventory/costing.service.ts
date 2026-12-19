@@ -1047,6 +1047,10 @@ async function postBranch(
     fields: { branch_id: a.branchId, doc_date: lastDay(p), total, payload: JSON.stringify({ period: label(p), branchCode: a.branchCode, description, method: 'binh-quan-thang' }) },
   });
   const version = ev.version;
+  // [2026-12-19 11:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: phiếu giá vốn gộp nhiều phiếu chuyển — lưu ngày quyết định theo từng chi nhánh bên kia (dòng khác đơn vị), để đối soát không tra theo ngày cuối tháng
+  const counterDates: Record<string, string> = {};
+  for (const m of a.movements) if (m.unitDecision?.state === 'different' && m.counterBranchId && (counterDates[m.counterBranchId] ?? '') < m.unitDecision.date) counterDates[m.counterBranchId] = m.unitDecision.date;
+  await sql`UPDATE accounting_events SET unit_decision = ${Object.keys(counterDates).length ? JSON.stringify({ policy: 'mapping', counterDates }) : null}::jsonb WHERE id = ${ev.id}`.execute(trx);
   const entry = await eventStore.post(trx, auth, ev, { branchId: a.branchId, docType: 'cogs', docNo, docDate: lastDay(p), postingDate: lastDay(p), description, lines, policyVersion: cfg.policyVersion }, cfg.accounts);
   await eventStore.markPosted(trx, auth, { ...ev, docKey, docType: 'cogs', docNo, entryIds: [entry.id], reversed, total, policyVersion: cfg.policyVersion });
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.run', objectType: 'source_document', objectId: docKey, after: { version, total } });

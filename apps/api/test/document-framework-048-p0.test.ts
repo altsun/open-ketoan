@@ -1,6 +1,6 @@
 // [2026-12-19 07:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 test đơn vị công nợ nội bộ tách khỏi nhóm giá vốn (T01–T04, T06, T08–T10)
 /**
- * PHASE-048 P0 — đơn vị công nợ nội bộ (0259, tài liệu 19). Dữ liệu giả lập; nhãn T01–T11 theo bảng nghiệm thu của đề xuất
+ * PHASE-048 P0 — đơn vị công nợ nội bộ (0260, tài liệu 19). Dữ liệu giả lập; nhãn T01–T11 theo bảng nghiệm thu của đề xuất
  * "Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn" (19 §7). Ba đơn vị kiểm thử:
  *   M  bật chính sách bizcity.ke_toan.internal_unit_boundary = mapping từ 01/01/2026, có ánh xạ internal_unit.
  *   L  giữ mặc định cost_group: cùng cây, cùng chứng từ, cùng ánh xạ — kết quả phải như trước P0.
@@ -19,7 +19,7 @@
  *   T09  (phần CSDL) ánh xạ trỏ đơn vị của tenant khác bị chặn.
  *   T10  gửi lại cùng sự kiện, tính lại giá vốn: không sinh trùng.
  *   ánh xạ  thừa kế theo cha tại ngày, "khai rõ không thuộc", vòng lặp, kiểm kê chỉ đọc.
- * T05 (nhận 60 + 38) ở document-framework-048-w4.test.ts; T07 bị chặn (cửa nạp, PHASE-044 giữ document.service.ts) — it.todo.
+ * T05 (nhận 60 + 38) ở document-framework-048-w4.test.ts; T07 và T12–T25 ở document-framework-048-p0-doi-soat.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -152,8 +152,6 @@ describe('PHASE-048 P0 — đơn vị công nợ nội bộ', () => {
       `S-NA2 transit ${-A.rieng}`,
     ]);
   });
-
-  it.todo('T07: ghi ngay (cửa nạp, phiếu chuyển có giá trị) và tính giá cuối tháng cùng quyết định — chặn: document.service.ts thuộc PHASE-044 (19 §5)');
 
   it('không bật chính sách: L (cost_group) giữ nguyên cách cũ — cùng nhóm giá vốn là một đơn vị, hai bên trống là một đơn vị', async () => {
     const c = await costing(L);

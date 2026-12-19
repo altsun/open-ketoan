@@ -265,4 +265,35 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
              ORDER BY x.d, a.doc_key LIMIT ${SAMPLE}`);
     },
   },
+  // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_DECISION_DRIFT (L3, error — khoá kỳ bị chặn); bút toán đã ghi theo một quyết định mà chính sách / ánh xạ / ngày xuất gốc nay cho kết quả khác
+  {
+    code: 'INTERNAL_UNIT_DECISION_DRIFT', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Mở phiếu trong mẫu, so đơn vị công nợ lúc ghi sổ với khai báo hiện nay', screen: SCREENS.ACC14, role: 'accountant' },
+        { text: 'Khai báo đúng thì định khoản lại phiếu (hệ thống đảo bút toán cũ rồi ghi bản mới); khai báo sai thì sửa khai báo', screen: SCREENS.ACC14, role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_DECISION_DRIFT' },
+      forbid: ['Không lập phiếu tay để chuyển số giữa tài khoản đang chuyển và tài khoản nội bộ'],
+    },
+    title: 'Phiếu chuyển kho, chuyển tiền đã ghi sổ đúng đơn vị công nợ nội bộ theo khai báo tại ngày nghiệp vụ',
+    fix: 'Phiếu ghi sổ trước khi khai lùi ngày chính sách / ánh xạ, hoặc đầu nhận tới trước đầu xuất: tài khoản đã chọn không còn khớp quyết định tại ngày xuất gốc. Định khoản lại phiếu.',
+    run: async (trx, s) => {
+      const pol = await internalUnitPolicy(trx, s.tenantId, s.to ?? new Date().toISOString().slice(0, 10));
+      if (pol.policy !== 'mapping') return { examined: 0, count: 0, sample: [] };
+      const rows = sql`SELECT a.id, a.branch_id, a.doc_key, a.unit_decision ->> 'state' AS was, (a.unit_decision ->> 'fromBranchId')::bigint AS f, (a.unit_decision ->> 'toBranchId')::bigint AS t,
+            COALESCE((SELECT min(e2.doc_date) FROM accounting_events e2 WHERE e2.tenant_id = a.tenant_id AND e2.doc_type = 'transfer' AND e2.status <> 'cancelled'
+                AND NULLIF(a.payload #>> '{extra,transferGroup}', '') IS NOT NULL AND e2.payload #>> '{extra,transferGroup}' = a.payload #>> '{extra,transferGroup}'
+                AND COALESCE(e2.payload ->> 'leg', '') <> 'in'), a.doc_date) AS d
+          FROM accounting_events a
+         WHERE a.tenant_id = ${s.tenantId} AND a.status = 'posted' AND a.unit_decision IS NOT NULL AND a.doc_type IN ('transfer', 'cash_transfer')
+           AND EXISTS (SELECT 1 FROM ledger_entries le WHERE le.event_id = a.id AND le.status = 'posted' AND NOT le.is_reversal)
+           ${s.branchId ? sql`AND a.branch_id = ${s.branchId}` : sql``} ${s.from ? sql`AND a.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND a.doc_date <= ${s.to}` : sql``}`;
+      return sqlCounts(trx,
+        sql`SELECT count(*)::int AS n FROM (${rows}) x WHERE x.d >= ${pol.validFrom}::date`,
+        sql`SELECT b.code || ':' || to_char(x.d, 'YYYY-MM-DD') || ':' || x.was || '→' || c.state || ':' || x.doc_key AS key, count(*) OVER ()::int AS total
+              FROM (${rows}) x CROSS JOIN LATERAL bizcity_internal_pair_classify(${s.tenantId}, x.f, x.t, x.d) c JOIN branches b ON b.id = x.branch_id
+             WHERE x.d >= ${pol.validFrom}::date AND c.state <> x.was ORDER BY x.d, x.doc_key LIMIT ${SAMPLE}`);
+    },
+  },
 ];

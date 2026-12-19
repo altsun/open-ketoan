@@ -6,12 +6,14 @@
  * hai shop cùng nhóm giá vốn vùng vẫn có thể khác đơn vị công nợ (Nghệ An ↔ Hà Tĩnh) và ngược lại.
  *
  * Chính sách theo ngày, có phiên bản: khoá `bizcity.ke_toan.internal_unit_boundary`
- *   - `cost_group` (mặc định, như trước 0259): so nhóm giá vốn; hai bên trống coi là cùng, phiếu một đầu không biết bên kia coi là
- *     cùng — giữ nguyên để đơn vị chưa bật không đổi một bút toán nào; căn cứ ghi rõ `legacy_*` để chẩn đoán thấy.
- *   - `mapping`: theo ánh xạ org_link_versions 'internal_unit' tại ngày (hàm SQL bizcity_internal_pair_classify, 0259). Thiếu ánh
+ *   - `cost_group` (mặc định, như trước 0260): so nhóm giá vốn; hai bên trống coi là cùng — giữ nguyên để đơn vị chưa bật không đổi một bút toán nào; căn cứ ghi rõ `legacy_*` để chẩn đoán thấy.
+ *   - `mapping`: theo ánh xạ org_link_versions 'internal_unit' tại ngày (hàm SQL bizcity_internal_pair_classify, 0260). Thiếu ánh
  *     xạ, thiếu bên kia, vòng lặp → `unresolved`: KHÔNG ghi bút toán suy đoán; cửa nạp lưu sự việc ở trạng thái lỗi để định
  *     khoản lại sau khi khai ánh xạ, phiếu giá vốn tháng bỏ dòng đó và báo `unresolvedUnits` (khoá kỳ bị chặn bởi
  *     INTERNAL_UNIT_UNRESOLVED).
+ *
+ * Cửa nạp (document.service stockContext) gọi `transferUnitDecision`, giá vốn tháng gọi `classifyInternalPairs`: cùng chính sách, cùng ngày
+ * quyết định, cùng hàm SQL (T07). Quyết định lưu ở accounting_events.unit_decision.
  *
  * Ngày quyết định của một phiếu chuyển = ngày đầu xuất của nhóm (transferGroup): lần nhận sau khi đổi cơ cấu vẫn theo cặp của lần
  * xuất gốc (T05, T06).
@@ -29,13 +31,15 @@ export interface UnitDecision {
   policy: InternalUnitPolicy;
   /** Phiên bản cấu hình của khoá chính sách đang áp (0 = mặc định / chưa ghi). */
   policyVersion: number;
-  /** Căn cứ: legacy_cost_group | legacy_null_pair | legacy_missing_counter | <basis bên đi>/<basis bên tới> | missing_counter | from_none | to_unmapped … */
+  /** Căn cứ: legacy_cost_group | legacy_null_pair | same_branch | <basis bên đi>/<basis bên tới> | missing_counter | from_none | to_unmapped … */
   reason: string;
   fromUnit: string | null;
   toUnit: string | null;
   /** Dòng org_link_versions đã dùng cho hai bên (căn cứ mapping). */
   mappingVersions: [string | null, string | null];
   date: string;
+  fromBranchId?: string;
+  toBranchId?: string | null;
 }
 
 // Ngữ cảnh chi nhánh của luật định khoản mang quyết định này (cửa nạp điền khi đọc chi nhánh hai đầu). Khai bằng bổ sung khai báo để
@@ -64,12 +68,16 @@ export async function internalUnitPolicy(trx: Db, tenantId: string, date: string
   return { policy: r.value === 'mapping' ? 'mapping' : 'cost_group', version: r.configVersion, validFrom };
 }
 
-/** Quyết định theo nhóm giá vốn — y nguyên cách cũ (document.service stockContext, costing.service baseGroup). */
+/**
+ * Quyết định theo nhóm giá vốn — y nguyên cách cũ (document.service stockContext, costing.service baseGroup), trừ một chỗ: không xác định
+ * được chi nhánh bên kia là `unresolved`, không mặc định cùng đơn vị (D048-9 = c, S048-12b — áp cho mọi chính sách).
+ */
 export function legacyDecision(p: PairInput, version = 0): UnitDecision {
   const from = p.fromCostGroup ?? null;
   const to = p.toCostGroup ?? null;
   const base = { policy: 'cost_group' as const, policyVersion: version, fromUnit: from, toUnit: to, mappingVersions: [null, null] as [null, null], date: p.date };
-  if (!p.toBranchId) return { ...base, state: 'same', reason: 'legacy_missing_counter' };
+  if (!p.toBranchId) return { ...base, state: 'unresolved', reason: 'missing_counter' };
+  if (p.toBranchId === p.fromBranchId) return { ...base, state: 'same', reason: 'same_branch' };
   if (from === null && to === null) return { ...base, state: 'same', reason: 'legacy_null_pair' };
   return { ...base, state: from === to ? 'same' : 'different', reason: 'legacy_cost_group' };
 }
@@ -101,13 +109,50 @@ export async function classifyInternalPair(trx: Db, tenantId: string, p: PairInp
   return (await classifyInternalPairs(trx, tenantId, [{ ...p, key: '0' }])).get('0')!;
 }
 
+// [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: cửa nạp — ngày quyết định và chi nhánh bên kia của phiếu chuyển, tách khỏi document.service.ts
+export interface TransferSide { id: string; accounting_unit_id: string | null }
+
+/**
+ * Quyết định của phiếu chuyển kho / chuyển tiền đang nạp. Ngày quyết định giống TRANSFER_REF_DATE của giá vốn tháng: ngày đầu xuất sớm nhất
+ * cùng extra.transferGroup (bản đang nạp chưa nằm trong CSDL nên tính riêng), không có nhóm thì ngày chứng từ.
+ */
+export async function transferUnitDecision(
+  trx: Db, tenantId: string,
+  doc: { docKey: string; docDate: string; leg?: string; extra?: Record<string, unknown> },
+  from: TransferSide, to: TransferSide | null,
+): Promise<UnitDecision> {
+  const own = doc.docDate.slice(0, 10);
+  const group = typeof doc.extra?.transferGroup === 'string' ? doc.extra.transferGroup : '';
+  let date = own;
+  if (group) {
+    const r = await sql<{ d: string | null }>`SELECT to_char(min(e.doc_date), 'YYYY-MM-DD') AS d FROM accounting_events e
+      WHERE e.tenant_id = ${tenantId} AND e.doc_type = 'transfer' AND e.status <> 'cancelled' AND e.doc_key <> ${doc.docKey}
+        AND e.payload #>> '{extra,transferGroup}' = ${group} AND COALESCE(e.payload ->> 'leg', '') <> 'in'`.execute(trx);
+    const other = r.rows[0]?.d ?? null;
+    if (other && (doc.leg === 'in' || other < own)) date = other;
+  }
+  const d = await classifyInternalPair(trx, tenantId, { fromBranchId: from.id, toBranchId: to?.id ?? null, date, fromCostGroup: from.accounting_unit_id, toCostGroup: to?.accounting_unit_id });
+  return { ...d, fromBranchId: from.id, toBranchId: to?.id ?? null };
+}
+
+/** Chi nhánh của đầu kia cùng transferGroup — cùng bậc tra cuối của TRANSFER_COUNTER_JOIN, dùng khi mã bên kia không có trong danh mục. */
+export async function transferPairBranchId(trx: Db, tenantId: string, doc: { docKey: string; extra?: Record<string, unknown> }, ownBranchId: string): Promise<string | null> {
+  const group = typeof doc.extra?.transferGroup === 'string' ? doc.extra.transferGroup : '';
+  if (!group) return null;
+  const r = await sql<{ id: string }>`SELECT e.branch_id::text AS id FROM accounting_events e
+    WHERE e.tenant_id = ${tenantId} AND e.doc_type = 'transfer' AND e.status = 'posted' AND e.doc_key <> ${doc.docKey} AND e.branch_id <> ${ownBranchId}
+      AND e.payload #>> '{extra,transferGroup}' = ${group} ORDER BY e.id LIMIT 1`.execute(trx);
+  return r.rows[0]?.id ?? null;
+}
+
 /** Lời giải thích cho người dùng khi chưa phân loại được — dùng chung cửa nạp và giá vốn tháng. */
 export function unresolvedMessage(d: UnitDecision, from: string, to: string | null | undefined): string {
+  if (d.reason === 'missing_counter') return `Chưa xác định được chi nhánh bên kia (${to || 'không ghi mã'}) của phiếu có giá trị. Thêm chi nhánh hoặc khai mã tham chiếu ở DM02 rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
   const who = d.reason.startsWith('to_') ? (to ?? 'bên kia') : d.reason.startsWith('from_') ? from : `${from} ↔ ${to ?? '?'}`;
   return `Chưa xác định được đơn vị công nợ nội bộ của ${who} tại ngày ${d.date} (${d.reason}). Khai đơn vị công nợ nội bộ ở Cơ cấu tổ chức (DM02) rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
 }
 
 /** Chặn ghi bút toán suy đoán khi chưa phân loại được (cửa nạp: sự việc lưu ở trạng thái lỗi, định khoản lại được). */
 export function assertUnitResolved(d: UnitDecision | undefined, from: string, to: string | null | undefined): void {
-  if (d?.state === 'unresolved') throw Errors.posting(unresolvedMessage(d, from, to), { code: 'INTERNAL_UNIT_UNRESOLVED', reason: d.reason, policyVersion: d.policyVersion });
+  if (d?.state === 'unresolved') throw Errors.posting(unresolvedMessage(d, from, to), { code: d.reason === 'missing_counter' ? 'TRANSFER_COUNTER_UNRESOLVED' : 'INTERNAL_UNIT_UNRESOLVED', reason: d.reason, policyVersion: d.policyVersion });
 }

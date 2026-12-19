@@ -1,4 +1,4 @@
-<!-- [2026-12-19 10:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đổi số 0258 → 0259 vì S048-9 (#2087) vào main trước -->
+<!-- [2026-12-19 10:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đổi số 0258 → 0259 → 0260 vì S048-9 (#2087) vào main trước -->
 <!-- [2026-12-19 07:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đơn vị công nợ nội bộ: thiết kế, hiện trạng, chặn, câu hỏi chờ duyệt -->
 # 19 · P0 — Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn
 
@@ -23,7 +23,7 @@ Rủi ro đã xác nhận trên mã (`main` c6744820):
 | R3 | `costing.service.ts` (chọn hàng đang chuyển / phải thu nội bộ hàng theo `baseGroup`) | Nghệ An, Hà Tĩnh cùng nhóm giá vốn vùng → không bao giờ ra 136 / 336 |
 | R4 | 0257 `bizcity_internal_pair_reconciliation` | số thuần hai phía 0 → `matched_settled`, kể cả khi hai bên còn nợ nhau gộp |
 
-## 2. Dữ liệu (0259)
+## 2. Dữ liệu (0260)
 
 - **Một cây.** Không dựng lại `org_units` (đã bỏ ở 0174), không chuyển Branch sang UAR, không sửa open-silk.
 - **Ánh xạ** dùng lại `org_link_versions` (0121, 0174) với phạm vi mới `internal_unit`: `ref_id` = đơn vị, `parent_id` = nút trong cùng cây **đại diện** đơn vị công nợ (vd nút tỉnh), `NULL` = khai rõ "không thuộc đơn vị công nợ nào". Ghi bằng `bizcity_put_link_version` (đóng bản trước, **chặn lùi ngày** trước bản mới nhất). Trigger `org_link_versions_internal_unit_guard` chặn trỏ đơn vị của tenant khác.
@@ -56,7 +56,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 - `bizcity_internal_lines(tenant, tới ngày, căn cứ)`: mọi dòng trên khoá tài khoản nội bộ (`posting_defaults` ∪ mọi phiên bản chính sách), **có chiều** (phải thu = Nợ − Có, phải trả = Có − Nợ), bên kia đọc từ đối tượng `CN-<mã chi nhánh>` (sổ hiện hành) hoặc `DV-<mã nút đơn vị>` (đề xuất P1). Căn cứ `mapping` = đơn vị công nợ **tại ngày ghi sổ**; `cost_group` = mã đơn vị hạch toán như 0257.
 - `bizcity_internal_pair_detail`: phải thu / phải trả từng phía tách riêng; `matched_settled` **chỉ khi cả bốn số bằng 0**; `detail_state` = `co_ngoai_le` khi còn nhóm chứng từ lệch.
 - `bizcity_internal_pair_exceptions`: ngoại lệ **theo chứng từ** (khoá ghép `transferGroup`, không có thì khoá chứng từ), `mismatch` / `one_sided`, kèm ngày đầu để tính tuổi. Không ghép theo số tiền; dòng phiếu tay là nhóm riêng (chưa xác minh chi tiết).
-- 0259 M8 thay thân `bizcity_internal_pair_reconciliation` (giữ chữ ký 0257): đọc từ bản có chiều → số thuần 0 không còn là `matched_settled`. Test s10 đổi kỳ vọng ca "trả nốt" thành `matched_open` (có dấu).
+- 0260 M8 thay thân `bizcity_internal_pair_reconciliation` (giữ chữ ký 0257): đọc từ bản có chiều → số thuần 0 không còn là `matched_settled`. Test s10 đổi kỳ vọng ca "trả nốt" thành `matched_open` (có dấu).
 - **Không suy ra tất toán từ số thuần 0.** Sổ hiện hành ghi tiền trả lại thành phải thu chiều ngược (không có bút toán "trả nợ nội bộ" Nợ 336 / Có tiền), nên "đã trả đủ" và "hai bên cùng nợ nhau 100" giống hệt nhau trên sổ → cả hai ra `matched_open`. Ca "B trả đủ → matched_settled" của đề xuất cần **Q4** (cách ghi trả nợ nội bộ) — chờ duyệt.
 - Truy xuống chứng từ và quyền xem: hàm trả khoá ghép + mã đơn vị, **không** trả dòng của đơn vị ngoài quyền; màn truy xuống (W5, S048-14) phải lọc theo phạm vi chi nhánh của người xem (T09 phần giao diện chưa làm).
 
@@ -94,7 +94,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 ## 8. Quay lui
 
 - Chính sách: đặt lại `cost_group` từ ngày X (phiên bản cấu hình mới) → giao dịch mới theo cách cũ; bút toán đã ghi giữ nguyên, sai thì sửa bằng chứng từ được duyệt.
-- 0259 chỉ thêm hàm / trigger / phạm vi; dữ liệu `internal_unit` chỉ có khi được khai. Gỡ khi chưa phát hành: `DROP` các hàm 0259, trả `org_link_versions_scope_check` về hai phạm vi (khi không còn dòng `internal_unit`), khôi phục thân `bizcity_internal_pair_reconciliation` của 0257.
+- 0260 chỉ thêm hàm / trigger / phạm vi; dữ liệu `internal_unit` chỉ có khi được khai. Gỡ khi chưa phát hành: `DROP` các hàm 0260, trả `org_link_versions_scope_check` về hai phạm vi (khi không còn dòng `internal_unit`), khôi phục thân `bizcity_internal_pair_reconciliation` của 0257.
 
 ## 9. P1 / P2
 

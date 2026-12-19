@@ -18,6 +18,7 @@ import path from 'node:path';
 import { sql, type RawBuilder } from 'kysely';
 import { MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
+import { internalUnitPolicy } from '../posting/internal-unit.js';
 import { SCREENS, STOP_THE_LINE_STEP } from '@ketoan/contracts';
 
 const SAMPLE = 20;
@@ -359,10 +360,14 @@ const internalAccounts = (tenantId: number | string) => sql`(
       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v.snapshot -> 'defaults') = 'array' THEN v.snapshot -> 'defaults' ELSE '[]'::jsonb END) x
      WHERE v.tenant_id = ${tenantId} AND x ->> 'key' IN (${INTERNAL_KEYS}) AND COALESCE(x ->> 'account_code', '') <> '')`;
 /** Mẫu: `<A>↔<B>:lech <chênh>` (cặp lệch / một phía) và `<đơn vị>:khong-doi-tuong` (dòng nội bộ không gắn đối tượng chi nhánh). */
-const internalPairSamples = (s: DiagScope) => {
+// [2026-12-19 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: căn cứ đơn vị theo chính sách tại cuối phạm vi (mapping | cost_group); mapping báo thêm đơn vị chưa xác định
+const internalPairSamples = (s: DiagScope, basis: string) => {
   const to = s.to ? sql`${s.to}::date` : sql`current_date`;
   return sql`SELECT r.unit_code || '↔' || r.counter_unit_code || ':lech ' || trim(to_char(r.diff, 'FM999999999999990.##')) AS key, 0 AS ord
-        FROM bizcity_internal_pair_reconciliation(${s.tenantId}, ${to}) r WHERE r.state IN ('mismatch', 'one_sided')
+        FROM (SELECT d.unit_code, d.counter_unit_code, d.state, CASE WHEN d.net_diff <> 0 THEN d.net_diff ELSE d.receivable_diff END AS diff FROM bizcity_internal_pair_detail(${s.tenantId}, ${to}, ${basis}) d) r WHERE r.state IN ('mismatch', 'one_sided')
+      UNION
+      SELECT r.unit_code || '↔' || r.counter_unit_code || ':chua-xac-dinh', 0
+        FROM bizcity_internal_pair_detail(${s.tenantId}, ${to}, ${basis}) r WHERE r.state = 'unresolved'
       UNION
       SELECT DISTINCT COALESCE(u.code, '') || ':khong-doi-tuong', 1
         FROM ledger_lines l
@@ -379,9 +384,12 @@ LEDGER_DIAGNOSTICS.push({
   remedy: { steps: [{ text: 'Mở Sổ chi tiết công nợ, lọc đối tượng chi nhánh (CN-…) của hai đơn vị trong mẫu, so từng chứng từ hai phía', screen: SCREENS.ACC40, role: 'accountant' }, { text: 'Một phía chưa ghi (tiền / hàng đang đi): chờ phía kia nhận; ghi sai thì sửa chứng từ gốc và định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Dòng nội bộ không gắn đối tượng chi nhánh: sửa chứng từ cho đúng đối tượng, kế toán trưởng duyệt', screen: SCREENS.ACC14, role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'INTERNAL_PAIR_MISMATCH' }, forbid: ['Không lập phiếu kế toán tay chỉ để làm khớp số hai phía'] },
   title: 'Công nợ nội bộ giữa hai đơn vị hạch toán khớp nhau (phải thu ở đơn vị này = phải trả ở đơn vị kia)',
   fix: 'Số dư tài khoản nội bộ ở sổ đơn vị A theo đối tượng chi nhánh của B cộng với số dư ở sổ B theo đối tượng chi nhánh của A phải bằng 0. Lệch thường do một phía chưa ghi hoặc ghi sai đối tượng; báo cáo hợp nhất sẽ không loại trừ hết số nội bộ.',
-  run: (trx, s) => sqlCounts(trx,
-    sql`SELECT count(*)::int AS n FROM bizcity_internal_pair_reconciliation(${s.tenantId}, ${s.to ? sql`${s.to}::date` : sql`current_date`})`,
-    sql`SELECT x.key, count(*) OVER ()::int AS total FROM (${internalPairSamples(s)}) x ORDER BY x.ord, x.key LIMIT ${SAMPLE}`),
+  run: async (trx, s) => {
+    const { policy } = await internalUnitPolicy(trx, String(s.tenantId), s.to ?? new Date().toISOString().slice(0, 10));
+    return sqlCounts(trx,
+      sql`SELECT count(*)::int AS n FROM bizcity_internal_pair_detail(${s.tenantId}, ${s.to ? sql`${s.to}::date` : sql`current_date`}, ${policy}) d WHERE d.state <> 'same_unit'`,
+      sql`SELECT x.key, count(*) OVER ()::int AS total FROM (${internalPairSamples(s, policy)}) x ORDER BY x.ord, x.key LIMIT ${SAMPLE}`);
+  },
 });
 
 // [2026-12-19 08:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-9: khoản đối trừ lập theo phiên bản cũ của chứng từ được trả (to_version 0258, chữ chốt PHASE-048 · 20)
