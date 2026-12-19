@@ -94,3 +94,72 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 - Ma trận trường logic → cột thật (Document Framework) thuộc PHASE-048, không làm ở đây.
 
 **Kiểm bằng:** `npx vitest run apps/api/test/kho01-pham-vi-theo-phia.test.ts` và các test KHO01 hiện có (`phieu-chuyen-kho`, `phan-quyen-chi-nhanh`, `phan-quyen-pham-vi-chi-nhanh`, `nt-bh-107-duyet-de-nghi-shop-nhan`, `nt-kho-014-tra-phan-nhan-thieu`).
+
+## 5. Chữ chốt P3 — tách quyền KHO01 theo thao tác (phương án A)
+<!-- [2026-12-19 07:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: chữ chốt P3, chủ chọn phương án A (tách ở app, không đổi lõi) -->
+
+> **Việc:** S028-27. Chủ chọn **phương án A** ngày 2026-12-19: tách ở open-ketoan bằng sổ màn hình `dangKyManHinh`, không đổi lõi.
+> Phương án B (lõi cho quyền module kéo theo quyền module) bỏ: lõi chỉ cho quyền lõi kéo theo quyền module.
+> **Mã chưa làm:** dòng giữ chỗ PHASE-048 W3c + W4 đang giữ `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` và `apps/web/src/phan-he/kho/chuyen-kho/**`. Mã P3 giữ chỗ sau khi dòng đó trả chỗ (R-FLOW-3).
+
+### 5.1. Hiện trạng (đọc ở `origin/main` 2026-12-19)
+
+KHO01 có 5 thao tác (`apps/api/src/phan-he/kho/man-hinh-kho.ts`) cho 15 lệnh ghi:
+
+| Thao tác · quyền | Lệnh | Vai trò mặc định (manifest) |
+|---|---|---|
+| `xem` · `kho:chuyen-kho-xem` | `GET` | owner, chief_accountant, accountant, viewer, auditor, developer, staff |
+| `them` · `kho:chuyen-kho-lap` | tạo, `split-z`, `return` | owner, chief_accountant, accountant, staff |
+| `sua` · `kho:chuyen-kho-sua` | `PUT /:id`, **`ship`**, `adjust`, **`adjust-approve`**, `adjust-cancel`, `einvoice` | owner, chief_accountant, accountant |
+| `nhan` · `kho:chuyen-kho-nhan` | `receive`, `unreceive`, `adjust-confirm` | owner, chief_accountant, accountant, staff |
+| `huy` · `kho:chuyen-kho-huy` | `cancel` (nguồn), **`reject`** (đích) | không khai (chỉ qua `documents:write`) |
+
+Ba chỗ gộp sai:
+1. **Sửa = duyệt.** Ai sửa được phiếu nháp thì cũng duyệt xuất được (`ship` trừ tồn, ghi sổ), và cũng duyệt điều chỉnh được (`adjust-approve` ghi sổ). Không tách được người lập với người duyệt, kể cả ở mức vai trò.
+2. **Huỷ = từ chối.** Một quyền cho cả việc của bên xuất (`cancel`) lẫn việc của bên nhận (`reject`). P1 đã sửa phía chi nhánh, nhưng muốn cho thủ kho cửa hàng từ chối mà không huỷ phiếu xuất thì vẫn không được.
+3. **Mở điều chỉnh = duyệt điều chỉnh.** `adjust` và `adjust-approve` cùng một quyền.
+
+### 5.2. Sau P3: 9 quyền
+
+| Thao tác mới | Quyền | Loại | Lệnh lấy ra từ | Vai trò mặc định = của quyền cũ |
+|---|---|---|---|---|
+| `duyet-xuat` | `kho:chuyen-kho-duyet-xuat` | ghi | `ship` ← `sua` | owner, chief_accountant, accountant |
+| `dieu-chinh` | `kho:chuyen-kho-dieu-chinh` | ghi | `adjust`, `adjust-cancel` ← `sua` | owner, chief_accountant, accountant |
+| `duyet-dieu-chinh` | `kho:chuyen-kho-duyet-dieu-chinh` | ghi | `adjust-approve` ← `sua` | owner, chief_accountant, accountant |
+| `tu-choi` | `kho:chuyen-kho-tu-choi` | huy | `reject` ← `huy` | không khai (như `huy`) |
+
+Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; `huy` còn `cancel`; `them` và `nhan` không đổi.
+
+**Không ai mất hay được thêm quyền ở ngày đầu:**
+- Quyền lõi kéo theo quyền mới theo loại thao tác như quyền cũ (`ghi` ← `documents:write`, `huy` ← `documents:write`; `man-hinh.ts`), nên vai trò có `documents:write` giữ nguyên.
+- Vai trò mặc định trong manifest chép từ quyền cũ.
+- **Migration dữ liệu** (không thêm bảng): với mỗi dòng `tenant_role_rules` còn hiệu lực (`removed_at IS NULL`) có quyền cũ `kho:chuyen-kho-sua` / `kho:chuyen-kho-huy`, ghi thêm một dòng cho từng quyền mới tách ra từ nó, **cùng `effect`**. Chép cả `deny`: vai trò đang **Cấm** `sua` mà không chép thì tự nhiên được duyệt xuất. Ghi chú dòng: "P3 tách quyền KHO01, chép từ <quyền cũ>". Idempotent: bỏ qua nếu dòng mới đã có.
+- Quyền `*` / `kho:*` khớp quyền mới như cũ (mẫu quyền của bảng cho `*`).
+
+### 5.3. Mã sẽ đổi (khi giữ chỗ)
+
+| Tệp | Đổi |
+|---|---|
+| `apps/api/src/phan-he/kho/man-hinh-kho.ts` | thêm 4 thao tác |
+| `apps/api/src/phan-he/kho/bizcity.module.json` | khai 4 quyền, nhãn tiếng Việt, vai trò mặc định như §5.2 |
+| `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 5 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject` đổi `quyenThaoTac(...)` |
+| `apps/web/src/phan-he/kho/chuyen-kho/**` | nút Duyệt xuất / Điều chỉnh / Duyệt điều chỉnh / Từ chối đọc thao tác mới thay `tt.sua` / `tt.huy` |
+| `db/migrations/<số mới>_kho01_tach_quyen.sql` | chép dòng `tenant_role_rules` như §5.2 |
+| HT12 "Sửa vai trò" | không đổi mã: bảng chức năng × thao tác đọc sổ màn hình, cột "Khác" hiện 4 thao tác mới |
+
+### 5.4. Nghiệm thu
+
+1. **Bảng trước / sau** sinh bằng test: mỗi vai trò mặc định × 15 lệnh, đọc kết quả `authorize` trước migration và sau migration. Hai bảng **phải bằng nhau** từng ô. Bảng in vào bằng chứng của PR.
+2. Vai trò thuê bao **Cho** `sua` → sau migration vẫn duyệt xuất được; vai trò **Cấm** `sua` → vẫn không duyệt xuất được.
+3. Bỏ `duyet-xuat` khỏi vai trò kế toán (HT12) → kế toán vẫn sửa phiếu nháp, nhưng `ship` trả 403. Đây là chỗ mà trước P3 không làm được.
+4. Thủ kho cửa hàng chỉ có `tu-choi` + `nhan` → từ chối được, `cancel` trả 403.
+5. `kho01-pham-vi-theo-phia` 12/12 và các test KHO01 ở §4 vẫn đạt.
+
+**Ngoài P3:** tách nhiệm theo **người** (người lập không tự duyệt cùng phiếu, H4) cần cột `*_actor` (Δ5) và điều kiện SoD (Δ2), là P4. P3 chỉ cho tách theo **vai trò**.
+
+### 5.5. Câu hỏi cho chủ
+
+| Mã | Câu hỏi | Đề xuất |
+|---|---|---|
+| Q-P3-1 | `return` (lập phiếu trả, việc của bên nhận) đang dùng quyền `them` (lập phiếu). Chuyển sang `nhan`? | Chuyển sang `nhan`: người nhận hàng là người trả hàng. Đây là thay đổi có chủ ý: vai trò có `nhan` mà không có `them` được thêm `return`, vai trò có `them` mà không có `nhan` mất `return`. Bảng trước / sau ghi riêng hai nhóm đó |
+| Q-P3-2 | `unreceive` (bỏ nhận, đảo sổ) tách khỏi `nhan`? | Chưa tách. Thêm khi có người dùng xin; tách sau vẫn theo cách chép dòng ở §5.2 |
