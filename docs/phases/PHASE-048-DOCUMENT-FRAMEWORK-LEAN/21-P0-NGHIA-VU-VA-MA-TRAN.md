@@ -1,4 +1,4 @@
-<!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chữ chốt phần nối cửa nạp, đối soát theo nghĩa vụ; ma trận 14 nghiệp vụ; ca T12–T25; kế hoạch đo -->
+<!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chữ chốt phần nối cửa nạp, đối soát theo nghĩa vụ; ma trận 14 nghiệp vụ; ca T12–T25; kế hoạch đo -->
 # 21 · P0 — Một quyết định cho mọi đường ghi, đối soát theo nghĩa vụ
 
 Bổ sung cho [19](19-THIET-KE-P0-DON-VI-NOI-BO.md); chỗ khác nhau thì tệp này thắng. Chính sách kế toán Q1–Q6 **chưa duyệt**. Mặc định vẫn là `cost_group`.
@@ -122,6 +122,6 @@ Nghiệm thu tháng 9/2026 Nghệ An – Hà Tĩnh với HTsoft (T11): cần b�
 
 ## 8. Thứ tự vào `main`
 
-1. #2009 (PHASE-044 trả `document.service.ts`, `BIZCITY-LEDGER-INTAKE-v1.md`).
+1. #2009 (PHASE-044 trả `document.service.ts`, `BIZCITY-LEDGER-INTAKE-v1.md`): **xong** 19/12.
 2. S028-27 (migration 0259, trả `migrations.meta.json`).
-3. PR mã P0 (migration 0260), mở rộng dòng S048-18 với hai tệp trên.
+3. PR mã P0 (migration 0260). Dòng S048-18 đã giữ `document.service.ts`; sau đó trả tệp cho S048-8.
