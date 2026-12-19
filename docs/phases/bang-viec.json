@@ -13053,7 +13053,7 @@
     {
       "id": "S048-8",
       "phase": "PHASE-048",
-      "title": "Khuôn nạp source{docRef, docVersion} (D048-7)",
+      "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
