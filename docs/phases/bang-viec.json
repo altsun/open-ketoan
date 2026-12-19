@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 36
     },
     {
       "key": "merging",
@@ -6091,6 +6091,48 @@
       "facet": "F4",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 32
+    },
+    {
+      "id": "S028-24",
+      "phase": "PHASE-028",
+      "title": "P0 phân quyền chuỗi (82 §4): sáu ca H0–H5 KHO01 phạm vi theo phía vào apps/api/test/kho01-pham-vi-theo-phia.test.ts, ca đang sai viết it.fails",
+      "priority": "P0",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/kho01-pham-vi-ban-ghi",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · P0 + P1 phân quyền chuỗi — KHO01 tính phạm vi chi nhánh theo phía của bản ghi (nguồn / …"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S028-25",
+      "phase": "PHASE-028",
+      "title": "P1 phân quyền chuỗi (82 §4): mọi lệnh /api/v1/kho/transfers/:id… đăng ký chi nhánh của bản ghi theo phía (nguồn / đích), reject và adjust-confirm theo đích; H1…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/kho01-pham-vi-ban-ghi",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · P0 + P1 phân quyền chuỗi — KHO01 tính phạm vi chi nhánh theo phía của bản ghi (nguồn / …"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 34
     },
     {
       "id": "S029-1",
