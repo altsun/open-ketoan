@@ -25,6 +25,7 @@ Chủ dự án chốt bản phản biện ngày 2026-12-18. Chi tiết và lý d
 | W0 | Đội phát triển có chữ chốt, biết đặt mã ở đâu | S048-1, S048-2 | K0 | — |
 | W1 | Mỗi dòng kho mới mang khoá dòng chứng từ; HT18 hiện phiếu bị từ chối là "Đã huỷ", phiếu trả nối về phiếu gốc; kế toán gọi được đối soát chuyển kho theo nhóm (lượng + giá trị, đang chờ) | S048-3 … S048-7 | K2 | D048-8 chưa chốt → giữ A2 |
 | W2 | Bút toán chỉ đúng phiên bản phiếu; liên kết thanh toán ghim phiên bản; đối soát cặp 136 / 336 (ca B) | S048-8, S048-9, S048-10 | K2 | chờ dòng PHASE-044 trả `BIZCITY-LEDGER-INTAKE-v1.md` |
+| W2b | Kế toán gọi được đối soát cặp đơn vị hạch toán 136 / 336: khớp / còn phải thanh toán / lệch ([18](18-THIET-KE-S048-10.md)) <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> | S048-10 | K2 | — |
 | W3c | Giá vốn tháng không định khoản dòng chuyển chưa xác định bên kia; khoá kỳ chặn; phép kiểm liệt kê ([17 §3](17-THIET-KE-W3-W4.md)) | S048-11, S048-12a | K2 | — |
 | W3b | Cửa nạp: dòng có giá trị gửi kèm cũng không mặc định cùng đơn vị | S048-12b | K2 | chờ dòng PHASE-044 trả `document.service.ts` |
 | W4a | Nhận nhiều lần 60 + 38, phần thiếu ở hàng đang chuyển, bỏ nhận lần cuối ([17 §2](17-THIET-KE-W3-W4.md)) | S048-13a | K2 | — |

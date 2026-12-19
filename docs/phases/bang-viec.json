@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 39
+      "count": 40
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 228
+      "count": 227
     },
     {
       "key": "partial",
@@ -13022,8 +13022,14 @@
       "title": "Hàm đối soát cặp đơn vị hạch toán (ca B2)",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-w4-chuyen-kho-a1",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
+      },
       "modules": [
         "tong-hop"
       ],
@@ -13036,7 +13042,7 @@
       "phase": "PHASE-048",
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
@@ -13058,7 +13064,7 @@
       "phase": "PHASE-048",
       "title": "Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm TRANSFERCOUNTERUNRESOLVED (D048-9)",
       "priority": "P0",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
