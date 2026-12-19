@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 226
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 451
+      "count": 452
     }
   ],
   "items": [
@@ -6173,14 +6173,35 @@
       "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
       "priority": "S028-25",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "feat/s028-27-tach-quyen-kho01",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · S028-27 — P3 tách quyền KHO01: duyệt xuất, điều chỉnh, duyệt điều chỉnh, từ chối (82 §5)"
+      },
       "modules": [
         "he-thong"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 36
+    },
+    {
+      "id": "S028-28",
+      "phase": "PHASE-028",
+      "title": "Lệnh settle (PHASE-048 W4b) theo phía bên nhận: thêm vào LENHBENNHAN, ca H9 trong kho01-pham-vi-theo-phia.test.ts (82 §4)",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 37
     },
     {
       "id": "S029-1",
@@ -13032,7 +13053,7 @@
     {
       "id": "S048-8",
       "phase": "PHASE-048",
-      "title": "Khuôn nạp source{docRef, docVersion} (D048-7)",
+      "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
@@ -13050,15 +13071,9 @@
       "phase": "PHASE-048",
       "title": "documentlinks.toversion cho settles / adjusts: ghim ở trigger của bảng, phép kiểm DOCLINKVERSIONSTALE (20)",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-s048-9-to-version",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · S048-9 — ghim phiên bản đích cho liên kết settles / adjusts: cột documentlinks.toversio…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13088,8 +13103,14 @@
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
       "status": "done",
-      "column": "done",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "fix/phase-048-w3c-inventory-test",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-11 — sửa ba tệp test đỏ do W1 / W3c (dữ liệu test, digest fixture), không đổi mã c…"
+      },
       "modules": [
         "chung-tu",
         "kho"
