@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 41
+      "count": 38
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 442
+      "count": 445
     }
   ],
   "items": [
@@ -13031,10 +13031,10 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
+        "branch": "feat/phase-048-s048-10-doi-soat-cap",
         "state": "đang làm",
         "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
+        "dot": "PHASE-048 · S048-10 — đối soát cặp đơn vị hạch toán 136 / 336: hàm chỉ đọc 0257 + phép kiểm INTERNA…"
       },
       "modules": [
         "tong-hop"
@@ -13049,14 +13049,8 @@
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13071,14 +13065,8 @@
       "title": "Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm TRANSFERCOUNTERUNRESOLVED (D048-9)",
       "priority": "P0",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13109,14 +13097,8 @@
       "title": "Nhận chuyển kho nhiều lần, phần thiếu ở hàng đang chuyển, bỏ nhận lần cuối, migration 0256 (D048-8)",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho"
       ],
@@ -13133,7 +13115,7 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
+        "branch": "feat/phase-048-w4b-bien-ban",
         "state": "đang làm",
         "since": "2026-12-19",
         "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
@@ -13154,7 +13136,7 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-w4-chuyen-kho-a1",
+        "branch": "feat/phase-048-w4b-bien-ban",
         "state": "đang làm",
         "since": "2026-12-19",
         "dot": "PHASE-048 · W3c + W4 — chuyển kho theo D048-8 (A1: nhận nhiều lần, phần thiếu ở hàng đang chuyển, b…"
