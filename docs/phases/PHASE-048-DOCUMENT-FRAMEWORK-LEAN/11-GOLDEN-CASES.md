@@ -24,7 +24,7 @@ Dữ liệu: cấp 100 triệu, hoàn trả 60 triệu.
 | Bước | Kỳ vọng | Có thể chạy ở | Trạng thái |
 |---|---|---|---|
 | B1 · số dư hai phía | mỗi phía thuần 40.000.000 theo đối tượng phía kia | đã có test `cash-internal` | xem 14 |
-| B2 · đối soát cặp | lệch 0; còn phải thanh toán 40.000.000; "khớp" ≠ "đã tất toán" | W2 | ✅ `document-framework-048-s10` (`matched_open` 40 / −40 → `matched_settled`) <!-- [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — B2 đạt --> |
+| B2 · đối soát cặp | lệch 0; còn phải thanh toán 40.000.000; "khớp" ≠ "đã tất toán" | W2 | ☐ |
 
 ## Ca C — quy mô
 
