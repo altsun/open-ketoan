@@ -6,9 +6,9 @@
  * hai shop cùng nhóm giá vốn vùng vẫn có thể khác đơn vị công nợ (Nghệ An ↔ Hà Tĩnh) và ngược lại.
  *
  * Chính sách theo ngày, có phiên bản: khoá `bizcity.ke_toan.internal_unit_boundary`
- *   - `cost_group` (mặc định, như trước 0258): so nhóm giá vốn; hai bên trống coi là cùng, phiếu một đầu không biết bên kia coi là
+ *   - `cost_group` (mặc định, như trước 0259): so nhóm giá vốn; hai bên trống coi là cùng, phiếu một đầu không biết bên kia coi là
  *     cùng — giữ nguyên để đơn vị chưa bật không đổi một bút toán nào; căn cứ ghi rõ `legacy_*` để chẩn đoán thấy.
- *   - `mapping`: theo ánh xạ org_link_versions 'internal_unit' tại ngày (hàm SQL bizcity_internal_pair_classify, 0258). Thiếu ánh
+ *   - `mapping`: theo ánh xạ org_link_versions 'internal_unit' tại ngày (hàm SQL bizcity_internal_pair_classify, 0259). Thiếu ánh
  *     xạ, thiếu bên kia, vòng lặp → `unresolved`: KHÔNG ghi bút toán suy đoán; cửa nạp lưu sự việc ở trạng thái lỗi để định
  *     khoản lại sau khi khai ánh xạ, phiếu giá vốn tháng bỏ dòng đó và báo `unresolvedUnits` (khoá kỳ bị chặn bởi
  *     INTERNAL_UNIT_UNRESOLVED).

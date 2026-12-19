@@ -1,6 +1,6 @@
 // [2026-12-19 07:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 test đơn vị công nợ nội bộ tách khỏi nhóm giá vốn (T01–T04, T06, T08–T10)
 /**
- * PHASE-048 P0 — đơn vị công nợ nội bộ (0258, tài liệu 19). Dữ liệu giả lập; nhãn T01–T11 theo bảng nghiệm thu của đề xuất
+ * PHASE-048 P0 — đơn vị công nợ nội bộ (0259, tài liệu 19). Dữ liệu giả lập; nhãn T01–T11 theo bảng nghiệm thu của đề xuất
  * "Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn" (19 §7). Ba đơn vị kiểm thử:
  *   M  bật chính sách bizcity.ke_toan.internal_unit_boundary = mapping từ 01/01/2026, có ánh xạ internal_unit.
  *   L  giữ mặc định cost_group: cùng cây, cùng chứng từ, cùng ánh xạ — kết quả phải như trước P0.

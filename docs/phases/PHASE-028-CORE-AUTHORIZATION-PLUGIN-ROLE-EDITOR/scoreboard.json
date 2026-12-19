@@ -14,6 +14,7 @@
     { "id": "BL-H6", "ten": "Bên xuất xác nhận điều chỉnh thay bên nhận bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H6 adjust-confirm" } },
     { "id": "BL-H7", "ten": "Bên nhận sửa hoá đơn điện tử / huỷ điều chỉnh của bên xuất bị chặn", "nhom": "an-toan", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H7 einvoice" } },
     { "id": "BL-H8", "ten": "Bên nhận lập phiếu trả được, bên xuất lập thay bị chặn (return)", "nhom": "an-toan", "viec": "S028-26", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H8 return" } },
+    { "id": "BL-H9", "ten": "Bên nhận lập biên bản chênh lệch được, bên xuất lập thay bị chặn (settle)", "nhom": "an-toan", "viec": "S028-28", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "H9 settle" } },
     { "id": "BL-DC2", "ten": "Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình", "nhom": "nen", "viec": "S028-25", "test": { "file": "apps/api/test/kho01-pham-vi-theo-phia.test.ts", "ten": "đối chứng dương bên nguồn" } }
   ]
 }

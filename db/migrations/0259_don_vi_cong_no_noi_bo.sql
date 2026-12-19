@@ -1,6 +1,7 @@
 -- [2026-12-19 07:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 tách đơn vị công nợ nội bộ khỏi nhóm giá vốn (thiết kế 19-THIET-KE-P0-DON-VI-NOI-BO)
+-- [2026-12-19 10:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đổi số 0258 → 0259 vì S048-9 (#2087) vào main trước
 -- =============================================================================
--- 0258 KHÔNG đổi dữ liệu, KHÔNG đổi nghĩa accounting_unit_id (nhóm giá vốn GRP / CGRP giữ nguyên), KHÔNG chạm sổ.
+-- 0259 KHÔNG đổi dữ liệu, KHÔNG đổi nghĩa accounting_unit_id (nhóm giá vốn GRP / CGRP giữ nguyên), KHÔNG chạm sổ.
 --
 -- M1  org_link_versions thêm phạm vi 'internal_unit': đơn vị (ref_id) thuộc ĐƠN VỊ CÔNG NỢ NỘI BỘ nào (parent_id = nút đại diện,
 --     thường là chính nút tỉnh), có ngày hiệu lực. Dùng lại cơ chế lịch sử sẵn có của 0121 / 0174 (bizcity_put_link_version:
@@ -26,7 +27,7 @@
 -- ── M1 · phạm vi mới ────────────────────────────────────────────────────────────────────────────────────────────────
 ALTER TABLE org_link_versions DROP CONSTRAINT IF EXISTS org_link_versions_scope_check;
 ALTER TABLE org_link_versions ADD CONSTRAINT org_link_versions_scope_check CHECK (scope IN ('unit_parent', 'branch_parent', 'internal_unit'));
-COMMENT ON TABLE org_link_versions IS 'Phiên bản liên kết theo ngày hiệu lực: unit_parent = đơn vị cha (0174), branch_parent = kho tổng mua hàng, internal_unit = đơn vị công nợ nội bộ của đơn vị (0258; parent_id NULL = không thuộc đơn vị nào).';
+COMMENT ON TABLE org_link_versions IS 'Phiên bản liên kết theo ngày hiệu lực: unit_parent = đơn vị cha (0174), branch_parent = kho tổng mua hàng, internal_unit = đơn vị công nợ nội bộ của đơn vị (0259; parent_id NULL = không thuộc đơn vị nào).';
 
 -- ── M2 · chặn trỏ chéo tenant ──────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_unit_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -43,7 +44,7 @@ END $$;
 DROP TRIGGER IF EXISTS org_link_versions_internal_unit_guard ON org_link_versions;
 CREATE TRIGGER org_link_versions_internal_unit_guard BEFORE INSERT OR UPDATE ON org_link_versions
   FOR EACH ROW EXECUTE FUNCTION bizcity_internal_unit_guard();
-COMMENT ON FUNCTION bizcity_internal_unit_guard() IS 'Phiên bản internal_unit chỉ trỏ đơn vị cùng tenant (0258).';
+COMMENT ON FUNCTION bizcity_internal_unit_guard() IS 'Phiên bản internal_unit chỉ trỏ đơn vị cùng tenant (0259).';
 
 -- ── M3 · đơn vị công nợ của một đơn vị tại ngày ──────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_unit_at(p_tenant bigint, p_branch bigint, p_day date)
@@ -83,7 +84,7 @@ BEGIN
   RETURN QUERY SELECT NULL::bigint, 'none'::text, NULL::bigint, NULL::bigint;
 END $$;
 COMMENT ON FUNCTION bizcity_internal_unit_at(bigint, bigint, date) IS
-  'Đơn vị công nợ nội bộ của đơn vị tại ngày (0258): phiên bản internal_unit trực tiếp, không có thì của tổ tiên gần nhất theo cha tại ngày. basis: direct | inherited | unmapped (khai rõ không thuộc) | none (không ai khai) | cycle | not_found. version_id = dòng org_link_versions đã dùng.';
+  'Đơn vị công nợ nội bộ của đơn vị tại ngày (0259): phiên bản internal_unit trực tiếp, không có thì của tổ tiên gần nhất theo cha tại ngày. basis: direct | inherited | unmapped (khai rõ không thuộc) | none (không ai khai) | cycle | not_found. version_id = dòng org_link_versions đã dùng.';
 
 -- ── M4 · phân loại một cặp ─────────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_pair_classify(p_tenant bigint, p_from bigint, p_to bigint, p_day date)
@@ -101,7 +102,7 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
     FROM f CROSS JOIN t
 $$;
 COMMENT ON FUNCTION bizcity_internal_pair_classify(bigint, bigint, bigint, date) IS
-  'Phân loại cặp đơn vị tại ngày nghiệp vụ (0258): same | different | unresolved. Thiếu bên kia, thiếu ánh xạ một hoặc hai bên, vòng lặp → unresolved kèm lý do; không bao giờ coi hai bên trống là cùng đơn vị.';
+  'Phân loại cặp đơn vị tại ngày nghiệp vụ (0259): same | different | unresolved. Thiếu bên kia, thiếu ánh xạ một hoặc hai bên, vòng lặp → unresolved kèm lý do; không bao giờ coi hai bên trống là cùng đơn vị.';
 
 -- ── M5 · kiểm kê chỉ đọc ──────────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_unit_audit(p_tenant bigint, p_day date)
@@ -128,7 +129,7 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
    ORDER BY u.code
 $$;
 COMMENT ON FUNCTION bizcity_internal_unit_audit(bigint, date) IS
-  'Kiểm kê chỉ đọc trước khi bật ánh xạ đơn vị công nợ (0258): mỗi đơn vị đang dùng — MST tại ngày, đơn vị công nợ dự kiến và căn cứ, MST của đơn vị công nợ, nhóm giá vốn; phát hiện nhieu-goc (nút ngoài cây khi có hơn một gốc), chua-gan, mst-khac-don-vi. Không ghi, không chọn MST thay người.';
+  'Kiểm kê chỉ đọc trước khi bật ánh xạ đơn vị công nợ (0259): mỗi đơn vị đang dùng — MST tại ngày, đơn vị công nợ dự kiến và căn cứ, MST của đơn vị công nợ, nhóm giá vốn; phát hiện nhieu-goc (nút ngoài cây khi có hơn một gốc), chua-gan, mst-khac-don-vi. Không ghi, không chọn MST thay người.';
 
 -- ── M6 · đối soát cặp có chiều ─────────────────────────────────────────────────────────────────────────────────────
 -- Đơn vị của một dòng sổ: căn cứ 'mapping' = đơn vị công nợ tại ngày ghi sổ (mã nút đại diện); 'cost_group' = mã đơn vị hạch
@@ -172,7 +173,7 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
     LEFT JOIN LATERAL (SELECT bu.code FROM bizcity_internal_unit_at(p_tenant, c.cb_id, c.posting_date) r JOIN branches bu ON bu.id = r.unit_id) cu ON p_basis = 'mapping' AND NOT c.is_unit_partner
 $$;
 COMMENT ON FUNCTION bizcity_internal_lines(bigint, date, text) IS
-  'Dòng sổ trên tài khoản nội bộ (khoá internal_receivable*, internal_payable ở mọi phiên bản chính sách) có đối tượng CN-* / DV-*, kèm phía (receivable: Nợ − Có; payable: Có − Nợ), đơn vị của dòng và đơn vị bên kia theo căn cứ mapping | cost_group (0258). Đơn vị NULL = chưa xác định được (căn cứ mapping).';
+  'Dòng sổ trên tài khoản nội bộ (khoá internal_receivable*, internal_payable ở mọi phiên bản chính sách) có đối tượng CN-* / DV-*, kèm phía (receivable: Nợ − Có; payable: Có − Nợ), đơn vị của dòng và đơn vị bên kia theo căn cứ mapping | cost_group (0259). Đơn vị NULL = chưa xác định được (căn cứ mapping).';
 
 -- ── M7 · ngoại lệ theo chứng từ ────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_pair_exceptions(p_tenant bigint, p_to date, p_basis text)
@@ -198,7 +199,7 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
    ORDER BY g.d, g.k
 $$;
 COMMENT ON FUNCTION bizcity_internal_pair_exceptions(bigint, date, text) IS
-  'Ngoại lệ đối soát nội bộ theo chứng từ (0258): nhóm theo transferGroup (không có thì khoá chứng từ); nhóm mà hai phía cộng lại ≠ 0 (mismatch) hoặc chỉ một phía (one_sided), kèm ngày đầu để tính tuổi. Dòng không ghép được (phiếu tay) thành nhóm riêng: chưa xác minh được chi tiết.';
+  'Ngoại lệ đối soát nội bộ theo chứng từ (0259): nhóm theo transferGroup (không có thì khoá chứng từ); nhóm mà hai phía cộng lại ≠ 0 (mismatch) hoặc chỉ một phía (one_sided), kèm ngày đầu để tính tuổi. Dòng không ghép được (phiếu tay) thành nhóm riêng: chưa xác minh được chi tiết.';
 CREATE OR REPLACE FUNCTION bizcity_internal_pair_detail(p_tenant bigint, p_to date, p_basis text)
 RETURNS TABLE(unit_code text, counter_unit_code text, receivable numeric, payable numeric, counter_receivable numeric, counter_payable numeric,
               net_diff numeric, state text, detail_state text)
@@ -227,7 +228,7 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
 $$;
 
 COMMENT ON FUNCTION bizcity_internal_pair_detail(bigint, date, text) IS
-  'Đối soát cặp đơn vị công nợ có chiều (0258): phải thu / phải trả của từng phía tách riêng; matched_settled chỉ khi cả bốn số bằng 0 (số thuần 0 không chứng minh tất toán); detail_state = co_ngoai_le khi còn nhóm chứng từ lệch của cặp (bizcity_internal_pair_exceptions).';
+  'Đối soát cặp đơn vị công nợ có chiều (0259): phải thu / phải trả của từng phía tách riêng; matched_settled chỉ khi cả bốn số bằng 0 (số thuần 0 không chứng minh tất toán); detail_state = co_ngoai_le khi còn nhóm chứng từ lệch của cặp (bizcity_internal_pair_exceptions).';
 
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ketoan_app') THEN
@@ -248,4 +249,4 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
     FROM bizcity_internal_pair_detail(p_tenant, p_to, 'cost_group') d
 $$;
 COMMENT ON FUNCTION bizcity_internal_pair_reconciliation(bigint, date) IS
-  'Đối soát cặp đơn vị hạch toán (S048-10, 0257; sửa 0258): số dư nội bộ thuần hai phía theo nhóm đơn vị hạch toán; matched_settled chỉ khi phải thu và phải trả của cả hai phía đều bằng 0 (bizcity_internal_pair_detail căn cứ cost_group) — số thuần 0 không chứng minh tất toán.';
+  'Đối soát cặp đơn vị hạch toán (S048-10, 0257; sửa 0259): số dư nội bộ thuần hai phía theo nhóm đơn vị hạch toán; matched_settled chỉ khi phải thu và phải trả của cả hai phía đều bằng 0 (bizcity_internal_pair_detail căn cứ cost_group) — số thuần 0 không chứng minh tất toán.';

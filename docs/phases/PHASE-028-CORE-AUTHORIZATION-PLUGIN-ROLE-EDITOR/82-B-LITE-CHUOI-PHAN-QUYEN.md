@@ -77,7 +77,7 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 | Lệnh | Phía |
 |---|---|
 | `GET /:id`, `PUT /:id`, `cancel`, `ship`, `split-z`, `adjust`, `adjust-approve`, `adjust-cancel`, `einvoice` | nguồn (`from_branch_code`) |
-| `receive`, `unreceive`, `reject`, `adjust-confirm`, `return` | đích (`to_branch_code`) |
+| `receive`, `unreceive`, `reject`, `adjust-confirm`, `return`, `settle` (S028-28) | đích (`to_branch_code`) |
 
 - Header `X-Chi-Nhanh` không bao giờ quyết định phạm vi của lệnh theo mã. Đây đã là luật của hook (bản ghi đứng trước header); P1 chỉ đăng ký đủ lệnh.
 - `adjust-approve` gác theo nguồn ở P1. Thiết kế đích là "đơn vị hạch toán của nguồn" và chuyển sang ở P2–P4.
@@ -86,7 +86,7 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 **S028-26 · lệnh mới của bên nhận** <!-- [2026-12-19 05:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: return (PHASE-048 W4a) theo đích; luật cho lệnh mới dưới /:id -->
 
 - `POST /:id/return` (PHASE-048 W4a, #2050) lập phiếu trả nháp cho hàng **đã nằm ở kho nhận**, nên gác theo **đích**. #2050 và #2051 merge cùng ngày; theo luật mặc định của P1 (lệnh mới theo nguồn), `return` đang gác theo chi nhánh xuất: bên nhận bị 403, bên xuất lập được phiếu trả cho hàng ở kho người khác. S028-26 thêm `return` vào danh sách lệnh bên nhận.
-- `POST /:id/settle` (PHASE-048 · 17 §2.4, đề xuất, chưa có mã): biên bản chênh lệch do bên nhận lập ⇒ cũng thêm vào danh sách lệnh bên nhận **trong PR thêm route đó**.
+- `POST /:id/settle` (PHASE-048 · 17 §2.4): biên bản chênh lệch do bên nhận lập ⇒ là lệnh bên nhận. <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: settle đã vào main ở #2062 mà chưa có trong LENH_BEN_NHAN --> #2062 đã thêm route này (quyền `nhan`) nhưng chưa thêm vào `LENH_BEN_NHAN`, nên lệnh đang gác theo **nguồn**: bên nhận bị 403, bên xuất lập được biên bản cho hàng mình gửi. **S028-28** thêm `settle` vào danh sách, kèm ca H9.
 - **Luật cho lệnh mới dưới `/api/v1/kho/transfers/:id/…`:** người thêm lệnh tự quyết phía. Lệnh của bên nhận phải thêm vào `LENH_BEN_NHAN` ở `apps/api/src/modules/access/quyen-chi-nhanh.ts` cùng PR, kèm một ca trong `apps/api/test/kho01-pham-vi-theo-phia.test.ts`. Không thêm thì lệnh gác theo nguồn (an toàn với bên xuất, nhưng bên nhận bị chặn).
 
 **Ngoài P1, ghi để không quên:**
@@ -100,7 +100,7 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 
 > **Việc:** S028-27. Chủ chọn **phương án A** ngày 2026-12-19: tách ở open-ketoan bằng sổ màn hình `dangKyManHinh`, không đổi lõi.
 > Phương án B (lõi cho quyền module kéo theo quyền module) bỏ: lõi chỉ cho quyền lõi kéo theo quyền module.
-> **Mã chưa làm:** dòng giữ chỗ PHASE-048 W3c + W4 đang giữ `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` và `apps/web/src/phan-he/kho/chuyen-kho/**`. Mã P3 giữ chỗ sau khi dòng đó trả chỗ (R-FLOW-3).
+> **Mã:** PHASE-048 W3c + W4 đã trả chỗ (#2062), nên P3 giữ chỗ `feat/s028-27-tach-quyen-kho01`. Migration số 0260; dòng của nó trong `db/migrations/migrations.meta.json` thêm **sau khi S048-9 vào main** vì dòng đó đang giữ tệp (R-FLOW-3). <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: W4 đã trả chỗ, giữ chỗ mã P3 -->
 
 ### 5.1. Hiện trạng (đọc ở `origin/main` 2026-12-19)
 
@@ -111,7 +111,7 @@ KHO01 có 5 thao tác (`apps/api/src/phan-he/kho/man-hinh-kho.ts`) cho 15 lệnh
 | `xem` · `kho:chuyen-kho-xem` | `GET` | owner, chief_accountant, accountant, viewer, auditor, developer, staff |
 | `them` · `kho:chuyen-kho-lap` | tạo, `split-z`, `return` | owner, chief_accountant, accountant, staff |
 | `sua` · `kho:chuyen-kho-sua` | `PUT /:id`, **`ship`**, `adjust`, **`adjust-approve`**, `adjust-cancel`, `einvoice` | owner, chief_accountant, accountant |
-| `nhan` · `kho:chuyen-kho-nhan` | `receive`, `unreceive`, `adjust-confirm` | owner, chief_accountant, accountant, staff |
+| `nhan` · `kho:chuyen-kho-nhan` | `receive`, `unreceive`, `adjust-confirm`, `settle` | owner, chief_accountant, accountant, staff |
 | `huy` · `kho:chuyen-kho-huy` | `cancel` (nguồn), **`reject`** (đích) | không khai (chỉ qua `documents:write`) |
 
 Ba chỗ gộp sai:
@@ -119,11 +119,15 @@ Ba chỗ gộp sai:
 2. **Huỷ = từ chối.** Một quyền cho cả việc của bên xuất (`cancel`) lẫn việc của bên nhận (`reject`). P1 đã sửa phía chi nhánh, nhưng muốn cho thủ kho cửa hàng từ chối mà không huỷ phiếu xuất thì vẫn không được.
 3. **Mở điều chỉnh = duyệt điều chỉnh.** `adjust` và `adjust-approve` cùng một quyền.
 
+**Hai đường duyệt xuất không qua `ship`** <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: hai cửa duyệt xuất khác đọc thấy khi chuẩn bị mã -->. Tách quyền của riêng lệnh `ship` thì hai đường này vẫn đi vòng qua `duyet-xuat`:
+- `PUT /:id` với `mode: 'ship'`: sửa phiếu nháp rồi duyệt xuất luôn, chỉ cần `sua`. P3 đòi thêm `duyet-xuat` trong lệnh; ngày đầu không ai mất quyền vì `duyet-xuat` được chép từ `sua`.
+- `POST /api/v1/kho/transfers` với `mode` khác `draft` (mặc định): lập và xuất luôn, chỉ cần `them`. Vai trò `staff` có `them` mà không có `sua`, và nút lập chuyển kho từ đơn bán (`modules/phieu-ban/api/order-service.ts`) đang dùng đường này. Đòi thêm `duyet-xuat`, theo **Q-P3-3** (§5.5).
+
 ### 5.2. Sau P3: 9 quyền
 
-| Thao tác mới | Quyền | Loại | Lệnh lấy ra từ | Vai trò mặc định = của quyền cũ |
+| Thao tác mới (khoá trong mã viết liền: `duyetXuat`, `dieuChinh`, `duyetDieuChinh`, `tuChoi`) | Quyền | Loại | Lệnh lấy ra từ | Vai trò mặc định = của quyền cũ |
 |---|---|---|---|---|
-| `duyet-xuat` | `kho:chuyen-kho-duyet-xuat` | ghi | `ship` ← `sua` | owner, chief_accountant, accountant |
+| `duyet-xuat` | `kho:chuyen-kho-duyet-xuat` | ghi | `ship` ← `sua`; lập và xuất luôn ← `them` (Q-P3-3) | owner, chief_accountant, accountant, staff |
 | `dieu-chinh` | `kho:chuyen-kho-dieu-chinh` | ghi | `adjust`, `adjust-cancel` ← `sua` | owner, chief_accountant, accountant |
 | `duyet-dieu-chinh` | `kho:chuyen-kho-duyet-dieu-chinh` | ghi | `adjust-approve` ← `sua` | owner, chief_accountant, accountant |
 | `tu-choi` | `kho:chuyen-kho-tu-choi` | huy | `reject` ← `huy` | không khai (như `huy`) |
@@ -142,7 +146,7 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 |---|---|
 | `apps/api/src/phan-he/kho/man-hinh-kho.ts` | thêm 4 thao tác |
 | `apps/api/src/phan-he/kho/bizcity.module.json` | khai 4 quyền, nhãn tiếng Việt, vai trò mặc định như §5.2 |
-| `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 6 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject`, `return` đổi `quyenThaoTac(...)` |
+| `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | 6 lệnh `ship`, `adjust`, `adjust-cancel`, `adjust-approve`, `reject`, `return` đổi `quyenThaoTac(...)`; `PUT /:id` với `mode: 'ship'` đòi thêm `duyet-xuat`; lập và xuất luôn theo Q-P3-3 |
 | `apps/web/src/phan-he/kho/chuyen-kho/**` | nút Duyệt xuất / Điều chỉnh / Duyệt điều chỉnh / Từ chối đọc thao tác mới thay `tt.sua` / `tt.huy` |
 | `db/migrations/<số mới>_kho01_tach_quyen.sql` | chép dòng `tenant_role_rules` như §5.2 |
 | HT12 "Sửa vai trò" | không đổi mã: bảng chức năng × thao tác đọc sổ màn hình, cột "Khác" hiện 4 thao tác mới |
@@ -153,7 +157,9 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 2. Vai trò thuê bao **Cho** `sua` → sau migration vẫn duyệt xuất được; vai trò **Cấm** `sua` → vẫn không duyệt xuất được.
 3. Bỏ `duyet-xuat` khỏi vai trò kế toán (HT12) → kế toán vẫn sửa phiếu nháp, nhưng `ship` trả 403. Đây là chỗ mà trước P3 không làm được.
 4. Thủ kho cửa hàng chỉ có `tu-choi` + `nhan` → từ chối được, `cancel` trả 403.
-5. `kho01-pham-vi-theo-phia` 12/12 và các test KHO01 ở §4 vẫn đạt.
+5. `kho01-pham-vi-theo-phia` (13 ca sau S028-28) và các test KHO01 ở §4 vẫn đạt.
+6. Vai trò có `sua` mà không có `duyet-xuat` → `PUT /:id` với `mode: 'ship'` trả 403, phiếu còn nháp.
+7. Vai trò có `them` mà không có `duyet-xuat` → lập nháp được, lập và xuất luôn trả 403. `staff` mặc định vẫn lập và xuất luôn được (Q-P3-3); bảng ở mục 1 ghi riêng việc `staff` được thêm `ship`.
 
 **Ngoài P3:** tách nhiệm theo **người** (người lập không tự duyệt cùng phiếu, H4) cần cột `*_actor` (Δ5) và điều kiện SoD (Δ2), là P4. P3 chỉ cho tách theo **vai trò**.
 
@@ -164,3 +170,4 @@ Năm quyền cũ giữ nguyên tên. Sau P3: `sua` còn `PUT /:id`, `einvoice`; 
 |---|---|---|
 | Q-P3-1 | `return` (lập phiếu trả, việc của bên nhận) đang dùng quyền `them` (lập phiếu). Chuyển sang `nhan`? | **Chuyển sang `nhan`** (chủ duyệt): người nhận hàng là người trả hàng. Đây là thay đổi có chủ ý: vai trò có `nhan` mà không có `them` được thêm `return`, vai trò có `them` mà không có `nhan` mất `return`. Bảng trước / sau ghi riêng hai nhóm đó |
 | Q-P3-2 | `unreceive` (bỏ nhận, đảo sổ) tách khỏi `nhan`? | **Chưa tách** (chủ duyệt). Thêm khi có người dùng xin; tách sau vẫn theo cách chép dòng ở §5.2 |
+| Q-P3-3 <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: câu hỏi mới, chờ chủ --> | Lập phiếu và **xuất luôn** (`POST` không phải nháp) đang chỉ cần `them`. Có đòi thêm `duyet-xuat` không? | **Có** (chủ duyệt 2026-12-19) <!-- [2026-12-19 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: chủ chốt Q-P3-3 -->. Đồng thời cho `staff` quyền `duyet-xuat` mặc định và chép `duyet-xuat` từ dòng Cho `lap` của vai trò đơn vị, để bán hàng không gãy ngày đầu. Đổi lại: những người này duyệt xuất được cả phiếu nháp do người khác lập (trong chi nhánh mình); đơn vị muốn chặt thì bỏ quyền ở HT12. Không đòi thì bỏ `duyet-xuat` của một vai trò vẫn để vai trò đó lập và xuất luôn |

@@ -628,7 +628,7 @@
         "doc": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/19-THIET-KE-P0-DON-VI-NOI-BO.md",
         "article": "Q1 / Q2 chờ kế toán trưởng — quy ước nội bộ, không phải văn bản pháp luật"
       },
-      "note": "PHASE-048 P0 (0258): ranh giới phải thu / phải trả nội bộ. cost_group (mặc định, như cũ) = so nhóm giá vốn accounting_unit_id; mapping = theo ánh xạ đơn vị công nợ nội bộ (org_link_versions internal_unit) tại ngày đầu xuất, thiếu ánh xạ thì không ghi bút toán suy đoán. Chỉ bật trên môi trường thử cho tới khi kế toán trưởng duyệt Q1."
+      "note": "PHASE-048 P0 (0259): ranh giới phải thu / phải trả nội bộ. cost_group (mặc định, như cũ) = so nhóm giá vốn accounting_unit_id; mapping = theo ánh xạ đơn vị công nợ nội bộ (org_link_versions internal_unit) tại ngày đầu xuất, thiếu ánh xạ thì không ghi bút toán suy đoán. Chỉ bật trên môi trường thử cho tới khi kế toán trưởng duyệt Q1."
     },
     {
       "key": "bizcity.posting.use_reasons",

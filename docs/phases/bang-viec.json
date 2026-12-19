@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 36
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 228
+      "count": 226
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 451
+      "count": 453
     }
   ],
   "items": [
@@ -6173,14 +6173,35 @@
       "title": "P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-choi) tách từ sua / huy, migration chép dòng tenantro…",
       "priority": "S028-25",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "feat/s028-27-tach-quyen-kho01",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · S028-27 — P3 tách quyền KHO01: duyệt xuất, điều chỉnh, duyệt điều chỉnh, từ chối (82 §5)"
+      },
       "modules": [
         "he-thong"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 36
+    },
+    {
+      "id": "S028-28",
+      "phase": "PHASE-028",
+      "title": "Lệnh settle (PHASE-048 W4b) theo phía bên nhận: thêm vào LENHBENNHAN, ca H9 trong kho01-pham-vi-theo-phia.test.ts (82 §4)",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 37
     },
     {
       "id": "S029-1",
@@ -13048,16 +13069,16 @@
     {
       "id": "S048-9",
       "phase": "PHASE-048",
-      "title": "documentlinks.toversion cho settles / adjusts",
+      "title": "documentlinks.toversion cho settles / adjusts: ghim ở trigger của bảng, phép kiểm DOCLINKVERSIONSTALE (20)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
         "kho"
       ],
-      "facet": "F1",
+      "facet": "F5",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 19
     },
