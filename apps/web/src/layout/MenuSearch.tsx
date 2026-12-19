@@ -7,9 +7,31 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { flattenMenu } from './menu';
+import type { MucMenu } from './dichMenu';
 
 /** Bỏ dấu tiếng Việt và viết thường để tìm không phân biệt dấu. */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+// [2026-12-20 01:15 AM Võ Hoàng] PHASE-047 — I18N đợt 3b: tìm theo tên đang hiện và tên tiếng Việt gốc (menu đã dịch giữ labelGoc) (đóng góp)
+/**
+ * Lọc chức năng theo chữ gõ: chỉ gõ số ⇒ khớp phần số của mã; còn lại khớp mã, tên đang hiện, hoặc tên tiếng Việt gốc
+ * khi menu đã dịch (người quen tên tiếng Việt vẫn tìm ra khi đang dùng tiếng Anh). Không phân biệt dấu, tối đa `toiDa` mục.
+ */
+export function timChucNang(items: MenuItem[], text: string, toiDa = 8) {
+  const q = fold(text.trim());
+  if (!q) return [];
+  const goc = new Map<string, string>();
+  for (const m of items) for (const c of (m.children ?? []) as MucMenu[]) if (c.path && c.labelGoc && !goc.has(c.path)) goc.set(c.path, c.labelGoc);
+  const digits = /^\d+$/.test(q);
+  return flattenMenu(items)
+    .filter((x) => {
+      const code = fold(x.code ?? '');
+      // Chỉ gõ số: khớp đúng phần số của mã (gõ "6" ra ACC6, không ra ACC65).
+      return digits ? code.replace(/^\D+/, '') === q || code.replace(/^\D+/, '').startsWith(q) : code.includes(q) || fold(x.label).includes(q) || fold(goc.get(x.path) ?? '').includes(q);
+    })
+    .sort((a, b) => (digits ? (a.code ?? '').length - (b.code ?? '').length : 0))
+    .slice(0, toiDa);
+}
 
 export function MenuSearch({ items }: { items: MenuItem[] }) {
   const navigate = useNavigate();
@@ -17,21 +39,7 @@ export function MenuSearch({ items }: { items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const all = useMemo(() => flattenMenu(items), [items]);
-
-  const hits = useMemo(() => {
-    const q = fold(text.trim());
-    if (!q) return [];
-    const digits = /^\d+$/.test(q);
-    return all
-      .filter((x) => {
-        const code = fold(x.code ?? '');
-        // Chỉ gõ số: khớp đúng phần số của mã (gõ "6" ra ACC6, không ra ACC65).
-        return digits ? code.replace(/^\D+/, '') === q || code.replace(/^\D+/, '').startsWith(q) : code.includes(q) || fold(x.label).includes(q);
-      })
-      .sort((a, b) => (digits ? (a.code ?? '').length - (b.code ?? '').length : 0))
-      .slice(0, 8);
-  }, [all, text]);
+  const hits = useMemo(() => timChucNang(items, text), [items, text]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

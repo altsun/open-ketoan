@@ -6,8 +6,12 @@
  */
 import type { MenuItem } from '@ketoan/contracts';
 
-/** Mục menu có thể mang `labelKey` (menu module, `@bizcity/module-sdk/web`); kiểu chung của hợp đồng chưa có trường này. */
-export type MucMenu = MenuItem & { labelKey?: string };
+/**
+ * Mục menu có thể mang `labelKey` (menu module, `@bizcity/module-sdk/web`); kiểu chung của hợp đồng chưa có trường này.
+ * `labelGoc`: tên tiếng Việt trước khi dịch, chỉ có trên mục đã đổi tên — ô tìm chức năng so cả tên này.
+ */
+// [2026-12-20 01:15 AM Võ Hoàng] PHASE-047 — I18N đợt 3b: mục đã dịch giữ tên gốc (labelGoc) cho ô tìm chức năng (đóng góp)
+export type MucMenu = MenuItem & { labelKey?: string; labelGoc?: string };
 type HamDich = (id: string) => string;
 
 /** Khoá vùng `man` của một mục menu: `kho-ton` → `man:kho_ton`, `sec:dinh-khoan` → `man:sec.dinh_khoan`. */
@@ -36,6 +40,6 @@ export function dichMenu<T extends MucMenu>(menu: T[], t: HamDich, locale: strin
   if (locale === 'vi') return menu;
   return menu.map((m) => {
     const label = tenMucDich(m, t) ?? m.label;
-    return { ...m, label, ...(m.children && { children: dichMenu(m.children as MucMenu[], t, locale) }) };
+    return { ...m, label, ...(label !== m.label && { labelGoc: m.labelGoc ?? m.label }), ...(m.children && { children: dichMenu(m.children as MucMenu[], t, locale) }) };
   });
 }
