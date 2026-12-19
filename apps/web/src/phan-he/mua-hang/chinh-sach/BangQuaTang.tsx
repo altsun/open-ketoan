@@ -93,7 +93,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
         <input className="input" style={{ width: 200 }} placeholder="Lọc dòng: mã / tên / ghi chú" value={find} onChange={(e) => { setFind(e.target.value); setLimit(PAGE); }} />
         <span className="ckma-count"><b>{vn(items.length)}</b> dòng{find ? ` · đang lọc ${vn(rows.length)}` : ''}</span>
         <button type="button" className="btn btn-sm" onClick={() => setExcel(true)}><FileUp size={13} /> Nhập Excel…</button>
-        <button type="button" className="btn btn-sm" disabled={!items.length} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
+        <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
       </div>
       <div className="ckma-scroll">
         <BangDong

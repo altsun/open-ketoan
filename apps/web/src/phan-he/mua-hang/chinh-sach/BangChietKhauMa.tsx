@@ -99,10 +99,10 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
         <span className="ckma-count"><b>{num(items.length)}</b> dòng{find ? ` · đang lọc ${num(rows.length)}` : ''}</span>
         <button type="button" className="btn btn-sm" onClick={() => setPaste(true)}>Dán nhiều dòng…</button>
         <button type="button" className="btn btn-sm" onClick={() => setExcel(true)}><FileUp size={13} /> Nhập Excel…</button>
-        <button type="button" className="btn btn-sm" disabled={!items.length} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
+        <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
         <span className="ckma-bulk">
           <input className="input num" style={{ width: 90 }} placeholder="3% / 500" value={bulk} onChange={(e) => setBulk(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyBulk()} title="Ghi 3 hoặc 3% = chiết khấu %, số lớn hơn 100 = giảm tiền / ĐVT" />
-          <button type="button" className="btn btn-sm" disabled={!bulk.trim() || !rows.length} onClick={applyBulk}>Áp cho {find ? `${rows.length} dòng đang lọc` : 'tất cả'}</button>
+          <button type="button" className="btn btn-sm" disabled={!bulk.trim() || !rows.length} title={!bulk.trim() || !rows.length ? t('bang:bulk.need') : undefined} onClick={applyBulk}>Áp cho {find ? `${rows.length} dòng đang lọc` : 'tất cả'}</button>
           {find && rows.length > 0 && <button type="button" className="btn btn-sm" onClick={() => { if (window.confirm(`Xoá ${rows.length} dòng đang lọc?`)) { const ids = new Set(rows.map((r) => r.idx)); onChange(items.filter((_, j) => !ids.has(j))); } }}>Xoá dòng đang lọc</button>}
         </span>
       </div>
@@ -194,11 +194,12 @@ function Preview({ list, p }: { list: (ItemDiscount & { row?: number })[]; p: Re
   );
 }
 function DanNhieuDong({ onClose, onAdd }: { onClose: () => void; onAdd: (l: ItemDiscount[]) => void }) {
+  const { t } = useT();
   const [text, setText] = useState('');
   const list = text.split(/\r?\n/).map((l) => l.split('\t')).filter((c) => c[0]?.trim()).map((c) => clean({ sku: c[0]!.trim(), pct: n(c[1]), amount: n(c[2]), unit: c[3], minQty: n(c[4]), note: c[5], apply: yes(c[6]), priority: int(c[7]) }));
   const p = usePreview(list);
   return (
-    <Modal wide title="Dán nhiều dòng chiết khấu theo mã" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok)}>Thêm {p.ok.length} dòng hợp lệ</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal wide title="Dán nhiều dòng chiết khấu theo mã" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} title={p.ok.length ? undefined : t('bang:paste.none_valid')} onClick={() => onAdd(p.ok)}>Thêm {p.ok.length} dòng hợp lệ</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full muted" style={{ fontSize: 12 }}>Copy từ Excel theo thứ tự cột: <b>Mã hàng | % chiết khấu | Giảm tiền | ĐVT | SL tối thiểu | Ghi chú | Áp riêng | Thứ tự áp</b> (chỉ cần 2 cột đầu; Áp riêng ghi "có"). Mỗi dòng một mã.</div>
       <div className="full"><textarea className="input" rows={6} style={{ width: '100%' }} placeholder={'130181002\t3\n140181001\t\t500\tHộp\t48'} value={text} onChange={(e) => setText(e.target.value)} /></div>
       {list.length > 0 && <Preview list={list} p={p} />}
@@ -206,6 +207,7 @@ function DanNhieuDong({ onClose, onAdd }: { onClose: () => void; onAdd: (l: Item
   );
 }
 function NhapExcel({ onClose, onAdd }: { onClose: () => void; onAdd: (l: ItemDiscount[], replace: boolean) => void }) {
+  const { t } = useT();
   const [list, setList] = useState<(ItemDiscount & { row: number })[]>([]);
   const [file, setFile] = useState('');
   const [err, setErr] = useState('');
@@ -227,7 +229,7 @@ function NhapExcel({ onClose, onAdd }: { onClose: () => void; onAdd: (l: ItemDis
   return (
     <Modal wide title="Nhập chiết khấu theo mã hàng từ Excel" onClose={onClose}
       footer={<><label className="checkbox" style={{ marginRight: 'auto' }}><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Thay toàn bộ bảng hiện có (bỏ tích = thêm vào cuối)</label>
-        <button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok.map((x) => { const { row: _r, ...rest } = x as ItemDiscount & { row?: number }; return rest; }), replace)}>Đưa {num(p.ok.length)} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+        <button className="btn btn-primary" disabled={!p.ok.length} title={p.ok.length ? undefined : t('bang:paste.none_valid')} onClick={() => onAdd(p.ok.map((x) => { const { row: _r, ...rest } = x as ItemDiscount & { row?: number }; return rest; }), replace)}>Đưa {num(p.ok.length)} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><ExcelGuide columns={COLS} file="mau-chiet-khau-theo-ma-hang.xlsx" defaultOpen={!list.length} /></div>
       <div className="full mh-drop" style={{ marginTop: 8 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pick(f); }}>
         <FileUp size={18} /> <span>{file ? `Tệp: ${file}` : 'Kéo thả tệp Excel vào đây hoặc'}</span>

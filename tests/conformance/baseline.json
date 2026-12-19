@@ -592,12 +592,6 @@
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
-          "fp": "SC-LOG-2|apps/web/src/components/phieu-hang/KhungPhieu.tsx|nuot:const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };",
-          "file": "apps/web/src/components/phieu-hang/KhungPhieu.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' :",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
           "fp": "SC-LOG-2|apps/web/src/components/phieu-hang/PhieuHangForm.tsx|nuot:return api.get<Quote[]>('/api/v1/m/phieu-ban/quote', { branch: v.branchCode, warehouse: v.warehouseCode ?? '', skus: skus.join(',') }).catch(() => []);",
           "file": "apps/web/src/components/phieu-hang/PhieuHangForm.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): return api.get<Quote[]>('/api/v1/m/phieu-ban/quote', { branch: v.branchCode, warehouse: v.warehouseC",
@@ -667,12 +661,6 @@
           "fp": "SC-LOG-2|apps/web/src/features/catalog/PartnersPage.tsx|nuot:const p = (await api.get<Partner[]>('/api/v1/partners', { search: c, status: 'all', pageSize: 20 }).catch(() => [])).find((x) => x.code === c);",
           "file": "apps/web/src/features/catalog/PartnersPage.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const p = (await api.get<Partner[]>('/api/v1/partners', { search: c, status: 'all', pageSize: 20 }).",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/features/catalog/ProductsPage.tsx|nuot:const saveTree = (open: boolean, w: number) => { setTreeOpen(open); setTreeW(w); try { localStorage.setItem('dm10-cay-mo', open ? '1' : '0'); localStorage.setItem('dm10-cay-rong', String(w)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/features/catalog/ProductsPage.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const saveTree = (open: boolean, w: number) => { setTreeOpen(open); setTreeW(w); try { localStorage.",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -793,12 +781,6 @@
           "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/du-lieu/index.ts|nuot:set(p: LastUsed) { try { localStorage.setItem('mh-last', JSON.stringify({ ...lastUsed.get(), ...p })); } catch { /* trình duyệt chặn lưu */ } },",
           "file": "apps/web/src/phan-he/mua-hang/du-lieu/index.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): set(p: LastUsed) { try { localStorage.setItem('mh-last', JSON.stringify({ ...lastUsed.get(), ...p })",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx|nuot:}).catch(() => undefined);",
-          "file": "apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): }).catch(() => undefined);",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -2435,26 +2417,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/cai-dat/CaiDatMuaPage.tsx|!ok.length#1",
           "file": "apps/web/src/phan-he/mua-hang/cai-dat/CaiDatMuaPage.tsx",
           "message": "<button disabled={!ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!items.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!items.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!bulk.trim() || !rows.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!bulk.trim() || !rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!p.ok.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!p.ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx|!items.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx",
-          "message": "<button disabled={!items.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/PolicyForm.tsx|!ncc#1",

@@ -46,7 +46,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
           if (j < 0 || !r || l.sku || l.nccSku !== asked[j]!.nccSku || l.nccName !== asked[j]!.nccName || l.nccUnit !== asked[j]!.nccUnit) return l;
           return r.sku ? { ...l, sku: r.sku, unit: r.unit, matchSource: r.matchSource, candidates: [] } : { ...l, candidates: r.candidates ?? [] };
         }));
-      }).catch(() => undefined);
+      }).catch(() => undefined); // nuot-loi: gợi ý mã hàng chỉ là trợ giúp — lỗi tra cứu thì để người dùng chọn tay, lần gõ sau tự thử lại
     }, 500);
     return () => clearTimeout(t);
   }, [pendingKey, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
