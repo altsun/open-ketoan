@@ -17,7 +17,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S048-7 | Hàm `bizcity_transfer_reconciliation` + test ca A1–A5 {kho} | W1 | P0 | có | ✅ W1 — test A1–A4 + đọc dòng; A5 dựa test cửa nạp có sẵn; giá trị theo phiếu chuyển → S048-17 |
 | S048-8 | Khuôn nạp `source{docRef, docVersion}` (D048-7) | W2 | P1 | có | ⛔ chờ PHASE-044 trả `BIZCITY-LEDGER-INTAKE-v1.md` |
 | S048-9 | `document_links.to_version` cho `settles` / `adjusts` | W2 | P1 | có | ☐ |
-| S048-10 | Hàm đối soát cặp đơn vị hạch toán (ca B2) {tong-hop} | W2 | P1 | có | ☐ |
+| S048-10 | Hàm đối soát cặp đơn vị hạch toán (ca B2) {tong-hop} <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — tách khỏi W2: chỉ đọc sổ, không chờ S048-8; chữ chốt 18 --> | W2 | P1 | có | ☐ |
 | S048-11 | Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (`code`, `external_ref`) lúc tính giá vốn (D048-5 sửa 19/12) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — đổi nội dung theo D048-5 sửa --> | W3c | P1 | có | ☐ |
 | S048-12a | Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm `TRANSFER_COUNTER_UNRESOLVED` (D048-9) | W3c | P0 | có | ☐ |
 | S048-12b | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | W3b | P1 | có | ⛔ chờ PHASE-044 trả `document.service.ts` |

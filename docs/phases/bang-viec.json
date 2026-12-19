@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 39
+      "count": 40
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 228
+      "count": 227
     },
     {
       "key": "partial",
@@ -13007,8 +13007,14 @@
       "title": "Hàm đối soát cặp đơn vị hạch toán (ca B2)",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s048-10-doi-soat-cap",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-10 — đối soát cặp đơn vị hạch toán (136 / 336, ca B2): hàm bizcityinternalpairreco…"
+      },
       "modules": [
         "tong-hop"
       ],
