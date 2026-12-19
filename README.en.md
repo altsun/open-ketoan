@@ -33,37 +33,6 @@ You get one PDF: what already exists, what is missing, the flow, mockups with th
 
 Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
-<!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
-
-**KILL SAAS NOW. 10 minutes. 90% done. If you want.**
-
-**Kill one SaaS. Own your business.**
-
-- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
-- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
-- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
-
-**This repo: Kill Accounting SaaS. Own Your Numbers.**
-
-<sub>Kill means ending a subscription by choice, after you migrate, back up and accept the result. Keep your SaaS if it is the right choice.</sub>
-<!-- opensilk:campaign:end -->
-
-<!-- opensilk:value:start -->
-> **Agent Less. Build More.** Why pay AI to solve the same problem twice?
->
-> - **Less Rebuilding:** reuse the OpenSilk foundation.
-> - **Less Rewriting:** reuse capabilities from Open Library.
-> - **Less Rediscovery:** reuse business knowledge through Silk Threads.
->
-> **This repo — Less Rediscovery:** accounting, inventory and costing rules as Silk Threads, with a working ledger.
->
-> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
->
-> **OpenSilk — The open-source Neuralese framework for AI-built, accounting-connected business software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
-<!-- opensilk:value:end -->
-
 ## Dual Trust — the biggest difference
 
 AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
