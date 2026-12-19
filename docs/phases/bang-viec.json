@@ -13093,7 +13093,7 @@
       "phase": "PHASE-048",
       "title": "Nhận chuyển kho nhiều lần, phần thiếu ở hàng đang chuyển, bỏ nhận lần cuối, migration 0256 (D048-8)",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",

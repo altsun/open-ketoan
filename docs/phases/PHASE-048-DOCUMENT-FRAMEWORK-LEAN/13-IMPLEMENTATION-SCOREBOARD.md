@@ -18,3 +18,6 @@
 | **Tổng** | 100 | **45** | **61** <!-- [2026-12-18 09:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W1 theo test đã chạy --> | **67** | |
 
 Cột "Sau W1" điền khi test W1 đã chạy.
+
+<!-- [2026-12-19 04:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W4a -->
+**Sau W4a (2026-12-19):** Đối soát nội bộ 9 → 11 (nhận nhiều lần, đối soát gom theo `transferGroup`, phần chờ giữ trên hàng đi đường theo A1 — 14 · W4a); Trạng thái tách 9 → 10 (`receiving` → `in_progress`). Tổng **70**. Phân loại phạm vi (W3c) chưa chấm lại.

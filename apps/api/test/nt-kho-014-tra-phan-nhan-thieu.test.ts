@@ -35,32 +35,36 @@ beforeAll(async () => {
 });
 afterAll(async () => { await ctx.app.close(); });
 
-describe('NT-KHO-014 — trả phần nhận thiếu', () => {
-  let goc: Doc;
+// [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (ADR-0040 D048-8 = A1, chủ dự án chốt 19/12): nhận thiếu không còn tự lập phiếu trả — phần chưa nhận ở hàng đang chuyển
+//   (receiving). Phiếu trả chỉ lập TAY cho hàng đã nhận gửi lại (POST …/return), lô lấy trong các lô đã vào kho nhận. Thay ba ca A2 cũ của NT-KHO-014.
+describe('NT-KHO-014 — nhận thiếu theo A1, phiếu trả lập tay', () => {
+  let goc: Doc & { pendingQty: number };
   let tra: Doc;
-  it('nhận 4/8 → bên nhận nhập đủ 8; phiếu trả nháp SH → TK 4 = L2 3 + L1 1, đúng hạn dùng; tồn SH chưa đổi', async () => {
-    goc = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'TK', toBranchCode: 'SH', lines: [{ lineKey: 'a', sku: 'TR-SUA', name: 'Sữa trả', unit: 'Lon', qty: 8 }] }));
-    goc = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 4 }], note: 'Thiếu 4 lon' }));
-    expect(goc).toMatchObject({ status: 'received', totalReceived: 4 });
-    expect(await lots('SH')).toEqual({ L1: 5, L2: 3 });
-    tra = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${goc.returns[0]!.id}`));
-    expect(tra).toMatchObject({ status: 'draft', returnOf: { id: goc.id, docNo: goc.docNo } });
-    expect(tra.lines.map((l) => [l.lineKey, l.qty, l.lotNo, l.expDate])).toEqual([['a~1', 3, 'L2', '2027-06-01'], ['a~2', 1, 'L1', '2027-03-01']]);
+  it('nhận 4/8 → SH nhập đúng 4 (L1, lô xuất trước), phiếu receiving còn chờ 4, không có phiếu trả', async () => {
+    goc = ok<Doc & { pendingQty: number }>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'TK', toBranchCode: 'SH', lines: [{ lineKey: 'a', sku: 'TR-SUA', name: 'Sữa trả', unit: 'Lon', qty: 8 }] }));
+    goc = ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 4 }], note: 'Thiếu 4 lon' }));
+    expect(goc).toMatchObject({ status: 'receiving', totalReceived: 4, pendingQty: 4, returns: [] });
+    expect(await lots('SH')).toEqual({ L1: 4 });
   });
 
-  it('duyệt xuất phiếu trả + bên chuyển nhận → SH còn L1 4, TK được trả L1 1 + L2 3', async () => {
+  it('trả lại 1 lon đã nhận → phiếu trả nháp SH → TK lấy trong lô đã nhận (L1), nối về phiếu gốc; trả quá số đã nhận → chặn', async () => {
+    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 5 }] })).status).toBe(400);
+    const g = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 1 }], note: 'Hộp móp' }));
+    expect(g.returns).toHaveLength(1);
+    tra = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${g.returns[0]!.id}`));
+    expect(tra).toMatchObject({ status: 'draft', returnOf: { id: goc.id, docNo: goc.docNo } });
+    expect(tra.lines.map((l) => [l.lineKey, l.qty, l.lotNo, l.expDate])).toEqual([['a~1', 1, 'L1', '2027-03-01']]);
+    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 4 }] })).status).toBe(400); // còn 3
+  });
+
+  it('duyệt xuất + bên chuyển nhận phiếu trả → SH L1 3, TK L1 1; bỏ lần nhận của phiếu gốc khi phiếu trả đã xuất → chặn; nhận tiếp 4 → đủ', async () => {
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${tra.id}/ship`, {}));
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${tra.id}/receive`, { receivedDate: '2026-10-07' }));
-    expect(await lots('SH')).toEqual({ L1: 4 });
-    expect(await lots('TK')).toEqual({ L1: 1, L2: 3 });
-  });
-
-  it('nhận lại còn 3 → lập thêm phiếu trả 1 (L1, phần lô còn lại); bỏ nhận phiếu gốc khi phiếu trả đã xuất → chặn', async () => {
-    const g = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/receive`, { lines: [{ lineKey: 'a', receivedQty: 3 }], note: 'Kiểm lại thiếu thêm 1' }));
-    expect(g.totalReceived).toBe(3);
-    expect(g.returns).toHaveLength(2);
-    const t2 = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${g.returns[1]!.id}`));
-    expect(t2.lines.map((l) => [l.lineKey, l.qty, l.lotNo, l.expDate])).toEqual([['a~3', 1, 'L1', '2027-03-01']]);
+    expect(await lots('SH')).toEqual({ L1: 3 });
+    expect(await lots('TK')).toEqual({ L1: 1 });
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/unreceive`, {})).status).toBe(409);
+    const g = ok<Doc & { pendingQty: number }>(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/receive`, { receivedDate: '2026-10-08', note: 'Nhận phần còn lại' }));
+    expect(g).toMatchObject({ status: 'received', totalReceived: 8, pendingQty: 0 });
+    expect(await lots('SH')).toEqual({ L1: 4, L2: 3 });
   });
 });
