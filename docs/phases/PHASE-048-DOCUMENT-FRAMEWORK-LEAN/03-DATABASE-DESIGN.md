@@ -82,15 +82,17 @@ LANGUAGE sql STABLE
 
 1. **Nhóm:** sự việc `doc_type = 'transfer'`, `status <> 'cancelled'`, nhóm theo `COALESCE(payload#>>'{extra,transferGroup}', doc_key)`. Lấy nhóm có **ít nhất một** đầu có `doc_date` trong `[p_from, p_to]`, rồi lấy **mọi** đầu của nhóm đó, kể cả đầu ngoài kỳ.
 2. **Lượng** (nguồn: `inventory_movements`): `qty_out = Σ −qty` của `transfer_out`, `qty_in = Σ qty` của `transfer_in`. Cộng theo nhóm **trước khi** ghép (R11 của đặc tả 18/12, chống nhân bản dòng).
-3. **Giá trị** (nguồn: `ledger_lines` của `ledger_entries.event_id` thuộc nhóm), chỉ dòng `part = 'goods'`:
-   - Đầu xuất (`payload->>'leg' = 'out'`): `value_out = Σ debit`. Cặp đầu xuất là Nợ hàng-đang-chuyển / Có kho.
-   - Đầu nhận (`leg = 'in'`): `value_in = Σ credit`. Cặp đầu nhận là Nợ kho / Có hàng-đang-chuyển.
-   - Bút toán đảo ghi số âm cùng bên (`ledger.service.ts` hàm đảo), nên tổng là phần còn hiệu lực.
-   - **Không dùng số hiệu tài khoản**, nên không cần sửa khi đổi khoá `goods_in_transit` / `13681`.
-4. **Sự việc hai đầu trong một** (khuôn cũ, không có `leg`): `value_out`, `value_in` = NULL, `value_basis = 'legacy_one_event'`. Lượng vẫn đúng. Các trường hợp còn lại `value_basis = 'leg'`.
-5. `pending_qty = qty_out − qty_in`, `pending_value = value_out − value_in`.
+<!-- [2026-12-18 09:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — sửa M6 khi làm W1: giá trị hàng chuyển nằm ở phiếu giá vốn tháng, không ở bút toán từng phiếu -->
+3. **Giá trị — sửa khi làm W1 (2026-12-18).** Bản chốt đầu lấy giá trị từ `ledger_lines` (`part = 'goods'`) của bút toán từng đầu. Chạy test trên CSDL thật cho thấy cách này sai: luật chuyển kho (`stock.rule.ts`, hàm `valued`) **bỏ dòng 0 đồng**, và giá trị hàng chuyển ghi ở **phiếu giá vốn tháng** (`costing.service.ts`), gộp theo mã hàng × cặp tài khoản. Không bút toán nào gắn với từng phiếu chuyển, nên không thể lấy giá trị theo nhóm từ sổ cái. Bản đã làm:
+   - Giá trị lấy từ `inventory_movements.amount` của `transfer_out` (đổi dấu) và `transfer_in`. Chỉ trả khi **mọi** dòng kho của nhóm đã có `amount` (nguồn gửi kèm giá trị); khi đó `value_basis = 'movement_amount'`.
+   - Còn lại `value_out`, `value_in`, `pending_value` = NULL, `value_basis = 'monthly_costing'`. Giá trị đối chiếu ở cấp tháng × mã hàng (`GET /api/v1/inventory/reconcile`, chẩn đoán `INVENTORY_LEDGER_MISMATCH`).
+   - Hàm **không chép** công thức đơn giá (nhóm giá vốn theo đơn vị hạch toán, loại kho, bên gửi) của `costing.service.ts`: chép là thêm một nguồn sự thật thứ hai cho giá vốn. Giá trị theo từng phiếu chuyển thuộc Inventory Engine (PHASE-032), ghi ở mục S048-17.
+   - Bỏ `value_basis = 'legacy_one_event'`: lượng và giá trị đều đọc từ dòng kho, nên sự việc hai đầu trong một (khuôn cũ) không cần nhánh riêng.
+   - Vẫn không dùng số hiệu tài khoản.
+4. `pending_qty = qty_out − qty_in`; `pending_value = value_out − value_in` khi có giá trị.
 
-**Hiệu năng:** lọc `accounting_events (tenant_id, doc_type, doc_date)` trước, rồi nối theo `event_id` (đã có chỉ mục). Không quét `ledger_lines` theo kỳ. Đo p50 / p95 ở W3 (ca C), chưa có số.
+<!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — hiệu năng đo ở W6, bản sửa tra đầu nhóm theo doc_key -->
+**Hiệu năng (đo ở W6, [15](15-QUY-MO-CA-C.md)):** lấy sự việc trong kỳ bằng chỉ mục `accounting_events (tenant_id, doc_type, doc_date)`, rồi tra các đầu còn lại của nhóm theo `doc_key` = `<nhóm>`, `<nhóm>:out`, `<nhóm>:in` (chỉ mục duy nhất), không quét lịch sử. Nối `inventory_movements` theo `event_id`. Không đọc `ledger_lines`. Ca C một tháng: p50 194 ms (bản đầu quét lịch sử: 594 ms).
 
 ## 6. Quyền
 

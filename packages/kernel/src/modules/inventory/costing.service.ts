@@ -6,6 +6,7 @@
 // [2026-10-30 09:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — chính sách kế toán có phiên bản + ngày hiệu lực (ADR-0009).
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/modules/inventory/costing.service.ts sang packages/kernel (@bizcity/kernel, D010-7 chặng 3); import Platform qua @bizcity/platform
 // [2026-11-04 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — G2: tính giá theo ĐỊNH DANH mặt hàng (item_id, 0066) — đổi mã giữa tháng không tách đơn giá; mã trên dòng giá vốn = mã hiện hành
+// [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c (D048-9 = c): chi nhánh bên kia của phiếu chuyển một đầu tra theo mã / external_ref; chưa xác định thì không định khoản, trả unresolvedTransfers
 // [2026-11-10 02:00 PM Nguyễn Văn Thủy] PHASE-026 — phiếu giá vốn tháng áp bảng quy tắc định khoản (nghiệp vụ, hàng tặng, chiều chuyển kho) (đóng góp)
 /**
  * Tính giá vốn bình quân gia quyền theo tháng và ghi sổ giá vốn hàng xuất.
@@ -79,6 +80,7 @@ import { stripPairTags } from '../posting/pair-tags.js';
 import { EntryBuilder } from '../posting/entry-builder.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { loaiKhoGiuHo } from './kho-giu-ho.js';
+import { TRANSFER_COUNTER_JOIN as counterBranchJoin, TRANSFER_OTHER_CODE, TRANSFER_UNRESOLVED as UNRESOLVED } from './inventory.diagnostics.js';
 
 interface Period { year: number; month: number }
 const label = (p: Period) => `${p.year}-${String(p.month).padStart(2, '0')}`;
@@ -108,6 +110,7 @@ const counterWhJoin = (sep: string[]) => sql`LEFT JOIN LATERAL (
           JOIN warehouse_types t2 ON t2.tenant_id = m2.tenant_id AND t2.code = w2.type_code AND t2.code = ANY(${sep}::text[])
          WHERE m.kind IN ('transfer_in', 'transfer_out') AND m2.tenant_id = m.tenant_id AND m2.event_id = m.event_id AND m2.line_no = m.line_no
            AND m2.kind = CASE m.kind WHEN 'transfer_in' THEN 'transfer_out' ELSE 'transfer_in' END LIMIT 1) ctw ON true`;
+// [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: chi nhánh bên kia (alias cb) tra theo counter_branch_id → mã / external_ref → đầu kia cùng transferGroup (inventory.diagnostics)
 const GRP = sql`(COALESCE(b.accounting_unit_id, 0)::text || COALESCE('~' || cwt.code, ''))`;
 const CGRP = sql`(COALESCE(cb.accounting_unit_id, 0)::text || COALESCE('~' || ctw.code, ''))`;
 /** Nhóm tính giá của một dòng inventory_costs (không bí danh). */
@@ -192,7 +195,7 @@ const emptyDetail = (): FlowDetail => ({ purchaseQty: 0, purchaseValue: 0, retur
 async function monthFlows(trx: Db, tenantId: string, p: Period, sep: string[] = []) {
   const res = await sql<{ grp: string; ikey: string; sku: string; kind: string; reason: string | null; priced: boolean; excl: boolean; cgrp: string | null; qty: string; amount: string; valued_qty: string; unvalued_qty: string; alloc: string; tax: string; disc: string }>`
     SELECT ${GRP} AS grp, COALESCE(m.item_id, m.sku) AS ikey, MAX(m.sku) AS sku, m.kind, m.reason_code AS reason, m.priced_at_sale AS priced, m.exclude_cost AS excl,
-           CASE WHEN m.counter_branch_id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
+           CASE WHEN cb.id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
            SUM(m.qty) AS qty,
            COALESCE(SUM(m.amount), 0) AS amount,
            SUM(CASE WHEN m.amount IS NULL THEN 0 ELSE m.qty END) AS valued_qty,
@@ -202,7 +205,7 @@ async function monthFlows(trx: Db, tenantId: string, p: Period, sep: string[] = 
            COALESCE(SUM(CASE WHEN m.qty = 0 THEN 0 ELSE m.discount_amount END), 0) AS disc
       FROM inventory_movements m
       JOIN branches b ON b.id = m.branch_id
-      LEFT JOIN branches cb ON cb.id = m.counter_branch_id
+      ${counterBranchJoin}
       ${whJoin(sep)}
       ${counterWhJoin(sep)}
      WHERE m.tenant_id = ${tenantId}
@@ -536,26 +539,33 @@ interface CogsMovement {
   purposeCode: string | null;
   /** TK đối ứng kế toán chọn trên phiếu kho (extra.counterAccount, ưu tiên hơn TK của mục đích) (0220). */
   counterAccount?: string | null;
+  // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c
+  /** Dòng chuyển chưa xác định chi nhánh bên kia (D048-9): không định khoản, báo ở unresolvedTransfers. */
+  unresolved?: boolean;
+  /** Mã chi nhánh bên kia ghi trong sự việc (phiếu một đầu), có khi không có trong danh mục. */
+  otherCode?: string | null;
 }
 
 async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: string[] = []): Promise<CogsMovement[]> {
-  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null }>`
+  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null; unresolved: boolean; other: string | null }>`
     SELECT m.event_id::text, m.branch_id, b.code, b.name, ${GRP} AS grp, m.kind, m.sku, COALESCE(m.item_id, m.sku) AS ikey, m.reason_code, m.is_gift, COALESCE(m.warehouse_code, '') AS wh,
-           m.counter_branch_id, cb.code AS ccode, cb.name AS cname,
+           cb.id AS counter_branch_id, cb.code AS ccode, cb.name AS cname,
            CASE WHEN cb.id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
-           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose, NULLIF(ev.payload->'extra'->>'counterAccount', '') AS cacc
+           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose, NULLIF(ev.payload->'extra'->>'counterAccount', '') AS cacc,
+           ${UNRESOLVED} AS unresolved,
+           CASE WHEN m.kind IN ('transfer_out', 'transfer_in') THEN ${TRANSFER_OTHER_CODE} END AS other
       FROM inventory_movements m
       JOIN branches b ON b.id = m.branch_id
-      LEFT JOIN branches cb ON cb.id = m.counter_branch_id
+      ${counterBranchJoin}
       LEFT JOIN accounting_events ev ON ev.id = m.event_id
       ${whJoin(sep)}
       ${counterWhJoin(sep)}
      WHERE m.tenant_id = ${tenantId} AND m.amount IS NULL
        AND m.kind IN ('sale', 'sale_return', 'transfer_out', 'transfer_in', 'adjust_out', 'adjust_in')
        AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
-     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, m.counter_branch_id, cb.code, cb.name, 15, 17, 18
+     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, cb.id, cb.code, cb.name, 15, 17, 18, 19, 20
      HAVING SUM(m.qty) <> 0`.execute(trx);
-  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc }));
+  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc, unresolved: r.unresolved, otherCode: r.other }));
 }
 
 export interface CostingResult {
@@ -571,6 +581,9 @@ export interface CostingResult {
   imported: { count: number; missing: string[]; missingCount: number } | null;
   /** [2026-12-14] NT-DM-024: kết quả ghi lại bảng giá tự động sau khi tính (lỗi thì error, lượt tính giá vốn vẫn giữ); không có = chưa đăng ký. */
   autoPrice?: { saved: number; removed: number } | { error: string };
+  // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c
+  /** Dòng chuyển chưa xác định chi nhánh bên kia (D048-9 = c): lượng đã vào kho, giá trị CHƯA định khoản; khoá kỳ bị chặn tới khi khai ánh xạ. */
+  unresolvedTransfers: { eventId: string; branchCode: string; kind: string; otherCode: string | null; sku: string; qty: number }[];
 }
 
 // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: tính giá vốn kỳ mới xong thì ghi lại bảng giá tự động (giá = giá vốn × (1 + % lãi) × thuế).
@@ -703,7 +716,11 @@ export const costingService = {
     });
 
     // Bước 2: ghi sổ giá vốn từng chi nhánh, mỗi chi nhánh một giao dịch.
-    const movements = await unvaluedMovements(trx, auth.tenantId, p, sep);
+    const all = await unvaluedMovements(trx, auth.tenantId, p, sep);
+    // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: dòng chuyển chưa xác định bên kia không vào phiếu giá vốn (D048-9 = c), trả về để người dùng khai ánh xạ.
+    const movements = all.filter((m) => !m.unresolved);
+    const unresolvedTransfers = all.filter((m) => m.unresolved)
+      .map((m) => ({ eventId: m.eventId, branchCode: m.branchCode, kind: m.kind, otherCode: m.otherCode ?? null, sku: m.sku, qty: m.qty }));
     const byBranch = new Map<string, CogsMovement[]>();
     for (const m of movements) byBranch.set(m.branchId, [...(byBranch.get(m.branchId) ?? []), m]);
     // Chi nhánh đã có chứng từ giá vốn tháng này mà nay không còn gì để ghi: vẫn chạy để đảo bút toán cũ.
@@ -762,7 +779,7 @@ export const costingService = {
     branches.sort((a, b) => a.branchCode.localeCompare(b.branchCode));
     const runIds = await recordRuns(trx, auth, { p, from, to, costCenter: input.costCenter, branches, imported: imported?.count ?? 0, formula: formulaInfo, separateTypes: sepChon }); // lịch sử ghi đúng lựa chọn của người dùng; loại kho giữ hộ luôn tính riêng ngầm (NT-KHO-004)
     const autoPrice = await chayAfterCosting(trx, auth);
-    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}) };
+    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}), unresolvedTransfers };
   },
 
   /** Bảng đơn giá vốn của một tháng. */

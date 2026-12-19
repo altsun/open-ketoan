@@ -4,11 +4,11 @@ id: catalog.item-identity
 title: Định danh mặt hàng
 intent: Mỗi mặt hàng có định danh bất biến; mã và tên đổi được, gộp được mà không đứt lịch sử.
 keywords: [định danh, mặt hàng, mã hàng, item_id, SKU, item identity, gộp mã]
-version: 0.1.2
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
-updated: 2026-12-15
+commit: 5700fef955d219c059ef05e8970a8ec0563ae848
+updated: 2026-12-18
 origin: retrospective
 spec: decided
 implementation: partial
@@ -16,13 +16,14 @@ verification: none
 acceptance: not-recorded
 sharing: library
 consent_ref: [docs/silk/CONSENT.md]
-contributors: [gh:hoanganh8389, gh:Thuy2k]
+contributors: [gh:hoanganh8389, gh:Thuy2k, gh:TrongKien125]
 ---
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
+<!-- [2026-12-18 10:06 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) hồi cứu R06 từ NT-KHO-017 (#2014), ghi công TrongKien125; không tính bằng chứng native (UIU-05b) -->
 
 # Silk — Định danh mặt hàng
 
@@ -43,6 +44,7 @@ Nền cho mọi nghiệp vụ hàng hoá. Phần lớn đã có mã; một số 
 | R03 | policy | Đổi mã, thêm mã, ngừng mã, phân loại, gộp đều qua action `core.item.*` | `apps/api/src/modules/catalog/item.actions.ts` |
 | R04 | invariant | Dòng gửi cả `sku` và `itemId` trỏ hai mặt hàng khác nhau thì từ chối | `packages/kernel/src/modules/documents/document.service.ts#resolveLineItems` · `packages/kernel/src/modules/masterdata/item-resolver.ts` |
 | R05 | policy | Mã lạ: theo cấu hình đơn vị, tự tạo kèm nhắc hoặc giữ ở mặt hàng nháp | `docs/nghiep-vu/10-dinh-danh-mat-hang.md` · `packages/kernel/src/modules/intake/draft-items.ts#createDraftItemsFromLines` |
+| R06 | policy | Tra một mã quét (không phân biệt hoa thường) theo thứ tự: mã hàng → mã vạch (một trong các mã "a/b" của mặt hàng) → mã hàng NCC (bảng giá NCC đang dùng, mã đã ghép từ hoá đơn); khớp đúng mã hàng thì chỉ trả mặt hàng đó; khớp nhiều mặt hàng thì trả cả danh sách kèm gợi ý theo mã / tên không dấu / mã vạch, không tự chọn | `apps/api/src/phan-he/kho/kiem-ke.ts#traMa` |
 
 ## Test
 
@@ -67,11 +69,12 @@ Lõi framework có UIF; ứng dụng mới dùng định danh bất biến, khô
 
 ## Lịch sử
 
+- 18/12/2026: 0.2.0, thêm R06 (tra mã quét trên biên bản kiểm kê) — hồi cứu (retrospective) từ NT-KHO-017, hoanganh8389/open-ketoan#2014@9bbffe8d6a0b3d8723d4f67d448fee1de43f98d7; không tính là bằng chứng native (UIU-05b). Ghim lại `5700fef95`.
 - 15/12/2026: 0.1.2, quy tắc không đổi; R04 dẫn đúng hàm `resolveLineItems` thay cả tệp (tệp đổi vì bảng lương PHASE-044 B3, không chạm R04). Ghim lại `b68e8fe61`.
 
 ## Ghi công
 
-Theo tài liệu: chủ dự án yêu cầu 02/11/2026; Johnny Chu (thiết kế), Nguyễn Văn Thủy (action, resolver).
+Theo tài liệu: chủ dự án yêu cầu 02/11/2026; Johnny Chu (thiết kế), Nguyễn Văn Thủy (action, resolver); gh:TrongKien125 (R06 tra mã quét, NT-KHO-017, #2014).
 
 ## Nguồn
 

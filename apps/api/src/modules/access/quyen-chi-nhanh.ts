@@ -151,9 +151,15 @@ export const theoBang = (bang: string, cot = 'branch_code') =>
     const id = soId(p.id);
     return id ? motMa((await sql<{ c: string }>`SELECT ${sql.ref(cot)} AS c FROM ${sql.table(bang)} WHERE tenant_id = ${t} AND id = ${id}`.execute(db)).rows) : [];
   };
-// Phân hệ Kho (bản thử cũ, giữ nguyên ý): bên nhận chuyển kho dùng chi nhánh nhận.
-dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/transfers\/:id\/(receive|unreceive)$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`SELECT to_branch_code AS c FROM stock_transfer_docs WHERE tenant_id = ${t} AND id = ${id}`.execute(db)).rows) : []; } });
-dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/transfers\/:id(\/(cancel|reject))?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`SELECT from_branch_code AS c FROM stock_transfer_docs WHERE tenant_id = ${t} AND id = ${id}`.execute(db)).rows) : []; } });
+// [2026-12-19 03:32 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-25 (P1 B-lite, 82 §4): MỌI lệnh theo mã của KHO01 tính chi nhánh theo phía
+// của bản ghi. Trước đây chỉ receive / unreceive (đích) và :id, cancel, reject (nguồn) có đăng ký: ship, split-z, adjust, adjust-confirm,
+// adjust-approve, adjust-cancel, einvoice rơi về header X-Chi-Nhanh (người kho nhận duyệt xuất / điều chỉnh được kho nguồn), còn reject — việc
+// của bên nhận — lại gác theo chi nhánh xuất. Nay: bốn lệnh của bên nhận theo đích; MỌI lệnh khác dưới /:id (kể cả lệnh thêm sau) theo nguồn,
+// để lệnh mới không bao giờ rơi về header. Test: apps/api/test/kho01-pham-vi-theo-phia.test.ts.
+// [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: `return` (PHASE-048 W4a, phiếu trả hàng đã nhận) là lệnh của bên nhận ⇒ theo đích; lệnh bên nhận mới thêm vào đây kèm ca test
+const LENH_BEN_NHAN = 'receive|unreceive|reject|adjust-confirm|return';
+dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id/(${LENH_BEN_NHAN})$`), tra: theoBang('stock_transfer_docs', 'to_branch_code') });
+dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id(/(?!(${LENH_BEN_NHAN})$)[^/]+)?$`), tra: theoBang('stock_transfer_docs', 'from_branch_code') });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBang('stock_counts') });
 // Phiếu nhập tay của lõi (/vouchers/:id — sửa, duyệt, xem): mã = id của sự việc kế toán.
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/vouchers\/:id(\/.*)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`

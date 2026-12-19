@@ -9,12 +9,13 @@ Dữ liệu: Phú Thọ xuất 100 hộp, giá vốn 100.000 đ/hộp.
 
 | Bước | Kỳ vọng | Có thể chạy ở | Trạng thái |
 |---|---|---|---|
-| A1 · xuất 100 | `qty_out 100`, `value_out 10.000.000`, `pending_value 10.000.000`; dòng kho đầu xuất có `line_key` | W1 | xem 14 |
-| A2 · nhận đủ | `pending_qty 0`, `pending_value 0` | W1 | xem 14 |
+| A1 · xuất 100 | `qty_out 100`, `pending_qty 100`; dòng kho đầu xuất có `line_key`. Giá trị: `value_basis = monthly_costing` (10.000.000 nằm ở phiếu giá vốn tháng, không ở phiếu chuyển — [03 §5](03-DATABASE-DESIGN.md)) <!-- [2026-12-18 09:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — kỳ vọng giá trị sửa theo phát hiện W1 --> | W1 | xem 14 |
+| A2 · nhận đủ | `pending_qty 0`; dòng kho đầu nhận có `line_key` theo dòng gốc | W1 | xem 14 |
 | A3 · nhận thiếu 2 (luồng hiện hành A2) | phiếu gốc khớp 100 / 100; phiếu trả nháp 2 hộp có liên kết `returns` về phiếu gốc | W1 | xem 14 |
 | A4 · bị từ chối | `business_documents.status = cancelled`, `status_raw = rejected`; nhóm không còn trong đối soát | W1 | xem 14 |
-| A5 · gửi lại cùng phiên bản | số dòng kho và bút toán không đổi | W1 (cửa nạp đã có) | xem 14 |
-| A6 · nhận 60 rồi 38, thiếu 2 | `qty_in 98`, `value_in 9.800.000`, chờ 200.000 | W4 | ⛔ D048-8 |
+| A5 · gửi lại cùng phiên bản | số dòng kho và bút toán không đổi | W1 (cửa nạp đã có) | chưa có test riêng ở W1 (dựa test cửa nạp có sẵn) |
+| A6 · nhận 60 rồi 38, thiếu 2 | `qty_in 98`, chờ 2; phiếu `receiving`. Giá trị theo phiếu giá vốn tháng (S048-17) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — D048-8 chốt A1 --> | W4a | ✅ `document-framework-048-w4.test.ts` <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a --> |
+| A6b · biên bản 2 mất trên đường | chờ 0, phiếu `received`; bút toán ròng Nợ tài khoản của mục đích / Có hàng đang chuyển | W4b | ☐ |
 
 ## Ca B — HO ↔ chi nhánh khác đơn vị hạch toán
 
@@ -33,4 +34,4 @@ Dữ liệu: 500 chi nhánh, cây 10 cấp. Đo p50 / p95 / p99 của:
 - hành trình;
 - `bizcity_doc_lines`.
 
-Đo thêm: số câu SQL, trùng, liên kết mồ côi, truy cập trái quyền. Làm ở W6 trên dữ liệu mô phỏng, **không** coi là bằng chứng sản xuất. Trạng thái: ☐.
+Đo thêm: số câu SQL, trùng, liên kết mồ côi, truy cập trái quyền. Làm ở W6 trên dữ liệu mô phỏng, **không** coi là bằng chứng sản xuất. Trạng thái: ✅ đã đo, kết quả ở [15](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ca C đã đo -->.

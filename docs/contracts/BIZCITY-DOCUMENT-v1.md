@@ -38,10 +38,11 @@ Chứng từ nghiệp vụ **không** sinh bút toán. Chỉ khi chuyển sang t
 <!-- [2026-12-18 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — §3.1 mới: lineKey là danh tính dòng; document_items là phép chiếu, không phải bảng -->
 
 - **Danh tính dòng** = `<docRef>#<lineKey>`. `lineKey` do module đặt, ổn định qua các phiên bản (khuôn nạp đã bắt buộc). `line_no` chỉ là thứ tự hiển thị, không dùng để nối.
-- **Dòng của một phiên bản** đọc bằng hàm `bizcity_doc_lines(tenant, ref, version)` (dự kiến, migration W1 của PHASE-048): đọc ảnh chụp `document_versions` hoặc payload sự việc kế toán; **không** có bảng `document_items` riêng (D048-2).
-- **Vai liên kết mới `returns`** (dự kiến, W1): phiếu trả hàng / trả lại chênh lệch chuyển kho → phiếu gốc. Khác `reverses` (đảo bút toán) và `adjusts` (hoá đơn điều chỉnh).
+- **Dòng của một phiên bản** đọc bằng hàm `bizcity_doc_lines(tenant, ref, version)` (có, migration 0255, PHASE-048 W1): đọc ảnh chụp `document_versions` hoặc payload sự việc kế toán; **không** có bảng `document_items` riêng (D048-2).
+- <!-- [2026-12-18 09:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W1 xong: hàm đọc dòng và vai returns có (0255) --> **Vai liên kết mới `returns`** (có, 0255): phiếu trả hàng / trả lại chênh lệch chuyển kho → phiếu gốc. Khác `reverses` (đảo bút toán) và `adjusts` (hoá đơn điều chỉnh).
 - **Liên kết mức dòng** (`originalLineRef`) chưa có trong khuôn nạp: đề xuất bậc 4 gửi open-silk; tới khi có, nối dòng gốc qua `lineKey` trùng tên (vd `orig~n`).
-- Chuyển kho hai chân: trạng thái `rejected` thuộc nhóm `cancelled`, không phải `done` (sửa ở W1).
+- Chuyển kho hai chân: trạng thái `rejected` thuộc nhóm `cancelled`, không phải `done` (đã sửa, 0255). Đối chiếu lượng theo nhóm: `bizcity_transfer_reconciliation(tenant, from, to)` (0255).
+- Nhận chuyển kho nhiều lần (0256, ADR-0040 D048-8): trạng thái `receiving` (đã nhận một phần) thuộc nhóm `in_progress`; mỗi lần nhận là một sự việc (`<in_doc_key>`, `<in_doc_key>:<n>`) nối vai `ledger` về phiếu; hàm đối chiếu cộng mọi lần nhận của nhóm. <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a -->
 
 ## 4. Cột chuẩn của bảng đầu phiếu
 

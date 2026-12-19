@@ -3,17 +3,24 @@
 
 Điểm chỉ tăng khi có dòng bằng chứng ở [14](14-EVIDENCE-LEDGER.md).
 
-| Hạng mục | Trọng số | Mốc 2026-12-18 (trước W1) | Sau W1 | Bằng chứng |
-|---|---|---|---|---|
-| Định danh chứng từ, phiên bản | 15 | 12 (có, chưa nối phiên bản phiếu ↔ sự việc) | — | 01 |
-| Định danh dòng | 15 | 5 (`lineKey` ở khuôn nạp, dòng kho chưa mang) | — | 01 |
-| Quan hệ chứng từ | 10 | 8 (9 vai; phiếu trả chưa nối) | — | 01 |
-| Quan hệ dòng | 10 | 3 | — | 01 |
-| Phân loại phạm vi nghiệp vụ | 10 | 2 (định khoản tự chọn same / cross; thiếu ánh xạ bị coi cùng đơn vị) | — | 01 |
-| Trạng thái tách | 10 | 6 (`rejected` → `done`) | — | 01 |
-| Đối soát nội bộ | 15 | 4 (KHO12, ACC61 một chiều) | — | 01 |
-| Quyền đọc từng nút | 10 | 5 | — | 01 |
-| Quy mô (ca C) | 5 | 0 (chưa đo) | — | — |
-| **Tổng** | 100 | **45** | — | |
+<!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm cột sau W6 -->
+| Hạng mục | Trọng số | Mốc 2026-12-18 (trước W1) | Sau W1 | Sau W6 | Bằng chứng |
+|---|---|---|---|---|---|
+| Định danh chứng từ, phiên bản | 15 | 12 (có, chưa nối phiên bản phiếu ↔ sự việc) | 12 (nối phiên bản để W2) | 12 | 01 |
+| Định danh dòng | 15 | 5 (`lineKey` ở khuôn nạp, dòng kho chưa mang) | 11 (`line_key` ở dòng kho mới, `bizcity_doc_lines` trả `<ref>#<lineKey>`; dòng cũ NULL; chưa có `original_line_ref`) | 11 | 14 · T-a, T-b, T-e |
+| Quan hệ chứng từ | 10 | 8 (9 vai; phiếu trả chưa nối) | 10 (vai `returns`, phiếu trả nối về phiếu gốc) | 10 | 14 · T-c |
+| Quan hệ dòng | 10 | 3 | 4 (đọc được dòng theo phiên bản; chưa có liên kết dòng ↔ dòng) | 4 | 14 · T-e |
+| Phân loại phạm vi nghiệp vụ | 10 | 2 (định khoản tự chọn same / cross; thiếu ánh xạ bị coi cùng đơn vị) | 2 (W3, chờ Q8) | 2 | 01 |
+| Trạng thái tách | 10 | 6 (`rejected` → `done`) | 9 (`rejected` → `cancelled`, `status_raw` giữ) | 9 | 14 · T-d |
+| Đối soát nội bộ | 15 | 4 (KHO12, ACC61 một chiều) | 8 (lượng xuất / nhận / treo theo nhóm; giá trị theo phiếu chỉ khi dòng kho có `amount` — S048-17; ca B để W2) | 9 (đối soát theo kỳ không quét lịch sử; 0 trùng / 0 lệch trên 23.520 nhóm) | 14 · T-a, T-b, T-d, 15 |
+| Quyền đọc từng nút | 10 | 5 | 5 (hàm SECURITY INVOKER, RLS như cũ; che cột theo quyền ở W5) | 6 (đo trái quyền: 0 dòng ở cả hai hàm) | 03 §6, 15 |
+| Quy mô (ca C) | 5 | 0 (chưa đo) | 0 (chưa đo) | 4 (đã đo p50 / p95 / p99; chưa đo đường nạp, bộ đệm lạnh) | 15 |
+| **Tổng** | 100 | **45** | **61** <!-- [2026-12-18 09:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W1 theo test đã chạy --> | **67** | |
 
 Cột "Sau W1" điền khi test W1 đã chạy.
+
+<!-- [2026-12-19 04:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W4a -->
+**Sau W4a (2026-12-19):** Đối soát nội bộ 9 → 11 (nhận nhiều lần, đối soát gom theo `transferGroup`, phần chờ giữ trên hàng đi đường theo A1 — 14 · W4a); Trạng thái tách 9 → 10 (`receiving` → `in_progress`). Tổng **70**. Phân loại phạm vi (W3c) chưa chấm lại.
+
+<!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W3c -->
+**Sau W3c (2026-12-19):** Phân loại phạm vi nghiệp vụ 2 → 7 (giá vốn tháng phân loại bên kia theo danh mục chi nhánh; dòng chưa xác định không định khoản, chặn khoá kỳ — 14 · W3c; cửa nạp còn mặc định cùng đơn vị với dòng có giá trị gửi kèm, S048-12b). Tổng **75**.

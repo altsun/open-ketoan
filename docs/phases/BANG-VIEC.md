@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 40 |
+| Đang làm | 37 |
 | Chờ merge | 0 |
-| Bị chặn | 39 |
-| Chưa ai nhận | 230 |
+| Bị chặn | 38 |
+| Chưa ai nhận | 228 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
-| Xong | 432 |
-| **Tổng** | **841** |
+| Xong | 448 |
+| **Tổng** | **851** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -20,17 +20,17 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 46 | 27 | 6 | 98 | 177 |
+| kho | 57 | 27 | 2 | 95 | 181 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 74 | 7 | 3 | 34 | 118 |
+| chung-tu | 81 | 7 | 0 | 32 | 120 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
-| tong-hop | 54 | 19 | 33 | 43 | 149 |
+| tong-hop | 54 | 19 | 34 | 42 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 202 | 41 | 0 | 72 | 315 |
+| he-thong | 207 | 41 | 0 | 73 | 321 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (40)
+## Đang làm (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,18 +68,15 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
-| [S048-3](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L12) | PHASE-048 | chung-tu · kho | Migration: inventorymovements.linekey + chỉ mục | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
-| [S048-4](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L13) | PHASE-048 | kho | Kernel ghi linekey từ lineKey của dòng nạp | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
-| [S048-5](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L14) | PHASE-048 | kho | Vai returns; trigger chuyển kho: rejected → cancelled, nối phiếu trả | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
-| [S048-6](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L15) | PHASE-048 | chung-tu · kho | Hàm bizcitydoclines | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
-| [S048-7](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L16) | PHASE-048 | kho | Hàm bizcitytransferreconciliation + test ca A1–A5 | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
-| [S048-15](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L24) | PHASE-048 | chung-tu · kho | Ca C quy mô, đo p50 / p95 / p99 | P2 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w1-document-framework` |
+| [S048-10](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L20) | PHASE-048 | tong-hop | Hàm đối soát cặp đơn vị hạch toán (ca B2) | P1 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-s048-10-doi-soat-cap` |
+| [S048-13b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L25) | PHASE-048 | kho | Biên bản chênh lệch năm nguyên nhân; cảnh báo TRANSFERINTRANSITSTALE | P1 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w4b-bien-ban` |
+| [S048-13c](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L26) | PHASE-048 | kho | Màn KHO01: nhận tiếp, biên bản, cột còn chờ | P1 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-w4b-bien-ban` |
 
 ## Chờ merge (0)
 
 —
 
-## Bị chặn (39)
+## Bị chặn (38)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -119,11 +116,10 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L17) | PHASE-048 | chung-tu · kho | Khuôn nạp source{docRef, docVersion} (D048-7) | P1 | — |
-| [S048-12](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L21) | PHASE-048 | chung-tu · kho | Phiếu một đầu thiếu ánh xạ → unresolved / intakeinbox | P0 | — |
-| [S048-13](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L22) | PHASE-048 | kho | Nhận chuyển kho nhiều lần (D048-8) | P1 | — |
+| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Khuôn nạp source{docRef, docVersion} (D048-7) | P1 | — |
+| [S048-12b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | chung-tu · kho | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | P1 | — |
 
-## Chưa ai nhận (230)
+## Chưa ai nhận (228)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -231,6 +227,7 @@
 | [S027-8](PHASE-027-CORE-KE-TOAN-CHO-DEV/40-MASTER-CHECKLIST.md#L13) | PHASE-027 | he-thong | Q027-3 quy tắc cho skill | P2 | — |
 | [S027-9](PHASE-027-CORE-KE-TOAN-CHO-DEV/40-MASTER-CHECKLIST.md#L14) | PHASE-027 | he-thong | Q027-4 cổng phát hành (CI xanh, bảo vệ main, SBOM) | P1 | — |
 | [S028-11](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L20) | PHASE-028 | he-thong | W6: S-5..S-n vào pillar VII tru-cot.json, SC-AUTH-01..12 | P1 | — |
+| [S028-27](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L36) | PHASE-028 | he-thong | P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-cho… | S028-25 | — |
 | [S029-6](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L15) | PHASE-029 | chung-tu | Migration người sửa / lý do cho phiên bản sự việc; IN-DOC-REASON (warn) | P1 | — |
 | [S029-7](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L16) | PHASE-029 | chung-tu | module check bắt module nộp sổ không qua W2a; DG-DOC- lane SQL | P1 | — |
 | [S029-11](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L21) | PHASE-029 | chung-tu | Chứng từ documents + documentmeta (mô hình posts / postmeta), ctx.documents.transition, quan hệ có đóng hiệu … | P1 | — |
@@ -352,11 +349,8 @@
 | [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
-| [S048-9](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | documentlinks.toversion cho settles / adjusts | P1 | — |
-| [S048-10](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L19) | PHASE-048 | tong-hop | Hàm đối soát cặp đơn vị hạch toán (ca B2) | P1 | — |
-| [S048-11](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L20) | PHASE-048 | chung-tu · kho | meta.scope có phiên bản (D048-5) | P1 | — |
-| [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
-| [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L25) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
+| [S048-9](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L19) | PHASE-048 | chung-tu · kho | documentlinks.toversion cho settles / adjusts | P1 | — |
+| [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
 
 ## Chờ đủ tín hiệu (97)
 
@@ -457,8 +451,8 @@
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
-| [S048-1](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L10) | PHASE-048 | chung-tu · kho | Phản biện Document Framework v1.0, ADR-0040, bộ tài liệu phase 00–14 | P0 | — |
-| [S048-2](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L11) | PHASE-048 | chung-tu · kho | Đổi hợp đồng bizcitydocument@1 1.6.0-draft, bizcityinventory@1 0.3.0-draft | P0 | — |
+| [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
+| [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
 ## Hoãn (3)
 
@@ -468,6 +462,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (432)
+## Xong (448)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
