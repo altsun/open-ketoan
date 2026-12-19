@@ -31,6 +31,17 @@ const POLICY_BAD = `(e.policy_version IS NULL OR NOT EXISTS (
 /** Phiếu kho tổng tiền 0 (chuyển kho, điều chỉnh kho) không có bút toán: giá trị ghi ở phiếu giá vốn tháng — không phải lỗi. */
 const VALUED = "NOT (a.total = 0 AND a.doc_type IN ('transfer', 'stock_adjustment'))";
 
+/** Khoản đối trừ còn hiệu lực, hai chiều (chứng từ tiền → chứng từ được trả), có liên kết settles đã ghim phiên bản (0258). */
+const PINNED_SETTLEMENTS = `
+  SELECT t.code AS tenant, x.src_key, x.tgt_key, l.to_version AS pinned, x.tgt_version AS current, a.created_at < x.tgt_received AS before_current
+    FROM debt_allocations a JOIN tenants t ON t.id = a.tenant_id
+    JOIN debt_items di ON di.id = a.debit_item_id JOIN accounting_events d ON d.id = di.event_id
+    JOIN debt_items ci ON ci.id = a.credit_item_id JOIN accounting_events c ON c.id = ci.event_id
+    CROSS JOIN LATERAL (VALUES (d.id, d.doc_type, d.doc_key, c.doc_key, c.version, c.received_at), (c.id, c.doc_type, c.doc_key, d.doc_key, d.version, d.received_at))
+      x(src_id, src_type, src_key, tgt_key, tgt_version, tgt_received)
+    JOIN document_links l ON l.tenant_id = a.tenant_id AND l.role = 'settles' AND l.to_version IS NOT NULL
+     AND l.from_ref = bizcity_ledger_doc_ref(x.src_type, x.src_id) AND l.to_ref = 'ledger.event:' || x.tgt_key`;
+
 export const checks = [
   sqlCheck({
     id: 'DG-LEDGER-1', code: 'LEDGER_BALANCED',
@@ -215,6 +226,15 @@ export const checks = [
     sql: `SELECT t.code AS tenant, r.unit_code || '↔' || r.counter_unit_code AS key, json_build_object('diff', r.diff, 'state', r.state) AS detail
           FROM tenants t CROSS JOIN LATERAL bizcity_internal_pair_reconciliation(t.id, current_date) r
          WHERE r.state IN ('mismatch', 'one_sided') ORDER BY 1, 2 LIMIT 200`,
+  }),
+  // [2026-12-19 09:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-9: DG-REC-4 DOC_LINK_VERSION_STALE — khoản đối trừ dựa trên phiên bản cũ của chứng từ được trả (cùng mã với ledger.diagnostics.ts, cột 0258)
+  sqlCheck({
+    id: 'DG-REC-4', code: 'DOC_LINK_VERSION_STALE',
+    title: 'Khoản đối trừ công nợ lập theo phiên bản hiện hành của chứng từ được thanh toán',
+    rules: ['R-REV-6'], conf: [], tier: 2, enforce: 'info', weight: 1,
+    count: `SELECT count(*)::int AS n FROM (${PINNED_SETTLEMENTS}) p`,
+    sql: `SELECT DISTINCT p.tenant, p.src_key || '→' || p.tgt_key AS key, jsonb_build_object('pinned', p.pinned, 'current', p.current) AS detail
+          FROM (${PINNED_SETTLEMENTS}) p WHERE p.before_current AND p.pinned < p.current ORDER BY 1, 2 LIMIT 200`,
   }),
   // [2026-10-31 05:07 PM Johnny Chu - Chu Hoàng Anh] R-REV — DG-TAX-1 TAX_INPUT_NO_INVOICE: thuế đầu vào đã vào sổ mà chưa có hoá đơn quá 30 ngày (cùng mã với app).
   sqlCheck({
