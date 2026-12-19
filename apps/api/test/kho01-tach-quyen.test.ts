@@ -1,8 +1,9 @@
 // [2026-12-19 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: tách quyền KHO01 theo thao tác (82 §5.4)
+// [2026-12-19 10:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: migration đổi số thành 0259 (liền sau main)
 /**
  * PHASE-028 · 82 §5.4 — KHO01 tách duyệt xuất, điều chỉnh, duyệt điều chỉnh khỏi Sửa; từ chối khỏi Huỷ.
  * - Bảng trước / sau: vai trò mặc định × 15 lệnh ghi bằng nhau, trừ đổi có chủ ý (Q-P3-3: Nhân viên thêm duyệt xuất).
- * - Migration 0260 chép luật Cho / Cấm của vai trò đơn vị, chạy lại không thêm dòng, không chép luật đã gỡ.
+ * - Migration 0259 chép luật Cho / Cấm của vai trò đơn vị, chạy lại không thêm dòng, không chép luật đã gỡ.
  * - Duyệt xuất có ba cửa (ship, sửa kèm ship, lập và xuất luôn): cả ba cùng đòi duyệt xuất.
  */
 import { readFileSync } from 'node:fs';
@@ -36,9 +37,9 @@ async function nguoi(key: string, role: string, luat?: { kind: 'job' | 'restrict
   }
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'TachQuyen@12345' } })).json().data.token;
 }
-/** Chạy đúng câu SQL của 0260, chỉ cho đơn vị của test này (các tệp test khác chạy song song trên cùng CSDL). */
-async function chay0260(tid: string) {
-  const goc = readFileSync(new URL('../../../db/migrations/0260_kho01_tach_quyen.sql', import.meta.url), 'utf8');
+/** Chạy đúng câu SQL của 0259, chỉ cho đơn vị của test này (các tệp test khác chạy song song trên cùng CSDL). */
+async function chay0259(tid: string) {
+  const goc = readFileSync(new URL('../../../db/migrations/0259_kho01_tach_quyen.sql', import.meta.url), 'utf8');
   const cau = goc.replace('WHERE r.removed_at IS NULL\n', `WHERE r.tenant_id = ${BigInt(tid)} AND r.removed_at IS NULL\n`);
   expect(cau).not.toBe(goc);
   await sql.raw(cau).execute(db);
@@ -66,8 +67,8 @@ beforeAll(async () => {
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, created_by, removed_by, removed_at, remove_reason)
     VALUES (${tid}::bigint, ${rid.daGo}::bigint, ${K('sua')}, 'allow', 'test', 'test', now(), 'Đã gỡ (thử)')`.execute(db);
-  await chay0260(tid);
-  await chay0260(tid);
+  await chay0259(tid);
+  await chay0259(tid);
 }, 300_000);
 afterAll(async () => { await ctx.app.close(); });
 
@@ -96,7 +97,7 @@ describe('S028-27 — bảng quyền trước / sau theo vai trò mặc định'
   });
 });
 
-describe('S028-27 — migration 0260 chép luật của vai trò đơn vị', () => {
+describe('S028-27 — migration 0259 chép luật của vai trò đơn vị', () => {
   it('Cho Sửa → Cho ba quyền tách ra, ghi chú nguồn; chạy hai lần không thêm dòng', async () => {
     const r = await luatMo('choSua');
     expect(r.map((x) => `${x.effect} ${x.p}`)).toEqual([K('dieu-chinh'), K('duyet-dieu-chinh'), K('duyet-xuat'), K('sua')].map((p) => `allow ${p}`));
