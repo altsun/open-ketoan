@@ -1560,6 +1560,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "6b044f3fb39c5076da028b92f884f6d8f0f02009b5efd90b70502506bbeda629"
+    },
+    {
+      "file": "0257_doi_soat_cap_don_vi.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "7258a55d54629c102ca5732eeb65313f5c2ef59cd0520780353e764abed39c46"
     }
   ]
 }
