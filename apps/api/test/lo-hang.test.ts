@@ -130,12 +130,13 @@ describe('Lô hàng xuyên suốt', () => {
     expect(s0.lots[0]).toMatchObject({ lotNo: 'A01', purchaseName: 'Sữa Lô 900g (tên NCC A)', take: Math.min(5, cn01) });
     expect(s0.shortage).toBe(Math.max(0, 5 - cn01));
     // Phiếu xuất / nhận riêng (như chuyển kho global của WordPress), dòng ghi lô gợi ý.
-    const leg = (key: string, legName: 'out' | 'in', branch: string) => call(ctx, 'POST', '/api/v1/documents', {
-      docType: 'transfer', leg: legName, docKey: key, branchCode: branch, docNo: 'GT-1', docDate: D(11), status: 'received',
+    // Có mã chi nhánh bên kia: thiếu thì dòng chuyển chưa xác định và chặn khoá kỳ (TRANSFER_COUNTER_UNRESOLVED, PHASE-048 W3c).
+    const leg = (key: string, legName: 'out' | 'in', branch: string, other: string) => call(ctx, 'POST', '/api/v1/documents', {
+      docType: 'transfer', leg: legName, docKey: key, branchCode: branch, ...(legName === 'out' ? { toBranchCode: other } : { fromBranchCode: other }), docNo: 'GT-1', docDate: D(11), status: 'received',
       lines: [{ lineKey: 'l1', sku: 'LO-SUA', qty: 2, amount: 0, lotNo: 'A01', expDate: '2027-01-31' }], totals: { total: 0 },
     });
-    ok(await leg('GT-OUT', 'out', 'CN01'));
-    ok(await leg('GT-IN', 'in', 'CN02'));
+    ok(await leg('GT-OUT', 'out', 'CN01', 'CN02'));
+    ok(await leg('GT-IN', 'in', 'CN02', 'CN01'));
     const how = (await sql<{ doc_key: string; how: string }>`SELECT e.doc_key, m.how FROM inventory_lot_moves m JOIN accounting_events e ON e.id = m.event_id
       WHERE e.tenant_id = ${tenantId} AND e.doc_key IN ('GT-OUT', 'GT-IN') ORDER BY 1`.execute(db)).rows;
     expect(how).toEqual([{ doc_key: 'GT-IN', how: 'line' }, { doc_key: 'GT-OUT', how: 'line' }]);

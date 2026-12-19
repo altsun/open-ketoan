@@ -31,7 +31,7 @@ Chủ dự án chốt bản phản biện ngày 2026-12-18. Chi tiết và lý d
 | W4a | Nhận nhiều lần 60 + 38, phần thiếu ở hàng đang chuyển, bỏ nhận lần cuối ([17 §2](17-THIET-KE-W3-W4.md)) | S048-13a | K2 | — |
 | W4b | Biên bản chênh lệch năm nguyên nhân | S048-13b | K2 | — |
 | W4c | Màn KHO01: nhận tiếp, biên bản, cột còn chờ | S048-13c | K1 | — |
-| W5 | Màn: HH01 cột giá trị / chờ xử lý, HT18 thẻ bút toán, Trung tâm kiểm soát | S048-14 | K1 | chờ dòng KHO13 + DM16 trả `SoChungTuPage.tsx`, `doc-ref.routes.ts` |
+| W5 | Màn: HH01 cột giá trị / chờ xử lý, HT18 thẻ bút toán, Trung tâm kiểm soát | S048-14 | K1 | đang làm: mượn hai tệp của dòng KHO13 + DM16 (chủ dự án duyệt), phạm vi ở [10 §2](10-UI-UX-MOCKUPS.md) <!-- [2026-12-19 11:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — mở W5 --> |
 | W6 | Ca C: 500 chi nhánh, cây 10 cấp, đo p50 / p95 / p99 | S048-15 | — | — |
 
 ## 3. Phạm vi W1
