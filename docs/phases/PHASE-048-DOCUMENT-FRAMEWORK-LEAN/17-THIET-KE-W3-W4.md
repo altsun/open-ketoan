@@ -41,7 +41,7 @@ draft → shipped → receiving → received
 - Luồng NT-KHO-014 (nhập đủ rồi tự lập phiếu trả nháp) **dừng cho phiếu nhận từ nay**. Phiếu và phiếu trả đã lập trước giữ nguyên, đọc như cũ (ECP-13: không sửa lịch sử).
 - Phiếu trả (`return_of_id`, vai `returns`) vẫn lập được bằng tay cho hàng **đã nhận rồi gửi lại**: `POST /api/v1/kho/transfers/:id/return` (W4a). Số trả ≤ đã nhận − phiếu trả còn hiệu lực; lô lấy trong các lô đã vào kho nhận. <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: route phiếu trả lập tay -->
 
-### 2.4. Biên bản chênh lệch: `POST /api/v1/kho/transfers/:id/settle` (đề xuất)
+### 2.4. Biên bản chênh lệch: `POST /api/v1/kho/transfers/:id/settle` <!-- [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: đã làm; nhiều Mục đích xuất trong một biên bản → mỗi mục đích một phiếu điều chỉnh :x, :x2…; bỏ biên bản = bỏ nhận lần cuối -->
 
 Đầu vào: `{ date, note (≥ 5 ký tự), lines: [{ lineKey, qty, cause, purposeCode? }] }`. Số biên bản mỗi dòng không vượt số còn chờ. Năm nguyên nhân, hai cách ghi:
 

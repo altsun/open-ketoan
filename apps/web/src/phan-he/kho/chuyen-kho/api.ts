@@ -24,7 +24,11 @@ export interface CkLine {
 }
 // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): receiving = đã nhận một phần, còn chờ; mỗi lần nhận một dòng trong receipts
 export type CkStatus = 'draft' | 'shipped' | 'receiving' | 'received' | 'rejected' | 'cancelled';
-export interface CkReceipt { n: number; kind: 'receipt' | 'settle'; docKeys: string[]; date: string; by: string; at: string; note: string; lines: { lineKey: string; qty: number; cause?: string }[] }
+export interface CkReceipt { n: number; kind: 'receipt' | 'settle'; docKeys: string[]; date: string; by: string; at: string; note: string; lines: { lineKey: string; qty: number; cause?: string; purposeCode?: string }[] }
+// [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: biên bản chênh lệch (POST /api/v1/kho/transfers/:id/settle)
+export type CkSettleCause = 'sender_short' | 'returned' | 'transit_loss' | 'liable' | 'norm_loss';
+export const SETTLE_CAUSE_TEXT: Record<CkSettleCause, string> = { transit_loss: 'Mất / hỏng trên đường', liable: 'Quy trách nhiệm', norm_loss: 'Hao hụt trong định mức', sender_short: 'Bên xuất giao thiếu', returned: 'Hàng quay về kho xuất' };
+export interface CkSettleInput { date: string; note: string; lines: { lineKey: string; qty: number; cause: CkSettleCause; purposeCode?: string }[] }
 export interface CkEInvoice { no: string; serial?: string; date?: string }
 /** [2026-11-15 Nguyễn Văn Thủy] đang điều chỉnh phiếu đã duyệt xuất; both = phiếu đã nhận (điều chỉnh hai đầu, bên nhận xác nhận) (đóng góp) */
 export interface CkAdjust { reason: string; by: string; at: string; both: boolean; confirmedBy?: string; confirmedAt?: string }
@@ -91,6 +95,7 @@ export const ckApi = {
   update: (id: string, d: CkInput) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}`, body(d)),
   receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
   unreceive: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/unreceive`, {}),
+  settle: (id: string, b: CkSettleInput) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/settle`, b),
   reject: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/reject`, { reason }),
   cancel: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/cancel`, { reason }),
   splitZ: (id: string) => api.post<{ main: CkDoc | null; z: CkDoc }>(`/api/v1/kho/transfers/${id}/split-z`, {}),
