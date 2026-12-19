@@ -234,6 +234,9 @@ describe('Chuyển kho mỗi đầu một chứng từ (phiếu xuất nội b�
     const r = await post(leg({ docKey: 'ms:2:transfer-in:5', docNo: 'MNB-2', branchCode: 'CN02', leg: 'in', fromBranchCode: 'KHONG-CO', lines: [{ lineKey: 'l1', sku: 'SUA01', qty: 1, amount: 0 }], totals: { total: 0 } }));
     expect(r.body.data.status, JSON.stringify(r.body)).toBe('posted');
     expect(await movements('ms:2:transfer-in:5')).toEqual([{ branch: 'CN02', kind: 'transfer_in', sku: 'SUA01', qty: 1, amount: null }]);
+    // Bên kia chưa xác định là kiểm chặn khoá kỳ TRANSFER_COUNTER_UNRESOLVED (PHASE-048 W3c, ca riêng ở document-framework-048-w3):
+    // khai mã tham chiếu ngoài như kế toán phải làm, để bất biến sổ cuối tệp còn kiểm được các ca khác.
+    expect((await call(ctx, 'PATCH', '/api/v1/branches/CN01', { externalRef: 'KHONG-CO' })).status).toBe(200);
   });
 
   it('chuyển kho cả cặp mà thiếu nơi nhận: báo lỗi', async () => {
