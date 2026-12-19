@@ -7,8 +7,8 @@ keywords: [POS, bán lẻ, VAT, giá gồm thuế, làm tròn, tiền hoàn, tr�
 version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: de439d59d7e9e9eccca094a0076262223c00f668
-updated: 2026-12-16
+commit: 0b3716a1934f2c0b8221926ce8c47583eee31ad7
+updated: 2026-12-19
 origin: retrospective
 spec: decided
 implementation: implemented
@@ -22,6 +22,7 @@ contributors: [gh:H-Joyy]
 <!-- [2026-12-16 09:22 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — sợi trích từ mã module pos để làm mốc cho open-kiot dẫn sang (Cross-repo Composition); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-16 09:36 AM Johnny Chu - Chu Hoàng Anh] MAT-16e — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-16 03:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 — silk reconcile trên main: R02 dẫn cả tệp; dẫn hàm computeOrder -->
+<!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại 0b3716a19: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 
 # Silk — Tiền một dòng bán tại quầy và tiền hoàn
 

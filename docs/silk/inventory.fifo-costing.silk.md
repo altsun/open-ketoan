@@ -4,11 +4,11 @@ id: inventory.fifo-costing
 title: Giá vốn FIFO
 intent: Tính giá xuất kho theo lớp nhập trước; hiện phần mềm chạy bình quân gia quyền tháng, chưa có FIFO.
 keywords: [FIFO, giá vốn, tính giá, bình quân gia quyền, costing]
-version: 0.1.1
+version: 0.1.2
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
-updated: 2026-12-15
+commit: d57812d523f356d53e7281ecef0441e16b1fa6a2
+updated: 2026-12-20
 origin: retrospective
 spec: mixed
 implementation: spec-only
@@ -22,6 +22,7 @@ related: [inventory.fifo-picking]
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-14 09:29 PM Johnny Chu - Chu Hoàng Anh] MAT-13 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:09 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại b68e8fe61: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
+<!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — soát sau D048-9: cách tính không đổi; ghi ngoại lệ dòng chuyển chưa xác định bên kia -->
 
 # Silk — Giá vốn FIFO
 
@@ -47,6 +48,8 @@ Sợi này ghi để người sau không tưởng FIFO giá vốn đã có. Cái
 Cho bình quân (không phải FIFO): `apps/api/test/costing.test.ts`.
 
 ## Lịch sử
+
+20/12/2026 đọc lại mã: vẫn bình quân gia quyền tháng. Từ #2053 (D048-9) lượt tính giữ lại dòng chuyển kho chưa xác định được chi nhánh bên kia: không định khoản, báo riêng và chặn khoá kỳ. Đây là phạm vi dòng được tính, không phải đổi phương pháp.
 
 14/12/2026 đọc lại mã: vẫn bình quân gia quyền tháng. `costing.service.ts` chỉ thêm chỗ gọi ghi lại bảng giá tự động sau khi tính (NT-DM-024), không đổi cách tính.
 

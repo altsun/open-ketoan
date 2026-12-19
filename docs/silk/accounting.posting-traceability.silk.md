@@ -3,12 +3,12 @@ silk: bizcity_silk_thread@1
 id: accounting.posting-traceability
 title: Hạch toán một cửa và truy vết chứng từ
 intent: Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.
-keywords: [hạch toán, bút toán, truy vết, sổ cái, đảo, ledger, posting, lineage, chứng từ]
-version: 0.2.0
+keywords: [hạch toán, bút toán, truy vết, sổ cái, đảo, phiên bản chứng từ, ledger, posting, lineage, chứng từ]
+version: 0.3.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 5700fef955d219c059ef05e8970a8ec0563ae848
-updated: 2026-12-18
+commit: d57812d523f356d53e7281ecef0441e16b1fa6a2
+updated: 2026-12-20
 origin: retrospective
 spec: decided
 implementation: partial
@@ -23,6 +23,7 @@ contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy, gh:TrongKien125]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
 <!-- [2026-12-18 10:06 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) hồi cứu R07 từ NT-KHO-016 (#1939), ghi công TrongKien125; không tính bằng chứng native (UIU-05b) -->
+<!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — EVOLVE: thêm R08 ghim phiên bản chứng từ đích của liên kết thanh toán / điều chỉnh (S048-9, D048-7) -->
 
 # Silk — Hạch toán một cửa và truy vết chứng từ
 
@@ -45,14 +46,15 @@ Lõi ghi sổ đã có; liên tục chứng từ và chuẩn nguồn gốc còn 
 | R05 | Chứng từ vào sổ đăng ký chung kèm liên kết (một số phép kiểm còn ghi "sẽ có") | `docs/rules/RULE-DOCUMENT-CONTINUITY.md` · `db/migrations/0158_so_chung_tu_chung.sql#bizcity_doc_put` |
 | R06 | Lineage mặt hàng chỉ đọc, dựng từ khoá thật, báo chỗ đứt | `docs/contracts/BIZCITY-LINEAGE-v1.md` · `packages/kernel/src/modules/lineage/` |
 | R07 | Chứng từ nghiệp vụ tự ghi sổ kho (mua hàng, chuyển kho, nhập xuất khác…) kiêm luôn phiếu nhập, không sinh phiếu con; danh sách phiếu nhập kho hiện chúng thành dòng chỉ xem, đọc thẳng dòng sổ kho vào, chứng từ nguồn là chính chứng từ gốc; không ghi dòng phái sinh vào sổ chứng từ | `db/migrations/0227_chung_tu_kiem_nhap_xuat.sql` · `apps/api/src/phan-he/kho/phieu-kho.ts#chungTuKiemNhap` |
+| R08 | Liên kết thanh toán (`settles`) và điều chỉnh (`adjusts`) ghim phiên bản của chứng từ đích lúc nối. Đích ra phiên bản mới thì bản ghim không đổi theo, khoản đối trừ vẫn đứng và có cảnh báo `DOC_LINK_VERSION_STALE`: so lại số, cần thì gỡ rồi đối trừ lại. Liên kết trước 0258 để trống, không suy ngược | `db/migrations/0258_ghim_phien_ban_lien_ket.sql#bizcity_doc_link_pin_version` · `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` |
 
 ## Test
 
-`apps/api/test/ledger-flow.test.ts` · `apps/api/test/event-id-bat-buoc.test.ts` · `apps/api/test/lineage.test.ts`
+`apps/api/test/ledger-flow.test.ts` · `apps/api/test/event-id-bat-buoc.test.ts` · `apps/api/test/lineage.test.ts` · `apps/api/test/document-framework-048-s9.test.ts`
 
 ## Bằng chứng
 
-PHASE-004 ghi sổ cái khớp trước và sau khi đưa về một cửa. Chưa chạy lại.
+PHASE-004 ghi sổ cái khớp trước và sau khi đưa về một cửa; phần đó chưa chạy lại. Chạy lại 20/12/2026, CSDL test mới: event-id-bat-buoc 4/4, lineage 8/8, document-framework-048-s9 5/5.
 
 ## Việc mở
 
@@ -68,6 +70,7 @@ Chỉ INVOKE / ADAPT qua cổng công khai của kernel. Không REGENERATE sổ 
 
 ## Lịch sử
 
+- 20/12/2026: 0.3.0, thêm R08 (#2087, D048-7) — hồi cứu (retrospective), không tính là bằng chứng native.
 - 18/12/2026: 0.2.0, thêm R07 (chứng từ kiêm phiếu nhập, KHO08) — hồi cứu (retrospective) từ NT-KHO-016, hoanganh8389/open-ketoan#1939@33d16eb0f43b58c55670d994eefe51f21f3749f8; không tính là bằng chứng native (UIU-05b). Ghim lại `5700fef95`.
 - 15/12/2026: 0.1.1, R01 thêm "dòng đảo giữ chiều phân tích" (PHASE-044 B5, `d0e686f09`). Ghim lại `b68e8fe61` sau `silk reconcile`.
 
