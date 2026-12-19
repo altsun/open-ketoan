@@ -307,8 +307,12 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
     expect((await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'kho:chuyen-kho-lap', effect: 'allow', reason: 'Thử thao tác' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId: r, reason: 'Thử thao tác' })).status).toBe(201);
     const tKho = await login('thukho-action@ketoan.local', 'Xem@12345');
-    const lapKho = await postAs(tKho, '/api/v1/kho/transfers', { ...body, fromBranchCode: 'KHONG-CO' });
+    // [2026-12-19 09:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27 (Q-P3-3): chỉ được Cho lập thì lưu nháp được; lập và xuất luôn (mode mặc định) đòi thêm duyệt xuất
+    const lapKho = await postAs(tKho, '/api/v1/kho/transfers', { ...body, mode: 'draft', fromBranchCode: 'KHONG-CO' });
     expect(lapKho.statusCode, lapKho.body).not.toBe(403);
+    const xuatLuon = await postAs(tKho, '/api/v1/kho/transfers', { ...body, fromBranchCode: 'KHONG-CO' });
+    expect(xuatLuon.statusCode, xuatLuon.body).toBe(403);
+    expect(xuatLuon.body).toContain('kho:chuyen-kho-duyet-xuat');
     expect((await postAs(tKho, cancelUrl, { reason: 'Thử' })).statusCode).toBe(403);
   });
 

@@ -8,7 +8,12 @@ dangKyManHinh({
     them: { quyen: 'kho:chuyen-kho-lap', nhan: 'Thêm', loai: 'ghi' },
     sua: { quyen: 'kho:chuyen-kho-sua', nhan: 'Sửa', loai: 'ghi' },
     nhan: { quyen: 'kho:chuyen-kho-nhan', nhan: 'Nhận hàng / bỏ nhận', loai: 'ghi' },
-    huy: { quyen: 'kho:chuyen-kho-huy', nhan: 'Huỷ / từ chối', loai: 'huy' },
+    // [2026-12-19 09:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: tách duyệt xuất / điều chỉnh / duyệt điều chỉnh khỏi Sửa, từ chối khỏi Huỷ (82 §5.2)
+    duyetXuat: { quyen: 'kho:chuyen-kho-duyet-xuat', nhan: 'Duyệt xuất', loai: 'ghi' },
+    dieuChinh: { quyen: 'kho:chuyen-kho-dieu-chinh', nhan: 'Mở / huỷ điều chỉnh', loai: 'ghi' },
+    duyetDieuChinh: { quyen: 'kho:chuyen-kho-duyet-dieu-chinh', nhan: 'Duyệt điều chỉnh', loai: 'ghi' },
+    huy: { quyen: 'kho:chuyen-kho-huy', nhan: 'Huỷ', loai: 'huy' },
+    tuChoi: { quyen: 'kho:chuyen-kho-tu-choi', nhan: 'Từ chối nhận (bên nhận)', loai: 'huy' },
   },
 });
 // [2026-12-09 kiennt] NT-KHO-011 — KHO02 không mượn kéo theo từ documents:read / write: quyền kiểm kê đi đúng `roles` khai ở manifest
