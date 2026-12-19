@@ -23,7 +23,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho KH01 / KH02 — thẻ thành TheDanhSach, thanh ThanhDanhSach mỗi thẻ: ô kỳ (tháng đầu – tháng cuối, mặc định tháng này)
 //   · Thêm ▾ (KH01: Thêm dòng · Điền từ công nợ, hợp đồng) · Làm mới · Xuất · In · Bộ lọc (KH02 so định mức: Tài khoản chi phí, Chỉ khoản vượt) · Cột · Hướng dẫn;
 //   bảng khai định mức KH02 giữ là bảng sửa (Thêm dòng / Ghi / Chép ở chân bảng) (đóng góp)
-import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { BangDong, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 const thisMonth = () => today().slice(0, 7);
 const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
@@ -243,22 +243,14 @@ export function CostNormPage() {
           <ErrorBox error={q.error ? errorText(q.error) : vs.error ? errorText(vs.error) : save.error ? errorText(save.error) : copy.error ? errorText(copy.error) : null} />
           {tab === 'norms' ? (q.isLoading ? <Loading /> : (
             <>
-              <table className="grid">
-                <thead><tr><th>Chi nhánh</th><th>Bộ phận</th><th>Khoản mục</th><th className="num">Định mức tháng</th><th>Ghi chú</th><th /></tr></thead>
-                <tbody>
-                  {draft.map((d, i) => (
-                    <tr key={i}>
-                      <td><BranchPicker value={d.branchCode} disabled={!editable} onChange={(c) => setRow(i, { branchCode: c, ...(d.departmentCode && !cay.deptOf(c).some((x) => x.code === d.departmentCode) ? { departmentCode: '' } : {}) })} placeholder="(cả công ty)" /></td>
-                      <td><ListPicker items={cay.deptOf(d.branchCode).filter((x) => x.isActive || x.code === d.departmentCode).map((x) => ({ code: x.code, name: x.name }))} value={d.departmentCode} disabled={!editable || !d.branchCode} onChange={(departmentCode) => setRow(i, { departmentCode })} placeholder={d.branchCode ? '(mọi bộ phận)' : 'chọn chi nhánh trước'} emptyText="Chi nhánh chưa có bộ phận" /></td>
-                      <td style={{ minWidth: 220 }}><ListPicker items={km.items(d.costItemCode)} value={d.costItemCode} onChange={(costItemCode) => setRow(i, { costItemCode })} placeholder="Chọn khoản mục" /></td>
-                      <td><input className="input num" style={{ width: 150 }} value={d.amount} disabled={!editable} onChange={(e) => setRow(i, { amount: e.target.value })} onBlur={() => setRow(i, { amount: money(parseMoney(d.amount)) })} /></td>
-                      <td><input className="input" value={d.note} disabled={!editable} onChange={(e) => setRow(i, { note: e.target.value })} /></td>
-                      <td>{editable && <button className="btn btn-sm" title="Bỏ dòng" onClick={() => setDraft((x) => x.filter((_, j) => j !== i))}><Trash2 size={14} /></button>}</td>
-                    </tr>
-                  ))}
-                  {!draft.length && <tr><td colSpan={6} className="muted">Tháng {mm(period)} chưa có định mức.</td></tr>}
-                </tbody>
-              </table>
+              <BangDong<(typeof draft)[number]> rows={draft} rowKey={(_, i) => String(i)} trong={`Tháng ${mm(period)} chưa có định mức.`} dinhCotCuoi cot={[
+                { key: 'branch', ten: 'Chi nhánh', o: (d, i) => <BranchPicker value={d.branchCode} disabled={!editable} onChange={(c) => setRow(i, { branchCode: c, ...(d.departmentCode && !cay.deptOf(c).some((x) => x.code === d.departmentCode) ? { departmentCode: '' } : {}) })} placeholder="(cả công ty)" /> },
+                { key: 'dept', ten: 'Bộ phận', o: (d, i) => <ListPicker items={cay.deptOf(d.branchCode).filter((x) => x.isActive || x.code === d.departmentCode).map((x) => ({ code: x.code, name: x.name }))} value={d.departmentCode} disabled={!editable || !d.branchCode} onChange={(departmentCode) => setRow(i, { departmentCode })} placeholder={d.branchCode ? '(mọi bộ phận)' : 'chọn chi nhánh trước'} emptyText="Chi nhánh chưa có bộ phận" /> },
+                { key: 'item', ten: 'Khoản mục', rong: 220, o: (d, i) => <ListPicker items={km.items(d.costItemCode)} value={d.costItemCode} onChange={(costItemCode) => setRow(i, { costItemCode })} placeholder="Chọn khoản mục" /> },
+                { key: 'amount', ten: 'Định mức tháng', so: true, o: (d, i) => <input className="input num" style={{ width: 150 }} value={d.amount} disabled={!editable} onChange={(e) => setRow(i, { amount: e.target.value })} onBlur={() => setRow(i, { amount: money(parseMoney(d.amount)) })} /> },
+                { key: 'note', ten: 'Ghi chú', o: (d, i) => <input className="input" value={d.note} disabled={!editable} onChange={(e) => setRow(i, { note: e.target.value })} /> },
+                { key: 'bo', ten: '', o: (_, i) => editable && <button className="btn btn-sm" title="Bỏ dòng" onClick={() => setDraft((x) => x.filter((_, j) => j !== i))}><Trash2 size={14} /></button> },
+              ]} />
               {editable && (
                 <div className="row" style={{ gap: 8, marginTop: 8 }}>
                   <button className="btn btn-sm" onClick={() => setDraft((d) => [...d, { branchCode: '', departmentCode: '', costItemCode: '', amount: '', note: '' }])}><Plus size={14} /> Thêm dòng</button>

@@ -323,3 +323,25 @@ Bộ kiểm trên nhánh:
 | Ma trận / biểu đồ | MH39, BH29, HT06 | ma trận so sánh và bảng kèm biểu đồ: xét từng màn |
 | Nút chữ trùng việc khung | DEV01, DEV04, DEV06 ("Tải lại" trùng Làm mới); MH39 ("⤓ Xuất Excel" → biểu tượng Xuất); B01D, TT01 ("Ghi") | bỏ nút trùng; việc lưu của màn giữ nút chữ chính |
 | Màn nhiều lưới | ACC51–54 (lưới Xem nhanh), MH32, BH17, BH18, BH19, HT14 | tách thẻ theo `TheDanhSach` để mỗi thẻ một lưới chính |
+
+### 5.7 Đợt 2 — trả nợ theo màn (19/12/2026)
+<!-- [2026-12-19 10:05 PM Võ Hoàng] PHASE-047 — rà soát đợt 2: kết quả chuyển bảng thô, bỏ nút trùng, hạ nợ SC-UI-4 (đóng góp) -->
+
+Cách đo bổ sung: phép đo DOM tách `BangDong` (`.bang-dong-khung`) khỏi "bảng thô" — đó là bảng chung của khung (bảng nhập trong phiếu / thẻ cài đặt), không phải nợ.
+
+| Màn | Trước | Sau |
+|---|---|---|
+| ACC2 | 3 bảng thô (ma trận khoá, danh sách kỳ, nhật ký) | 3 `DataGrid`; ma trận dùng nhóm tiêu đề (`band`) theo nhóm chứng từ, bấm tên hàng / cột vẫn đảo cả hàng / cột |
+| API03, KH02, B01D | bảng nhập tự dựng | `BangDong` |
+| MH12 | 4 bảng mini | 4 `BangDong` |
+| MH18 | 4 bảng `tm-terms` | 2 `BangDong` + `BangO` (khối nhãn / ô) + `BangDong` ví dụ |
+| MH26 | 2 bảng thô | `BangNho` (chỉ đọc, gọn, Xuất / Cột lên thanh) + `BangDong` (chọn gộp / tách) |
+| BH17 (module POS) | 7 bảng thô, lưới chưa gọn | 9/9 `DataGrid` của ui-kit ở chế độ gọn, 0 bảng thô |
+| TNDN03 | bảng thô | giữ, ghi `vf-ngoai-le:` — tờ khai theo mẫu nhà nước (R-VF-3) |
+| DEV01, DEV04, DEV06 | nút "Tải lại" trùng Làm mới | bỏ (Làm mới của khung nạp lại mọi truy vấn đang mở) |
+| MH39 | nút chữ "⤓ Xuất Excel" | nút biểu tượng Xuất của khung (`NutBang`) |
+| B01D | hai nút In (In theo mẫu + In của khung) | nút In theo mẫu mang `nut-in-thanh`, nút In của khung tự ẩn |
+
+SC-UI-4: hạ 10 mục nợ ở `baseline.json` (9 tệp `table` của đợt này + `GiaoHangCaiDat.tsx`); không nợ mới ở SC-UI-1, SC-UI-4, i18n.
+
+Còn lại sau đợt 2: bảng tài liệu markdown (API02, TI11, MH28) và bảng đã có `vf-ngoai-le:` (HT05, HT06, HT13, HT16, ACC8, ACC9, YC01, TI10, MH10, HT18, BH29, MH39) là đúng luật; màn nhiều lưới (ACC51–54, MH32, BH18, BH19, HT14) chờ lát tách thẻ.
