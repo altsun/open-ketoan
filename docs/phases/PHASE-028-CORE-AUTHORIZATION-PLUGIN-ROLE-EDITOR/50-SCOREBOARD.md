@@ -9,9 +9,9 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Điểm | **82 / 100** |
-| Bước | 14 ✅ · 10 🟡 · 4 chưa / 28 |
-| Ca nghiệm thu | 11 đạt · 1 đỏ · 0 chưa chạy / 12 |
+| Điểm | **84 / 100** |
+| Bước | 15 ✅ · 10 🟡 · 3 chưa / 28 |
+| Ca nghiệm thu | 12 đạt · 1 đỏ · 0 chưa chạy / 13 |
 | Lỗ đã chứng minh, chưa vá | BL-H4 |
 | Ca nền hồi quy | không |
 | Việc tiếp | S028-8 W3 đợt 2: khoá danh sách 17 route ghi thô (SC-AUTH-03), shadow `core/authz`, `requireScope()` — chữ chốt [A… |
@@ -47,24 +47,25 @@
 | S028-25 | P1 phân quyền chuỗi ([82 §4](82-B-LITE-CHUOI-PHAN-QUYEN.md)): mọi lệnh `/api/v1/kho/transfers/:id…` đăng ký… | ✅ |
 | S028-26 | Lệnh `return` (PHASE-048 W4a) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H8 trong `kho01-pham-vi-theo… | ✅ |
 | S028-27 | P3 phân quyền chuỗi, phương án A ([82 §5](82-B-LITE-CHUOI-PHAN-QUYEN.md)): 4 quyền KHO01 mới (`duyet-xuat`,… | ☐ |
-| S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo… | ☐ |
+| S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo… | ✅ |
 
 ## Ca nghiệm thu
 
 | Ca | Nội dung | Nhóm | Việc | Kết quả | Bằng chứng | Lúc chạy |
 |---|---|---|---|---|---|---|
-| BL-H0 | Thủ kho chỉ ở SD lập phiếu xuất từ PT bị chặn | an-toan | S028-24 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-DC1 | Thủ kho bên xuất duyệt xuất phiếu nháp ở chi nhánh mình | nen | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H1 | Bên nhận duyệt xuất phiếu của bên xuất bị chặn (ship) | an-toan | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H2a | Bên nhận từ chối được (reject) | nghiep-vu | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H2b | Bên xuất từ chối thay bên nhận bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H3 | Bên xuất nhận hàng thay bên nhận bị chặn (receive) | an-toan | S028-24 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H4 | Người lập phiếu không tự duyệt xuất (SoD, chờ P4) | an-toan | — | **ĐỎ** | kho01-2026-12-19.json: 1 test (it.fails: lỗ còn) | 2026-12-19 07:36 PM |
-| BL-H5 | Bên nhận mở / duyệt điều chỉnh phiếu xuất bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H6 | Bên xuất xác nhận điều chỉnh thay bên nhận bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H7 | Bên nhận sửa hoá đơn điện tử / huỷ điều chỉnh của bên xuất bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-H8 | Bên nhận lập phiếu trả được, bên xuất lập thay bị chặn (return) | an-toan | S028-26 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
-| BL-DC2 | Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình | nen | S028-25 | ĐẠT | kho01-2026-12-19.json: 1 test | 2026-12-19 07:36 PM |
+| BL-H0 | Thủ kho chỉ ở SD lập phiếu xuất từ PT bị chặn | an-toan | S028-24 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-DC1 | Thủ kho bên xuất duyệt xuất phiếu nháp ở chi nhánh mình | nen | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H1 | Bên nhận duyệt xuất phiếu của bên xuất bị chặn (ship) | an-toan | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H2a | Bên nhận từ chối được (reject) | nghiep-vu | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H2b | Bên xuất từ chối thay bên nhận bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H3 | Bên xuất nhận hàng thay bên nhận bị chặn (receive) | an-toan | S028-24 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H4 | Người lập phiếu không tự duyệt xuất (SoD, chờ P4) | an-toan | — | **ĐỎ** | kho01-2026-12-19b.json: 1 test (it.fails: lỗ còn) | 2026-12-19 09:07 PM |
+| BL-H5 | Bên nhận mở / duyệt điều chỉnh phiếu xuất bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H6 | Bên xuất xác nhận điều chỉnh thay bên nhận bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H7 | Bên nhận sửa hoá đơn điện tử / huỷ điều chỉnh của bên xuất bị chặn | an-toan | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H8 | Bên nhận lập phiếu trả được, bên xuất lập thay bị chặn (return) | an-toan | S028-26 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-H9 | Bên nhận lập biên bản chênh lệch được, bên xuất lập thay bị chặn (settle) | an-toan | S028-28 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
+| BL-DC2 | Bên xuất ghi hoá đơn điện tử, mở / huỷ / duyệt điều chỉnh phiếu của mình | nen | S028-25 | ĐẠT | kho01-2026-12-19b.json: 1 test | 2026-12-19 09:07 PM |
 
 ## Lịch sử
 
@@ -72,3 +73,4 @@
 |---|---|---|---|
 | 2026-12-19 07:38 PM | 2026-12-19 07:36 PM | 83 | 11 / 1 / 0 |
 | 2026-12-19 09:03 PM | 2026-12-19 07:36 PM | 82 | 11 / 1 / 0 |
+| 2026-12-19 09:18 PM | 2026-12-19 09:07 PM | 84 | 12 / 1 / 0 |

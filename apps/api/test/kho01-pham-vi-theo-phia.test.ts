@@ -3,7 +3,7 @@
  * PHASE-028 · 82 §4 — KHO01 PHẠM VI THEO PHÍA. Công tắc `bizcity.authz.branch_scope` bật; kho tổng PT và cửa hàng SD; Bình là thủ kho
  * chỉ ở PT, Lan là thủ kho chỉ ở SD. Mỗi lệnh `/api/v1/kho/transfers/:id…` phải tính phạm vi theo phía của BẢN GHI:
  *   nguồn (from_branch_code): GET / PUT /:id, cancel, ship, split-z, adjust, adjust-approve, adjust-cancel, einvoice;
- *   đích (to_branch_code):    receive, unreceive, reject, adjust-confirm, return.
+ *   đích (to_branch_code):    receive, unreceive, reject, adjust-confirm, return, settle.
  * Header X-Chi-Nhanh không bao giờ quyết định phạm vi của lệnh theo mã.
  * P0 (S028-24) viết H1, H2, H5–H7 bằng `it.fails` (đỏ đúng câu kiểm quyền); P1 (S028-25) vá và lật sang `it`. Còn `it.fails`: H4 (tự duyệt), chờ SoD ở P4.
  */
@@ -111,6 +111,15 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     const tra = { docDate: D(17), lines: [{ lineKey: 'a', qty: 1 }] };
     expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/return`, tra, 'PT')).status).toBe(403);
     const r = await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/return`, tra, 'SD');
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+  });
+
+  // [2026-12-19 09:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: biên bản chênh lệch (settle, PHASE-048 W4b) là việc của bên nhận (đích)
+  it('H9 settle: Bình (PT) + header PT lập biên bản thay → 403; Lan (SD) lập biên bản phần chờ nhận được', async () => {
+    const a = await phieu(18);
+    const bb = { date: D(19), note: 'Biên bản giao thiếu (thử)', lines: [{ lineKey: 'a', qty: 1, cause: 'sender_short' }] };
+    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'PT')).status).toBe(403);
+    const r = await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'SD');
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
   });
 

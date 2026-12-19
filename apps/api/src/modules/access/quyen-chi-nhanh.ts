@@ -157,7 +157,8 @@ export const theoBang = (bang: string, cot = 'branch_code') =>
 // của bên nhận — lại gác theo chi nhánh xuất. Nay: bốn lệnh của bên nhận theo đích; MỌI lệnh khác dưới /:id (kể cả lệnh thêm sau) theo nguồn,
 // để lệnh mới không bao giờ rơi về header. Test: apps/api/test/kho01-pham-vi-theo-phia.test.ts.
 // [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: `return` (PHASE-048 W4a, phiếu trả hàng đã nhận) là lệnh của bên nhận ⇒ theo đích; lệnh bên nhận mới thêm vào đây kèm ca test
-const LENH_BEN_NHAN = 'receive|unreceive|reject|adjust-confirm|return';
+// [2026-12-19 09:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: settle (PHASE-048 W4b, biên bản chênh lệch) do bên nhận lập ⇒ gác theo đích
+const LENH_BEN_NHAN = 'receive|unreceive|reject|adjust-confirm|return|settle';
 dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id/(${LENH_BEN_NHAN})$`), tra: theoBang('stock_transfer_docs', 'to_branch_code') });
 dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id(/(?!(${LENH_BEN_NHAN})$)[^/]+)?$`), tra: theoBang('stock_transfer_docs', 'from_branch_code') });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBang('stock_counts') });
