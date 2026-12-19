@@ -7,8 +7,8 @@ keywords: [chuyển kho, KHO01, hàng đang chuyển, stock transfer, nhận hà
 version: 0.3.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 0fcba4fde908a6c70ae7d8ae2b6a8358eeee87df
-updated: 2026-12-19
+commit: b4785335850b916b3b9b18690bc91cf350a02fbc
+updated: 2026-12-20
 origin: retrospective
 spec: mixed
 implementation: partial
@@ -26,6 +26,7 @@ related: [inventory.transfer-request, inventory.short-receipt-return]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
 <!-- [2026-12-19 11:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — EVOLVE: R01, R05 theo nhận nhiều lần (D048-8); thêm R07 phạm vi theo phía (PHASE-028 S028-25/26/28), R08 phiếu một đầu (D048-9) -->
+<!-- [2026-12-20 12:55 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — thêm R09 tách quyền KHO01 theo thao tác (S028-27, #2111) -->
 
 # Silk — Chuyển kho (KHO01)
 
@@ -49,6 +50,7 @@ Phiếu chuyển hai đầu. Đã có mã cho chuyển nội bộ; cặp mua bá
 | R06 | policy | Khác pháp nhân phải có cặp bán / mua nội bộ — chưa có mã | `docs/rules/RULE-INVENTORY.md` |
 | R07 | invariant | Khi đơn vị bật giới hạn theo chi nhánh, quyền tính theo **phía của phiếu**, đọc ở máy chủ. Bên nhận: nhận, bỏ nhận, từ chối, xác nhận điều chỉnh, lập phiếu trả, lập biên bản. Bên xuất: mọi lệnh còn lại. Chi nhánh đang chọn trên màn (`X-Chi-Nhanh`) không quyết định | `apps/api/src/modules/access/quyen-chi-nhanh.ts#LENH_BEN_NHAN` · `docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md` |
 | R08 | decision | Phiếu một đầu chưa xác định được chi nhánh bên kia: vẫn ghi lượng, **không** định khoản giá trị, khoá kỳ bị chặn tới khi khai ánh xạ. Thiếu thông tin không có nghĩa là cùng đơn vị (D048-9) | `packages/kernel/src/modules/inventory/costing.service.ts` · `packages/kernel/src/modules/inventory/inventory.diagnostics.ts` · `docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md` |
+| R09 | policy | Mỗi thao tác một quyền: lập, sửa, **duyệt xuất**, điều chỉnh, **duyệt điều chỉnh**, nhận, từ chối, huỷ. Lập phiếu trả theo quyền nhận. Lập hoặc sửa kèm xuất luôn cũng đòi quyền duyệt xuất. Tách này theo **vai trò**, chưa theo người | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#canDuyetXuat` · `apps/api/src/phan-he/kho/man-hinh-kho.ts` · `docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md` |
 
 ## Luồng
 
@@ -64,7 +66,7 @@ Phiếu chuyển hai đầu. Đã có mã cho chuyển nội bộ; cặp mua bá
 
 ## Test
 
-`apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/chan-xuat-am.test.ts` · `apps/api/test/golden-chuyen-kho-doi-ma.test.ts` · `apps/api/test/document-framework-048-w3.test.ts` · `apps/api/test/document-framework-048-w4.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts`
+`apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/chan-xuat-am.test.ts` · `apps/api/test/golden-chuyen-kho-doi-ma.test.ts` · `apps/api/test/document-framework-048-w3.test.ts` · `apps/api/test/document-framework-048-w4.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` · `apps/api/test/kho01-tach-quyen.test.ts`
 
 ## Bằng chứng
 
@@ -76,7 +78,7 @@ NT-KHO-003 "Chờ nghiệm thu" (phần trả hàng mua MH11 chưa làm); `docs/
 
 ## Lịch sử
 
-10/11/2026 bản đầu; 15/11 thêm nháp; 27/11 chặn âm; 10/12 trả phần nhận thiếu; 11–12/12 tách Z; 15/12 (0.2.0) dòng cần tách là dòng bỏ tích Xuất VAT (NT-BH-124), ghim lại `b68e8fe61` sau `silk reconcile`; 19/12 (0.3.0) nhận nhiều lần (#2050, #2062), phạm vi theo phía (#2051, #2055, #2086), phiếu một đầu (#2053) — hồi cứu (retrospective), không tính là bằng chứng native.
+10/11/2026 bản đầu; 15/11 thêm nháp; 27/11 chặn âm; 10/12 trả phần nhận thiếu; 11–12/12 tách Z; 15/12 (0.2.0) dòng cần tách là dòng bỏ tích Xuất VAT (NT-BH-124), ghim lại `b68e8fe61` sau `silk reconcile`; 19/12 (0.3.0) nhận nhiều lần (#2050, #2062), phạm vi theo phía (#2051, #2055, #2086), phiếu một đầu (#2053), tách quyền (#2111) — hồi cứu (retrospective), không tính là bằng chứng native.
 
 Câu cũ bị thay ở 0.3.0: R01 "nhận Nợ 1561 / Có 1579" đúng khi hai chi nhánh cùng đơn vị hạch toán; khác đơn vị thì bên nhận ghi Có cùng tài khoản phải thu nội bộ hàng mà bên xuất đã ghi Nợ.
 
@@ -85,7 +87,7 @@ Câu cũ bị thay ở 0.3.0: R01 "nhận Nợ 1561 / Có 1579" đúng khi hai c
 - `docs/nghiep-vu/17-chuyen-kho.md` còn chữ cũ "ghi phiếu = xuất" cạnh luồng nháp mới.
 - R-INV-8 mô tả cặp nội bộ mà mã chưa có.
 - Khác đơn vị hạch toán, bên nhận ghi Có `internal_receivable_goods` (13681) như mã hiện hành. Có chuyển sang phải trả nội bộ hay không là Q2 của thiết kế P0. Chủ dự án mới trả lời một phần (19/12), câu Q2a còn chờ xác nhận nên **chưa duyệt đủ**: không tự đổi cấu hình theo sợi này.
-- **Tự lập rồi tự duyệt xuất còn được phép** (ca H4, `it.fails`): chưa có tách nhiệm, chờ PHASE-028 P4. Không hiểu ca H4 xanh là đã chặn.
+- **Tự lập rồi tự duyệt xuất còn được phép** khi một người có cả hai quyền (ca H4, `it.fails`): R09 mới tách theo vai trò, tách theo người chờ PHASE-028 P4. Không hiểu ca H4 xanh là đã chặn.
 - Phiếu chỉ mở theo mã được ở bên xuất (`GET /:id` theo nguồn); thủ kho bên nhận chỉ thấy ở danh sách.
 
 ## Dùng lại

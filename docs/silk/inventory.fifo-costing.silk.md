@@ -7,7 +7,7 @@ keywords: [FIFO, giá vốn, tính giá, bình quân gia quyền, costing]
 version: 0.1.2
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: d57812d523f356d53e7281ecef0441e16b1fa6a2
+commit: b4785335850b916b3b9b18690bc91cf350a02fbc
 updated: 2026-12-20
 origin: retrospective
 spec: mixed

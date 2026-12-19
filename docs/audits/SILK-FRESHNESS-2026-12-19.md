@@ -1,7 +1,7 @@
 <!-- [2026-12-20 12:25 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — soát 22 Silk sau Phase 028 / 048, chạy lại test được dẫn, bảng điểm trước / sau -->
 # Silk theo kịp nghiệp vụ: soát 22 Silk sau Phase 028 và Phase 048 (19–20/12/2026)
 
-Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã soát: `0fcba4fde` → `9feeb8071`. Công việc hồi cứu, không tính là bằng chứng native.
+Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã soát: `0fcba4fde` → `b47853358`. Công việc hồi cứu, không tính là bằng chứng native.
 
 ## 1. Kết luận
 
@@ -35,7 +35,7 @@ Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã s
 | Silk | Kết luận | Căn cứ |
 |---|---|---|
 | `inventory.short-receipt-return` | EVOLVE 0.2.0 | D048-8, #2050, #2062; test 12/12 |
-| `inventory.stock-transfer` | EVOLVE 0.3.0 | D048-8, D048-9, phạm vi theo phía (#2051, #2055, #2086) |
+| `inventory.stock-transfer` | EVOLVE 0.3.0 | D048-8, D048-9, phạm vi theo phía (#2051, #2055, #2086), tách quyền (#2111, vào `main` trong lúc soát); test 22/22 và 22/22 |
 | `accounting.debt-reconciliation` | EVOLVE 0.2.0 | R03 đổi từ 15/12 mà Silk chưa theo; thêm đối soát cặp đơn vị (#2061) |
 | `accounting.posting-traceability` | EVOLVE 0.3.0 | ghim phiên bản liên kết (#2087); test 35/35 |
 | `purchasing.purchase-policy` | EVOLVE 0.2.0 | bước Chờ duyệt / Từ chối (migration 0253) |
@@ -67,7 +67,7 @@ Sáu Silk cuối có mã (trừ `catalog.combo-identity`) chỉ có căn cứ "m
 | K01 nhận 60 / 100 | Đạt | hỏi nguyên văn "Chuyển 100 nhận 60, tự lập trả 40 không?": trước không ra, nay ra Silk nhận thiếu |
 | K02 phiếu cũ đã sinh trả nháp | Đạt, nhưng xếp thứ hai | đứng sau `hr.payroll` vì trùng chữ "trả", "phiếu" |
 | K03 các câu quen ("nhận thiếu", "chênh lệch", "trả hàng đã nhận") | Đạt | đều ra Silk nhận thiếu đầu tiên |
-| K04 người lập tự duyệt | Silk nói đúng là còn hở | H4 vẫn `it.fails`; không đổi kỳ vọng để lấy xanh |
+| K04 người lập tự duyệt | Silk nói đúng là còn hở | #2111 tách quyền theo vai trò, chưa theo người; H4 vẫn `it.fails`; không đổi kỳ vọng để lấy xanh |
 | K05 phiếu một đầu | Đạt | không định khoản, chặn khoá kỳ; test 2/2 |
 | K06 hai khoản ngược chiều chưa trả | **Chưa đạt trên `main`** | hàm trả `matched_settled`; bản sửa P0 (0260) chưa vào `main` |
 | K07 ánh xạ đơn vị theo ngày | UNKNOWN | phụ thuộc P0 |

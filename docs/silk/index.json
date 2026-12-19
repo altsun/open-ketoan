@@ -474,7 +474,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d57812d523f356d53e7281ecef0441e16b1fa6a2",
+      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
       "path": "docs/silk/inventory.fifo-costing.silk.md",
       "relations": {
         "requires": [],
@@ -613,7 +613,7 @@
         "inventory.stock-transfer"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "0fcba4fde908a6c70ae7d8ae2b6a8358eeee87df",
+      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
       "path": "docs/silk/inventory.short-receipt-return.silk.md",
       "relations": {
         "requires": [
@@ -662,7 +662,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "0fcba4fde908a6c70ae7d8ae2b6a8358eeee87df",
+      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
       "path": "docs/silk/inventory.stock-transfer.silk.md",
       "relations": {
         "requires": [

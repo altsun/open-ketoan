@@ -7,8 +7,8 @@ keywords: [nhận thiếu, nhận nhiều lần, nhận một phần, nhận ti�
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 0fcba4fde908a6c70ae7d8ae2b6a8358eeee87df
-updated: 2026-12-19
+commit: b4785335850b916b3b9b18690bc91cf350a02fbc
+updated: 2026-12-20
 origin: retrospective
 spec: decided
 implementation: implemented
@@ -43,7 +43,7 @@ Tồn kho nhận luôn bằng số hàng thật đã vào kho. Phần chưa về
 | R03 | Số nhận mỗi dòng không vượt số còn chờ (xuất − đã nhận − đã lập biên bản); dòng không gửi = nhận đủ phần còn chờ. Hai yêu cầu cùng nhận phần cuối: chỉ một lần có hiệu lực | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#receiveTransfer` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#soDaXuLy` |
 | R04 | Bỏ nhận chỉ bỏ **lần cuối** (lần nhận hoặc biên bản), giữ các lần trước. Phiếu trả còn nháp thì huỷ theo; phiếu trả đã xuất thì chặn. Khi bỏ biên bản thì không đụng phiếu trả | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#unreceiveTransfer` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#huyPhieuTraNhap` |
 | R05 | Danh sách lệch chỉ đọc. Phiếu xuất quá N ngày còn chờ nhận thì cảnh báo `TRANSFER_IN_TRANSIT_STALE`, không chặn khoá kỳ | `docs/nghiem-thu/kho/NT-KHO-015-van-hanh-kho.md` · `docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/17-THIET-KE-W3-W4.md` |
-| R06 | Trả hàng **đã nhận**: người có quyền lập phiếu trả nháp từ phiếu gốc. Số trả mỗi dòng ≤ đã nhận − các phiếu trả còn hiệu lực; phiếu trả nối về phiếu gốc (`return_of_id`) | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#returnTransfer` |
+| R06 | Trả hàng **đã nhận**: người có quyền nhận (từ #2111) lập phiếu trả nháp từ phiếu gốc. Số trả mỗi dòng ≤ đã nhận − các phiếu trả còn hiệu lực; phiếu trả nối về phiếu gốc (`return_of_id`) | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#returnTransfer` |
 | R07 | Phần chờ xác định không về thì lập biên bản chênh lệch, số mỗi dòng ≤ số còn chờ. "Bên xuất giao thiếu" và "hàng quay về kho xuất": ghi lại đầu xuất, trừ phần biên bản. "Mất trên đường", "quy trách nhiệm", "hao hụt định mức": nhận vào rồi giảm cùng ngày theo Mục đích xuất, bắt buộc chọn | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#settleTransfer` · `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#postOutTheoBienBan` |
 | R08 | Nhận, bỏ nhận, từ chối, lập phiếu trả, lập biên bản là việc của **bên nhận**: khi đơn vị bật giới hạn theo chi nhánh, bên xuất không làm thay được | `apps/api/src/modules/access/quyen-chi-nhanh.ts#LENH_BEN_NHAN` |
 | R09 | Phiếu cũ giữ nguyên, không xoá hay ghi lại phiếu trả đã sinh. Nhận diện theo dữ liệu: phiếu gốc *Đã nhận* mà `receipts` rỗng là nhận trước migration 0256, đọc như một lần nhận theo `receivedQty` | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts#dsLan` · `db/migrations/0256_chuyen_kho_nhan_nhieu_lan.sql` |
