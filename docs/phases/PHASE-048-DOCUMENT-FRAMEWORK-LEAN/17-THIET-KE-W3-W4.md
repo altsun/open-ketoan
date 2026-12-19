@@ -117,6 +117,14 @@ Không đổi dữ liệu cũ. Quay lui: trả hàm / trigger về bản 0255; c
 | W3c | Giá vốn tháng không định khoản dòng chưa xác định; khoá kỳ chặn; phép kiểm liệt kê | S048-12a |
 | W4c | Màn KHO01: nút "Nhận tiếp", hộp "Biên bản chênh lệch", cột Đã nhận / Còn chờ | S048-13c |
 
+## 5b. Chỗ khác đọc trạng thái phiếu chuyển
+
+| Tệp | Đổi | Ai làm |
+|---|---|---|
+| `apps/api/src/phan-he/kho/van-hanh-kho.ts` (báo cáo lệch, hàng treo) | `receiving` tính là còn treo và còn thiếu | W4a |
+| `apps/web/src/lib/trangThai.ts` | không đổi: `receiving` không thuộc nhóm xong / huỷ nên tô cam như `shipped` | — |
+| `apps/api/src/phan-he/mua-hang/phan-tich-chuyen-kho.ts` (KHO13, hàng sắp về) | lọc `status IN ('draft', 'shipped')` cần thêm `receiving` và trừ phần đã nhận | người giữ dòng KHO13 + DM16 (Nguyễn Văn Thủy); ghi việc ở PR W4a, không sửa thay |
+
 ## 6. Test
 
 | Ca | Kỳ vọng |
