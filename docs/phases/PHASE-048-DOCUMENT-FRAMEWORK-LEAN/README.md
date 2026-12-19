@@ -31,4 +31,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [15-QUY-MO-CA-C](15-QUY-MO-CA-C.md) <!-- [2026-12-18 10:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp W6 --> | ca C: số đo p50 / p95 / p99 trên dữ liệu mô phỏng, tệp nạp và đo ở `do-quy-mo/` |
 | [16-DE-XUAT-BAC-4](16-DE-XUAT-BAC-4.md) <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp đề xuất --> | đề xuất bậc 4: `originalLineRef` cấp dòng (open-silk #815), giá trị theo phiếu chuyển (PHASE-032) |
 | [17-THIET-KE-W3-W4](17-THIET-KE-W3-W4.md) | chữ chốt W3 (phiếu một đầu thiếu ánh xạ) và W4 (nhận nhiều lần, biên bản) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm 17 --> |
+| [18-THIET-KE-S048-10](18-THIET-KE-S048-10.md) | chữ chốt S048-10: đối soát cặp đơn vị hạch toán 136 / 336 (ca B2) <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |
