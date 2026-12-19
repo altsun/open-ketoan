@@ -39,6 +39,12 @@ BH10 làm đủ nghiệp vụ như máy bán: nhân viên bán, người mua đ�
 | R06 | Kết quả phát hành chỉ nhận cho đúng phiên bản sổ đã yêu cầu; thành công ghi số hoá đơn vào phiếu và khoá Xuất VAT; lỗi thì phát hành lại được; báo lặp trả trạng thái hiện tại | `modules/phieu-ban/api/hoa-don.ts#ghiKetQuaPhatHanh` |
 | R07 | Đang phát hành hoặc đã phát hành hoá đơn thì không huỷ, không điều chỉnh phiếu; sửa qua hoá đơn điều chỉnh / thay thế | `modules/phieu-ban/api/hoa-don.ts#chanHoaDon` |
 
+## Mâu thuẫn chưa giải
+
+<!-- [2026-12-19 03:31 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) phiếu nói bắt buộc, API chưa kiểm -->
+- `docs/nghiem-thu/ban-hang/NT-BH-130-bh10-day-du.md` nói lý do giảm tay là bắt buộc; API chỉ giữ lý do, chưa chặn khi thiếu (R02).
+- Cầu nối website chưa bỏ các dòng BH10 bỏ tích Xuất VAT mà không tách phiếu Z (phiếu NT-BH-130 ghi việc mở).
+
 ## Ghi công
 
 - gh:H-Joyy — làm ra luật trong hoanganh8389/open-ketoan#1947@92d3d9c4b24aa1515835426ac5fd0f5a1c3aca97, hoanganh8389/open-ketoan#1988@739065b069be8fa86c6ac347fc38e4bbb176ecd5
