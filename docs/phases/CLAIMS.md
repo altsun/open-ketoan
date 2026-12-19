@@ -37,6 +37,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 ## Đang có
 <!-- [2026-12-19 05:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-26 (fix/s028-26-return-ben-nhan): xong trong PR mã này — return theo đích, ca H8 -->
 <!-- [2026-12-19 03:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ P0 + P1 phân quyền chuỗi (fix/kho01-pham-vi-ban-ghi): xong trong PR mã này — S028-24, S028-25 -->
+<!-- [2026-12-19 07:49 PM Johnny Chu - Chu Hoàng Anh] nâng lõi 0.9.7 — giữ chỗ và trả chỗ trong cùng PR (chore/core-0.9.7, chỉ package.json + package-lock.json + CHANGELOG): lõi open-silk 0.9.7 đã ký, chủ đồng ý 19/12 -->
 <!-- [2026-12-17 12:57 PM Johnny Chu - Chu Hoàng Anh] UIU-07b — trả chỗ (feat/uiu-07b-migrate-meta): xong trong PR mã này — lõi open-silk 0.9.5 rồi 0.9.6 + Silk Completion Gate qua tool run, gate.json, khối AGENTS (SCG-5, phạm vi #2021), migrations.meta.json cho 7 thư mục, bước Migration theo bản (chỉ báo) ở hook; giữ chỗ #2001, phạm vi #2003 -->
 <!-- [2026-12-18 08:53 AM Võ Hoàng] PHASE-047 — trả chỗ S047-47 (feat/s047-47-pham-vi): #2008 vào dev (ea10b2513), checklist ✅ (đóng góp) -->
 <!-- [2026-12-17 09:30 PM Võ Hoàng] MUA-HANG — trả chỗ UXMH (ux/mua-hang-chuan) hộ Nguyễn Văn Thủy: nhánh đã vào main hết (0 commit ngoài main), Thủy xong nhưng chưa bỏ dòng — Võ Hoàng xác nhận 2026-12-17 (đóng góp) -->
