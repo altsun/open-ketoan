@@ -18,6 +18,7 @@ import { NhapExcelChung, xuatExcel, type ExcelImportSpec } from '../thanh-phan/N
 import type { GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonTim } from './ChonTim';
 import { num as soTheoNgonNgu } from '@/lib/format';
+import { BangDong } from '@/components/khung';
 
 const vn = (n: number) => soTheoNgonNgu(n);
 const lc = (u?: string) => (u ?? '').trim().toLowerCase();
@@ -82,6 +83,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
     'Mã hàng mua': i.sku, 'Tên hàng mua': nameOf(i.sku), 'SL mua': i.buyQty, 'ĐVT mua': i.buyUnit, 'Mã hàng tặng': i.giftSku ?? '', 'SL tặng': i.getQty, 'ĐVT tặng': i.getUnit,
     'Cộng dồn': i.repeat === false ? 'không' : 'có', 'Áp riêng': i.apply === 'exclusive' ? 'có' : 'không', 'Ghi chú': i.note ?? '', 'Nghĩa là': giftSentence(i, U),
   })));
+  const loiDong = (it: typeof items[number]) => (!it.sku ? 'Chưa chọn mã mua' : !(it.buyQty > 0) || !(it.getQty > 0) ? 'SL mua / SL tặng phải lớn hơn 0' : '');
   return (
     <div className="full ckma">
       <div className="ckma-bar">
@@ -94,40 +96,30 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
         <button type="button" className="btn btn-sm" disabled={!items.length} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
       </div>
       <div className="ckma-scroll">
-        <table className="mh-mini ckma-table">
-          <thead><tr>
-            <th style={{ width: 36 }}>STT</th><th style={{ width: 200 }}>Mua mã</th><th style={{ width: 70 }} className="num">SL mua</th><th style={{ width: 130 }}>ĐVT mua</th>
-            <th style={{ width: 200 }}>Tặng mã (trống = chính mã mua)</th><th style={{ width: 70 }} className="num">SL tặng</th><th style={{ width: 130 }}>ĐVT tặng</th>
-            <th style={{ width: 62 }} title="Đủ điều kiện mấy lần tặng mấy lần (mua 2 tặng 1 → mua 4 tặng 2). Bỏ tích = chỉ tặng một lần">Cộng dồn</th>
-            <th style={{ width: 62 }} title="Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác">Áp riêng</th>
-            {/* [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (mặc định tích) — đơn đặt / phiếu mua áp chính sách kế thừa (đóng góp) */}
-            <th style={{ width: 60 }} className="center" title={t('ketoan:vat.policy_gift_tip')}>{t('ketoan:vat.export')}</th>
-            <th>Nghĩa là</th><th style={{ width: 120 }}>Ghi chú</th><th style={{ width: 32 }} />
-          </tr></thead>
-          <tbody>
-            {rows.slice(0, limit).map(({ it, idx }, k) => {
-              const bad = !it.sku ? 'Chưa chọn mã mua' : !(it.buyQty > 0) || !(it.getQty > 0) ? 'SL mua / SL tặng phải lớn hơn 0' : '';
-              return (
-                <tr key={idx} className={bad ? 'mh-row-bad' : ''} title={bad}>
-                  <td>{k + 1}</td>
-                  <td><ItemPicker brands={brands} skus={onlySkus} value={it.sku} onChange={(c) => void pickBuy(idx, c)} /></td>
-                  <td><input className="input num" value={it.buyQty || ''} onChange={(e) => set(idx, { buyQty: Number(e.target.value.replace(',', '.')) || 0 })} /></td>
-                  <td>{unitSel(it.sku, it.buyUnit, (u) => set(idx, { buyUnit: u }), 'ĐVT trên phiếu')}</td>
-                  <td><ItemPicker value={it.giftSku ?? ''} onChange={(c) => void pickGift(idx, c)} /></td>
-                  <td><input className="input num" value={it.getQty || ''} onChange={(e) => set(idx, { getQty: Number(e.target.value.replace(',', '.')) || 0 })} /></td>
-                  <td>{unitSel(it.giftSku || it.sku, it.getUnit, (u) => set(idx, { getUnit: u }), 'như ĐVT mua')}</td>
-                  <td style={{ textAlign: 'center' }}><input type="checkbox" checked={it.repeat !== false} onChange={(e) => set(idx, { repeat: e.target.checked })} /></td>
-                  <td style={{ textAlign: 'center' }}><input type="checkbox" checked={it.apply === 'exclusive'} onChange={(e) => set(idx, { apply: e.target.checked ? 'exclusive' : undefined })} /></td>
-                  <td><XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /></td>
-                  <td style={{ fontSize: 12 }}>{bad ? <span className="mh-bad">{bad}</span> : <>{giftSentence(it, U)}{nameOf(it.sku) ? <div className="muted">{nameOf(it.sku)}{it.giftSku && it.giftSku !== it.sku && nameOf(it.giftSku) ? ` → ${nameOf(it.giftSku)}` : ''}</div> : null}</>}</td>
-                  <td><input className="input" value={it.note ?? ''} onChange={(e) => set(idx, { note: e.target.value || undefined })} /></td>
-                  <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button></td>
-                </tr>
-              );
-            })}
-            {!rows.length && <tr><td colSpan={13} className="muted">{find ? `Không có dòng khớp "${find}".` : 'Chưa có dòng nào — bấm "Thêm dòng", "Thêm nhiều mã từ danh mục…" hoặc "Nhập Excel…".'}</td></tr>}
-          </tbody>
-        </table>
+        <BangDong
+          className="ckma-table"
+          rows={rows.slice(0, limit)}
+          rowKey={({ idx }) => String(idx)}
+          rowClass={({ it }) => (loiDong(it) ? 'mh-row-bad' : undefined)}
+          rowTitle={({ it }) => loiDong(it) || undefined}
+          trong={find ? `Không có dòng khớp "${find}".` : 'Chưa có dòng nào — bấm "Thêm dòng", "Thêm nhiều mã từ danh mục…" hoặc "Nhập Excel…".'}
+          cot={[
+            { key: 'stt', ten: 'STT', rong: 36, o: (_r, k) => k + 1 },
+            { key: 'mua', ten: 'Mua mã', rong: 200, o: ({ it, idx }) => <ItemPicker brands={brands} skus={onlySkus} value={it.sku} onChange={(c) => void pickBuy(idx, c)} /> },
+            { key: 'sl-mua', ten: 'SL mua', so: true, rong: 70, o: ({ it, idx }) => <input className="input num" aria-label={t('bang:col.buy_qty')} value={it.buyQty || ''} onChange={(e) => set(idx, { buyQty: Number(e.target.value.replace(',', '.')) || 0 })} /> },
+            { key: 'dvt-mua', ten: 'ĐVT mua', rong: 130, o: ({ it, idx }) => unitSel(it.sku, it.buyUnit, (u) => set(idx, { buyUnit: u }), 'ĐVT trên phiếu') },
+            { key: 'tang', ten: 'Tặng mã (trống = chính mã mua)', rong: 200, o: ({ it, idx }) => <ItemPicker value={it.giftSku ?? ''} onChange={(c) => void pickGift(idx, c)} /> },
+            { key: 'sl-tang', ten: 'SL tặng', so: true, rong: 70, o: ({ it, idx }) => <input className="input num" aria-label={t('bang:col.gift_qty')} value={it.getQty || ''} onChange={(e) => set(idx, { getQty: Number(e.target.value.replace(',', '.')) || 0 })} /> },
+            { key: 'dvt-tang', ten: 'ĐVT tặng', rong: 130, o: ({ it, idx }) => unitSel(it.giftSku || it.sku, it.getUnit, (u) => set(idx, { getUnit: u }), 'như ĐVT mua') },
+            { key: 'cong-don', ten: 'Cộng dồn', rong: 62, title: 'Đủ điều kiện mấy lần tặng mấy lần (mua 2 tặng 1 → mua 4 tặng 2). Bỏ tích = chỉ tặng một lần', o: ({ it, idx }) => <span style={{ display: 'block', textAlign: 'center' }}><input type="checkbox" aria-label="Cộng dồn" checked={it.repeat !== false} onChange={(e) => set(idx, { repeat: e.target.checked })} /></span> },
+            { key: 'ap-rieng', ten: 'Áp riêng', rong: 62, title: 'Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác', o: ({ it, idx }) => <span style={{ display: 'block', textAlign: 'center' }}><input type="checkbox" aria-label="Áp riêng" checked={it.apply === 'exclusive'} onChange={(e) => set(idx, { apply: e.target.checked ? 'exclusive' : undefined })} /></span> },
+            // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (mặc định tích) — đơn đặt / phiếu mua áp chính sách kế thừa (đóng góp)
+            { key: 'vat', ten: t('ketoan:vat.export'), title: t('ketoan:vat.policy_gift_tip'), rong: 60, o: ({ it, idx }) => <XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /> },
+            { key: 'nghia', ten: 'Nghĩa là', o: ({ it }) => { const bad = loiDong(it); return <span style={{ fontSize: 12 }}>{bad ? <span className="mh-bad">{bad}</span> : <>{giftSentence(it, U)}{nameOf(it.sku) ? <div className="muted">{nameOf(it.sku)}{it.giftSku && it.giftSku !== it.sku && nameOf(it.giftSku) ? ` → ${nameOf(it.giftSku)}` : ''}</div> : null}</>}</span>; } },
+            { key: 'gc', ten: 'Ghi chú', rong: 120, o: ({ it, idx }) => <input className="input" aria-label={t('bang:col.note')} value={it.note ?? ''} onChange={(e) => set(idx, { note: e.target.value || undefined })} /> },
+            { key: 'bo', ten: '', rong: 32, o: ({ idx }) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button> },
+          ]}
+        />
         {rows.length > limit && <button type="button" className="btn btn-sm ckma-more" onClick={() => setLimit((x) => x + PAGE)}>Hiện thêm {Math.min(PAGE, rows.length - limit)} dòng</button>}
       </div>
       <details className="cstm-giai"><summary>Cách tính các dòng mua – tặng</summary><div>

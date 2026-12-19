@@ -148,13 +148,9 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
     </Modal>
     {chiMa && <HangChuaGhep chiMa={chiMa} onClose={() => { setChiMa(null); void detail.refetch(); }} />}
     {canhBao && (
-      <div className="modal-mask" style={{ zIndex: 120 }} onMouseDown={(e) => e.target === e.currentTarget && setCanhBao(false)}>
-        <div className="modal" role="alertdialog" aria-modal="true" style={{ width: 'min(440px, 100%)' }}>
-          <div className="modal-head"><b>⚠ Cảnh báo</b><button type="button" className="modal-x" onClick={() => setCanhBao(false)} aria-label="Đóng">✕</button></div>
-          <div style={{ padding: '12px 18px', lineHeight: 1.5 }}>{invoiceReplacedText(invoiceLabel(v))}</div>
-          <div className="modal-foot"><button className="btn btn-primary" autoFocus onClick={() => setCanhBao(false)}>Đóng</button></div>
-        </div>
-      </div>
+      <Modal small title="⚠ Cảnh báo" onClose={() => setCanhBao(false)} footer={<button className="btn btn-primary" autoFocus onClick={() => setCanhBao(false)}>Đóng</button>}>
+        <div className="full" style={{ lineHeight: 1.5 }}>{invoiceReplacedText(invoiceLabel(v))}</div>
+      </Modal>
     )}
     </>
   );

@@ -34,6 +34,9 @@ export interface BangDongProps<T> {
   rowClass?: (dong: T, i: number) => string | undefined;
   rowTitle?: (dong: T) => string | undefined;
   onRowClick?: (dong: T, i: number) => void;
+  /** [2026-12-20 02:51 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt B: thêm onRowDoubleClick (nhấp đúp mở chi tiết), cộng thêm (đóng góp)
+   *  Nhấp đúp vào dòng (vd mở chi tiết / sửa) — nút trong dòng tự chặn nổi bọt nếu cần. */
+  onRowDoubleClick?: (dong: T, i: number) => void;
   /** Dòng nhóm: trả về nội dung thì dòng đó vẽ một ô trải hết bảng (tiêu đề nhóm), không vẽ các cột. */
   dongNhom?: (dong: T) => ReactNode | null | undefined;
   /** Chữ khi chưa có dòng (không khai = không vẽ dòng trống). */
@@ -62,7 +65,7 @@ const tieuDe = (ten: ReactNode) => {
   return <span className="th-chu">{d2 ? <>{d1} </> : null}<span className="th-dong-cuoi">{d2 || d1}</span></span>;
 };
 
-export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick, dongNhom, trong, nhanCong = 'Cộng', dongThem, khoa, dinhCotCuoi, day = true, rongToiThieu, loc, className = '', style }: BangDongProps<T>) {
+export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick, onRowDoubleClick, dongNhom, trong, nhanCong = 'Cộng', dongThem, khoa, dinhCotCuoi, day = true, rongToiThieu, loc, className = '', style }: BangDongProps<T>) {
   const ds = cot.filter((c) => !c.an);
   const coCong = ds.some((c) => c.cong !== undefined);
   const bang = (
@@ -76,7 +79,7 @@ export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick,
       </thead>
       <tbody>
         {rows.map((r, i) => { const nhom = dongNhom?.(r); return nhom != null ? <tr key={rowKey(r, i)} className="dong-nhom"><td colSpan={ds.length}>{nhom}</td></tr> : (
-          <tr key={rowKey(r, i)} className={rowClass?.(r, i)} title={rowTitle?.(r)} onClick={onRowClick ? () => onRowClick(r, i) : undefined} style={onRowClick ? { cursor: 'pointer' } : undefined}>
+          <tr key={rowKey(r, i)} className={rowClass?.(r, i)} title={rowTitle?.(r)} onClick={onRowClick ? () => onRowClick(r, i) : undefined} onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(r, i) : undefined} style={onRowClick || onRowDoubleClick ? { cursor: 'pointer' } : undefined}>
             {ds.map((c) => <td key={c.key} className={[c.so ? 'num' : '', c.oClass?.(r) ?? ''].filter(Boolean).join(' ') || undefined} title={c.oTitle?.(r)}>{c.o(r, i)}</td>)}
           </tr>
         ); })}

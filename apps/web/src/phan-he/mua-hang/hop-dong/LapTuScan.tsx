@@ -1,6 +1,7 @@
 // [2026-12-02 03:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: LẬP TỪ BẢN SCAN — bảng giá theo hợp đồng (mã đã khớp theo mã / mã vạch / tên), chính sách NHÁP
 // (Ngừng áp dụng — kiểm tra rồi mới bật), lịch kỳ thanh toán (từ lịch ghi sẵn hoặc giá theo giai đoạn × chu kỳ). Mỗi bảng xem lại, sửa được trước khi Ghi;
 // ghi qua đúng API sẵn có (supplier-products, policies, schedules) để mọi quy tắc kiểm vẫn áp (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, ListChecks, Tags } from 'lucide-react';
@@ -14,6 +15,7 @@ import { purchaseApi, vnd, type ContractRow } from '../du-lieu';
 import { newPolicy } from '../chinh-sach/PolicyForm';
 import { CODE_PREFIX, ruleText } from '../chinh-sach/quyTac';
 import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung';
 
 export interface NguonScan { id: string; ketQua: J; nhan: string }
 
@@ -41,6 +43,7 @@ export function LapTuScan({ c, nguon, coKy }: { c: ContractRow; nguon: NguonScan
 // ---------------- Bảng giá
 interface DongGia { chon: boolean; stt: string; ten: string; maNcc: string; maVach: string; dvtDoc: string; sku: string; unit: string; gia: number | null; tuNgay: string; ghiChu: string; theo: string }
 function LapBangGia({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const kq = nguon.ketQua;
   const goiY = useQuery({ queryKey: ['ai', 'chi-tiet', nguon.id], queryFn: () => aiApi.chiTiet(nguon.id) });
@@ -90,19 +93,24 @@ function LapBangGia({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; o
         <GoiY style={{ marginBottom: 8 }}>Dòng đã khớp mã được tích sẵn. Dòng chưa khớp: chọn mã hàng trong danh mục rồi tích. Giá lưu <b>chưa thuế</b> (dòng chỉ có giá gồm thuế thì tự quy đổi).</GoiY>
         {ngoaiHd > 0 && <div className="nd-cb" style={{ marginBottom: 8 }}>{ngoaiHd} mã chưa thuộc danh sách hàng hoá của hợp đồng — hợp đồng đã duyệt thì thêm hàng hoá qua phụ lục.</div>}
         {!dong ? (goiY.error ? <ErrorBox error={errorText(goiY.error)} /> : <Loading />) : (
-          <div className="hd-cuon-ngang"><table className="mh-mini hd-bang-rong">
-            <thead><tr><th /><th>STT</th><th>Tên trên văn bản</th><th>Mã NCC / mã vạch</th><th style={{ minWidth: 260 }}>Mã hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th>Hiệu lực từ</th><th>Ghi chú</th></tr></thead>
-            <tbody>{dong.map((r, i) => (
-              <tr key={i} className={r.chon ? '' : 'muted'}>
-                <td><input type="checkbox" checked={r.chon} disabled={!r.sku} title={r.sku ? undefined : 'Chọn mã hàng trước'} onChange={(e) => set(i, { chon: e.target.checked })} /></td>
-                <td>{r.stt}</td><td style={{ whiteSpace: 'normal', minWidth: 220 }}>{r.ten}</td><td className="mono">{[r.maNcc, r.maVach].filter(Boolean).join(' · ')}</td>
-                <td><ItemPicker value={r.sku} onChange={(v) => set(i, { sku: v, chon: Boolean(v), unit: '', theo: v ? 'chọn tay' : '' })} placeholder="Chọn mã hàng" />{r.theo && <div className="muted" style={{ fontSize: 11 }}>khớp theo {r.theo}</div>}</td>
-                <td>{r.sku ? <select className="select input" value={dvtCua(r)} onChange={(e) => set(i, { unit: e.target.value })}>{(dvt.data?.[r.sku] ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` ×${u.ratio}` : ''}</option>)}</select> : <span className="muted">{r.dvtDoc}</span>}</td>
-                <td><NumInput value={giaChuaThue(r, i)} onChange={(v) => set(i, { gia: v })} /></td>
-                <td><NgayInput className="input" value={r.tuNgay} onChange={(e) => set(i, { tuNgay: e.target.value })} /></td>
-                <td><input className="input" value={r.ghiChu} onChange={(e) => set(i, { ghiChu: e.target.value })} /></td>
-              </tr>))}</tbody>
-          </table></div>)}
+          <div className="hd-cuon-ngang">
+          <BangDong
+            className="hd-bang-rong"
+            rows={dong}
+            rowKey={(_r, i) => String(i)}
+            rowClass={(r) => (r.chon ? undefined : 'muted')}
+            cot={[
+              { key: 'chon', ten: "", o: (r, i) => <><input type="checkbox" aria-label={r.ten} checked={r.chon} disabled={!r.sku} title={r.sku ? undefined : 'Chọn mã hàng trước'} onChange={(e) => set(i, { chon: e.target.checked })} /></> },
+              { key: 'stt', ten: "STT", o: (r, i) => r.stt },
+              { key: 'ten', ten: "Tên trên văn bản", rong: 220, o: (r, i) => <div style={{ whiteSpace: 'normal' }}>{r.ten}</div> },
+              { key: 'ma', ten: "Mã NCC / mã vạch", oClass: () => 'mono', o: (r, i) => [r.maNcc, r.maVach].filter(Boolean).join(' · ') },
+              { key: 'sku', ten: "Mã hàng", rong: 260, o: (r, i) => <><ItemPicker value={r.sku} onChange={(v) => set(i, { sku: v, chon: Boolean(v), unit: '', theo: v ? 'chọn tay' : '' })} placeholder="Chọn mã hàng" />{r.theo && <div className="muted" style={{ fontSize: 11 }}>khớp theo {r.theo}</div>}</> },
+              { key: 'dvt', ten: "ĐVT", o: (r, i) => r.sku ? <select className="select input" value={dvtCua(r)} onChange={(e) => set(i, { unit: e.target.value })}>{(dvt.data?.[r.sku] ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` ×${u.ratio}` : ''}</option>)}</select> : <span className="muted">{r.dvtDoc}</span> },
+              { key: 'gia', ten: "Giá chưa thuế", so: true, o: (r, i) => <><NumInput value={giaChuaThue(r, i)} onChange={(v) => set(i, { gia: v })} /></> },
+              { key: 'tu', ten: "Hiệu lực từ", o: (r, i) => <><NgayInput className="input" aria-label="Hiệu lực từ" value={r.tuNgay} onChange={(e) => set(i, { tuNgay: e.target.value })} /></> },
+              { key: 'gc', ten: "Ghi chú", o: (r, i) => <><input className="input" aria-label={t('bang:col.note')} value={r.ghiChu} onChange={(e) => set(i, { ghiChu: e.target.value })} /></> },
+            ]}
+          /></div>)}
         <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
         {bao && <div className="alert alert-ok" style={{ marginTop: 8 }}>{bao}</div>}
       </div>
@@ -154,18 +162,19 @@ function LapChinhSach({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan;
       <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
       <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
         <GoiY style={{ marginBottom: 8 }}>Chính sách tạo ở trạng thái <b>Ngừng áp dụng</b> — phiếu chưa tự áp. Mở từng chính sách ở thẻ Giá và chính sách, kiểm tra quy tắc rồi bật Áp dụng.</GoiY>
-        <table className="mh-mini">
-          <thead><tr><th /><th>Tên</th><th>Loại</th><th>Quy tắc (JSON)</th><th>Hiệu lực</th><th>Nội dung trên văn bản</th></tr></thead>
-          <tbody>{dong.map((r, i) => (
-            <tr key={i} className={r.chon ? '' : 'muted'}>
-              <td><input type="checkbox" checked={r.chon} disabled={daCo(r)} title={daCo(r) ? 'Đã lập chính sách này cho hợp đồng — không tạo trùng' : undefined} onChange={(e) => set(i, { chon: e.target.checked })} /></td>
-              <td><input className="input" value={r.ten} onChange={(e) => set(i, { ten: e.target.value })} />{daCo(r) && <div className="nd-ok" style={{ fontSize: 11.5 }}>đã lập</div>}</td>
-              <td><select className="select input" value={r.kind} onChange={(e) => set(i, { kind: e.target.value as PolicyKind })}>{Object.entries(POLICY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
-              <td><textarea className={`input mono${loiRule(r.ruleText) ? ' o-loi' : ''}`} rows={3} style={{ minWidth: 240, fontSize: 11.5 }} value={r.ruleText} onChange={(e) => set(i, { ruleText: e.target.value })} />{loiRule(r.ruleText) ? <div className="mh-bad" style={{ fontSize: 11 }}>{loiRule(r.ruleText)}</div> : <div className="muted" style={{ fontSize: 11.5, maxWidth: 260 }}>{moTaRule(r)}</div>}</td>
-              <td style={{ whiteSpace: 'nowrap' }}><NgayInput className="input" value={r.tu} onChange={(e) => set(i, { tu: e.target.value })} /><br /><NgayInput className="input" value={r.den} onChange={(e) => set(i, { den: e.target.value })} /></td>
-              <td style={{ fontSize: 12, minWidth: 220 }}>{r.moTa}</td>
-            </tr>))}</tbody>
-        </table>
+        <BangDong
+          rows={dong}
+          rowKey={(_r, i) => String(i)}
+          rowClass={(r) => (r.chon ? undefined : 'muted')}
+          cot={[
+            { key: 'chon', ten: "", o: (r, i) => <><input type="checkbox" aria-label={r.ten} checked={r.chon} disabled={daCo(r)} title={daCo(r) ? 'Đã lập chính sách này cho hợp đồng — không tạo trùng' : undefined} onChange={(e) => set(i, { chon: e.target.checked })} /></> },
+            { key: 'ten', ten: "Tên", o: (r, i) => <><input className="input" aria-label="Tên" value={r.ten} onChange={(e) => set(i, { ten: e.target.value })} />{daCo(r) && <div className="nd-ok" style={{ fontSize: 11.5 }}>đã lập</div>}</> },
+            { key: 'loai', ten: "Loại", o: (r, i) => <><select className="select input" aria-label="Loại" value={r.kind} onChange={(e) => set(i, { kind: e.target.value as PolicyKind })}>{Object.entries(POLICY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></> },
+            { key: 'rule', ten: "Quy tắc (JSON)", o: (r, i) => <div style={{ whiteSpace: 'normal' }}><><textarea className={`input mono${loiRule(r.ruleText) ? ' o-loi' : ''}`} rows={3} style={{ minWidth: 240, fontSize: 11.5 }} value={r.ruleText} onChange={(e) => set(i, { ruleText: e.target.value })} />{loiRule(r.ruleText) ? <div className="mh-bad" style={{ fontSize: 11 }}>{loiRule(r.ruleText)}</div> : <div className="muted" style={{ fontSize: 11.5, maxWidth: 260 }}>{moTaRule(r)}</div>}</></div> },
+            { key: 'hl', ten: "Hiệu lực", o: (r, i) => <><NgayInput className="input" value={r.tu} onChange={(e) => set(i, { tu: e.target.value })} /><br /><NgayInput className="input" value={r.den} onChange={(e) => set(i, { den: e.target.value })} /></> },
+            { key: 'nd', ten: "Nội dung trên văn bản", rong: 220, o: (r, i) => <div style={{ whiteSpace: 'normal', fontSize: 12 }}>{r.moTa}</div> },
+          ]}
+        />
         {khac.length > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{khac.length} chương trình không khớp loại chính sách nào ({khac.map((x) => s(x.ten)).join('; ')}) — giữ ở Chi tiết nhận diện.</div>}
         <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
         {bao && <div className="alert alert-ok" style={{ marginTop: 8 }}>{bao}</div>}
@@ -214,6 +223,7 @@ export function dungKy(kq: J, batDau: string | null, ketThuc: string | null): { 
 }
 
 function LapKy({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const dung = useMemo(() => dungKy(nguon.ketQua, c.startDate ?? d(o(nguon.ketQua.hieu_luc).tu), c.endDate ?? d(o(nguon.ketQua.hieu_luc).den)), [nguon, c]);
   const [ky, setKy] = useState<Ky[]>(dung.ky);
@@ -241,14 +251,17 @@ function LapKy({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; onClos
       <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
       <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
         <GoiY style={{ marginBottom: 8 }}>Dựng theo {dung.cach || '—'}. Sửa ngày đến hạn, số tiền nếu cần. {daTra.length ? `${daTra.length} kỳ đã trả giữ nguyên.` : ''}</GoiY>
-        <table className="mh-mini">
-          <thead><tr><th>Kỳ</th><th>Nội dung</th><th>Đến hạn</th><th className="num">Số tiền</th><th className="num">Thuế</th></tr></thead>
-          <tbody>{ky.map((x, i) => (
-            <tr key={i}><td>{daTra.length + i + 1}</td><td><input className="input" value={x.description} onChange={(e) => set(i, { description: e.target.value })} /></td>
-              <td><NgayInput className="input" value={x.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} /></td>
-              <td><NumInput value={x.amount} onChange={(v) => set(i, { amount: v ?? 0 })} /></td><td><NumInput value={x.taxAmount} onChange={(v) => set(i, { taxAmount: v ?? 0 })} /></td></tr>))}
-            <tr><td colSpan={3}><b>Cộng</b></td><td className="num"><b>{vnd(tong)}</b></td><td /></tr></tbody>
-        </table>
+        <BangDong
+          rows={ky}
+          rowKey={(_x, i) => String(i)}
+          cot={[
+            { key: 'ky', ten: "Kỳ", o: (x, i) => daTra.length + i + 1 },
+            { key: 'nd', ten: "Nội dung", o: (x, i) => <><input className="input" aria-label={t('bang:col.content')} value={x.description} onChange={(e) => set(i, { description: e.target.value })} /></> },
+            { key: 'han', ten: "Đến hạn", o: (x, i) => <><NgayInput className="input" aria-label={t('bang:col.due_date')} value={x.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} /></> },
+            { key: 'tien', ten: "Số tiền", so: true, cong: <b>{vnd(tong)}</b>, o: (x, i) => <><NumInput value={x.amount} onChange={(v) => set(i, { amount: v ?? 0 })} /></> },
+            { key: 'thue', ten: "Thuế", so: true, cong: null, o: (x, i) => <><NumInput value={x.taxAmount} onChange={(v) => set(i, { taxAmount: v ?? 0 })} /></> },
+          ]}
+        />
         <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
         {bao && <div className="alert alert-ok" style={{ marginTop: 8 }}>{bao}</div>}
       </div>

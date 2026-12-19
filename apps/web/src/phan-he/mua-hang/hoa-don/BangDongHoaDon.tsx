@@ -13,6 +13,7 @@ import { P, purchaseApi, vnd } from '../du-lieu';
 import { MATCH_LABEL, invoiceApi } from './api';
 import './xu-ly-hoa-don.css';
 import { num } from '@/lib/format';
+import { BangDong } from '@/components/khung';
 
 const q = (n: number) => num(n, 4);
 
@@ -84,41 +85,23 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
   const choose = (i: number, sku: string, unit?: string, xacNhan = false) => { set(i, { sku: sku || null, unit: sku ? unit ?? null : null, matchSource: sku ? 'manual' : 'none', nameConfirmed: xacNhan || undefined }); if (sku) void units.refetch(); };
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="mh-mini" style={{ minWidth: 1100 }}>
-        <thead>
-          <tr>
-            <th>#</th><th>Mã nhà cung cấp</th><th>Tên hàng (NCC ghi)</th><th>ĐVT NCC</th><th className="num">SL</th><th className="num">Đơn giá chưa thuế</th><th className="num">CK</th><th className="num">Thành tiền</th><th className="num">Thuế</th>
-            <th style={{ minWidth: 300 }}>Mã hàng bên mình</th><th>ĐVT bên mình</th><th>Nhận diện</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l, i) => {
-            const us = l.sku ? units.data?.[l.sku] ?? [] : [];
-            return (
-              <tr key={i} style={!l.sku ? { background: 'var(--warn-bg, #fff7e6)' } : undefined}>
-                <td>{l.lineNo}</td>
-                {ed ? <>
-                  <td>{txt(i, 'nccSku', 90)}</td>
-                  <td>{txt(i, 'nccName', 240)}<label style={{ fontSize: 11, marginLeft: 4 }}><input type="checkbox" checked={l.isGift} onChange={(e) => setCalc(i, { isGift: e.target.checked })} /> tặng</label></td>
-                  <td>{txt(i, 'nccUnit', 60)}</td>
-                  <td className="num">{nb(i, 'qty', 70)}</td>
-                  <td className="num">{nb(i, 'price', 100)}</td>
-                  <td className="num">{nb(i, 'discountAmount', 80)}</td>
-                  <td className="num">{vnd(l.amount)}</td>
-                  <td className="num"><select className="select input" style={{ height: 28 }} value={l.taxRate === null ? 'kct' : String(l.taxRate)} onChange={(e) => setCalc(i, { taxRate: e.target.value === 'kct' ? null : Number(e.target.value) })}>
-                    {['0', '5', '8', '10'].map((r) => <option key={r} value={r}>{r}%</option>)}<option value="kct">{l.kkknt ? 'KKKNT' : 'KCT'}</option></select></td>
-                </> : <>
-                  <td className="mono">{l.nccSku}</td>
-                  <td title={l.nccName} style={{ maxWidth: 300 }}>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td>
-                  <td>{l.nccUnit}</td>
-                  <td className="num">{q(l.qty)}</td>
-                  <td className="num">{l.isGift ? '0' : q(l.price)}</td>
-                  <td className="num">{l.discountAmount ? vnd(l.discountAmount) : ''}</td>
-                  <td className="num">{vnd(l.amount)}</td>
-                  <td className="num">{nhanThue(l.taxRate, l.kkknt)}</td>
-                </>}
-                <td>
-                  {readOnly || khongChonMa ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>
+      <BangDong
+        rows={lines}
+        rowKey={(_l, i) => String(i)}
+        rowClass={(l) => (!l.sku ? 'dong-chua-ma' : undefined)}
+        rongToiThieu={1100}
+        cot={[
+            { key: 'stt', ten: '#', o: (l) => l.lineNo },
+            { key: 'ncc-sku', ten: 'Mã nhà cung cấp', o: (l, i) => (ed ? txt(i, 'nccSku', 90) : <span className="mono">{l.nccSku}</span>) },
+            { key: 'ncc-name', ten: 'Tên hàng (NCC ghi)', o: (l, i) => (ed ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{txt(i, 'nccName', 240)}<label style={{ fontSize: 11, whiteSpace: 'nowrap' }}><input type="checkbox" checked={l.isGift} onChange={(e) => setCalc(i, { isGift: e.target.checked })} /> tặng</label></span> : <span title={l.nccName} style={{ display: 'inline-block', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }}>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</span>) },
+            { key: 'ncc-unit', ten: 'ĐVT NCC', o: (l, i) => (ed ? txt(i, 'nccUnit', 60) : l.nccUnit) },
+            { key: 'qty', ten: 'SL', so: true, o: (l, i) => (ed ? nb(i, 'qty', 70) : q(l.qty)) },
+            { key: 'price', ten: 'Đơn giá chưa thuế', so: true, o: (l, i) => (ed ? nb(i, 'price', 100) : l.isGift ? '0' : q(l.price)) },
+            { key: 'ck', ten: 'CK', so: true, o: (l, i) => (ed ? nb(i, 'discountAmount', 80) : l.discountAmount ? vnd(l.discountAmount) : '') },
+            { key: 'amount', ten: 'Thành tiền', so: true, o: (l) => vnd(l.amount) },
+            { key: 'tax', ten: 'Thuế', so: true, o: (l, i) => (ed ? <select className="select input" style={{ height: 28 }} value={l.taxRate === null ? 'kct' : String(l.taxRate)} onChange={(e) => setCalc(i, { taxRate: e.target.value === 'kct' ? null : Number(e.target.value) })}>
+                    {['0', '5', '8', '10'].map((r) => <option key={r} value={r}>{r}%</option>)}<option value="kct">{l.kkknt ? 'KKKNT' : 'KCT'}</option></select> : nhanThue(l.taxRate, l.kkknt)) },
+            { key: 'sku', ten: 'Mã hàng bên mình', rong: 300, o: (l, i) => <div style={{ whiteSpace: 'normal' }}>{readOnly || khongChonMa ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>
                     : l.candidates?.some((c) => c.tenKhac) ? <span className="mh-bad" title={l.candidates.find((c) => c.tenKhac)!.why}>chưa có mã — tên khác "{l.candidates.find((c) => c.tenKhac)!.name}"</span>
                       : <span className="mh-bad">{khongChonMa ? 'chưa ghép mã' : 'chưa chọn mã'}</span>) : (() => {
                     // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — tên hoá đơn khác tên mặt hàng: cảnh báo + "Đúng là cùng hàng" / "Tạo mã mới"; chưa có mã: nút Tạo mã mới rõ ràng (đóng góp)
@@ -161,23 +144,17 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                         {!l.sku && l.candidates !== undefined && !l.candidates.length && <div className="row" style={{ gap: 6, marginTop: 4, alignItems: 'center' }}>{nutTao}<span className="muted" style={{ fontSize: 11 }}>Chưa có mặt hàng giống tên — tạo mã mới, hoặc tìm ở ô trên</span></div>}
                       </>
                     );
-                  })()}
-                </td>
-                <td>
-                  {readOnly || khongChonMa || !l.sku ? (l.unit ?? '') : (
+                  })()}</div> },
+            { key: 'unit', ten: 'ĐVT bên mình', o: (l, i) => { const us = l.sku ? units.data?.[l.sku] ?? [] : []; return <>{readOnly || khongChonMa || !l.sku ? (l.unit ?? '') : (
                     <select className="select input" style={{ height: 28, ...(l.unit ? {} : { borderColor: 'var(--bad, #d33)' }) }} value={l.unit ?? ''} onChange={(e) => set(i, { unit: e.target.value, matchSource: 'manual' })} title="ĐVT bên mình tương ứng ĐVT NCC ghi (quy đổi theo tỉ lệ đã khai)">
                       {!us.some((u) => u.unit === l.unit) && <option value={l.unit ?? ''}>{l.unit || `— chọn ĐVT${l.nccUnit ? ` ứng với "${l.nccUnit}"` : ''} —`}</option>}
                       {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (= ${u.ratio})` : ''}</option>)}
                     </select>
-                  )}
-                </td>
-                <td><span className={`badge ${l.sku ? (l.matchSource === 'manual' ? 'badge-info' : 'badge-ok') : 'badge-bad'}`}>{l.sku && l.nameConfirmed ? 'Đã xác nhận' : MATCH_LABEL[l.sku ? l.matchSource : 'none']}</span>
-                  {ed && <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} title="Bỏ dòng" onClick={() => onChange?.(lines.filter((_, k) => k !== i).map((x, k) => ({ ...x, lineNo: k + 1 })))}>✕</button>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  )}</>; } },
+            { key: 'match', ten: 'Nhận diện', o: (l, i) => <><span className={`badge ${l.sku ? (l.matchSource === 'manual' ? 'badge-info' : 'badge-ok') : 'badge-bad'}`}>{l.sku && l.nameConfirmed ? 'Đã xác nhận' : MATCH_LABEL[l.sku ? l.matchSource : 'none']}</span>
+                  {ed && <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} title="Bỏ dòng" onClick={() => onChange?.(lines.filter((_, k) => k !== i).map((x, k) => ({ ...x, lineNo: k + 1 })))}>✕</button>}</> },
+        ]}
+      />
       {ed && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => onChange?.([...lines, blankLine(lines.length + 1)])}>+ Thêm dòng</button>}
     </div>
   );
