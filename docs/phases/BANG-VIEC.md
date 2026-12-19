@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 39 |
+| Đang làm | 41 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 228 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
 | Xong | 440 |
-| **Tổng** | **845** |
+| **Tổng** | **847** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -27,13 +27,15 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 33 | 43 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 202 | 41 | 0 | 72 | 315 |
+| he-thong | 202 | 41 | 2 | 72 | 317 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (39)
+## Đang làm (41)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
+| [S028-24](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L33) | PHASE-028 | he-thong | P0 phân quyền chuỗi (82 §4): sáu ca H0–H5 KHO01 phạm vi theo phía vào apps/api/test/kho01-pham-vi-theo-phia.t… | P0 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/kho01-pham-vi-ban-ghi` |
+| [S028-25](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L34) | PHASE-028 | he-thong | P1 phân quyền chuỗi (82 §4): mọi lệnh /api/v1/kho/transfers/:id… đăng ký chi nhánh của bản ghi theo phía (ngu… | P0 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/kho01-pham-vi-ban-ghi` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
