@@ -206,6 +206,16 @@ export const checks = [
           WHERE EXISTS (SELECT 1 FROM ledger_lines l WHERE l.entry_id = e.id AND (l.debit <> round(l.debit) OR l.credit <> round(l.credit)))
           ORDER BY e.posting_date LIMIT 200`,
   }),
+  // [2026-12-19 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-10: DG-REC-3 INTERNAL_PAIR_MISMATCH — cặp đơn vị hạch toán lệch số dư nội bộ (cùng mã với ledger.diagnostics.ts, hàm 0257)
+  sqlCheck({
+    id: 'DG-REC-3', code: 'INTERNAL_PAIR_MISMATCH',
+    title: 'Công nợ nội bộ giữa hai đơn vị hạch toán khớp nhau (phải thu ở đơn vị này = phải trả ở đơn vị kia)',
+    rules: ['R-REV-6'], conf: [], tier: 2, enforce: 'info', weight: 1,
+    count: `SELECT count(*)::int AS n FROM tenants t CROSS JOIN LATERAL bizcity_internal_pair_reconciliation(t.id, current_date) r`,
+    sql: `SELECT t.code AS tenant, r.unit_code || '↔' || r.counter_unit_code AS key, json_build_object('diff', r.diff, 'state', r.state) AS detail
+          FROM tenants t CROSS JOIN LATERAL bizcity_internal_pair_reconciliation(t.id, current_date) r
+         WHERE r.state IN ('mismatch', 'one_sided') ORDER BY 1, 2 LIMIT 200`,
+  }),
   // [2026-10-31 05:07 PM Johnny Chu - Chu Hoàng Anh] R-REV — DG-TAX-1 TAX_INPUT_NO_INVOICE: thuế đầu vào đã vào sổ mà chưa có hoá đơn quá 30 ngày (cùng mã với app).
   sqlCheck({
     id: 'DG-TAX-1', code: 'TAX_INPUT_NO_INVOICE',

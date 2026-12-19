@@ -348,3 +348,38 @@ async function declaredTriggers(): Promise<string[]> {
   }
   return (triggerCache = [...out]);
 }
+
+// [2026-12-19 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-10: đối soát cặp đơn vị hạch toán 136 / 336 (hàm 0257, chữ chốt PHASE-048 · 18)
+/** Khoá tài khoản nội bộ (cấu hình hiện hành + mọi phiên bản chính sách) — cùng chữ với 0257, không viết số tài khoản. */
+const INTERNAL_KEYS = sql.join(['internal_receivable', 'internal_receivable_goods', 'internal_payable']);
+const internalAccounts = (tenantId: number | string) => sql`(
+    SELECT d.account_code AS code FROM posting_defaults d WHERE d.tenant_id = ${tenantId} AND d.key IN (${INTERNAL_KEYS}) AND d.account_code <> ''
+    UNION
+    SELECT x ->> 'account_code' FROM posting_policy_versions v
+      CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v.snapshot -> 'defaults') = 'array' THEN v.snapshot -> 'defaults' ELSE '[]'::jsonb END) x
+     WHERE v.tenant_id = ${tenantId} AND x ->> 'key' IN (${INTERNAL_KEYS}) AND COALESCE(x ->> 'account_code', '') <> '')`;
+/** Mẫu: `<A>↔<B>:lech <chênh>` (cặp lệch / một phía) và `<đơn vị>:khong-doi-tuong` (dòng nội bộ không gắn đối tượng chi nhánh). */
+const internalPairSamples = (s: DiagScope) => {
+  const to = s.to ? sql`${s.to}::date` : sql`current_date`;
+  return sql`SELECT r.unit_code || '↔' || r.counter_unit_code || ':lech ' || trim(to_char(r.diff, 'FM999999999999990.##')) AS key, 0 AS ord
+        FROM bizcity_internal_pair_reconciliation(${s.tenantId}, ${to}) r WHERE r.state IN ('mismatch', 'one_sided')
+      UNION
+      SELECT DISTINCT COALESCE(u.code, '') || ':khong-doi-tuong', 1
+        FROM ledger_lines l
+        JOIN branches b ON b.id = l.branch_id LEFT JOIN accounting_units u ON u.id = b.accounting_unit_id
+        LEFT JOIN partners p ON p.id = l.partner_id
+       WHERE l.tenant_id = ${s.tenantId} AND l.posting_date <= ${to} AND (p.id IS NULL OR p.kind <> 'internal')
+         AND EXISTS (SELECT 1 FROM ${internalAccounts(s.tenantId)} a WHERE l.account_code LIKE a.code || '%')`;
+};
+
+// Đặt cuối tệp (không chèn giữa mảng): dấu vân SC-SIG-2 của baseline gắn số dòng các dấu cũ phía dưới.
+LEDGER_DIAGNOSTICS.push({
+  // [2026-12-19 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-10: cặp đơn vị hạch toán lệch số dư nội bộ (cảnh báo, không chặn khoá kỳ — một phía chưa ghi là chuyện thường)
+  code: 'INTERNAL_PAIR_MISMATCH', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
+  remedy: { steps: [{ text: 'Mở Sổ chi tiết công nợ, lọc đối tượng chi nhánh (CN-…) của hai đơn vị trong mẫu, so từng chứng từ hai phía', screen: SCREENS.ACC40, role: 'accountant' }, { text: 'Một phía chưa ghi (tiền / hàng đang đi): chờ phía kia nhận; ghi sai thì sửa chứng từ gốc và định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Dòng nội bộ không gắn đối tượng chi nhánh: sửa chứng từ cho đúng đối tượng, kế toán trưởng duyệt', screen: SCREENS.ACC14, role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'INTERNAL_PAIR_MISMATCH' }, forbid: ['Không lập phiếu kế toán tay chỉ để làm khớp số hai phía'] },
+  title: 'Công nợ nội bộ giữa hai đơn vị hạch toán khớp nhau (phải thu ở đơn vị này = phải trả ở đơn vị kia)',
+  fix: 'Số dư tài khoản nội bộ ở sổ đơn vị A theo đối tượng chi nhánh của B cộng với số dư ở sổ B theo đối tượng chi nhánh của A phải bằng 0. Lệch thường do một phía chưa ghi hoặc ghi sai đối tượng; báo cáo hợp nhất sẽ không loại trừ hết số nội bộ.',
+  run: (trx, s) => sqlCounts(trx,
+    sql`SELECT count(*)::int AS n FROM bizcity_internal_pair_reconciliation(${s.tenantId}, ${s.to ? sql`${s.to}::date` : sql`current_date`})`,
+    sql`SELECT x.key, count(*) OVER ()::int AS total FROM (${internalPairSamples(s)}) x ORDER BY x.ord, x.key LIMIT ${SAMPLE}`),
+});

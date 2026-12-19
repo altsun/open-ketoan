@@ -2,7 +2,7 @@
 <!-- [2026-11-09 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — W0: hợp đồng nháp của Inventory Engine (ADR-0033): đọc số dư / lô / lớp / phân bổ, hook chọn lô, CostingResult đưa sang Kernel; chưa có mã -->
 
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
-> **Phiên bản:** 0.2.0-draft · 2026-11-11 · **Trạng thái:** Đề xuất ([ADR-0033](../adr/ADR-0033-inventory-engine-gia-von-kho.md) chờ chủ duyệt; **không có mã**)
+> **Phiên bản:** 0.3.0-draft · 2026-12-18 · **Trạng thái:** Đề xuất ([ADR-0033](../adr/ADR-0033-inventory-engine-gia-von-kho.md) chờ chủ duyệt; **không có mã**)
 > **Nguồn sự thật (đề xuất, chưa có mã):** kiểu ở gói contracts, tệp `inventory.ts` (đề xuất) · engine và route ở `packages/kernel/src/modules/inventory/**` (đã có thư mục) · hook `inventory.pickLots` đăng ký ở `packages/platform/src/core/hooks.ts`
 > **Luật:** [R-INV](../rules/RULE-INVENTORY.md), [R-CONT](../rules/RULE-CONTINUITY.md) · **Kế hoạch:** [PHASE-032](../phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) · **Hợp đồng kề:** [`bizcity_lineage@1`](BIZCITY-LINEAGE-v1.md) (đọc hành trình), [`bizcity_ledger_intake@1`](BIZCITY-LEDGER-INTAKE-v1.md) (nguồn gửi `lotRef`, `originalLineRef`), [`bizcity_policy@1`](BIZCITY-POLICY-v1.md) (`core.costing.method@1`, `core.inventory.lot_picking@1`)
 
@@ -36,8 +36,8 @@ inventory_lot_moves                  (CÓ, migration 0098) — phân lô của t
 
 Tồn theo lô = Σ inventory_lot_moves.qty theo (lot_id, branch_id, warehouse_code) — GET /api/v1/lots?split=1 (KHO05).
 
-inventory_movements                  (+ cột, W1 — CHƯA CÓ)
-  line_key        text               — khoá dòng ổn định giữa phiên bản (thay line_no khi khuôn nạp có lineKey)
+inventory_movements                  (+ cột line_key: CÓ, migration 0255 PHASE-048; original_line_ref: CHƯA CÓ)
+  line_key        text               — khoá dòng ổn định giữa phiên bản, Kernel ghi từ lineKey của khuôn nạp; dòng cũ để null, đọc qua payload
   original_line_ref (event_id, line_key) null — dòng gốc của nghiệp vụ đảo chiều (R-INV-4); hôm nay nối mức chứng từ qua originalDocKey
 
 valuation_layers                     (W2, CHỈ THÊM — PHASE-025 · 10 §2)
@@ -134,5 +134,6 @@ Mặc định Core: bỏ `quarantine · hold · expired · disposed`; **FEFO** k
 
 ## 9. Changelog
 
+- **0.3.0-draft (2026-12-18):** <!-- [2026-12-18 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — line_key đưa vào W1 của PHASE-048 (ADR-0040 D048-3) --> `inventory_movements.line_key` làm ở PHASE-048 W1 (dự kiến migration 0255), không backfill; `original_line_ref` vẫn chờ khuôn nạp có `originalLineRef` (đề xuất open-silk).
 - **0.2.0-draft (2026-11-11):** <!-- [2026-11-11 02:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-032 — D032-15: lô của Engine = item_lots + inventory_lot_moves (0098, Thuy2k, PHASE-026); bỏ kế hoạch inventory_lots (chủ dự án 2026-11-11) --> lô = `item_lots` + `inventory_lot_moves` có sẵn (0098, D032-15) thay `inventory_lots` / `inventory_movements.lot_id`; cửa nạp dùng `lotNo`, `expDate` có sẵn thay `lotRef`; API lô có sẵn `/api/v1/lots`, `/lots/suggest`. Còn thiếu: trạng thái lô, bắt buộc ghi lô, `originalLineRef`.
 - **0.1.0-draft (2026-11-09):** khuôn đầu theo ADR-0033: lô, số dư, lớp, phân bổ, lần tính, hook chọn lô, `CostingResult`, minor cửa nạp (`lotRef`, `originalLineRef`).

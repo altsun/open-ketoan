@@ -22,11 +22,17 @@ export interface CkLine {
   /** Chỉ ở giao diện: lô do phần mềm gợi ý (đổi số lượng thì gợi ý lại); gõ tay thì thôi. */
   lotAuto?: boolean;
 }
-export type CkStatus = 'draft' | 'shipped' | 'received' | 'rejected' | 'cancelled';
+// [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): receiving = đã nhận một phần, còn chờ; mỗi lần nhận một dòng trong receipts
+export type CkStatus = 'draft' | 'shipped' | 'receiving' | 'received' | 'rejected' | 'cancelled';
+export interface CkReceipt { n: number; kind: 'receipt' | 'settle'; docKeys: string[]; date: string; by: string; at: string; note: string; lines: { lineKey: string; qty: number; cause?: string; purposeCode?: string }[] }
+// [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: biên bản chênh lệch (POST /api/v1/kho/transfers/:id/settle)
+export type CkSettleCause = 'sender_short' | 'returned' | 'transit_loss' | 'liable' | 'norm_loss';
+export const SETTLE_CAUSE_TEXT: Record<CkSettleCause, string> = { transit_loss: 'Mất / hỏng trên đường', liable: 'Quy trách nhiệm', norm_loss: 'Hao hụt trong định mức', sender_short: 'Bên xuất giao thiếu', returned: 'Hàng quay về kho xuất' };
+export interface CkSettleInput { date: string; note: string; lines: { lineKey: string; qty: number; cause: CkSettleCause; purposeCode?: string }[] }
 export interface CkEInvoice { no: string; serial?: string; date?: string }
 /** [2026-11-15 Nguyễn Văn Thủy] đang điều chỉnh phiếu đã duyệt xuất; both = phiếu đã nhận (điều chỉnh hai đầu, bên nhận xác nhận) (đóng góp) */
 export interface CkAdjust { reason: string; by: string; at: string; both: boolean; confirmedBy?: string; confirmedAt?: string }
-export interface CkHistory { kind: 'adjust' | 'chenh_lech'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: CkEInvoice | null; einvoiceNew?: CkEInvoice | null }
+export interface CkHistory { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu' | 'tra_lai'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: CkEInvoice | null; einvoiceNew?: CkEInvoice | null }
 export interface CkDoc {
   id: string;
   docNo: string;
@@ -38,6 +44,9 @@ export interface CkDoc {
   reasonCode?: string;
   note: string;
   status: CkStatus;
+  /** [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: số còn chờ (xuất − đã nhận − biên bản) và các lần nhận (0256). */
+  pendingQty?: number;
+  receipts?: CkReceipt[];
   lines: CkLine[];
   receivedDate?: string;
   receivedBy?: string;
@@ -70,9 +79,11 @@ export interface CkInput {
   tachHangKhongXuatVat?: boolean;
 }
 
-export const STATUS_TEXT: Record<CkStatus, string> = { draft: 'Nháp', shipped: 'Đã xuất, chờ nhận', received: 'Đã nhận', rejected: 'Bên nhận từ chối', cancelled: 'Đã huỷ' };
+export const STATUS_TEXT: Record<CkStatus, string> = { draft: 'Nháp', shipped: 'Đã xuất, chờ nhận', receiving: 'Đang nhận, còn chờ', received: 'Đã nhận', rejected: 'Bên nhận từ chối', cancelled: 'Đã huỷ' };
+/** Số đã nhận + đã lập biên bản theo dòng (các lần trong receipts). */
+export const daXuLy = (d: Pick<CkDoc, 'receipts'>) => { const m = new Map<string, number>(); for (const x of d.receipts ?? []) for (const l of x.lines) m.set(l.lineKey, Math.round(((m.get(l.lineKey) ?? 0) + l.qty) * 10000) / 10000); return m; };
 export const statusText = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? (d.adjust.both && !d.adjust.confirmedBy ? 'Điều chỉnh — chờ bên nhận xác nhận' : 'Đang điều chỉnh') : d.status === 'received' && d.short ? 'Nhận thiếu' : STATUS_TEXT[d.status] ?? d.status);
-export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
+export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' || d.status === 'receiving' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
 
 const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined, isGift: l.isGift || undefined, xuatVat: l.xuatVat === false ? false : undefined });
 const body = ({ tachHangKhongXuatVat: _t, ...d }: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
@@ -84,6 +95,7 @@ export const ckApi = {
   update: (id: string, d: CkInput) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}`, body(d)),
   receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
   unreceive: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/unreceive`, {}),
+  settle: (id: string, b: CkSettleInput) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/settle`, b),
   reject: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/reject`, { reason }),
   cancel: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/cancel`, { reason }),
   splitZ: (id: string) => api.post<{ main: CkDoc | null; z: CkDoc }>(`/api/v1/kho/transfers/${id}/split-z`, {}),

@@ -8,7 +8,8 @@
 <!-- [2026-11-01 12:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — §8: purchase_attachments đã chuyển sang document_attachments (0046) -->
 <!-- [2026-11-01 03:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — §7.1 / §8: documents.signatures (doc_ref, 0048) -->
 
-> **Phiên bản:** 1.5.0-draft · 2026-11-22 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 3/7)
+<!-- [2026-12-18 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — lên 1.6.0-draft: §3.1 danh tính dòng, vai `returns`, đọc dòng theo phiên bản (ADR-0040) -->
+> **Phiên bản:** 1.6.0-draft · 2026-12-18 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 3/7)
 > **Luật nền:** [R-WF](../rules/RULE-WORKFLOW.md), [R-EVENT](../rules/RULE-EVENT.md), [R-DOC-CONT](../rules/RULE-DOCUMENT-CONTINUITY.md) (trụ cột X, [ADR-0038](../adr/ADR-0038-document-continuity-lien-tuc-chung-tu.md)) · **Năng lực:** `documents.numbering`, `documents.versions`, `documents.links`, `documents.attachments`, `documents.signatures`, `documents.workflow`, `ledger.submit`
 
 ## 1. Mục đích
@@ -31,6 +32,17 @@ Chứng từ nghiệp vụ **không** sinh bút toán. Chỉ khi chuyển sang t
 - **`docRef`** = `<key>.<loại>:<id>`, vd `hop-dong.contract:42`. Ổn định, dùng làm `docKey` khi nộp sổ (thêm hậu tố nếu một chứng từ sinh nhiều sự việc: `hop-dong.installment:118:payment`).
 - **Số chứng từ** (`docNo`) cấp bằng `ctx.documents.nextNumber(series)` (dãy `document_sequences` hiện có, theo đơn vị + năm). Module không tự đếm, không ghi `document_sequences` (đang vi phạm ở `mua-hang/store.ts:266`, `quy/payment-requests/payment-request.routes.ts:49`).
 - **Liên kết** giữa chứng từ: `ctx.documents.link(from, to, role)` với `role` ∈ `source` (lập từ), `reverses`, `replaces`, `settles` (thanh toán cho), `attachesTo`, `ledger` (sự việc kế toán sinh ra), `applies` (áp chính sách / chương trình, 0162), `uses` (dùng lô hàng, 0162). Bảng chung `document_links` (Platform).
+
+### 3.1 Danh tính dòng và liên kết dòng (PHASE-048, ADR-0040)
+
+<!-- [2026-12-18 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — §3.1 mới: lineKey là danh tính dòng; document_items là phép chiếu, không phải bảng -->
+
+- **Danh tính dòng** = `<docRef>#<lineKey>`. `lineKey` do module đặt, ổn định qua các phiên bản (khuôn nạp đã bắt buộc). `line_no` chỉ là thứ tự hiển thị, không dùng để nối.
+- **Dòng của một phiên bản** đọc bằng hàm `bizcity_doc_lines(tenant, ref, version)` (có, migration 0255, PHASE-048 W1): đọc ảnh chụp `document_versions` hoặc payload sự việc kế toán; **không** có bảng `document_items` riêng (D048-2).
+- <!-- [2026-12-18 09:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W1 xong: hàm đọc dòng và vai returns có (0255) --> **Vai liên kết mới `returns`** (có, 0255): phiếu trả hàng / trả lại chênh lệch chuyển kho → phiếu gốc. Khác `reverses` (đảo bút toán) và `adjusts` (hoá đơn điều chỉnh).
+- **Liên kết mức dòng** (`originalLineRef`) chưa có trong khuôn nạp: đề xuất bậc 4 gửi open-silk; tới khi có, nối dòng gốc qua `lineKey` trùng tên (vd `orig~n`).
+- Chuyển kho hai chân: trạng thái `rejected` thuộc nhóm `cancelled`, không phải `done` (đã sửa, 0255). Đối chiếu lượng theo nhóm: `bizcity_transfer_reconciliation(tenant, from, to)` (0255).
+- Nhận chuyển kho nhiều lần (0256, ADR-0040 D048-8): trạng thái `receiving` (đã nhận một phần) thuộc nhóm `in_progress`; mỗi lần nhận là một sự việc (`<in_doc_key>`, `<in_doc_key>:<n>`) nối vai `ledger` về phiếu; hàm đối chiếu cộng mọi lần nhận của nhóm. <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a -->
 
 ## 4. Cột chuẩn của bảng đầu phiếu
 
@@ -202,6 +214,7 @@ Cửa nạp so băm nội dung (`content_hash`) của bản gửi với bản đ
 
 ## 9. Nhật ký
 
+- **1.6.0-draft (2026-12-18, PHASE-048 W0):** <!-- [2026-12-18 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — nhật ký 1.6.0-draft --> thêm §3.1 danh tính dòng `<docRef>#<lineKey>`, vai `returns`, hàm đọc dòng theo phiên bản (dự kiến W1), `rejected` của chuyển kho → nhóm `cancelled`. Quyết định: [ADR-0040](../adr/ADR-0040-document-framework-lean.md).
 - **1.5.0-draft (2026-11-22, PHASE-040 B1):** STD-DOC-4 sửa "5 nhóm" thành **6 nhóm** cho khớp mã (`STATUS_GROUPS` có `in_progress` từ 0166); `pending` không bắt buộc; ví dụ hợp đồng `active` → nhóm `in_progress`; thêm §5.2 ba chiều trạng thái (nghiệp vụ lưu, gửi / nhận ghi vết, kế toán suy ra — "hoàn tất" không phải "đã ghi sổ"); thêm STD-DOC-9 hợp đồng xuyên suốt, mặc định nhắc. Không đổi mã, không migration. Luật: [R-DOC-CONT](../rules/RULE-DOCUMENT-CONTINUITY.md).
 - **1.4.0-draft (2026-11-10):** §5.1 thêm `sod: warn` — người lập tự duyệt được ghi dấu `workflow.sod.self_approve` vào bằng chứng, không bị chặn; bật ở duyệt phiếu mua hàng (`approve`, `override`) và duyệt phiếu kế toán (`accounting.journal.approve`, gọi cùng helper `noteSelfApproval`); mã chẩn đoán `LEDGER_SELF_APPROVED` (RV-R1-11, S029-25 đợt 1).
 
