@@ -77,11 +77,17 @@ Mỗi pha có scoreboard khi luật scoreboard của phase (PR #2029) vào `main
 | Lệnh | Phía |
 |---|---|
 | `GET /:id`, `PUT /:id`, `cancel`, `ship`, `split-z`, `adjust`, `adjust-approve`, `adjust-cancel`, `einvoice` | nguồn (`from_branch_code`) |
-| `receive`, `unreceive`, `reject`, `adjust-confirm` | đích (`to_branch_code`) |
+| `receive`, `unreceive`, `reject`, `adjust-confirm`, `return` | đích (`to_branch_code`) |
 
 - Header `X-Chi-Nhanh` không bao giờ quyết định phạm vi của lệnh theo mã. Đây đã là luật của hook (bản ghi đứng trước header); P1 chỉ đăng ký đủ lệnh.
 - `adjust-approve` gác theo nguồn ở P1. Thiết kế đích là "đơn vị hạch toán của nguồn" và chuyển sang ở P2–P4.
 - Khi P1 merge, ba ca H1, H2b, H5 đổi từ `it.fails` sang `it`. H2a (bên nhận từ chối được) cũng đổi sang `it`.
+
+**S028-26 · lệnh mới của bên nhận** <!-- [2026-12-19 05:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: return (PHASE-048 W4a) theo đích; luật cho lệnh mới dưới /:id -->
+
+- `POST /:id/return` (PHASE-048 W4a, #2050) lập phiếu trả nháp cho hàng **đã nằm ở kho nhận**, nên gác theo **đích**. #2050 và #2051 merge cùng ngày; theo luật mặc định của P1 (lệnh mới theo nguồn), `return` đang gác theo chi nhánh xuất: bên nhận bị 403, bên xuất lập được phiếu trả cho hàng ở kho người khác. S028-26 thêm `return` vào danh sách lệnh bên nhận.
+- `POST /:id/settle` (PHASE-048 · 17 §2.4, đề xuất, chưa có mã): biên bản chênh lệch do bên nhận lập ⇒ cũng thêm vào danh sách lệnh bên nhận **trong PR thêm route đó**.
+- **Luật cho lệnh mới dưới `/api/v1/kho/transfers/:id/…`:** người thêm lệnh tự quyết phía. Lệnh của bên nhận phải thêm vào `LENH_BEN_NHAN` ở `apps/api/src/modules/access/quyen-chi-nhanh.ts` cùng PR, kèm một ca trong `apps/api/test/kho01-pham-vi-theo-phia.test.ts`. Không thêm thì lệnh gác theo nguồn (an toàn với bên xuất, nhưng bên nhận bị chặn).
 
 **Ngoài P1, ghi để không quên:**
 - `GET /:id` chỉ gác theo nguồn, nên thủ kho bên nhận không mở được phiếu theo mã, chỉ thấy phiếu ở danh sách. Muốn cho cả hai phía đọc thì hook phải nhận luật "một trong các chi nhánh", là việc của P4 khi KHO01 đi `authorizeScoped`.

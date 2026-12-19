@@ -31,7 +31,7 @@ Cột "Tiến độ" là trung bình tín hiệu máy của các việc lộ tr�
 |---|---|---|---|---|---|---|
 | [001 Chốt chuẩn](PHASE-001-CHOT-CHUAN/README.md) | 0 | 0.1–0.7 | G1-01, -02, -03, -11, -13, G2-10 | có | 82% | 🟡 0.1 chủ duyệt 2026-11-05 <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — 0.1 chủ duyệt --> còn việc tay của chủ: 0.2 CI xanh (⛔ tài khoản GitHub khoá thanh toán); 0.6 bật Private Vulnerability Reporting; 0.7 bản cài thật đặt `DB_APP_USER=ketoan_app` |
 | [002 Audit, phân lớp](PHASE-002-AUDIT-PHAN-LOP/README.md) | 1 | 1.1–1.5 | — | có | 60% | 🟡 1.1 cần người; 1.3 đối chiếu 2026-11-05: A-17..A-26 hết 7/10, còn A-18, A-19, A-26 chưa ai nhận <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 — đối chiếu A-17..A-26 --> |
-| [003 Action, bằng chứng, MCP đọc](PHASE-003-ACTION-BANG-CHUNG-MCP-DOC/README.md) | 2 | 2.2, 2.5, 2.6, 2.9–2.13 | G1-04, -07, -09, G2-01, -02, -07, -08 | có | 96% | ✅ |
+| [003 Action, bằng chứng, MCP đọc](PHASE-003-ACTION-BANG-CHUNG-MCP-DOC/README.md) | 2 | 2.2, 2.5, 2.6, 2.9–2.13 | G1-04, -07, -09, G2-01, -02, -07, -08 | có | 100% | ✅ |
 | [004 Một cửa ghi sổ](PHASE-004-MOT-CUA-GHI-SO/README.md) | 2 | 2.1 | — | có | 50% | ✅ 2026-10-30 |
 | [005 Chính sách có phiên bản](PHASE-005-CHINH-SACH-CO-PHIEN-BAN/README.md) | 2 | 2.14 | G2-09 | có | 50% | ✅ 2026-10-30 (kế toán trưởng chưa ký ADR) |
 | [006 Outbox sự kiện](PHASE-006-OUTBOX-SU-KIEN/README.md) | 3 | 3.4 | G2-05 | có | 75% | ✅ 2026-10-30 |

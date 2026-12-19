@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 40
+      "count": 41
     },
     {
       "key": "merging",
@@ -6121,6 +6121,27 @@
       "facet": "F8",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 34
+    },
+    {
+      "id": "S028-26",
+      "phase": "PHASE-028",
+      "title": "Lệnh return (PHASE-048 W4a) theo phía bên nhận: thêm vào LENHBENNHAN, ca H8 trong kho01-pham-vi-theo-phia.test.ts; luật cho lệnh mới dưới /:id ở 82 §4",
+      "priority": "P0",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-26-return-ben-nhan",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-028 · S028-26 — lệnh /api/v1/kho/transfers/:id/return gác theo chi nhánh nhận (bên nhận lập p…"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 35
     },
     {
       "id": "S029-1",
@@ -13027,7 +13048,7 @@
       "phase": "PHASE-048",
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
@@ -13049,7 +13070,7 @@
       "phase": "PHASE-048",
       "title": "Phiếu một đầu thiếu ánh xạ: giá vốn tháng không định khoản, khoá kỳ chặn, phép kiểm TRANSFERCOUNTERUNRESOLVED (D048-9)",
       "priority": "P0",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
