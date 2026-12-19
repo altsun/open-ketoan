@@ -52,7 +52,7 @@ COMMENT ON FUNCTION bizcity_internal_unit_guard() IS 'Phiên bản internal_unit
 -- ── M3 · đơn vị công nợ của một đơn vị tại ngày ──────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_internal_unit_at(p_tenant bigint, p_branch bigint, p_day date)
 RETURNS TABLE(unit_id bigint, basis text, source_id bigint, version_id bigint)
-LANGUAGE plpgsql STABLE SECURITY INVOKER AS $$
+LANGUAGE plpgsql STABLE SECURITY INVOKER ROWS 1 AS $$
 DECLARE
   b bigint := p_branch;
   seen bigint[] := '{}';
@@ -188,11 +188,11 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
     SELECT q.d, COALESCE((SELECT max(cp.d) FROM cp WHERE cp.d <= q.d), q.d) AS anchor
       FROM (SELECT DISTINCT c.unit_day AS d FROM c WHERE p_basis = 'mapping') q
   ), ua AS MATERIALIZED (  -- mỗi (chi nhánh, mốc) tra một lần, không tra theo từng dòng sổ hay từng ngày
-    SELECT q.b, q.anchor, bu.code
-      FROM (SELECT c.branch_id AS b, dd.anchor FROM c JOIN dd ON dd.d = c.unit_day
-            UNION SELECT c.cb_id, dd.anchor FROM c JOIN dd ON dd.d = c.unit_day WHERE c.cb_id IS NOT NULL) q
-      CROSS JOIN LATERAL bizcity_internal_unit_at(p_tenant, q.b, q.anchor) r
+    SELECT q.id AS b, g.anchor, bu.code
+      FROM branches q CROSS JOIN (SELECT DISTINCT dd.anchor FROM dd) g
+      CROSS JOIN LATERAL bizcity_internal_unit_at(p_tenant, q.id, g.anchor) r
       JOIN branches bu ON bu.id = r.unit_id
+     WHERE q.tenant_id = p_tenant
   )
   SELECT c.entry_id, c.event_id, c.posting_date, c.account_code, v.side, v.nature, v.amount, c.ocode, c.ccode,
          CASE WHEN p_basis = 'mapping' THEN ou.code ELSE c.ogrp END,
@@ -219,7 +219,7 @@ COMMENT ON FUNCTION bizcity_internal_lines(bigint, date, text) IS
 -- unit_code = bên có quyền thu, counter_unit_code = bên có nghĩa vụ trả; so phải thu của bên này với phải trả của bên kia cùng khoá.
 CREATE OR REPLACE FUNCTION bizcity_internal_pair_exceptions(p_tenant bigint, p_to date, p_basis text)
 RETURNS TABLE(link_key text, unit_code text, counter_unit_code text, own_amount numeric, counter_amount numeric, diff numeric, first_date date, kind text)
-LANGUAGE sql STABLE SECURITY INVOKER AS $$
+LANGUAGE sql STABLE SECURITY INVOKER SET jit = off AS $$
   WITH g AS (
     SELECT l.link_key AS k, CASE WHEN l.side = 'receivable' THEN l.unit_code ELSE l.counter_unit_code END AS a,
            CASE WHEN l.side = 'receivable' THEN l.counter_unit_code ELSE l.unit_code END AS b,
@@ -242,7 +242,7 @@ RETURNS TABLE(unit_code text, counter_unit_code text,
               receivable_gross numeric, payable_gross numeric, settled numeric, offset_amount numeric,
               counter_receivable_gross numeric, counter_payable_gross numeric, counter_settled numeric, counter_offset numeric,
               receivable_diff numeric, payable_diff numeric, net_diff numeric, state text, settlement text, detail_state text)
-LANGUAGE sql STABLE SECURITY INVOKER AS $$
+LANGUAGE sql STABLE SECURITY INVOKER SET jit = off AS $$
   WITH x AS MATERIALIZED (
     SELECT COALESCE(l.unit_code, '?' || l.branch_code) AS u, COALESCE(l.counter_unit_code, '?' || l.counter_branch_code) AS cu,
            (l.unit_code IS NULL OR l.counter_unit_code IS NULL) AS unres, l.*
@@ -262,7 +262,12 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
   ), g AS (
     SELECT s.*, s.rg - s.rs AS ro, s.pg - s.ps AS po, COALESCE(off.v, 0) AS o FROM s LEFT JOIN off ON off.u = s.u AND off.cu = s.cu
   ), pairs AS (SELECT DISTINCT least(g.u, g.cu) AS a, greatest(g.u, g.cu) AS b FROM g),
-  ex AS MATERIALIZED (SELECT DISTINCT least(e.unit_code, e.counter_unit_code) AS a, greatest(e.unit_code, e.counter_unit_code) AS b FROM bizcity_internal_pair_exceptions(p_tenant, p_to, p_basis) e),
+  ex AS MATERIALIZED (   -- cặp còn chứng từ lệch: cùng phép so với bizcity_internal_pair_exceptions, dùng lại dòng đã đọc thay vì quét sổ lần hai
+    SELECT DISTINCT least(y.a, y.b) AS a, greatest(y.a, y.b) AS b
+      FROM (SELECT x.link_key, CASE WHEN x.side = 'receivable' THEN x.u ELSE x.cu END AS a, CASE WHEN x.side = 'receivable' THEN x.cu ELSE x.u END AS b
+              FROM x WHERE NOT x.unres AND x.u <> x.cu GROUP BY 1, 2, 3
+            HAVING sum(CASE WHEN x.side = 'receivable' THEN x.amount ELSE -x.amount END) <> 0) y
+  ),
   f AS (
     SELECT p.a, p.b, m.u AS mu, n.u AS nu, COALESCE(m.unres, false) OR COALESCE(n.unres, false) AS unres,
            COALESCE(m.ro, 0) AS ro, COALESCE(m.po, 0) AS po, COALESCE(m.rg, 0) AS rg, COALESCE(m.pg, 0) AS pg, COALESCE(m.rs + m.ps, 0) AS st, COALESCE(m.o, 0) AS o,
