@@ -60,6 +60,8 @@ export function buildCashTransferParts(doc: CashTransferDocument, ctx: RuleConte
 
   // [2026-11-15 Nguyễn Văn Thủy] TK trung gian theo Quy tắc hạch toán, lý do không đổi tài khoản (đóng góp)
   // Cùng đơn vị hạch toán: qua tiền đang chuyển; khác đơn vị: phải thu nội bộ (nơi chuyển) / phải trả nội bộ (nơi nhận).
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chưa phân loại được đơn vị công nợ nội bộ (chính sách mapping) → không ghi bút toán suy đoán, sự việc chờ định khoản lại
+  if (b.unitDecision?.state === 'unresolved') throw Errors.posting(`Chưa xác định được đơn vị công nợ nội bộ giữa ${doc.branchCode} và ${doc.toBranchCode} tại ngày ${b.unitDecision.date} (${b.unitDecision.reason}). Khai đơn vị công nợ nội bộ ở Cơ cấu tổ chức (DM02) rồi định khoản lại.`, { code: 'INTERNAL_UNIT_UNRESOLVED', reason: b.unitDecision.reason, policyVersion: b.unitDecision.policyVersion });
   const pair: [string, string] = b.sameAccountingUnit
     ? [resolver.defaultAccount('cash_in_transit', 'tài khoản tiền đang chuyển giữa các chi nhánh'), resolver.defaultAccount('cash_in_transit', 'tài khoản tiền đang chuyển giữa các chi nhánh')]
     : [resolver.defaultAccount('internal_receivable', 'tài khoản phải thu nội bộ'), resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ')];

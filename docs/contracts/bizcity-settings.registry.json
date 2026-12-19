@@ -609,6 +609,28 @@
       "note": "PHASE-031 W2a: advice (mặc định cho mọi đơn vị, R-GATE-9) = sự việc có IN-POL-001..003 vẫn ghi sổ, mã lưu ở policy_check và hiện ở hàng việc để xem lại; strict = có IN-POL-* thì chờ duyệt ở ACC14 bằng hold sẵn có, kế toán duyệt mới ghi. Không có policyRefs thì khoá này không tác dụng."
     },
     {
+      "key": "bizcity.ke_toan.internal_unit_boundary",
+      "class": "A",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "type": "enum cost_group|mapping",
+      "valueType": "enum(cost_group|mapping)",
+      "default": "\"cost_group\"",
+      "readBy": "internalUnitPolicy() (packages/kernel/src/modules/posting/internal-unit.ts) — giá vốn tháng (dòng chuyển kho), INTERNAL_UNIT_UNRESOLVED; cửa nạp (stockContext) khi dòng PHASE-044 trả document.service.ts",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT13 Cấu hình hệ thống, có ngày hiệu lực",
+      "permission": "settings:write",
+      "audit": "settings.set (có lý do)",
+      "affectsPosting": true,
+      "basis": {
+        "doc": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/19-THIET-KE-P0-DON-VI-NOI-BO.md",
+        "article": "Q1 / Q2 chờ kế toán trưởng — quy ước nội bộ, không phải văn bản pháp luật"
+      },
+      "note": "PHASE-048 P0 (0258): ranh giới phải thu / phải trả nội bộ. cost_group (mặc định, như cũ) = so nhóm giá vốn accounting_unit_id; mapping = theo ánh xạ đơn vị công nợ nội bộ (org_link_versions internal_unit) tại ngày đầu xuất, thiếu ánh xạ thì không ghi bút toán suy đoán. Chỉ bật trên môi trường thử cho tới khi kế toán trưởng duyệt Q1."
+    },
+    {
       "key": "bizcity.posting.use_reasons",
       "class": "A",
       "owner": "core",

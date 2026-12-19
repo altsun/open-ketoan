@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 97
+      "count": 98
     },
     {
       "key": "paused",
@@ -13211,6 +13211,22 @@
       "facet": "F3",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 30
+    },
+    {
+      "id": "S048-18",
+      "phase": "PHASE-048",
+      "title": "P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / different / unresolved, chính sách bizcity.ketoan.in…",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "chung-tu",
+        "kho"
+      ],
+      "facet": "F3",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 31
     }
   ]
 }

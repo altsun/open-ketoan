@@ -9,6 +9,8 @@
 import { sql } from 'kysely';
 import { SCREENS } from '@ketoan/contracts';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
+// [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_UNRESOLVED đọc chính sách đơn vị công nợ
+import { internalUnitPolicy } from '../posting/internal-unit.js';
 
 const SAMPLE = 20;
 const branchCond = (s: DiagScope, t: string) => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
@@ -74,6 +76,17 @@ export const TRANSFER_COUNTER_JOIN = sql`LEFT JOIN LATERAL (
           AND (x.code = ${TRANSFER_OTHER_CODE} OR x.external_ref = ${TRANSFER_OTHER_CODE} OR x.id = ${TRANSFER_PAIR_BRANCH})
         ORDER BY (x.code = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, (x.external_ref = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, x.code LIMIT 1)
       LIMIT 1) cb ON true`;
+/**
+ * [[2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 —] P0: ngày quyết định đơn vị công nợ của dòng chuyển (alias m) = ngày đầu xuất sớm nhất cùng extra.transferGroup,
+ * không có nhóm thì ngày của chính sự việc. Lần nhận sau khi đổi cơ cấu vẫn theo cặp của lần xuất gốc. Dùng chung giá vốn tháng và
+ * INTERNAL_UNIT_UNRESOLVED.
+ */
+export const TRANSFER_REF_DATE = sql`(SELECT COALESCE((SELECT min(e2.doc_date) FROM accounting_events e2
+      WHERE e2.tenant_id = e0.tenant_id AND e2.doc_type = 'transfer' AND e2.status <> 'cancelled'
+        AND NULLIF(e0.payload #>> '{extra,transferGroup}', '') IS NOT NULL
+        AND e2.payload #>> '{extra,transferGroup}' = e0.payload #>> '{extra,transferGroup}'
+        AND COALESCE(e2.payload ->> 'leg', '') <> 'in'), e0.doc_date)
+    FROM accounting_events e0 WHERE e0.id = m.event_id)`;
 /** Dòng chuyển chưa xác định chi nhánh bên kia (cần TRANSFER_COUNTER_JOIN trong câu). */
 export const TRANSFER_UNRESOLVED = sql`(m.kind IN ('transfer_out', 'transfer_in') AND cb.id IS NULL)`;
 const unresolvedTransfers = (s: DiagScope) => sql`
@@ -191,5 +204,35 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
             FROM (${unresolvedTransfers(s)}) u JOIN branches b ON b.id = u.branch_id JOIN accounting_events a ON a.id = u.event_id
            GROUP BY b.code, u.other, a.doc_key
            ORDER BY min(u.doc_date), a.doc_key LIMIT ${SAMPLE}`),
+  },
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_UNRESOLVED (L3, error — khoá kỳ bị chặn, R-DIAG-4); chỉ khi chính sách đơn vị công nợ là mapping
+  {
+    code: 'INTERNAL_UNIT_UNRESOLVED', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Khai đơn vị công nợ nội bộ cho chi nhánh trong mẫu (hoặc cho cấp cha của nó) ở Cơ cấu tổ chức, đúng ngày hiệu lực', screen: SCREENS.DM02, role: 'chief_accountant' },
+        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_UNRESOLVED' },
+      forbid: ['Không coi hai chi nhánh chưa khai là cùng đơn vị', 'Không lập phiếu tay vào tài khoản nội bộ thay cho phiếu chuyển'],
+    },
+    title: 'Dòng chuyển kho giữa hai chi nhánh xác định được đơn vị công nợ nội bộ của cả hai bên',
+    fix: 'Đơn vị đã bật chính sách đơn vị công nợ theo ánh xạ (bizcity.ke_toan.internal_unit_boundary = mapping) mà một bên chưa thuộc đơn vị công nợ nào tại ngày đầu xuất: phiếu giá vốn tháng không định khoản dòng đó (unresolvedUnits). Khai ánh xạ rồi tính lại.',
+    run: async (trx, s) => {
+      const pol = await internalUnitPolicy(trx, s.tenantId, s.to ?? new Date().toISOString().slice(0, 10));
+      if (pol.policy !== 'mapping') return { examined: 0, count: 0, sample: [] };
+      const rows = sql`SELECT m.branch_id, m.event_id, cb.id AS cid, ${TRANSFER_REF_DATE} AS d
+          FROM inventory_movements m ${TRANSFER_COUNTER_JOIN}
+         WHERE m.tenant_id = ${s.tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.qty <> 0 AND cb.id IS NOT NULL
+           ${branchCond(s, 'm')} ${s.from ? sql`AND m.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND m.doc_date <= ${s.to}` : sql``}`;
+      return sqlCounts(trx,
+        sql`SELECT count(DISTINCT x.event_id)::int AS n FROM (${rows}) x WHERE x.d >= ${pol.validFrom}::date`,
+        sql`SELECT b.code || ':' || to_char(x.d, 'YYYY-MM-DD') || ':' || c.reason || ':' || a.doc_key AS key, count(*) OVER ()::int AS total
+              FROM (SELECT DISTINCT branch_id, event_id, cid, d FROM (${rows}) y WHERE y.d >= ${pol.validFrom}::date) x
+              CROSS JOIN LATERAL bizcity_internal_pair_classify(${s.tenantId}, x.branch_id, x.cid, x.d) c
+              JOIN branches b ON b.id = x.branch_id JOIN accounting_events a ON a.id = x.event_id
+             WHERE c.state = 'unresolved'
+             ORDER BY x.d, a.doc_key LIMIT ${SAMPLE}`);
+    },
   },
 ];

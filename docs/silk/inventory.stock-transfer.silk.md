@@ -78,6 +78,7 @@ NT-KHO-003 "Chờ nghiệm thu" (phần trả hàng mua MH11 chưa làm); `docs/
 
 - `docs/nghiep-vu/17-chuyen-kho.md` còn chữ cũ "ghi phiếu = xuất" cạnh luồng nháp mới.
 - R-INV-8 mô tả cặp nội bộ mà mã chưa có.
+- R01 "khác đơn vị hạch toán": P0 PHASE-048 (nhánh cục bộ, chưa trên `main`) tách thành "khác **đơn vị công nợ nội bộ**" khi đơn vị bật `bizcity.ke_toan.internal_unit_boundary = mapping` (ánh xạ có ngày, hai bên trống không còn là cùng đơn vị); mặc định `cost_group` giữ R01 như cũ. Chính sách tài khoản (13681 / 33681, Q2) chưa duyệt — [PHASE-048 · 19](../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/19-THIET-KE-P0-DON-VI-NOI-BO.md). <!-- [2026-12-19 07:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 -->
 
 ## Dùng lại
 

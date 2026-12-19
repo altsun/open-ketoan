@@ -80,7 +80,9 @@ import { stripPairTags } from '../posting/pair-tags.js';
 import { EntryBuilder } from '../posting/entry-builder.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { loaiKhoGiuHo } from './kho-giu-ho.js';
-import { TRANSFER_COUNTER_JOIN as counterBranchJoin, TRANSFER_OTHER_CODE, TRANSFER_UNRESOLVED as UNRESOLVED } from './inventory.diagnostics.js';
+import { TRANSFER_COUNTER_JOIN as counterBranchJoin, TRANSFER_OTHER_CODE, TRANSFER_REF_DATE, TRANSFER_UNRESOLVED as UNRESOLVED } from './inventory.diagnostics.js';
+// [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: cùng / khác đơn vị công nợ nội bộ theo chính sách (không còn suy từ nhóm giá vốn khi bật mapping)
+import { classifyInternalPairs, type UnitDecision } from '../posting/internal-unit.js';
 
 interface Period { year: number; month: number }
 const label = (p: Period) => `${p.year}-${String(p.month).padStart(2, '0')}`;
@@ -544,16 +546,22 @@ interface CogsMovement {
   unresolved?: boolean;
   /** Mã chi nhánh bên kia ghi trong sự việc (phiếu một đầu), có khi không có trong danh mục. */
   otherCode?: string | null;
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0
+  /** Ngày quyết định đơn vị công nợ của dòng chuyển: ngày đầu xuất của nhóm transferGroup (lần nhận sau giữ cặp của lần xuất gốc). */
+  refDate?: string | null;
+  /** Quyết định cùng / khác đơn vị công nợ khi chính sách là mapping; không có = cách cũ theo nhóm giá vốn. */
+  unitDecision?: UnitDecision;
 }
 
 async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: string[] = []): Promise<CogsMovement[]> {
-  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null; unresolved: boolean; other: string | null }>`
+  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null; unresolved: boolean; other: string | null; ref_date: string | null }>`
     SELECT m.event_id::text, m.branch_id, b.code, b.name, ${GRP} AS grp, m.kind, m.sku, COALESCE(m.item_id, m.sku) AS ikey, m.reason_code, m.is_gift, COALESCE(m.warehouse_code, '') AS wh,
            cb.id AS counter_branch_id, cb.code AS ccode, cb.name AS cname,
            CASE WHEN cb.id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
            SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose, NULLIF(ev.payload->'extra'->>'counterAccount', '') AS cacc,
            ${UNRESOLVED} AS unresolved,
-           CASE WHEN m.kind IN ('transfer_out', 'transfer_in') THEN ${TRANSFER_OTHER_CODE} END AS other
+           CASE WHEN m.kind IN ('transfer_out', 'transfer_in') THEN ${TRANSFER_OTHER_CODE} END AS other,
+           CASE WHEN m.kind IN ('transfer_out', 'transfer_in') THEN to_char(${TRANSFER_REF_DATE}, 'YYYY-MM-DD') END AS ref_date
       FROM inventory_movements m
       JOIN branches b ON b.id = m.branch_id
       ${counterBranchJoin}
@@ -563,9 +571,9 @@ async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: stri
      WHERE m.tenant_id = ${tenantId} AND m.amount IS NULL
        AND m.kind IN ('sale', 'sale_return', 'transfer_out', 'transfer_in', 'adjust_out', 'adjust_in')
        AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
-     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, cb.id, cb.code, cb.name, 15, 17, 18, 19, 20
+     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, cb.id, cb.code, cb.name, 15, 17, 18, 19, 20, 21
      HAVING SUM(m.qty) <> 0`.execute(trx);
-  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc, unresolved: r.unresolved, otherCode: r.other }));
+  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc, unresolved: r.unresolved, otherCode: r.other, refDate: r.ref_date }));
 }
 
 export interface CostingResult {
@@ -584,6 +592,9 @@ export interface CostingResult {
   // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c
   /** Dòng chuyển chưa xác định chi nhánh bên kia (D048-9 = c): lượng đã vào kho, giá trị CHƯA định khoản; khoá kỳ bị chặn tới khi khai ánh xạ. */
   unresolvedTransfers: { eventId: string; branchCode: string; kind: string; otherCode: string | null; sku: string; qty: number }[];
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0
+  /** Dòng chuyển mà chính sách đơn vị công nợ (mapping) chưa phân loại được: giá trị CHƯA định khoản, khoá kỳ bị chặn (INTERNAL_UNIT_UNRESOLVED). */
+  unresolvedUnits?: { eventId: string; branchCode: string; counterCode: string | null; kind: string; reason: string; date: string; sku: string; qty: number }[];
 }
 
 // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: tính giá vốn kỳ mới xong thì ghi lại bảng giá tự động (giá = giá vốn × (1 + % lãi) × thuế).
@@ -718,7 +729,13 @@ export const costingService = {
     // Bước 2: ghi sổ giá vốn từng chi nhánh, mỗi chi nhánh một giao dịch.
     const all = await unvaluedMovements(trx, auth.tenantId, p, sep);
     // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: dòng chuyển chưa xác định bên kia không vào phiếu giá vốn (D048-9 = c), trả về để người dùng khai ánh xạ.
-    const movements = all.filter((m) => !m.unresolved);
+    // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chính sách mapping → quyết định cùng / khác đơn vị công nợ theo ánh xạ tại ngày đầu xuất; chưa phân loại được thì bỏ khỏi phiếu.
+    const transfers = all.filter((m) => !m.unresolved && m.counterBranchId && m.refDate);
+    const decisions = await classifyInternalPairs(trx, auth.tenantId, transfers.map((m, i) => ({ key: String(i), fromBranchId: m.branchId, toBranchId: m.counterBranchId, date: m.refDate! })));
+    transfers.forEach((m, i) => { const d = decisions.get(String(i)); if (d?.policy === 'mapping') m.unitDecision = d; });
+    const unresolvedUnits = all.filter((m) => m.unitDecision?.state === 'unresolved')
+      .map((m) => ({ eventId: m.eventId, branchCode: m.branchCode, counterCode: m.counterCode, kind: m.kind, reason: m.unitDecision!.reason, date: m.unitDecision!.date, sku: m.sku, qty: m.qty }));
+    const movements = all.filter((m) => !m.unresolved && m.unitDecision?.state !== 'unresolved');
     const unresolvedTransfers = all.filter((m) => m.unresolved)
       .map((m) => ({ eventId: m.eventId, branchCode: m.branchCode, kind: m.kind, otherCode: m.otherCode ?? null, sku: m.sku, qty: m.qty }));
     const byBranch = new Map<string, CogsMovement[]>();
@@ -779,7 +796,7 @@ export const costingService = {
     branches.sort((a, b) => a.branchCode.localeCompare(b.branchCode));
     const runIds = await recordRuns(trx, auth, { p, from, to, costCenter: input.costCenter, branches, imported: imported?.count ?? 0, formula: formulaInfo, separateTypes: sepChon }); // lịch sử ghi đúng lựa chọn của người dùng; loại kho giữ hộ luôn tính riêng ngầm (NT-KHO-004)
     const autoPrice = await chayAfterCosting(trx, auth);
-    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}), unresolvedTransfers };
+    return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}), unresolvedTransfers, ...(unresolvedUnits.length ? { unresolvedUnits } : {}) };
   },
 
   /** Bảng đơn giá vốn của một tháng. */
@@ -969,7 +986,8 @@ async function postBranch(
       case 'transfer_out':
       case 'transfer_in': {
         // Cùng đơn vị hạch toán (khác loại kho tính riêng vẫn là cùng đơn vị): qua hàng đang chuyển.
-        const same = m.counterGroup === null || baseGroup(m.counterGroup) === baseGroup(m.group);
+        // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chính sách mapping thì theo quyết định đơn vị công nợ; cost_group (mặc định) giữ nguyên cách cũ theo nhóm giá vốn.
+        const same = m.unitDecision ? m.unitDecision.state === 'same' : m.counterGroup === null || baseGroup(m.counterGroup) === baseGroup(m.group);
         const transit = same
           ? resolver.counterOr(undefined, 'goods_in_transit', 'tài khoản hàng đang chuyển giữa các chi nhánh')
           : resolver.counterOr(undefined, 'internal_receivable_goods', 'tài khoản phải thu nội bộ hàng', 'internal_receivable');

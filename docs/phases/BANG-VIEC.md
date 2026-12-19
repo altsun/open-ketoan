@@ -9,10 +9,10 @@
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 227 |
-| Chờ đủ tín hiệu | 97 |
+| Chờ đủ tín hiệu | 98 |
 | Hoãn | 3 |
 | Xong | 445 |
-| **Tổng** | **848** |
+| **Tổng** | **849** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 57 | 27 | 2 | 95 | 181 |
+| kho | 57 | 28 | 2 | 95 | 182 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 81 | 7 | 0 | 32 | 120 |
+| chung-tu | 81 | 8 | 0 | 32 | 121 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 54 | 19 | 34 | 42 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
@@ -352,7 +352,7 @@
 | [S048-9](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L19) | PHASE-048 | chung-tu · kho | documentlinks.toversion cho settles / adjusts | P1 | — |
 | [S048-14](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L27) | PHASE-048 | kho · tong-hop | Màn HT18 / HH01 / Trung tâm kiểm soát | P1 | — |
 
-## Chờ đủ tín hiệu (97)
+## Chờ đủ tín hiệu (98)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -453,6 +453,7 @@
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
+| [S048-18](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L31) | PHASE-048 | chung-tu · kho | P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / di… | P0 | — |
 
 ## Hoãn (3)
 

@@ -29,6 +29,8 @@ import type { StockAdjustmentDocument, TransferDocument, DocType } from '@ketoan
 import type { DraftLine } from '../../ledger/ledger.types.js';
 import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
+// [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chặn bút toán suy đoán khi chưa phân loại được đơn vị công nợ nội bộ
+import { assertUnitResolved } from '../internal-unit.js';
 
 export interface PostingPart {
   /** Chi nhánh của bút toán; bỏ trống = chi nhánh của chứng từ. */
@@ -60,6 +62,8 @@ export function buildTransferParts(doc: TransferDocument, ctx: RuleContext): Pos
   if (!stock) throw new Error('Thiếu ngữ cảnh chi nhánh của phiếu chuyển kho');
   if (!doc.leg && !stock.toBranchId) throw new Error('Thiếu chi nhánh nhận của phiếu chuyển kho');
   if (stock.toBranchId === stock.branchId) return []; // cùng chi nhánh: hàng không đổi chỗ trên sổ
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: unitDecision (cửa nạp điền theo chính sách đơn vị công nợ) chưa phân loại được → không ghi, sự việc chờ định khoản lại
+  assertUnitResolved(stock.unitDecision, doc.branchCode, doc.leg === 'in' ? doc.fromBranchCode : doc.toBranchCode);
   const transit = stock.sameAccountingUnit
     ? resolver.counterOr(undefined, 'goods_in_transit', 'tài khoản hàng đang chuyển giữa các chi nhánh')
     : resolver.counterOr(undefined, 'internal_receivable_goods', 'tài khoản phải thu nội bộ hàng', 'internal_receivable');
