@@ -161,28 +161,37 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v.snapshot -> 'defaults') = 'array' THEN v.snapshot -> 'defaults' ELSE '[]'::jsonb END) x
      WHERE v.tenant_id = p_tenant AND x ->> 'key' IN ('internal_receivable', 'internal_receivable_goods', 'internal_payable')
        AND COALESCE(x ->> 'account_code', '') <> ''
+  ), acct AS MATERIALIZED (   -- tài khoản sổ thuộc các khoá trên (kể cả tài khoản con): nối bằng "=" để dùng chỉ mục (tenant, tài khoản, ngày)
+    -- Tài khoản nằm trong cả khoá phải thu lẫn phải trả (cấu hình lạ) xếp phía phải thu.
+    SELECT t.code, bool_or(a.key LIKE 'internal_receivable%') AS recv
+      FROM accounts t JOIN acc a ON t.code LIKE a.code || '%' WHERE t.tenant_id = p_tenant GROUP BY t.code
   ), l AS MATERIALIZED (
     SELECT l.id, l.entry_id, e.event_id, e.doc_type, l.posting_date, l.account_code, l.debit, l.credit, l.branch_id, p.code AS pcode,
            ev.unit_decision AS ud, ev.doc_key, ev.payload #>> '{extra,transferGroup}' AS grp,
-           -- Tài khoản nằm trong cả khoá phải thu lẫn phải trả (cấu hình lạ) xếp phía phải thu.
-           bool_or(a.key LIKE 'internal_receivable%') AS recv
+           a.recv
       FROM ledger_lines l
       JOIN ledger_entries e ON e.id = l.entry_id
       JOIN accounting_events ev ON ev.id = e.event_id
       JOIN partners p ON p.id = l.partner_id AND p.tenant_id = p_tenant AND p.kind = 'internal'
-      JOIN acc a ON l.account_code LIKE a.code || '%'
+      JOIN acct a ON a.code = l.account_code
      WHERE l.tenant_id = p_tenant AND l.posting_date <= p_to
-     GROUP BY l.id, l.entry_id, e.event_id, e.doc_type, l.posting_date, l.account_code, l.debit, l.credit, l.branch_id, p.code, ev.unit_decision, ev.doc_key, ev.payload
   ), c AS (
     SELECT l.*, COALESCE((l.ud #>> ARRAY['counterDates', cb.id::text])::date, (l.ud ->> 'date')::date, l.posting_date) AS unit_day, ob.code AS ocode, cb.id AS cb_id, COALESCE(cb.code, l.pcode) AS ccode, (left(l.pcode, 3) = 'DV-') AS is_unit_partner,
            COALESCE(oa.code, '') AS ogrp, CASE WHEN cb.id IS NOT NULL THEN COALESCE(ca.code, '') END AS cgrp
       FROM l JOIN branches ob ON ob.id = l.branch_id LEFT JOIN accounting_units oa ON oa.id = ob.accounting_unit_id
       LEFT JOIN branches cb ON cb.tenant_id = p_tenant AND left(l.pcode, 3) IN ('CN-', 'DV-') AND cb.code = substr(l.pcode, 4)
       LEFT JOIN accounting_units ca ON ca.id = cb.accounting_unit_id
-  ), u AS MATERIALIZED (   -- mỗi (chi nhánh, ngày) tra một lần, không tra theo từng dòng sổ
-    SELECT q.b, q.d, bu.code
-      FROM (SELECT c.branch_id AS b, c.unit_day AS d FROM c WHERE p_basis = 'mapping' UNION SELECT c.cb_id, c.unit_day FROM c WHERE p_basis = 'mapping' AND c.cb_id IS NOT NULL) q
-      CROSS JOIN LATERAL bizcity_internal_unit_at(p_tenant, q.b, q.d) r
+  ), cp AS MATERIALIZED (   -- đơn vị chỉ đổi ở ngày bắt đầu / kết thúc một phiên bản; giữa hai mốc thì như nhau
+    SELECT o.valid_from AS d FROM org_link_versions o WHERE o.tenant_id = p_tenant AND o.scope IN ('internal_unit', 'unit_parent')
+    UNION SELECT o.valid_to FROM org_link_versions o WHERE o.tenant_id = p_tenant AND o.scope IN ('internal_unit', 'unit_parent') AND o.valid_to IS NOT NULL
+  ), dd AS MATERIALIZED (  -- ngày → mốc gần nhất không sau ngày đó; trước mốc đầu tiên thì giữ chính ngày đó
+    SELECT q.d, COALESCE((SELECT max(cp.d) FROM cp WHERE cp.d <= q.d), q.d) AS anchor
+      FROM (SELECT DISTINCT c.unit_day AS d FROM c WHERE p_basis = 'mapping') q
+  ), ua AS MATERIALIZED (  -- mỗi (chi nhánh, mốc) tra một lần, không tra theo từng dòng sổ hay từng ngày
+    SELECT q.b, q.anchor, bu.code
+      FROM (SELECT c.branch_id AS b, dd.anchor FROM c JOIN dd ON dd.d = c.unit_day
+            UNION SELECT c.cb_id, dd.anchor FROM c JOIN dd ON dd.d = c.unit_day WHERE c.cb_id IS NOT NULL) q
+      CROSS JOIN LATERAL bizcity_internal_unit_at(p_tenant, q.b, q.anchor) r
       JOIN branches bu ON bu.id = r.unit_id
   )
   SELECT c.entry_id, c.event_id, c.posting_date, c.account_code, v.side, v.nature, v.amount, c.ocode, c.ccode,
@@ -199,8 +208,9 @@ LANGUAGE sql STABLE SECURITY INVOKER AS $$
       SELECT CASE WHEN NOT c.recv OR c.doc_type IN ('transfer', 'cogs') THEN 'payable' ELSE 'receivable' END,
              CASE WHEN NOT c.recv OR c.doc_type IN ('transfer', 'cogs') THEN 'open' ELSE 'settle' END, c.credit WHERE c.credit <> 0
     ) v
-    LEFT JOIN u ou ON ou.b = c.branch_id AND ou.d = c.unit_day
-    LEFT JOIN u cu ON cu.b = c.cb_id AND cu.d = c.unit_day
+    LEFT JOIN dd ON dd.d = c.unit_day
+    LEFT JOIN ua ou ON ou.b = c.branch_id AND ou.anchor = dd.anchor
+    LEFT JOIN ua cu ON cu.b = c.cb_id AND cu.anchor = dd.anchor
 $$;
 COMMENT ON FUNCTION bizcity_internal_lines(bigint, date, text) IS
   'Dòng sổ trên tài khoản nội bộ (khoá internal_receivable*, internal_payable ở mọi phiên bản chính sách) có đối tượng nội bộ: side = phải thu | phải trả, nature = open (phát sinh) | settle (tất toán bằng chứng từ khác), đơn vị hai bên theo căn cứ mapping (tại ngày quyết định) | cost_group (0260). Đơn vị NULL = chưa xác định.';
