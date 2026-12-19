@@ -592,12 +592,6 @@
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
-          "fp": "SC-LOG-2|apps/web/src/components/phieu-hang/KhungPhieu.tsx|nuot:const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };",
-          "file": "apps/web/src/components/phieu-hang/KhungPhieu.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' :",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
           "fp": "SC-LOG-2|apps/web/src/components/phieu-hang/PhieuHangForm.tsx|nuot:return api.get<Quote[]>('/api/v1/m/phieu-ban/quote', { branch: v.branchCode, warehouse: v.warehouseCode ?? '', skus: skus.join(',') }).catch(() => []);",
           "file": "apps/web/src/components/phieu-hang/PhieuHangForm.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): return api.get<Quote[]>('/api/v1/m/phieu-ban/quote', { branch: v.branchCode, warehouse: v.warehouseC",
@@ -667,12 +661,6 @@
           "fp": "SC-LOG-2|apps/web/src/features/catalog/PartnersPage.tsx|nuot:const p = (await api.get<Partner[]>('/api/v1/partners', { search: c, status: 'all', pageSize: 20 }).catch(() => [])).find((x) => x.code === c);",
           "file": "apps/web/src/features/catalog/PartnersPage.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const p = (await api.get<Partner[]>('/api/v1/partners', { search: c, status: 'all', pageSize: 20 }).",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/features/catalog/ProductsPage.tsx|nuot:const saveTree = (open: boolean, w: number) => { setTreeOpen(open); setTreeW(w); try { localStorage.setItem('dm10-cay-mo', open ? '1' : '0'); localStorage.setItem('dm10-cay-rong', String(w)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/features/catalog/ProductsPage.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const saveTree = (open: boolean, w: number) => { setTreeOpen(open); setTreeW(w); try { localStorage.",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -793,12 +781,6 @@
           "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/du-lieu/index.ts|nuot:set(p: LastUsed) { try { localStorage.setItem('mh-last', JSON.stringify({ ...lastUsed.get(), ...p })); } catch { /* trình duyệt chặn lưu */ } },",
           "file": "apps/web/src/phan-he/mua-hang/du-lieu/index.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): set(p: LastUsed) { try { localStorage.setItem('mh-last', JSON.stringify({ ...lastUsed.get(), ...p })",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx|nuot:}).catch(() => undefined);",
-          "file": "apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): }).catch(() => undefined);",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -2437,26 +2419,6 @@
           "message": "<button disabled={!ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!items.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!items.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!bulk.trim() || !rows.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!bulk.trim() || !rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|!p.ok.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "<button disabled={!p.ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx|!items.length#1",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx",
-          "message": "<button disabled={!items.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chinh-sach/PolicyForm.tsx|!ncc#1",
           "file": "apps/web/src/phan-he/mua-hang/chinh-sach/PolicyForm.tsx",
           "message": "<input disabled={!ncc}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
@@ -3126,21 +3088,6 @@
           "message": "1 thẻ <table> thô (dòng 237) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/bang-gia-mua/BangGiaMuaPage.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/bang-gia-mua/BangGiaMuaPage.tsx",
-          "message": "3 thẻ <table> thô (dòng 325, 395, 537) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangChietKhauMa.tsx",
-          "message": "2 thẻ <table> thô (dòng 101, 172) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/chinh-sach/BangQuaTang.tsx",
-          "message": "1 thẻ <table> thô (dòng 92) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/chung-tu/ChiPhiMuaHang.tsx|table",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/ChiPhiMuaHang.tsx",
           "message": "3 thẻ <table> thô (dòng 85, 105, 120) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
@@ -3174,51 +3121,6 @@
           "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx|table",
           "file": "apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx",
           "message": "2 thẻ <table> thô (dòng 84, 103) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hoa-don/BangDongHoaDon.tsx",
-          "message": "1 thẻ <table> thô (dòng 86) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/HoaDonModal.tsx|modal",
-          "file": "apps/web/src/phan-he/mua-hang/hoa-don/HoaDonModal.tsx",
-          "message": "2 chỗ tự dựng hộp thoại (dòng 150, 151) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hoa-don/RaSoatLapChungTu.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hoa-don/RaSoatLapChungTu.tsx",
-          "message": "1 thẻ <table> thô (dòng 206) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/CongNoDieuKhoan.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/CongNoDieuKhoan.tsx",
-          "message": "2 thẻ <table> thô (dòng 101, 123) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/DangKyApDung.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/DangKyApDung.tsx",
-          "message": "2 thẻ <table> thô (dòng 93, 201) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/GiaVaChinhSach.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/GiaVaChinhSach.tsx",
-          "message": "2 thẻ <table> thô (dòng 194, 242) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/HopDongPage.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/HopDongPage.tsx",
-          "message": "5 thẻ <table> thô (dòng 691, 742, 766, 899, 946) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/LapTuScan.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/LapTuScan.tsx",
-          "message": "3 thẻ <table> thô (dòng 93, 157, 244) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/NhanDienScan.tsx|table",
-          "file": "apps/web/src/phan-he/mua-hang/hop-dong/NhanDienScan.tsx",
-          "message": "2 thẻ <table> thô (dòng 314, 374) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
           "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/hop-dong/PhuLucHopDong.tsx|table",
