@@ -13129,7 +13129,7 @@
       "phase": "PHASE-048",
       "title": "Biên bản chênh lệch năm nguyên nhân; cảnh báo TRANSFERINTRANSITSTALE",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",
@@ -13150,7 +13150,7 @@
       "phase": "PHASE-048",
       "title": "Màn KHO01: nhận tiếp, biên bản, cột còn chờ",
       "priority": "P1",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, document-framework-048)",

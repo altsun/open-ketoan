@@ -686,6 +686,29 @@
       "note": "NT-KHO-003 (2026-11-27): mặc định allow_warn (R-GATE-9 — cho phép + nhắc); đơn vị muốn chặn đổi sang block ở HT13 Cấu hình hệ thống (có lý do, nhật ký, ngày hiệu lực). Chứng từ từ POS / website vẫn vào sổ (hàng đã bán thật), kiểm chuẩn vẫn báo INVENTORY_NEGATIVE. Ghi nháp không trừ tồn nên không kiểm."
     },
     {
+      "key": "bizcity.kho.transit_stale_days",
+      "class": "B",
+      "owner": "kho",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "schema": "số ngày (1..3650) phiếu chuyển kho đã xuất được còn chờ nhận trước khi phép kiểm TRANSFER_IN_TRANSIT_STALE cảnh báo (PHASE-048 W4b, D048-8 = A1)",
+      "valueType": "integer[1..3650]",
+      "default": "30",
+      "readBy": "TRANSFER_IN_TRANSIT_STALE (packages/kernel/src/modules/inventory/inventory.diagnostics.ts)",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT13 Cấu hình hệ thống",
+      "permission": "settings:write",
+      "audit": "settings.set (có lý do)",
+      "affectsPosting": false,
+      "usedBy": [
+        {
+          "kind": "gate",
+          "ref": "TRANSFER_IN_TRANSIT_STALE — cảnh báo hàng đang chuyển quá hạn (PC-008)"
+        }
+      ]
+    },
+    {
       "key": "bizcity.ketoan.track_detail",
       "class": "B",
       "owner": "ke-toan",
