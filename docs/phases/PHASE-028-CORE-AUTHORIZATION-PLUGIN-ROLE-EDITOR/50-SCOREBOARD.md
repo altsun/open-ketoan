@@ -9,8 +9,8 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Điểm | **83 / 100** |
-| Bước | 14 ✅ · 10 🟡 · 3 chưa / 27 |
+| Điểm | **82 / 100** |
+| Bước | 14 ✅ · 10 🟡 · 4 chưa / 28 |
 | Ca nghiệm thu | 11 đạt · 1 đỏ · 0 chưa chạy / 12 |
 | Lỗ đã chứng minh, chưa vá | BL-H4 |
 | Ca nền hồi quy | không |
@@ -47,6 +47,7 @@
 | S028-25 | P1 phân quyền chuỗi ([82 §4](82-B-LITE-CHUOI-PHAN-QUYEN.md)): mọi lệnh `/api/v1/kho/transfers/:id…` đăng ký… | ✅ |
 | S028-26 | Lệnh `return` (PHASE-048 W4a) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H8 trong `kho01-pham-vi-theo… | ✅ |
 | S028-27 | P3 phân quyền chuỗi, phương án A ([82 §5](82-B-LITE-CHUOI-PHAN-QUYEN.md)): 4 quyền KHO01 mới (`duyet-xuat`,… | ☐ |
+| S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo… | ☐ |
 
 ## Ca nghiệm thu
 
@@ -70,3 +71,4 @@
 | Lúc sinh | Test chạy lúc | Điểm | Ca đạt / đỏ / chưa |
 |---|---|---|---|
 | 2026-12-19 07:38 PM | 2026-12-19 07:36 PM | 83 | 11 / 1 / 0 |
+| 2026-12-19 09:03 PM | 2026-12-19 07:36 PM | 82 | 11 / 1 / 0 |
