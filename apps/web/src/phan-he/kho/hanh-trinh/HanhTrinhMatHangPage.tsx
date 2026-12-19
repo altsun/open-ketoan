@@ -19,7 +19,7 @@ import { LINEAGE_LANE, type CostExplain, type ItemHistory, type ItemImpact, type
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { dateTime } from '@/lib/format';
+import { dateTime, num } from '@/lib/format';
 import { ThanhDanhSach, useBoLoc } from '@/components/khung';
 import { BangDong } from '@/components/khung/BangDong';
 import { ChucNangDong } from '@/components/khung/NutMenu';
@@ -28,7 +28,7 @@ interface SearchRow { sku: string; name: string; unit: string; barcode: string; 
 const LANES: { key: 'in' | 'out' | 'return' | 'move'; title: string }[] = [
   { key: 'in', title: 'Mua · nhập' }, { key: 'out', title: 'Bán · xuất' }, { key: 'return', title: 'Trả hàng' }, { key: 'move', title: 'Chuyển kho' },
 ];
-const qty = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const qty = (n: number) => num(n, 2);
 
 function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);

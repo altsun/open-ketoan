@@ -7,6 +7,7 @@
  * bằng phiên người bấm → record; bước 2 lỗi → abort (đề nghị vẫn Đã duyệt). Xong mở phiếu nháp ở KHO01 để sửa rồi Duyệt xuất.
  */
 import { api } from '@/lib/api';
+import { num } from '@/lib/format';
 
 const M = '/api/v1/m/de-nghi-dieu-chuyen';
 
@@ -61,7 +62,7 @@ export const dnApi = {
   },
 };
 
-export const qtyText = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : Number.isInteger(n) ? n.toLocaleString('vi-VN') : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }));
+export const qtyText = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : Number.isInteger(n) ? num(n) : num(n, 4));
 
 /** Mở phiếu chuyển kho ở KHO01; phiếu còn nháp thì mở ở chế độ sửa (`sua=1`). */
 export const chuyenKhoUrl = (transferId: string) => `/kho/chuyen-kho?mo=${encodeURIComponent(transferId)}&sua=1`;

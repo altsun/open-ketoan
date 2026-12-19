@@ -20,11 +20,12 @@ import { ruleText } from '../quyTac';
 import { docStatusOf } from '../trang-thai';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
 import { PartnerPicker } from '@/components/pickers';
+import { num } from '@/lib/format';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Nhom = 'ck' | 'gia' | 'cn';
 export const NHOM: [Nhom, string][] = [['ck', 'Chiết khấu & thưởng'], ['gia', 'Giá mua'], ['cn', 'Công nợ & thanh toán']]; // đặc tả: bỏ chip Giao hàng
-const vn = (n: number, d = 0) => n.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const vn = (n: number, d = 0) => num(n, d, d);
 const pct = (n: number) => `${vn(n, n % 1 ? 1 : 0)}%`;
 const tr = (n: number) => (n >= 1e9 ? `${vn(n / 1e9, 1)} tỷ` : n >= 1e6 ? `${vn(n / 1e6, n >= 1e8 ? 0 : 1)} tr` : vn(n));
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };

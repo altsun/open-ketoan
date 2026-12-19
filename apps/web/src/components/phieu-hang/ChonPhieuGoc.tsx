@@ -10,6 +10,7 @@ import { api, errorText } from '@/lib/api';
 import { Modal, NumInput } from '@/components/ui';
 import { DataGrid } from '@/components/DataGrid';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 export interface ReturnSourceLine {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; taxCode: string;
@@ -22,7 +23,7 @@ export interface ReturnSource {
 /** Kết quả chọn: phiếu gốc + các dòng (SL trả đã gõ). */
 export type PickedReturn = { source: ReturnSource; lines: { line: ReturnSourceLine; qty: number }[] };
 
-const money = (n: number) => n.toLocaleString('vi-VN');
+const money = (n: number) => num(n);
 
 /** Đọc phiếu gốc theo cửa hàng + khách hoặc số phiếu. */
 export function returnSources(p: { branch: string; partnerCode?: string; search?: string; open?: boolean }) {

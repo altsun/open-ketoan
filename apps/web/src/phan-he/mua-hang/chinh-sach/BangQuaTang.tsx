@@ -17,8 +17,9 @@ import { XuatVatO } from '@/components/XuatVatO';
 import { NhapExcelChung, xuatExcel, type ExcelImportSpec } from '../thanh-phan/NhapExcelChung';
 import type { GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonTim } from './ChonTim';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
-const vn = (n: number) => n.toLocaleString('vi-VN');
+const vn = (n: number) => soTheoNgonNgu(n);
 const lc = (u?: string) => (u ?? '').trim().toLowerCase();
 const PAGE = 200;
 type Units = Record<string, ProductUnit[]>;

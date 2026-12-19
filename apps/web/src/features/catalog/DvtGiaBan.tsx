@@ -18,7 +18,7 @@ import { Field, Modal, NumInput } from '@/components/ui';
 import { giaTheoLai, NguonGiaLink, type GoiYLai, type NguonGia } from './GiaTheoTyLeLai';
 /** Giá làm gốc một mã của một chi nhánh (API cost-branches, NT-DM-028). */
 type GiaGocCn = { branchCode: string; name: string; cost: number | null; period: string; source: NguonGia | null };
-import { money } from '@/lib/format';
+import { money, num as soTheoNgonNgu, parseNum as docSoNhap } from '@/lib/format';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { BarChart3 } from 'lucide-react';
 import { useBranches } from '@/components/filters';
@@ -28,8 +28,9 @@ export interface UnitRow { unit: string; ratio: number; isDefault: boolean; isPu
 export interface PriceRow { priceListCode: string; unit: string; price: number | null; isDefaultUnit: boolean; note: string }
 export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[]; /** NT-DM-028: bảng tự động của chi nhánh (rỗng = toàn công ty). */ autoBranchCode?: string }
 
-const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
-const num = (s: string): number | null => { const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
+const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : soTheoNgonNgu(n));
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const num = (s: string): number | null => docSoNhap(s);
 const QUICK = ['Lốc', 'Lốc_4', 'Lốc_6', 'Thùng', 'Hộp', 'Lon', 'Gói', 'Chai', 'Vỉ', 'Túi'];
 
 type Props = {

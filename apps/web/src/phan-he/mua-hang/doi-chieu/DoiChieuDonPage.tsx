@@ -20,6 +20,7 @@ import '../mua-hang.css';
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — ô "Chỉ dòng lệch" (trai), chip Tình trạng và chip Hoá đơn dưới thanh → ngăn Bộ lọc (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -32,7 +33,7 @@ interface Res { rows: Row[]; orders: number; outsideReceipts: number; summary: R
 const STATE: Record<State, [string, string]> = {
   du: ['Đủ', 'badge-ok'], thieu: ['Thiếu — còn phải giao', 'badge-info'], thua: ['Thừa so với đơn', 'badge-warn'], ngoai_don: ['Ngoài đơn', 'badge-warn'], doi_ma: ['Đổi mã', 'badge-bad'],
 };
-const money = (v: number | null) => (v === null ? '' : v.toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+const money = (v: number | null) => (v === null ? '' : num(v, 2));
 // Thiếu nhưng phần còn lại đã có phiếu nhập (nháp / chờ duyệt) → hàng đã về, chỉ chờ duyệt phiếu, không phải NCC còn nợ hàng.
 const label = (r: Row): [string, string] => (r.state === 'thieu' && r.pending > 0 && r.received + r.pending >= r.ordered - 1e-6 ? ['Đã về — chờ duyệt phiếu', 'badge-gray'] : STATE[r.state]);
 const priceOff = (r: Row) => r.priceDiffPct !== null && Math.abs(r.priceDiffPct) >= 0.01;
@@ -70,13 +71,13 @@ export function DoiChieuDonPage() {
     { key: 'ordered', header: 'SL đặt', type: 'qty', width: 80 },
     { key: 'received', header: 'Đã nhận', type: 'qty', width: 80, title: 'Từ phiếu nhập ĐÃ DUYỆT' },
     { key: 'pending', header: 'Đang chờ', type: 'qty', width: 80, title: 'Phiếu nhập nháp / chờ duyệt theo đơn — chưa vào sổ' },
-    { key: 'diff', header: 'Chênh', type: 'qty', width: 80, title: 'Đã nhận − đặt (âm = còn thiếu, dương = giao thừa)', render: (r) => <span className={r.diff < 0 ? 'mh-warn' : r.diff > 0 ? 'mh-bad' : ''}>{r.diff ? r.diff.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : ''}</span> },
+    { key: 'diff', header: 'Chênh', type: 'qty', width: 80, title: 'Đã nhận − đặt (âm = còn thiếu, dương = giao thừa)', render: (r) => <span className={r.diff < 0 ? 'mh-warn' : r.diff > 0 ? 'mh-bad' : ''}>{r.diff ? num(r.diff, 4) : ''}</span> },
     { key: 'state', header: 'Tình trạng', width: 170, value: (r) => label(r)[0] + (r.swappedTo.length ? ` → ${r.swappedTo.join(', ')}` : ''), render: (r) => <span className={`badge ${label(r)[1]}`} title={r.swappedTo.length ? `Nhận bằng mã ${r.swappedTo.join(', ')} thay cho ${r.sku}` : undefined}>{label(r)[0]}{r.swappedTo.length ? ` → ${r.swappedTo.join(', ')}` : ''}</span> },
     { key: 'invoice', header: 'Hoá đơn', width: 190, title: 'Hoá đơn NCC của đơn, gom từ các phiếu nhập theo đơn (hoá đơn ghi trên phiếu nhập / lập từ MH22). Phiếu nhập ngoài đơn: hoá đơn của chính phiếu',
       value: (r) => r.invoice?.text ?? '', render: (r) => (r.invoice ? <span className={`badge ${INV_CLS[r.invoice.state]}`}>{r.invoice.text}</span> : null) },
     { key: 'orderPrice', header: 'Giá đặt', type: 'price', width: 100, value: (r) => r.orderPrice ?? '', render: (r) => money(r.orderPrice) },
     { key: 'receivedPrice', header: 'Giá nhập (BQ)', type: 'price', width: 110, title: 'Đơn giá nhập bình quân các phiếu đã duyệt, quy về ĐVT và loại giá (gồm / chưa thuế) của đơn', value: (r) => r.receivedPrice ?? '', render: (r) => money(r.receivedPrice) },
-    { key: 'priceDiffPct', header: 'Lệch giá %', type: 'number', width: 85, value: (r) => r.priceDiffPct ?? '', render: (r) => (priceOff(r) ? <span className={Math.abs(r.priceDiffPct!) >= 2 ? 'mh-bad' : 'mh-warn'}>{r.priceDiffPct! > 0 ? '+' : ''}{r.priceDiffPct!.toLocaleString('vi-VN')}%</span> : '') },
+    { key: 'priceDiffPct', header: 'Lệch giá %', type: 'number', width: 85, value: (r) => r.priceDiffPct ?? '', render: (r) => (priceOff(r) ? <span className={Math.abs(r.priceDiffPct!) >= 2 ? 'mh-bad' : 'mh-warn'}>{r.priceDiffPct! > 0 ? '+' : ''}{num(r.priceDiffPct!)}%</span> : '') },
     { key: 'receipts', header: 'Phiếu nhập (theo vết)', width: 280, value: (r) => r.receipts.map((x) => `${x.docNo} ${dmy(x.docDate)} ${x.qty} ${x.unit}${x.status !== 'approved' ? ` (${STATUS_LABEL[x.status as keyof typeof STATUS_LABEL] ?? x.status})` : ''}`).join('; '),
       render: (r) => <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '2px 8px' }}>{r.receipts.map((x, i) => <span key={i} title={`${dmy(x.docDate)} · ${x.sku} · ${x.qty} ${x.unit} × ${money(x.price)}`}>{open(x.id, x.docNo || '(nháp)')}{x.status !== 'approved' && <span className="muted"> ({STATUS_LABEL[x.status as keyof typeof STATUS_LABEL] ?? x.status})</span>}</span>)}{!r.receipts.length && <span className="muted">chưa giao</span>}</span> },
   ];

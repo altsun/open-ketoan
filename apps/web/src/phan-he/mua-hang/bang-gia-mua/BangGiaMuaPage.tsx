@@ -24,6 +24,7 @@ import { xuatExcel } from '../thanh-phan/NhapExcelChung';
 import './bang-gia-mua.css';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): thẻ Tổng hợp · Chi tiết, kỳ áp dụng giá, Mặt hàng · Chi nhánh thực hiện bên trái; Nhà cung cấp · Hợp đồng · Cột hiển thị vào ngăn Bộ lọc (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { num, parseNum } from '@/lib/format';
 
 type Che = 'tong' | 'ct';
 type Cot = 'ck' | 'min' | 'minNcc' | 'diff';
@@ -31,12 +32,13 @@ interface MatHang { sku: string; name: string; unit: string; tax?: string }
 interface Chon { sku: string; partnerCode: string; contractCode: string }
 interface DongDon { sku: string; name: string; unit: string; qty: number; partnerCode: string; contractCode: string; base: number; net: number; taxCode?: string; min: number }
 
-const f0 = (n: number) => Math.round(n).toLocaleString('vi-VN');
+const f0 = (n: number) => num(Math.round(n));
 /** Đơn giá: giữ tối đa 2 số lẻ như lưới phiếu (vd 16.666,67). */
-const fGia = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const fGia = (n: number) => num(n, 2);
 const pct = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}%`;
 const dmy = (d: string) => (d ? d.split('-').reverse().join('/') : '');
-const soSL = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const soSL = (s: string | undefined) => { const n = parseNum(String(s ?? '')) ?? 0; return n > 0 ? n : 0; };
 const CHE_DS = [['tong', 'Tổng hợp'], ['ct', 'Chi tiết']] as const;
 const COT_DS: [Cot, string][] = [['ck', 'Chiết khấu (%)'], ['min', 'Giá thấp nhất'], ['minNcc', 'NCC giá thấp nhất'], ['diff', 'Chênh lệch tổng']];
 /** Ô bắt buộc còn trống trên thanh lọc: viền cam như `.bgm-loc .thieu`. */
@@ -389,9 +391,9 @@ export function BangGiaMuaPage() {
                     <tbody>{g.dong.map((x, j) => {
                       const l = kq?.lines[j]; const ck = l ? l.lineDiscount + (l.orderDiscount ?? 0) : null;
                       return (
-                        <tr key={x.sku}><td className="ma">{x.sku}</td><td className="ten" title={x.name}>{x.name}</td><td className="r">{x.qty.toLocaleString('vi-VN')}</td><td>{x.unit}</td>
+                        <tr key={x.sku}><td className="ma">{x.sku}</td><td className="ten" title={x.name}>{x.name}</td><td className="r">{num(x.qty)}</td><td>{x.unit}</td>
                           <td className="r" title="Đơn giá theo hợp đồng, chưa thuế, trước CK">{fGia(x.base)}</td>
-                          <td className="r">{l && l.gross ? `${(Math.round(((ck ?? 0) / l.gross) * 10000) / 100).toLocaleString('vi-VN')}%` : ''}</td>
+                          <td className="r">{l && l.gross ? `${num(Math.round(((ck ?? 0) / l.gross) * 10000) / 100)}%` : ''}</td>
                           <td className="r">{ck !== null ? f0(ck) : ''}</td>
                           <td className={`r${x.net > x.min ? ' up' : ''}`} title={x.net > x.min ? `Cao hơn giá thấp nhất ${fGia(x.min)} / ${x.unit}` : 'Giá thấp nhất'}>{fGia(x.net)}</td>
                           <td className="r"><b>{l ? f0(l.beforeTax) : f0(x.net * x.qty)}</b></td></tr>
@@ -498,7 +500,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         <HopTT kieu="vang" tieuDe={`Có ${nhieu.length} mức giá cùng thỏa mãn điều kiện`}
           nut={<><Link className="btn" to={linkHd(nhieu[0]!.contractCode)}>Xem hợp đồng</Link>
             <button className="btn" onClick={() => chep(`Bảng giá mua — ${r.h.sku} ${r.h.name}, ${tenNcc(nhieu[0]!.partnerCode)}, ${tenDv}: ${nhieu[0]!.fix}`, 'Đã chép nội dung — dán gửi bộ phận hợp đồng')}>Báo bộ phận hợp đồng</button></>}>
-          {tenNcc(nhieu[0]!.partnerCode)}, {tenDv}, SL {sl.toLocaleString('vi-VN')} {r.h.unit}: {nhieu[0]!.fix.replace(/ Phần mềm không tự chọn.*$/, '')} Hệ thống không tự chọn mức giá; các mức giá được tách khỏi so sánh cho đến khi xác nhận hợp đồng áp dụng (lọc theo Số hợp đồng).
+          {tenNcc(nhieu[0]!.partnerCode)}, {tenDv}, SL {num(sl)} {r.h.unit}: {nhieu[0]!.fix.replace(/ Phần mềm không tự chọn.*$/, '')} Hệ thống không tự chọn mức giá; các mức giá được tách khỏi so sánh cho đến khi xác nhận hợp đồng áp dụng (lọc theo Số hợp đồng).
           <div className="bgm-tt-ghi"><span className="bgm-tag gia">Cần làm rõ</span>Quy tắc ưu tiên khi nhiều mức giá cùng thỏa mãn</div>
         </HopTT>
       )}
@@ -514,7 +516,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         <div className="bgm-card"><div className="k">NCC có giá phù hợp</div><div className="v">{nccHop}/{nccCot.length}</div><div className="s">{r.h.sku} — {r.h.name}</div></div>
         <div className="bgm-card"><div className="k">Giá mua thấp nhất</div><div className="v min">{r.min ? fGia(r.min) : ''}</div><div className="s">/ {r.h.unit}, sau CK, chưa thuế</div></div>
         <div className="bgm-card"><div className="k">Giá mua cao nhất</div><div className="v">{r.max ? fGia(r.max) : ''}</div><div className="s">/ {r.h.unit}</div></div>
-        <div className="bgm-card"><div className="k">Chênh lệch tổng ({sl.toLocaleString('vi-VN')} {r.h.unit})</div>
+        <div className="bgm-card"><div className="k">Chênh lệch tổng ({num(sl)} {r.h.unit})</div>
           <div className="v up">{r.ok.length > 1 ? `+${f0((r.max - r.min) * sl)}` : ''}</div>
           <div className="s">{r.ok.length > 1 && r.min ? `+${pct(((r.max - r.min) / r.min) * 100)} so với giá thấp nhất` : 'Cần ít nhất 2 NCC có giá'}</div></div>
       </div>
@@ -546,7 +548,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
                     <td className="r">{k.base ? fGia(k.base) : ''}{k.gomThue && <span className="bgm-vat" title="Giá khai báo trên hợp đồng đã gồm VAT — phần mềm quy về giá chưa VAT để so sánh cùng cơ sở">quy từ giá gồm VAT</span>}</td>
                     <td className="r">{k.ckPct ? pct(k.ckPct) : '0%'}</td>
                     <td className={`r${laMin ? ' gmin' : ''}`}>{k.net ? fGia(k.net) : ''}</td>
-                    <td className="r">{sl.toLocaleString('vi-VN')}</td>
+                    <td className="r">{num(sl)}</td>
                     <td className="r">{k.net ? f0(k.net * sl) : ''}</td>
                     <td>{k.code === 'ok' ? <span className="bgm-tag ok">Còn hiệu lực</span> : <span className="bgm-tag gia" title={k.fix}>Cần làm rõ</span>}</td>
                     <td className="r">{!ok ? '' : dl > 0 ? <span className="up">+{f0(dl)} (+{pct((dl / (r.min * sl)) * 100)})</span> : <span className="gmin">Thấp nhất</span>}</td>

@@ -13,6 +13,7 @@ import { duongChiTietCs } from './NutThemCs';
 import { mucHoTro, type GiaTri } from './gia-tri';
 import { TEN_TRANG_THAI, type TrangThaiCs } from './trang-thai';
 import { hieuLuc, loaiText } from './loai-text';
+import { num } from '@/lib/format';
 
 // [2026-12-16 08:30 PM Nguyễn Văn Thủy] CSTM — thẻ Báo cáo theo mockup 06: bộ lọc tìm kiếm, tổng quan theo điều kiện lọc, 5 thẻ con (đóng góp)
 export type KieuBc = 'ds' | 'ncc' | 'nhom' | 'kt' | 'tung';
@@ -173,7 +174,7 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
       <div className="sap"><span>Sắp có hiệu lực (≤ 7 ngày)</span><b>{so.sap}</b></div>
       <div className="dung"><span>Tạm dừng</span><b>{so.dung}</b></div>
       <div className="het"><span>Hết hiệu lực</span><b>{so.het}</b></div>
-      <div className="gt"><span>Giá trị hỗ trợ dự kiến</span><b>{so.gt.toLocaleString('vi-VN')} ₫</b></div>
+      <div className="gt"><span>Giá trị hỗ trợ dự kiến</span><b>{num(so.gt)} ₫</b></div>
     </div>
     <div className="cs-thanh-loc"><Doan ds={KIEU_BC} chon={kieu} onChon={setKieu} /><span style={{ flex: 1 }} /><button type="button" className="btn btn-sm" onClick={() => window.print()} title="In báo cáo hoặc chọn Lưu thành PDF ở hộp in">Xuất PDF / In</button></div>
     {kieu === 'ds' ? <BangDs rows={ds} g={g} st={st} /> : kieu === 'tung' ? <BangTung rows={ds} g={g} st={st} /> : <BangGom rows={ds} kieu={kieu} g={g} st={st} onPick={(k) => pick(kieu, k)} />}

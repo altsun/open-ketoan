@@ -28,6 +28,7 @@ import { nhapLoai } from '@/lib/nhapExcel';
 import { CayNhomHang, indexNhom, MA_NGAN_DAI, useNhomHang, type NhomHang, type NhomIndex } from '@/components/CayNhomHang';
 import './lich-su.css';
 import './nhom-hang.css';
+import { num } from '@/lib/format';
 
 // [2026-11-12 Nguyễn Văn Thủy] ba ô như danh mục cũ: Mã nhóm hàng (tên ngắn trên cây), Mã ngắn (ghép mã hàng), Tên nhóm hàng (đầy đủ) (đóng góp)
 const QUY_TAC: Record<number, string> = { 1: '2 chữ số, không bắt đầu bằng 0', 2: '3 ký tự (chữ hoặc số)', 3: '1 ký tự (chữ hoặc số)' };
@@ -157,7 +158,7 @@ export function NhomHangPage() {
           {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: dòng tiêu đề nhỏ của bảng (ô trạng thái đã vào Bộ lọc) (đóng góp) */}
           <div className="row" style={{ gap: 8, justifyContent: 'flex-end', alignItems: 'center', padding: '4px 8px' }}>
             {chain.length > 0 && !tr.dangXoa && <span className="muted" style={{ fontSize: 12 }}>{ix.path(sel)}</span>}
-            <b>{tr.dangXoa ? <>Nhóm hàng đã xoá <span className="muted">({tr.so.toLocaleString('vi-VN')})</span></> : <>Mặt hàng <span className="muted">({tongDong.toLocaleString('vi-VN')})</span></>}</b>
+            <b>{tr.dangXoa ? <>Nhóm hàng đã xoá <span className="muted">({num(tr.so)})</span></> : <>Mặt hàng <span className="muted">({num(tongDong)})</span></>}</b>
           </div>
           <ErrorBox error={mh.error ? errorText(mh.error) : null} />
           {tr.dangXoa ? tr.luoi({ xuat: xuatMH, cot: nb.cot }) : mh.isLoading ? <Loading /> : (
@@ -232,7 +233,7 @@ export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string 
                             {x.skuCode ? <span className="nh3-ma mono">{x.skuCode}</span> : <span className="nh3-ma chua">{tienToCha(ix, x.code) ? 'theo trên' : 'chưa mã'}</span>}{x.isFixed && <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 4 }} title="Nhóm cố định của hệ thống: không đổi tên / mã, không xoá">Cố định</span>}
                             <span className="nh3-ten">{x.name}</span>
                             {trungMa(x) && <span className="nh3-trung" title="Cùng mã ngắn với nhóm khác cùng cấp — mã hàng sẽ trùng đầu">trùng mã</span>}
-                            <span className="nh3-sl">{(tongMH.get(x.code) ?? 0).toLocaleString('vi-VN')}</span>
+                            <span className="nh3-sl">{num(tongMH.get(x.code) ?? 0)}</span>
                             {on && <>
                               {canWrite && <button type="button" className="nh3-nut" title="Sửa nhóm" onClick={(e) => { e.stopPropagation(); setForm({ mode: 'edit', code: x.code }); }}><Pencil size={12} /></button>}
                               <button type="button" className="nh3-nut" title="Lịch sử" onClick={(e) => { e.stopPropagation(); setLichSu(x); }}><History size={12} /></button>

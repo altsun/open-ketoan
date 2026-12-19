@@ -21,6 +21,7 @@ import { PhanBoTuan, type NhanHanMuc } from './PhanBoTuan'; // [2026-12-11 04:00
 import { BangNho } from '@/components/khung';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thẻ Đến hạn theo bố cục chung như MH11 (ThanhDanhSach · ô Tình trạng tuổi nợ · ngăn Bộ lọc · bảng gọn) (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
+import { num, parseNum } from '@/lib/format';
 
 interface Credit {
   asOf: string;
@@ -86,7 +87,7 @@ function Limits({ asOf }: { asOf: string }) {
             { key: 'branchCode', header: 'Chi nhánh', value: (r) => names.branchName(r.branchCode) },
             { key: 'target', header: 'Chỉ tiêu', className: 'num', render: (r) => vnd(r.target) },
             { key: 'done', header: 'Đã nhập (trước thuế)', className: 'num', render: (r) => vnd(r.done) },
-            { key: 'pct', header: 'Tỷ lệ', className: 'num', render: (r) => `${Number(r.pct).toLocaleString('vi-VN')}%` },
+            { key: 'pct', header: 'Tỷ lệ', className: 'num', render: (r) => `${num(Number(r.pct))}%` },
             { key: 'bar', header: '', width: 240, noFilter: true, noSort: true, noExport: true, render: (r) => <div className="mh-bar"><span className="used" style={{ width: `${Math.min(100, r.pct)}%` }} /></div> },
           ]} />
         </div>
@@ -120,7 +121,7 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
         <select className="select input" value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Phần chưa phân bổ</option>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
         <span>→</span>
         <select className="select input" value={to} onChange={(e) => setTo(e.target.value)}>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
-        <input className="input num" style={{ width: 130 }} value={amount.toLocaleString('vi-VN')} onChange={(e) => setAmount(Number(e.target.value.replace(/\./g, '')) || 0)} />
+        <input className="input num" style={{ width: 130 }} value={num(amount)} onChange={(e) => setAmount(parseNum(e.target.value) ?? 0)} />
         <button className="btn btn-sm btn-primary" disabled={amount <= 0 || amount > max} onClick={() => void transfer()}>Chuyển</button>
         <span className="muted" style={{ fontSize: 11 }}>Tối đa {vnd(max)}{from ? ' (phần còn trống = hạn mức − nợ đã ghi − đang chờ)' : ''}</span>
         <span className="muted" style={{ fontSize: 11 }}>{b.weekSource === 'mac-dinh' ? 'Sửa phân bổ mặc định' : 'Sửa phân bổ tuần này'}; ghi nhật ký trước / sau (MH10)</span>

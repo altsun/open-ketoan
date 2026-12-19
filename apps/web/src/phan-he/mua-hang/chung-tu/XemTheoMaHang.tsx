@@ -17,6 +17,7 @@ import { KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, today, useNames, type MhData, t
 import { dmy } from '../chung';
 
 import { congNo } from './tienPhieu';
+import { num } from '@/lib/format';
 
 type Dir = 'order' | 'in' | 'out';
 const dirOf = (d: StoredDoc, l: LineCalc): Dir | null => {
@@ -103,7 +104,7 @@ export function XemTheoMaHang({ docs, data, mode, partnerName, khoText, onOpen, 
       { key: 'taxCode', header: 'Thuế suất', width: 80, value: (r) => TAX_LABEL[r.l.taxCode] ?? r.l.taxCode },
       { key: 'tax', header: 'Tiền thuế GTGT', type: 'money', width: 110, sum: true, value: (r) => sign(r) * r.l.tax },
       { key: 'total', header: 'Tổng thanh toán (sau CK, gồm thuế)', type: 'money', width: 160, sum: true, value: (r) => sign(r) * r.total, title: '= Tiền hàng sau CK + tiền thuế — số phải trả NCC của dòng' },
-      { key: 'debtState', header: 'Công nợ của phiếu', width: 170, title: 'Tình trạng công nợ cả phiếu chứa dòng này (đã trả / còn lại tính theo phiếu, không chia theo dòng)', value: (r) => { const c = congNo(r.doc, asOf); return c ? (c.left > 0 ? `${c.text} · còn ${c.left.toLocaleString('vi-VN')}` : c.text) : ''; } },
+      { key: 'debtState', header: 'Công nợ của phiếu', width: 170, title: 'Tình trạng công nợ cả phiếu chứa dòng này (đã trả / còn lại tính theo phiếu, không chia theo dòng)', value: (r) => { const c = congNo(r.doc, asOf); return c ? (c.left > 0 ? `${c.text} · còn ${num(c.left)}` : c.text) : ''; } },
       { key: 'lot', header: 'Số lô', width: 90, value: (r) => r.l.lotNo ?? '' },
       { key: 'exp', header: 'Hạn dùng', width: 90, value: (r) => dmy(r.l.expDate) },
     ];

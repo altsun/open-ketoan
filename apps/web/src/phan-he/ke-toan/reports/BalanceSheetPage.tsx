@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, periodFrom } from '@/lib/format';
+import { date, defaultFrom, defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -84,7 +84,7 @@ export function BalanceSheetPage() {
                   <div style={{ marginTop: 6, maxWidth: 900 }}>
                   {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
                   <BangNho rows={d.longTerm.closing} rowKey={(m, i) => String(i)} columns={[
-                    { key: 'note', header: 'Khoản', render: (m) => <>{m.note}{m.requested > m.amount && <span className="text-bad"> — khai {m.requested.toLocaleString('vi-VN')}, vượt số dư</span>}</> },
+                    { key: 'note', header: 'Khoản', render: (m) => <>{m.note}{m.requested > m.amount && <span className="text-bad"> — khai {num(m.requested)}, vượt số dư</span>}</> },
                     { key: 'from', header: 'Từ chỉ tiêu', className: 'mono' },
                     { key: 'to', header: 'Sang chỉ tiêu', className: 'mono' },
                     { key: 'amount', header: 'Số chuyển', className: 'num', render: (m) => <><Money value={m.amount} blankZero={false} /></> },

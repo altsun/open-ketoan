@@ -16,7 +16,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { CheckCheck } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dateTime, defaultTo, periodFrom } from '@/lib/format';
+import { dateTime, defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, StatusBadge } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -79,7 +79,7 @@ export function CashTransfersPage() {
   });
   const doConfirm = () => {
     const sum = picked.reduce((s, r) => s + r.total, 0);
-    if (window.confirm(`Xác nhận nơi nhận ĐÃ NHẬN TIỀN của ${picked.length} phiếu, tổng ${sum.toLocaleString('vi-VN')} đ?\nĐã đối chiếu quỹ / sao kê ngân hàng nơi nhận. Phần mềm sẽ ghi bút toán nơi nhận (Nợ tiền / Có 11319).`)) {
+    if (window.confirm(`Xác nhận nơi nhận ĐÃ NHẬN TIỀN của ${picked.length} phiếu, tổng ${num(sum)} đ?\nĐã đối chiếu quỹ / sao kê ngân hàng nơi nhận. Phần mềm sẽ ghi bút toán nơi nhận (Nợ tiền / Có 11319).`)) {
       setNotice(null);
       confirm.mutate(picked.map((r) => r.id));
     }
@@ -125,7 +125,7 @@ export function CashTransfersPage() {
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             {canWrite && tab !== 'confirmed' && picked.length > 0 && (
               <button type="button" className="btn btn-sm" disabled={confirm.isPending} onClick={doConfirm} title="Ghi bút toán nơi nhận (Nợ tiền / Có 11319) cho các phiếu đã tích (chờ xác nhận)">
-                <CheckCheck size={15} className="text-ok" /> Xác nhận đã nhận tiền {`${picked.length} phiếu (${picked.reduce((s, r) => s + r.total, 0).toLocaleString('vi-VN')} đ)`}
+                <CheckCheck size={15} className="text-ok" /> Xác nhận đã nhận tiền {`${picked.length} phiếu (${num(picked.reduce((s, r) => s + r.total, 0))} đ)`}
               </button>
             )}
             <PrintButton small screen="Q2" templates={CASH_TRANSFER_TEMPLATES} title="In các phiếu đã tích" getDocs={() => toPrint.map(sheetOf)} />

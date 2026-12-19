@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
-import { date } from '@/lib/format';
+import { date, num as soTheoNgonNgu } from '@/lib/format';
 import { LedgerForm, OrgHead, Signs, Foot, Fields, m, mb, screenTemplate, type Col, type LedgerCol, type PrintCtx, type PrintTemplate, type Row, type Sign } from '@/components/print';
 
 const REPORT_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, { title: 'Kế toán trưởng' }, { title: 'Giám đốc', note: '(Ký, họ tên, đóng dấu)' }];
@@ -111,7 +111,7 @@ export interface ChecksPrintData {
 export interface ChecksSheet { from: string; to: string; branchCodes: string; checks: ChecksPrintData }
 
 const INVOICE_STATUS: Record<string, string> = { replaced: 'Đã bị thay thế', adjusted: 'Đã điều chỉnh', cancelled: 'Đã huỷ' };
-const n = (v: number) => v.toLocaleString('vi-VN');
+const n = (v: number) => soTheoNgonNgu(v);
 const docCols = (noteHead: string): Col<DocItem>[] => [
   { h: 'STT', w: 30, center: true, v: (_, i) => i + 1 },
   { h: 'Ngày', w: 66, center: true, v: (r) => date(r.docDate) },

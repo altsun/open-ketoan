@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ngayCT, TAX_RATE, defaultUnitFor, priceFor, ratioOf, supplierItemsOf, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { Modal, NumInput } from '@/components/ui';
-import { price as donGia, roundPrice } from '@/lib/format';
+import { price as donGia, roundPrice, num } from '@/lib/format';
 import { purchaseApi, type MhData } from '../du-lieu';
 import { useNeedOf } from '../ton-max/api';
 
@@ -99,9 +99,9 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
                   <td className="mono">{r.sku}{r.nccSku ? <div className="muted" style={{ fontSize: 10.5 }}>NCC: {r.nccSku}</div> : null}</td>
                   <td>{r.name}{!r.declared && <span className="badge badge-gray" style={{ marginLeft: 4 }} title="Chưa khai trong danh mục mặt hàng của NCC — lấy từ lịch sử mua">lịch sử</span>}{!r.inCatalog && cat.data && <span className="badge badge-warn" style={{ marginLeft: 4 }}>chưa có trong danh mục hàng</span>}</td>
                   <td>{r.us.length > 1 ? <select className="select input" style={{ width: 118 }} value={r.us.find((u) => u.unit.toLowerCase() === r.unit.toLowerCase())?.unit ?? r.unit} onChange={(e) => { setUnitPick({ ...unitPick, [r.sku]: e.target.value }); setPrice(({ [r.sku]: _x, ...rest }) => rest); setQty(({ [r.sku]: _q, ...rest }) => rest); }}>{r.us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (×${u.ratio})` : ''}</option>)}</select> : r.unit}</td>
-                  <td className="num" style={{ whiteSpace: 'nowrap', fontSize: 12 }} title={stockOf(r.sku)?.note || undefined}>{stockOf(r.sku) ? <>{stockOf(r.sku)!.kho.toLocaleString('vi-VN')} · {stockOf(r.sku)!.shop.toLocaleString('vi-VN')}{stockOf(r.sku)!.note ? <span className="muted"> *</span> : null}</> : <span className="muted">—</span>}</td>
-                  <td style={{ fontSize: 11.5 }}>{r.lastDate ? `${dmy(r.lastDate)} · ${r.lastQty?.toLocaleString('vi-VN')} ${r.lastUnit ?? ''} × ${donGia(r.lastPrice)}` : <span className="muted">chưa mua</span>}</td>
-                  {doc.kind === 'order' && <td className="num" title={r.reason}>{r.suggest ? <b>{r.suggest.toLocaleString('vi-VN')} {r.unit}</b> : <span className="muted">—</span>}</td>}
+                  <td className="num" style={{ whiteSpace: 'nowrap', fontSize: 12 }} title={stockOf(r.sku)?.note || undefined}>{stockOf(r.sku) ? <>{num(stockOf(r.sku)!.kho)} · {num(stockOf(r.sku)!.shop)}{stockOf(r.sku)!.note ? <span className="muted"> *</span> : null}</> : <span className="muted">—</span>}</td>
+                  <td style={{ fontSize: 11.5 }}>{r.lastDate ? `${dmy(r.lastDate)} · ${num(r.lastQty)} ${r.lastUnit ?? ''} × ${donGia(r.lastPrice)}` : <span className="muted">chưa mua</span>}</td>
+                  {doc.kind === 'order' && <td className="num" title={r.reason}>{r.suggest ? <b>{num(r.suggest)} {r.unit}</b> : <span className="muted">—</span>}</td>}
                   <td className="num"><NumInput style={{ width: 90 }} value={q(r.sku, r.suggest)} placeholder="0" onChange={(n) => setQty({ ...qty, [r.sku]: n ?? 0 })} /></td>
                   <td className="num"><NumInput style={{ width: 100 }} value={price[r.sku] ?? r.suggestedPrice} onChange={(n) => setPrice({ ...price, [r.sku]: n ?? 0 })} /></td>
                   <td className="muted" style={{ fontSize: 11 }}>{r.priceSource}</td>

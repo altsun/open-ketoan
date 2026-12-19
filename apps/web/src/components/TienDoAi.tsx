@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { aiApi } from '@/lib/ai';
 import './tien-do-ai.css';
+import { num } from '@/lib/format';
 
 const BUOC = [['gui', 'Gửi tệp'], ['xem', 'AI xem tài liệu'], ['viet', 'Ghi kết quả'], ['doi_chieu', 'Đối chiếu danh mục']] as const;
 /** AI im lặng quá số giây này thì báo người dùng. */
@@ -24,7 +25,7 @@ export function TienDoAi({ ma, giay }: { /** Mã gửi kèm lượt đọc (taoM
     : matDau ? 'Máy chủ vừa khởi động lại, lượt đọc này có thể đã dừng. Bấm đọc lại'
     : !td ? 'Đang tải tệp lên máy chủ'
     : cham ? `AI chưa phản hồi thêm ${td.imLangGiay} giây, vẫn đang chờ`
-    : td.giaiDoan === 'viet' ? `AI đang ghi kết quả: ${td.kyTu.toLocaleString('vi-VN')} ký tự${td.soDong ? `, ${td.soDong.toLocaleString('vi-VN')} dòng hàng` : ''}`
+    : td.giaiDoan === 'viet' ? `AI đang ghi kết quả: ${num(td.kyTu)} ký tự${td.soDong ? `, ${num(td.soDong)} dòng hàng` : ''}`
     : td.dong.filter((d) => d.loai === 'viec').at(-1)?.chu ?? 'Đang chạy';
   return <div className="tda" role="status">
     <div className="tda-buoc">{BUOC.map(([k, ten], i) => <div key={k} className={`tda-b ${i < o || td?.trangThai === 'xong' ? 'xong' : i === o && !matDau && td?.trangThai !== 'loi' ? 'dang' : ''}`}><i />{ten}</div>)}</div>

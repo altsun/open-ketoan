@@ -19,7 +19,7 @@ import '../mua-hang.css';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { DateRange } from '@/components/filters';
-import { today } from '@/lib/format';
+import { today, num } from '@/lib/format';
 import { BangNho, useNutBang } from '@/components/khung';
 
 export type GroupBy = 'partner' | 'brand' | 'industry' | 'group' | 'sku' | 'branch';
@@ -45,7 +45,7 @@ export function TongHopTheoNhom({ from, to, gomBanDau = 'sku', anThe, chiThe, ba
     { key: 'giftQty', header: 'SL tặng', type: 'qty', width: 80, sum: groupBy === 'sku', title: 'SL hàng tặng quy về ĐVT nhỏ nhất' },
     { key: 'returnQty', header: 'SL trả', type: 'qty', width: 70, sum: groupBy === 'sku', title: 'SL trả NCC quy về ĐVT nhỏ nhất' },
     { key: 'invoiceUnit', header: 'ĐVT trên hoá đơn', width: 100, title: 'ĐVT ghi trên phiếu / hoá đơn NCC (nhiều ĐVT thì liệt kê)' },
-    { key: 'invoiceQty', header: 'SL mua theo hoá đơn', type: 'qty', width: 120, value: (r) => r.invoiceQty ?? r.invoiceQtyText, render: (r) => (r.invoiceQty !== null ? r.invoiceQty.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : <span title="Mua theo nhiều ĐVT">{r.invoiceQtyText}</span>), title: 'SL mua đúng như trên hoá đơn (theo ĐVT trên hoá đơn)' },
+    { key: 'invoiceQty', header: 'SL mua theo hoá đơn', type: 'qty', width: 120, value: (r) => r.invoiceQty ?? r.invoiceQtyText, render: (r) => (r.invoiceQty !== null ? num(r.invoiceQty, 4) : <span title="Mua theo nhiều ĐVT">{r.invoiceQtyText}</span>), title: 'SL mua đúng như trên hoá đơn (theo ĐVT trên hoá đơn)' },
     { key: 'gross', header: 'Tiền hàng trước CK', type: 'money', width: 130, sum: true },
     { key: 'discount', header: 'Chiết khấu', type: 'money', width: 110, sum: true },
     { key: 'net', header: 'Giá trị nhập', type: 'money', width: 130, sum: true },

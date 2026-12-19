@@ -11,6 +11,7 @@ import { BangDong, BangNho } from '@/components/khung';
 import { ErrorBox, Loading } from '@/components/ui';
 import { P } from '../du-lieu';
 import '../mua-hang.css';
+import { num } from '@/lib/format';
 
 interface SuffixRow { suffix: string; label: string; count: number; samples: { sku: string; name: string; parentSku: string }[]; separate: boolean }
 interface VariantKind { code: string; name: string; legacySuffix: string; taxFlow: string; taxSku: string; note: string; products: number }
@@ -79,7 +80,7 @@ export function BienTheMatHangPage() {
           <BangDong<SuffixRow> rows={q.data.suffixes} rowKey={(r) => r.suffix} rowClass={(r) => (sep.includes(r.suffix) ? 'mh-row-pick' : undefined)} cot={[
             { key: 'suffix', ten: 'Đuôi', title: 'Phần thêm sau mã gốc để ra mã con, vd 110154035Q', oClass: () => 'mono', o: (r) => <b>{r.suffix}</b> },
             { key: 'label', ten: 'Ý nghĩa', title: 'Loại hàng của đuôi theo quy tắc mã hàng', o: (r) => r.label },
-            { key: 'count', ten: 'Số mã con', so: true, title: 'Số mặt hàng trong danh mục có mã cha và mang đuôi này', o: (r) => r.count.toLocaleString('vi-VN') },
+            { key: 'count', ten: 'Số mã con', so: true, title: 'Số mặt hàng trong danh mục có mã cha và mang đuôi này', o: (r) => num(r.count) },
             { key: 'mau', ten: 'Ví dụ', title: 'Vài mã con ← mã gốc của nó', o: (r) => <span style={{ fontSize: 12 }}>{r.samples.length ? r.samples.map((x) => <div key={x.sku}><span className="mono">{x.sku}</span> ← <span className="mono">{x.parentSku}</span> <span className="muted">{x.name}</span></div>) : <span className="muted">chưa có mã</span>}</span> },
             { key: 'cach', ten: 'Khi phân tích đặt hàng', title: 'Gộp vào mã gốc: cộng dồn số của mã con vào mã gốc. Tách riêng: mã con là một dòng riêng, đặt riêng', o: (r) => (
               <select className="select input" style={{ width: 170 }} value={sep.includes(r.suffix) ? 'sep' : 'merge'} onChange={(e) => toggle(r.suffix, e.target.value === 'sep')}>

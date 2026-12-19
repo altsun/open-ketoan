@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, defaultTo, periodFrom } from '@/lib/format';
+import { defaultFrom, defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -51,7 +51,7 @@ export function DebtByEmployeePage() {
 
   const rows = useMemo((): EmpGrid[] => {
     if (!d) return [];
-    if (!byPartner) return d.employees.map((e) => ({ ...e, partnerCode: '', partnerName: `${e.partners.toLocaleString('vi-VN')} đối tượng`, kind: 'data' }));
+    if (!byPartner) return d.employees.map((e) => ({ ...e, partnerCode: '', partnerName: `${num(e.partners)} đối tượng`, kind: 'data' }));
     return d.employees.flatMap((e): EmpGrid[] => [
       { ...e, partnerCode: '', partnerName: '', kind: 'group' },
       ...d.rows.filter((r) => r.employeeCode === e.employeeCode).map((r): EmpGrid => ({ ...r, kind: 'data' })),
@@ -82,7 +82,7 @@ export function DebtByEmployeePage() {
           <div className="kpis">
             <div className="card kpi"><div className="label">Dư Nợ cuối kỳ</div><div className="value"><Money value={d.totals.closingDebit} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Dư Có cuối kỳ</div><div className="value"><Money value={d.totals.closingCredit} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Số nhân viên</div><div className="value">{d.employees.filter((e) => e.employeeCode).length.toLocaleString('vi-VN')}</div></div>
+            <div className="card kpi"><div className="label">Số nhân viên</div><div className="value">{num(d.employees.filter((e) => e.employeeCode).length)}</div></div>
           </div>
         )}
         <div className="card">

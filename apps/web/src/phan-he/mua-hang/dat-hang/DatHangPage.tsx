@@ -25,7 +25,7 @@ import { ChuaPhanCap, useMotChiNhanh } from '../ton-max/chung';
 // [2026-12-15 01:35 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Hiện · Tìm | Lập đơn đặt · Công thức · Xuất Excel · Bộ lọc Nhóm hàng · Cột), bảng gọn; bỏ FilterLayout + dải nút riêng (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
-import { roundPrice } from '@/lib/format';
+import { roundPrice, num as soTheoNgonNgu } from '@/lib/format';
 import '../mua-hang.css';
 
 type Row = AnalysisRow & { _group?: string; _key: string };
@@ -219,22 +219,22 @@ export function DatHangPage() {
           chiNhanh={{ value: cn.value, onChange: cn.onChange }}
           /* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Hiện · Tìm từ `trai` vào Bộ lọc; Công thức (MH18) vào mũi tên Thêm; Lập đơn đặt trên thanh "Đã chọn N" (đóng góp) */
           them={{ luaChon: [{ key: 'cong-thuc', label: 'Công thức (MH18)', onClick: () => navigate('/mua-hang/cong-thuc') }] }}
-          chon={{ so: Object.values(sel).filter(Boolean).length, boChon: () => setSel({}), thaoTac: <button className="btn btn-sm btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button> }}
+          chon={{ so: Object.values(sel).filter(Boolean).length, boChon: () => setSel({}), thaoTac: <button className="btn btn-sm btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${soTheoNgonNgu(Math.round(money))}đ` : ''})</button> }}
           boLoc={bl.boLoc(<>
             <div className="field"><label title="Lọc nhanh theo SL cần nhập (công thức MH18)">Hiện</label><select className="select input" value={bl.nhap.quick} onChange={(e) => bl.dat('quick', e.target.value as Quick)}>
-              <option value="need">Mã cần nhập ({stats.need.toLocaleString('vi-VN')})</option>
-              <option value="over">Mã đang dư ({stats.over.toLocaleString('vi-VN')})</option>
-              <option value="pending">Đang có đơn chưa về ({stats.pending.toLocaleString('vi-VN')})</option>
-              <option value="nopartner">Chưa rõ NCC ({stats.nopartner.toLocaleString('vi-VN')})</option>
-              <option value="">Tất cả mã ({stats.all.toLocaleString('vi-VN')})</option>
+              <option value="need">Mã cần nhập ({soTheoNgonNgu(stats.need)})</option>
+              <option value="over">Mã đang dư ({soTheoNgonNgu(stats.over)})</option>
+              <option value="pending">Đang có đơn chưa về ({soTheoNgonNgu(stats.pending)})</option>
+              <option value="nopartner">Chưa rõ NCC ({soTheoNgonNgu(stats.nopartner)})</option>
+              <option value="">Tất cả mã ({soTheoNgonNgu(stats.all)})</option>
             </select></div>
             <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} />
             <ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />
           </>)} />
         {/* [2026-11-27 kiennt] NT-MH-028 — tên NCC dài cắt bằng "…" trong tab (không đè tab bên), rê chuột xem đủ tên (đóng góp) */}
         {nccTabs.length > 0 && <div className="mh02-tabs" role="tablist" title="Mỗi NCC một tab — Lập đơn đặt chỉ lấy các mã đã chọn của tab đang mở">
-          <button type="button" role="tab" className={curNcc ? '' : 'on'} onClick={() => setNcc('')}>Tất cả NCC <span>{base.length.toLocaleString('vi-VN')}</span></button>
-          {nccTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={`${curNcc === k ? 'on' : ''}${k === '~' ? ' none' : ''}`} title={k === '~' ? 'Mã chưa nhập lần nào và chưa NCC nào khai bán' : `${x.name} (${k}) — ${x.n} mã`} onClick={() => setNcc(k)}><b>{x.name}</b><span>{x.n.toLocaleString('vi-VN')}</span></button>)}
+          <button type="button" role="tab" className={curNcc ? '' : 'on'} onClick={() => setNcc('')}>Tất cả NCC <span>{soTheoNgonNgu(base.length)}</span></button>
+          {nccTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={`${curNcc === k ? 'on' : ''}${k === '~' ? ' none' : ''}`} title={k === '~' ? 'Mã chưa nhập lần nào và chưa NCC nào khai bán' : `${x.name} (${k}) — ${x.n} mã`} onClick={() => setNcc(k)}><b>{x.name}</b><span>{soTheoNgonNgu(x.n)}</span></button>)}
         </div>}
         {/* [2026-11-25 kiennt] NT-MH-010 — bỏ dải ô đếm (Tổng mã / Cần nhập / Đang dư / Đơn chưa về / Chưa rõ NCC); lọc nhanh chuyển thành ô chọn "Hiện" trên hàng công cụ, có số mã từng loại (đóng góp) */}
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
@@ -267,7 +267,7 @@ export function DatHangPage() {
 /** Dòng tiêu đề nhóm NCC: nợ hiện tại, phần quá hạn, hạn mức còn lại, điều khoản thanh toán — xem trước khi lập đơn. */
 function NccNo({ s }: { s?: SupplierRow }) {
   if (!s) return null;
-  const vn = (n: number) => Math.round(n).toLocaleString('vi-VN');
+  const vn = (n: number) => soTheoNgonNgu(Math.round(n));
   const left = s.creditLimit ? s.creditLimit - s.creditUsed : null;
   return (
     <span className="muted" style={{ fontSize: 11.5, fontWeight: 400, marginLeft: 12 }}
@@ -281,7 +281,7 @@ function NccNo({ s }: { s?: SupplierRow }) {
   );
 }
 
-const dayFmt = (d: number) => `${d.toLocaleString('vi-VN', { maximumFractionDigits: d < 10 ? 1 : 0 })} ngày`;
+const dayFmt = (d: number) => `${soTheoNgonNgu(d, d < 10 ? 1 : 0)} ngày`;
 /** Số ngày đủ bán, tô màu: đỏ dưới số ngày cần đủ hàng (MH18), xanh vừa đủ, vàng nhiều hơn 4 lần (đặt / tồn nhiều). */
 function DayChip({ d, cover, strong }: { d: number | null; cover: number; strong?: boolean }) {
   if (d === null) return <span className="muted">—</span>;

@@ -30,6 +30,7 @@ import { dmy } from '../chung';
 import '../mua-hang.css';
 import { TienDoHopDong } from './TienDoHopDong'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ theo kế hoạch (đóng góp)
 import { BangNho, useNutBang } from '@/components/khung';
+import { num } from '@/lib/format';
 
 /** Giá trị ô hợp đồng: '' = mọi hợp đồng, '-' = ngoài hợp đồng, còn lại = số hợp đồng. */
 const KHONG_HD = '-';
@@ -253,7 +254,7 @@ export function DoiChieuGiaHopDongPage() {
     { key: 'invoicePrice', header: 'Giá hoá đơn', type: 'money', width: 120, title: 'Giá theo hoá đơn NCC đính vào phiếu (MH22), quy cùng ĐVT. — = chưa có hoá đơn', value: (r) => r.invoicePrice ?? '', render: (r) => giaO(r, r.invoicePrice) },
     { key: 'invoiceNos', header: 'Số hoá đơn', width: 130, hidden: true },
     { key: 'diff', header: 'Chênh / ĐVT', type: 'money', width: 110, title: 'Giá hoá đơn (chưa có hoá đơn: giá phiếu nhập) trừ giá thoả thuận', value: (r) => r.diff ?? '', render: (r) => (r.diff === null ? '' : <span className={r.diff > 0 ? 'mh-bad' : r.diff < 0 ? 'mh-ok' : 'muted'}>{r.diff > 0 ? '+' : ''}{vnd(r.diff)}</span>) },
-    { key: 'diffPct', header: '%', width: 70, value: (r) => (r.diffPct === null ? '' : `${r.diffPct > 0 ? '+' : ''}${r.diffPct.toLocaleString('vi-VN')}%`) },
+    { key: 'diffPct', header: '%', width: 70, value: (r) => (r.diffPct === null ? '' : `${r.diffPct > 0 ? '+' : ''}${num(r.diffPct)}%`) },
     { key: 'diffAmount', header: 'Tiền chênh', type: 'money', width: 120, sum: true, value: (r) => r.diffAmount ?? 0 },
     { key: 'fixAt', header: 'Nên sửa ở đâu', width: 330, title: 'Gợi ý theo các mức giá đang lệch: hoá đơn khác phiếu → điều chỉnh phiếu nhập; hoá đơn khác giá thoả thuận → điều chỉnh giá hợp đồng hoặc đề nghị NCC xuất lại hoá đơn' },
     { key: 'source', header: 'Giá thoả thuận lấy từ', width: 190, hidden: true },
@@ -302,7 +303,7 @@ export function ThucHienHopDongPage() {
     { key: 'ordered', header: 'Đã đặt', type: 'money', width: 125, sum: true, title: 'Tiền hàng chưa thuế theo đơn đặt hàng đã duyệt trong kỳ' },
     { key: 'received', header: 'Đã nhận', type: 'money', width: 125, sum: true, title: 'Tiền hàng chưa thuế theo phiếu nhập đã duyệt trừ phiếu trả hàng, trong kỳ' },
     { key: 'invoiced', header: 'Đã nhận hoá đơn', type: 'money', width: 130, sum: true, title: 'Tiền hàng chưa thuế của các hoá đơn NCC (MH22) đính vào phiếu nhập của hợp đồng — mỗi hoá đơn tính một lần. Không cộng với phiếu nhập (không phải hai lần mua)' },
-    { key: 'progress', header: 'Tiến độ', width: 80, value: (r) => (r.progress === null ? '' : `${r.progress.toLocaleString('vi-VN')}%`), title: 'Đã nhận / giá trị hợp đồng (cùng chưa thuế)' },
+    { key: 'progress', header: 'Tiến độ', width: 80, value: (r) => (r.progress === null ? '' : `${num(r.progress)}%`), title: 'Đã nhận / giá trị hợp đồng (cùng chưa thuế)' },
     { key: 'remainingValue', header: 'Còn lại theo giá trị', type: 'money', width: 140, value: (r) => r.remainingValue ?? '', hidden: true },
     { key: 'paid', header: 'Đã thanh toán', type: 'money', width: 125, sum: true, title: 'Phiếu trả tiền / ứng trước NCC đã duyệt trong kỳ (gồm chiết khấu thanh toán được trừ)' },
     { key: 'debt', header: 'Còn phải trả', type: 'money', width: 125, sum: true, title: 'Theo sổ công nợ thực tế đến ngày cuối kỳ: nợ còn mở của các phiếu thuộc hợp đồng (NCC chỉ một hợp đồng: gồm cả số dư đầu kỳ)' },
@@ -384,11 +385,11 @@ export function RaSoatHopDongPage() {
             {(q.data?.rules ?? []).map((r) => (
               <button key={r.rule} type="button" className={`card kpi${rule === r.rule ? ' active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer', minWidth: 170, outline: rule === r.rule ? '2px solid var(--nav)' : undefined }} title={`${r.label} — mức hiện tại: ${MUC[r.level]?.[0] ?? r.level}. Chọn để lọc`} onClick={() => setRule(rule === r.rule ? '' : r.rule)}>
                 <div className="label">{r.label}</div>
-                <div className={`value ${r.count ? 'mh-bad' : 'mh-ok'}`}>{r.count.toLocaleString('vi-VN')}</div>
+                <div className={`value ${r.count ? 'mh-bad' : 'mh-ok'}`}>{num(r.count)}</div>
                 <span className={`badge ${MUC[r.level]?.[1] ?? ''}`}>{MUC[r.level]?.[0] ?? r.level}</span>
               </button>))}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {q.data?.total.toLocaleString('vi-VN')} phiếu mua (chưa huỷ) trong kỳ{q.data?.internal ? ` · bỏ qua ${q.data.internal.toLocaleString('vi-VN')} phiếu nội bộ (NCC là chi nhánh / đơn vị cùng công ty, không cần hợp đồng)` : ''}{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {num(q.data?.total)} phiếu mua (chưa huỷ) trong kỳ{q.data?.internal ? ` · bỏ qua ${num(q.data.internal)} phiếu nội bộ (NCC là chi nhánh / đơn vị cùng công ty, không cần hợp đồng)` : ''}{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
           <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
             <button type="button" role="tab" className={`tab ${xem === 'phieu' ? 'active' : ''}`} title="Từng phiếu vi phạm và nguyên nhân" onClick={() => setXem('phieu')}>Theo phiếu <span className="muted">{rows.length}</span></button>
             <button type="button" role="tab" className={`tab ${xem === 'ncc' ? 'active' : ''}`} title="Phiếu không có hợp đồng gom theo nhà cung cấp — lập hợp đồng / hồ sơ mua hàng phát sinh để chuẩn hoá" onClick={() => setXem('ncc')}>Nhà cung cấp chưa ký hợp đồng <span className="muted">{q.data?.byPartner?.length ?? 0}</span></button>
@@ -419,7 +420,7 @@ function TheoDonVi({ thamSo, bang }: { thamSo: Record<string, string | undefined
     { key: 'status', header: 'Đăng ký', width: 90, title: 'Tình trạng đăng ký áp dụng của đơn vị; "chưa đăng ký" = có phiếu nhưng chưa đăng ký', value: (r) => (r.registered ? TT_DK[r.status] ?? r.status : 'chưa đăng ký'), render: (r) => (r.registered ? <span>{TT_DK[r.status] ?? r.status}</span> : <span className="mh-warn">chưa đăng ký</span>) },
     { key: 'allocated', header: 'Phân bổ', type: 'money', width: 120, sum: true, title: 'Giá trị hợp đồng phân bổ cho đơn vị (chưa thuế)', value: (r) => r.allocated ?? '' },
     { key: 'received', header: 'Đã nhận', type: 'money', width: 120, sum: true, title: 'Phiếu nhập − trả hàng đã duyệt trong kỳ (chưa thuế)' },
-    { key: 'usedPct', header: 'Đã dùng', width: 75, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${r.usedPct.toLocaleString('vi-VN')}%`), render: (r) => (r.usedPct === null ? null : <span className={r.usedPct > 100 ? 'mh-bad' : r.usedPct >= 90 ? 'mh-warn' : ''}>{r.usedPct.toLocaleString('vi-VN')}%</span>) },
+    { key: 'usedPct', header: 'Đã dùng', width: 75, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${num(r.usedPct)}%`), render: (r) => (r.usedPct === null ? null : <span className={r.usedPct > 100 ? 'mh-bad' : r.usedPct >= 90 ? 'mh-warn' : ''}>{num(r.usedPct)}%</span>) },
     { key: 'ordered', header: 'Đã đặt', type: 'money', width: 115, sum: true, hidden: true },
     { key: 'paid', header: 'Đã trả', type: 'money', width: 115, sum: true },
     { key: 'debt', header: 'Công nợ phải trả', type: 'money', width: 115, sum: true, title: 'Nợ còn mở của phiếu đơn vị theo hợp đồng đến cuối kỳ' },

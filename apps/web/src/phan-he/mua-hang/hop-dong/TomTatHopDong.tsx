@@ -1,13 +1,14 @@
 // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 4: TÓM TẮT HỢP ĐỒNG từ bản scan (AI) cho người quản lý — đoạn tóm tắt AI viết (bản đọc mới) hoặc tự ghép
 // từ kết quả đã đọc (bản cũ, không gọi lại AI): chính sách, chỉ tiêu, chế tài, điều khoản chính, cảnh báo. Chi tiết đủ ở Hồ sơ › Kết quả nhận diện (đóng góp)
 import { Sparkles } from 'lucide-react';
+import { num } from '@/lib/format';
 
 type J = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && v ? String(v) : '');
 const a = (v: unknown) => (Array.isArray(v) ? (v as J[]).filter((x) => x && typeof x === 'object') : []);
 const o = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as J) : {});
 const HINH_THUC: Record<string, string> = { chuyen_khoan: 'Chuyển khoản', tien_mat: 'Tiền mặt', can_tru_cong_no: 'Cấn trừ công nợ' };
-const tien = (v: unknown) => (typeof v === 'number' && v > 0 ? `${v.toLocaleString('vi-VN')} đ` : '');
+const tien = (v: unknown) => (typeof v === 'number' && v > 0 ? `${num(v)} đ` : '');
 
 /** Các ý chính ghép từ khung hop_dong_ai@1 — mỗi ý một dòng ngắn, bỏ ý trống. */
 // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ý "Cần chú ý" mang dấu riêng, không nhận ra bằng chữ

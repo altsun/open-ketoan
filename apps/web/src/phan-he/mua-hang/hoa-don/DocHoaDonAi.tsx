@@ -17,10 +17,12 @@ import { errorText } from '@/lib/api';
 import { vnd } from '../du-lieu';
 import { BangDongHoaDon } from './BangDongHoaDon';
 import { SOURCE_LABEL, invoiceApi, type DeXuatHoaDonAi, type InvoiceInput, type KetQuaDocAi, type Prepared } from './api';
+import { num, parseNum } from '@/lib/format';
 
 const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(f); });
 const DOC_DUOC = /\.(pdf|png|jpe?g|webp|gif)$/i;
-const so = (s: string) => { const n = Number(String(s).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const so = (s: string) => parseNum(String(s)) ?? 0;
 
 interface Hd {
   de: DeXuatHoaDonAi;
@@ -202,7 +204,7 @@ function TheXemLai({ t, h, nhieu, onSua, onGhi, onGan, onMo }: { t: Tep; h: Hd; 
             <label key={f.k} className={`dai-o${f.rong ? ' dai-o-2' : ''}${goc !== v ? ' dai-da-sua' : ''}`} title={goc !== v ? `AI đọc: ${goc || '(trống)'}` : undefined}><span>{f.ten}</span>
               {f.k === 'date'
                 ? <NgayInput className="input" disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={v} onChange={(e) => dat(f.k, e.target.value)} />
-                : <input className={`input${f.so ? ' num' : ''}`} type="text" disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={f.so ? (v ? Number(v).toLocaleString('vi-VN') : '') : v}
+                : <input className={`input${f.so ? ' num' : ''}`} type="text" disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={f.so ? (v ? num(Number(v)) : '') : v}
                   onChange={(e) => dat(f.k, f.so ? so(e.target.value) : f.k === 'series' ? e.target.value.toUpperCase() : e.target.value)} />}
             </label>
           );

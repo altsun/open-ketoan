@@ -20,6 +20,7 @@ import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
 import { XuatVatO } from '@/components/XuatVatO';
 import { ChonTim } from './ChonTim';
+import { num, parseNum } from '@/lib/format';
 
 const COLS: GuideColumn[] = [
   { name: 'Mã hàng', required: true, aliases: 'Mã SP, SKU', example: '130181002', note: 'Mã trong danh mục mặt hàng (mã chưa có báo đỏ, không lấy)' },
@@ -37,7 +38,8 @@ const SPEC: ['sku' | 'pct' | 'amount' | 'unit' | 'minQty' | 'note' | 'apply' | '
   ['unit', ['dvt', 'don vi tinh']], ['minQty', ['sl toi thieu', 'mua tu', 'so luong tu']], ['note', ['ghi chu']],
   ['apply', ['ap rieng']], ['priority', ['thu tu ap', 'thu tu', 'uu tien']],
 ];
-const n = (v: unknown) => { const t = String(v ?? '').replace(/\./g, '').replace(',', '.').replace('%', '').trim(); return t === '' ? undefined : Number(t) || undefined; };
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const n = (v: unknown) => { const x = parseNum(String(v ?? '').replace('%', '')); return x === null ? undefined : x || undefined; };
 const clean = (i: ItemDiscount): ItemDiscount => ({ sku: i.sku.trim(), ...(i.pct ? { pct: i.pct } : {}), ...(i.amount ? { amount: i.amount } : {}), ...(i.unit?.trim() ? { unit: i.unit.trim() } : {}), ...(i.minQty ? { minQty: i.minQty } : {}), ...(i.note?.trim() ? { note: i.note.trim() } : {}),
   ...(i.apply === 'exclusive' ? { apply: 'exclusive' as const } : {}), ...(i.priority != null && Number.isInteger(i.priority) ? { priority: i.priority } : {}),
   ...(i.xuatVat === false ? { xuatVat: false } : {}) }); // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: giữ ô Xuất VAT bỏ tích (đóng góp)
@@ -92,7 +94,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
         {thieuMa.length > 0 && <button type="button" className="btn btn-sm btn-primary" title="Thêm vào bảng mọi mã đã khai ở bước Hàng hoá theo hợp đồng mà bảng chưa có — gõ % / tiền sau" onClick={() => onChange([...items.filter((i) => i.sku), ...thieuMa.map((s) => ({ sku: s }))])}><Plus size={13} /> Điền {thieuMa.length} mã của hợp đồng</button>}
         <button type="button" className="btn btn-sm btn-primary" onClick={() => setPick('')}><Plus size={13} /> Thêm từ danh mục…</button>
         <input className="input" style={{ width: 220 }} placeholder="Lọc dòng trong bảng: mã / tên" value={find} onChange={(e) => { setFind(e.target.value); setLimit(PAGE); }} />
-        <span className="ckma-count"><b>{items.length.toLocaleString('vi-VN')}</b> dòng{find ? ` · đang lọc ${rows.length.toLocaleString('vi-VN')}` : ''}</span>
+        <span className="ckma-count"><b>{num(items.length)}</b> dòng{find ? ` · đang lọc ${num(rows.length)}` : ''}</span>
         <button type="button" className="btn btn-sm" onClick={() => setPaste(true)}>Dán nhiều dòng…</button>
         <button type="button" className="btn btn-sm" onClick={() => setExcel(true)}><FileUp size={13} /> Nhập Excel…</button>
         <button type="button" className="btn btn-sm" disabled={!items.length} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
@@ -119,7 +121,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
                   <td className="mono">{it.sku || <span className="mh-bad">—</span>}</td>
                   <td>{nm ?? (bad ? <span className="mh-bad">{bad}</span> : '')}</td>
                   <td><input className="input num" value={it.pct ?? ''} title="% chiết khấu trên dòng phiếu (0–100). Gõ % thì ô Giảm tiền tự xoá — mỗi dòng một kiểu" onChange={(e) => { const v = n(e.target.value); set(idx, { pct: v === undefined ? undefined : Math.min(100, v), ...(v ? { amount: undefined } : {}) }); }} /></td>
-                  <td><input className="input num" value={it.amount ? it.amount.toLocaleString('vi-VN') : ''} title="Số tiền giảm trên 1 ĐVT (ĐVT ở cột bên). Gõ tiền thì ô % tự xoá — mỗi dòng một kiểu" onChange={(e) => { const v = n(e.target.value); set(idx, { amount: v, ...(v ? { pct: undefined } : {}) }); }} /></td>
+                  <td><input className="input num" value={it.amount ? num(it.amount) : ''} title="Số tiền giảm trên 1 ĐVT (ĐVT ở cột bên). Gõ tiền thì ô % tự xoá — mỗi dòng một kiểu" onChange={(e) => { const v = n(e.target.value); set(idx, { amount: v, ...(v ? { pct: undefined } : {}) }); }} /></td>
                   <td>{(() => {
                     const us = units.data?.[it.sku] ?? [];
                     const cur = us.find((u) => u.unit.toLowerCase() === (it.unit ?? '').toLowerCase())?.unit ?? it.unit ?? '';
@@ -148,7 +150,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
             </td></tr>}
           </tbody>
         </table>
-        {rows.length > limit && <button type="button" className="btn btn-sm ckma-more" onClick={() => setLimit((x) => x + PAGE)}>Hiện thêm {Math.min(PAGE, rows.length - limit)} dòng (còn {(rows.length - limit).toLocaleString('vi-VN')})</button>}
+        {rows.length > limit && <button type="button" className="btn btn-sm ckma-more" onClick={() => setLimit((x) => x + PAGE)}>Hiện thêm {Math.min(PAGE, rows.length - limit)} dòng (còn {num(rows.length - limit)})</button>}
       </div>
       <div className="muted" style={{ fontSize: 12 }}>Dòng phiếu đúng mã (và đúng ĐVT nếu có ghi, SL đạt mức tối thiểu) tự được chiết khấu. Một mã ghi nhiều dòng khác "SL tối thiểu" = bậc chiết khấu theo số lượng của mã đó. Tích <b>Áp riêng</b> ở dòng: mã nhận dòng đó thì không nhận chương trình nào khác; <b>Thứ tự áp</b> của dòng chỉ dùng khi tranh áp riêng.</div>
       {pick !== null && (() => {
@@ -178,9 +180,9 @@ function Preview({ list, p }: { list: (ItemDiscount & { row?: number })[]; p: Re
   return (
     <div className="full ckma-scroll" style={{ maxHeight: 320 }}>
       <table className="mh-mini"><thead><tr><th>Dòng</th><th>Mã</th><th>Tên theo danh mục</th><th className="num">% CK</th><th className="num">Giảm tiền</th><th>ĐVT</th><th className="num">SL tối thiểu</th><th>Áp riêng</th><th className="num">Thứ tự áp</th><th>Kiểm tra</th></tr></thead>
-        <tbody>{list.slice(0, 500).map((i, k) => { const c = p.check(i, k); return <tr key={k} className={c && c !== '…' ? 'mh-row-bad' : ''}><td>{i.row ?? k + 1}</td><td className="mono">{i.sku}</td><td>{p.name(i.sku)}</td><td className="num">{i.pct ?? ''}</td><td className="num">{i.amount?.toLocaleString('vi-VN') ?? ''}</td><td>{i.unit ?? ''}</td><td className="num">{i.minQty ?? ''}</td><td>{i.apply === 'exclusive' ? 'có' : ''}</td><td className="num">{i.priority === undefined ? '' : thuTuOf(i.priority) ?? ''}</td><td>{c ? <span className="mh-bad">{c}</span> : '✓'}</td></tr>; })}</tbody>
+        <tbody>{list.slice(0, 500).map((i, k) => { const c = p.check(i, k); return <tr key={k} className={c && c !== '…' ? 'mh-row-bad' : ''}><td>{i.row ?? k + 1}</td><td className="mono">{i.sku}</td><td>{p.name(i.sku)}</td><td className="num">{i.pct ?? ''}</td><td className="num">{num(i.amount) ?? ''}</td><td>{i.unit ?? ''}</td><td className="num">{i.minQty ?? ''}</td><td>{i.apply === 'exclusive' ? 'có' : ''}</td><td className="num">{i.priority === undefined ? '' : thuTuOf(i.priority) ?? ''}</td><td>{c ? <span className="mh-bad">{c}</span> : '✓'}</td></tr>; })}</tbody>
       </table>
-      {list.length > 500 && <div className="muted" style={{ fontSize: 12 }}>Xem trước 500 dòng đầu — cả {list.length.toLocaleString('vi-VN')} dòng vẫn được kiểm.</div>}
+      {list.length > 500 && <div className="muted" style={{ fontSize: 12 }}>Xem trước 500 dòng đầu — cả {num(list.length)} dòng vẫn được kiểm.</div>}
     </div>
   );
 }
@@ -218,7 +220,7 @@ function NhapExcel({ onClose, onAdd }: { onClose: () => void; onAdd: (l: ItemDis
   return (
     <Modal wide title="Nhập chiết khấu theo mã hàng từ Excel" onClose={onClose}
       footer={<><label className="checkbox" style={{ marginRight: 'auto' }}><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Thay toàn bộ bảng hiện có (bỏ tích = thêm vào cuối)</label>
-        <button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok.map((x) => { const { row: _r, ...rest } = x as ItemDiscount & { row?: number }; return rest; }), replace)}>Đưa {p.ok.length.toLocaleString('vi-VN')} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+        <button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok.map((x) => { const { row: _r, ...rest } = x as ItemDiscount & { row?: number }; return rest; }), replace)}>Đưa {num(p.ok.length)} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><ExcelGuide columns={COLS} file="mau-chiet-khau-theo-ma-hang.xlsx" defaultOpen={!list.length} /></div>
       <div className="full mh-drop" style={{ marginTop: 8 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pick(f); }}>
         <FileUp size={18} /> <span>{file ? `Tệp: ${file}` : 'Kéo thả tệp Excel vào đây hoặc'}</span>
@@ -226,7 +228,7 @@ function NhapExcel({ onClose, onAdd }: { onClose: () => void; onAdd: (l: ItemDis
         <input ref={input} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); }} />
       </div>
       {err && <div className="alert alert-bad full" style={{ marginTop: 6 }}>{err}</div>}
-      {list.length > 0 && <><div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>{list.length.toLocaleString('vi-VN')} dòng — {p.ready ? `${p.ok.length.toLocaleString('vi-VN')} hợp lệ, ${(list.length - p.ok.length).toLocaleString('vi-VN')} dòng đỏ bị bỏ qua` : 'đang kiểm…'}. Đưa vào bảng rồi bấm Ghi chính sách.</div><Preview list={list} p={p} /></>}
+      {list.length > 0 && <><div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>{num(list.length)} dòng — {p.ready ? `${num(p.ok.length)} hợp lệ, ${num(list.length - p.ok.length)} dòng đỏ bị bỏ qua` : 'đang kiểm…'}. Đưa vào bảng rồi bấm Ghi chính sách.</div><Preview list={list} p={p} /></>}
     </Modal>
   );
 }

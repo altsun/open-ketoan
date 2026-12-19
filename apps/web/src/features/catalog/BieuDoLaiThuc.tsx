@@ -6,11 +6,12 @@ import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 interface Dong { sku: string; name: string; unit: string; cost: number | null; price: number | null; taxRate: number; markup: number | null }
 interface Ket { kind: string; code: string; name: string; pct: number | null; applied: { pct: number; from: string } | null; rows: Dong[] }
-const vnd = (n: number | null) => (n === null ? '' : n.toLocaleString('vi-VN'));
-const pc = (n: number) => `${n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
+const vnd = (n: number | null) => (n === null ? '' : num(n));
+const pc = (n: number) => `${num(n, 1)}%`;
 const BUOC = 5;
 const MAU = 'var(--base, #2563eb)';
 

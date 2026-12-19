@@ -19,6 +19,7 @@ import { api } from '@/lib/api';
 import { XemJson } from './ChiTietNhanDien';
 import { hopDongTrong } from './mau';
 import { NgayInput } from '@/components/NgayInput';
+import { num } from '@/lib/format';
 
 type Form = ContractInput & { code: string };
 export interface ApDungAi { patch: Partial<Form>; aiScan: { id: string; luc: string; ketQua: Record<string, unknown> }; tep: File[]; apVao: string[]; /** Ô đã sửa so với AI đọc — tự lưu vào nhật ký làm dữ liệu huấn luyện. */ suaLai: SuaLai[] }
@@ -75,9 +76,9 @@ function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHo
           <input ref={chon} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,.pdf,application/pdf" onChange={(e) => { them(e.target.files); e.target.value = ''; }} />
         </div>
         {tep.length > 0 && <ul className="scan-ds">{tep.map((f, i) => (
-          <li key={`${f.name}-${i}`}><FileText size={14} /> <span>{f.name}</span> <span className="muted">{(f.size / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB</span>
+          <li key={`${f.name}-${i}`}><FileText size={14} /> <span>{f.name}</span> <span className="muted">{num(f.size / 1024 / 1024, 1)} MB</span>
             <button type="button" className="btn btn-xs btn-ghost" disabled={run.isPending} title="Bỏ tệp" onClick={() => setTep((x) => x.filter((_, j) => j !== i))}><X size={12} /></button></li>
-        ))}<li className="muted" style={{ fontSize: 12 }}>Tổng {tongMb.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} / {tt.data?.gioiHanMb ?? '…'} MB</li></ul>}
+        ))}<li className="muted" style={{ fontSize: 12 }}>Tổng {num(tongMb, 1)} / {tt.data?.gioiHanMb ?? '…'} MB</li></ul>}
         <label className="muted" style={{ display: 'block', margin: '10px 0 4px', fontSize: 12.5 }}>Ghi chú cho AI (không bắt buộc)</label>
         <input className="input" style={{ width: '100%' }} value={ghiChu} maxLength={1000} placeholder="vd đây là phụ lục của hợp đồng 222; trang 3 bị mờ" onChange={(e) => setGhiChu(e.target.value)} />
         {run.isPending && <TienDoAi ma={ma} giay={giay} />}
@@ -256,7 +257,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
             {s(vb.tom_tat) && <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{s(vb.tom_tat)}</div>}</div>
           <div className="nd-meta">
             {res.tuBoNho ? <span title="Tệp này đã đọc trước đây — dùng lại kết quả, không tốn lượt AI">Kết quả đã đọc lúc {new Date(res.luc).toLocaleString('vi-VN', { hour12: false })}</span>
-              : <span>{res.moHinh} · {Math.round(res.ms / 1000)}s · {(res.tokenVao + res.tokenRa).toLocaleString('vi-VN')} token</span>}
+              : <span>{res.moHinh} · {Math.round(res.ms / 1000)}s · {num(res.tokenVao + res.tokenRa)} token</span>}
             <span>Đã dùng {res.daDungThang}/{res.gioiHanThang} lượt tháng này</span>
             <button type="button" className="btn btn-xs" disabled={dangLamLai} title="Bỏ kết quả này, cho AI đọc lại tệp (tốn một lượt)" onClick={onLamLai}><RefreshCw size={12} /> {dangLamLai ? 'Đang đọc lại…' : 'Đọc lại bằng AI'}</button>
           </div>

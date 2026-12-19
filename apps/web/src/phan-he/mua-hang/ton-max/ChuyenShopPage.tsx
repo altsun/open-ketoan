@@ -23,6 +23,7 @@ import { useThaoTac } from '@/lib/manHinh';
 import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
 import type { NguonCN } from '@/components/locChuan';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 const THE_MH19 = [['suggest', 'Đề xuất chuyển'], ['list', 'Đề nghị đã chốt']] as const;
 
@@ -155,8 +156,8 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
         them={tt.them ? { chinh: { key: 'chot', label: ['Chốt đề nghị (', shops.size, ' shop · ', picked.length, ' dòng', picked.length ? ` · SL ${qtyFmt(sumQty)}` : '', ')'].join(''), onClick: () => { if (picked.length && !busy && !over.length) void commit(); } }, luaChon: [] } : undefined}
         boLoc={bl.boLoc(<>
           <div className="field"><label title="Lọc nhanh các dòng đề xuất">Hiện</label><select className="select input" value={bl.nhap.quick} onChange={(e) => bl.dat('quick', e.target.value as '' | 'short')}>
-            <option value="">Tất cả dòng ({lines.length.toLocaleString('vi-VN')})</option>
-            <option value="short">Thiếu do kho hết ({nShort.toLocaleString('vi-VN')})</option>
+            <option value="">Tất cả dòng ({soTheoNgonNgu(lines.length)})</option>
+            <option value="short">Thiếu do kho hết ({soTheoNgonNgu(nShort)})</option>
           </select></div>
           <input className="input" type="search" placeholder="Tìm mã, tên hàng…" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} />
           <div className="field"><label>Kho xuất</label>
@@ -183,8 +184,8 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
             <small>{allocNhap?.hint}</small></div>
         </>)} />
       {khoTabs.length > 0 && <div className="mh19-tabs" role="tablist" title="Mỗi kho nhận (shop) một tab — Chốt đề nghị chỉ chốt các dòng của tab đang mở">
-        <button type="button" role="tab" className={curKho ? '' : 'on'} onClick={() => setKhoTab('')}>Tất cả kho nhận <span>{allLines.length.toLocaleString('vi-VN')}</span></button>
-        {khoTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={curKho === k ? 'on' : ''} title={`${x.wh || k} · ${x.name} — ${x.n} dòng`} onClick={() => setKhoTab(k)}><b>{x.wh || k}</b><em>{x.name}</em><span>{x.n.toLocaleString('vi-VN')}</span></button>)}
+        <button type="button" role="tab" className={curKho ? '' : 'on'} onClick={() => setKhoTab('')}>Tất cả kho nhận <span>{soTheoNgonNgu(allLines.length)}</span></button>
+        {khoTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={curKho === k ? 'on' : ''} title={`${x.wh || k} · ${x.name} — ${x.n} dòng`} onClick={() => setKhoTab(k)}><b>{x.wh || k}</b><em>{x.name}</em><span>{soTheoNgonNgu(x.n)}</span></button>)}
       </div>}
       {over.length > 0 && <div className="alert alert-bad" style={{ margin: '0 12px 8px' }}>Tổng chia vượt tồn kho chuyển — sửa trước khi chốt: {over.join('; ')}</div>}
       {opts.allocation === 'manual' && lines.some((l) => l.short > 0) && <div className="alert alert-warn" style={{ margin: '0 12px 8px' }}>Chỉnh tay: các mã kho không đủ để trống cột Chuyển — tự nhập số cho từng shop (tổng mỗi mã ≤ tồn kho).</div>}

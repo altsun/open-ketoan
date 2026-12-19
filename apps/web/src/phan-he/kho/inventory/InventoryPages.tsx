@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, defaultTo, kyText, money, periodFrom } from '@/lib/format';
+import { defaultFrom, defaultTo, kyText, money, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -290,7 +290,7 @@ export function CostingPage() {
 
 /** Lấy một số trong chi tiết dòng chảy (0152); dòng tính trước khi có chi tiết thì 0. */
 const dt = (x: { detail?: Record<string, number> }, k: string) => Number(x.detail?.[k] ?? 0) || 0;
-const dg = (v: number) => (v ? v.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '');
+const dg = (v: number) => (v ? num(v, 4) : '');
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 interface CtOptions { price: 'net' | 'before_discount' | 'with_vat'; costAlloc: boolean; rebateAlloc: boolean; purchaseReturn: 'doc' | 'opening'; transferIn: 'doc' | 'sender'; adjustIn: boolean }
@@ -591,7 +591,7 @@ export function StockMovementPage() {
 interface LedgerRow { eventId: string; docDate: string; docNo: string; docType: string; kindLabel: string; branchCode: string; inQty: number; inValue: number; outQty: number; outValue: number; balanceQty: number; balanceValue: number; uncosted: boolean }
 interface ItemLedger { sku: string; name: string; unit: string; opening: { qty: number; value: number }; rows: LedgerRow[]; closing: { qty: number; value: number } }
 
-const qtyText = (n: number) => n.toLocaleString('vi-VN');
+const qtyText = (n: number) => num(n);
 
 /** theKho: Thẻ kho (KHO06) — chỉ số lượng, cột ký xác nhận của kế toán; in mặc định mẫu S12-DN. */
 export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {

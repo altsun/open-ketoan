@@ -9,6 +9,7 @@
  */
 import type { ReactNode } from 'react';
 import './khung.css';
+import { num } from '@/lib/format';
 
 export interface TheDemMuc { key: string; ma?: ReactNode; ten: ReactNode; so: number; title?: string; canhBao?: boolean }
 
@@ -19,7 +20,7 @@ export function TheDem({ ds, chon, onChon, title }: { ds: TheDemMuc[]; chon: str
     <div className="the-dem" role="tablist" title={title}>
       {ds.map((m) => (
         <button key={m.key} type="button" role="tab" aria-selected={chon === m.key} className={`${chon === m.key ? 'on' : ''}${m.canhBao ? ' canh-bao' : ''}`} title={m.title} onClick={() => onChon(m.key)}>
-          {m.ma ? <><b>{m.ma}</b><em>{m.ten}</em></> : <b>{m.ten}</b>}<span>{m.so.toLocaleString('vi-VN')}</span>
+          {m.ma ? <><b>{m.ma}</b><em>{m.ten}</em></> : <b>{m.ten}</b>}<span>{num(m.so)}</span>
         </button>
       ))}
     </div>
