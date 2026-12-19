@@ -1,5 +1,6 @@
 # PHASE-028 · 50 — Scoreboard
 
+<!-- [2026-12-19 07:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — tệp sinh (R-FLOW-11): node scripts/scoreboard-phase.mjs --write; không sửa tay -->
 <!-- Tệp SINH TỰ ĐỘNG: node scripts/scoreboard-phase.mjs --phase PHASE-028 --write (R-FLOW-11). Không sửa tay: sửa scoreboard.json / checklist rồi chạy lại. -->
 
 Điểm = 40% bước (checklist: ✅ = 1 · 🟡 = 0,5 · ☐ / ⛔ = 0 · ⏸ không tính) + 60% ca nghiệm thu (CHƯA CHẠY tính 0).
