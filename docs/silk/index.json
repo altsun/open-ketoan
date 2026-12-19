@@ -46,6 +46,52 @@
       }
     },
     {
+      "id": "accounting.document-adjustment",
+      "title": "Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH)",
+      "intent": "Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, không xoá: muốn sửa thì lập phiếu điều chỉnh số mới tham chiếu phiếu trước và phiếu gốc, ghi sổ thì đảo phiếu trước; muốn bỏ thì Huỷ (đảo bút toán rồi khoá).",
+      "keywords": [
+        "điều chỉnh chứng từ",
+        "lập điều chỉnh",
+        "phiếu điều chỉnh",
+        "đã được điều chỉnh",
+        "huỷ chứng từ",
+        "đảo bút toán",
+        "bỏ ghi sổ",
+        "hoá đơn thay thế",
+        "lịch sử điều chỉnh",
+        "DIEUCHINH",
+        "document adjustment",
+        "reversal"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "path": "docs/silk/accounting.document-adjustment.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "accounting.posting-traceability",
       "title": "Hạch toán một cửa và truy vết chứng từ",
       "intent": "Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.",
@@ -85,6 +131,7 @@
         ],
         "extended_by": [],
         "related_by": [
+          "accounting.document-adjustment",
           "accounting.shared-cost-allocation",
           "sales.pos-einvoice-hold-adjustment"
         ],
