@@ -16,5 +16,6 @@ export function boChu(locale: ShellLocale): ShellCatalogState {
   };
 }
 
-/** Ngôn ngữ đang khoá tiếng Việt: chưa có nút đổi, không đọc ngôn ngữ trình duyệt (S047-18). */
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: có nút đổi ngôn ngữ; App dựng bộ chữ theo ngôn ngữ đã chọn trên máy (i18n/ngonNgu.tsx) (đóng góp)
+/** Bộ chữ tiếng Việt (mặc định, dùng cho test). App dựng theo ngôn ngữ đã chọn: `boChu(ngonNguDaChon())`; không đọc ngôn ngữ trình duyệt. */
 export const BO_CHU_APP = boChu('vi');

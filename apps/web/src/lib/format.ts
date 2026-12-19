@@ -1,22 +1,45 @@
 /**
- * Định dạng hiển thị: tiền (dấu chấm hàng nghìn kiểu Việt Nam), ngày dd/mm/yyyy.
+ * Định dạng hiển thị: tiền, đơn giá, số lượng theo ngôn ngữ đang chọn (vi `1.234.567,5`, en `1,234,567.5`); ngày dd/mm/yyyy ở mọi ngôn ngữ.
  */
-const moneyFmt = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
-const moneyFmt2 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: số theo ngôn ngữ đang chọn (VFER-017, Q-I18N-3); locale lấy bằng `intlLocale` của lõi, mặc định vi-VN như cũ; ngày không đổi (Q-I18N-2) (đóng góp)
+import { intlLocale } from '@bizcity/web-shell/format';
 
-/** 1234567 → "1.234.567"; 0 → "" khi blankZero (bảng số liệu kế toán thường để trống ô 0). */
+let soLocale = 'vi-VN';
+const boDinhDang = new Map<string, Intl.NumberFormat>();
+const dinhDang = (soLe: number): Intl.NumberFormat => {
+  const k = `${soLocale}|${soLe}`;
+  let f = boDinhDang.get(k);
+  if (!f) { f = new Intl.NumberFormat(soLocale, { maximumFractionDigits: soLe }); boDinhDang.set(k, f); }
+  return f;
+};
+
+/** Đặt ngôn ngữ cho số (`vi`, `en` hoặc thẻ BCP-47). Chỉ gốc app gọi khi đổi ngôn ngữ (`GocNgonNgu`); màn không tự gọi. */
+export function datNgonNguSo(ngonNgu: string | null | undefined): void {
+  soLocale = intlLocale(ngonNgu);
+}
+/** Locale Intl đang dùng cho số (`vi-VN`, `en-US`). */
+export const localeSo = (): string => soLocale;
+/** Ngôn ngữ đang chọn dùng dấu chấm thập phân (en) thay vì dấu phẩy (vi). */
+const chamThapPhan = (): boolean => dinhDang(1).format(1.5).includes('.');
+
+/** 1234567 → "1.234.567" (en "1,234,567"); 0 → "" khi blankZero (bảng số liệu kế toán thường để trống ô 0). */
 export function money(v: number | null | undefined, opts: { blankZero?: boolean; decimals?: boolean } = {}): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '';
   if (v === 0 && opts.blankZero) return '';
-  return (opts.decimals ? moneyFmt2 : moneyFmt).format(v);
+  return dinhDang(opts.decimals ? 2 : 0).format(v);
 }
 
-/** Đơn giá: giữ số lẻ (tới 4 chữ số, bỏ số 0 thừa) — 506018.52 → "506.018,52". Thành tiền vẫn tròn đồng (money). */
-const priceFmt = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
+/** Đơn giá: giữ số lẻ (tới 4 chữ số, bỏ số 0 thừa) — 506018.52 → "506.018,52" (en "506,018.52"). Thành tiền vẫn tròn đồng (money). */
 export function price(v: number | null | undefined, opts: { blankZero?: boolean } = {}): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '';
   if (v === 0 && opts.blankZero) return '';
-  return priceFmt.format(v);
+  return dinhDang(4).format(v);
+}
+
+/** Số lượng, số đếm: tới `soLe` chữ số lẻ (mặc định 3, như `toLocaleString`) theo ngôn ngữ đang chọn. Trống → "". */
+export function num(v: number | null | undefined, soLe = 3): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return '';
+  return dinhDang(soLe).format(v);
 }
 
 /** Làm tròn đơn giá sau khi quy đổi (gồm / chưa thuế, đổi ĐVT): giữ 4 chữ số lẻ, không ép về đồng. */
@@ -25,11 +48,14 @@ export const roundPrice = (n: number) => Math.round(n * 10000) / 10000;
 /**
  * Đọc số người dùng gõ / dán theo kiểu Việt Nam: dấu chấm hàng nghìn, dấu phẩy thập phân ("506.018,52").
  * Không có dấu phẩy: "506.019" (nhóm 3 chữ số) là hàng nghìn, còn "506018.52" (dán từ Excel) là thập phân.
+ * Ngôn ngữ đang chọn dùng dấu chấm thập phân (en): cùng luật, hai dấu đổi vai ("506,018.52", "506,019").
  * Trống → null. Làm tròn tới `decimals` chữ số lẻ.
  */
 export function parseNum(s: string, decimals = 4): number | null {
   let t = String(s).replace(/[\s ]/g, '').replace(/[^\d.,-]/g, '');
   if (t === '' || t === '-') return null;
+  // Ngôn ngữ dùng dấu chấm thập phân (en): hai dấu đổi vai rồi đọc như kiểu Việt Nam — "506,018.52" ≡ "506.018,52", "506,019" ≡ "506.019"
+  if (chamThapPhan()) t = t.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
   if (t.includes(',')) {
     t = t.replace(/\./g, '');
     const i = t.lastIndexOf(',');
