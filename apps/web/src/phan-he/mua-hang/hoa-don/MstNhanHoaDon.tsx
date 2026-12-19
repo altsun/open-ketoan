@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { Hoi, Loading, Modal, useViewAgain } from '@/components/ui';
+import { BangDong } from '@/components/khung';
 
 interface GoiY { mst: string; ten: string; nguon: ('don_vi' | 'chi_nhanh' | 'hoa_don')[]; soHoaDon: number; dangNhan: boolean }
 interface MstNhan { list: string[]; effective: string[]; tenantTaxCode: string; suggestions: GoiY[] }
@@ -87,27 +88,18 @@ export function MstNhanHoaDon({ onClose }: { onClose: () => void }) {
                 : <>Chưa cấu hình: đang nhận theo MST đơn vị {d.tenantTaxCode ? <b className="mono">{d.tenantTaxCode}</b> : <span className="badge badge-warn" title="HT03 chưa thiết lập MST: hoá đơn nào cũng nhận">chưa thiết lập MST</span>} và mọi chi nhánh của nó.</>}
               {doi && <span className="badge badge-warn" style={{ marginLeft: 8 }} title="Bấm Ghi để áp danh sách mới">Chưa ghi</span>}
             </div>
-            <table className="mh-mini">
-              <thead><tr><th title="Tích = nhận hoá đơn có MST người mua này">Nhận</th><th>MST</th><th>Tên</th><th title="Gợi ý lấy từ đâu">Có ở</th><th className="num" title="Số hoá đơn đang có trên trang này với MST người mua này">Hoá đơn đã có</th></tr></thead>
-              <tbody>
-                {dong.map((g) => {
-                  const k = khop(chon, g.mst);
-                  const gom = k !== null && k !== g.mst;
-                  if (gom && !hienGom) return null;
-                  const con = g.mst.includes('-') || !chon.includes(g.mst) ? 0 : dong.filter((x) => x.mst.startsWith(`${g.mst}-`)).length;
-                  return (
-                    <tr key={g.mst}>
-                      <td><input type="checkbox" checked={k !== null} disabled={gom} title={gom ? `Đã gồm trong MST gốc ${k}` : ''} onChange={(e) => bat(g.mst, e.target.checked)} /></td>
-                      <td className="mono">{g.mst}{gom && <span className="muted"> · gồm trong {k}</span>}{con > 0 && <span className="muted" title="MST gốc nhận mọi chi nhánh của nó. Tích “Hiện cả chi nhánh đã gồm” để xem"> · gồm {con} chi nhánh</span>}</td>
-                      <td>{g.ten}</td>
-                      <td className="muted">{g.nguon.map((n) => NGUON[n]).join(', ') || 'Thêm tay'}</td>
-                      <td className="num">{g.soHoaDon || ''}</td>
-                    </tr>
-                  );
-                })}
-                {!dong.length && <tr><td colSpan={5} className="muted">Chưa có gợi ý — gõ MST ở dưới rồi bấm Thêm.</td></tr>}
-              </tbody>
-            </table>
+            <BangDong
+              rows={dong.filter((g) => { const k = khop(chon, g.mst); return hienGom || !(k !== null && k !== g.mst); })}
+              rowKey={(g) => g.mst}
+              trong="Chưa có gợi ý — gõ MST ở dưới rồi bấm Thêm."
+              cot={[
+                { key: 'nhan', ten: 'Nhận', title: 'Tích = nhận hoá đơn có MST người mua này', o: (g) => { const k = khop(chon, g.mst); const gom = k !== null && k !== g.mst; return <input type="checkbox" aria-label={g.mst} checked={k !== null} disabled={gom} title={gom ? `Đã gồm trong MST gốc ${k}` : ''} onChange={(e) => bat(g.mst, e.target.checked)} />; } },
+                { key: 'mst', ten: 'MST', oClass: () => 'mono', o: (g) => { const k = khop(chon, g.mst); const gom = k !== null && k !== g.mst; const con = g.mst.includes('-') || !chon.includes(g.mst) ? 0 : dong.filter((x) => x.mst.startsWith(`${g.mst}-`)).length; return <>{g.mst}{gom && <span className="muted"> · gồm trong {k}</span>}{con > 0 && <span className="muted" title="MST gốc nhận mọi chi nhánh của nó. Tích “Hiện cả chi nhánh đã gồm” để xem"> · gồm {con} chi nhánh</span>}</>; } },
+                { key: 'ten', ten: 'Tên', o: (g) => g.ten },
+                { key: 'nguon', ten: 'Có ở', title: 'Gợi ý lấy từ đâu', oClass: () => 'muted', o: (g) => g.nguon.map((n) => NGUON[n]).join(', ') || 'Thêm tay' },
+                { key: 'so', ten: 'Hoá đơn đã có', so: true, title: 'Số hoá đơn đang có trên trang này với MST người mua này', o: (g) => g.soHoaDon || '' },
+              ]}
+            />
           </>
         )}
       </div>

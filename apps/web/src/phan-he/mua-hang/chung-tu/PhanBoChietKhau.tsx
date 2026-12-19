@@ -13,6 +13,7 @@ import { NumInput } from '@/components/ui';
 import { NganTruot } from '@/components/NganTruot';
 import { vnd } from '../du-lieu';
 import { num } from '@/lib/format';
+import { BangDong } from '@/components/khung';
 
 export interface DongPhanBo { lineKey: string; sku: string; name: string; unit: string; qty: number; qtyGoc: number; gross: number }
 export type CachPhanBo = 'gia_tri' | 'so_luong' | 'tu_nhap';
@@ -74,20 +75,25 @@ export function PhanBoChietKhau({ dong, goiY, tieuDe = 'Phân bổ chiết khấ
           <button type="button" className="btn" disabled={cach === 'tu_nhap' || !tong} title={cach === 'tu_nhap' ? 'Tự nhập: gõ số phân bổ ở từng dòng' : 'Chia số tiền vào các dòng theo phương pháp đã chọn'} onClick={phanBo}>Phân bổ</button>
         </div>
         {goiY?.nguon && <div className="muted" style={{ fontSize: 12, margin: '-4px 0 8px' }}>Điền sẵn theo {goiY.nguon}. Sửa được.</div>}
-        <table className="mh-mini" style={{ width: '100%' }}>
-          <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Số lượng</th><th className="num">Thành tiền</th><th className="num">Tỷ lệ phân bổ (%)</th><th className="num" style={{ width: 170 }}>Số phân bổ</th></tr></thead>
-          <tbody>{dong.map((d) => { const x = kq.get(d.lineKey) ?? 0; return (
-            <tr key={d.lineKey}><td className="mono">{d.sku}</td><td>{d.name}</td><td className="num">{num(d.qty, 3, 2)}</td><td className="num">{vnd(d.gross)}</td>
-              {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — tự nhập như mẫu: sửa được cả tỷ lệ (%) — số phân bổ = số tiền × %; cộng đủ 100% thì phần lẻ làm tròn dồn vào dòng vừa sửa (đóng góp) */}
-              <td className="num">{cach === 'tu_nhap'
-                ? <NumInput style={{ width: 90 }} decimals={2} value={tong && x ? Math.round((x / tong) * 10000) / 100 : null} disabled={!tong} title={tong ? 'Tỷ lệ phân bổ của dòng — số phân bổ = số tiền × tỷ lệ' : 'Nhập số tiền trước'} onChange={(n) => datTyLe(d.lineKey, n ?? 0)} />
-                : (tong ? num(Math.round((x / tong) * 10000) / 100) : 0)}</td>
-              <td className={`num${x > d.gross ? ' mh-bad' : ''}`}>{cach === 'tu_nhap'
-                ? <NumInput style={{ width: 150 }} decimals={0} value={x || null} onChange={(n) => setKq((m) => new Map(m).set(d.lineKey, Math.max(0, n ?? 0)))} />
-                : <b>{x ? vnd(x) : 0}</b>}</td></tr>); })}
-            {!dong.length && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 24 }}>Không có dữ liệu</td></tr>}</tbody>
-          <tfoot><tr><td colSpan={3}><b>Tổng</b></td><td className="num">{vnd(tongTien)}</td><td className={`num${tong && Math.round(cong) !== Math.round(tong) ? ' mh-bad' : ''}`}>{tong ? num(Math.round((cong / tong) * 10000) / 100) : 0}</td><td className="num"><b>{vnd(cong)}</b></td></tr></tfoot>
-        </table>
+        <BangDong
+          rows={dong}
+          rowKey={(d) => d.lineKey}
+          trong="Không có dữ liệu"
+          nhanCong={<b>Tổng</b>}
+          cot={[
+            { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (d) => d.sku },
+            { key: 'ten', ten: 'Tên hàng', o: (d) => d.name },
+            { key: 'sl', ten: 'Số lượng', so: true, cong: null, o: (d) => num(d.qty, 3, 2) },
+            { key: 'tien', ten: 'Thành tiền', so: true, cong: vnd(tongTien), o: (d) => vnd(d.gross) },
+            // [2026-12-13 Nguyễn Văn Thủy] UXMH — tự nhập như mẫu: sửa được cả tỷ lệ (%) — số phân bổ = số tiền × %; cộng đủ 100% thì phần lẻ làm tròn dồn vào dòng vừa sửa (đóng góp)
+            { key: 'tyle', ten: 'Tỷ lệ phân bổ (%)', so: true, cong: <span className={tong && Math.round(cong) !== Math.round(tong) ? 'mh-bad' : undefined}>{tong ? num(Math.round((cong / tong) * 10000) / 100) : 0}</span>, o: (d) => { const x = kq.get(d.lineKey) ?? 0; return cach === 'tu_nhap'
+              ? <NumInput style={{ width: 90 }} decimals={2} value={tong && x ? Math.round((x / tong) * 10000) / 100 : null} disabled={!tong} title={tong ? 'Tỷ lệ phân bổ của dòng — số phân bổ = số tiền × tỷ lệ' : 'Nhập số tiền trước'} onChange={(n) => datTyLe(d.lineKey, n ?? 0)} />
+              : (tong ? num(Math.round((x / tong) * 10000) / 100) : 0); } },
+            { key: 'pb', ten: 'Số phân bổ', so: true, rong: 170, cong: <b>{vnd(cong)}</b>, oClass: (d) => ((kq.get(d.lineKey) ?? 0) > d.gross ? 'mh-bad' : undefined), o: (d) => { const x = kq.get(d.lineKey) ?? 0; return cach === 'tu_nhap'
+              ? <NumInput style={{ width: 150 }} decimals={0} value={x || null} onChange={(n) => setKq((m) => new Map(m).set(d.lineKey, Math.max(0, n ?? 0)))} />
+              : <b>{x ? vnd(x) : 0}</b>; } },
+          ]}
+        />
       </div>
     </NganTruot>
   );

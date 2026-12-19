@@ -11,6 +11,8 @@ import { NumInput, ErrorBox } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useNames, vnd, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const homNay = () => new Date().toISOString().slice(0, 10);
 export const conNoCua = (d: StoredDoc) => Math.max(0, Math.round((d.debt?.owed ?? 0) - (d.debt?.owedPaid ?? 0)));
@@ -27,6 +29,7 @@ export function TraTienTheoHoaDon({ docs, ncc, chon: chonDau, onClose, onLap }: 
   /** Chứng từ trả tiền (nháp) đã dựng — nơi gọi mở form để kiểm, ghi sổ. */
   onLap: (phieu: PDoc[]) => void;
 }) {
+  const { t } = useT();
   const names = useNames();
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — đủ như mẫu: 4 phương thức (séc ghi kèm diễn giải), cột hạn TT, TK phải trả (theo khoản nợ của phiếu), điều khoản TT,
   //   tỷ lệ / tiền chiết khấu thanh toán + TK chiết khấu (dùng khi ghi sổ), phân trang, Lấy dữ liệu theo ngày trả (đóng góp)
@@ -107,30 +110,30 @@ export function TraTienTheoHoaDon({ docs, ncc, chon: chonDau, onClose, onLap }: 
             <span style={{ flex: 1 }} />
             <span>Nhập số trả</span><NumInput style={{ width: 200 }} value={null} placeholder="Rải từ phiếu cũ nhất" onChange={(n) => rai(n ?? 0)} />
           </div>
-          <table className="mh-mini cp-bang">
-            <thead><tr>
-              <th style={{ width: 34 }}><input type="checkbox" checked={ds.length > 0 && daChon.length === ds.length} onChange={(e) => (e.target.checked ? setTra(Object.fromEntries(ds.map((d) => [d.id, conNoCua(d)]))) : setTra({}))} /></th>
-              <th>Ngày chứng từ</th><th>Số chứng từ</th><th>Ngày hoá đơn</th><th>Số hoá đơn</th><th>Diễn giải</th><th>Hạn thanh toán</th><th className="num">Tổng nợ</th><th className="num">Số còn nợ</th><th className="num">Số trả</th>
-              <th title="TK công nợ của phiếu nhập — trả tiền ghi Nợ đúng TK này để trừ đúng khoản nợ">TK phải trả</th><th>Điều khoản TT</th><th className="num">Tỷ lệ CK (%)</th><th className="num">Tiền chiết khấu</th><th>TK chiết khấu</th>
-            </tr></thead>
-            <tbody>
-              {hien.map((d) => { const con = conNoCua(d); const t = tra[d.id] ?? 0; return <tr key={d.id} className={t > 0 ? 'sel' : ''}>
-                <td><input type="checkbox" checked={t > 0} onChange={(e) => tich(d, e.target.checked)} /></td>
-                <td>{dmy(d.docDate)}</td><td className="mono">{d.docNo}{(() => { const nhap = docs.filter((p) => p.kind === 'payment' && p.status === 'draft' && (p.refIds ?? []).includes(d.id)).map((p) => p.docNo || 'chưa số'); return nhap.length ? <div className="mh-bad" style={{ fontSize: 11, fontFamily: 'inherit' }} title="Chứng từ này đã nằm trong phiếu trả tiền còn nháp — trả thêm ở đây dễ trùng; ghi sổ phiếu nào trước thì phiếu sau bị chặn nếu hết nợ">Đang có phiếu trả nháp {nhap.join(', ')}</div> : null; })()}</td><td>{d.invoice?.date ? dmy(d.invoice.date) : ''}</td><td className="mono">{d.invoice?.no ?? ''}</td>
-                <td style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.note}>{d.note ?? ''}</td>
-                <td>{hanTT.get(d.id) ? dmy(hanTT.get(d.id)!) : ''}</td>
-                <td className="num">{vnd(Math.round(d.debt?.owed ?? 0))}</td><td className="num">{vnd(con)}</td>
-                <td className="num"><NumInput style={{ width: 120 }} value={t || null} onChange={(n) => datTra(d.id, Math.min(con, n ?? 0))} /></td>
-                <td className="mono" title="TK công nợ của phiếu nhập — không đổi ở đây">{tkNo(d)}</td>
-                <td>{dkTT(d)}</td>
-                <td className="num"><NumInput style={{ width: 70 }} decimals={2} value={t && ck[d.id] ? Math.round((ck[d.id]! / t) * 10000) / 100 : null} disabled={!t} title={t ? 'Tỷ lệ chiết khấu thanh toán trên số trả' : 'Nhập số trả trước'} onChange={(n) => setCk((x) => ({ ...x, [d.id]: Math.round((t * Math.min(100, n ?? 0)) / 100) }))} /></td>
-                <td className="num"><NumInput style={{ width: 110 }} decimals={0} value={ck[d.id] || null} disabled={!t} title={t ? 'Tiền chiết khấu thanh toán được hưởng — ghi giảm nợ, Có TK chiết khấu' : 'Nhập số trả trước'} onChange={(n) => setCk((x) => ({ ...x, [d.id]: Math.max(0, n ?? 0) }))} /></td>
-                <td><input className="input mono" style={{ width: 80 }} value={tkCk[d.id] ?? ACC.finIncome} disabled={!ck[d.id]} title={ck[d.id] ? 'TK ghi Có phần chiết khấu thanh toán (mặc định doanh thu tài chính)' : 'Có tiền chiết khấu mới cần TK'} onChange={(e) => setTkCk((x) => ({ ...x, [d.id]: e.target.value.trim() }))} /></td>
-              </tr>; })}
-              {!hien.length && <tr><td colSpan={15}><KhongDuLieu chu={doiTac ? 'NCC không còn chứng từ nợ' : 'Chọn nhà cung cấp'} /></td></tr>}
-            </tbody>
-            {ds.length > 0 && <tfoot><tr><td colSpan={7}>Tổng</td><td className="num">{vnd(ds.reduce((s, d) => s + Math.round(d.debt?.owed ?? 0), 0))}</td><td className="num">{vnd(ds.reduce((s, d) => s + conNoCua(d), 0))}</td><td className="num">{vnd(tong)}</td><td colSpan={3} /><td className="num">{vnd(tongCk)}</td><td /></tr></tfoot>}
-          </table>
+          <BangDong
+            className="cp-bang"
+            rows={hien}
+            rowKey={(d) => String(d.id)}
+            rowClass={(d) => ((tra[d.id] ?? 0) > 0 ? 'sel' : undefined)}
+            trong={<KhongDuLieu chu={doiTac ? 'NCC không còn chứng từ nợ' : 'Chọn nhà cung cấp'} />}
+            cot={[
+              { key: 'chon', ten: <input type="checkbox" aria-label={t('bang:chon_het')} checked={ds.length > 0 && daChon.length === ds.length} onChange={(e) => (e.target.checked ? setTra(Object.fromEntries(ds.map((d) => [d.id, conNoCua(d)]))) : setTra({}))} />, rong: 34, cong: null, o: (d) => <input type="checkbox" aria-label={d.docNo} checked={(tra[d.id] ?? 0) > 0} onChange={(e) => tich(d, e.target.checked)} /> },
+              { key: 'ngay', ten: 'Ngày chứng từ', cong: t('bang:tong'), o: (d) => dmy(d.docDate) },
+              { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (d) => <>{d.docNo}{(() => { const nhap = docs.filter((p) => p.kind === 'payment' && p.status === 'draft' && (p.refIds ?? []).includes(d.id)).map((p) => p.docNo || 'chưa số'); return nhap.length ? <div className="mh-bad" style={{ fontSize: 11, fontFamily: 'inherit' }} title="Chứng từ này đã nằm trong phiếu trả tiền còn nháp — trả thêm ở đây dễ trùng; ghi sổ phiếu nào trước thì phiếu sau bị chặn nếu hết nợ">Đang có phiếu trả nháp {nhap.join(', ')}</div> : null; })()}</> },
+              { key: 'ngay-hd', ten: 'Ngày hoá đơn', o: (d) => (d.invoice?.date ? dmy(d.invoice.date) : '') },
+              { key: 'so-hd', ten: 'Số hoá đơn', oClass: () => 'mono', o: (d) => d.invoice?.no ?? '' },
+              { key: 'dg', ten: 'Diễn giải', oTitle: (d) => d.note, o: (d) => <span style={{ display: 'inline-block', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>{d.note ?? ''}</span> },
+              { key: 'han', ten: 'Hạn thanh toán', o: (d) => (hanTT.get(d.id) ? dmy(hanTT.get(d.id)!) : '') },
+              { key: 'no', ten: 'Tổng nợ', so: true, cong: vnd(ds.reduce((s, d) => s + Math.round(d.debt?.owed ?? 0), 0)), o: (d) => vnd(Math.round(d.debt?.owed ?? 0)) },
+              { key: 'con', ten: 'Số còn nợ', so: true, cong: vnd(ds.reduce((s, d) => s + conNoCua(d), 0)), o: (d) => vnd(conNoCua(d)) },
+              { key: 'tra', ten: 'Số trả', so: true, cong: vnd(tong), o: (d) => <NumInput style={{ width: 120 }} value={(tra[d.id] ?? 0) || null} onChange={(n) => datTra(d.id, Math.min(conNoCua(d), n ?? 0))} /> },
+              { key: 'tk', ten: 'TK phải trả', title: 'TK công nợ của phiếu nhập — trả tiền ghi Nợ đúng TK này để trừ đúng khoản nợ', oClass: () => 'mono', oTitle: () => 'TK công nợ của phiếu nhập — không đổi ở đây', o: (d) => tkNo(d) },
+              { key: 'dk', ten: 'Điều khoản TT', o: (d) => dkTT(d) },
+              { key: 'tyle', ten: 'Tỷ lệ CK (%)', so: true, o: (d) => { const t = tra[d.id] ?? 0; return <NumInput style={{ width: 70 }} decimals={2} value={t && ck[d.id] ? Math.round((ck[d.id]! / t) * 10000) / 100 : null} disabled={!t} title={t ? 'Tỷ lệ chiết khấu thanh toán trên số trả' : 'Nhập số trả trước'} onChange={(n) => setCk((x) => ({ ...x, [d.id]: Math.round((t * Math.min(100, n ?? 0)) / 100) }))} />; } },
+              { key: 'ck', ten: 'Tiền chiết khấu', so: true, cong: vnd(tongCk), o: (d) => { const t = tra[d.id] ?? 0; return <NumInput style={{ width: 110 }} decimals={0} value={ck[d.id] || null} disabled={!t} title={t ? 'Tiền chiết khấu thanh toán được hưởng — ghi giảm nợ, Có TK chiết khấu' : 'Nhập số trả trước'} onChange={(n) => setCk((x) => ({ ...x, [d.id]: Math.max(0, n ?? 0) }))} />; } },
+              { key: 'tk-ck', ten: 'TK chiết khấu', o: (d) => <input className="input mono" style={{ width: 80 }} aria-label={t('bang:discount.account')} value={tkCk[d.id] ?? ACC.finIncome} disabled={!ck[d.id]} title={ck[d.id] ? 'TK ghi Có phần chiết khấu thanh toán (mặc định doanh thu tài chính)' : 'Có tiền chiết khấu mới cần TK'} onChange={(e) => setTkCk((x) => ({ ...x, [d.id]: e.target.value.trim() }))} /> },
+            ]}
+          />
           <div className="tt-trang">
             <span>Đã chọn <b>{daChon.length}/{ds.length}</b> bản ghi</span>
             <span style={{ flex: 1 }} />
