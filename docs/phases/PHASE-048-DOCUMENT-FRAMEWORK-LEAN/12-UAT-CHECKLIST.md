@@ -5,7 +5,7 @@
 |---|---|---|---|---|
 | T01 | Hai bản cài trùng mã site, số phiếu | Hai bản cài = hai database (ADR-0036); trong một sổ `doc_key` duy nhất | có sẵn | `idempotency` |
 | T02 | Hai tenant cùng đơn vị hạch toán | Không suy từ tenant (ADR-0039); một sổ = một tenant | có sẵn (nguyên tắc) | — |
-| T03 | Chưa xác định quan hệ pháp nhân | giá vốn tháng không định khoản, khoá kỳ chặn (D048-9) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — theo D048-8 / D048-9 --> | W3c | ☐ |
+| T03 | Chưa xác định quan hệ pháp nhân | giá vốn tháng không định khoản, khoá kỳ chặn (D048-9) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — theo D048-8 / D048-9 --> | W3c | ✅ test W3-1 / W3-2 <!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | T04 | Giao 100, nhận 60 + 38, biên bản 2 | nhận nhiều lần, biên bản | W4a, W4b | 🟡 phần nhận nhiều lần ✅ (W4a); biên bản ở W4b <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a --> |
 | T05 | Gửi lại cùng sự kiện | `doc_key` + băm nội dung (PHASE-029 §7.3) | có sẵn + ca A5 | W1 |
 | T06 | Đảo lần nhận 38 | bỏ nhận lần cuối, sự việc lần đó bị huỷ; đối soát cộng phần còn hiệu lực | W4a | ✅ |
