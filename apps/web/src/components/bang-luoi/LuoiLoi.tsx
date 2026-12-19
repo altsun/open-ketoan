@@ -2,6 +2,7 @@
 // [2026-12-18 12:42 PM Võ Hoàng] PHASE-047 — S047-45 đợt 2a: nạp bí danh CSS dgrid-* → bz-grid-* (dịch từ CSS gốc) + icon lucide khi lưới lõi vẽ lần đầu (đóng góp)
 // [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: ghim @bizcity/web-shell 0.9.6 ⇒ sắp bằng nút ↕ (`sortTrigger="button"`) như lưới app; icon thanh công cụ dùng móc SUC-01d (đóng góp)
 // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi thành mặc định cho mọi màn; `?luoi=app` lùi về lưới app trên máy đó (đóng góp)
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: lưới chính của màn tự gọn qua `useLuoiChinh` (đóng góp)
 /**
  * Lưới lõi đứng sau `@/components/DataGrid` (S047-45; mặc định từ đợt 3). Màn KHÔNG đổi import:
  * `DataGrid` gọi bộ chuyển này trừ khi màn truyền `loi={false}` hoặc máy chọn lưới app (`?luoi=app`).
@@ -23,6 +24,7 @@ import { laCotChucNang, type Column, type DataGridProps } from '../DataGrid';
 import { themTieuDe } from './xuatBang';
 import { baoLoi } from '@/lib/baoLoiTrinhDuyet';
 import { CSS_BIEU_TUONG, doiLopLuoi } from './bietDanhCss';
+import { useLuoiChinh } from '../khung/BangChinh';
 
 /** Tiền tố khoá lưu của lưới app (giữ để không mất cài đặt cũ). */
 export const TIEN_TO_LUU = 'ketoan.grid.';
@@ -83,8 +85,10 @@ export function cotChoLoi<T>(cols: Column<T>[]): CotLoi<T>[] {
 }
 
 /** Lưới lõi nhận props của lưới app. */
-export function LuoiLoi<T>(p: DataGridProps<T> & { loi?: boolean }) {
+export function LuoiLoi<T>(p0: DataGridProps<T> & { loi?: boolean }) {
   const goc = useRef<HTMLDivElement>(null);
+  // Lưới chính duy nhất của màn: tự gọn, Xuất / Cột nằm trên thanh của màn (khung/BangChinh).
+  const p = useLuoiChinh(p0, goc);
   // Nút ngoài bảng mở hộp Cột mang data-dgrid-cot (lưới app); lõi nhận data-bz-grid-columns — gắn thêm để bấm nút không bị coi là bấm ra ngoài hộp.
   useEffect(() => { if (p.columnsRef) document.querySelectorAll('[data-dgrid-cot]:not([data-bz-grid-columns])').forEach((el) => el.setAttribute('data-bz-grid-columns', '')); });
   // Thiếu bí danh thì lưới vẫn chạy bằng giao diện lõi; báo lỗi về máy chủ.

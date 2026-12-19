@@ -220,11 +220,10 @@ export function NotesPage() {
   };
   return (
     <>
-      <PageHeader title="Thuyết minh báo cáo tài chính" code="B09" subtitle="Mẫu B09-DN (Thông tư 99/2025/TT-BTC) — chính sách kế toán và số liệu chi tiết cho các khoản mục" helpKey="thuyet-minh-bctc"
-        actions={<>
-          <button className="btn" disabled={!d} onClick={() => void exportAll()}><Download size={16} /> Xuất Excel</button>
-        </>} />
+      <PageHeader title="Thuyết minh báo cáo tài chính" code="B09" subtitle="Mẫu B09-DN (Thông tư 99/2025/TT-BTC) — chính sách kế toán và số liệu chi tiết cho các khoản mục" helpKey="thuyet-minh-bctc" />
+      {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11 (đóng góp) */}
       <FilterLayout
+        xuat={{ disabled: !d, onClick: () => void exportAll() }}
         print={<PrintButton screen="B09" templates={NOTES_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ from: d.from, to: d.to, general: editedGeneral(d.general), tables: d.tables }] : [])} />}
         filters={
           <>
