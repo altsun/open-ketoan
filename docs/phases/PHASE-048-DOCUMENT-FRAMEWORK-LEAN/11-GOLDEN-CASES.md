@@ -15,7 +15,7 @@ Dữ liệu: Phú Thọ xuất 100 hộp, giá vốn 100.000 đ/hộp.
 | A4 · bị từ chối | `business_documents.status = cancelled`, `status_raw = rejected`; nhóm không còn trong đối soát | W1 | xem 14 |
 | A5 · gửi lại cùng phiên bản | số dòng kho và bút toán không đổi | W1 (cửa nạp đã có) | chưa có test riêng ở W1 (dựa test cửa nạp có sẵn) |
 | A6 · nhận 60 rồi 38, thiếu 2 | `qty_in 98`, chờ 2; phiếu `receiving`. Giá trị theo phiếu giá vốn tháng (S048-17) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — D048-8 chốt A1 --> | W4a | ✅ `document-framework-048-w4.test.ts` <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a --> |
-| A6b · biên bản 2 mất trên đường | chờ 0, phiếu `received`; bút toán ròng Nợ tài khoản của mục đích / Có hàng đang chuyển | W4b | ☐ |
+| A6b · biên bản 2 mất trên đường | chờ 0, phiếu `received`; bút toán ròng Nợ tài khoản của mục đích / Có hàng đang chuyển | W4b | ✅ test W4b (đối soát 100 / 0, Nợ TK mục đích 200.000) <!-- [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 
 ## Ca B — HO ↔ chi nhánh khác đơn vị hạch toán
 
@@ -24,7 +24,7 @@ Dữ liệu: cấp 100 triệu, hoàn trả 60 triệu.
 | Bước | Kỳ vọng | Có thể chạy ở | Trạng thái |
 |---|---|---|---|
 | B1 · số dư hai phía | mỗi phía thuần 40.000.000 theo đối tượng phía kia | đã có test `cash-internal` | xem 14 |
-| B2 · đối soát cặp | lệch 0; còn phải thanh toán 40.000.000; "khớp" ≠ "đã tất toán" | W2 | ☐ |
+| B2 · đối soát cặp | lệch 0; còn phải thanh toán 40.000.000; "khớp" ≠ "đã tất toán" | W2 | ✅ `document-framework-048-s10` (`matched_open` 40 / −40 → `matched_settled`) <!-- [2026-12-19 06:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — B2 đạt --> ⚠ P0 ([19](19-THIET-KE-P0-DON-VI-NOI-BO.md), 0258 chưa vào main): số thuần 0 không chứng minh tất toán — sổ ghi tiền trả lại thành phải thu chiều ngược, nên ca trả nốt sẽ là `matched_open`; "đã tất toán" chờ Q4 <!-- [2026-12-19 08:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ghi chú P0 cho ca B2 --> |
 
 ## Ca C — quy mô
 

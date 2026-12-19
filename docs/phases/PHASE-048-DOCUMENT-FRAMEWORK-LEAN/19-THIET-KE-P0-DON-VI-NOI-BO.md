@@ -1,7 +1,8 @@
 <!-- [2026-12-19 07:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đơn vị công nợ nội bộ: thiết kế, hiện trạng, chặn, câu hỏi chờ duyệt -->
 # 19 · P0 — Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn
 
-**Trạng thái:** bản làm việc trên nhánh `feat/phase-048-p0-don-vi-noi-bo`, **chưa phải chữ chốt** (R-FLOW-7). Căn cứ: đề xuất "Open Kế toán · Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn" 1.0 (19/12/2026) và hai PDF 61 (luồng hạch toán nội bộ, bản nghiệp vụ và bản kỹ thuật). Chính sách kế toán Q1–Q6 **chưa duyệt** (§6); P0 không bật gì cho dữ liệu thật.
+<!-- [2026-12-19 08:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — đưa thiết kế P0 lên main trước mã (R-FLOW-4); trạng thái theo thực tế -->
+**Trạng thái:** thiết kế kỹ thuật P0 theo đề xuất "Open Kế toán · Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn" 1.0 (19/12/2026) mà chủ dự án giao làm, cùng hai PDF 61 (luồng hạch toán nội bộ, bản nghiệp vụ và bản kỹ thuật). Mã ở nhánh `feat/phase-048-p0-don-vi-noi-bo` (giữ chỗ S048-18), **chưa vào main**. Chính sách kế toán Q1–Q6 **chưa duyệt** (§6); P0 không bật gì cho dữ liệu thật — mặc định `cost_group` giữ nguyên hành vi.
 
 ## 1. Vấn đề
 
