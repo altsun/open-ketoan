@@ -3,7 +3,7 @@
  * PHASE-028 · 82 §4 — KHO01 PHẠM VI THEO PHÍA. Công tắc `bizcity.authz.branch_scope` bật; kho tổng PT và cửa hàng SD; Bình là thủ kho
  * chỉ ở PT, Lan là thủ kho chỉ ở SD. Mỗi lệnh `/api/v1/kho/transfers/:id…` phải tính phạm vi theo phía của BẢN GHI:
  *   nguồn (from_branch_code): GET / PUT /:id, cancel, ship, split-z, adjust, adjust-approve, adjust-cancel, einvoice;
- *   đích (to_branch_code):    receive, unreceive, reject, adjust-confirm.
+ *   đích (to_branch_code):    receive, unreceive, reject, adjust-confirm, return.
  * Header X-Chi-Nhanh không bao giờ quyết định phạm vi của lệnh theo mã.
  * P0 (S028-24) viết H1, H2, H5–H7 bằng `it.fails` (đỏ đúng câu kiểm quyền); P1 (S028-25) vá và lật sang `it`. Còn `it.fails`: H4 (tự duyệt), chờ SoD ở P4.
  */
@@ -102,6 +102,16 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect((await as('lan', 'PUT', `/api/v1/kho/transfers/${a.id}/einvoice`, { no: '0000123' }, 'SD')).status).toBe(403);
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Chủ mở điều chỉnh để thử huỷ' }));
     expect((await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-cancel`, {}, 'SD')).status).toBe(403);
+  });
+
+  // [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: lập phiếu trả hàng đã nhận là việc của bên nhận (đích)
+  it('H8 return: Lan (SD) nhận rồi lập phiếu trả được; Bình (PT) + header PT lập phiếu trả thay → 403', async () => {
+    const a = await phieu(15);
+    ok(await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/receive`, { receivedDate: D(16) }, 'SD'));
+    const tra = { docDate: D(17), lines: [{ lineKey: 'a', qty: 1 }] };
+    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/return`, tra, 'PT')).status).toBe(403);
+    const r = await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/return`, tra, 'SD');
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
   });
 
   it('đối chứng dương bên nguồn: Bình (PT) ghi phiếu điện tử, mở / huỷ / mở lại và duyệt điều chỉnh phiếu xuất ở PT → được', async () => {
