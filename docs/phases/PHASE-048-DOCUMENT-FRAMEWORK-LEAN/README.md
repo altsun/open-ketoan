@@ -33,4 +33,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [17-THIET-KE-W3-W4](17-THIET-KE-W3-W4.md) | chữ chốt W3 (phiếu một đầu thiếu ánh xạ) và W4 (nhận nhiều lần, biên bản) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm 17 --> |
 | [18-THIET-KE-S048-10](18-THIET-KE-S048-10.md) | chữ chốt S048-10: đối soát cặp đơn vị hạch toán 136 / 336 (ca B2) <!-- [2026-12-19 05:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [19-THIET-KE-P0-DON-VI-NOI-BO](19-THIET-KE-P0-DON-VI-NOI-BO.md) | P0: đơn vị công nợ nội bộ tách khỏi nhóm giá vốn — ánh xạ có ngày, phân loại, đối soát có chiều (bản làm việc, chưa chữ chốt) <!-- [2026-12-19 07:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
+| [20-THIET-KE-S048-9](20-THIET-KE-S048-9.md) | chữ chốt S048-9: ghim phiên bản đích cho liên kết `settles` / `adjusts` (D048-7) <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |
