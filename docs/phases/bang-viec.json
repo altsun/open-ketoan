@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 226
+      "count": 225
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 452
+      "count": 453
     }
   ],
   "items": [
@@ -13103,14 +13103,8 @@
       "title": "Phân loại bên kia của dòng chuyển theo danh mục chi nhánh (code, externalref) lúc tính giá vốn (D048-5 sửa 19/12)",
       "priority": "P1",
       "status": "done",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "fix/phase-048-w3c-inventory-test",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · S048-11 — sửa ba tệp test đỏ do W1 / W3c (dữ liệu test, digest fixture), không đổi mã c…"
-      },
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13202,8 +13196,14 @@
       "title": "Màn HT18 / HH01 / Trung tâm kiểm soát",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-w5-man-hinh",
+        "state": "đang làm",
+        "since": "2026-12-19",
+        "dot": "PHASE-048 · S048-14 (W5) — HT18 thẻ Bút toán, lọc nơi nhận, vai returns; HH01 giá trị đang chờ; màn…"
+      },
       "modules": [
         "kho",
         "tong-hop"
