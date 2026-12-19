@@ -1,9 +1,10 @@
 // [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: bộ chuyển DataGrid của app sang DataGrid của lõi (@bizcity/web-shell 0.9.4), bật theo cờ — đợt bật thử, mặc định vẫn lưới app (đóng góp)
 // [2026-12-18 12:42 PM Võ Hoàng] PHASE-047 — S047-45 đợt 2a: nạp bí danh CSS dgrid-* → bz-grid-* (dịch từ CSS gốc) + icon lucide khi lưới lõi vẽ lần đầu (đóng góp)
 // [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: ghim @bizcity/web-shell 0.9.6 ⇒ sắp bằng nút ↕ (`sortTrigger="button"`) như lưới app; icon thanh công cụ dùng móc SUC-01d (đóng góp)
+// [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi thành mặc định cho mọi màn; `?luoi=app` lùi về lưới app trên máy đó (đóng góp)
 /**
- * Lưới lõi đứng sau `@/components/DataGrid` (S047-45, đợt bật thử). Màn KHÔNG đổi import:
- * `DataGrid` gọi bộ chuyển này khi màn truyền `loi` hoặc khi cờ `luoiLoiBat()` bật trên máy.
+ * Lưới lõi đứng sau `@/components/DataGrid` (S047-45; mặc định từ đợt 3). Màn KHÔNG đổi import:
+ * `DataGrid` gọi bộ chuyển này trừ khi màn truyền `loi={false}` hoặc máy chọn lưới app (`?luoi=app`).
  *
  * Ánh xạ props app → lõi:
  *  - `gon` → `slim`, `khongChan` → `hideCount`; sắp xếp luôn bật (`sortable`) như lưới app;
@@ -28,17 +29,17 @@ export const TIEN_TO_LUU = 'ketoan.grid.';
 const CO_LUOI_LOI = 'ketoan.luoi-loi';
 
 /**
- * Cờ bật thử lưới lõi trên máy này: `?luoi=loi` trên địa chỉ (nhớ lại), `?luoi=app` để tắt.
- * Không có `window` / bộ nhớ bị chặn ⇒ tắt.
+ * Lưới lõi là mặc định. `?luoi=app` trên địa chỉ chuyển máy này về lưới app (nhớ lại, để so / lùi khi gặp lỗi), `?luoi=loi` bỏ lựa chọn đó.
+ * Không có `window` (vẽ phía máy chủ) ⇒ lưới lõi; bộ nhớ bị chặn ⇒ lưới lõi.
  */
 export function luoiLoiBat(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   try {
     const q = new URLSearchParams(window.location.search).get('luoi');
-    if (q === 'loi') window.localStorage.setItem(CO_LUOI_LOI, '1');
-    else if (q === 'app') window.localStorage.removeItem(CO_LUOI_LOI);
-    return window.localStorage.getItem(CO_LUOI_LOI) === '1';
-  } catch { return false; } // nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư) — giữ lưới app
+    if (q === 'app') window.localStorage.setItem(CO_LUOI_LOI, 'app');
+    else if (q === 'loi') window.localStorage.removeItem(CO_LUOI_LOI);
+    return window.localStorage.getItem(CO_LUOI_LOI) !== 'app';
+  } catch { return true; } // nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư) — giữ mặc định lưới lõi
 }
 
 let daNap: Promise<void> | null = null;
@@ -71,11 +72,14 @@ export function napBietDanhLuoi(): Promise<void> {
   return daNap;
 }
 
-/** Cột app → cột lõi: cột cuối "Chức năng" chưa khai ghim thì ghim phải. Không đổi mảng khi không cần. */
+// [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: "cột cuối" là cột cuối ĐANG HIỆN như lưới app — màn xếp cột ẩn mặc định (`hidden`) ra sau cột Chức năng (MH11 `cotGon`) vẫn ghim đúng (đóng góp)
+/** Cột app → cột lõi: cột hiện cuối cùng là "Chức năng" mà chưa khai ghim thì ghim phải. Không đổi mảng khi không cần. */
 export function cotChoLoi<T>(cols: Column<T>[]): CotLoi<T>[] {
-  const cuoi = cols[cols.length - 1];
+  let i = cols.length - 1;
+  while (i >= 0 && cols[i]!.hidden) i--;
+  const cuoi = cols[i];
   if (!cuoi || cuoi.ghim || !laCotChucNang(cuoi)) return cols as CotLoi<T>[];
-  return [...cols.slice(0, -1), { ...cuoi, ghim: 'phai' }] as CotLoi<T>[];
+  return cols.map((c, j) => (j === i ? { ...c, ghim: 'phai' } : c)) as CotLoi<T>[];
 }
 
 /** Lưới lõi nhận props của lưới app. */

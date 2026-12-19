@@ -52,13 +52,14 @@ describe('FilterLayout `bang` — lưới gọn của báo cáo (rà soát MH11 
     expect(ds.indexOf('Xuất Excel')).toBeGreaterThan(ds.indexOf('Làm mới'));
     expect(ds.indexOf('Xuất Excel')).toBeLessThan(ds.indexOf('In'));
     expect(ds.indexOf('Thiết lập cột')).toBeGreaterThan(ds.indexOf('Tất cả bộ lọc'));
-    expect(h).toMatch(/class="dgrid\s+gon"/);
-    expect(h).not.toContain('dgrid-tools');
+    // [2026-12-19 09:26 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi là mặc định — lưới gọn là `bz-grid-slim`, không có hàng công cụ `bz-grid-tools` (đóng góp)
+    expect(h).toContain('class="bz-grid bz-grid-slim"');
+    expect(h.replace(/<style[\s\S]*?<\/style>/g, '')).not.toContain('bz-grid-tools');
   });
   it('không `bang`: như cũ — không có Thiết lập cột trên thanh, lưới không gọn', () => {
     const h = ve(<Man coBang={false} />);
     expect(nut(h)).not.toContain('Thiết lập cột');
-    expect(h).not.toMatch(/class="dgrid\s+gon"/);
-    expect(h).toContain('dgrid-tools');
+    expect(h.replace(/<style[\s\S]*?<\/style>/g, '')).not.toContain('bz-grid-slim');
+    expect(h).toContain('bz-grid-tools');
   });
 });

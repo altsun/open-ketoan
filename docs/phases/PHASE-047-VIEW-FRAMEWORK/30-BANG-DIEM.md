@@ -343,3 +343,17 @@ Trong lúc chờ open-silk #789 (tuỳ chọn `sortTrigger="button"`, mục 1 �
 - App đã viết sẵn CSS icon trong `bang-luoi/bietDanhCss.ts` (`CSS_BIEU_TUONG`): Bỏ lọc = FilterX, Xuất = FileSpreadsheet, Cột = Columns3, mũi tên nhóm = ChevronRight xoay khi mở. Mở hết / Thu hết để chữ như lưới app. Hình lấy đúng lucide-react 0.454, test so với gói đang cài.
 - Chưa ghim bản mới thì luật không khớp phần tử nào, không tác động gì. Đã dựng thử với bản build lõi có #796 và chụp: icon hiện đúng.
 - Việc còn lại sau khi lõi phát hành: nâng ghim, truyền `sortTrigger="button"`, xoá các lớp khỏi `CHO_LOI` trong `bietDanhCss.test.ts` (đợt 2b). Mục 4 vẫn cần giữ chỗ.
+
+### 4.13 S047-45 đợt 2b + 3 — lưới lõi thành mặc định (19/12)
+<!-- [2026-12-19 09:55 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b + 3: lưới lõi thành mặc định, sửa cột Chức năng không ghim khi có cột ẩn phía sau (đóng góp) -->
+
+| Mục | Đợt 2b (#2033) · đợt 3 (nhánh `feat/s047-45-luoi-loi`) |
+|---|---|
+| Ghim lõi | `@bizcity/web-shell` 0.9.6: sắp bằng nút ↕ riêng (`sortTrigger="button"`), icon thanh công cụ / mũi tên nhóm qua móc SUC-01d — mục 1 – 3 của §4.12 xong ở đợt 2b |
+| Mặc định | `DataGrid` vẽ lưới lõi cho **mọi màn** khi không khai gì. Lùi trên một máy: `?luoi=app` (nhớ lại), bỏ bằng `?luoi=loi`. Màn cần lưới app tạm thời: `loi={false}`. Máy đã bật thử ở đợt 1 (`ketoan.luoi-loi = 1`) vẫn lưới lõi |
+| Mục 4 §4.12 | giữ chỗ thêm (#2039) rồi sửa: `BangXemNhanh.tsx` (thanh kéo chiều cao tìm cả `.bz-grid-wrap`), `lib/colResize.ts` (bộ kéo cột chung bỏ qua cả `bz-grid-table` — không còn hai bộ kéo trên một cột lưới lõi, lỗi có từ đợt bật thử), CSS ACC41 trong `QuyTacHachToanPage.tsx`. `LocCot.tsx` (hàng lọc của bảng thô) và `HopThoaiChung.tsx` (thuộc tính `data-dgrid-cot`, bộ chuyển đã gắn `data-bz-grid-columns`) không cần đổi |
+| Lỗi bộ chuyển tìm ra khi thử thật | cột "Chức năng" không ghim ở MH11: `cotGon` xếp cột ẩn mặc định (`hidden`) ra sau cột Chức năng, bộ chuyển xét phần tử cuối mảng còn lưới app xét cột cuối **đang hiện**. Sửa `cotChoLoi` theo cột hiện cuối; test tái hiện trong `xuatBang.test.tsx` |
+| Thử thật (LOCAL_ONLY) | 83 màn Mua / Bán / Kho / Danh mục (danh sách rà soát §4 ở [60](60-TUAN-THU-MUA-BAN.md)) trên bản cài: 59 màn có lưới đều là lưới lõi, 0 màn còn lưới app, số dòng từng màn trùng lượt chụp lưới app trước đó, 0 cột "Chức năng" chưa ghim; MH11, BH10 so ảnh với lưới app: trùng (khác vài điểm ảnh độ rộng cột, kính lúp ô lọc nhạt hơn) |
+| Kiểm (LOCAL_ONLY) | web vitest 199/201 (2 đỏ có sẵn trên `dev`: `o-ngay-goc`, `i18n/chu`) · `xuatBang.test.tsx` 10/10 · `colResize.test.ts` 2/2 (mới) · `DataGrid.test.tsx` kiểm cả hai lưới · NT-BH-098 13/13 · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · lint 0 |
+
+**Còn lại của S047-45:** gỡ lưới app (`LuoiApp`, `buocSapXep` / `locSapXep` của S047-43, quyết định §4.6) sau một thời gian chạy lưới lõi mặc định không có báo lỗi; khi gỡ, bí danh CSS chuyển thành CSS viết thẳng cho `bz-grid-*` và bỏ cờ `?luoi=app`.
