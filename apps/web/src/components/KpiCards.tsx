@@ -6,11 +6,12 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: số trên thẻ theo ngôn ngữ đang chọn (lib/format), giờ giữ HH:mm (đóng góp)
+import { money } from '@/lib/format';
 
 export interface KpiItem { key: string; label: string; value: number | null | undefined; tone?: 'bad' | 'warn' | 'ok' | 'info'; icon?: ReactNode; to?: string; onClick?: () => void; hint?: string; money?: boolean; sub?: string }
 
 const KEY = 'ketoan.kpi.gon';
-const fmt = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 
 export function KpiCards({ items, at }: { items: KpiItem[]; at?: string | number | Date | null }) {
   const [gon, setGon] = useState(() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } });
@@ -24,7 +25,7 @@ export function KpiCards({ items, at }: { items: KpiItem[]; at?: string | number
             {k.icon && <span className={`kpi-ic ${k.tone ?? 'ok'}`}>{k.icon}</span>}
             <span className="kpi-tx">
               <small>{k.label}</small>
-              <b className={k.tone === 'bad' && k.value ? 'bad' : undefined}>{k.value === null || k.value === undefined ? '…' : fmt(k.value)}</b>
+              <b className={k.tone === 'bad' && k.value ? 'bad' : undefined}>{k.value === null || k.value === undefined ? '…' : money(k.value)}</b>
               {k.sub && <em>{k.sub}</em>}
             </span>
             {time && <span className="kpi-time" title="Số liệu tính đến"><Clock size={12} /> {time}</span>}

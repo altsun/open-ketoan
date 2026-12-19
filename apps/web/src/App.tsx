@@ -14,7 +14,10 @@ import { LoginPage } from './features/auth/LoginPage';
 import { I18nProvider } from '@bizcity/web-shell/i18n';
 // [2026-12-14 11:48 PM Võ Hoàng] PHASE-047 S047-30 — CSS của LineGrid / ScopeSelector / hộp thoại lõi và DialogHost gắn một lần ở gốc, trong I18nProvider (chữ của lõi) (đóng góp)
 import { KhungLoiGoc } from '@/components/khung';
-import { BO_CHU_APP } from './i18n/chu';
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: ngôn ngữ đã chọn trên máy (VFER-015); phần màn bọc GocNgonNgu — số theo ngôn ngữ, đổi không tải lại trang (đóng góp)
+import { useState } from 'react';
+import { boChu } from './i18n/chu';
+import { GocNgonNgu, ngonNguDaChon } from './i18n/ngonNgu';
 
 // [2026-11-22 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4 (S038-9): mất kết nối máy chủ thì không thử lại từng màn (lib/ketNoi.ts thử một chỗ, nối lại thì tải lại cả)
 const queryClient = new QueryClient({
@@ -29,17 +32,20 @@ function Protected() {
 }
 
 export function App() {
+  const [boChuDau] = useState(() => boChu(ngonNguDaChon()));
   return (
     <QueryClientProvider client={queryClient}>
-      <I18nProvider initial={BO_CHU_APP}>
+      <I18nProvider initial={boChuDau}>
         <KhungLoiGoc />
         <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/dang-nhap" element={<LoginPage />} />
-              <Route path="/*" element={<Protected />} />
-            </Routes>
-          </BrowserRouter>
+          <GocNgonNgu>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/dang-nhap" element={<LoginPage />} />
+                <Route path="/*" element={<Protected />} />
+              </Routes>
+            </BrowserRouter>
+          </GocNgonNgu>
         </AuthProvider>
       </I18nProvider>
     </QueryClientProvider>
