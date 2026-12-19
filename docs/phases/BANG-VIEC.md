@@ -11,8 +11,8 @@
 | Chưa ai nhận | 225 |
 | Chờ đủ tín hiệu | 97 |
 | Hoãn | 3 |
-| Xong | 453 |
-| **Tổng** | **853** |
+| Xong | 454 |
+| **Tổng** | **854** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -27,14 +27,14 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 55 | 19 | 34 | 41 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 208 | 41 | 1 | 72 | 322 |
+| he-thong | 209 | 41 | 1 | 72 | 323 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
 ## Đang làm (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S028-27](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L36) | PHASE-028 | he-thong | P3 phân quyền chuỗi, phương án A (82 §5): 4 quyền KHO01 mới (duyet-xuat, dieu-chinh, duyet-dieu-chinh, tu-cho… | S028-25 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s028-27-tach-quyen-kho01` |
+| [S028-29](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L38) | PHASE-028 | he-thong | Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được (82 §4); ca H10 | P0 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/s028-29-ben-nhan-doc-phieu` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -459,6 +459,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (453)
+## Xong (454)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
