@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 38
+      "count": 37
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 447
+      "count": 448
     }
   ],
   "items": [
@@ -2117,17 +2117,11 @@
     {
       "id": "S014-18",
       "phase": "PHASE-014",
-      "title": "SC-FLOW-5 (R-FLOW-11): phép kiểm 50-SCOREBOARD.md khớp nguồn cho mọi phase có scoreboard.json, phase mới (≥ 049) phải có scoreboard; lõi sẽ tách ra tests/confo…",
+      "title": "SC-FLOW-5 (R-FLOW-11): phép kiểm 50-SCOREBOARD.md khớp nguồn cho mọi phase có scoreboard.json, phase mới (≥ 049) phải có scoreboard; lõi tách ra tests/conforma…",
       "priority": null,
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "feat/s014-18-sc-flow-5",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-014 · S014-18 — SC-FLOW-5: phép kiểm scoreboard của phase khớp nguồn, phase mới (≥ 049) phải …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
