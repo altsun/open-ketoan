@@ -424,7 +424,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
           {!partnerName ? <div className="muted">Chọn đối tượng công nợ trước.</div> : openItemsQ.isLoading ? <div className="muted">Đang tải…</div> : !openItems.length ? <div className="muted">Đối tượng không còn khoản nào để thanh toán; số tiền của phiếu sẽ nằm lại là khoản trả trước.</div> : (
             <div style={{ maxHeight: '26vh', overflow: 'auto' }}>
               {/* [2026-12-11 06:40 PM Nguyễn Văn Thủy] BANG-LOI — khoản công nợ của phiếu mua mang số bút toán (PK…); thêm cột Diễn giải có số phiếu mua (NM… / CP…) để chọn đúng khoản trả (đóng góp) */}
-              {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng khoản còn mở dùng BangDong của khung thay <table> thô; ô Trả lần này khoá có lý do khi phiếu chỉ xem (đóng góp) */}
+              {/* [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng khoản còn mở dùng BangDong của khung thay bảng thô; ô Trả lần này khoá có lý do khi phiếu chỉ xem (đóng góp) */}
               <BangDong
                 rows={openItems}
                 rowKey={(i) => i.id}

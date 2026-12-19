@@ -82,7 +82,7 @@ export function BulkActivateModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Kích hoạt hàng loạt mặt hàng nháp" onClose={onClose} wide
-      footer={<><button className="btn btn-primary" disabled={!canRun} onClick={() => run.mutate()}>{run.isPending ? 'Đang kích hoạt…' : `Kích hoạt ${sel.size} mặt hàng`}</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<><button className="btn btn-primary" disabled={!canRun} title={run.isPending ? t('bang:busy') : sel.size === 0 ? t('bang:activate.need_pick') : undefined} onClick={() => run.mutate()}>{run.isPending ? 'Đang kích hoạt…' : `Kích hoạt ${sel.size} mặt hàng`}</button><button className="btn" onClick={onClose}>Đóng</button></>}>
       {drafts.isLoading ? <Loading /> : !rows.length ? <div className="full muted">Không còn mặt hàng nháp.</div> : (
         <>
           <div className="full" style={{ fontSize: 13, marginBottom: 6 }}>

@@ -26,6 +26,7 @@ import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { flashSaved, savedNote, useCatalogWhy, useWarnAck, WarnAckBox, WhyPanel } from '@/components/WhyPanel';
 import { CHIEU_CHI_TIET, GIAI_THICH_MUC_RANG_BUOC, MUC_RANG_BUOC, NHAN_MUC_RANG_BUOC, chieuCuaTaiKhoan, type CatalogWarnAck, type ChieuChiTiet, type MucRangBuoc, type QuyTacChiTiet } from '@ketoan/contracts';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface Account {
   code: string; name: string; description?: string; parentCode: string | null; level: number; normalSide: string; isPosting: boolean;
@@ -245,6 +246,7 @@ export function AccountsPage() {
 }
 
 export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { value: Partial<Account> & { isNew?: boolean }; codes: string[]; onClose: () => void; onAddNext: (parentCode?: string) => void; /** Mở thẳng chế độ sửa (vd bấm "Sửa cấu hình tài khoản" từ một báo lỗi). */ suaNgay?: boolean }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const [v, setV] = useState({ ...value, trackPartner: doiTuong(value) });
   const set = (p: Partial<Account>) => setV((x) => ({ ...x, ...p }));
@@ -297,10 +299,10 @@ export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { val
       </>}
     >
       <div className="tk-form">
-        <Field label="Số tài khoản (*)" error={loiSo} truong="code"><input className="input mono" value={v.code ?? ''} disabled={!isNew} autoFocus={isNew} onChange={(e) => set({ code: e.target.value.trim() })} /></Field>
+        <Field label="Số tài khoản (*)" error={loiSo} truong="code"><input className="input mono" value={v.code ?? ''} disabled={!isNew} title={isNew ? undefined : t('bang:account.code_locked')} autoFocus={isNew} onChange={(e) => set({ code: e.target.value.trim() })} /></Field>
         <Field label="Tên tài khoản (*)" truong="name"><input className="input" value={v.name ?? ''} autoFocus={!isNew} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="Tài khoản tổng hợp" truong="parentCode" tip="Tài khoản cấp trên; số tài khoản con bắt đầu bằng số tài khoản tổng hợp. Trống = tài khoản cấp 1">
-          {isNew ? <AccountPicker value={v.parentCode ?? ''} onChange={(parentCode) => set({ parentCode })} placeholder="Trống = cấp 1" /> : <input className="input mono" value={v.parentCode ?? ''} disabled />}
+          {isNew ? <AccountPicker value={v.parentCode ?? ''} onChange={(parentCode) => set({ parentCode })} placeholder="Trống = cấp 1" /> : <input className="input mono" value={v.parentCode ?? ''} disabled title={t('bang:account.parent_locked')} />}
         </Field>
         <Field label="Tính chất (*)" truong="normalSide" tip="Dư Nợ / Dư Có: số dư thường ở bên đó. Lưỡng tính: số dư tách Nợ / Có theo từng đối tượng (131, 331…)">
           <select className="select input" value={v.normalSide ?? 'debit'} onChange={(e) => set({ normalSide: e.target.value })}>

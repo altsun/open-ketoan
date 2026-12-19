@@ -266,7 +266,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
         </Field>
       )}
       {/* [2026-11-26 12:10 PM Nguyễn Văn Thủy] HT — HT19 "Số hợp đồng không được có dấu cách" lặp: ô mã hợp đồng tự bỏ dấu cách khi gõ (như MH29) (đóng góp) */}
-      <Field label="Mã (*)" error={maTrung || null} hint={isContract ? 'Số hợp đồng không có dấu cách — dùng - hoặc /' : undefined}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: isContract ? e.target.value.replace(/\s+/g, '') : e.target.value.trim() })} autoFocus /></Field>
+      <Field label="Mã (*)" error={maTrung || null} hint={isContract ? 'Số hợp đồng không có dấu cách — dùng - hoặc /' : undefined}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : t('bang:dim.code_locked')} onChange={(e) => set({ code: isContract ? e.target.value.replace(/\s+/g, '') : e.target.value.trim() })} autoFocus /></Field>
       <Field label="Tên" full={!isContract}><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label={kind === 'cash_item' ? 'Diễn giải' : kind === 'cost_item' || kind === 'department' ? 'Chi chú' : 'Ghi chú'} full={!isContract}><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
       {isContract && (
@@ -345,7 +345,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
             <label className="sub-field"><span>Mỗi kỳ (tháng)</span><input className="input num" style={{ width: 70 }} value={gen.months} onChange={(e) => setGen({ ...gen, months: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Số tiền mỗi kỳ</span><input className="input num" style={{ width: 140 }} value={gen.amount ? money(n(gen.amount)) : ''} onChange={(e) => setGen({ ...gen, amount: e.target.value })} /></label>
             <label className="sub-field"><span>Thuế nộp thay mỗi kỳ</span><input className="input num" style={{ width: 130 }} value={gen.tax ? money(n(gen.tax)) : ''} onChange={(e) => setGen({ ...gen, tax: e.target.value })} /></label>
-            <button type="button" className="btn" disabled={!gen.first || !n(gen.periods) || !n(gen.amount)}
+            <button type="button" className="btn" disabled={!gen.first || !n(gen.periods) || !n(gen.amount)} title={!gen.first || !n(gen.periods) || !n(gen.amount) ? t('bang:schedule.gen_need') : undefined}
               onClick={() => { if (sched.some((x) => x.status === 'paid') && !window.confirm('Lịch hiện có kỳ đã trả. Sinh lại sẽ thay toàn bộ lịch. Tiếp tục?')) return; setSched(generate(gen.first, n(gen.periods), Math.max(1, n(gen.months)), n(gen.amount), n(gen.tax))); setSchedDirty(true); }}>
               Sinh lịch
             </button>

@@ -43,7 +43,7 @@ export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; ca
   const chiWoo = (c: Connection) => khoaSua ?? (c.kind !== 'woocommerce' ? 'Chỉ dùng cho kết nối WooCommerce' : undefined);
   return (
     <Modal wide title="Kết nối hệ thống khác" onClose={onClose}
-      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} onClick={() => save.mutate()}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} title={save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined} onClick={() => save.mutate()}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full muted" style={{ fontSize: 12, marginBottom: 8 }}>
         Phiếu mua, bán, chuyển kho, điều chỉnh lập ở hệ thống bán hàng. Trạm này kéo các phiếu đang chờ đẩy sang qua API của từng hệ thống,
         lưu ở thẻ <b>Chờ định khoản</b> để xem trước rồi định khoản. Mã kết nối là <b>Nguồn</b> của chứng từ.
@@ -103,6 +103,7 @@ function parseMethodMap(text: string): Record<string, string> {
 /** Kéo chứng từ của các kết nối đã tích, trong khoảng ngày, về thẻ Chờ định khoản. */
 /** branchCodes: các chi nhánh đang chọn; null = tất cả chi nhánh (quét mọi cửa hàng); [] = chưa chọn. */
 export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from: string; to: string; branchCodes: string[] | null; onClose: () => void }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const conns = useConnections().filter((c) => c.enabled);
   const [from, setFrom] = useState(from0);
@@ -124,7 +125,7 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
   const nameOf = (code: string) => conns.find((c) => c.code === code)?.name ?? code;
   return (
     <Modal title="Kéo chứng từ từ hệ thống kết nối" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={!chosen.size || branchCodes?.length === 0 || pull.isPending} onClick={() => { setResults([]); pull.mutate(); }}>{pull.isPending ? 'Đang kéo…' : 'Kéo chứng từ'}</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<><button className="btn btn-primary" disabled={!chosen.size || branchCodes?.length === 0 || pull.isPending} title={pull.isPending ? t('bang:busy') : !chosen.size ? t('bang:pull.need_connection') : branchCodes?.length === 0 ? t('bang:pull.need_branch') : undefined} onClick={() => { setResults([]); pull.mutate(); }}>{pull.isPending ? 'Đang kéo…' : 'Kéo chứng từ'}</button><button className="btn" onClick={onClose}>Đóng</button></>}>
       {!conns.length ? <div className="muted">Chưa có kết nối nào đang bật. Khai ở nút <b>Kết nối</b>.</div> : (
         <>
           <div className="row" style={{ gap: 8, marginBottom: 8 }}>

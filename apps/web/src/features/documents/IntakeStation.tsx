@@ -334,6 +334,7 @@ export function LessonDrawer({ code, onClose }: { code: string; onClose: () => v
 }
 
 function AcceptDialog({ id, codes, onClose, onDone }: { id: string; codes: IntakeCode[]; onClose: () => void; onDone: (notice: string) => void }) {
+  const { t } = useT();
   const [chosen, setChosen] = useState<string[]>(codes);
   const [reason, setReason] = useState('');
   const m = useMutation({
@@ -342,7 +343,7 @@ function AcceptDialog({ id, codes, onClose, onDone }: { id: string; codes: Intak
   });
   return (
     <Modal title="Chấp nhận cảnh báo" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={!chosen.length || reason.trim().length < 3 || m.isPending} onClick={() => m.mutate()}>Chấp nhận</button><button className="btn" onClick={onClose}>Huỷ</button></>}>
+      footer={<><button className="btn btn-primary" disabled={!chosen.length || reason.trim().length < 3 || m.isPending} title={m.isPending ? t('bang:busy') : !chosen.length ? t('bang:intake.need_warning') : reason.trim().length < 3 ? t('bang:intake.need_reason') : undefined} onClick={() => m.mutate()}>Chấp nhận</button><button className="btn" onClick={onClose}>Huỷ</button></>}>
       <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Chỉ cảnh báo danh mục cho phép mới chấp nhận được; lỗi chặn luôn phải sửa. Lý do được ghi vào bằng chứng.</div>
       {codes.map((c) => (
         <label key={c} style={{ display: 'block' }}>
@@ -356,11 +357,12 @@ function AcceptDialog({ id, codes, onClose, onDone }: { id: string; codes: Intak
 }
 
 function DismissDialog({ id, onClose, onDone }: { id: string; onClose: () => void; onDone: () => void }) {
+  const { t } = useT();
   const [reason, setReason] = useState('');
   const m = useMutation({ mutationFn: () => api.post(`/api/v1/intake/${id}/dismiss`, { reason }), onSuccess: onDone });
   return (
     <Modal title="Bỏ mục bể chờ" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={reason.trim().length < 3 || m.isPending} onClick={() => m.mutate()}>Bỏ mục</button><button className="btn" onClick={onClose}>Huỷ</button></>}>
+      footer={<><button className="btn btn-primary" disabled={reason.trim().length < 3 || m.isPending} title={m.isPending ? t('bang:busy') : reason.trim().length < 3 ? t('bang:intake.need_reason') : undefined} onClick={() => m.mutate()}>Bỏ mục</button><button className="btn" onClick={onClose}>Huỷ</button></>}>
       <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Chứng từ không vào sổ. Dùng khi nguồn đã huỷ phiếu hoặc mục gửi nhầm.</div>
       <div className="field"><label>Lý do (bắt buộc)</label><input className="input full" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       <ErrorBox error={m.error ? errorText(m.error) : null} />

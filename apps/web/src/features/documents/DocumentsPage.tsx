@@ -286,7 +286,7 @@ function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit:
   });
   return (
     <Modal title="Chế độ định khoản theo loại chứng từ" onClose={onClose}
-      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} title={save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined} onClick={() => draft && save.mutate(draft)}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full muted" style={{ fontSize: 12, marginBottom: 8 }}>
         <b>Vào cổng chờ</b> (mặc định): phiếu hệ thống bán hàng đẩy sang chỉ được lưu, hiện ở thẻ Chờ định khoản; chưa vào sổ, kho, bán hàng, sổ hoá đơn cho tới khi kế toán định khoản. Phiếu bị xoá ở nguồn vào Chờ huỷ.
         <b> Tự động định khoản</b>: phiếu đẩy sang (ngay khi lưu / sửa ở cửa hàng) là vào sổ luôn; phiếu sửa thì tự định khoản lại phần thay đổi; phiếu bị xoá / bỏ duyệt thì tự huỷ (ghi số âm). Xem ở thẻ Tự động định khoản.
