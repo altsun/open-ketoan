@@ -92,17 +92,20 @@ export function GrossProfitPage() {
 }
 
 /* ------------------------------------------------------------------ HH01 bảng kê chuyển kho */
-interface TransferRow { eventId: string; docNo: string; outDate: string | null; inDate: string | null; fromBranch: string; toBranch: string; sku: string; name: string; unit: string; outQty: number; outValue: number; inQty: number; pendingQty: number; status: 'received' | 'partial' | 'pending'; uncosted: number }
+interface TransferRow { eventId: string; docNo: string; outDate: string | null; inDate: string | null; fromBranch: string; toBranch: string; sku: string; name: string; unit: string; outQty: number; outValue: number; inQty: number; pendingQty: number; pendingValue: number | null; status: 'received' | 'partial' | 'pending'; uncosted: number }
 const STATUS: Record<string, string> = { received: 'Đã nhận', partial: 'Nhận một phần', pending: 'Đang trên đường' };
 
 export function StockTransfersPage() {
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', status: 'all' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const q = useQuery({ queryKey: ['stock-transfers', f], queryFn: () => api.get<{ rows: TransferRow[]; totals: { outValue: number; pendingLines: number }; uncosted: number }>('/api/v1/reports/stock-transfers', f) });
+  const q = useQuery({ queryKey: ['stock-transfers', f], queryFn: () => api.get<{ rows: TransferRow[]; totals: { outValue: number; pendingLines: number; pendingValue: number; pendingUnvalued: number }; uncosted: number }>('/api/v1/reports/stock-transfers', f) });
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
   const d = q.data && ln.coLoc ? { ...q.data, rows: ln.loc(q.data.rows) } : q.data;
+  // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: cột và tổng giá trị đang chờ (phần chưa nhận)
+  const coCho = d?.rows.filter((r) => r.pendingValue !== null) ?? [];
+  const giaTriCho = coCho.reduce((s, r) => s + (r.pendingValue ?? 0), 0);
   return (
     <>
       <PageHeader title="Bảng kê chuyển kho" code="HH01" subtitle="Hàng chuyển giữa các chi nhánh theo phiếu và mặt hàng: đã nhận, còn trên đường (số dư hàng đang chuyển)" helpKey="bang-ke-chuyen-kho" />
@@ -119,7 +122,7 @@ export function StockTransfersPage() {
       >
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {d && <div className="card-body muted" style={{ paddingTop: 0 }}>{d.rows.length.toLocaleString('vi-VN')} dòng · giá trị xuất <b><Money value={d.totals.outValue} blankZero={false} /></b> · {d.totals.pendingLines.toLocaleString('vi-VN')} dòng chưa nhận đủ{d.uncosted ? ` · ${d.uncosted} dòng chưa có giá trị (tháng chưa tính giá vốn)` : ''}</div>}
+          {d && <div className="card-body muted" style={{ paddingTop: 0 }}>{d.rows.length.toLocaleString('vi-VN')} dòng · giá trị xuất <b><Money value={d.totals.outValue} blankZero={false} /></b> · {d.totals.pendingLines.toLocaleString('vi-VN')} dòng chưa nhận đủ · giá trị đang chờ <b><Money value={giaTriCho} blankZero={false} /></b>{coCho.length < d.rows.length ? ` (${d.rows.length - coCho.length} dòng chờ chưa có giá vốn, chưa cộng)` : ''}{d.uncosted ? ` · ${d.uncosted} dòng chưa có giá trị (tháng chưa tính giá vốn)` : ''}</div>}
           {q.isLoading ? <Loading /> : !d?.rows.length ? <Empty text="Không có phiếu chuyển kho trong khoảng này" /> : (
             <DataGrid
               storageKey="hh01"
@@ -138,6 +141,7 @@ export function StockTransfersPage() {
                 { key: 'outValue', header: 'Giá trị xuất', type: 'money', sum: true },
                 { key: 'inQty', header: 'SL đã nhận', type: 'qty', sum: true },
                 { key: 'pendingQty', header: 'SL trên đường', type: 'qty', sum: true },
+                { key: 'pendingValue', header: 'Giá trị đang chờ', type: 'money', sum: true, title: 'Giá trị xuất của phần chưa nhận; để trống khi tháng chưa tính giá vốn' },
                 { key: 'inDate', header: 'Ngày nhận', type: 'date' },
                 { key: 'status', header: 'Trạng thái', value: (r) => STATUS[r.status] ?? r.status, render: (r) => <span className={r.status === 'received' ? '' : 'text-bad'}>{STATUS[r.status]}</span> },
               ] satisfies Column<TransferRow>[]}
