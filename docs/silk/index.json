@@ -84,6 +84,52 @@
           "inventory.stock-transfer"
         ],
         "extended_by": [],
+        "related_by": [
+          "accounting.shared-cost-allocation"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "accounting.shared-cost-allocation",
+      "title": "Phân bổ chi phí chung xuống shop (ACC11)",
+      "intent": "Chia chi phí chung của HO và chi nhánh xuống từng shop theo trọng số hạng, để mỗi shop có lãi lỗ sau khi gánh phần chi phí chung của mình; tổng 641 / 642 toàn công ty không đổi.",
+      "keywords": [
+        "phân bổ chi phí chung",
+        "chi phí bán hàng",
+        "chi phí quản lý",
+        "641",
+        "642",
+        "hạng shop",
+        "trọng số",
+        "P&L shop",
+        "ACC11",
+        "cost allocation"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "3b2028de26f520550ba42b3b54a169214c6852c2",
+      "path": "docs/silk/accounting.shared-cost-allocation.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
         "related_by": [],
         "superseded_by": [],
         "derived_by": [],
