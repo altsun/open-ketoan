@@ -19,7 +19,6 @@ import { errorText } from '@/lib/api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai } from '@/lib/nhapExcel';
 import type { NhapLoaiChan } from '@/lib/nhapExcelChan';
 import { useT } from '@bizcity/web-shell/i18n';
-import { num } from '@/lib/format';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[()*:.]/g, ' ').replace(/\s+/g, ' ').trim();
 const STEPS = ['Chọn tệp nguồn', 'Ghép dữ liệu', 'Kiểm tra dữ liệu', 'Kết quả nhập'];
@@ -169,7 +168,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
       {step === 0 && <button className="btn btn-primary" disabled={!book || !rows.length} onClick={() => setStep(1)} title={!book ? 'Chọn tệp trước' : !rows.length ? 'Sheet không có dòng dữ liệu' : ''}>Tiếp tục</button>}
       {step === 1 && <button className="btn btn-primary" disabled={busy || thieuBatBuoc.length > 0} title={thieuBatBuoc.length ? `Chưa ghép cột bắt buộc: ${thieuBatBuoc.map((f) => f.header).join(', ')}` : ''} onClick={() => void kiemTra()}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra dữ liệu'}</button>}
       {/* [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: loại chanKhiLoi — còn dòng lỗi thì khoá nút ghi cả tệp (đóng góp) */}
-      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop || Boolean(loai.chanKhiLoi && check?.failed)} title={loai.chanKhiLoi && check?.failed ? `Còn ${check.failed} dòng lỗi — sửa tệp rồi chọn lại tệp, kiểm tra lại cả tệp` : !busy && !hop ? 'Không có dòng hợp lệ để nhập — quay lại sửa các dòng lỗi' : undefined} onClick={() => void ghi()}>{busy ? 'Đang nhập…' : loai.nutGhi ?? `Nhập ${num(hop)} dòng hợp lệ`}</button>}
+      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop || Boolean(loai.chanKhiLoi && check?.failed)} title={loai.chanKhiLoi && check?.failed ? `Còn ${check.failed} dòng lỗi — sửa tệp rồi chọn lại tệp, kiểm tra lại cả tệp` : !busy && !hop ? 'Không có dòng hợp lệ để nhập — quay lại sửa các dòng lỗi' : undefined} onClick={() => void ghi()}>{busy ? 'Đang nhập…' : loai.nutGhi ?? `Nhập ${hop.toLocaleString('vi-VN')} dòng hợp lệ`}</button>}
       {step === 3 && <Link className="btn btn-primary" to={loai.listPath} onClick={onClose}>Mở danh sách {loai.title.toLowerCase()}</Link>}
       <button className="btn" onClick={onClose}>{step === 3 ? 'Đóng' : 'Huỷ bỏ'}</button>
     </>
@@ -188,7 +187,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) void pick(f); }}>
             <FileSpreadsheet size={34} />
-            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${num(rows.length)} dòng dữ liệu · chọn để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
+            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${rows.length.toLocaleString('vi-VN')} dòng dữ liệu · chọn để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
           </div>
           <input ref={input} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ''; }} />
           <div className="nx-row">
@@ -224,7 +223,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
             {([['all', `Tất cả ${loai.fields.length}`], ['ghep', `Đã ghép ${loai.fields.filter((f) => map[f.key] != null).length}`], ['chua', `Chưa ghép ${loai.fields.filter((f) => map[f.key] == null).length}`]] as const).map(([k, l]) => (
               <button key={k} type="button" className={`btn btn-sm${loc === k ? ' btn-primary' : ''}`} onClick={() => setLoc(k)}>{l}</button>
             ))}
-            <span className="muted">{num(rows.length)} dòng dữ liệu · cột không ghép thì lấy ô Ngầm định (để trống = bỏ qua)</span>
+            <span className="muted">{rows.length.toLocaleString('vi-VN')} dòng dữ liệu · cột không ghép thì lấy ô Ngầm định (để trống = bỏ qua)</span>
           </div>
           {thieuBatBuoc.length > 0 && <div className="alert alert-bad">Chưa ghép cột bắt buộc: {thieuBatBuoc.map((f) => f.header).join(', ')}.</div>}
           <div className="nx-table">
@@ -257,30 +256,30 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
         <div className="full nx-buoc">
           {step === 2 && check && (
             <div className="nx-kq">
-              <div className="ok"><CheckCircle2 size={22} /><span><b>{num(hop)}</b> dòng hợp lệ<small>{check.created} thêm mới · {check.updated} cập nhật</small></span></div>
-              <div className={check.failed ? 'bad' : 'ok'}><XCircle size={22} /><span><b>{num(check.failed)}</b> dòng không hợp lệ<small>{check.failed ? (loai.chanKhiLoi ? 'chặn nhập cả tệp — tải tệp lỗi để sửa' : 'bỏ qua khi nhập — tải tệp lỗi để sửa') : 'không có'}</small></span></div>
+              <div className="ok"><CheckCircle2 size={22} /><span><b>{hop.toLocaleString('vi-VN')}</b> dòng hợp lệ<small>{check.created} thêm mới · {check.updated} cập nhật</small></span></div>
+              <div className={check.failed ? 'bad' : 'ok'}><XCircle size={22} /><span><b>{check.failed.toLocaleString('vi-VN')}</b> dòng không hợp lệ<small>{check.failed ? (loai.chanKhiLoi ? 'chặn nhập cả tệp — tải tệp lỗi để sửa' : 'bỏ qua khi nhập — tải tệp lỗi để sửa') : 'không có'}</small></span></div>
               {check.failed > 0 && <button type="button" className="btn btn-sm" onClick={() => void taiKetQua(loai, headers, aoa, headRow, check, `loi-nhap-${loai.id}.xlsx`)}><FileDown size={14} /> Tải tệp lỗi</button>}
               {loai.chanKhiLoi && check.failed > 0
-                ? <span className="neg" style={{ fontWeight: 600 }}>Không thể nhập tệp. Có {check.failed} dòng lỗi. Đã ghi 0/{num(hop + check.failed)} dòng — sửa lỗi (mã / ĐVT chưa khai thì khai ở DM10), chọn lại tệp và kiểm tra lại.</span>
+                ? <span className="neg" style={{ fontWeight: 600 }}>Không thể nhập tệp. Có {check.failed} dòng lỗi. Đã ghi 0/{(hop + check.failed).toLocaleString('vi-VN')} dòng — sửa lỗi (mã / ĐVT chưa khai thì khai ở DM10), chọn lại tệp và kiểm tra lại.</span>
                 : <span className="muted">Chưa ghi gì. Bấm "{loai.nutGhi ?? `Nhập ${hop} dòng hợp lệ`}" để ghi.</span>}
             </div>
           )}
           {step === 2 && check && loai.tongHopLoi?.(check.rows).filter((n) => n.ma.length).map((n) => (
             <div key={n.nhan} className="alert alert-warning nx-tong-hop" style={{ margin: '6px 0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-              <span style={{ flex: 1 }}><b>{n.nhan} ({num(n.ma.length)}):</b> {n.ma.join(', ')}</span>
+              <span style={{ flex: 1 }}><b>{n.nhan} ({n.ma.length.toLocaleString('vi-VN')}):</b> {n.ma.join(', ')}</span>
               <button type="button" className="btn btn-xs" title={t('ketoan:import.copy_list_tip')} onClick={() => void navigator.clipboard?.writeText(n.ma.join('\n'))}>{t('ketoan:import.copy_list')}</button>
             </div>
           ))}
           {step === 3 && done && (
             <div className="nx-kq">
-              <div className="ok"><CheckCircle2 size={22} /><span><b>{num(done.created + done.updated)}</b> dòng đã nhập<small>{done.created} thêm mới · {done.updated} cập nhật</small></span></div>
-              <div className={done.failed ? 'bad' : 'ok'}><XCircle size={22} /><span><b>{num(done.failed)}</b> dòng không nhập<small>{done.failed ? 'xem cột Lỗi' : 'không có'}</small></span></div>
+              <div className="ok"><CheckCircle2 size={22} /><span><b>{(done.created + done.updated).toLocaleString('vi-VN')}</b> dòng đã nhập<small>{done.created} thêm mới · {done.updated} cập nhật</small></span></div>
+              <div className={done.failed ? 'bad' : 'ok'}><XCircle size={22} /><span><b>{done.failed.toLocaleString('vi-VN')}</b> dòng không nhập<small>{done.failed ? 'xem cột Lỗi' : 'không có'}</small></span></div>
               <button type="button" className="btn btn-sm" onClick={() => void taiKetQua(loai, headers, aoa, headRow, done, `ket-qua-nhap-${loai.id}.xlsx`)}><FileDown size={14} /> Tải tệp kết quả</button>
             </div>
           )}
           <div className="nx-row">
             {([['', 'Tất cả'], ['create', 'Thêm mới'], ['update', 'Cập nhật'], ['error', 'Không hợp lệ']] as const).map(([k, l]) => (
-              <button key={k} type="button" className={`btn btn-sm${only === k ? ' btn-primary' : ''}`} onClick={() => setOnly(k)}>{l} {num((step === 3 ? done : check)?.rows.filter((r) => !k || r.action === k).length ?? 0)}</button>
+              <button key={k} type="button" className={`btn btn-sm${only === k ? ' btn-primary' : ''}`} onClick={() => setOnly(k)}>{l} {((step === 3 ? done : check)?.rows.filter((r) => !k || r.action === k).length ?? 0).toLocaleString('vi-VN')}</button>
             ))}
           </div>
           <div className="nx-table">
@@ -298,7 +297,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
                 </tr>
               ))}</tbody>
             </table>
-            {shown.length > 2000 && <div className="muted" style={{ fontSize: 12, padding: 6 }}>Hiện 2.000 / {num(shown.length)} dòng — tải tệp để xem hết.</div>}
+            {shown.length > 2000 && <div className="muted" style={{ fontSize: 12, padding: 6 }}>Hiện 2.000 / {shown.length.toLocaleString('vi-VN')} dòng — tải tệp để xem hết.</div>}
           </div>
         </div>
       )}
