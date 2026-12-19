@@ -117,6 +117,7 @@ export function CitReturnPage() {
                 : <div className="muted" style={{ margin: '0 12px 8px' }}>Thuế đã tạm nộp đạt từ 80% số thuế quyết toán.</div>
             ) : null}
             <div className="table-wrap">
+              {/* vf-ngoai-le: tờ khai quyết toán thuế TNDN theo mẫu nhà nước — chỉ tiêu, mã [xx], dòng tiêu đề đúng thứ tự mẫu; ô nhập số tại chỗ (đóng góp) */}
               <table className="grid vat-form">
                 <thead><tr><th style={{ width: 70 }}>Mã</th><th>Chỉ tiêu</th><th className="num" style={{ width: 200 }}>Số tiền</th></tr></thead>
                 <tbody>

@@ -7,7 +7,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: BH17 khai kho KHG, mã phí ship, COD theo hãng cho giao hàng đơn đặt hàng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 const K = { wh: 'bizcity.phieu_ban.ship_warehouses', fee: 'bizcity.phieu_ban.ship_fee_sku', cod: 'bizcity.phieu_ban.cod_methods' } as const;
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)
@@ -73,20 +73,18 @@ export function GiaoHangCaiDat() {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <Field label="Kho hàng đang giao (KHG) của cửa hàng" hint={'Chuyến giao "Đang giao": chuyển kho KCB → KHG "Kho hàng gửi bán" (chưa ghi doanh thu); "Đã giao": phiếu bán xuất từ KHG; "Hoàn": KHG → KCB. Chưa có kho KHG: khai ở Danh mục kho (DM18) và tick KHG vào nghiệp vụ "Xuất bán".'}>
-        <table className="grid">
-          <thead><tr><th>Cửa hàng</th><th>Kho KHG</th></tr></thead>
-          <tbody>{branches.map(([code, name]) => {
+        <DataGrid<[string, string]> gon footerLabel={false} maxHeight="none" rows={branches} rowKey={([code]) => code} exportName="kho-hang-dang-giao" columns={[
+          { key: 'cua', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}` },
+          { key: 'kho', header: 'Kho KHG', noSort: true, value: ([code]) => wh[code] ?? '', render: ([code]) => {
             const opts = (whs.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KHG' || w.code === wh[code]));
             return (
-              <tr key={code}><td>{code} — {name}</td><td>
-                <select className="input" value={wh[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} onChange={(e) => setWh({ ...wh, [code]: e.target.value })}>
-                  <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KHG —'}</option>
-                  {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KHG' ? ` (loại ${w.typeCode})` : ''}</option>)}
-                </select>
-              </td></tr>
+              <select className="input" value={wh[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} aria-label={`Kho KHG ${code}`} onChange={(e) => setWh({ ...wh, [code]: e.target.value })}>
+                <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KHG —'}</option>
+                {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KHG' ? ` (loại ${w.typeCode})` : ''}</option>)}
+              </select>
             );
-          })}</tbody>
-        </table>
+          } },
+        ]} />
       </Field>
       <Field label="Mã dịch vụ phí ship thu khách" hint="Mặt hàng dịch vụ (danh mục mặt hàng) thành dòng phí ship trên phiếu bán của chuyến giao (đơn đặt hàng) và trên đơn giao của máy bán (giá = phí ship thu ngân nhập). Chưa khai mà chuyến / đơn giao có phí ship thì không ghi được.">
         <ItemPicker value={fee} onChange={setFee} disabled={!writable} />
@@ -98,19 +96,16 @@ export function GiaoHangCaiDat() {
         <input className="input" type="number" min={1} max={60} step={1} style={{ width: 100 }} value={stale} disabled={!writable} title={writable ? 'Số ngày (1–60)' : 'Cần quyền settings:write'} onChange={(e) => setStale(e.target.value)} />
       </Field>
       <Field label='Hình thức thanh toán "COD — hãng"' hint="Tiền COD của chuyến thành dòng thanh toán theo hình thức của hãng (phải thu hãng — tài khoản, đối tượng khai ở hình thức thanh toán). Hãng tự giao: SELF.">
-        <table className="grid">
-          <thead><tr><th>Mã hãng</th><th>Hình thức thanh toán</th><th /></tr></thead>
-          <tbody>{cod.map(([k, v], i) => (
-            <tr key={i}>
-              <td><input className="input" style={{ width: 120 }} value={k} disabled={!writable} onChange={(e) => setCod(cod.map((x, j) => (j === i ? [e.target.value.toUpperCase(), x[1]] : x)))} /></td>
-              <td><select className="input" value={v} disabled={!writable} onChange={(e) => setCod(cod.map((x, j) => (j === i ? [x[0], e.target.value] : x)))}>
-                <option value="">— chọn —</option>
-                {(methods.data ?? []).filter((m) => m.isActive !== false || m.code === v).map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
-              </select></td>
-              <td><button className="btn btn-xs" disabled={!writable} onClick={() => setCod(cod.filter((_, j) => j !== i))}>Bỏ</button></td>
-            </tr>
-          ))}</tbody>
-        </table>
+        <DataGrid<{ i: number; k: string; v: string }> gon footerLabel={false} maxHeight="none" rows={cod.map(([k, v], i) => ({ i, k, v }))} rowKey={(r) => String(r.i)} exportName="cod-hang" emptyText="Chưa khai hãng nào" columns={[
+          { key: 'k', header: 'Mã hãng', noSort: true, render: (r) => <input className="input" style={{ width: 120 }} value={r.k} disabled={!writable} aria-label="Mã hãng" onChange={(e) => setCod(cod.map((x, j) => (j === r.i ? [e.target.value.toUpperCase(), x[1]] : x)))} /> },
+          { key: 'v', header: 'Hình thức thanh toán', noSort: true, render: (r) => (
+            <select className="input" value={r.v} disabled={!writable} aria-label={`Hình thức thanh toán ${r.k}`} onChange={(e) => setCod(cod.map((x, j) => (j === r.i ? [x[0], e.target.value] : x)))}>
+              <option value="">— chọn —</option>
+              {(methods.data ?? []).filter((m) => m.isActive !== false || m.code === r.v).map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
+            </select>
+          ) },
+          { key: 'bo', header: '', noSort: true, noFilter: true, width: 60, render: (r) => <button className="btn btn-xs" disabled={!writable} onClick={() => setCod(cod.filter((_, j) => j !== r.i))}>Bỏ</button> },
+        ]} />
         <div><button className="btn btn-xs" disabled={!writable} onClick={() => setCod([...cod, ['', '']])}>+ Thêm hãng</button></div>
       </Field>
       {save.error && <ErrorBox error={errorText(save.error)} />}
