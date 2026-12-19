@@ -1,4 +1,5 @@
 // @bizcity-layer K kernel/periods
+// [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: periodCloseGaps thêm việc chuyen-chua-xac-dinh (phiếu chuyển một đầu chưa xác định chi nhánh bên kia, D048-9 = c)
 // [2026-11-10 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-2 (S032-35): phép kiểm trỏ điều kiện khoá sổ closeRef (RULE-SELF-DIAGNOSTICS §2b, PHASE-032 · 70 §3a)
 // [2026-11-02 07:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W1: remedy có cấu trúc cho từng kiểm (bizcity_remedy@1, R-FIX-1).
 // [2026-11-02 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21: periodCloseGaps — việc cuối kỳ còn thiếu của MỘT tháng cho cảnh báo trước khoá kỳ (không ngưỡng 30 ngày, không tính khoa-so).
@@ -16,6 +17,7 @@ import { sql, type RawBuilder } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
 import { DEFAULT_CLOSING_RULES } from '../closing/closing.service.js';
+import { TRANSFER_COUNTER_JOIN, TRANSFER_UNRESOLVED } from '../inventory/inventory.diagnostics.js';
 import { SCREENS } from '@ketoan/contracts';
 
 const SAMPLE = 20;
@@ -128,5 +130,16 @@ export async function periodCloseGaps(trx: Db, s: DiagScope, month: string): Pro
       FROM c JOIN branches b ON b.id = c.branch_id
      WHERE (c.need_cogs AND c.cogs_at IS NULL) OR (c.need_close AND c.close_at IS NULL) OR c.cogs_at > c.close_at
      ORDER BY b.code`.execute(trx);
-  return rows.rows.map((r) => r.key);
+  // [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: chi nhánh còn dòng chuyển một đầu chưa xác định bên kia trong tháng (cách tra như TRANSFER_COUNTER_UNRESOLVED).
+  const last = sql`(${first}::date + interval '1 month')::date`;
+  const unres = await sql<{ key: string }>`
+    SELECT DISTINCT b.code || ':' || ${month.slice(0, 7)} || ':chuyen-chua-xac-dinh' AS key
+      FROM inventory_movements m
+      JOIN branches b ON b.id = m.branch_id
+      ${TRANSFER_COUNTER_JOIN}
+     WHERE m.tenant_id = ${s.tenantId} ${s.branchId ? sql`AND m.branch_id = ${s.branchId}` : sql``}
+       AND m.counter_branch_id IS NULL AND m.qty <> 0 AND ${TRANSFER_UNRESOLVED}
+       AND m.doc_date >= ${first}::date AND m.doc_date < ${last}
+     ORDER BY 1`.execute(trx);
+  return [...rows.rows.map((r) => r.key), ...unres.rows.map((r) => r.key)];
 }

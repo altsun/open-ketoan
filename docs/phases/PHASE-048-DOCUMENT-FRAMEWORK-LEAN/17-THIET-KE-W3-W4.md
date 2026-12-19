@@ -72,7 +72,7 @@ Dòng kho `transfer_out` / `transfer_in` có `counter_branch_id IS NULL`: phiế
 ### 3.2. Giá vốn tháng (`costing.service.ts`)
 
 1. Tìm bên kia theo mã trong sự việc (`toBranchCode` với đầu xuất, `fromBranchCode` với đầu nhận), khớp `branches.code` **hoặc** `branches.external_ref`.
-2. Khớp → dùng đơn vị hạch toán của chi nhánh đó như dòng có `counter_branch_id`.
+2. Khớp → dùng đơn vị hạch toán của chi nhánh đó như dòng có `counter_branch_id`. Không có mã (hoặc mã không khớp) mà phiếu mang `extra.transferGroup` có đầu kia đã ghi sổ ở chi nhánh khác → lấy chi nhánh của đầu kia. <!-- [2026-12-19 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W3c: thêm tra theo đầu kia cùng transferGroup (phiếu một đầu ghép nhóm không ghi mã bên kia) -->
 3. Không khớp → **không** định khoản dòng đó trong phiếu giá vốn. Kết quả tính giá vốn trả thêm danh sách `unresolvedTransfers` (mã sự việc, chi nhánh, mã bên kia, mã hàng, số lượng).
 4. Đơn giá của nhóm vẫn tính như cũ (dòng chuyển đi không đổi đơn giá bình quân của nhóm gửi).
 
