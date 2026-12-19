@@ -9,6 +9,8 @@
  *       nhận thiếu (phiếu đã nhận, SL nhận < SL xuất; kèm phiếu trả NT-KHO-014) và từ chối nhận — theo kỳ;
  *       đi đường quá hạn (đã xuất, chưa nhận, ngày chứng từ cách hôm nay > quaNgay ngày) — không theo kỳ.
  * Quyền: như xem KHO01.
+ * [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): phiếu receiving (đã nhận một phần, còn chờ) có số nhận như phiếu đã nhận và hiện ở "nhận thiếu"
+ *   (lệch = số chưa nhận); "đi đường quá hạn" vẫn chỉ gồm phiếu chưa nhận lần nào.
  */
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -73,7 +75,7 @@ function dongCua(p: Phieu, lo: Map<string, LoDong[]> | undefined): DongDieuChuye
     id: p.id, docNo: p.docNo, docDate: p.docDate, status: p.status, returnOfId: p.returnOfId,
     fromBranchCode: p.fromBranchCode, fromWarehouse: p.fromWarehouse, toBranchCode: p.toBranchCode, toWarehouse: p.toWarehouse,
     lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty,
-    receivedQty: p.status === 'received' ? (l.receivedQty ?? l.qty) : p.status === 'rejected' ? 0 : null,
+    receivedQty: p.status === 'received' ? (l.receivedQty ?? l.qty) : p.status === 'receiving' ? (l.receivedQty ?? 0) : p.status === 'rejected' ? 0 : null,
     lots: lo?.get(l.lineKey) ?? (l.lotNo || l.expDate ? [{ lotNo: l.lotNo ?? '', expDate: l.expDate ?? null, qty: l.qty }] : []),
   }));
 }
@@ -89,12 +91,12 @@ const ngayGiua = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00
 export async function lechDieuChuyen(trx: Db, tenantId: string, q: { from: string; to: string; branchCodes?: string; warehouses?: string; quaNgay: number; today?: string }) {
   const today = q.today ?? settingsToday();
   const trongKy = (await listTransfers(trx, tenantId, { from: q.from, to: q.to, branchCodes: q.branchCodes, warehouses: q.warehouses }))
-    .filter((p) => p.status === 'rejected' || (p.status === 'received' && p.lines.some((l) => (l.receivedQty ?? l.qty) < l.qty - 1e-9)));
+    .filter((p) => p.status === 'rejected' || p.status === 'receiving' || (p.status === 'received' && p.lines.some((l) => (l.receivedQty ?? l.qty) < l.qty - 1e-9)));
   const treo = (await listTransfers(trx, tenantId, { to: today, branchCodes: q.branchCodes, warehouses: q.warehouses, status: 'shipped' }))
     .filter((p) => ngayGiua(p.docDate, today) > q.quaNgay);
   const lo = await loDauXuat(trx, tenantId, [...trongKy, ...treo]);
   // Phiếu trả còn hiệu lực của các phiếu nhận thiếu → theo dòng gốc (`<dòng gốc>~<n>`).
-  const ids = trongKy.filter((p) => p.status === 'received').map((p) => p.id);
+  const ids = trongKy.filter((p) => p.status === 'received' || p.status === 'receiving').map((p) => p.id);
   const tra = ids.length ? (await sql<{ id: string; doc_no: string; status: string; return_of_id: string; lines: { lineKey: string; qty: number }[] }>`
     SELECT id::text, doc_no, status, return_of_id::text, lines FROM stock_transfer_docs
      WHERE tenant_id = ${tenantId} AND return_of_id = ANY(${ids}::bigint[]) AND status NOT IN ('cancelled', 'rejected') ORDER BY id`.execute(trx)).rows : [];

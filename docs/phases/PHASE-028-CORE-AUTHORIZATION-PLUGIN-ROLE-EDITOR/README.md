@@ -19,6 +19,7 @@
 | [30-UI-UX](30-UI-UX.md) | đặc tả HT12 Role Editor + bảng điểm; §0 đối chiếu mockup với mã đã merge; mockup chạy được ở [mockups/role-editor.html](mockups/role-editor.html), [mockups/authz-scoreboard.html](mockups/authz-scoreboard.html) |
 | [45-CA-BANG-CHUNG](45-CA-BANG-CHUNG.md) · [50-TGS-MAPPING](50-TGS-MAPPING.md) · [60-TRUY-VET-CHUNG-TU](60-TRUY-VET-CHUNG-TU.md) · [70-CONFORMANCE-SECURITY](70-CONFORMANCE-SECURITY.md) | ca T028-* + vai trò mẫu · phân tích 349 mã TGS · DOC / TRACE · luật AUTHZ + phép kiểm SC-AUTH (mỗi tệp có §0 đối chiếu mã) |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc con `S028-*` của W0; log |
+| [82-B-LITE-CHUOI-PHAN-QUYEN](82-B-LITE-CHUOI-PHAN-QUYEN.md) | chủ duyệt B-lite (18/12): lỗ phạm vi KHO01 đo được, bốn phương án, Δ1–Δ5, lộ trình P0–P8, chữ chốt P0 + P1 <!-- [2026-12-19 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-24/25: P0 + P1 của B-lite (82) --> |
 
 ## Trả lời ngắn
 

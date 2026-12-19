@@ -14,7 +14,8 @@ Dữ liệu: Phú Thọ xuất 100 hộp, giá vốn 100.000 đ/hộp.
 | A3 · nhận thiếu 2 (luồng hiện hành A2) | phiếu gốc khớp 100 / 100; phiếu trả nháp 2 hộp có liên kết `returns` về phiếu gốc | W1 | xem 14 |
 | A4 · bị từ chối | `business_documents.status = cancelled`, `status_raw = rejected`; nhóm không còn trong đối soát | W1 | xem 14 |
 | A5 · gửi lại cùng phiên bản | số dòng kho và bút toán không đổi | W1 (cửa nạp đã có) | chưa có test riêng ở W1 (dựa test cửa nạp có sẵn) |
-| A6 · nhận 60 rồi 38, thiếu 2 | `qty_in 98`, `value_in 9.800.000`, chờ 200.000 | W4 | ⛔ D048-8 |
+| A6 · nhận 60 rồi 38, thiếu 2 | `qty_in 98`, chờ 2; phiếu `receiving`. Giá trị theo phiếu giá vốn tháng (S048-17) <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — D048-8 chốt A1 --> | W4a | ✅ `document-framework-048-w4.test.ts` <!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a --> |
+| A6b · biên bản 2 mất trên đường | chờ 0, phiếu `received`; bút toán ròng Nợ tài khoản của mục đích / Có hàng đang chuyển | W4b | ☐ |
 
 ## Ca B — HO ↔ chi nhánh khác đơn vị hạch toán
 

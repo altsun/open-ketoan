@@ -33,11 +33,14 @@ Phiếu **không có ô lý do**: tài khoản (Nợ 1579 / Có 1561, khác đơ
 
 ## Nhận hàng (thủ kho nhập)
 
-1. Chọn phiếu đang *Đã xuất, chờ nhận* → **Nhận hàng**.
-2. Mặc định nhận đủ. Nhận thiếu thì sửa cột **Thực nhận**, và bắt buộc ghi lý do ở ô Ghi chú.
-3. Bấm **Xác nhận nhận hàng**: tồn chi nhánh + kho nhập **tăng theo số thực nhận**, ghi theo ngày nhận.
+<!-- [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: nhận theo thực nhận, nhận nhiều lần (ADR-0040 D048-8) -->
+1. Chọn phiếu đang *Đã xuất, chờ nhận* (hoặc *Đang nhận* nếu đã nhận một phần) → **Nhận hàng** / **Nhận tiếp**.
+2. Mặc định nhận đủ **số còn chờ**. Nhận thiếu thì sửa cột **Thực nhận**, và bắt buộc ghi lý do ở ô Ghi chú.
+3. Bấm **Xác nhận nhận hàng**: tồn chi nhánh + kho nhập **tăng đúng số thực nhận**, ghi theo ngày nhận. Mỗi lần nhận là một chứng từ nhập riêng.
 
-Nhận thiếu thì phần chênh còn ở *hàng đang chuyển* để kế toán xử lý (bắt bồi thường, ghi hao hụt…). Danh sách hiện trạng thái **Nhận thiếu**.
+Nhận thiếu thì phần chưa nhận vẫn là *hàng đang chuyển*, phiếu ở trạng thái **Đang nhận** (cột **Còn chờ** cho biết số chưa nhận). Hàng tới sau thì bấm **Nhận tiếp**; ngày nhận không được trước lần nhận trước. Phần mềm **không** tự lập phiếu trả cho phần thiếu.
+
+Hàng đã nhận rồi mà phải gửi lại kho xuất (sai mẫu, hỏng, thừa): lập **phiếu trả** từ phiếu gốc — phiếu trả nháp lấy đúng các lô đã nhận, nối về phiếu gốc. Phần chưa nhận không trả bằng phiếu này.
 
 ## Sửa sau khi duyệt xuất
 
@@ -46,7 +49,7 @@ Phiếu đã duyệt xuất ảnh hưởng cả bên nhận và phiếu xuất k
 | Lúc | Làm gì |
 |---|---|
 | Đã duyệt xuất, **bên nhận chưa nhận** | **Lập điều chỉnh** (ghi lý do) → sửa → **Duyệt điều chỉnh**. Trong lúc điều chỉnh, bên nhận **bị khoá nhận**; sổ giữ bản cũ. Duyệt thì đảo phần xuất cũ (số âm) và ghi phần xuất mới |
-| **Bên nhận đã nhận**, chỉ lệch số nhận | Bên nhận lập **Biên bản chênh lệch**: ghi lại số thực nhận, bắt buộc lý do |
+| **Bên nhận đã nhận**, ghi nhầm số nhận | **Bỏ nhận** lần nhận cuối rồi nhận lại đúng số |
 | **Bên nhận đã nhận**, sai phiếu | **Đề nghị điều chỉnh hai đầu** → bên nhận **xác nhận** → **Duyệt điều chỉnh**: đảo và ghi lại cả phần xuất, phần nhập |
 | Muốn bỏ thay đổi | **Huỷ điều chỉnh**: phiếu về bản đã duyệt, sổ không đổi |
 
@@ -58,7 +61,7 @@ Mọi lần điều chỉnh, biên bản chênh lệch đều nằm ở bảng *
 
 | Nút | Việc |
 |---|---|
-| Bỏ nhận | Huỷ phần nhập, phiếu về *chờ nhận* |
+| Bỏ nhận | Huỷ **lần nhận cuối** (tồn bên nhận trừ lại phần đó); hết lần nhận thì phiếu về *chờ nhận* |
 | Từ chối | Bên nhận không nhận hàng: huỷ phần xuất, bên chuyển được **trả lại tồn** |
 | Huỷ phiếu | Huỷ cả hai phần (phiếu nháp: chỉ đổi trạng thái). Phiếu vẫn giữ lại để tra cứu, không xoá. Đang điều chỉnh thì huỷ điều chỉnh trước |
 
