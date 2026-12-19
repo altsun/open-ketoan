@@ -106,7 +106,7 @@ Hai hàm là `SECURITY INVOKER`, nên RLS theo `bizcity.tenant_id` của phiên 
 | Việc | Vì sao | Khi nào |
 |---|---|---|
 | `inventory_movements.origin_line_ref` | Khuôn nạp lõi `@bizcity/contracts` 0.9.4 chưa có `originalLineRef` ở cấp dòng, nên không có nơi ghi | Sau đề xuất bậc 4 lên open-silk |
-| `document_links.to_version` | Chưa có nơi ghi; đi cùng D048-7 → **nơi ghi chốt ở [20](20-THIET-KE-S048-9.md)**: `bizcity_doc_link` ghim phiên bản hiện hành của đích <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> | W2 (S048-9) |
+| `document_links.to_version` | Chưa có nơi ghi; đi cùng D048-7 → **nơi ghi chốt ở [20](20-THIET-KE-S048-9.md)**: trigger của `document_links` ghim phiên bản hiện hành của đích <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> | W2 (S048-9) |
 | `source{docRef, docVersion}` trong payload | `BIZCITY-LEDGER-INTAKE-v1.md` đang thuộc dòng PHASE-044 | W2, sau khi dòng đó trả |
 | Hàm đối soát cặp 136 / 336 (ca B) | Cần tra khoá tài khoản theo phiên bản chính sách bằng SQL | W2 |
 | Nhận nhiều lần (`:in:<n>`) | D048-8, chờ Kế toán trưởng | Sau khi có quyết định |

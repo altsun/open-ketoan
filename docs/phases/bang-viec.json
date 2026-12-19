@@ -13048,7 +13048,7 @@
     {
       "id": "S048-9",
       "phase": "PHASE-048",
-      "title": "documentlinks.toversion cho settles / adjusts: ghim ở bizcitydoclink, phép kiểm DOCLINKVERSIONSTALE (20)",
+      "title": "documentlinks.toversion cho settles / adjusts: ghim ở trigger của bảng, phép kiểm DOCLINKVERSIONSTALE (20)",
       "priority": "P1",
       "status": "partial",
       "column": "doing",
