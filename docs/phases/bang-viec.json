@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 34
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 440
+      "count": 442
     }
   ],
   "items": [
@@ -6097,15 +6097,9 @@
       "phase": "PHASE-028",
       "title": "P0 phân quyền chuỗi (82 §4): sáu ca H0–H5 KHO01 phạm vi theo phía vào apps/api/test/kho01-pham-vi-theo-phia.test.ts, ca đang sai viết it.fails",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/kho01-pham-vi-ban-ghi",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · P0 + P1 phân quyền chuỗi — KHO01 tính phạm vi chi nhánh theo phía của bản ghi (nguồn / …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -6118,15 +6112,9 @@
       "phase": "PHASE-028",
       "title": "P1 phân quyền chuỗi (82 §4): mọi lệnh /api/v1/kho/transfers/:id… đăng ký chi nhánh của bản ghi theo phía (nguồn / đích), reject và adjust-confirm theo đích; H1…",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/kho01-pham-vi-ban-ghi",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-028 · P0 + P1 phân quyền chuỗi — KHO01 tính phạm vi chi nhánh theo phía của bản ghi (nguồn / …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
