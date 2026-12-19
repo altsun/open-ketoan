@@ -13262,8 +13262,8 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-p0-don-vi-noi-bo",
+        "who": "hoanganh8389 (phiên Claude, phase-048-hach-toan-noi-bo)",
+        "branch": "feat/phase-048-p0-cua-nap",
         "state": "đang làm",
         "since": "2026-12-19",
         "dot": "PHASE-048 · S048-18 — P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày …"

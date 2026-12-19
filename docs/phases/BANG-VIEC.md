@@ -69,7 +69,7 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
-| [S048-18](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L31) | PHASE-048 | chung-tu · kho | P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / di… | P0 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-p0-don-vi-noi-bo` |
+| [S048-18](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L31) | PHASE-048 | chung-tu · kho | P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / di… | P0 | hoanganh8389 (phiên Claude, phase-048-hach-toan-noi-bo) · `feat/phase-048-p0-cua-nap` |
 
 ## Chờ merge (0)
 
