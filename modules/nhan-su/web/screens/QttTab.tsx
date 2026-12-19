@@ -98,7 +98,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
       {v?.opening && <div className="alert alert-warn" role="status">
         Năm {v.year} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong năm bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, năm tự khoá lại.
       </div>}
-      <DataGrid<Line> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? QTT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-qtt"
+      <DataGrid<Line> gon maxHeight="none" exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? QTT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-qtt"
         exportName={`to-khai-05qtt-${year}`} emptyText="Đang tải…" />
       {v && <div className="card-body" style={{ display: 'grid', gap: 4 }}>
         <b>Kiểm tra trước khi nộp</b>
@@ -114,7 +114,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
       </div>}
       {v && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Đối chiếu [42] bốn quý</b>
-        <DataGrid gon rows={v.quarters} rowKey={(r) => r.period} storageKey="nhan-su-to-khai-qtt-quy" exportName={`doi-chieu-quy-${year}`}
+        <DataGrid gon maxHeight="none" rows={v.quarters} rowKey={(r) => r.period} storageKey="nhan-su-to-khai-qtt-quy" exportName={`doi-chieu-quy-${year}`}
           rowClassName={(r) => (r.declared === null ? (r.now ? 'row-warn' : '') : r.declared !== r.now ? 'row-warn' : '')}
           columns={[
             { key: 'period', header: 'Quý', type: 'code', width: 100 },

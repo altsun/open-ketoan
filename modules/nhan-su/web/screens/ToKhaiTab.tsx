@@ -102,7 +102,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
       {v?.opening && <div className="alert alert-warn" role="status">
         Quý {v.period} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong quý bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, quý tự khoá lại.
       </div>}
-      <DataGrid<Line> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? PIT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-tncn"
+      <DataGrid<Line> gon maxHeight="none" exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? PIT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-tncn"
         exportName={`to-khai-05kk-${period}`} emptyText="Đang tải…" />
       {v && <div className="card-body" style={{ display: 'grid', gap: 4 }}>
         <b>Kiểm tra trước khi nộp</b>
@@ -118,7 +118,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
       {/* [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT, thuế theo chi nhánh của bảng (đóng góp) */}
       {v?.allocation?.c14 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Phụ lục 05-1/PBT-KK-TNCN — thuế đã khấu trừ của chi nhánh khác tỉnh</b>
-        <DataGrid gon rows={v.allocation.rows} rowKey={(r) => r.branchCode} storageKey="nhan-su-to-khai-pbt" exportName={`05-1-PBT-${period}`}
+        <DataGrid gon maxHeight="none" rows={v.allocation.rows} rowKey={(r) => r.branchCode} storageKey="nhan-su-to-khai-pbt" exportName={`05-1-PBT-${period}`}
           columns={[
             { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
             { key: 'name', header: 'Tên chi nhánh', width: 220 },
@@ -131,7 +131,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
       </div>}
       {(v?.khbs?.length ?? 0) > 0 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Chênh lệch cho tờ khai bổ sung 01/KHBS (so lần nộp {latest?.seq ? `bổ sung lần ${latest.seq}` : 'đầu'})</b>
-        <DataGrid gon rows={v!.khbs!} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-khbs" exportName={`01-KHBS-${period}`}
+        <DataGrid gon maxHeight="none" rows={v!.khbs!} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-khbs" exportName={`01-KHBS-${period}`}
           columns={[
             { key: 'key', header: 'Chỉ tiêu', type: 'code', width: 90, value: (r) => `[${r.key.slice(1)}]` },
             { key: 'label', header: 'Nội dung', width: 320 },
@@ -149,7 +149,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         {rec.data && <>
           <div className="muted">Thuế khấu trừ trên bảng {money(rec.data.withheld)} đ · [42] đã khai {rec.data.declared === null ? 'chưa nộp' : `${money(rec.data.declared)} đ`} · đã nộp {money(rec.data.paid)} đ
             {rec.data.ledger && <> · sổ {rec.data.ledger.account}: phát sinh Có {money(rec.data.ledger.credit)} đ, Nợ {money(rec.data.ledger.debit)} đ, dư Có cuối quý {money(rec.data.ledger.closing)} đ</>}</div>
-          <DataGrid<Pit3335Check> gon rows={rec.data.checks} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-3335" exportName={`doi-chieu-3335-${period}`}
+          <DataGrid<Pit3335Check> gon maxHeight="none" rows={rec.data.checks} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-3335" exportName={`doi-chieu-3335-${period}`}
             rowClassName={(r) => (r.state === 'mismatch' ? 'row-warn' : '')}
             columns={[
               { key: 'label', header: 'So sánh', width: 320 },
