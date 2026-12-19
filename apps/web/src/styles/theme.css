@@ -2428,3 +2428,11 @@ table.dgrid-table .dgrid-ghim-trai.dgrid-ghim-bien { box-shadow: 6px 0 8px -6px 
 .rail-mini.rail-x:hover { background: #fee4e2; color: #b42318; }
 .rail-panel.ai .rail-head .rail-mini.rail-x:hover { background: rgba(254, 228, 226, .9); color: #b42318; }
 .rail-btn.rail-cuoi { margin-top: auto; margin-bottom: 8px; }
+
+/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn (Q-RS-1, Q-RS-2): đầu trang là một hàng nút biểu tượng như thanh MH11; tên màn + mã chỉ hiện khi in (đóng góp) */
+.page-header { align-items: center; }
+html .page-header > .ct-toolbar.dau-trang-thanh { flex: 1 1 auto; padding: 0 0 8px; }
+.page-header > .dau-trang-thanh .page-sub { margin: 0; }
+@media screen { .page-header > .page-title-khoi { display: none; } }
+/* Nút Hướng dẫn trên thanh đầu trang trông như mọi nút biểu tượng của thanh MH11 (không nền xanh riêng). */
+html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color: var(--line-strong, var(--line)); background: var(--surface, #fff); }

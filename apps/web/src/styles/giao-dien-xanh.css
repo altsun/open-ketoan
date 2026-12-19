@@ -381,9 +381,10 @@ tr.nx-loi td { background: #fff5f5; }
    đầu trang có nút riêng của màn (vd Xuất Excel của BCTC) thì giữ đầu trang, chỉ bỏ nút trùng (Hướng dẫn mở qua thanh trên) (đóng góp) */
 .rp-ct { margin-bottom: 8px; }
 .rp-ct .rp-tt { flex: 1 1 auto; }
+/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: đầu trang mới (thanh nút biểu tượng) — biểu tượng mô tả `.page-info` cũng tính là nút trùng (đóng góp) */
 @media screen {
-  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help))) { display: contents; }
-  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help))) > :not(.drawer-mask, .drawer) { display: none; }
+  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help, .page-info))) { display: contents; }
+  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help, .page-info))) > :not(.drawer-mask, .drawer) { display: none; }
   :is(.ws-panel, .page):has(.rp-ct) .page-header .btn-help { display: none; }
 }
 @media print { .rp-ct { display: none !important; } }

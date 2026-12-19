@@ -46,7 +46,6 @@ export function BalanceSheetPage() {
         code="ACC8"
         subtitle="Mẫu B01-DN — tài sản và nguồn vốn tại ngày cuối kỳ"
         helpKey="can-doi-ke-toan"
-        actions={<button className="btn" disabled={!d} onClick={() => api.download('/api/v1/addins/excel-export/balance-sheet.csv', f, `can-doi-ke-toan-${f.to}.csv`)}><Download size={16} /> Xuất Excel</button>}
       />
       {d && d.totals.difference !== 0 && (
         <div className="alert alert-bad" style={{ marginBottom: 12 }}>
@@ -59,7 +58,9 @@ export function BalanceSheetPage() {
           Kỳ này còn {d.unclosedProfit > 0 ? 'lãi' : 'lỗ'} <b><Money value={Math.abs(d.unclosedProfit)} blankZero={false} /></b> chưa kết chuyển. Số này đã được cộng vào chỉ tiêu 420b để bảng cân; kết chuyển lãi lỗ (ACC6) thì số chuyển hẳn về tài khoản 4212.
         </div>
       )}
+      {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11, đầu trang không còn nút chữ (đóng góp) */}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
+        xuat={{ disabled: !d, onClick: () => void api.download('/api/v1/addins/excel-export/balance-sheet.csv', f, `can-doi-ke-toan-${f.to}.csv`) }}
         print={<PrintButton screen="ACC8" templates={BALANCE_SHEET_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, asOf: d.asOf, openingAsOf: d.openingAsOf, rows: shown }] : [])} />}
         filters={
           <>

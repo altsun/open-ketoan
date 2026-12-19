@@ -19,6 +19,7 @@ import { api } from '@/lib/api';
 import { useLocation } from 'react-router-dom';
 import { FileSpreadsheet, HelpCircle, Printer, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { NutBang, NutBieuTuong, type useNutBang } from './khung/HopThoaiChung';
+import { useBangCuaThanh, useBangRieng } from './khung/BangChinh';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useBranches } from './filters';
 import { FilterPanelCtx, useFilterPanel, type FilterPanelContext } from './filterPanel';
@@ -117,6 +118,10 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   /** Ô lọc chính của màn có `cotTrai`: đặt đầu ngăn Bộ lọc. */ locTrai?: ReactNode }) {
   const cot = useCotTrai();
   const coCot = cotTrai !== undefined && cotTrai !== null;
+  // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: báo cáo không khai `bang` ⇒ lưới chính của báo cáo tự gọn, Xuất / Cột lên thanh này (khung/BangChinh) (đóng góp)
+  useBangRieng(!!bang);
+  const bangKhung = useBangCuaThanh(2, !!bang);
+  const nb = bang ?? bangKhung;
   const [mo, setMo] = useState(false);
   const [tt, setTt] = useState<string[]>([]);
   const [nut, setNut] = useState({ xuat: false, hd: false });
@@ -192,12 +197,13 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
         {ttLoc.length > 0 && <div className="rp-tt" title="Bộ lọc khác đang áp — sửa ở Tất cả bộ lọc">{ttLoc.map((x) => <span key={x}>{x}</span>)}</div>}
         <span className="ct-toolbar-phai">
           <NutBieuTuong ten={t('ui.refresh')} className="btn-nap rp-tim-ngoai" onClick={timNgoai}><RefreshCw size={16} /></NutBieuTuong>
-          {bang ? <NutBang b={bang} cot={false} /> : nut.xuat && <NutBieuTuong ten="Xuất" onClick={() => timXuat()?.click()}><FileSpreadsheet size={16} /></NutBieuTuong>}
+          {/* Bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang, chữ ký) thì giữ nút đó; không thì Xuất của lưới. */}
+          {bang ? <NutBang b={bang} cot={false} /> : nut.xuat ? <NutBieuTuong ten="Xuất" onClick={() => timXuat()?.click()}><FileSpreadsheet size={16} /></NutBieuTuong> : nb && <NutBang b={nb} cot={false} />}
           <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>
           <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.title')}
             data-tip={[t('filter.title'), ...(tt.length ? ['', 'Đang chọn:', ...tt] : [])].join('\n')}>
             <SlidersHorizontal size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>
-          {bang && <NutBang b={bang} xuat={false} />}
+          {nb && <NutBang b={nb} xuat={false} />}
           {nut.hd && <NutBieuTuong ten={t('ui.help')} onClick={() => timHd()?.click()}><HelpCircle size={16} /></NutBieuTuong>}
         </span>
       </div>
@@ -409,7 +415,8 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
 // [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` (luôn ghim bên trái) và `side` (khối dưới nút Tìm kiếm, vd số liệu tổng) — không truyền thì như cũ (đóng góp)
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: `tenCotTrai` = tên đầu thẻ cột trái (đóng góp)
 // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` chuyển tiếp xuống ReportSideLayout (đóng góp)
-export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: `xuat` = nút Xuất Excel riêng của báo cáo (mẫu có đầu trang) đặt trong bảng lọc ⇒ thanh MH11 hiện biểu tượng Xuất, đầu trang không còn nút chữ (ACC8, ACC9, B09) (đóng góp)
+export function FilterLayout({ filters, children, onSearch, print, xuat, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; /** Xuất Excel riêng của báo cáo (thanh trên hiện biểu tượng Xuất gọi nút này). */ xuat?: { onClick: () => void; disabled?: boolean }; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -434,6 +441,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghi
             <div className="rp-filters" ref={box}>{filters}</div>
             <div className="rp-actions">
               <button type="button" className="btn btn-primary" onClick={search}><Search size={14} /> Tìm kiếm</button>
+              {xuat && <button type="button" className="btn" onClick={xuat.onClick} disabled={xuat.disabled} title={xuat.disabled ? 'Chưa có số liệu để xuất — chọn tham số rồi bấm Tìm kiếm' : undefined}><FileSpreadsheet size={14} /> Xuất Excel</button>}
               {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
             </div>
             {/* 2026-12-15 10:23 AM S047-39: không còn ghim — `side` vẫn nhận để màn cũ không vỡ */}

@@ -219,6 +219,7 @@ Như vậy mọi màn cùng một chỗ đặt nút.
 
 - **Q-RS-1.** Màn không phải danh sách (nhóm C, và MH26) dùng chung thanh `ThanhDanhSach` không lưới như đề xuất ở §4? Hay giữ `PageHeader` có nút?
 - **Q-RS-2.** Báo cáo dạng in (ACC38, ACC64, ACC65, ACC83, KHO07, KHO11) có giữ dòng tiêu đề lớn "BẢNG KÊ… / TỔNG HỢP… / Từ ngày… đến ngày…" giữa màn không? Hay chỉ hiện khi In / Xuất? MH11 không có dòng này.
+- **Đã chốt 19/12/2026** (người chỉ đạo được giao toàn quyền View Framework): Q-RS-1 = thanh nút biểu tượng chung, không giữ `PageHeader` có nút chữ; Q-RS-2 = tiêu đề lớn chỉ hiện khi In / Xuất. Chi tiết và cách thi hành ở cấp khung: §5.3, §5.4. <!-- [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — chốt Q-RS-1, Q-RS-2 (đóng góp) -->
 
 ### 4.7 Thứ tự sửa đề xuất
 
@@ -228,3 +229,97 @@ Như vậy mọi màn cùng một chỗ đặt nút.
 4. **Nhóm C**: sau khi chốt Q-RS-1.
 
 Mỗi lát sửa cần giữ chỗ riêng ở [CLAIMS](../CLAIMS.md) (mã S047 do chủ dự án cấp trong [40 · Checklist](40-MASTER-CHECKLIST.md)). Sửa xong: chụp lại đúng màn đó trên bản cài đã cập nhật, rồi đánh dấu vào mục này.
+
+## 5. Rà soát toàn bộ màn theo khuôn MH11, sửa ở cấp khung (19/12/2026)
+<!-- [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát 279 màn trên bản cài dựng lại (7c40431e), sửa ở cấp khung; chốt Q-RS-1, Q-RS-2 (đóng góp) -->
+
+Rà §4 mới phủ Mua, Bán, Kho, Danh mục (83 màn). Lượt này rà **mọi màn có trong menu** của open-ketoan (phân hệ cũ và `modules/*`), từ mã tới giao diện chạy thật, rồi sửa ở **cấp khung**: sửa một chỗ dùng chung để cả nhóm màn cùng theo khuôn. Không sửa lắt nhắt từng màn.
+
+Khuôn chuẩn vẫn là MH11 ([BIZCITY-EXTENSION §3g](../../contracts/BIZCITY-EXTENSION-v1.md), §4). Các mục chính:
+- hàng thẻ (nếu có);
+- một thanh nút: trái là Chi nhánh và Kỳ; phải là Thêm, Làm mới, Nhập, Xuất, In, Bộ lọc của tôi, Lọc, Cột, Hướng dẫn;
+- không có dòng tiêu đề trùng;
+- lưới gọn, không có hàng công cụ riêng;
+- có dòng Cộng và chân "Tổng số".
+
+### 5.1 Cách rà
+
+| Bước | Công cụ | Kết quả |
+|---|---|---|
+| Gom màn | đọc `apps/web/src/phan-he/*/menu.ts` và `modules/*/web/index.tsx` | 279 màn (ke-toan 110, mua-hang 40, he-thong 18, nhân sự 18, ban-hang 16, tai-san 16, kho 12, pos 12, dev 9, thue 8, quy 6, api 4, module khác 10) |
+| Nối màn ↔ tệp | lần `<Route>` tới tệp màn | 275 / 279 (4 màn là route động của module) |
+| Đo giao diện thật | trình duyệt không giao diện, đăng nhập tài khoản mẫu của bản cài, mở từng màn, đo DOM và chụp ảnh | mỗi màn: tiêu đề hiện, số thanh `.ct-toolbar`, đầu trang và nút đầu trang, số lưới / lưới gọn / hàng công cụ, bảng `<table>` thô, nút và ô ngoài thanh |
+| Đo mã | `node scripts/view-framework/do-view-framework.mjs` | 803 tệp, 479 màn, 85 % "màn sạch"; 87 tệp còn `<table>` thô; 642 mã màu hex; 4 948 `style=` |
+
+Ảnh chụp chỉ lưu trên máy rà, không đưa vào repo.
+
+### 5.2 Kết quả trước khi sửa (bản cài 7c40431e)
+
+| Nhóm | Số màn | Nghĩa | Nguyên nhân chung |
+|---|---:|---|---|
+| Đạt | 157 | có thanh MH11, lưới gọn hoặc không có lưới, không có tiêu đề trùng | — |
+| A — lưới chưa gọn | 46 | có thanh nhưng lưới còn hàng "số dòng · Xuất · Cột" riêng | 40 / 46 là báo cáo dựng bằng `FilterLayout` / `ReportSideLayout`; màn không khai `gon` + `bang` |
+| A2 — bảng thô | 3 | có thanh, bảng tự dựng `<table>` | HT18 (cây hành trình), KH02, MH10 (ngoại lệ đã ghi ở S047-32) |
+| B — danh sách chưa có thanh | 39 | có lưới / bảng nhưng chỉ có `PageHeader` với nút chữ | `PageHeader` vẽ tiêu đề lớn + nút chữ, không theo khuôn |
+| C — màn không phải danh sách | 29 | cài đặt, bảng điều khiển, công cụ dev | như B |
+| Thanh + đầu trang | 3 | ACC8, ACC9, B09: báo cáo có thanh nhưng Xuất Excel nằm ở đầu trang | nút chữ riêng của màn trên `PageHeader` |
+| Lỗi dữ liệu / cấu hình | 2 | DEV03 (chưa cấu hình Loki), MH19 (chi nhánh CN01 chưa có kho) | không phải lỗi giao diện |
+
+**Kết luận:** gần hết chỗ lệch (≈ 117 / 122) đến từ **ba khung dùng chung**: `PageHeader`, khung báo cáo, `DataGrid`. Từng màn gần như không viết sai. Vì vậy sửa ở ba khung đó.
+
+### 5.3 Quyết định (người chỉ đạo được giao toàn quyền View Framework, 19/12)
+
+- **Q-RS-1 — chốt:** màn không phải danh sách, và màn chỉ có `PageHeader`, dùng **cùng một thanh nút biểu tượng** như MH11:
+  - việc riêng của màn (nút chữ chính) đứng đầu hàng;
+  - sau đó là Làm mới · Xuất Excel · In · Thiết lập cột · Hướng dẫn.
+
+  Không còn dòng tiêu đề lớn trên màn hình. Tên và mã màn đã có ở thẻ màn.
+- **Q-RS-2 — chốt:** tiêu đề lớn của màn và của báo cáo dạng in **chỉ hiện khi In / Xuất** (đầu trang in có tên đơn vị, tên báo cáo). Trên màn hình không hiện, như MH11.
+- **Lưới chính:** màn có **đúng một** lưới (không tính lưới trong hộp thoại, ngăn kéo, lưới lồng) thì:
+  - lưới đó tự gọn;
+  - Xuất / Cột nằm trên thanh nút của màn.
+
+  Màn nhiều lưới (bảng điều khiển, màn ghép) giữ hàng công cụ của từng lưới. Màn tự nối `bang` thì khung không nối thêm. `gon={false}` là màn chủ ý giữ hàng công cụ.
+
+### 5.4 Sửa ở cấp khung
+
+| Khung | Đổi | Nhóm được sửa |
+|---|---|---|
+| `components/khung/BangChinh.tsx` (mới) | `KhungBangChinh` đặt quanh mỗi thẻ màn (`TabWorkspace`): lưới tự đăng ký làm ứng viên; thanh nút tự đăng ký làm chỗ đặt nút, theo thứ tự ưu tiên: thanh của màn trước, đầu trang sau. Đúng một ứng viên ⇒ lưới gọn, nút lên thanh. Luật thuần `chonLuoiChinh` có test. | A, B |
+| `DataGrid` (lưới lõi và lưới app) | gọi `useLuoiChinh`; màn không phải khai gì | A, B |
+| `ThanhDanhSach`, `ReportSideLayout` | không có `bang` thì nhận Xuất / Cột của lưới chính; bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang) thì giữ nút đó | A |
+| `FilterLayout` | thêm `xuat`: nút Xuất Excel riêng của báo cáo đặt trong bảng lọc ⇒ thanh hiện biểu tượng Xuất | Thanh + đầu trang (ACC8, ACC9, B09) |
+| `PageHeader` | vẽ thành thanh nút biểu tượng (`.ct-toolbar.dau-trang-thanh`):<br>• tên, mã màn chỉ hiện khi in;<br>• mô tả ngắn vào chú thích của nút Hướng dẫn;<br>• nhận Xuất / Cột của lưới chính khi màn không có thanh riêng. | B, C |
+| CSS (`theme.css`, `giao-dien-xanh.css`) | bố cục thanh đầu trang; nút Hướng dẫn cùng kiểu nút biểu tượng; luật ẩn đầu trang của báo cáo coi biểu tượng mô tả là nút trùng | B, C |
+
+### 5.5 Kết quả sau khi sửa
+
+Chụp lại cả 279 màn trên nhánh `feat/s047-ra-soat-khung` (vite của nhánh, API của bản cài).
+
+| Nhóm | Trước | Sau |
+|---|---:|---:|
+| Đạt | 157 | **245** |
+| Lưới chưa gọn (một lưới) | 46 | **0** |
+| Danh sách / màn khác chưa có thanh | 68 | **0** |
+| Tiêu đề trùng hiện trên màn hình | — | **0** |
+| Thanh + Xuất Excel chữ trên đầu trang (ACC8, ACC9, B09) | 3 | **0** |
+| Màn nhiều lưới, lưới phụ giữ hàng công cụ (đúng luật §5.3) | — | 9 |
+| Còn bảng `<table>` tự dựng | 3 | 23 (xem §5.6; 20 màn được đếm thêm vì nay đã có thanh nên không còn nằm ở nhóm "chưa có thanh") |
+| Lỗi dữ liệu / cấu hình | 2 | 2 |
+
+Bộ kiểm trên nhánh:
+- typecheck, `kiem-chuan`, OpenSilk Lint: ĐẠT;
+- i18n-check: "mới" bằng dev (3367);
+- test web: 2 đỏ có sẵn trên dev (`o-ngay-goc`, `i18n/chu`);
+- selfcheck: không thêm đỏ mới ngoài nợ có sẵn (SC-DOC-4, SC-UI-5).
+
+### 5.6 Việc còn lại theo màn (lát sau)
+
+| Loại | Màn | Việc |
+|---|---|---|
+| Bảng nhập dòng tự dựng | KH02, HT16, MH12, MH18, MH26, TNDN03, ACC2, HT13 | chuyển sang `LineGrid` / `BangO` của khung |
+| Bảng tài liệu / mẫu in | API02, API03, TI10, TI11, ACC8, ACC9, B01D, MH28, YC01, HT05 | báo cáo dạng mẫu biểu (Q-RS-2): giữ bảng in, ghi `vf-ngoai-le:` có lý do; tài liệu thuần: chuyển sang khối tài liệu chung |
+| Cây / nhật ký | HT18 (cây hành trình + nút chuyển dạng đoạn), MH10 (ngoại lệ S047-32) | HT18: dạng xem thành `TheDanhSach`; cây chờ lưới lõi có dòng cha – con (đề xuất lõi) |
+| Ma trận / biểu đồ | MH39, BH29, HT06 | ma trận so sánh và bảng kèm biểu đồ: xét từng màn |
+| Nút chữ trùng việc khung | DEV01, DEV04, DEV06 ("Tải lại" trùng Làm mới); MH39 ("⤓ Xuất Excel" → biểu tượng Xuất); B01D, TT01 ("Ghi") | bỏ nút trùng; việc lưu của màn giữ nút chữ chính |
+| Màn nhiều lưới | ACC51–54 (lưới Xem nhanh), MH32, BH17, BH18, BH19, HT14 | tách thẻ theo `TheDanhSach` để mỗi thẻ một lưới chính |

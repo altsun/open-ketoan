@@ -1,3 +1,4 @@
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: mỗi thẻ màn bọc `KhungBangChinh` (lưới chính của màn tự gọn, Xuất / Cột lên thanh nút) (đóng góp)
 /**
  * Vùng làm việc nhiều thẻ: mỗi màn mở thành một thẻ, chuyển qua lại vẫn giữ nguyên ô lọc, số liệu đang xem.
  *
@@ -10,6 +11,7 @@
  * kéo thả thẻ sang vị trí khác để sắp xếp (vạch xanh báo chỗ thả; màn trong thẻ không dựng lại).
  * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: quá thì đóng thẻ cũ nhất.
  */
+import { KhungBangChinh } from '@/components/khung/BangChinh';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -205,7 +207,10 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
         <div key={t.key} className="ws-panel" hidden={t.pathname !== location.pathname}>
           {/* PHASE-038 B4b: một màn lỗi lập trình chỉ làm hỏng thẻ đó (khung báo lỗi có mã tra cứu), không trắng cả ứng dụng */}
           <LoiManHinh man={t.pathname}>
-            <Routes location={{ pathname: t.pathname, search: t.search, hash: '', state: null, key: String(t.key) }}>{pageRoutes}</Routes>
+            {/* Mỗi thẻ màn một khung lưới chính: lưới duy nhất của màn tự gọn, Xuất / Cột lên thanh nút của màn (khuôn MH11). */}
+            <KhungBangChinh>
+              <Routes location={{ pathname: t.pathname, search: t.search, hash: '', state: null, key: String(t.key) }}>{pageRoutes}</Routes>
+            </KhungBangChinh>
           </LoiManHinh>
         </div>
       ))}
