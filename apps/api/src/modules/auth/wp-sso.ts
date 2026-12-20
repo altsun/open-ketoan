@@ -8,7 +8,7 @@
  * nhiên không dùng được) → cấp phiên mang ĐÚNG danh sách quyền hệ thống quản trị gửi sang (perms trong phiên),
  * không theo vai trò. Người dùng bị khoá ở đây (is_active = false) thì vẫn chặn.
  */
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from '../../db/client.js';
 import { env } from '../../config/env.js';
 import { Errors } from '../../core/errors.js';
@@ -66,6 +66,24 @@ function verifyTicket(raw: string): Ticket {
   return t;
 }
 
+// [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-17: vé dùng một lần (80 F8)
+/** Mã thao tác ghi ở action_requests cho một vé đã dùng. */
+const VE_DA_DUNG = 'core.auth.wp-sso';
+
+/**
+ * Đánh dấu vé đã dùng; vé đến lần thứ hai ⇒ 401. Khoá duy nhất (đơn vị, thao tác, khoá) ở CSDL nên đúng cả khi chạy nhiều bản API
+ * và khi hai yêu cầu tới cùng lúc. Băm phần THÂN vé (phần được ký): chữ ký viết lại kiểu base64 khác vẫn là cùng một vé.
+ * Không lưu vé, chỉ lưu băm.
+ */
+async function tieuVe(raw: string, tenantId: string | number, userId: string | number): Promise<void> {
+  const bam = createHash('sha256').update(String(raw).split('.')[0] ?? '').digest('hex');
+  const moi = await db.insertInto('action_requests')
+    .values({ tenant_id: String(tenantId), action_id: VE_DA_DUNG, idem_key: bam, request_hash: bam, actor: `user:${userId}` } as never)
+    .onConflict((oc) => oc.columns(['tenant_id', 'action_id', 'idem_key']).doNothing())
+    .returning('id').executeTakeFirst();
+  if (!moi) throw Errors.unauthorized('Vé đăng nhập đã được dùng — mở lại từ trang quản trị');
+}
+
 async function findTenant(code: string | undefined) {
   const want = (code || env.WP_SSO_TENANT || '').trim();
   const q = db.selectFrom('tenants').select(['id', 'code', 'name', 'is_active']);
@@ -110,6 +128,9 @@ async function matchWpTicket(raw: string) {
   } else if (fullName && user.full_name !== fullName) {
     await db.updateTable('users').set({ full_name: fullName }).where('id', '=', user.id).execute();
   }
+
+  // [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-17: tiêu vé sau khi mọi kiểm tra đạt, trước khi cấp phiên
+  await tieuVe(raw, tenant.id, user.id);
 
   // Quyền Core + quyền module đang bật (registerModulePermissions). Quyền lạ vẫn bị bỏ; đọc phiên (resolveAuth) lọc cùng cách.
   const perms = (t.perms ?? []).filter(isKnownPermission);
