@@ -21,6 +21,7 @@ import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -147,13 +148,9 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
     </Modal>
     {chiMa && <HangChuaGhep chiMa={chiMa} onClose={() => { setChiMa(null); void detail.refetch(); }} />}
     {canhBao && (
-      <div className="modal-mask" style={{ zIndex: 120 }} onMouseDown={(e) => e.target === e.currentTarget && setCanhBao(false)}>
-        <div className="modal" role="alertdialog" aria-modal="true" style={{ width: 'min(440px, 100%)' }}>
-          <div className="modal-head"><b>⚠ Cảnh báo</b><button type="button" className="modal-x" onClick={() => setCanhBao(false)} aria-label="Đóng">✕</button></div>
-          <div style={{ padding: '12px 18px', lineHeight: 1.5 }}>{invoiceReplacedText(invoiceLabel(v))}</div>
-          <div className="modal-foot"><button className="btn btn-primary" autoFocus onClick={() => setCanhBao(false)}>Đóng</button></div>
-        </div>
-      </div>
+      <Modal small title="⚠ Cảnh báo" onClose={() => setCanhBao(false)} footer={<button className="btn btn-primary" autoFocus onClick={() => setCanhBao(false)}>Đóng</button>}>
+        <div className="full" style={{ lineHeight: 1.5 }}>{invoiceReplacedText(invoiceLabel(v))}</div>
+      </Modal>
     )}
     </>
   );
@@ -163,7 +160,7 @@ function DoiSoat({ data }: { data?: Awaited<ReturnType<typeof invoiceApi.get>> }
   if (!data) return null;
   const rc = data.reconcile;
   if (!data.receipts.length) return <div className="muted" style={{ padding: 8 }}>Chưa có phiếu nhập nào ghi số hoá đơn này (cùng NCC). Bấm "Lập phiếu nhập từ hoá đơn" hoặc ghi số hoá đơn vào phiếu nhập đã có — phần mềm tự đối soát.</div>;
-  const q = (n: number | null) => (n === null ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+  const q = (n: number | null) => (n === null ? '' : num(n, 2));
   return (
     <div>
       <div style={{ margin: '6px 0', fontSize: 13 }}>Phiếu nhập cùng số hoá đơn: {data.receipts.map((r) => <a key={r.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(r.id)}`} style={{ marginRight: 8 }}>{r.docNo || '(nháp)'} · {dmy(r.docDate)} · {STATUS_LABEL[r.status as keyof typeof STATUS_LABEL] ?? r.status}</a>)}</div>

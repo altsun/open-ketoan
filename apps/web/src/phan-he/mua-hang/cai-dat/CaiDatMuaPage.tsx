@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
+import { BangDong } from '@/components/khung';
 import { Loading, Modal } from '@/components/ui';
 import { BranchPicker } from '@/components/filters';
 import { P, useBrands, useNames, vnd } from '../du-lieu';
@@ -16,6 +17,7 @@ import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; invoiceLater?: boolean; invoiceList?: boolean; transferEInvoice?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
@@ -81,10 +83,12 @@ export function CaiDatMuaPage() {
                 <button className="btn btn-sm" disabled={!s.holidays.length} onClick={() => void xuatExcel('ngay-nghi-le.xlsx', 'Ngay nghi', s.holidays.map((h) => ({ 'Ngày': dmy(h), 'Thứ': THU[new Date(h).getDay()] })))}><Download size={13} /> Xuất Excel</button>
               </div>
               <div className="scroll-box" style={{ maxHeight: 260 }}>
-                <table className="mh-mini"><thead><tr><th style={{ width: 50 }}>STT</th><th>Ngày</th><th>Thứ</th><th style={{ width: 40 }} /></tr></thead><tbody>
-                  {days.map((h, i) => <tr key={h}><td>{i + 1}</td><td>{dmy(h)}</td><td>{THU[new Date(`${h}T00:00:00`).getDay()]}</td><td><button className="btn btn-xs" title="Bỏ ngày này" onClick={() => upd({ holidays: s.holidays.filter((x) => x !== h) })}>×</button></td></tr>)}
-                  {!days.length && <tr><td colSpan={4} className="muted">Năm {year} chưa thiết lập ngày nghỉ — bấm "+ Lễ cố định năm {year}" rồi thêm Tết âm lịch.</td></tr>}
-                </tbody></table>
+                <BangDong<string> rows={days} rowKey={(h) => h} dinhCotCuoi trong={`Năm ${year} chưa thiết lập ngày nghỉ — bấm "+ Lễ cố định năm ${year}" rồi thêm Tết âm lịch.`} cot={[
+                  { key: 'stt', ten: 'STT', rong: 50, o: (_, i) => i + 1 },
+                  { key: 'ngay', ten: 'Ngày', o: (h) => dmy(h) },
+                  { key: 'thu', ten: 'Thứ', o: (h) => THU[new Date(`${h}T00:00:00`).getDay()] },
+                  { key: 'bo', ten: '', rong: 40, o: (h) => <button className="btn btn-xs" title="Bỏ ngày này" onClick={() => upd({ holidays: s.holidays.filter((x) => x !== h) })}>×</button> },
+                ]} />
               </div>
             </div>
           </section>
@@ -105,11 +109,12 @@ export function CaiDatMuaPage() {
                 <button className="btn btn-sm" disabled={!ob.brand || !ob.branch} onClick={() => { setOpening([{ brand: ob.brand, branch: ob.branch, amount: num(ob.amount) }]); setOb({ brand: '', branch: '', amount: '' }); }}><Plus size={13} /> Thêm / cập nhật</button>
               </div>
               <div className="scroll-box" style={{ maxHeight: 260 }}>
-                <table className="mh-mini"><thead><tr><th>Nhãn</th><th>Chi nhánh</th><th className="num">Số dư</th><th style={{ width: 40 }} /></tr></thead><tbody>
-                  {openings.map((o) => <tr key={o.brand + o.branch}><td><b>{brandName(o.brand) ?? o.brand}</b> <span className="mono muted">{o.brand}</span></td><td>{names.branchName(o.branch)} <span className="mono muted">{o.branch}</span></td><td className="num">{vnd(o.amount)}</td>
-                    <td><button className="btn btn-xs" title="Bỏ dòng" onClick={() => { const m = { ...s.brandOpening, [o.brand]: { ...s.brandOpening[o.brand] } }; delete m[o.brand]![o.branch]; upd({ brandOpening: m }); }}>×</button></td></tr>)}
-                  {!openings.length && <tr><td colSpan={4} className="muted">{find ? 'Không có dòng khớp.' : 'Chưa thiết lập — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'}</td></tr>}
-                </tbody></table>
+                <BangDong<(typeof openings)[number]> rows={openings} rowKey={(o) => o.brand + o.branch} dinhCotCuoi trong={find ? 'Không có dòng khớp.' : 'Chưa thiết lập — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'} cot={[
+                  { key: 'brand', ten: 'Nhãn', o: (o) => <><b>{brandName(o.brand) ?? o.brand}</b> <span className="mono muted">{o.brand}</span></> },
+                  { key: 'branch', ten: 'Chi nhánh', o: (o) => <>{names.branchName(o.branch)} <span className="mono muted">{o.branch}</span></> },
+                  { key: 'amount', ten: 'Số dư', so: true, o: (o) => vnd(o.amount) },
+                  { key: 'bo', ten: '', rong: 40, o: (o) => <button className="btn btn-xs" title="Bỏ dòng" onClick={() => { const m = { ...s.brandOpening, [o.brand]: { ...s.brandOpening[o.brand] } }; delete m[o.brand]![o.branch]; upd({ brandOpening: m }); }}>×</button> },
+                ]} />
               </div>
             </div>
           </section>
@@ -123,21 +128,23 @@ export function CaiDatMuaPage() {
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Quy trình: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn"><input type="checkbox" checked={Boolean(s.requireOrder)} onChange={(e) => upd({ requireOrder: e.target.checked })} /> Phiếu nhập mua phải lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo vàng)</label>
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label>
               {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: kiểm soát 3 mức cho quy tắc nội bộ — một bảng thay các công tắc riêng (đóng góp) */}
-              <table className="mh-mini" style={{ marginTop: 10, width: '100%' }} title="Không kiểm soát: bỏ qua. Cảnh báo: hiển thị tại Kiểm tra của chứng từ và ghi nhật ký kiểm soát. Chặn phê duyệt: chứng từ vẫn lưu Nháp nhưng không phê duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
-                <thead><tr><th>Quy tắc kiểm soát</th><th style={{ width: 130 }}>Mức</th></tr></thead>
-                <tbody>{Object.entries(s.controlRules ?? {}).map(([k, l]) => (
-                  <tr key={k}><td>{l}</td><td><select className="select input" value={s.controls?.[k] ?? 'warn'} onChange={(e) => upd({ controls: { ...(s.controls ?? {}), [k]: e.target.value } })}>
-                    {Object.entries(s.controlLevels ?? {}).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td></tr>))}</tbody>
-              </table>
-              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={(s.contractOwnerApproveFrom ?? 0).toLocaleString('vi-VN')} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
+              <div style={{ marginTop: 10 }} title="Không kiểm soát: bỏ qua. Cảnh báo: hiển thị tại Kiểm tra của chứng từ và ghi nhật ký kiểm soát. Chặn phê duyệt: chứng từ vẫn lưu Nháp nhưng không phê duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
+                <BangDong<[string, string]> rows={Object.entries(s.controlRules ?? {})} rowKey={([k]) => k} cot={[
+                  { key: 'rule', ten: 'Quy tắc kiểm soát', o: ([, l]) => l },
+                  { key: 'muc', ten: 'Mức', rong: 130, o: ([k]) => <select className="select input" value={s.controls?.[k] ?? 'warn'} onChange={(e) => upd({ controls: { ...(s.controls ?? {}), [k]: e.target.value } })}>
+                    {Object.entries(s.controlLevels ?? {}).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select> },
+                ]} />
+              </div>
+              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={soTheoNgonNgu(s.contractOwnerApproveFrom ?? 0)} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
           </section>
           {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
           <section className="blk blk-green">
             <header><div><b>④ Tài khoản hạch toán</b><span>Theo <a href="/cau-hinh/quy-tac-hach-toan">Tài khoản ngầm định</a> (nghiệp vụ Mua hàng).</span></div></header>
             <div className="blk-body">
-              <table className="mh-mini"><thead><tr><th>Khoản</th><th style={{ width: 120 }}>Đang dùng</th></tr></thead><tbody>
-                {Object.entries(ACC_LABEL).map(([k, l]) => <tr key={k}><td>{l}</td><td className="mono">{s.resolvedAccounts[k]}</td></tr>)}
-              </tbody></table>
+              <BangDong<[string, string]> rows={Object.entries(ACC_LABEL)} rowKey={([k]) => k} cot={[
+                { key: 'khoan', ten: 'Khoản', o: ([, l]) => l },
+                { key: 'tk', ten: 'Đang dùng', rong: 120, oClass: () => 'mono', o: ([k]) => s.resolvedAccounts[k] },
+              ]} />
             </div>
           </section>
         </div>

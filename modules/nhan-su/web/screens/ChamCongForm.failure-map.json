@@ -302,6 +302,60 @@
       "hint": "Mở lại chốt phép năm (NSU08) trước",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
       "basis": "Q-NSUF-07"
+    },
+    {
+      "id": "NSU06-14",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ghi cửa hàng được hỗ trợ cho ngày không phải HT (NS_CC_SUPPORT_NOT_HT)",
+      "target": {
+        "kind": "field",
+        "path": "days.*.supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ô chỉ hiện khi mã công / nửa ngày sau là HT; đổi mã khác thì máy bỏ ô này",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_CC_SUPPORT_NOT_HT",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU06-15",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Cửa hàng được hỗ trợ trùng chi nhánh của bảng công (NS_CC_SUPPORT_SAME)",
+      "target": {
+        "kind": "field",
+        "path": "days.*.supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Làm tại nhà thì chấm X; chọn cửa hàng khác",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_CC_SUPPORT_SAME",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU06-16",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Cửa hàng được hỗ trợ không phải chi nhánh đang dùng (NS_CC_SUPPORT_BRANCH)",
+      "target": {
+        "kind": "field",
+        "path": "days.*.supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn lại cửa hàng trong danh sách",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_CC_SUPPORT_BRANCH",
+      "basis": "Q-CHUNG-08"
     }
   ]
 }

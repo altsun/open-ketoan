@@ -16,6 +16,7 @@ import { ChonDonViCay } from '@/components/ChonDonViCay';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
 import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung';
 
 interface DangKy {
   id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null;
@@ -71,6 +72,19 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
     validTo: src?.validTo ?? contract.endDate ?? null, note: '', copiedFrom: src ? src.branchCode : '',
   });
   const choLap = contract.status === 'active' || contract.status === 'draft';
+  /** Nút chính theo tình trạng + quyền, việc khác vào menu. */
+  const viecDong = (d: (typeof rows)[number]) => {
+    const nut: [string, () => void] | null = d.status === 'draft' && coSua ? ['Gửi duyệt', () => void chuyen(d, 'submit')]
+      : d.status === 'pending' && coDuyet ? ['Phê duyệt', () => void chuyen(d, 'approve')] : null;
+    const menu = [
+      ...(d.status === 'draft' && coSua ? [] : [{ label: 'Xem', onClick: () => setXem(d) }]),
+      ...(d.status === 'draft' && coSua ? [{ label: 'Sửa', onClick: () => setMo({ ...d }) }] : []),
+      ...(d.status === 'pending' && coDuyet ? [{ label: 'Từ chối', onClick: () => void chuyen(d, 'reject') }] : []),
+      ...(coSua && d.status === 'approved' && choLap ? [{ label: 'Sao chép', title: 'Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)', onClick: () => setMo(moiTu(d)) }] : []),
+      ...(((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) ? [{ label: 'Huỷ', onClick: () => void chuyen(d, 'cancel') }] : []),
+    ];
+    return { nut, menu };
+  };
   return (
     <div>
       {lyDo.hop}
@@ -90,37 +104,27 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
       {baoHuy && <div className="alert alert-ok" style={{ marginBottom: 8 }}>{baoHuy}</div>}
       {/* [2026-11-30 06:30 AM Nguyễn Văn Thủy] GĐ15 §4.5: bảng gọn (Đơn vị · Giá trị phân bổ · Hạn mức công nợ · Tình trạng), MỘT nút theo tình trạng + quyền,
           việc khác vào ⋯; chi tiết (hạn mức bổ sung, thời hạn thanh toán, chính sách, lịch sử duyệt) xem khi bấm dòng (đóng góp) */}
-      <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th>Đơn vị</th><th className="num" title="Giá trị chưa thuế phân bổ cho đơn vị">Giá trị phân bổ</th><th className="num" title="Dư nợ phải trả tối đa của đơn vị theo hợp đồng">Hạn mức công nợ</th><th>Tình trạng đăng ký</th><th style={{ width: 300 }} /></tr></thead>
-        <tbody>
-          {rows.map((d) => {
-            const nut: [string, () => void] | null = d.status === 'draft' && coSua ? ['Gửi duyệt', () => void chuyen(d, 'submit')]
-              : d.status === 'pending' && coDuyet ? ['Phê duyệt', () => void chuyen(d, 'approve')] : null;
-            const menu = [
-              ...(d.status === 'draft' && coSua ? [] : [{ label: 'Xem', onClick: () => setXem(d) }]),
-              ...(d.status === 'draft' && coSua ? [{ label: 'Sửa', onClick: () => setMo({ ...d }) }] : []),
-              ...(d.status === 'pending' && coDuyet ? [{ label: 'Từ chối', onClick: () => void chuyen(d, 'reject') }] : []),
-              ...(coSua && d.status === 'approved' && choLap ? [{ label: 'Sao chép', title: 'Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)', onClick: () => setMo(moiTu(d)) }] : []),
-              ...(((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) ? [{ label: 'Huỷ', onClick: () => void chuyen(d, 'cancel') }] : []),
-            ];
-            return (
-              <tr key={d.id} style={{ cursor: 'pointer', ...(d.status === 'cancelled' ? { opacity: 0.55 } : {}) }} title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setXem(d)}>
-                <td><b className="mono">{d.branchCode}</b> {d.branchName}</td>
-                <td className="num">{d.allocatedValue ? vnd(d.allocatedValue) : '—'}</td>
-                <td className="num">{d.creditLimit ? vnd(d.creditLimit) : 'Không giới hạn'}</td>
-                <td><span className={`badge ${TT[d.status]?.[1] ?? ''}`}>{TT[d.status]?.[0] ?? d.status}</span>{d.rejectReason && d.status === 'draft' && <span className="mh-bad" style={{ fontSize: 11, marginLeft: 6 }} title={d.rejectReason}>bị từ chối</span>}</td>
-                <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }} onDoubleClick={(e) => e.stopPropagation()}>
+      <BangDong
+        rows={rows}
+        rowKey={(d) => String(d.id)}
+        rowClass={(d) => (d.status === 'cancelled' ? 'muted' : undefined)}
+        rowTitle={() => 'Nhấp đúp để xem chi tiết'}
+        onRowDoubleClick={(d) => setXem(d)}
+        trong="Chưa có đơn vị đăng ký thực hiện."
+        cot={[
+          { key: 'dv', ten: 'Đơn vị', o: (d) => <><b className="mono">{d.branchCode}</b> {d.branchName}</> },
+          { key: 'gt', ten: 'Giá trị phân bổ', so: true, title: 'Giá trị chưa thuế phân bổ cho đơn vị', o: (d) => d.allocatedValue ? vnd(d.allocatedValue) : '—' },
+          { key: 'hm', ten: 'Hạn mức công nợ', so: true, title: 'Dư nợ phải trả tối đa của đơn vị theo hợp đồng', o: (d) => d.creditLimit ? vnd(d.creditLimit) : 'Không giới hạn' },
+          { key: 'tt', ten: 'Tình trạng đăng ký', o: (d) => <><span className={`badge ${TT[d.status]?.[1] ?? ''}`}>{TT[d.status]?.[0] ?? d.status}</span>{d.rejectReason && d.status === 'draft' && <span className="mh-bad" style={{ fontSize: 11, marginLeft: 6 }} title={d.rejectReason}>bị từ chối</span>}</> },
+          { key: 'nut', ten: '', rong: 300, o: (d) => { const { nut, menu } = viecDong(d); return (
+            <span style={{ display: 'flex', justifyContent: 'flex-end' }} onDoubleClick={(e) => e.stopPropagation()}>
                   <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                     {nut && <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={nut[1]}>{nut[0]}</button>}
                     {menu.map((m) => <button key={m.label} type="button" className="btn btn-xs" title={'title' in m ? m.title : undefined} onClick={m.onClick}>{m.label}</button>)}
                   </span>
-                </td>
-              </tr>
-            );
-          })}
-          {!rows.length && <tr><td colSpan={5} className="muted">Chưa có đơn vị đăng ký thực hiện.</td></tr>}
-        </tbody>
-      </table>
+            </span>); } },
+        ]}
+      />
       {xem && <Modal title={`Đăng ký thực hiện — ${xem.branchCode} ${xem.branchName}`} onClose={() => setXem(null)} footer={<button type="button" className="btn" onClick={() => setXem(null)}>Đóng</button>}>
         <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
           <XemCot dong={[
@@ -198,15 +202,19 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
           <button type="button" className="btn btn-sm" onClick={() => set({ policyCodes: v.policyCodes.filter((c) => !dsCs.some((p) => p.code === c)) })}>Bỏ chọn</button>
         </div>}
         <div className="scroll-box" style={{ maxHeight: 260 }}>
-          <table className="mh-mini" style={{ width: '100%' }}>
-            <thead><tr><th style={{ width: 36 }} /><th style={{ width: 190 }}>Loại chính sách</th><th>Nội dung</th><th style={{ width: 190 }}>Hiệu lực</th><th style={{ width: 60 }} /></tr></thead>
-            <tbody>{dsCs.map((p) => { const chon = v.policyCodes.includes(p.code); return (
-              <tr key={p.code} style={{ cursor: 'pointer' }} onClick={() => set({ policyCodes: chon ? v.policyCodes.filter((c) => c !== p.code) : [...v.policyCodes, p.code] })}>
-                <td><input type="checkbox" checked={chon} readOnly /></td><td><b>{POLICY_LABEL[p.kind]}</b></td><td>{ruleText(p)}</td>
-                <td className="muted">{dmy(p.validFrom ?? null) || '—'} → {dmy(p.validTo ?? null) || 'không thời hạn'}</td>
-                <td><button type="button" className="btn btn-xs" onClick={(e) => { e.stopPropagation(); setXemCs(p); }}>Xem</button></td></tr>); })}
-              {!dsCs.length && <tr><td colSpan={5} className="muted">Không có chính sách khớp.</td></tr>}</tbody>
-          </table>
+          <BangDong
+            rows={dsCs}
+            rowKey={(p) => p.code}
+            onRowClick={(p) => { const chon = v.policyCodes.includes(p.code); set({ policyCodes: chon ? v.policyCodes.filter((c) => c !== p.code) : [...v.policyCodes, p.code] }); }}
+            trong="Không có chính sách khớp."
+            cot={[
+              { key: 'chon', ten: '', rong: 36, o: (p) => <input type="checkbox" aria-label={POLICY_LABEL[p.kind]} checked={v.policyCodes.includes(p.code)} readOnly /> },
+              { key: 'loai', ten: 'Loại chính sách', rong: 190, o: (p) => <b>{POLICY_LABEL[p.kind]}</b> },
+              { key: 'nd', ten: 'Nội dung', o: (p) => ruleText(p) },
+              { key: 'hl', ten: 'Hiệu lực', rong: 190, oClass: () => 'muted', o: (p) => <>{dmy(p.validFrom ?? null) || '—'} → {dmy(p.validTo ?? null) || 'không thời hạn'}</> },
+              { key: 'xem', ten: '', rong: 60, o: (p) => <button type="button" className="btn btn-xs" onClick={(e) => { e.stopPropagation(); setXemCs(p); }}>Xem</button> },
+            ]}
+          />
         </div>
       </div>}
       {xemCs && <Modal title={`${POLICY_LABEL[xemCs.kind]} — ${xemCs.code}`} onClose={() => setXemCs(null)} footer={<button type="button" className="btn" onClick={() => setXemCs(null)}>Đóng</button>}>

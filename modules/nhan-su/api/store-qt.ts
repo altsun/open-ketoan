@@ -15,7 +15,7 @@ export type TaxYearRow = {
   id: string | null; commitment: boolean; authorized: boolean; note: string; row_version: number | null;
 };
 
-/** Nhân viên có hợp đồng đã duyệt giao với năm (kể cả đã nghỉ) của các chi nhánh, kèm dòng thuế năm nếu có. */
+/** Nhân viên có hợp đồng đã duyệt giao với năm (kể cả đã nghỉ), và cộng tác viên đang dùng / có lần chi trong năm, của các chi nhánh, kèm dòng thuế năm nếu có. */
 export async function listTaxYears(tx: Tx, year: number, branches: readonly string[] | null): Promise<TaxYearRow[]> {
   return (await sql<TaxYearRow>`
     SELECT e.id::text AS employee_id, e.code, e.full_name, e.branch_code, e.is_active, e.tax_resident,
@@ -23,8 +23,11 @@ export async function listTaxYears(tx: Tx, year: number, branches: readonly stri
       FROM mod_nhan_su.employees e
       LEFT JOIN mod_nhan_su.employee_tax_years t ON t.employee_id = e.id AND t.year = ${year}
      WHERE ${branches ? sql`e.branch_code = ANY(${branches as string[]})` : sql`true`}
-       AND EXISTS (SELECT 1 FROM mod_nhan_su.contracts c WHERE c.employee_id = e.id AND c.status IN ('running', 'terminated')
+       AND (EXISTS (SELECT 1 FROM mod_nhan_su.contracts c WHERE c.employee_id = e.id AND c.status IN ('running', 'terminated')
                     AND c.start_date <= make_date(${year}, 12, 31) AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= make_date(${year}, 1, 1))
+            -- [2026-12-18 12:10 PM khanhtd] PHASE-044 — G21 / NT-NS-011: cộng tác viên không có HĐLĐ — đang dùng, hoặc đã có lần chi trong năm (để khai cam kết 08/CK-TNCN) (đóng góp)
+            OR (e.kind = 'contractor' AND (e.is_active OR EXISTS (SELECT 1 FROM mod_nhan_su.payroll_lines l JOIN mod_nhan_su.payroll_runs r ON r.id = l.run_id
+                    WHERE l.employee_id = e.id AND r.kind = 'contractor' AND r.status <> 'cancelled' AND r.period LIKE ${String(year) + '-%'}))))
      ORDER BY e.code`.execute(tx)).rows;
 }
 
@@ -59,8 +62,8 @@ export async function commitmentsOf(tx: Tx, employeeIds: string[], year: number)
 // ── Dòng thuế các bảng đã ghi sổ ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 type RawTax = {
-  employee_id: string; code: string; full_name: string; tax_code: string | null; branch_code: string; is_active: boolean;
-  run_id: string; period: string; kind: 'salary' | 'bonus'; tax_method: TaxMethod | null;
+  employee_id: string; code: string; full_name: string; tax_code: string | null; branch_code: string; is_active: boolean; emp_kind: string;
+  run_id: string; run_branch: string; period: string; kind: 'salary' | 'bonus'; tax_method: TaxMethod | null;
   taxable: string; self: string; deps: string; ins: string; pit: string; exempt_ot: string;
 };
 
@@ -70,8 +73,8 @@ type RawTax = {
  */
 export async function taxRows(tx: Tx, from: string, to: string, branches: readonly string[] | null) {
   const rows = (await sql<RawTax>`
-    SELECT l.employee_id::text, e.code, e.full_name, e.personal_tax_code AS tax_code, e.branch_code, e.is_active,
-           r.id::text AS run_id, r.period, r.kind, l.result->>'taxMethod' AS tax_method,
+    SELECT l.employee_id::text, e.code, e.full_name, e.personal_tax_code AS tax_code, e.branch_code, e.is_active, e.kind AS emp_kind,
+           r.id::text AS run_id, r.branch_code AS run_branch, r.period, r.kind, l.result->>'taxMethod' AS tax_method,
            COALESCE((l.result->>'taxableIncome')::numeric, 0)::text AS taxable,
            COALESCE((l.result->'deductions'->>'self')::numeric, 0)::text AS self,
            COALESCE((l.result->'deductions'->>'dependents')::numeric, 0)::text AS deps,
@@ -86,7 +89,9 @@ export async function taxRows(tx: Tx, from: string, to: string, branches: readon
     runId: x.run_id, period: x.period, kind: x.kind, taxMethod: x.tax_method ?? 'progressive',
     taxableIncome: Number(x.taxable), deductions: { self: Number(x.self), dependents: Number(x.deps), insurance: Number(x.ins) }, pit: Number(x.pit),
     exemptOt: Number(x.exempt_ot), // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: phần làm thêm được miễn cho chỉ tiêu [24] (đóng góp)
-  }) satisfies ListRow & { branchCode: string; isActive: boolean; exemptOt: number });
+    contractor: x.emp_kind === 'contractor',
+    runBranch: x.run_branch, // [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09: chi nhánh của bảng cho phụ lục phân bổ (đóng góp) // [2026-12-18 03:13 PM khanhtd] PHASE-044 — G18 / Q-QTT-1: [16] không đếm cộng tác viên (đóng góp)
+  }) satisfies ListRow & { branchCode: string; isActive: boolean; exemptOt: number; contractor: boolean; runBranch: string });
 }
 
 /** Nhân viên đã uỷ quyền quyết toán năm. */
@@ -205,4 +210,14 @@ export async function paymentsOnApplyPeriod(tx: Tx, period: string, branchCodes:
   return (await sql<{ n: number }>`
     SELECT count(*)::int AS n FROM mod_nhan_su.payroll_payments p JOIN mod_nhan_su.payroll_runs r ON r.id = p.run_id
      WHERE r.kind = 'salary' AND r.period = ${period} AND r.branch_code = ANY(${branchCodes}) AND p.status = 'active' AND p.kind IN ('salary', 'pit')`.execute(tx)).rows[0]!.n;
+}
+
+// [2026-12-18 09:01 PM khanhtd] PHASE-044 — G18 / NT-NS-012: dòng đủ điều kiện của bảng quyết toán năm đã ghi sổ — mục II tờ khai 05/QTT (đóng góp)
+export async function settledLines(tx: Tx, year: number): Promise<{ employeeId: string; withheld: number; annualTax: number; diff: number }[]> {
+  const rows = (await sql<{ employee_id: string; withheld: string; annual_tax: string; diff: string }>`
+    SELECT l.employee_id::text, l.withheld::text, l.annual_tax::text, l.diff::text
+      FROM mod_nhan_su.pit_settlement_lines l JOIN mod_nhan_su.pit_settlements s ON s.id = l.settlement_id
+     WHERE s.status = 'posted' AND s.year = ${year} AND l.eligible
+     ORDER BY l.employee_id`.execute(tx)).rows;
+  return rows.map((r) => ({ employeeId: r.employee_id, withheld: Number(r.withheld), annualTax: Number(r.annual_tax), diff: Number(r.diff) }));
 }

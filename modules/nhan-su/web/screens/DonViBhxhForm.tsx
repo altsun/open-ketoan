@@ -19,7 +19,8 @@ const GIAI_THICH = {
     'Không đổi được sau khi lập — nhập sai thì bỏ tích "Còn dùng" và lập đơn vị mới.',
   ],
   name: ['Tên để nhận ra đơn vị trên danh sách và màn Nộp BH theo đơn vị (NSU17), ví dụ "BHXH tỉnh A". Tối đa 200 ký tự.'],
-  province: ['Tỉnh / thành của đơn vị BHXH, để biết mã này dùng cho chi nhánh ở đâu. Chỉ lưu để xem, không dùng để tính. Tối đa 100 ký tự.'],
+  province: ['Tỉnh / thành của đơn vị BHXH, để biết mã này dùng cho chi nhánh ở đâu. Tối đa 100 ký tự.', 'Tờ khai 05/KK-TNCN lấy tỉnh này làm tỉnh của các chi nhánh thuộc đơn vị: khác tỉnh trụ sở (NSU09) thì thuế của chi nhánh kê ở phụ lục phân bổ 05-1/PBT.'],
+  taxAuthority: ['Cơ quan thuế quản lý của tỉnh này (vd Chi cục Thuế khu vực …), in trên phụ lục 05-1/PBT-KK-TNCN cho chi nhánh khác tỉnh trụ sở.', 'Trống thì phụ lục để trống cột này (điền tay khi nộp). Tối đa 200 ký tự.'],
   partnerCode: [
     'Mã đối tượng của cơ quan BHXH nhận tiền; phải có sẵn và đang dùng ở danh mục đối tượng (màn này không tự thêm).',
     'Phiếu nộp BH theo đơn vị (NSU17) ghi đối tượng này lên các dòng nộp BHXH, BHYT, BHTN trong sổ.',
@@ -37,7 +38,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
   const api = useApi();
   const qc = useQueryClient();
   const [v, setV] = useState({
-    code: unit?.code ?? '', name: unit?.name ?? '', province: unit?.province ?? '', partnerCode: unit?.partnerCode ?? '', note: unit?.note ?? '', isActive: unit?.isActive ?? true,
+    code: unit?.code ?? '', name: unit?.name ?? '', province: unit?.province ?? '', partnerCode: unit?.partnerCode ?? '', note: unit?.note ?? '', isActive: unit?.isActive ?? true, taxAuthority: unit?.taxAuthority ?? '',
   });
   const [picked, setPicked] = useState<string[]>(unit?.branchCodes ?? []);
   const [busy, setBusy] = useState(false);
@@ -64,7 +65,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
     try {
       const r = await api.post<InsUnit>(`${M}/don-vi-bhxh`, {
         ...(unit ? { id: unit.id, rowVersion: unit.rowVersion } : {}), code: v.code, name: v.name.trim(), province: v.province.trim(),
-        partnerCode: v.partnerCode.trim(), note: v.note.trim(), isActive: v.isActive, branchCodes: picked,
+        partnerCode: v.partnerCode.trim(), note: v.note.trim(), isActive: v.isActive, branchCodes: picked, taxAuthority: v.taxAuthority.trim(),
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       onDone(`Đã lưu đơn vị BHXH ${r.code} (${r.branchCodes.length} chi nhánh)`);
@@ -75,7 +76,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
     } finally { setBusy(false); }
   }
   const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
-  const inp = (k: 'code' | 'name' | 'province' | 'partnerCode' | 'note', label: string, title: string) => (
+  const inp = (k: 'code' | 'name' | 'province' | 'partnerCode' | 'note' | 'taxAuthority', label: string, title: string) => (
     <div data-field={k}><Field label={label} hint={GIAI_THICH[k].join('\n')}>
       <input className={`input${errs[k] ? ' is-invalid' : ''}`} value={v[k]} disabled={k === 'code' && !!unit} title={title} onChange={(e) => set(k, e.target.value)} />
     </Field>{box(k)}</div>
@@ -92,6 +93,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
           {inp('name', 'Tên đơn vị (bắt buộc)', 'Ví dụ: BHXH tỉnh A')}
           {inp('province', 'Tỉnh / thành (bắt buộc)', 'Tỉnh của đơn vị')}
           {inp('partnerCode', 'Cơ quan nhận (mã đối tượng)', 'Mã đối tượng của cơ quan BHXH tỉnh — phải có sẵn ở danh mục đối tượng')}
+          {inp('taxAuthority', 'Cơ quan thuế quản lý của tỉnh', 'In trên phụ lục 05-1/PBT-KK-TNCN cho chi nhánh khác tỉnh trụ sở')}
         </div>
         <div data-field="branchCodes">
           <Field label="Chi nhánh nộp chung mã đơn vị này" hint={GIAI_THICH.branchCodes.join('\n')}>

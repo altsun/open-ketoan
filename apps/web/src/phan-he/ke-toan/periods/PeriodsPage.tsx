@@ -23,6 +23,7 @@ import { useAuth } from '@/lib/auth';
 import { useThaoTac } from '@/lib/manHinh';
 import { date, dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
+import { DataGrid, type Column } from '@/components/DataGrid';
 import { BranchSelect } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { PeriodGateBox, usePeriodGate } from '@/components/PostingGate';
@@ -31,6 +32,9 @@ import { NgayInput } from '@/components/NgayInput';
 interface LockRow { id: string; branch: string | null; docType: string; lockedBy: string; lockedAt: string }
 interface Period { id: string; year: number; month: number; startDate: string; endDate: string; locks: LockRow[] }
 interface Grid { branches: { code: string; name: string; isActive: boolean }[]; locks: LockRow[] }
+type LockBranch = Grid['branches'][number];
+/** Tên hàng / cột bấm được để đảo cả hàng / cột — trông như chữ thường của lưới. */
+const NUT_CHU = { background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'inherit' } as const;
 interface CheckItem { key: string; label: string; count: number; amount?: number; detail?: string; link: string }
 interface LockEvent { id: string; period: string; branch: string | null; docType: string; action: 'lock' | 'unlock'; reason: string | null; actorName: string; createdAt: string }
 
@@ -186,48 +190,28 @@ function GridTab({ year, month }: { year: number; month: number }) {
       {done && <div className="muted" style={{ marginBottom: 8 }}>{done}</div>}
 
       {q.isLoading ? <Loading /> : !branches.length ? <Empty text="Không có chi nhánh" /> : (
-        <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 380px)' }}>
-          <table className="grid" style={{ fontSize: 12 }}>
-            <thead>
-              <tr>
-                <th rowSpan={2} style={{ minWidth: 180 }}>Chi nhánh</th>
-                {DOC_TYPE_GROUPS.map((g) => <th key={g.label} colSpan={g.types.length} style={{ textAlign: 'center' }}>{g.label}</th>)}
-              </tr>
-              <tr>
-                {ALL_TYPES.map((t) => (
-                  <th key={t} style={{ textAlign: 'center', maxWidth: 76, whiteSpace: 'normal', fontWeight: 500, cursor: editable ? 'pointer' : undefined }}
-                    title={editable ? 'Bấm để khoá / mở cả cột' : undefined} onClick={editable ? () => toggleCol(t) : undefined}>
-                    {DOC_TYPE_LABELS[t]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {branches.map((b) => {
-                const lockedCount = ALL_TYPES.filter((t) => value(b.code, t) || coveredByGeneral(b.code, t)).length;
-                return (
-                  <tr key={b.code}>
-                    <td style={{ cursor: editable ? 'pointer' : undefined, whiteSpace: 'nowrap' }} title={editable ? 'Bấm để khoá / mở cả hàng' : undefined} onClick={editable ? () => toggleRow(b.code) : undefined}>
-                      <span className="mono">{b.code}</span> <span className="muted">{b.name}</span>
-                      {lockedCount === ALL_TYPES.length && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Đã đóng</span>}
-                    </td>
-                    {ALL_TYPES.map((t) => {
-                      const g = coveredByGeneral(b.code, t);
-                      const changed = draft.has(key(b.code, t));
-                      return (
-                        <td key={t} style={{ textAlign: 'center', background: changed ? '#fff7e0' : undefined }}>
-                          <input type="checkbox" checked={Boolean(g) || value(b.code, t)} disabled={!editable || Boolean(g)}
-                            title={g ? `Khoá chung bởi ${g.lockedBy}` : undefined}
-                            onChange={(e) => setMany([[b.code, t]], e.target.checked)} />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid<LockBranch> rows={branches} rowKey={(b) => b.code} maxHeight="calc(100vh - 380px)" exportName={`khoa-so-${month}-${year}`} columns={[
+          { key: 'branch', header: 'Chi nhánh', width: 180, value: (b) => `${b.code} ${b.name}`, render: (b) => {
+            const du = ALL_TYPES.every((t) => value(b.code, t) || coveredByGeneral(b.code, t));
+            const chu = <><span className="mono">{b.code}</span> <span className="muted">{b.name}</span>{du && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Đã đóng</span>}</>;
+            return editable ? <button type="button" style={{ ...NUT_CHU, whiteSpace: 'nowrap' }} title="Bấm để khoá / mở cả hàng" onClick={() => toggleRow(b.code)}>{chu}</button> : chu;
+          } },
+          ...DOC_TYPE_GROUPS.flatMap((g) => g.types.map((t): Column<LockBranch> => ({
+            key: t, band: g.label, title: DOC_TYPE_LABELS[t], width: 76, noSort: true, noFilter: true,
+            header: editable ? <button type="button" style={NUT_CHU} title="Bấm để khoá / mở cả cột" onClick={(e) => { e.stopPropagation(); toggleCol(t); }}>{DOC_TYPE_LABELS[t]}</button> : DOC_TYPE_LABELS[t],
+            value: (b) => (coveredByGeneral(b.code, t) || value(b.code, t) ? 'Khoá' : ''),
+            render: (b) => {
+              const gl = coveredByGeneral(b.code, t);
+              return (
+                <span style={{ display: 'block', textAlign: 'center', background: draft.has(key(b.code, t)) ? '#fff7e0' : undefined }}>
+                  <input type="checkbox" checked={Boolean(gl) || value(b.code, t)} disabled={!editable || Boolean(gl)}
+                    title={gl ? `Khoá chung bởi ${gl.lockedBy}` : undefined} aria-label={`${b.code} · ${DOC_TYPE_LABELS[t]}`}
+                    onChange={(e) => setMany([[b.code, t]], e.target.checked)} />
+                </span>
+              );
+            },
+          }))),
+        ]} />
       )}
       {asking && <ReasonDialog count={unlocks} pending={save.isPending} error={save.error ? errorText(save.error) : null} onClose={() => setAsking(false)} onOk={(r) => save.mutate({ reason: r })} />}
     </div>
@@ -273,32 +257,27 @@ function ListTab({ year }: { year: number }) {
       )}
       <ErrorBox error={q.error ? errorText(q.error) : unlock.error ? errorText(unlock.error) : create.error ? errorText(create.error) : null} />
       {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có kỳ nào trong năm này" /> : (
-        <table className="grid">
-          <thead><tr><th>Kỳ</th><th>Từ ngày</th><th>Đến ngày</th><th>Khoá sổ</th></tr></thead>
-          <tbody>
-            {q.data.map((p) => {
-              const general = p.locks.filter((l) => !l.branch || l.docType === '*');
-              const cells = p.locks.length - general.length;
-              return (
-                <tr key={p.id}>
-                  <td>Tháng {p.month}/{p.year}</td><td>{date(p.startDate)}</td><td>{date(p.endDate)}</td>
-                  <td>
-                    {p.locks.length === 0 && <span className="badge badge-ok">Đang mở</span>}
-                    {cells > 0 && <div className="row" style={{ marginBottom: 4 }}><span className="badge badge-warn">Đã khoá</span><span>{cells} ô (chi nhánh × loại chứng từ) — xem ở tab "Đóng / mở kỳ"</span></div>}
-                    {general.map((l) => (
-                      <div key={l.id} className="row" style={{ marginBottom: 4 }}>
-                        <span className="badge badge-warn">Khoá chung</span>
-                        <span>{l.branch ?? 'mọi chi nhánh'} · {typeLabel(l.docType)}</span>
-                        <span className="muted">{l.lockedBy} · {dateTime(l.lockedAt)}</span>
-                        {can('periods:lock') && tt.moKhoa && <button className="btn btn-sm" onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>}
-                      </div>
-                    ))}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DataGrid<Period> rows={q.data} rowKey={(p) => p.id} exportName={`ky-ke-toan-${year}`} columns={[
+          { key: 'ky', header: 'Kỳ', width: 110, value: (p) => `Tháng ${p.month}/${p.year}` },
+          { key: 'startDate', header: 'Từ ngày', type: 'date', width: 100 },
+          { key: 'endDate', header: 'Đến ngày', type: 'date', width: 100 },
+          { key: 'khoa', header: 'Khoá sổ', noSort: true, value: (p) => (p.locks.length ? 'Đã khoá' : 'Đang mở'), render: (p) => {
+            const general = p.locks.filter((l) => !l.branch || l.docType === '*');
+            const cells = p.locks.length - general.length;
+            return <>
+              {p.locks.length === 0 && <span className="badge badge-ok">Đang mở</span>}
+              {cells > 0 && <div className="row" style={{ marginBottom: 4 }}><span className="badge badge-warn">Đã khoá</span><span>{cells} ô (chi nhánh × loại chứng từ) — xem ở tab "Đóng / mở kỳ"</span></div>}
+              {general.map((l) => (
+                <div key={l.id} className="row" style={{ marginBottom: 4 }}>
+                  <span className="badge badge-warn">Khoá chung</span>
+                  <span>{l.branch ?? 'mọi chi nhánh'} · {typeLabel(l.docType)}</span>
+                  <span className="muted">{l.lockedBy} · {dateTime(l.lockedAt)}</span>
+                  {can('periods:lock') && tt.moKhoa && <button className="btn btn-sm" onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>}
+                </div>
+              ))}
+            </>;
+          } },
+        ]} />
       )}
       {locking && <LockForm initial={{ year, month: new Date().getMonth() + 1 }} onClose={() => setLocking(false)} onDone={refresh} />}
     </div>
@@ -364,20 +343,15 @@ function LogTab({ year, month }: { year: number; month: number }) {
     <div style={{ padding: '0 16px 16px' }}>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có lần khoá / mở nào trong tháng này" /> : (
-        <div className="table-wrap">
-          <table className="grid">
-            <thead><tr><th>Lúc</th><th>Người làm</th><th>Việc</th><th>Kỳ</th><th>Chi nhánh</th><th>Loại chứng từ</th><th>Lý do</th></tr></thead>
-            <tbody>
-              {q.data.map((e) => (
-                <tr key={e.id}>
-                  <td>{dateTime(e.createdAt)}</td><td>{e.actorName}</td>
-                  <td>{e.action === 'lock' ? <span className="badge badge-warn">Khoá</span> : <span className="badge badge-ok">Mở khoá</span>}</td>
-                  <td>{e.period}</td><td>{e.branch ?? 'mọi chi nhánh'}</td><td>{typeLabel(e.docType)}</td><td>{e.reason ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid<LockEvent> rows={q.data} rowKey={(e) => e.id} exportName="nhat-ky-khoa-so" columns={[
+          { key: 'createdAt', header: 'Lúc', type: 'datetime', width: 140 },
+          { key: 'actorName', header: 'Người làm', width: 140 },
+          { key: 'action', header: 'Việc', width: 90, value: (e) => (e.action === 'lock' ? 'Khoá' : 'Mở khoá'), render: (e) => (e.action === 'lock' ? <span className="badge badge-warn">Khoá</span> : <span className="badge badge-ok">Mở khoá</span>) },
+          { key: 'period', header: 'Kỳ', width: 80 },
+          { key: 'branch', header: 'Chi nhánh', width: 110, value: (e) => e.branch ?? 'mọi chi nhánh' },
+          { key: 'docType', header: 'Loại chứng từ', width: 150, value: (e) => typeLabel(e.docType) },
+          { key: 'reason', header: 'Lý do', value: (e) => e.reason ?? '' },
+        ]} />
       )}
     </div>
   );

@@ -21,6 +21,7 @@ import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import './ton-theo-lo.css';
 import { BangDong } from '@/components/khung/BangDong';
+import { num as soTheoNgonNgu } from '@/lib/format';
 // [2026-12-08 kiennt] NT-KHO-009 — thẻ lô và lô theo từng phiếu: bảng tự dựng chuyển sang BangDong (đóng góp)
 
 interface LotRow {
@@ -33,7 +34,7 @@ interface LotPick { lotId: string; lotNo: string; expDate: string | null; purcha
 interface DocLots { docKey: string; docNo: string; docType: string; docDate: string; lines: { lineNo: number; sku: string; name: string; unit: string; qty: number; lots: LotPick[]; lotNames: string[]; nameDiffers: boolean }[] }
 interface DocRow { docKey: string; docNo: string; docType: string; docDate: string; branch: string; places: string[]; lines: number; lots: number; multiLot: boolean; nameDiffers: boolean }
 
-const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+const num = (n: number) => soTheoNgonNgu(n, 4);
 const viDate = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
 const HOW: Record<string, string> = { line: 'theo số lô trên phiếu', fifo: 'tự động: hạn sớm trước', return: 'trả về lô đã bán', transfer: 'theo lô bên xuất', shortage: 'thiếu tồn lô', nolot: 'không số lô' };
 const KIND: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả lại hàng mua', sale: 'Bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển', transfer_in: 'Nhận chuyển', adjust_in: 'Nhập điều chỉnh', adjust_out: 'Xuất điều chỉnh' };

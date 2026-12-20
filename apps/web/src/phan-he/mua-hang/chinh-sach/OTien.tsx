@@ -2,6 +2,7 @@
 //   500k / 500n = 500.000 · 1,5tr / 1.5m = 1.500.000 · 2 tỷ / 2b = 2.000.000.000; gõ xong hiện lại số đầy đủ
 import { useState } from 'react';
 import './chinh-sach.css';
+import { num } from '@/lib/format';
 
 const HE_SO: [RegExp, number][] = [[/(t[yỷ]|b)$/i, 1e9], [/(tr|tri[eệ]u|m)$/i, 1e6], [/(k|n|ngh[iì]n)$/i, 1e3]];
 
@@ -15,7 +16,7 @@ export function docTien(raw: string): number | null {
   const so = k > 1 ? Number(t.replace(',', '.')) : Number(t.replace(/[.,]/g, ''));
   return Number.isFinite(so) ? Math.round(so * k) : null;
 }
-const chamNghin = (n: number) => n.toLocaleString('vi-VN');
+const chamNghin = (n: number) => num(n);
 
 export function OTien({ value, onChange, width = 150, placeholder, title }: { value: number | null | undefined; onChange: (n: number | undefined) => void; width?: number | string; placeholder?: string; title?: string }) {
   const [go, setGo] = useState<string | null>(null);

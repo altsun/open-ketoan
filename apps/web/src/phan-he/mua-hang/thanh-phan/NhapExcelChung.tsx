@@ -9,6 +9,7 @@ import { readTable } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { ExcelGuide, type GuideColumn } from './ExcelGuide';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 export interface ExcelImportSpec<K extends string, T> {
   title: string;
@@ -60,7 +61,7 @@ export function NhapExcelChung<K extends string, T>({ s, onClose, onAdd }: { s: 
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setRows([]); }
   };
   return (
-    <Modal wide title={s.title} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} onClick={() => onAdd(ok)}>Đưa {ok.length.toLocaleString('vi-VN')} dòng hợp lệ vào</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal wide title={s.title} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} onClick={() => onAdd(ok)}>Đưa {num(ok.length)} dòng hợp lệ vào</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><ExcelGuide columns={s.columns} file={s.file} defaultOpen={!rows.length} mau={s.mau} /></div>
       <div className="full mh-drop" style={{ marginTop: 8 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pick(f); }}>
         <FileUp size={18} /> <span>{file ? `Tệp: ${file}` : 'Kéo thả tệp Excel vào đây hoặc'}</span>
@@ -70,7 +71,7 @@ export function NhapExcelChung<K extends string, T>({ s, onClose, onAdd }: { s: 
       {err && <div className="alert alert-bad full" style={{ marginTop: 6 }}>{err}</div>}
       {s.note && <div className="full muted" style={{ fontSize: 12, marginTop: 6 }}>{s.note}</div>}
       {rows.length > 0 && <>
-        <div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>{rows.length.toLocaleString('vi-VN')} dòng — {ok.length.toLocaleString('vi-VN')} hợp lệ, {(rows.length - ok.length).toLocaleString('vi-VN')} dòng đỏ bị bỏ qua.</div>
+        <div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>{num(rows.length)} dòng — {num(ok.length)} hợp lệ, {num(rows.length - ok.length)} dòng đỏ bị bỏ qua.</div>
         <div className="full scroll-box" style={{ maxHeight: 320 }}>
           {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
           <BangNho rows={rows.slice(0, 500)} rowKey={(r) => String(r.row)} rowClassName={(r) => (r.error ? 'mh-row-bad' : '')} columns={[

@@ -13,6 +13,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ItemPicker } from '@/components/pickers';
 import { purchaseApi, vnd } from '../du-lieu';
 import { dmy } from '../chung';
+import { num } from '@/lib/format';
 
 type TrangThai = 'cho_ghep' | 'cho_duyet' | 'da_ghep';
 interface HangNcc {
@@ -23,7 +24,7 @@ interface HangNcc {
 }
 const P = '/api/v1/purchase/provisional-items';
 const THE: { k: TrangThai; t: string }[] = [{ k: 'cho_ghep', t: 'Chờ ghép' }, { k: 'cho_duyet', t: 'Chờ duyệt' }, { k: 'da_ghep', t: 'Đã ghép' }];
-const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+const so = (n: number) => num(n, 3);
 const tenGoiY = (s: string) => { const t = s.trim(); if (t.length <= 50) return t; const sau = t.includes(':') ? t.slice(t.indexOf(':') + 1).trim() : ''; return sau || t; };
 const ma = (sku: string | null, unit: string | null, ratio: number | null) => (sku ? <><b className="mono">{sku}</b> · {unit}{ratio && ratio !== 1 ? ` (×${so(ratio)})` : ''}</> : '');
 

@@ -1,3 +1,4 @@
+import { num } from '@/lib/format';
 // [2026-11-11 Nguyễn Văn Thủy] XUẤT EXCEL CHUẨN cho mọi màn: kẻ ô, tiêu đề cột nền xám, số có phân cách, độ rộng cột theo nội dung (đóng góp)
 /**
  * Một nơi định dạng tệp Excel xuất ra (báo cáo, bảng kê, tờ khai, tệp mẫu nhập liệu) theo kiểu tệp của phần mềm kế toán mẫu:
@@ -129,7 +130,7 @@ export async function luuExcel(file: string, sheets: SheetChuan[]) {
           if (empty(v)) return;
           // Dòng tổng: chỉ tính ô số (nhãn "Tổng doanh thu …" dài không kéo giãn cột).
           if (role[i] === 'total' && typeof v !== 'number') return;
-          const len = v instanceof Date ? (sh.numFmt?.[ci]?.includes('h') ? 17 : 11) : typeof v === 'number' ? Math.abs(Math.round(v)).toLocaleString('vi-VN').length + 2 : String(v).length;
+          const len = v instanceof Date ? (sh.numFmt?.[ci]?.includes('h') ? 17 : 11) : typeof v === 'number' ? num(Math.abs(Math.round(v))).length + 2 : String(v).length;
           w = Math.max(w!, role[i] === 'head' ? Math.min(len, 22) : len);
         });
         w = Math.min(60, w + 2);

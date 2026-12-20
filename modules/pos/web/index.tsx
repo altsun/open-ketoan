@@ -32,22 +32,23 @@ const KM = 'catalog:read';
 export default defineWebModule({
   key: 'pos',
   label: 'Bán lẻ máy POS',
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
   menu: [
-    { key: 'pos-don-ban', label: 'Đơn bán máy POS', path: '/app/pos/don-ban', code: 'BH13', permission: P },
-    { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
-    { key: 'pos-ca-ban', label: 'Sổ ca bán', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
+    { key: 'pos-don-ban', label: 'Đơn bán máy POS', labelKey: 'pos:menu.don_ban', path: '/app/pos/don-ban', code: 'BH13', permission: P },
+    { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', labelKey: 'pos:menu.tra_hang', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
+    { key: 'pos-ca-ban', label: 'Sổ ca bán', labelKey: 'pos:menu.ca_ban', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
     // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 không còn mục menu — mở ở BH29 thẻ "Bán lẻ tại quầy" (/ban-hang/bieu-do?the=ban-le);
     //   route /app/pos/tong-quan giữ (BH29 lấy thành phần qua route này; link / màn ghim cũ vẫn mở) (đóng góp)
-    { key: 'pos-cai-dat', label: 'Cài đặt bán hàng', path: '/app/pos/cai-dat', code: 'BH17', permission: P },
+    { key: 'pos-cai-dat', label: 'Cài đặt bán hàng', labelKey: 'pos:menu.cai_dat', path: '/app/pos/cai-dat', code: 'BH17', permission: P },
     // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: một màn Chương trình khuyến mại (gộp BH12) (đóng góp)
-    { key: 'pos-khuyen-mai', label: 'Chương trình khuyến mại', path: '/app/pos/khuyen-mai', code: 'BH18', permission: KM },
-    { key: 'pos-kenh-ban', label: 'Kênh bán hàng', path: '/app/pos/kenh-ban', code: 'BH22', permission: KM },
-    { key: 'pos-bao-cao-khach', label: 'Báo cáo khách hàng', path: '/app/pos/bao-cao-khach', code: 'BH23', permission: P },
-    { key: 'pos-chi-phi-km', label: 'Chi phí khuyến mại', path: '/app/pos/chi-phi-km', code: 'BH24', permission: P },
-    { key: 'pos-quyet-toan-qua', label: 'Quyết toán quà', path: '/app/pos/quyet-toan-qua', code: 'BH25', permission: P },
-    { key: 'pos-canh-bao', label: 'Cảnh báo cửa hàng', path: '/app/pos/canh-bao', code: 'BH26', permission: P },
-    { key: 'pos-hoa-don-cho', label: 'Hoá đơn chờ phát hành', path: '/app/pos/hoa-don-cho', code: 'BH27', permission: 'pos:einvoice-issue' },
-    { key: 'pos-dieu-chuyen-don-tam', label: 'Điều chuyển cho đơn tạm', path: '/app/pos/dieu-chuyen-don-tam', code: 'BH28', permission: P },
+    { key: 'pos-khuyen-mai', label: 'Chương trình khuyến mại', labelKey: 'pos:menu.khuyen_mai', path: '/app/pos/khuyen-mai', code: 'BH18', permission: KM },
+    { key: 'pos-kenh-ban', label: 'Kênh bán hàng', labelKey: 'pos:menu.kenh_ban', path: '/app/pos/kenh-ban', code: 'BH22', permission: KM },
+    { key: 'pos-bao-cao-khach', label: 'Báo cáo khách hàng', labelKey: 'pos:menu.bao_cao_khach', path: '/app/pos/bao-cao-khach', code: 'BH23', permission: P },
+    { key: 'pos-chi-phi-km', label: 'Chi phí khuyến mại', labelKey: 'pos:menu.chi_phi_km', path: '/app/pos/chi-phi-km', code: 'BH24', permission: P },
+    { key: 'pos-quyet-toan-qua', label: 'Quyết toán quà', labelKey: 'pos:menu.quyet_toan_qua', path: '/app/pos/quyet-toan-qua', code: 'BH25', permission: P },
+    { key: 'pos-canh-bao', label: 'Cảnh báo cửa hàng', labelKey: 'pos:menu.canh_bao', path: '/app/pos/canh-bao', code: 'BH26', permission: P },
+    { key: 'pos-hoa-don-cho', label: 'Hoá đơn chờ phát hành', labelKey: 'pos:menu.hoa_don_cho', path: '/app/pos/hoa-don-cho', code: 'BH27', permission: 'pos:einvoice-issue' },
+    { key: 'pos-dieu-chuyen-don-tam', label: 'Điều chuyển cho đơn tạm', labelKey: 'pos:menu.dieu_chuyen_don_tam', path: '/app/pos/dieu-chuyen-don-tam', code: 'BH28', permission: P },
   ],
   routes: [
     { path: '/app/pos/don-ban', component: DonBanPage, permission: P },

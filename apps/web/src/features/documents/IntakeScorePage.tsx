@@ -13,6 +13,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
 import { LessonDrawer } from './IntakeStation';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 interface Row { key: string; label?: string; sent: number; firstPass: number; firstPassRate: number | null; avgScore: number | null; topCode: string | null }
 interface Score {
@@ -20,7 +21,7 @@ interface Score {
   bySource: Row[]; byActor: Row[]; byDocType: Row[]; byWeek: Row[]; topCodes: { code: string; n: number }[];
 }
 
-const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('vi-VN')}%`);
+const pct = (v: number | null) => (v === null ? '—' : `${num(v)}%`);
 const ageText = (iso: string | null) => {
   if (!iso) return '—';
   const h = (Date.now() - new Date(iso).getTime()) / 3_600_000;
@@ -49,11 +50,11 @@ export function IntakeScorePage() {
       {q.isLoading || !s || !t ? <Loading /> : (
         <>
           <div className="kpis">
-            <Tile label={`Đạt lần đầu (${days} ngày)`} value={pct(t.firstPassRate)} hint={`${t.firstPass.toLocaleString('vi-VN')} / ${t.sent.toLocaleString('vi-VN')} chứng từ${days !== 7 && w7 ? ` · 7 ngày: ${pct(w7.firstPassRate)}` : ''}`} />
+            <Tile label={`Đạt lần đầu (${days} ngày)`} value={pct(t.firstPassRate)} hint={`${num(t.firstPass)} / ${num(t.sent)} chứng từ${days !== 7 && w7 ? ` · 7 ngày: ${pct(w7.firstPassRate)}` : ''}`} />
             <Tile label="Điểm TB mục bể" value={t.avgScore === null ? '—' : String(t.avgScore)} hint="0 = còn lỗi chặn" />
-            <Tile label="Mục đang mở" value={t.open.toLocaleString('vi-VN')} hint={t.oldestOpenAt ? `lâu nhất ${ageText(t.oldestOpenAt)} (${t.oldestOpenKey})` : 'không có'} />
-            <Tile label="Thời gian xử lý (trung vị)" value={t.medianResolveHours === null ? '—' : `${t.medianResolveHours.toLocaleString('vi-VN')} giờ`} hint="từ nhận tới đóng" />
-            <Tile label="Sửa tại bể (lệch nguồn)" value={t.patchedAtInbox.toLocaleString('vi-VN')} hint={`trên ${t.closed.toLocaleString('vi-VN')} mục đã đóng · ${pct(t.patchedRate)}`} />
+            <Tile label="Mục đang mở" value={num(t.open)} hint={t.oldestOpenAt ? `lâu nhất ${ageText(t.oldestOpenAt)} (${t.oldestOpenKey})` : 'không có'} />
+            <Tile label="Thời gian xử lý (trung vị)" value={t.medianResolveHours === null ? '—' : `${num(t.medianResolveHours)} giờ`} hint="từ nhận tới đóng" />
+            <Tile label="Sửa tại bể (lệch nguồn)" value={num(t.patchedAtInbox)} hint={`trên ${num(t.closed)} mục đã đóng · ${pct(t.patchedRate)}`} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12 }}>
             <GroupTable title="Theo nguồn" head="Nguồn" rows={s.bySource} label={(r) => sourceText(r.key)} onCode={setLesson} />
@@ -96,7 +97,7 @@ function GroupTable({ title, head, rows, label, onCode }: { title: string; head:
         {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
         <BangNho rows={rows} rowKey={(r) => r.key} columns={[
           { key: 'label', header: head, value: (r) => String(label(r) ?? ''), render: (r) => label(r) },
-          { key: 'sent', header: 'Gửi', className: 'num', render: (r) => r.sent.toLocaleString('vi-VN') },
+          { key: 'sent', header: 'Gửi', className: 'num', render: (r) => num(r.sent) },
           { key: 'firstPassRate', header: 'Đạt lần đầu', className: 'num', render: (r) => pct(r.firstPassRate) },
           { key: 'avgScore', header: 'Điểm TB', className: 'num', render: (r) => r.avgScore ?? '—' },
           { key: 'topCode', header: 'Hay gặp', value: (r) => r.topCode ?? '', render: (r) => (r.topCode ? <button type="button" className="btn btn-xs" onClick={() => onCode(r.topCode!)}>{r.topCode}</button> : '—') },

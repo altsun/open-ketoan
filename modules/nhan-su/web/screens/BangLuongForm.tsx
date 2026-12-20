@@ -296,6 +296,15 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
               <td className="num">{money(tot.pit ?? 0)}</td><td className="num">{money(tot.net ?? 0)}</td><td className="num">{money(tot.transfer ?? 0)}</td>
             </tr></tfoot>
           </table>
+          {(run.costSplits ?? []).length > 0 && <div style={{ marginTop: 12 }}>
+            <h3 style={{ margin: 0 }} title="Ghi sổ bảng lương tháng gửi kèm cặp phiếu: tại chi nhánh này chuyển chi phí đi, tại cửa hàng được hỗ trợ nhận chi phí về (theo giờ làm ngày HT)">Chi phí chuyển sang cửa hàng được hỗ trợ</h3>
+            <table className="grid full">
+              <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Cửa hàng nhận</th><th title="Giờ làm ở cửa hàng nhận / tổng giờ làm trong kỳ">Giờ hỗ trợ / tổng giờ</th><th title="Tổng thu nhập + BH, KPCĐ doanh nghiệp đóng">Chi phí lương</th><th>Số chuyển</th></tr></thead>
+              <tbody>{run.costSplits!.map((c) => <tr key={`${c.employeeCode}-${c.toBranch}`}><td>{c.employeeCode}</td><td>{c.employeeName}</td><td>{c.toBranch}</td>
+                <td className="num">{c.hours} / {c.totalHours}</td><td className="num">{money(c.cost)}</td><td className="num">{money(c.amount)}</td></tr>)}</tbody>
+              <tfoot><tr><td colSpan={5}><b>Cộng (các dòng nhìn thấy)</b></td><td className="num">{money(run.costSplits!.reduce((a, c) => a + c.amount, 0))}</td></tr></tfoot>
+            </table>
+          </div>}
           {editable && <div className="muted">Đổi số rồi bấm <b>Tính lại</b>: máy chủ tính lại cả bảng. Lương, phụ cấp, đóng bảo hiểm lấy từ hợp đồng; đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ.</div>}
         </div>}
         {run && (editable || rows.some((r) => r?.adj.length)) && <div data-field="adjustments" style={{ display: 'grid', gap: 6, minWidth: 0 }}>

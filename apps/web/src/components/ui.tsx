@@ -23,7 +23,8 @@ export function modalHelpKey(title: ReactNode): { key: string; label: string } {
   const label = head.split(/\s+/).filter((w) => w && !/\d/.test(w)).join(' ').trim();
   return { key: `modal:${window.location.pathname}#${label || 'hop-thoai'}`, label: label || 'Hộp thoại' };
 }
-import { money, parseNum, price as priceText } from '@/lib/format';
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: tổng tiền đầu phiếu, số bản ghi theo ngôn ngữ đang chọn (đóng góp)
+import { money, num, parseNum, price as priceText } from '@/lib/format';
 import { useT } from '@bizcity/web-shell/i18n';
 
 /** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). */
@@ -198,7 +199,7 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
     <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
         <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
-          {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{(voucher.total ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
+          {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{money(voucher.total ?? 0)}</b></span>}
           <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">{t('ketoan:action.help_icon')}</button>
           {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button></div>
         <div className="modal-body" ref={kl.body} {...kl.bodyProps} onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
@@ -285,7 +286,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="pager">
-      <span>{total.toLocaleString('vi-VN')} bản ghi</span>
+      <span>{num(total)} bản ghi</span>
       <button className="btn btn-sm" disabled={page <= 1} title={page <= 1 ? 'Đang ở trang đầu' : undefined} onClick={() => onPage(page - 1)}>‹ Trước</button>
       <span>Trang {page}/{pages}</span>
       <button className="btn btn-sm" disabled={page >= pages} title={page >= pages ? 'Đang ở trang cuối' : undefined} onClick={() => onPage(page + 1)}>Sau ›</button>

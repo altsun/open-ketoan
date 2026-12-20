@@ -100,7 +100,7 @@ export function CanhBaoCaiDat() {
     <div style={{ display: 'grid', gap: 12 }}>
       <Field label="Ngưỡng chung (mọi cửa hàng)" hint="Ô trống = mặc định của phần mềm (số mờ). 0 = tắt mức đó. Ô đỏ nặng hơn ô vàng; điểm rủi ro = ô đỏ × 2 + ô vàng.">
         {/* // [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-        <DataGrid rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
+        <DataGrid gon maxHeight="none" rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
           { key: 'label', header: 'Chỉ tiêu', value: ([, label]) => label, render: ([, label, hint]) => <span title={hint}>{label}</span> },
           { key: 'yellow', header: 'Vàng', title: 'Mức vàng', noFilter: true, noSort: true, render: ([k, , hint]) => input(common[`${k}_yellow`], String(DEF[`${k}_yellow`]), (v) => setCommon({ ...common, [`${k}_yellow`]: v }), hint) },
           { key: 'red', header: 'Đỏ', title: 'Mức đỏ', noFilter: true, noSort: true, render: ([k, , hint]) => input(common[`${k}_red`], String(DEF[`${k}_red`]), (v) => setCommon({ ...common, [`${k}_red`]: v }), hint) },
@@ -114,7 +114,7 @@ export function CanhBaoCaiDat() {
         {shop && (
           <>
           {/* // [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-          <DataGrid rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
+          <DataGrid gon maxHeight="none" rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
             { key: 'label', header: `Chỉ tiêu (${shop})`, value: ([, label]) => label, render: ([, label, hint]) => <span title={hint}>{label}</span> },
             ...(['yellow', 'red'] as const).map((lv) => ({ key: lv, header: lv === 'yellow' ? 'Vàng' : 'Đỏ', noFilter: true, noSort: true,
               render: ([k, , hint]: (typeof ROWS)[number]) => input(shops[shop]?.[`${k}_${lv}`], String(commonOf(`${k}_${lv}`)), (v) => setShops({ ...shops, [shop]: { ...shops[shop], [`${k}_${lv}`]: v } }), hint) })),

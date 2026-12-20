@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, money } from '@/lib/format';
+import { date, defaultFrom, defaultTo, money, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -95,8 +95,8 @@ export function SalesSummaryPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Doanh số bán ({d.totals.saleDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Hàng trả lại ({d.totals.returnDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">Doanh số bán ({num(d.totals.saleDocs)} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">Hàng trả lại ({num(d.totals.returnDocs)} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Doanh thu thuần</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Tổng tiền thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
@@ -122,7 +122,7 @@ export function SalesSummaryPage() {
                 { key: 'key', header: g.keyHead, type: f.groupBy === 'day' ? 'date' : g.labelHead ? 'code' : 'text', value: (r) => (f.groupBy === 'month' ? r.label : r.key), render: (r) => (r._kind ? '' : <MaThut depth={r._depth}>{showKey(r)}</MaThut>) },
                 ...(g.labelHead ? [{ key: 'label', header: g.labelHead }] : []),
                 ...(g.extraHead ? [{ key: 'extra', header: g.extraHead }] : []),
-                { key: 'saleDocs', header: 'Số CT bán', type: 'number', footer: d.totals.saleDocs.toLocaleString('vi-VN') },
+                { key: 'saleDocs', header: 'Số CT bán', type: 'number', footer: num(d.totals.saleDocs) },
                 { key: 'saleQty', header: 'SL bán', type: 'qty', sum: true },
                 { key: 'saleAmount', header: 'Doanh số bán', type: 'money', sum: true },
                 { key: 'returnQty', header: 'SL trả lại', type: 'qty', sum: true },

@@ -5,7 +5,7 @@
  *          Thẻ kho S12-DN (chỉ số lượng)
  *   ACC49  Bảng tính giá vốn hàng xuất (bình quân gia quyền tháng)
  */
-import { date } from '@/lib/format';
+import { date, num as soTheoNgonNgu } from '@/lib/format';
 import { BOOK_SIGNS, LedgerForm, m, mb, qty, screenTemplate, type LedgerCol, type PrintTemplate, type Row, type Sign } from '@/components/print';
 
 const MAKER_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, ...BOOK_SIGNS.slice(1)];
@@ -142,7 +142,7 @@ export const COST_TEMPLATES: PrintTemplate<CostSheet>[] = [
           { key: 'tdv', h: 'Giá trị', group: 'Tồn đầu', w: 88, num: true, v: (r) => mb(r.openingValue), sum: (r) => r.openingValue },
           { key: 'nq', h: 'Số lượng', group: 'Nhập tính giá', w: 58, num: true, v: (r) => qty(r.inQty), sum: (r) => r.inQty },
           { key: 'nv', h: 'Giá trị', group: 'Nhập tính giá', w: 88, num: true, v: (r) => mb(r.inValue), sum: (r) => r.inValue },
-          { key: 'gia', h: 'Giá vốn bình quân', w: 78, num: true, v: (r) => r.unitCost.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) },
+          { key: 'gia', h: 'Giá vốn bình quân', w: 78, num: true, v: (r) => soTheoNgonNgu(r.unitCost, 2) },
           { key: 'ng', h: 'Nguồn giá', w: 58, center: true, v: (r) => (r.costSource === 'import' ? 'Nhập Excel' : 'Bình quân') },
           { key: 'xq', h: 'SL xuất', w: 58, num: true, v: (r) => qty(r.outQty), sum: (r) => r.outQty },
           { key: 'tcq', h: 'Số lượng', group: 'Tồn cuối', w: 58, num: true, v: (r) => qty(r.closingQty), sum: (r) => r.closingQty },

@@ -25,7 +25,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho ACC99 — danh sách BCTC đã lập dùng ThanhDanhSach: Thêm ▾ (Lập báo cáo tài chính · Báo cáo tài chính
 //   · Thuyết minh) · Làm mới · Xuất · In · Cột · Hướng dẫn; nút Lập tách đôi ở đầu trang / màn trống bỏ; Xem thành việc trên dòng đã tích (useChonDong), bấm đúp vẫn mở (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
-import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { ThanhDanhSach, useChonDong, useNutBang, BangDong } from '@/components/khung';
 
 type Rep = 'B01-DN' | 'B02-DN' | 'B03-DN';
 const REPS: { code: Rep | 'B03-DN-GT'; name: string; soon?: boolean }[] = [
@@ -206,6 +206,7 @@ export function LapBctcPage() {
 
 /* ------------------------------------------------------------------ chọn tham số */
 function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => void }) {
+  const { t } = useT();
   const y0 = Number(today().slice(0, 4));
   const [ky, setKy] = useState('year');
   const [year, setYear] = useState(y0);
@@ -223,23 +224,23 @@ function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => vo
       <div className="form-grid">
         <Field label="Kỳ báo cáo"><select className="select input" value={ky} onChange={(e) => setK(e.target.value)}>{KY.map((k) => <option key={k.k} value={k.k}>{k.label}</option>)}</select></Field>
         <Field label="Năm"><input className="input" type="number" min={2000} max={2100} value={year} onChange={(e) => { const y = Number(e.target.value) || y0; setYear(y); setK(ky, y); }} /></Field>
-        <Field label="Từ"><NgayInput className="input" value={range[0]} disabled={ky !== 'custom'} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
-        <Field label="Đến"><NgayInput className="input" value={range[1]} disabled={ky !== 'custom'} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
+        <Field label="Từ"><NgayInput className="input" value={range[0]} disabled={ky !== 'custom'} title={ky !== 'custom' ? t('bang:bctc.custom_only') : undefined} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
+        <Field label="Đến"><NgayInput className="input" value={range[1]} disabled={ky !== 'custom'} title={ky !== 'custom' ? t('bang:bctc.custom_only') : undefined} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
       </div>
       <div style={{ display: 'grid', gap: 6, margin: '12px 0' }}>
         <label><input type="radio" checked={going} onChange={() => setGoing(true)} /> Doanh nghiệp đáp ứng giả định hoạt động liên tục</label>
         <label><input type="radio" checked={!going} onChange={() => setGoing(false)} /> Doanh nghiệp không đáp ứng giả định hoạt động liên tục</label>
       </div>
       <div style={{ fontWeight: 600, margin: '8px 0' }}>Chọn báo cáo tài chính</div>
-      <table className="table">
-        <thead><tr><th style={{ width: 36 }} /><th style={{ width: 120 }}>Mã báo cáo</th><th>Tên báo cáo</th></tr></thead>
-        <tbody>{REPS.filter((r) => !r.soon).map((r) => (
-          <tr key={r.code} style={r.soon ? { opacity: 0.55 } : undefined} title={r.soon ? 'Đang phát triển' : undefined}>
-            <td><input type="checkbox" disabled={r.soon} checked={pick.includes(r.code as Rep)} onChange={() => toggle(r.code as Rep)} /></td>
-            <td className="mono">{r.code}</td><td>{r.name}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <BangDong className="full"
+        rows={REPS.filter((r) => !r.soon)}
+        rowKey={(r) => r.code}
+        cot={[
+          { key: 'chon', ten: '', rong: 36, o: (r) => <input type="checkbox" aria-label={t('bang:chon', { ten: r.name })} checked={pick.includes(r.code as Rep)} onChange={() => toggle(r.code as Rep)} /> },
+          { key: 'ma', ten: 'Mã báo cáo', rong: 120, oClass: () => 'mono', o: (r) => r.code },
+          { key: 'ten', ten: 'Tên báo cáo', o: (r) => r.name },
+        ]}
+      />
     </Modal>
   );
 }
@@ -247,6 +248,7 @@ function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => vo
 /* ------------------------------------------------------------------ hộp lập / xem */
 function BctcForm({ id, init, onClose, onSaved }: { id?: number; init?: Saved; onClose: () => void; onSaved: () => void }) {
   const branch = useWorkBranch();
+  const { t } = useT();
   const profile = usePrintProfile(branch).data?.effective;
   const saved = useQuery({ queryKey: ['bctc', id], enabled: Boolean(id), queryFn: () => api.get<Saved & { id: number }>(`/api/v1/financial-statements/${id}`) });
   const head = init ?? saved.data;
@@ -324,13 +326,14 @@ function BctcForm({ id, init, onClose, onSaved }: { id?: number; init?: Saved; o
         <div style={{ display: 'flex', gap: 24, alignItems: 'center', margin: '0 0 10px' }}>
           <label><input type="checkbox" checked={s.audited} onChange={(e) => setS({ ...s, audited: e.target.checked, auditOpinion: e.target.checked ? s.auditOpinion : '' })} /> BCTC đã được kiểm toán</label>
           <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>Ý kiến kiểm toán
-            <select className="select input" style={{ width: 260 }} disabled={!s.audited} value={s.auditOpinion} onChange={(e) => setS({ ...s, auditOpinion: e.target.value })}>
+            <select className="select input" style={{ width: 260 }} disabled={!s.audited} title={s.audited ? undefined : t('bang:bctc.need_audited')} value={s.auditOpinion} onChange={(e) => setS({ ...s, auditOpinion: e.target.value })}>
               <option value="" />{OPINIONS.map((o) => <option key={o}>{o}</option>)}
             </select>
           </label>
         </div>
       )}
       <div className="bctc-wrap">
+        {/* vf-ngoai-le: báo cáo tài chính theo mẫu B01/B02/B03 của Bộ Tài chính — thụt lề chỉ tiêu, dòng đậm theo mẫu nhà nước */}
         <table className="table bctc-bang">
           <thead><tr><th>Chỉ tiêu</th><th style={{ width: 70 }}>Mã số</th><th style={{ width: 100 }}>Thuyết minh</th><th style={{ width: 170 }} className="num">{c1}</th><th style={{ width: 170 }} className="num">{c2}</th></tr></thead>
           <tbody>{rows.map((r, i) => (

@@ -8,10 +8,11 @@ import { marked } from 'marked';
 import { PageHeader } from '@/components/PageHeader';
 import { businessDocs } from '@/help/business-docs';
 import { BangNho } from '@/components/khung';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 const DOC_KEY = '11-hang-hoa-gia-von-tu-goc';
 const CALC_MARK = '<!-- tinh-thu -->';
-const money = (v: number) => (Number.isFinite(v) ? Math.round(v).toLocaleString('vi-VN') : '—');
+const money = (v: number) => (Number.isFinite(v) ? soTheoNgonNgu(Math.round(v)) : '—');
 
 /** Ô tính thử: cùng một lô tặng, ba cách ghi cho ba đơn giá. */
 function TinhThuKhuyenMai() {

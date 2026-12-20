@@ -6,7 +6,7 @@ import type { LineagePolicyVerdict, PolicyLineage } from '@ketoan/contracts';
 import { Empty, ErrorBox, Loading, Money } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dateTime } from '@/lib/format';
+import { dateTime, num } from '@/lib/format';
 import { shortHash, type Lineage } from './api';
 import { BangNho } from '@/components/khung';
 
@@ -82,7 +82,7 @@ function FullResult({ d }: { d: PolicyLineage }) {
           <BangNho rows={d.lines} rowKey={(l) => String(l.lineNo)} columns={[
             { key: 'lineNo', header: 'Dòng', value: (l) => l.lineKey ?? l.lineNo },
             { key: 'sku', header: 'Mã hàng', render: (l) => <>{l.sku}{l.isGift && <span className="badge" style={{ marginLeft: 4 }}>quà</span>}</> },
-            { key: 'qty', header: 'Số lượng', className: 'num', render: (l) => l.qty.toLocaleString('vi-VN') },
+            { key: 'qty', header: 'Số lượng', className: 'num', render: (l) => num(l.qty) },
             { key: 'policy', header: 'Chính sách của dòng', value: (l) => (l.policy ? `${l.policy.key}@${l.policy.version}` : ''), render: (l) => (l.policy ? <>{l.isGift ? 'tặng theo ' : 'theo '}<b>{l.policy.key}@{l.policy.version}</b>{l.policy.line ? <span className="muted"> ({l.policy.line})</span> : null}</> : <span className="muted">—</span>) },
           ]} />
           </div>

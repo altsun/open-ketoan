@@ -110,6 +110,7 @@ export async function bookEmployees(tx: Tx, branches: readonly string[] | null, 
      WHERE ${branches ? sql`e.branch_code = ANY(${[...branches]})` : sql`true`}
        AND ${employeeId ? sql`e.id = ${employeeId}::bigint` : sql`true`}
        AND e.hire_date <= make_date(${year}, 12, 31)
+       AND e.kind = 'staff' -- [2026-12-18 12:10 PM khanhtd] PHASE-044 — G21 / NT-NS-011: cộng tác viên không có phép năm (đóng góp)
        AND (e.is_active OR EXISTS (SELECT 1 FROM mod_nhan_su.leave_entries l WHERE l.employee_id = e.id AND l.year = ${year} AND l.status = 'approved'))
      ORDER BY e.code`.execute(tx)).rows;
 }

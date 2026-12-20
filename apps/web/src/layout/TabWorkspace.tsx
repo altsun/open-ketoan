@@ -1,3 +1,4 @@
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: mỗi thẻ màn bọc `KhungBangChinh` (lưới chính của màn tự gọn, Xuất / Cột lên thanh nút) (đóng góp)
 /**
  * Vùng làm việc nhiều thẻ: mỗi màn mở thành một thẻ, chuyển qua lại vẫn giữ nguyên ô lọc, số liệu đang xem.
  *
@@ -10,6 +11,7 @@
  * kéo thả thẻ sang vị trí khác để sắp xếp (vạch xanh báo chỗ thả; màn trong thẻ không dựng lại).
  * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: quá thì đóng thẻ cũ nhất.
  */
+import { KhungBangChinh } from '@/components/khung/BangChinh';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -20,6 +22,8 @@ import { inFrame } from '@/lib/auth';
 import { CORE_MENU, MODULES } from './menu';
 import { baoDongThe } from './WindowDock';
 import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
+import { useT } from '@bizcity/web-shell/i18n';
+import { dichMenu, tenMucDich } from './dichMenu';
 
 interface Tab { pathname: string; search: string; key: number }
 
@@ -82,13 +86,16 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const endDrag = () => { setDragging(null); setDropAt(null); };
 
   // Tên thẻ: tên chức năng trên menu, kèm mã.
+  // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: tên thẻ theo ngôn ngữ — menu gốc dự phòng và trang chủ module cũng dịch (layout/dichMenu.ts) (đóng góp)
+  const { t, locale } = useT();
   const titles = useMemo(() => {
-    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...GON_DEFS.map((g) => [groupHome(g.key), { label: g.label }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: x.label }] as [string, { label: string }])]);
+    const tenModule = (x: (typeof MODULES)[number]) => (locale === 'vi' ? undefined : tenMucDich({ key: `mod-${x.key}`, label: x.label }, t)) ?? x.label;
+    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...GON_DEFS.map((g) => [groupHome(g.key), { label: g.label }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: tenModule(x) }] as [string, { label: string }])]);
     for (const g of menu) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     // [2026-12-16 10:00 AM kiennt] NT-KT-001 — thẻ còn nhớ của màn người đang đăng nhập không có quyền (vd đổi tài khoản cùng máy): vẫn lấy tên từ menu gốc, không hiện đường dẫn (đóng góp)
-    for (const g of CORE_MENU) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
+    for (const g of dichMenu(CORE_MENU, t, locale)) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     return m;
-  }, [menu]);
+  }, [menu, t, locale]);
 
   // Đổi địa chỉ → mở / chọn thẻ tương ứng.
   useEffect(() => {
@@ -205,7 +212,10 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
         <div key={t.key} className="ws-panel" hidden={t.pathname !== location.pathname}>
           {/* PHASE-038 B4b: một màn lỗi lập trình chỉ làm hỏng thẻ đó (khung báo lỗi có mã tra cứu), không trắng cả ứng dụng */}
           <LoiManHinh man={t.pathname}>
-            <Routes location={{ pathname: t.pathname, search: t.search, hash: '', state: null, key: String(t.key) }}>{pageRoutes}</Routes>
+            {/* Mỗi thẻ màn một khung lưới chính: lưới duy nhất của màn tự gọn, Xuất / Cột lên thanh nút của màn (khuôn MH11). */}
+            <KhungBangChinh>
+              <Routes location={{ pathname: t.pathname, search: t.search, hash: '', state: null, key: String(t.key) }}>{pageRoutes}</Routes>
+            </KhungBangChinh>
           </LoiManHinh>
         </div>
       ))}

@@ -154,7 +154,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
 
 /** Thân của luuNhanVien trong giao dịch có sẵn. `dm04Sap`: mã chưa có ở DM04 vẫn cho qua (trình nhập chạy thử — màn thêm DM04 trước khi ghi thật). */
 export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeInput, opt: { dm04Sap?: boolean } = {}) {
-  const findings = checkEmployee(i);
+  const findings = checkEmployee(i, vnToday());
   throwIfBlocked('Hồ sơ nhân viên chưa đúng — xem các ô được đánh dấu', findings);
   assertBranch(ctx, i.branchCode);
   if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:nhan-vien-sua)');
@@ -163,7 +163,7 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
       code: i.code.trim(), fullName: i.fullName.trim(), branchCode: i.branchCode.trim(), hireDate: i.hireDate, wageRegion: i.wageRegion,
       idNumber: clean(i.idNumber), personalTaxCode: clean(i.personalTaxCode), socialInsuranceNo: clean(i.socialInsuranceNo),
       bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
-      unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true,
+      unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true, kind: i.kind ?? 'staff',
       costGroup: i.costGroup ?? 'admin', orgUnitCode: clean(i.orgUnitCode), confidential: i.confidential ?? false, partnerCode: clean(i.partnerCode),
       annualLeaveBase: i.annualLeaveBase ?? 12,
     };
@@ -178,6 +178,10 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
       assertBranch(ctx, cur.branch_code);
       if (cur.code !== v.code) throw oneBlock('code', 'NS_NV_CODE_IMMUTABLE', `Không đổi mã nhân viên ${cur.code} — mã đã dùng trên sổ và Danh mục nhân viên`);
       if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+      // [2026-12-18 12:04 PM khanhtd] PHASE-044 — G21 / NT-NS-011: hồ sơ đã có hợp đồng lao động không đổi sang cộng tác viên (đóng góp)
+      if (v.kind === 'contractor' && cur.kind !== 'contractor' && (await listContracts(tx, { employeeId: id, branches: null })).some((c) => c.status !== 'cancelled')) {
+        throw oneBlock('kind', 'NS_CTV_HAS_CONTRACT', `Hồ sơ ${cur.code} đã có hợp đồng lao động — không đổi sang cộng tác viên; lập hồ sơ cộng tác viên riêng nếu là người làm thuê ngoài`);
+      }
     } else {
       const dm = await dm04(tx, v.code);
       if (!dm && !opt.dm04Sap) throw oneBlock('code', 'NS_NV_DM04_MISSING', `Mã ${v.code} chưa có trong Danh mục nhân viên (DM04) — thêm vào danh mục trước rồi lưu hồ sơ`);
@@ -271,6 +275,8 @@ export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractIn
     if (!emp) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_UNKNOWN', `Không có hồ sơ nhân viên ${i.employeeId}`);
     if (emp.wage_region !== region) throw Errors.conflict(`Vùng lương của nhân viên ${emp.code} vừa đổi — tải lại rồi lưu`, { cause: 'version' });
     assertBranch(ctx, emp.branch_code);
+    // [2026-12-18 12:04 PM khanhtd] PHASE-044 — G21 / NT-NS-011: cộng tác viên không có hợp đồng lao động (đóng góp)
+    if (emp.kind === 'contractor') throw oneBlock('employeeId', 'NS_CTV_CONTRACT', `${emp.code} là hồ sơ cộng tác viên / thuê ngoài — không lập hợp đồng lao động; trả tiền qua bảng chi cộng tác viên (NSU19)`);
     if (!emp.is_active) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_INACTIVE', `Nhân viên ${emp.code} đang ngừng dùng — không lập hợp đồng mới`);
     const contractNo = i.contractNo.trim();
     if (i.id) {
@@ -289,6 +295,7 @@ export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractIn
     const values = {
       employeeId: i.employeeId, contractNo, kind: i.kind, probationLevel: i.kind === 'probation' ? i.probationLevel ?? null : null, startDate: i.startDate,
       endDate: i.endDate || null, baseSalary: i.baseSalary, insAllowance: i.insAllowance ?? 0, insured: i.insured, note: (i.note ?? '').trim(), checks,
+      salaryType: i.salaryType ?? 'gross', insSalary: i.salaryType === 'net' ? i.insSalary ?? null : null, // G20
     };
     let id = i.id ?? null;
     if (id) {
@@ -302,8 +309,9 @@ export async function luuHopDongTx(ctx: ActionContext, tx: Tx, i: SaveContractIn
 
 /** Duyệt: kiểm lại toàn bộ luật với tham số và hợp đồng khác tại thời điểm duyệt (bản nháp có thể đã cũ). */
 export async function duyetHopDong(ctx: ActionContext, i: { id: string; version: number }) {
-  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean }): ContractIn =>
-    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured });
+  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean; salary_type: 'gross' | 'net'; ins_salary: string | null }): ContractIn =>
+    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured,
+      salaryType: r.salary_type, insSalary: r.ins_salary === null ? null : Number(r.ins_salary) }); // G20
   // Tham số thư viện lấy ngoài khối module (xem luuHopDong); trong khối khoá rồi kiểm lại bản nháp / vùng lương chưa đổi.
   const snap = await ctx.data.module(async (tx) => {
     const h = await getContract(tx, i.id);

@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { POLICY_LABEL, type Policy } from '@bizcity/mua-hang-domain';
 import { ruleText } from '../chinh-sach/quyTac';
 import { purchaseApi, vnd, type LogRow } from '../du-lieu';
+import { num } from '@/lib/format';
 
 export const EVENT_LABEL: Record<string, string> = {
   doc_created: 'Tạo phiếu', doc_saved: 'Sửa phiếu', doc_submitted: 'Gửi duyệt', approved: 'Duyệt (ghi sổ)', doc_approved: 'Duyệt (ghi sổ)', override_approved: 'Duyệt ngoại lệ',
@@ -24,7 +25,7 @@ const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join(
 type DelRow = { sku?: string; unit?: string; price?: number | null; priceIncludesVat?: boolean; validFrom?: string | null; validTo?: string | null; note?: string; partnerCode?: string | null };
 const delRow = (r: DelRow) => {
   const dmy = (x?: string | null) => (x ? x.split('-').reverse().join('/') : '');
-  return [`${r.partnerCode ? `${r.partnerCode} · ` : ''}${r.sku ?? ''} · ${r.unit ?? ''}`, r.price !== null && r.price !== undefined ? `${r.price.toLocaleString('vi-VN')}đ (${r.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : 'chưa có giá',
+  return [`${r.partnerCode ? `${r.partnerCode} · ` : ''}${r.sku ?? ''} · ${r.unit ?? ''}`, r.price !== null && r.price !== undefined ? `${num(r.price)}đ (${r.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : 'chưa có giá',
     r.validFrom || r.validTo ? `hiệu lực${r.validFrom ? ` từ ${dmy(r.validFrom)}` : ''}${r.validTo ? ` đến ${dmy(r.validTo)}` : ''}` : 'không ghi hiệu lực', r.note ? `ghi chú: ${r.note}` : ''].filter(Boolean).join(' · ');
 };
 type D = { kind?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string; name?: string; before?: { name?: string; rule?: Record<string, unknown>; scope?: Policy['scope']; isActive?: boolean; validFrom?: string; validTo?: string }; changes?: string[]; payable?: number; reason?: string; fileName?: string; added?: number; updated?: number; from?: string; to?: string; amount?: number; cancelled?: string[]; rows?: string[]; deleted?: DelRow; text?: string };

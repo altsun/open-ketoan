@@ -12,6 +12,7 @@ import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import './ton-theo-lo.css';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 interface LotRow {
   id: string; sku: string; name: string; lotNo: string; expDate: string | null; daysLeft: number | null; purchaseName: string;
@@ -28,7 +29,7 @@ const MUC: Record<Muc, { label: string; title: string; cls: string }> = {
 };
 const mucOf = (d: number | null): Muc => (d === null ? 'none' : d < 0 ? 'expired' : d <= 7 ? 'm7' : d <= 15 ? 'm15' : d <= 30 ? 'm30' : 'ok');
 const viDate = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
-const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+const num = (n: number) => soTheoNgonNgu(n, 4);
 
 /** Thẻ "Hạn dùng" của màn Tồn theo lô (KHO05) — gộp vào KHO05 để không có hai màn lô. */
 export function HanDungLo() {

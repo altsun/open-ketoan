@@ -28,7 +28,7 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, BangDong } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
@@ -170,6 +170,7 @@ export function DebtVouchersPage({ mode }: { mode: Mode }) {
 }
 
 function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () => void; onSaved: (docNo: string, docDate: string) => void }) {
+  const { t } = useT();
   const m = MODES[mode];
   const { data: branches } = useBranches();
   const { data: taxCodes = [] } = useQuery({ queryKey: ['tax-codes'], queryFn: () => api.get<TaxCode[]>('/api/v1/tax-codes'), staleTime: 60_000 });
@@ -261,30 +262,25 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
       <Field label="Diễn giải" full><input className="input" value={v.description} onChange={(e) => set({ description: e.target.value })} placeholder={VOUCHER_PURPOSES[purpose]} /></Field>
       <div className="full">
         <label className="field-title">Chi tiết <span className="muted" style={{ fontWeight: 400 }}>— mỗi dòng một khoản; nhiều khoản cùng đối tượng gộp một phiếu</span></label>
-        <table className="grid voucher-lines" style={{ marginTop: 4 }}>
-          <thead><tr><th style={{ width: 36 }}>#</th><th style={{ width: 180 }} title={def.counterLabel}>{def.money ? 'TK tiền' : 'TK đối ứng'}</th><th>Diễn giải</th>{hienKm && <th style={{ width: 150 }} title="Tài khoản bắt buộc khoản mục">Khoản mục</th>}{hienBp && <th style={{ width: 120 }} title="Tài khoản bắt buộc bộ phận">Bộ phận</th>}{hienHd && <th style={{ width: 120 }} title="Tài khoản bắt buộc hợp đồng">Hợp đồng</th>}<th className="num" style={{ width: 150 }}>{def.tax ? 'Số tiền chưa thuế' : 'Số tiền'}</th>
-            {def.tax && <><th style={{ width: 150 }}>Thuế GTGT</th><th className="num" style={{ width: 130 }}>Tiền thuế</th></>}<th style={{ width: 36 }} /></tr></thead>
-          <tbody>
-            {dongs.map((d, i) => (
-              <tr key={d.k}>
-                <td className="muted">{i + 1}</td>
-                <td><AccountPicker postingOnly className="input mono" value={d.counter} onChange={(counter) => setDong(d.k, { counter })} placeholder="Bấm để chọn" /></td>
-                <td><input className="input" value={d.description} placeholder={v.description || VOUCHER_PURPOSES[purpose]} onChange={(e) => setDong(d.k, { description: e.target.value })} /></td>
-                {hienKm && <td><ListPicker items={costItems.filter((x) => x.isActive || x.code === d.costItem)} value={d.costItem} onChange={(costItem) => setDong(d.k, { costItem })} placeholder={can(d, 'trackCostItem') ? 'Bắt buộc' : ''} /></td>}
-                {hienBp && <td><ListPicker items={departments.filter((x) => x.isActive || x.code === d.department)} value={d.department} onChange={(department) => setDong(d.k, { department })} placeholder={can(d, 'trackDepartment') ? 'Bắt buộc' : ''} /></td>}
-                {hienHd && <td><ListPicker items={contracts.filter((x) => x.isActive || x.code === d.contract)} value={d.contract} onChange={(contract) => setDong(d.k, { contract })} placeholder={can(d, 'trackContract') ? 'Bắt buộc' : ''} /></td>}
-                <td><input className="input num" inputMode="numeric" value={d.amount} onChange={(e) => setDong(d.k, { amount: e.target.value })} onBlur={() => setDong(d.k, { amount: parseAmount(d.amount) ? money(parseAmount(d.amount)) : '' })} /></td>
-                {def.tax && <>
-                  <td><ChonThue value={d.taxCode} trong ngay={v.docDate} onChange={(c) => pickTax(d, c)} /></td>
-                  <td>{d.taxCode ? <input className="input num" inputMode="numeric" value={d.taxAmount} onChange={(e) => setDong(d.k, { taxAmount: e.target.value })} onBlur={() => setDong(d.k, { taxAmount: parseAmount(d.taxAmount) ? money(parseAmount(d.taxAmount)) : '' })} /> : <span className="muted">—</span>}</td>
-                </>}
-                <td>{dongs.length > 1 && <button type="button" className="btn btn-sm btn-ghost" title="Bỏ dòng" onClick={() => setDongs((ds) => ds.filter((x) => x.k !== d.k))}>×</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot><tr><td /><td colSpan={2 + (hienKm ? 1 : 0) + (hienBp ? 1 : 0) + (hienHd ? 1 : 0)}><button type="button" className="btn btn-sm" onClick={() => setDongs((ds) => [...ds, dongMoi({ counter: ds[ds.length - 1]?.counter ?? def.counterDefault })])}>+ Thêm dòng</button></td>
-            <td className="num"><b>{money(amount)}</b></td>{def.tax && <><td /><td className="num"><b>{taxAmount ? money(taxAmount) : ''}</b></td></>}<td /></tr></tfoot>
-        </table>
+        <BangDong
+          style={{ marginTop: 4 }}
+          rows={dongs}
+          rowKey={(d) => String(d.k)}
+          nhanCong=""
+          dongThem={<tr><td colSpan={99}><button type="button" className="btn btn-sm" onClick={() => setDongs((ds) => [...ds, dongMoi({ counter: ds[ds.length - 1]?.counter ?? def.counterDefault })])}>+ Thêm dòng</button></td></tr>}
+          cot={[
+            { key: 'stt', ten: '#', rong: 36, oClass: () => 'muted', o: (_d, i) => i + 1 },
+            { key: 'tk', ten: def.money ? 'TK tiền' : 'TK đối ứng', title: def.counterLabel, rong: 180, o: (d) => <AccountPicker postingOnly className="input mono" value={d.counter} onChange={(counter) => setDong(d.k, { counter })} placeholder="Bấm để chọn" /> },
+            { key: 'dg', ten: 'Diễn giải', rong: 320, o: (d) => <input className="input" aria-label={t('ketoan:voucher.description')} value={d.description} placeholder={v.description || VOUCHER_PURPOSES[purpose]} onChange={(e) => setDong(d.k, { description: e.target.value })} /> },
+            { key: 'km', ten: 'Khoản mục', title: 'Tài khoản bắt buộc khoản mục', rong: 150, an: !hienKm, o: (d) => <ListPicker items={costItems.filter((x) => x.isActive || x.code === d.costItem)} value={d.costItem} onChange={(costItem) => setDong(d.k, { costItem })} placeholder={can(d, 'trackCostItem') ? 'Bắt buộc' : ''} /> },
+            { key: 'bp', ten: 'Bộ phận', title: 'Tài khoản bắt buộc bộ phận', rong: 120, an: !hienBp, o: (d) => <ListPicker items={departments.filter((x) => x.isActive || x.code === d.department)} value={d.department} onChange={(department) => setDong(d.k, { department })} placeholder={can(d, 'trackDepartment') ? 'Bắt buộc' : ''} /> },
+            { key: 'hd', ten: 'Hợp đồng', title: 'Tài khoản bắt buộc hợp đồng', rong: 120, an: !hienHd, o: (d) => <ListPicker items={contracts.filter((x) => x.isActive || x.code === d.contract)} value={d.contract} onChange={(contract) => setDong(d.k, { contract })} placeholder={can(d, 'trackContract') ? 'Bắt buộc' : ''} /> },
+            { key: 'tien', ten: def.tax ? 'Số tiền chưa thuế' : 'Số tiền', so: true, rong: 150, cong: <b>{money(amount)}</b>, o: (d) => <input className="input num" inputMode="numeric" aria-label={t('ketoan:amount')} value={d.amount} onChange={(e) => setDong(d.k, { amount: e.target.value })} onBlur={() => setDong(d.k, { amount: parseAmount(d.amount) ? money(parseAmount(d.amount)) : '' })} /> },
+            { key: 'thue', ten: 'Thuế GTGT', rong: 150, an: !def.tax, o: (d) => <ChonThue value={d.taxCode} trong ngay={v.docDate} onChange={(c) => pickTax(d, c)} /> },
+            { key: 'tienthue', ten: 'Tiền thuế', so: true, rong: 130, an: !def.tax, cong: <b>{taxAmount ? money(taxAmount) : ''}</b>, o: (d) => (d.taxCode ? <input className="input num" inputMode="numeric" aria-label={t('ketoan:tax.amount')} value={d.taxAmount} onChange={(e) => setDong(d.k, { taxAmount: e.target.value })} onBlur={() => setDong(d.k, { taxAmount: parseAmount(d.taxAmount) ? money(parseAmount(d.taxAmount)) : '' })} /> : <span className="muted">—</span>) },
+            { key: 'cn', ten: '', rong: 36, o: (d) => dongs.length > 1 && <button type="button" className="btn btn-sm btn-ghost" title="Bỏ dòng" onClick={() => setDongs((ds) => ds.filter((x) => x.k !== d.k))}>×</button> },
+          ]}
+        />
       </div>
       {def.tax && coThue && (
         <>

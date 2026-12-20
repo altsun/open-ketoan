@@ -17,11 +17,13 @@ import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { Field } from '@/components/ui';
+import { BangDong } from '@/components/khung';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { OFFSET_TEMPLATES, withParties, type OffsetItem, type OffsetSheet } from './OffsetPrint';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Balances { code: string; name: string; asOf: string; accounts: { accountCode: string; accountName: string; balance: number }[] }
 const parseAmount = (s: string): number => Number(s.replace(/[.,\s]/g, '')) || 0;
@@ -56,6 +58,7 @@ function fitPicks(picks: Picks, amount: number): { debtItemId: string; amount: n
  * (hoá đơn bán), ghi Nợ TK phải trả thì gạch các khoản ghi Có (phiếu nhập).
  */
 function OpenItems({ partner, account, side, title, picks, onChange }: { partner: string; account: string; side: 'debit' | 'credit'; title: string; picks: Picks; onChange: (p: Picks) => void }) {
+  const { t } = useT();
   const q = useQuery({
     queryKey: ['debt-items', 'offset', partner, account, side],
     queryFn: () => api.get<OpenItem[]>('/api/v1/debt-items', { partnerCode: partner, account, side, status: 'open', pageSize: 200 }),
@@ -73,29 +76,19 @@ function OpenItems({ partner, account, side, title, picks, onChange }: { partner
         {picks.length > 0 && <span>Đã chọn {picks.length} khoản: <b>{money(total)}</b></span>}
       </div>
       {q.isLoading ? <div className="muted">Đang tải…</div> : !rows.length ? <div className="muted">Không còn khoản nào chưa thanh toán trên tài khoản {account}.</div> : (
-        <div className="table-wrap" style={{ maxHeight: 220 }}>
-          <table className="grid">
-            <thead><tr><th style={{ width: 30 }} /><th>Số chứng từ</th><th>Ngày</th><th>Hạn</th><th>Diễn giải</th><th className="num">Còn nợ</th><th className="num">Cấn trừ</th></tr></thead>
-            <tbody>
-              {rows.map((r) => {
-                const v = picked.get(r.id);
-                return (
-                  <tr key={r.id} style={v !== undefined ? { background: 'var(--brand-50)' } : undefined}>
-                    <td><input type="checkbox" checked={v !== undefined} onChange={(e) => toggle(r, e.target.checked)} /></td>
-                    <td className="mono">{r.docNo}</td><td>{date(r.docDate)}</td><td>{r.dueDate ? date(r.dueDate) : ''}</td><td>{r.description}</td>
-                    <td className="num">{money(r.remaining)}</td>
-                    <td className="num">
-                      {v !== undefined && (
-                        <input className="input num" style={{ width: 120 }} inputMode="numeric" value={money(v)}
-                          onChange={(e) => { const n = Math.min(r.remaining, parseAmount(e.target.value)); onChange(picks.map(([id, x]) => [id, id === r.id ? n : x])); }} />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        // [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung; dòng đã chọn tô bằng lớp `sel` chung (đóng góp)
+        <BangDong style={{ maxHeight: 220, overflow: 'auto' }} rows={rows} rowKey={(r) => String(r.id)} rowClass={(r) => (picked.has(r.id) ? 'sel' : undefined)} cot={[
+          { key: 'chon', ten: '', rong: 30, o: (r) => <input type="checkbox" aria-label={t('bang:chon', { ten: r.docNo })} checked={picked.has(r.id)} onChange={(e) => toggle(r, e.target.checked)} /> },
+          { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (r) => r.docNo },
+          { key: 'ngay', ten: 'Ngày', o: (r) => date(r.docDate) },
+          { key: 'han', ten: 'Hạn', o: (r) => (r.dueDate ? date(r.dueDate) : '') },
+          { key: 'dien-giai', ten: 'Diễn giải', o: (r) => r.description },
+          { key: 'con-no', ten: 'Còn nợ', so: true, o: (r) => money(r.remaining) },
+          { key: 'can-tru', ten: 'Cấn trừ', so: true, o: (r) => { const v = picked.get(r.id); return v !== undefined && (
+            <input className="input num" style={{ width: 120 }} inputMode="numeric" value={money(v)}
+              onChange={(e) => { const n = Math.min(r.remaining, parseAmount(e.target.value)); onChange(picks.map(([id, x]) => [id, id === r.id ? n : x])); }} />
+          ); } },
+        ]} />
       )}
     </div>
   );
@@ -106,26 +99,20 @@ function BalanceTable({ data, picked, side, onPick }: { data?: Balances; picked:
   if (!data) return null;
   if (!data.accounts.length) return <div className="muted" style={{ padding: '6px 0' }}>{data.name}: không còn số dư công nợ tại ngày này.</div>;
   return (
-    <table className="grid" style={{ marginTop: 6 }}>
-      <thead><tr><th>Tài khoản</th><th>Tên tài khoản</th><th className="num">Dư Nợ (phải thu)</th><th className="num">Dư Có (phải trả)</th><th /></tr></thead>
-      <tbody>
-        {data.accounts.map((a) => {
-          const usable = side === 'debit' ? a.balance < 0 : a.balance > 0;
-          return (
-            <tr key={a.accountCode} style={picked === a.accountCode ? { background: 'var(--brand-50)' } : undefined}>
-              <td className="mono">{a.accountCode}</td><td>{a.accountName}</td>
-              <td className="num">{a.balance > 0 ? money(a.balance) : ''}</td><td className="num">{a.balance < 0 ? money(-a.balance) : ''}</td>
-              <td>{usable && <button className="btn btn-sm" onClick={() => onPick(a.accountCode, Math.abs(a.balance))}>{picked === a.accountCode ? 'Đã chọn' : side === 'debit' ? 'Ghi Nợ TK này' : 'Ghi Có TK này'}</button>}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    // [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung (đóng góp)
+    <BangDong style={{ marginTop: 6 }} rows={data.accounts} rowKey={(a) => a.accountCode} rowClass={(a) => (picked === a.accountCode ? 'sel' : undefined)} cot={[
+      { key: 'tk', ten: 'Tài khoản', oClass: () => 'mono', o: (a) => a.accountCode },
+      { key: 'ten', ten: 'Tên tài khoản', o: (a) => a.accountName },
+      { key: 'no', ten: 'Dư Nợ (phải thu)', so: true, o: (a) => (a.balance > 0 ? money(a.balance) : '') },
+      { key: 'co', ten: 'Dư Có (phải trả)', so: true, o: (a) => (a.balance < 0 ? money(-a.balance) : '') },
+      { key: 'chon', ten: '', o: (a) => (side === 'debit' ? a.balance < 0 : a.balance > 0) && <button className="btn btn-sm" onClick={() => onPick(a.accountCode, Math.abs(a.balance))}>{picked === a.accountCode ? 'Đã chọn' : side === 'debit' ? 'Ghi Nợ TK này' : 'Ghi Có TK này'}</button> },
+    ]} />
   );
 }
 
 export function OffsetPage() {
   const qc = useQueryClient();
+  const { t } = useT();
   const { data: branches } = useBranches();
   const [mode, setMode] = useState<'same' | 'two'>('same');
   const [f, setF] = useState({ docDate: today(), branchCode: workBranch.get(), partnerA: '', partnerB: '', debitAccount: '', creditAccount: '', amount: '', description: '' });
@@ -270,7 +257,7 @@ export function OffsetPage() {
         {save.error && <div className="alert alert-bad" style={{ marginTop: 8 }}>{errorText(save.error)}</div>}
         <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
           <PrintButton screen="BT03" templates={OFFSET_TEMPLATES} label="In bản nháp" disabled={!canSave} title="In biên bản theo nội dung đang lập (chưa ghi sổ, chưa có số phiếu) để các bên ký" getDocs={async () => [await withParties(buildSheet(''))]} />
-          <button className="btn btn-primary" disabled={!canSave || save.isPending} onClick={() => save.mutate()}>Ghi sổ phiếu cấn trừ</button>
+          <button className="btn btn-primary" disabled={!canSave || save.isPending} title={save.isPending ? t('bang:busy') : canSave ? undefined : t('bang:offset.need')} onClick={() => save.mutate()}>Ghi sổ phiếu cấn trừ</button>
         </div>
         </div>
       </div>

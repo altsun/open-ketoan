@@ -11,6 +11,7 @@
 import { api, newIdempotencyKey } from './api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai, NhapTruong } from './nhapExcel';
 import type { NhapLoaiChan } from './nhapExcelChan';
+import { num } from '@/lib/format';
 
 type Dong = Record<string, string>;
 const chu = (v: string | undefined) => (v ?? '').trim();
@@ -743,7 +744,7 @@ function docDonGia(v: string | undefined): number | null | undefined {
   const n = /^\d{1,3}([.,]\d{3})+$/.test(s) ? Number(s.replace(/[.,]/g, '')) : Number(s.replace(',', '.'));
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
-const tienVN = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
+const tienVN = (n: number | null | undefined) => (n === null || n === undefined ? '' : num(n));
 /** Loại nhập giá cho MỘT bảng giá — mở từ nút Nhập Excel của lưới giá (không có ở trang Nhập Excel chung vì cần chọn bảng giá). */
 // [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): nhập đơn giá NGUYÊN TỬ theo tệp — còn một dòng lỗi (mã chưa có ở DM10,
 // ĐVT chưa khai, trùng, giá sai) thì khoá nút ghi và ghi 0 dòng; tệp hợp lệ thì gửi trọn các ô đổi trong MỘT lệnh (máy chủ ghi một giao dịch), kèm giá lúc

@@ -29,9 +29,10 @@ import { duongChiTietCs } from './NutThemCs';
 import { donCuaChinhSach, duongTaoDon, taoDonDuoc } from './don-dat';
 import { giaTriTheoChinhSach } from './gia-tri';
 import { dongDichVuMoi } from '../chung-tu/DongDichVu';
+import { num } from '@/lib/format';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '—' : Math.round(n).toLocaleString('vi-VN'));
+const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '—' : num(Math.round(n)));
 const kyCuaNgay = (d: string, cadence: string) => (cadence === 'quarter' ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}` : d.slice(0, 7));
 const trongKy = (p: Policy, ky: string) => { const dau = `${ky.slice(0, 7)}-01`; const cuoi = `${ky.slice(0, 7)}-31`; return (!p.validFrom || p.validFrom <= cuoi) && (!p.validTo || p.validTo >= dau); };
 
@@ -206,7 +207,7 @@ function NhapKetQua({ d, che, ky, onClose, onDone }: { d: Dong; che: 'nhap' | 'd
         const nhomLoc = x.sku ? '' : String(x.nhom ?? ''); const tim = String(x.sku ?? x.tim ?? '').trim() || p.scope.sku || (brand || nhomLoc ? '' : String(x.label ?? '').trim());
         const kq = await api.get<{ rows: { key: string; saleQty: number; returnQty: number }[] }>('/api/v1/reports/sales-summary', { from: `${ky}-01`, to: den, groupBy: brand ? 'brand' : 'month', kind: 'all', scope: 'all', ...(d.branch ? { branchCodes: d.branch } : {}), ...(tim ? { search: tim } : {}), ...(nhomLoc ? { groups: nhomLoc } : {}) });
         const sl = kq.rows.filter((row) => !brand || row.key === brand).reduce((s, row) => s + Number(row.saleQty ?? 0) - Number(row.returnQty ?? 0), 0);
-        moi[`sl${i}`] = Math.max(0, Math.round(sl)); ghiChu.push(`${x.label || `Mức ${i + 1}`}: ${Math.round(sl).toLocaleString('vi-VN')}${brand ? ` (nhãn ${brand})` : ''}${nhomLoc ? ` · nhóm ${nhomLoc}` : tim ? ` · mã ${tim}` : ''}`);
+        moi[`sl${i}`] = Math.max(0, Math.round(sl)); ghiChu.push(`${x.label || `Mức ${i + 1}`}: ${num(Math.round(sl))}${brand ? ` (nhãn ${brand})` : ''}${nhomLoc ? ` · nhóm ${nhomLoc}` : tim ? ` · mã ${tim}` : ''}`);
       }
       setTh(moi); setLayGhi(`Bán ra ${d.branch || 'toàn hệ thống'} kỳ ${ky} (bán − trả lại): ${ghiChu.join('; ')}`);
     } catch (e) { setLoi(errorText(e)); } finally { setLayDang(false); }
@@ -297,7 +298,7 @@ function PhanBoCuoc({ d, ky, onClose, onDone }: { d: Dong; ky: string; onClose: 
         <tbody>{ds.map((x) => { const ghi = x.doc.status === 'approved'; return <tr key={x.doc.id}>
           <td className="c"><input type="checkbox" disabled={!ghi || Boolean(moiLap)} title={ghi ? '' : 'Ghi sổ phiếu nhập trước rồi mới phân bổ chi phí'} checked={tich.includes(x.doc.id)} onChange={(e) => setTich(e.target.checked ? [...tich, x.doc.id] : tich.filter((i) => i !== x.doc.id))} /></td>
           <td><Link className="cstm-link" to={`/mua-hang/tong-hop?mo=${x.doc.id}`}>{x.doc.docNo || 'Nháp'}</Link>{!ghi && <span className="muted"> · chưa ghi sổ</span>}</td>
-          <td>{dmy(x.doc.docDate)}</td><td>{x.doc.branchCode}</td><td className="r">{x.sl.toLocaleString('vi-VN')}</td>
+          <td>{dmy(x.doc.docDate)}</td><td>{x.doc.branchCode}</td><td className="r">{num(x.sl)}</td>
           <td>{x.dat ? <span className="cstm-b cstm-b-chot">NCC chịu</span> : <span className="cstm-b cstm-b-chua">Mình chịu</span>}</td></tr>; })}</tbody>
       </table>
       {(d.chiPhi ?? []).length > 0 && <div>Đã lập: {(d.chiPhi ?? []).map((c) => <Link key={c.id} className="cstm-link" style={{ marginRight: 10 }} to={`/mua-hang/tong-hop?mo=${c.id}`}>{c.docNo || 'Nháp'} · {vnd(Number(c.totals?.beforeTax ?? c.amount ?? 0))} đ</Link>)}</div>}
@@ -305,7 +306,7 @@ function PhanBoCuoc({ d, ky, onClose, onDone }: { d: Dong; ky: string; onClose: 
         <label>Tiền cước (chưa thuế) <OTien value={tien || undefined} onChange={(v) => setTien(v ?? 0)} placeholder="vd 1,2tr" /></label>
         <label>Đơn vị vận chuyển <span style={{ display: 'inline-block', minWidth: 260 }}><PartnerPicker kind="supplier" value={nccDv} onChange={setNccDv} placeholder="Chọn nhà xe / đơn vị xuất hoá đơn cước" /></span></label>
         <label>Chia theo <span className="chon-tim" style={{ display: 'inline-block', width: 160 }}><ChonTim className="input" value={basis} onChange={(e) => setBasis(e.target.value as 'qty' | 'value')}><option value="qty">Số lượng</option><option value="value">Giá trị</option></ChonTim></span></label>
-        <div className="cstm-nkq-kq">{tich.length} phiếu · {slChon.toLocaleString('vi-VN')} {r.unit ?? 'Thùng'}{tien && slChon && basis === 'qty' ? ` · ≈ ${vnd(tien / slChon)} đ / ${r.unit ?? 'Thùng'}` : ''}</div>
+        <div className="cstm-nkq-kq">{tich.length} phiếu · {num(slChon)} {r.unit ?? 'Thùng'}{tien && slChon && basis === 'qty' ? ` · ≈ ${vnd(tien / slChon)} đ / ${r.unit ?? 'Thùng'}` : ''}</div>
         <div className="muted">Lập ra chứng từ Mua dịch vụ, chi phí ở trạng thái Nháp — mở ra chọn mã dịch vụ cước, số hoá đơn rồi Ghi sổ ở Chứng từ mua hàng.</div>
       </> : <div className="mh-ok">Đã lập chứng từ chi phí cước nháp — <Link className="cstm-link" to={`/mua-hang/tong-hop?mo=${moiLap.id}`}>mở để kiểm và Ghi sổ</Link>.</div>}
       {loi && <div className="alert alert-bad">{loi}</div>}

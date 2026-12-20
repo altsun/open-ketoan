@@ -47,6 +47,11 @@ const H = {
     'Duyệt thì cộng vào cả "Giờ làm đêm" và "Làm thêm ban đêm" của ngày.',
   ].join('\n'),
   reason: 'Lý do của người xin, hiện cho người duyệt. Không bắt buộc.',
+  supportBranch: [
+    'Đơn hỗ trợ cửa hàng khác: chọn cửa hàng được hỗ trợ, khác chi nhánh của nhân viên.',
+    'Duyệt đơn thì ghi vào ngày HT của bảng công; khi ghi sổ bảng lương tháng, chi phí lương theo giờ hỗ trợ được chuyển sang cửa hàng đó (nhân viên bán hàng).',
+    'Để trống thì giờ hỗ trợ tính cho cửa hàng nhà.',
+  ].join('\n'),
 };
 
 export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | null; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {
@@ -54,7 +59,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
   const can = useCan();
   const qc = useQueryClient();
   const [branch, setBranch] = useState(dm?.branches[0]?.code ?? '');
-  const [v, setV] = useState({ employeeId: '', kind: 'annual' as LeaveKind, fromDate: dm?.today ?? '', toDate: dm?.today ?? '', halfDay: false, hours: '', nightHours: '', reason: '' });
+  const [v, setV] = useState({ employeeId: '', kind: 'annual' as LeaveKind, fromDate: dm?.today ?? '', toDate: dm?.today ?? '', halfDay: false, hours: '', nightHours: '', reason: '', supportBranch: '' });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +84,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
     else if (to < v.fromDate) e.toDate = 'Đến ngày phải từ "Từ ngày" trở đi';
     if (v.kind === 'ot' && !(Number(v.hours) > 0)) e.hours = 'Nhập số giờ làm thêm';
     if (v.kind === 'ot' && Number(v.nightHours || 0) > Number(v.hours || 0)) e.nightHours = 'Giờ làm thêm ban đêm không quá giờ làm thêm';
+    if (v.kind === 'support' && v.supportBranch && v.supportBranch === branch) e.supportBranch = `Cửa hàng được hỗ trợ phải khác chi nhánh nhà ${branch}`;
     return e;
   }
   async function create() {
@@ -90,6 +96,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
       const r = await api.post<LeaveRequest>(`${M}/don-tu`, {
         employeeId: v.employeeId, kind: v.kind, fromDate: v.fromDate, toDate: oneDay ? v.fromDate : v.toDate, halfDay: v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && v.halfDay,
         hours: v.kind === 'ot' ? Number(v.hours) : 0, nightHours: v.kind === 'ot' ? Number(v.nightHours || 0) : 0, reason: v.reason.trim(),
+        supportBranch: v.kind === 'support' ? v.supportBranch || null : null,
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'don-tu'] });
       onDone(`Đã lập đơn ${LEAVE_KIND[r.kind]} của ${r.employeeCode} — chờ duyệt`);
@@ -128,7 +135,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
         <div className="full" style={{ display: 'grid', gap: 8 }}>
           <ErrorBox error={error} />
           <div>{req.employeeCode} — {req.employeeName} · chi nhánh {req.branchCode}</div>
-          <div>{req.fromDate === req.toDate ? `Ngày ${req.fromDate}` : `Từ ${req.fromDate} đến ${req.toDate}`}{req.halfDay ? ' (nửa ngày)' : ''}{req.kind === 'ot' ? ` · ${req.hours} giờ (đêm ${req.nightHours})` : ''}</div>
+          <div>{req.fromDate === req.toDate ? `Ngày ${req.fromDate}` : `Từ ${req.fromDate} đến ${req.toDate}`}{req.halfDay ? ' (nửa ngày)' : ''}{req.kind === 'ot' ? ` · ${req.hours} giờ (đêm ${req.nightHours})` : ''}{req.supportBranch ? ` · hỗ trợ ${req.supportBranch}` : ''}</div>
           {req.reason && <div className="muted">Lý do: {req.reason}</div>}
           {balLine}{box('toDate')}
           <div className="muted">Lập bởi {req.createdBy}{req.decidedBy ? ` · ${REQ_STATUS[req.status]} bởi ${req.decidedBy}${req.decidedNote ? `: ${req.decidedNote}` : ''}` : ''}</div>
@@ -178,6 +185,12 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
         </div>
         {v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
           <input type="checkbox" checked={v.halfDay} onChange={(e) => set('halfDay', e.target.checked)} /> Nghỉ nửa ngày</label>}
+        {v.kind === 'support' && <div data-field="supportBranch"><Field label="Cửa hàng được hỗ trợ" hint={H.supportBranch}>
+          <select className={`input${errs.supportBranch ? ' is-invalid' : ''}`} value={v.supportBranch} onChange={(e) => set('supportBranch', e.target.value)} title="Cửa hàng nhận chi phí lương theo giờ hỗ trợ">
+            <option value="">— cửa hàng nhà —</option>
+            {(dm?.branches ?? []).filter((b) => b.code !== branch).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
+          </select>
+        </Field>{box('supportBranch')}</div>}
         <Field label="Lý do" hint={H.reason}><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
         {balLine}{oneDay && box('toDate')}
         <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Đơn phép năm vượt số ngày còn xin được thì bị chặn (xem NSU08 Phép năm).</div>

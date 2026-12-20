@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { date, defaultTo, money } from '@/lib/format';
+import { date, defaultTo, money, num } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lưu phần dài hạn theo thao tác màn B01D (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
@@ -17,7 +17,7 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Loading, Modal, Money } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { BangNho, BangO, DongO } from '@/components/khung';
+import { BangDong, BangNho, BangO, DongO } from '@/components/khung';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { LONG_TERM_TEMPLATES, NOTES_TEMPLATES, VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
@@ -132,7 +132,7 @@ function KhbsTable({ revision, khbs }: { revision: number; khbs: Khbs }) {
           <DongO label="Số thuế phải nộp giảm"><Money value={khbs.payableDecrease} blankZero={false} /></DongO>
           <DongO label="Thuế còn được khấu trừ chuyển kỳ sau [43] thay đổi"><Money value={khbs.carriedDiff} blankZero={false} /></DongO>
           <DongO label="Hạn nộp tờ khai lần đầu / ngày nộp tiền dự kiến">{date(khbs.deadline)} / {date(khbs.payDate)}</DongO>
-          <DongO label={`Số ngày chậm nộp (tỷ lệ ${(khbs.lateRate * 100).toLocaleString('vi-VN')}%/ngày)`}>{khbs.lateDays.toLocaleString('vi-VN')}</DongO>
+          <DongO label={`Số ngày chậm nộp (tỷ lệ ${num(khbs.lateRate * 100)}%/ngày)`}>{num(khbs.lateDays)}</DongO>
           <DongO label="Tiền chậm nộp"><Money value={khbs.lateInterest} blankZero={false} bold /></DongO>
         </div>
       </BangO>
@@ -220,11 +220,10 @@ export function NotesPage() {
   };
   return (
     <>
-      <PageHeader title="Thuyết minh báo cáo tài chính" code="B09" subtitle="Mẫu B09-DN (Thông tư 99/2025/TT-BTC) — chính sách kế toán và số liệu chi tiết cho các khoản mục" helpKey="thuyet-minh-bctc"
-        actions={<>
-          <button className="btn" disabled={!d} onClick={() => void exportAll()}><Download size={16} /> Xuất Excel</button>
-        </>} />
+      <PageHeader title="Thuyết minh báo cáo tài chính" code="B09" subtitle="Mẫu B09-DN (Thông tư 99/2025/TT-BTC) — chính sách kế toán và số liệu chi tiết cho các khoản mục" helpKey="thuyet-minh-bctc" />
+      {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11 (đóng góp) */}
       <FilterLayout
+        xuat={{ disabled: !d, onClick: () => void exportAll() }}
         print={<PrintButton screen="B09" templates={NOTES_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ from: d.from, to: d.to, general: editedGeneral(d.general), tables: d.tables }] : [])} />}
         filters={
           <>
@@ -291,8 +290,11 @@ export function LongTermPage() {
     <>
       <PageHeader title="Phân loại dài hạn" code="B01D" subtitle="Phần còn trên 12 tháng của phải thu, phải trả, vay tại ngày lập Báo cáo tình hình tài chính" helpKey="phan-loai-dai-han"
         actions={<>
+          {/* nut-in-thanh: nút In theo mẫu thay nút In của khung (không hai nút In) */}
+          <span className="nut-in-thanh">
           <PrintButton screen="B01D" templates={LONG_TERM_TEMPLATES} disabled={!q.data}
             getDocs={() => [{ asOf, rows: lines.filter((l) => l.accountCode).map((l) => { const r = info(l); return { accountCode: l.accountCode, accountName: r?.accountName ?? '', partnerCode: l.partnerCode, partnerName: r?.partnerName ?? '', amount: Number(l.amount.replace(/[^\d]/g, '')), balance: r ? r.balance : null, balanceSide: r?.balanceSide ?? '', note: l.note }; }) }]} />
+          </span>
           {!readOnly && <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Ghi</button>}
         </>} />
       <div className="card">
@@ -315,25 +317,14 @@ export function LongTermPage() {
         {save.isSuccess && <div className="alert alert-ok" style={{ margin: 12 }}>Đã ghi.</div>}
         {q.isLoading ? <Loading /> : (
           <div className="card-body">
-            <table className="grid voucher-lines">
-              <thead><tr><th style={{ width: 200 }}>Tài khoản</th><th style={{ width: 240 }}>Đối tượng (trống = cả tài khoản)</th><th className="num" style={{ width: 170 }}>Phần dài hạn</th><th className="num" style={{ width: 170 }}>Số dư thực tế</th><th>Ghi chú</th><th style={{ width: 36 }} /></tr></thead>
-              <tbody>
-                {lines.map((l, i) => {
-                  const r = info(l);
-                  return (
-                    <tr key={i}>
-                      <td><AccountPicker postingOnly value={l.accountCode} disabled={readOnly} onChange={(accountCode) => setLine(i, { accountCode })} /></td>
-                      <td><PartnerPicker value={l.partnerCode} disabled={readOnly} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Tất cả" /></td>
-                      <td><input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: l.amount ? money(Number(l.amount.replace(/[^\d]/g, ''))) : '' })} /></td>
-                      <td className="num">{r ? <>{money(r.balance, { blankZero: false })} <span className="muted">dư {r.balanceSide}</span>{r.amount > r.balance && <div className="text-bad" style={{ fontSize: 12 }}>vượt số dư</div>}</> : <span className="muted">ghi để xem</span>}</td>
-                      <td><input className="input" value={l.note} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value })} placeholder="Ví dụ: hợp đồng vay số…, trả gốc từ…" /></td>
-                      <td>{!readOnly && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}</td>
-                    </tr>
-                  );
-                })}
-                {lines.length === 0 && <tr><td colSpan={6} className="muted" style={{ padding: 12 }}>Chưa khai phần dài hạn nào cho ngày này — mọi số dư đang trình bày ngắn hạn.</td></tr>}
-              </tbody>
-            </table>
+            <BangDong<(typeof lines)[number]> rows={lines} rowKey={(_, i) => String(i)} dinhCotCuoi trong={<span style={{ padding: 4, display: 'block' }}>Chưa khai phần dài hạn nào cho ngày này — mọi số dư đang trình bày ngắn hạn.</span>} cot={[
+              { key: 'acc', ten: 'Tài khoản', rong: 200, o: (l, i) => <AccountPicker postingOnly value={l.accountCode} disabled={readOnly} onChange={(accountCode) => setLine(i, { accountCode })} /> },
+              { key: 'partner', ten: 'Đối tượng (trống = cả tài khoản)', rong: 240, o: (l, i) => <PartnerPicker value={l.partnerCode} disabled={readOnly} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Tất cả" /> },
+              { key: 'amount', ten: 'Phần dài hạn', so: true, rong: 170, o: (l, i) => <input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: l.amount ? money(Number(l.amount.replace(/[^\d]/g, ''))) : '' })} /> },
+              { key: 'bal', ten: 'Số dư thực tế', so: true, rong: 170, o: (l) => { const r = info(l); return r ? <>{money(r.balance, { blankZero: false })} <span className="muted">dư {r.balanceSide}</span>{r.amount > r.balance && <div className="text-bad" style={{ fontSize: 12 }}>vượt số dư</div>}</> : <span className="muted">ghi để xem</span>; } },
+              { key: 'note', ten: 'Ghi chú', o: (l, i) => <input className="input" value={l.note} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value })} placeholder="Ví dụ: hợp đồng vay số…, trả gốc từ…" /> },
+              { key: 'bo', ten: '', rong: 36, o: (_, i) => !readOnly && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button> },
+            ]} />
             {!readOnly && <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setLines((xs) => [...xs, { accountCode: '', partnerCode: '', amount: '', note: '' }])}><Plus size={14} /> Thêm dòng</button>}
             {rules.data && (
               <details style={{ marginTop: 16 }}>

@@ -27,3 +27,27 @@
 - Không chặn `style={{…}}` / màu hex ở bước này (4 798 / 567 chỗ — cần lộ trình token riêng).
 - Không bắt màn cũ sửa trong PR không liên quan (nợ cũ ở baseline).
 - Không đổi màn trong PR thêm phép kiểm.
+
+## 4. Trả nợ — lượt A (bảng thô → `BangDong`)
+<!-- [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: ghi kết quả trả nợ, cách làm, chỗ còn lại (đóng góp) -->
+
+- **Phạm vi:** 17 tệp `features/`, kế toán, tài sản, thử API không có dòng giữ chỗ khác (bảng nhỏ / bảng nhập trong phiếu và hộp thoại). Đổi `<table>` sang `BangDong` (`@/components/khung`): ô nhập, dòng Cộng, dòng "Thêm dòng" giữ nguyên; không đổi nghiệp vụ.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 88 → 91,1 (66 → 48 mục nợ); SC-UI-1 90,1 → 91 (376 → 292 mục nợ: ô / nút bị khoá nói lý do qua `khoa` của `BangDong` hoặc `title`; ô chọn kiểu Picker chưa nhận `title` nên chưa trả). Baseline chỉ bớt — lấy giao của nợ cũ và nợ đo lại cho hai kiểm này, không ghi thêm nợ của kiểm khác.
+- **Đa ngôn ngữ:** lý do khoá ô, nhãn ô mới đi qua `t()` — vùng `bang` (`apps/web/src/i18n/bang.ts`), chữ dùng chung lấy vùng `ketoan`. Nợ SC-UI-5 mới do lượt này: 0.
+- **Ngoại lệ:** `LapBctcPage` bảng B01/B02/B03 ghi `vf-ngoai-le:` (mẫu của Bộ Tài chính, R-VF-3).
+- **Còn lại, chưa đổi:** `DvtGiaBan` (ô nhiều tầng, CSS riêng `dvt-gia-ban.css` — `BangDong` dòng 27px không xuống dòng sẽ vỡ); bảng dòng của `VoucherForm` (có dòng phụ chiều phân tích / thuế trải hết bề ngang và dán Excel theo `data-dong` — chờ `LineGrid` của lõi có dòng phụ). Không ghi ngoại lệ cho hai chỗ này vì không phải mẫu in.
+- **Lưu ý khi dùng `BangDong`:** `rong` là bề rộng **tối thiểu** (px); phần trăm không có tác dụng trên ô bảng. Trong thân `Modal` (lưới 2 cột) bảng là con trực tiếp thì thêm `className="full"`.
+
+## 5. Trả nợ — lượt B (Mua hàng, tờ khai thuế)
+<!-- [2026-12-20 02:51 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt B: ghi kết quả trả nợ Mua hàng + tờ khai thuế, ngoại lệ, chỗ còn lại (đóng góp) -->
+
+- **Phạm vi:** tệp Mua hàng không có dòng giữ chỗ khác (chính sách, hoá đơn NCC, hợp đồng, bảng giá mua, hạn mức, trả tiền theo hoá đơn) và `KhaiThuePage`. Hai đợt: #2131 (7 tệp + tờ khai) và đợt 2 (13 tệp). Không đổi nghiệp vụ, không đổi dữ liệu gửi đi.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 91,1 → 95,1 (48 → 39 → 27 mục nợ). SC-UI-1 giữ 292 (không thêm nợ). Baseline chỉ bớt (giao nợ cũ và nợ đo lại).
+- **`BangDong` thêm `onRowDoubleClick`** (cộng thêm, không đổi hành vi cũ): bảng nhấp đúp mở chi tiết / sửa (đăng ký thực hiện, giá và chính sách của hợp đồng, chứng từ theo hợp đồng) đổi được mà giữ thao tác cũ. Nút trong dòng tự `stopPropagation`.
+- **Cách giữ màu riêng của màn:** đặt lớp CSS cũ lên `className` của `BangDong` (vd `bgm-tb`, `ckma-table`) — bộ chọn con cháu (`.bgm-tb tr.chon td`) vẫn ăn, còn chiều cao dòng / kẻ ô theo khung chung. Dòng chưa ghép mã dùng `dong-chua-ma` có sẵn ở `khung.css`.
+- **Ô nhiều dòng trong `BangDong`** (dòng 27px, `nowrap`): bọc nội dung bằng `<div style={{ whiteSpace: 'normal' }}>` (cảnh báo ghép mã, gợi ý, tên trên văn bản). Ô có ô nhập kèm nhãn: bọc `inline-flex`, vì `td > .input` bị ép rộng 100%.
+- **Hàng ô lọc dưới tiêu đề** (rà soát lập chứng từ từ hoá đơn): truyền `loc={{ ganPheu, hangTim }}` tự dựng, `hangTim` vẽ `<tr className="dgrid-filter">` theo cột đang hiện (`an` cho cột ẩn).
+- **Đa ngôn ngữ:** nhãn ô nhập mới (`aria-label`) và tiêu đề cột mới đi qua `t()` vùng `bang` (`col.*`). Nợ SC-UI-5 mới do lượt này: 0.
+- **Ngoại lệ (`vf-ngoai-le:`):** tờ khai 01/GTGT và hai phụ lục NQ 204 (mẫu tờ khai, R-VF-3); hai khối ký / tổng tiền của mẫu in phiếu mua; ma trận NCC × mặt hàng của Bảng giá mua (bấm từng ô chọn giá, cột dính trái — cùng loại với ma trận MH39); hai form khai điều khoản thanh toán / hạn mức (nhãn – ô nhập, không phải danh sách).
+- **Hộp thoại tự dựng:** cảnh báo "hoá đơn bị thay thế" ở `HoaDonModal` đổi sang `Modal small`.
+- **Còn lại, chưa đổi:** `DongDichVu` (`mh-lines`, bảng dòng chứng từ theo mẫu MH11) và `DuoiBang` (`db-tong`) — chờ `LineGrid` của lõi; `PhieuMuaForm`, `ChiPhiMuaHang`, `NhapExcel`, `GiaNccTheoMa`, `PhuLucHopDong`, `BangGiaMua`, `DangKyMaxPage` nằm ngoài phạm vi giữ chỗ lượt này.

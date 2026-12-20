@@ -16,6 +16,7 @@ import '../mua-hang.css';
 // [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ | Tải file nhật ký · Làm mới · Bộ lọc sự kiện), giữ bảng nhật ký có dòng mở rộng (ngoại lệ đã ghi) (đóng góp)
 import { ThanhDanhSach, useBoLoc, useChonDong } from '@/components/khung';
 import { BangO, DongO } from '@/components/khung';
+import { num } from '@/lib/format';
 
 const EVENT: Record<string, [string, string]> = {
   price_check: ['Lệch giá mua', 'badge-warn'], limit_check: ['Kiểm hạn mức', 'badge-warn'], invoice_mismatch: ['Đối soát hoá đơn', 'badge-warn'], lot_check: ['Lô / hạn dùng', 'badge-warn'], gift_check: ['Đối chiếu quà', 'badge-warn'],
@@ -25,7 +26,7 @@ const EVENT: Record<string, [string, string]> = {
   invoice_created: ['Thêm hoá đơn NCC', 'badge-info'], invoice_updated: ['Sửa hoá đơn NCC', 'badge-info'], invoice_cancelled: ['Huỷ hoá đơn NCC', 'badge-gray'], invoice_imported: ['Nhập hoá đơn NCC', 'badge-info'],
   invoice_scanned: ['Quét hoá đơn (AI)', 'badge-info'], alias_learned: ['Học mã hàng NCC', 'badge-ok'], alias_deleted: ['Xoá mã đã học', 'badge-gray'],
 };
-const money = (v: unknown) => Number(v ?? 0).toLocaleString('vi-VN');
+const money = (v: unknown) => num(Number(v ?? 0));
 /** Mỗi sự kiện thành một câu tiếng Việt cho kế toán đọc. */
 function brief(r: LogRow): string {
   const d = r.data as Record<string, any>;
@@ -126,7 +127,7 @@ function Detail({ r }: { r: LogRow }) {
         <DongO label="Người thực hiện">{r.user}</DongO>
         {r.docNo && <DongO label="Chứng từ">{r.docNo}</DongO>}
         {ov && <DongO label="Duyệt ngoại lệ">{ov.by} — {ov.reason}</DongO>}
-        {rows.map(([k, v]) => <DongO key={k} label={LABEL[k] ?? k}>{typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('vi-VN') : String(v)}</DongO>)}
+        {rows.map(([k, v]) => <DongO key={k} label={LABEL[k] ?? k}>{typeof v === 'number' && Math.abs(v) >= 1000 ? num(v) : String(v)}</DongO>)}
         {Array.isArray(d.detail) && <DongO label="Cách tính">{(d.detail as string[]).join(' · ')}</DongO>}
       </BangO>
     </div>

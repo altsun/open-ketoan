@@ -32,7 +32,6 @@ export function LoiTheoModulePage() {
           <select className="select" value={f.window} onChange={(e) => set('window', e.target.value)} aria-label="Khoảng">
             <option value="1h">1 giờ</option><option value="6h">6 giờ</option><option value="24h">24 giờ</option><option value="7d">7 ngày</option>
           </select>
-          <button type="button" className="btn" onClick={() => void q.refetch()}>Tải lại</button>
         </>
       } />
       <DevBanner />

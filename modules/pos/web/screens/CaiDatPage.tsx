@@ -18,7 +18,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): bỏ mục "Số bill theo dạng shop" — dạng shop mặc định, website tự báo số cuối (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-042: khối ③ bỏ ô Nợ / Có + gọi ghi lý do; dòng chỉ đọc + nút "Khai ở Quy tắc hạch toán" (đóng góp)
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
@@ -184,22 +184,20 @@ export function CaiDatPage() {
         </Field>
         <Field label="Hạn trả riêng của cửa hàng" hint="Để trống = theo hạn công ty. Hạn tính theo cửa hàng nhận trả (trả được ở cửa hàng khác cùng MST chi nhánh).">
           {whsQ.error ? <ErrorBox error={errorText(whsQ.error)} /> : !whsQ.data ? <Loading /> : (
-            <table className="grid">
-              <thead><tr><th>Cửa hàng</th><th>Số ngày (0–60)</th></tr></thead>
-              <tbody>{branches.map(([code, name]) => {
+            <DataGrid<[string, string]> gon footerLabel={false} maxHeight="none" rows={branches} rowKey={([code]) => code} exportName="han-tra-rieng-cua-hang" columns={[
+              { key: 'cua', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}` },
+              { key: 'ngay', header: 'Số ngày (0–60)', noFilter: true, noSort: true, value: ([code]) => toMap(v.returnDaysByShop)[code] ?? '', render: ([code]) => {
                 const map = toMap(v.returnDaysByShop);
                 return (
-                  <tr key={code}><td>{code} — {name}</td><td>
-                    <input className="input" type="number" min={0} max={60} style={{ width: 90 }} value={map[code] ?? ''} placeholder={String(v.returnDays)} disabled={!writable}
-                      onChange={(e) => {
-                        const n = e.target.value.trim();
-                        const ok = n === '' || (Number.isInteger(Number(n)) && Number(n) >= 0 && Number(n) <= 60);
-                        if (ok) setV({ ...v, returnDaysByShop: fromMap({ ...map, [code]: n === '' ? '' : String(Number(n)) }) });
-                      }} />
-                  </td></tr>
+                  <input className="input" type="number" min={0} max={60} style={{ width: 90 }} value={map[code] ?? ''} placeholder={String(v.returnDays)} disabled={!writable} aria-label={`Hạn trả ${code}`}
+                    onChange={(e) => {
+                      const n = e.target.value.trim();
+                      const ok = n === '' || (Number.isInteger(Number(n)) && Number(n) >= 0 && Number(n) <= 60);
+                      if (ok) setV({ ...v, returnDaysByShop: fromMap({ ...map, [code]: n === '' ? '' : String(Number(n)) }) });
+                    }} />
                 );
-              })}</tbody>
-            </table>
+              } },
+            ]} />
           )}
         </Field>
         {/* [2026-11-29 03:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: công tắc trả / đổi hàng khác shop + danh sách shop không nhận (đóng góp) */}
@@ -211,21 +209,20 @@ export function CaiDatPage() {
         </Field>
         <Field label="Shop không nhận trả / đổi hàng của shop khác" hint={v.returnCrossShop ? 'Đánh dấu cửa hàng không nhận (vd shop nhỏ ít tiền két); cửa hàng khác vẫn nhận. Đơn bán ở chính cửa hàng đó vẫn trả bình thường.' : 'Công tắc đang Tắt: mọi cửa hàng đều không nhận — danh sách này chỉ có tác dụng khi bật lại.'}>
           {brQ.error ? <ErrorBox error={errorText(brQ.error)} /> : !brQ.data ? <Loading /> : (
-            <table className="grid">
-              <thead><tr><th title="Cửa hàng nhận trả">Cửa hàng</th><th title="Đánh dấu = cửa hàng không nhận trả / đổi hàng mua ở cửa hàng khác">Không nhận hàng shop khác</th></tr></thead>
-              <tbody>{shops.map(([code, name]) => {
+            <DataGrid<[string, string]> gon footerLabel={false} maxHeight="none" rows={shops} rowKey={([code]) => code} exportName="shop-khong-nhan-tra-khac-shop" columns={[
+              { key: 'cua', header: 'Cửa hàng', title: 'Cửa hàng nhận trả', value: ([code, name]) => `${code} — ${name}` },
+              { key: 'off', header: 'Không nhận hàng shop khác', title: 'Đánh dấu = cửa hàng không nhận trả / đổi hàng mua ở cửa hàng khác', noSort: true,
+                value: ([code]) => (!v.returnCrossShop || v.returnCrossShopOffShops.includes(code) ? 'Không nhận' : 'Nhận'), render: ([code]) => {
                 const off = v.returnCrossShopOffShops.includes(code);
                 return (
-                  <tr key={code}><td>{code} — {name}</td><td>
-                    <label className="row" style={{ gap: 6, alignItems: 'center' }}>
-                      <input type="checkbox" aria-label={`${code} không nhận trả hàng shop khác`} checked={off || !v.returnCrossShop} disabled={!writable || !v.returnCrossShop}
-                        onChange={(e) => setV({ ...v, returnCrossShopOffShops: (e.target.checked ? [...v.returnCrossShopOffShops, code] : v.returnCrossShopOffShops.filter((x) => x !== code)).sort((a, b) => a.localeCompare(b)) })} />
-                      <span className="muted">{!v.returnCrossShop || off ? 'Không nhận' : 'Nhận'}</span>
-                    </label>
-                  </td></tr>
+                  <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <input type="checkbox" aria-label={`${code} không nhận trả hàng shop khác`} checked={off || !v.returnCrossShop} disabled={!writable || !v.returnCrossShop}
+                      onChange={(e) => setV({ ...v, returnCrossShopOffShops: (e.target.checked ? [...v.returnCrossShopOffShops, code] : v.returnCrossShopOffShops.filter((x) => x !== code)).sort((a, b) => a.localeCompare(b)) })} />
+                    <span className="muted">{!v.returnCrossShop || off ? 'Không nhận' : 'Nhận'}</span>
+                  </label>
                 );
-              })}</tbody>
-            </table>
+              } },
+            ]} />
           )}
         </Field>
         <Field label="Bán quá tồn" hint="Máy bán luôn chặn: dòng hàng thiếu tồn báo đỏ, không thanh toán được. Đơn bán lúc mất mạng gửi bù vẫn nhận, lọc ở Đơn bán máy POS.">
@@ -245,42 +242,38 @@ export function CaiDatPage() {
         </Field>
         <Field label="Kho nhận hàng khách trả bị lỗi / hết hạn" hint={'Thu ngân chọn "Lỗi – hết hạn" ở hộp hoàn / đổi hàng thì hàng vào kho loại KTL "Kho hàng trả lại" của cửa hàng; "Nguyên vẹn" về kho bán. Cửa hàng chưa chọn kho thì máy bán không nhận trả hàng lỗi. Chưa có kho KTL: khai ở Danh mục kho (DM18).'}>
           {whsQ.error ? <ErrorBox error={errorText(whsQ.error)} /> : !whsQ.data ? <Loading /> : (
-            <table className="grid">
-              <thead><tr><th>Cửa hàng</th><th>Kho KTL nhận hàng lỗi</th></tr></thead>
-              <tbody>{branches.map(([code, name]) => {
+            <DataGrid<[string, string]> gon footerLabel={false} maxHeight="none" rows={branches} rowKey={([code]) => code} exportName="kho-nhan-hang-loi" columns={[
+              { key: 'cua', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}` },
+              { key: 'kho', header: 'Kho KTL nhận hàng lỗi', noSort: true, value: ([code]) => toMap(v.returnBadWarehouses)[code] ?? '', render: ([code]) => {
                 const map = toMap(v.returnBadWarehouses);
-                const opts = whsQ.data.filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KTL' || w.code === map[code]));
+                const opts = (whsQ.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KTL' || w.code === map[code]));
                 return (
-                  <tr key={code}><td>{code} — {name}</td><td>
-                    <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'}
-                      onChange={(e) => setV({ ...v, returnBadWarehouses: fromMap({ ...map, [code]: e.target.value }) })}>
-                      <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KTL —'}</option>
-                      {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KTL' ? ` (loại ${w.typeCode})` : ''}</option>)}
-                    </select>
-                  </td></tr>
+                  <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} aria-label={`Kho KTL nhận hàng lỗi ${code}`}
+                    onChange={(e) => setV({ ...v, returnBadWarehouses: fromMap({ ...map, [code]: e.target.value }) })}>
+                    <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KTL —'}</option>
+                    {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KTL' ? ` (loại ${w.typeCode})` : ''}</option>)}
+                  </select>
                 );
-              })}</tbody>
-            </table>
+              } },
+            ]} />
           )}
         </Field>
         <Field label="Kho quà (hàng khuyến mại cùng mã hàng bán)" hint={'Dòng quà của máy bán và phiếu bán BH10 trừ tồn ở kho loại KKM "Kho hàng khuyến mại" của cửa hàng; hàng bán trừ kho bán; tồn hai kho không cộng chung (hết quà thì không tặng). Chưa chọn: quà trừ kho bán. Thuế / bill Z không đổi. Chưa có kho KKM: khai ở Danh mục kho (DM18).'}>
           {whsQ.error ? <ErrorBox error={errorText(whsQ.error)} /> : !whsQ.data ? <Loading /> : (
-            <table className="grid">
-              <thead><tr><th>Cửa hàng</th><th>Kho quà (KKM)</th></tr></thead>
-              <tbody>{branches.map(([code, name]) => {
+            <DataGrid<[string, string]> gon footerLabel={false} maxHeight="none" rows={branches} rowKey={([code]) => code} exportName="kho-qua" columns={[
+              { key: 'cua', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}` },
+              { key: 'kho', header: 'Kho quà (KKM)', noSort: true, value: ([code]) => toMap(v.giftWarehouses)[code] ?? '', render: ([code]) => {
                 const map = toMap(v.giftWarehouses);
-                const opts = whsQ.data.filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KKM' || w.code === map[code]));
+                const opts = (whsQ.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KKM' || w.code === map[code]));
                 return (
-                  <tr key={code}><td>{code} — {name}</td><td>
-                    <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'}
-                      onChange={(e) => setV({ ...v, giftWarehouses: fromMap({ ...map, [code]: e.target.value }) })}>
-                      <option value="">{opts.length ? '— chưa chọn (quà trừ kho bán) —' : '— cửa hàng chưa có kho loại KKM —'}</option>
-                      {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KKM' ? ` (loại ${w.typeCode})` : ''}</option>)}
-                    </select>
-                  </td></tr>
+                  <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} aria-label={`Kho quà (KKM) ${code}`}
+                    onChange={(e) => setV({ ...v, giftWarehouses: fromMap({ ...map, [code]: e.target.value }) })}>
+                    <option value="">{opts.length ? '— chưa chọn (quà trừ kho bán) —' : '— cửa hàng chưa có kho loại KKM —'}</option>
+                    {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KKM' ? ` (loại ${w.typeCode})` : ''}</option>)}
+                  </select>
                 );
-              })}</tbody>
-            </table>
+              } },
+            ]} />
           )}
         </Field>
       </Block>
@@ -316,12 +309,12 @@ export function CaiDatPage() {
 
       <Block title="④ Tài khoản hạch toán bán hàng" hint="Theo Quy tắc hạch toán (ACC41): khung Nợ / Có của bán hàng và hàng bán trả lại, tài khoản đang dùng.">
         {typesQ.error ? <ErrorBox error={errorText(typesQ.error)} /> : !typesQ.data ? <Loading /> : (
-          <table className="grid">
-            <thead><tr><th title="Nghiệp vụ">Nghiệp vụ</th><th title="Dòng sổ">Dòng sổ</th><th title="Nợ / Có">Bên</th><th title="Tài khoản">Tài khoản</th></tr></thead>
-            <tbody>{saleBiz.flatMap((b) => b.groups.flatMap((g) => g.lines.map((l, i) => (
-              <tr key={`${b.code}-${g.name}-${i}`}><td title={b.name}>{b.name}</td><td title={l.when ?? l.role}>{l.role}</td><td>{l.side === 'debit' ? 'Nợ' : 'Có'}</td><td title={accText(l)}>{accText(l)}</td></tr>
-            ))))}</tbody>
-          </table>
+          <DataGrid gon footerLabel={false} maxHeight="none" exportName="tai-khoan-hach-toan-ban-hang" rows={saleBiz.flatMap((b) => b.groups.flatMap((g) => g.lines.map((l, i) => ({ b, g, l, i }))))} rowKey={(r) => `${r.b.code}-${r.g.name}-${r.i}`} columns={[
+            { key: 'nv', header: 'Nghiệp vụ', value: (r) => r.b.name },
+            { key: 'dong', header: 'Dòng sổ', value: (r) => r.l.role, render: (r) => <span title={r.l.when ?? r.l.role}>{r.l.role}</span> },
+            { key: 'ben', header: 'Bên', title: 'Nợ / Có', value: (r) => (r.l.side === 'debit' ? 'Nợ' : 'Có') },
+            { key: 'tk', header: 'Tài khoản', value: (r) => accText(r.l) },
+          ]} />
         )}
         <div><a className="btn" href="/cau-hinh/quy-tac-hach-toan">Sửa ở Quy tắc hạch toán (ACC41)</a></div>
       </Block>

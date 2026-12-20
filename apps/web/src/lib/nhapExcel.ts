@@ -8,6 +8,7 @@
 import { api } from './api';
 // [2026-11-18 10:40 AM kiennt] NT-DM-005 — các danh mục nhỏ ở tệp riêng (đóng góp)
 import { NHAP_DANH_MUC } from './nhapExcelDanhMuc';
+import { num } from '@/lib/format';
 
 export interface NhapTruong {
   key: string;
@@ -540,7 +541,7 @@ export function ngay(v: string | undefined): string {
 }
 const cuoiThangTruoc = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), 0); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
 const laiLo = (a: string) => /^[5-8]/.test(a) || a.startsWith('911');
-const tien = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const tien = (n: number) => num(n, 2);
 
 const SO_DU: NhapLoai = {
   id: 'so-du-tai-khoan', nhom: 'Số dư ban đầu', title: 'Số dư tài khoản đầu kỳ',
@@ -631,7 +632,7 @@ const SO_DU: NhapLoai = {
 
 /* ------------------------------------------------------------------ Tồn kho đầu kỳ / Tồn max (theo kho × mã hàng) */
 const homNay = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
-const soLuong = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+const soLuong = (n: number) => num(n, 4);
 const khoKey = (kho: string | undefined, sku: string | undefined) => `${(kho ?? '').trim().toUpperCase()}|${(sku ?? '').trim()}`;
 const KHO_TRUONG: NhapTruong = { key: 'kho', header: 'Kho', required: true, aliases: ['ma kho', 'kho hang', 'ma chi nhanh', 'chi nhanh', 'cua hang'], example: '00000', note: 'Mã kho trong danh mục kho (DM12); ghi mã chi nhánh thì vào kho mặc định của chi nhánh.' };
 const SKU_TRUONG: NhapTruong = { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku'], example: 'SP0001', note: 'Mã phải có trong danh mục mặt hàng.' };
