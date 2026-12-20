@@ -32,7 +32,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d57812d523f356d53e7281ecef0441e16b1fa6a2",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/accounting.debt-reconciliation.silk.md",
       "relations": {
         "requires": [
@@ -48,6 +48,7 @@
         "required_by": [],
         "extended_by": [],
         "related_by": [
+          "accounting.internal-unit-boundary",
           "cash.internal-transfer"
         ],
         "superseded_by": [],
@@ -102,6 +103,58 @@
       }
     },
     {
+      "id": "accounting.internal-unit-boundary",
+      "title": "Ranh giới đơn vị công nợ nội bộ",
+      "intent": "Biết hai chi nhánh giao dịch với nhau có phát sinh công nợ nội bộ hay không, theo đơn vị công nợ tại ngày nghiệp vụ, tách khỏi nhóm tính giá vốn.",
+      "keywords": [
+        "đơn vị công nợ",
+        "công nợ nội bộ",
+        "khác đơn vị",
+        "cùng đơn vị",
+        "chi nhánh phụ thuộc",
+        "nhóm giá vốn",
+        "ánh xạ đơn vị",
+        "136",
+        "336",
+        "internal_unit",
+        "internal unit",
+        "intercompany"
+      ],
+      "version": "0.1.0",
+      "spec": "decided",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
+      "path": "docs/silk/accounting.internal-unit-boundary.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.stock-transfer",
+          "cash.internal-transfer",
+          "accounting.debt-reconciliation",
+          "inventory.fifo-costing"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "cash.internal-transfer",
+          "inventory.stock-transfer"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "accounting.posting-traceability",
       "title": "Hạch toán một cửa và truy vết chứng từ",
       "intent": "Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.",
@@ -124,7 +177,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d57812d523f356d53e7281ecef0441e16b1fa6a2",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/accounting.posting-traceability.silk.md",
       "relations": {
         "requires": [],
@@ -223,12 +276,13 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "05aab269015c8e489c9be623d354a19ad84ebf84",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/cash.internal-transfer.silk.md",
       "relations": {
         "requires": [],
         "extends": [],
         "related": [
+          "accounting.internal-unit-boundary",
           "inventory.stock-transfer",
           "accounting.debt-reconciliation",
           "accounting.posting-traceability"
@@ -240,7 +294,9 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "accounting.internal-unit-boundary"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
@@ -474,7 +530,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/inventory.fifo-costing.silk.md",
       "relations": {
         "requires": [],
@@ -490,6 +546,7 @@
         "required_by": [],
         "extended_by": [],
         "related_by": [
+          "accounting.internal-unit-boundary",
           "catalog.combo-identity",
           "inventory.fifo-picking",
           "pricing.fixed-selling-price"
@@ -613,7 +670,7 @@
         "inventory.stock-transfer"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/inventory.short-receipt-return.silk.md",
       "relations": {
         "requires": [
@@ -662,7 +719,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b4785335850b916b3b9b18690bc91cf350a02fbc",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/inventory.stock-transfer.silk.md",
       "relations": {
         "requires": [
@@ -671,6 +728,7 @@
         ],
         "extends": [],
         "related": [
+          "accounting.internal-unit-boundary",
           "inventory.transfer-request",
           "inventory.short-receipt-return"
         ],
@@ -684,6 +742,7 @@
         ],
         "extended_by": [],
         "related_by": [
+          "accounting.internal-unit-boundary",
           "cash.internal-transfer",
           "inventory.replenishment-transfer",
           "inventory.transfer-request"
@@ -1073,7 +1132,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "05aab269015c8e489c9be623d354a19ad84ebf84",
+      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
       "path": "docs/silk/trust.action-authorization.silk.md",
       "kind": "trust",
       "property_refs": [

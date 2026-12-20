@@ -7,7 +7,7 @@ keywords: [công nợ, đối trừ, đối chiếu, CN07, trả trước, thu v
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: d57812d523f356d53e7281ecef0441e16b1fa6a2
+commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
 updated: 2026-12-20
 origin: retrospective
 spec: mixed
@@ -45,7 +45,7 @@ Ba việc khác nhau: đối trừ khoản trả với khoản nợ; biên bản
 | R04 | Tự đối trừ: khoản đến hạn cũ nhất trước | `packages/kernel/src/modules/debts/debt.service.ts#autoAllocate` |
 | R05 | Biên bản: đầu kỳ, phát sinh, cuối kỳ theo tài khoản; số dương là đối tượng còn nợ | `docs/huong-dan/doi-chieu-cong-no.md` · `apps/api/src/phan-he/ke-toan/reports/debt-confirmation.ts#debtConfirmation` |
 | R06 | Số còn lại của sổ chi tiết bằng số dư sổ cái theo đối tượng và tài khoản (cảnh báo) | `packages/kernel/src/modules/ledger/balance.diagnostics.ts` |
-| R07 | Công nợ nội bộ giữa hai đơn vị hạch toán đối soát theo **cặp**: số ở sổ bên này theo đối tượng bên kia cộng số ở sổ bên kia theo đối tượng bên này phải bằng 0; lệch hoặc một phía thì cảnh báo `INTERNAL_PAIR_MISMATCH`. Tài khoản tra theo khoá cấu hình | `db/migrations/0257_doi_soat_cap_don_vi.sql#bizcity_internal_pair_reconciliation` · `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` |
+| R07 | Công nợ nội bộ giữa hai đơn vị đối soát theo **cặp và theo chiều**: phải thu của bên này so với phải trả của bên kia. **Khớp không có nghĩa là hết nợ:** `matched_open` là hai bên khớp nhưng còn phải trả; `matched_settled` chỉ khi không còn nghĩa vụ mở ở cả hai phía, cả hai chiều, dù số thuần bằng 0. Lệch từng chiều vẫn là `mismatch`. Chi nhánh chưa rõ đơn vị hiện `unresolved`, không bị bỏ | `db/migrations/0260_don_vi_cong_no_noi_bo.sql#bizcity_internal_pair_detail` · `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` |
 
 ## Bản đồ hiện thực
 
@@ -54,9 +54,9 @@ Ba việc khác nhau: đối trừ khoản trả với khoản nợ; biên bản
 
 ## Test
 
-`apps/api/test/debt-items.test.ts` · `apps/api/test/debt-vouchers.test.ts` · `apps/api/test/debt-confirmation.test.ts` · `apps/api/test/document-framework-048-s10.test.ts`
+`apps/api/test/debt-items.test.ts` · `apps/api/test/debt-vouchers.test.ts` · `apps/api/test/debt-confirmation.test.ts` · `apps/api/test/document-framework-048-s10.test.ts` · `apps/api/test/document-framework-048-p0-doi-soat.test.ts`
 
-Chạy lại 20/12/2026, CSDL test mới: debt-confirmation 1/1, document-framework-048-s10 5/5. **debt-items 2/7**: test còn đòi thu vượt bị từ chối (400), trong khi mã đã đổi theo R03 từ 15/12; năm ca sau đỏ theo ca đó.
+Chạy lại 20/12/2026, CSDL test mới: debt-confirmation 1/1, document-framework-048-s10 5/5, document-framework-048-p0-doi-soat 17/17 (một ca để dành). **debt-items 2/7**: test còn đòi thu vượt bị từ chối (400), trong khi mã đã đổi theo R03 từ 15/12; năm ca sau đỏ theo ca đó.
 
 ## Nghiệm thu
 
@@ -66,12 +66,12 @@ Không thấy phiếu cho CN07. Phần bán lẻ liên quan: `docs/nghiem-thu/ba
 
 `docs/nghiem-thu/ban-hang/NT-BH-072-go-ghi-no-may-ban-loi-vao-cong-no.md` gỡ bán nợ ở máy bán; NT-BH-108 cho bật lại bằng công tắc, mặc định tắt.
 
-20/12/2026 (0.2.0): R03 theo `9cac856b3` (15/12, Nguyễn Văn Thủy), R07 theo #2061 — hồi cứu (retrospective), không tính là bằng chứng native. Câu cũ bị thay: "không vượt số còn" cho mọi đường đối trừ.
+20/12/2026 (0.2.0): R03 theo `9cac856b3` (15/12, Nguyễn Văn Thủy), R07 theo #2061 và #2140 — hồi cứu (retrospective), không tính là bằng chứng native. Câu cũ bị thay: "không vượt số còn" cho mọi đường đối trừ.
 
 ## Mâu thuẫn chưa giải
 
-- **Khớp không có nghĩa là đã tất toán.** Hàm hiện hành lấy số thuần: hai khoản 100 ngược chiều, chưa ai trả, vẫn ra `matched_settled`. Đã tái hiện 19/12 trên CSDL thử (DV-1 ↔ DV-3, số dư 0). Bản tách hai chiều theo nghĩa vụ đã thiết kế ở `docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md`, mã chưa vào `main`.
-- Cách ghi trả nợ nội bộ (Q4) chưa chốt đủ. Không suy số thuần 0 thành hết nợ, không tự bù trừ.
+- Đối soát nội bộ chưa truy được tới từng phiếu với dòng giá vốn tháng và dòng tất toán (chỉ gộp theo cặp).
+- Bút toán trả nợ nội bộ đã chốt (Q4b) nhưng phiếu chuyển tiền chưa có; xem `cash.internal-transfer`.
 - `apps/api/test/debt-items.test.ts` chưa theo R03.
 
 ## Dùng lại

@@ -9,7 +9,7 @@ keywords: [SI-02, phân quyền, quyền, từ chối, FORBIDDEN, trợ lý, aut
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 05aab269015c8e489c9be623d354a19ad84ebf84
+commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
 updated: 2026-12-20
 origin: retrospective
 spec: proposed

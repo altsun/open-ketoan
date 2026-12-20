@@ -7,7 +7,7 @@ keywords: [nhận thiếu, nhận nhiều lần, nhận một phần, nhận ti�
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b4785335850b916b3b9b18690bc91cf350a02fbc
+commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
 updated: 2026-12-20
 origin: retrospective
 spec: decided
