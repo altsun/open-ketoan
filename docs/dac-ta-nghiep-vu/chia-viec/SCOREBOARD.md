@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **7** | 3 / 19 | 1 | 0 / 0 / 17 | L1-02, L1-04, L1-05, L1-06, BL-03, L1-12, L1-13, L1-15 | Ghi xong nhưng ca chưa đạt: L1-03, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **18,3** | 3 / 12 | 0 | 4 / 0 / 25 | BL-19 | Ghi xong nhưng ca chưa đạt: BL-18 |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-04, BL-08 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -98,7 +98,7 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Mua hàng và chuyển kho | chưa giao | 25 | 1 / 4 | 2 / 8 |
+| A. Mua hàng và chuyển kho | chưa giao | 37,5 | 1 / 4 | 3 / 8 |
 | B. Công nợ, vốn, chi phí nội bộ | chưa giao | 27,1 | 1 / 4 | 2 / 7 |
 | C. Bán hàng, dòng tiền, QR | chưa giao | 20 | 1 / 2 | 0 / 5 |
 | D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 0 | 0 / 2 | 0 / 9 |
@@ -107,7 +107,7 @@ Làm trước những việc ở đầu bảng.
 |---|---|---|---|
 | BL-06 | ✅ | — | UAT46 đạt, UAT48 đạt |
 | BL-13 | ☐ | **L1-06** (lane 1) | L3-C02 chưa chạy |
-| BL-19 | ☐ | — | UAT47 chưa chạy, UAT49 chưa chạy |
+| BL-19 | 🟡 | — | UAT47 đạt, UAT49 **đỏ** |
 | BL-09 | ☐ | BL-13 | UAT38 chưa chạy, UAT39 chưa chạy, UAT40 chưa chạy |
 | BL-02 | ✅ | — | UAT50 đạt, UAT51 đạt |
 | L3-01 | ☐ | S048-20 | UAT52 chưa chạy |
@@ -150,6 +150,8 @@ Làm trước những việc ở đầu bảng.
 | UAT51 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-20 09:05 PM |
 | UAT46 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-20 10:06 PM |
 | UAT48 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-20 10:06 PM |
+| UAT47 | ĐẠT | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-20 11:03 PM |
+| UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-20 11:03 PM |
 
 ## Lịch sử
 
@@ -163,3 +165,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-20 09:06 PM | 7 | 1,5 | 7,5 | 0 |
 | 2026-12-20 10:06 PM | 7 | 1,5 | 14,9 | 0 |
 | 2026-12-20 10:16 PM | 7 | 1,5 | 18,3 | 0 |
+| 2026-12-20 11:04 PM | 7 | 1,5 | 22 | 0 |
