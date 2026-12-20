@@ -7,8 +7,8 @@ keywords: [FIFO, xuất lô, chọn lô, picking, lot]
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
-updated: 2026-12-15
+commit: 0b3716a1934f2c0b8221926ce8c47583eee31ad7
+updated: 2026-12-19
 origin: retrospective
 spec: mixed
 implementation: partial
@@ -24,6 +24,7 @@ related: [inventory.fefo-picking, inventory.fifo-costing]
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc và cảnh báo lô hết hạn -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
+<!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại 0b3716a19: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 
 # Silk — Chọn lô nhập trước (FIFO)
 

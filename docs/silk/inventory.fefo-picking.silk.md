@@ -7,8 +7,8 @@ keywords: [FEFO, hạn dùng, cận date, xuất lô, expiry, first expired firs
 version: 0.3.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb
-updated: 2026-12-16
+commit: 0b3716a1934f2c0b8221926ce8c47583eee31ad7
+updated: 2026-12-19
 origin: retrospective
 spec: mixed
 implementation: partial
@@ -26,6 +26,7 @@ related: [inventory.fifo-picking]
 <!-- [2026-12-14 04:44 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — thêm Luồng và Ví dụ minh hoạ đọc từ lot.service.ts; ghim lại: engine.ts đổi phần khác, fefoCheck giữ nguyên -->
 <!-- [2026-12-15 09:50 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — Silk Continuity: hàng bán bỏ lô quá hạn (NT-BH-125, Võ Hoàng 15/12); ghim lại 6c989f417 -->
 <!-- [2026-12-16 12:48 PM Johnny Chu - Chu Hoàng Anh] MAT-14 C10 — thêm từ khoá tiếng Anh để agent tra tiếng Anh thấy sợi; không đổi quy tắc -->
+<!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại 0b3716a19: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 
 # Silk — Chọn lô hết hạn trước (FEFO)
 

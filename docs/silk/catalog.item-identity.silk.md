@@ -7,8 +7,8 @@ keywords: [định danh, mặt hàng, mã hàng, item_id, SKU, item identity, g�
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 5700fef955d219c059ef05e8970a8ec0563ae848
-updated: 2026-12-18
+commit: f6c8ed53245411d020bd355a63494b07a56f91d5
+updated: 2026-12-20
 origin: retrospective
 spec: decided
 implementation: partial
@@ -24,6 +24,7 @@ contributors: [gh:hoanganh8389, gh:Thuy2k, gh:TrongKien125]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
 <!-- [2026-12-18 10:06 PM Johnny Chu - Chu Hoàng Anh] SCG-7 — (open-silk PHASE-009 UIU-05c) hồi cứu R06 từ NT-KHO-017 (#2014), ghi công TrongKien125; không tính bằng chứng native (UIU-05b) -->
+<!-- [2026-12-20 09:22 AM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại f6c8ed532: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 
 # Silk — Định danh mặt hàng
 
