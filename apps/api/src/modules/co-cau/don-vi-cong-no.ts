@@ -116,7 +116,16 @@ export async function internalUnits(trx: Db, tenantId: string, date: string) {
       suggestedUnitCode: g.unitCode, suggestedReason: g.reason, findings,
     };
   });
-  return { date, policy: policy.value === 'mapping' ? 'mapping' as const : 'cost_group' as const, rows: out };
+  // [2026-12-20 12:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: TI16 báo hình thức thanh toán chưa chỉ ra chi nhánh nhận tiền
+  // Hình thức ghi phải thu nội bộ mà đối tượng nhận hộ không phải CN-<chi nhánh> / DV-<đơn vị>: khi bật, phiếu có tiền này sẽ chờ định khoản.
+  const unresolvedMethods = (await sql<{ code: string; name: string; partnerCode: string }>`
+    SELECT m.code, m.name, m.partner_code AS "partnerCode" FROM payment_methods m
+      JOIN posting_defaults d ON d.tenant_id = m.tenant_id AND d.key = 'internal_receivable' AND d.account_code <> '' AND m.account_code LIKE d.account_code || '%'
+      JOIN partners p ON p.tenant_id = m.tenant_id AND p.code = m.partner_code AND p.kind = 'internal'
+     WHERE m.tenant_id = ${tenantId} AND m.is_active
+       AND NOT EXISTS (SELECT 1 FROM branches b WHERE b.tenant_id = m.tenant_id AND left(p.code, 3) IN ('CN-', 'DV-') AND b.code = substr(p.code, 4))
+     ORDER BY m.code`.execute(trx)).rows;
+  return { date, unresolvedMethods, policy: policy.value === 'mapping' ? 'mapping' as const : 'cost_group' as const, rows: out };
 }
 
 const khacPhapNhan = (a: string | null, b: string | null) => !!a && !!b && phapNhan(a) !== phapNhan(b);

@@ -53,7 +53,10 @@ describe('S048-21 — tiền QR vào tài khoản công ty', () => {
     expect(r.body.data.status).toBe('error');
     expect(r.body.data.error.message).toContain('DM05');
     expect(await lines('T12-R')).toEqual([]);
+    const ti16 = async () => (await call(ctx, 'GET', '/api/v1/co-cau/internal-units?date=2026-12-05')).body.data.unresolvedMethods.map((m: { code: string }) => m.code);
+    expect(await ti16()).toContain('QR');
     await holder('QR', 'CN-HO');
+    expect(await ti16()).not.toContain('QR');
     posted(await receipt('T12-R', '2026-12-05', 70_000));
     expect(await lines('T12-R')).toEqual(['HO pay CN-S1 -70000', 'HO transit 70000', 'S1 cust KH-QR -70000', 'S1 recv CN-HO 70000']);
   });

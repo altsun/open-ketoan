@@ -8,7 +8,7 @@ export interface DongDonVi {
   versions: { validFrom: string; validTo: string | null; unitCode: string | null; changedBy: string }[];
   suggestedUnitCode: string | null; suggestedReason: string; findings: string[];
 }
-export interface DonViCongNo { date: string; policy: 'cost_group' | 'mapping'; rows: DongDonVi[] }
+export interface DonViCongNo { date: string; policy: 'cost_group' | 'mapping'; rows: DongDonVi[]; /** Hình thức QR / thẻ chưa chỉ ra chi nhánh nhận tiền (DM05). */ unresolvedMethods: { code: string; name: string; partnerCode: string }[] }
 export type Nhap = Record<string, string | null>;
 export type Loc = 'tat-ca' | 'chua-khai' | 'khac-de-xuat' | 'phat-hien' | 'dang-sua';
 
