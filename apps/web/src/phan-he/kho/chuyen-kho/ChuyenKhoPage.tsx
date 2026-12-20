@@ -9,7 +9,7 @@
 // [2026-12-08 kiennt] NT-KHO-009 — thanh nút một hàng (ThanhDanhSach: Chi nhánh + kho · Kỳ · chip Trạng thái ‖ Thêm · Nhận đủ phiếu đã tích · Làm mới · Xuất Excel · In · Thiết lập cột · Hướng dẫn);
 //   bảng gọn, thao tác theo phiếu (Nhận hàng, Bỏ nhận, Từ chối, Huỷ, In) ở cột Chức năng ▾; hỏi bằng hoiXacNhan / hoiNhap; bỏ khung lọc trái, ô tìm chung,
 //   lối tắt HH01, bảng chi tiết dưới (mở phiếu để xem dòng) (đóng góp)
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -30,7 +30,8 @@ import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
 import { ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
-import { ckApi, statusClass, statusText, toPrintDoc, type CkDoc, type CkInput } from './api';
+import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type CkDoc, type CkInput, type CkViec } from './api';
+import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { PhieuChuyenKhoForm } from './PhieuChuyenKhoForm';
 import { NhanHangModal } from './NhanHangModal';
 import { BienBanModal } from './BienBanModal'; // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c
@@ -61,6 +62,61 @@ function dauNhan(r: CkDoc): [string, string, string] {
   return r.short ? ['Nhận thiếu', 'badge-warn', r.receivedNote || ''] : ['Đã nhận', 'badge-ok', r.adjustments?.some((h) => h.kind === 'chenh_lech') ? 'Có biên bản chênh lệch' : ''];
 }
 
+// [2026-12-20 11:40 PM Nguyễn Văn Thủy] BL-19 — hộp Hành trình: các bước nối nét liền (sinh ra) / nét đứt (cùng giao dịch); việc làm được, việc không làm được ghi rõ vì sao (đóng góp)
+const HT = {
+  ds: { display: 'flex', flexDirection: 'column', gap: 6 },
+  dong: { display: 'flex', alignItems: 'center' },
+  buoc: { border: '1px solid #d0d5dd', borderRadius: 4, padding: '4px 8px', minWidth: 200, background: '#fff', fontSize: 12, lineHeight: 1.4 },
+  noi: { minWidth: 110, textAlign: 'center', fontSize: 11, color: '#475467', paddingBottom: 2, margin: '0 4px' },
+  viec: { display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center' },
+} satisfies Record<string, CSSProperties>;
+const TEN_BUOC: Record<CkBuoc['loai'], string> = { phieu: 'Phiếu chuyển', xuat: 'Xuất', nhan: 'Nhận', bien_ban: 'Biên bản', dieu_chinh: 'Điều chỉnh giảm', tra: 'Phiếu trả', gia_von: 'Tính giá vốn', cung_nhom: 'Cùng mã nhóm' };
+function HanhTrinhModal({ doc, onClose, onViec }: { doc: CkDoc; onClose: () => void; onViec: (v: CkViec) => void }) {
+  const h = useQuery({ queryKey: ['kho-transfer-hanh-trinh', doc.id], queryFn: () => ckApi.hanhTrinh(doc.id) });
+  const v = useQuery({ queryKey: ['kho-transfer-viec', doc.id], queryFn: () => ckApi.viec(doc.id) });
+  const [viSao, setViSao] = useState<string | null>(null);
+  const buoc = new Map((h.data?.buoc ?? []).map((b) => [b.key, b]));
+  const o = (b: CkBuoc) => (
+    <span style={{ ...HT.buoc, ...(b.daHuy ? { opacity: 0.55, textDecoration: 'line-through' } : {}) }} title={b.daHuy ? 'Đã huỷ' : undefined}>
+      <b className="mono">{b.soCt}</b> <span className="muted">{TEN_BUOC[b.loai]} · {viDate(b.ngay)}</span><br />{b.ghiChu}
+    </span>
+  );
+  return (
+    <HopThoaiChung onClose={onClose} title={<>Hành trình phiếu <span className="mono">{doc.docNo}</span></>} chanPhai={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+      <ErrorBox error={h.error ? errorText(h.error) : v.error ? errorText(v.error) : null} />
+      {h.isLoading ? <Loading /> : (
+        <div style={HT.ds}>
+          {(h.data?.noi ?? []).map((n) => {
+            const a = buoc.get(n.tu), b = buoc.get(n.den);
+            if (!a || !b) return null;
+            return (
+              <div key={`${n.tu}>${n.den}`} style={HT.dong}>
+                {o(a)}
+                <span style={{ ...HT.noi, borderBottom: n.quanHe === 'sinh_ra' ? '2px solid #1570ef' : '2px dashed #98a2b3' }} title={n.viSao}>{n.quanHe === 'sinh_ra' ? 'sinh ra' : 'cùng giao dịch'}</span>
+                {o(b)}
+              </div>
+            );
+          })}
+          {h.data && !h.data.noi.length && <div className="muted">Phiếu nháp: chưa có bước nào sau phiếu.</div>}
+          <div className="muted" style={{ marginTop: 6 }}>Nét liền: chứng từ sau sinh ra từ chứng từ trước. Nét đứt: chỉ chung mã giao dịch hoặc chung lần tính giá, không phải nguyên nhân.</div>
+        </div>
+      )}
+      <h4 style={{ margin: '12px 0 6px' }}>Việc làm được trên phiếu này</h4>
+      {v.isLoading ? <Loading /> : (
+        <div style={HT.viec}>
+          {(v.data ?? []).map((x) => (
+            <span key={x.ma}>
+              <button type="button" className="btn btn-sm" disabled={!x.duoc} title={x.duoc ? undefined : x.lyDo} onClick={() => onViec(x)}>{x.ten}{x.ma === 'nhan' && x.conCho ? ` (còn chờ ${x.conCho.toLocaleString('vi-VN')})` : ''}</button>
+              {!x.duoc && <button type="button" className="btn-link" onClick={() => setViSao(viSao === x.ma ? null : x.ma)}>Vì sao?</button>}
+              {viSao === x.ma && <span className="text-bad" style={{ marginLeft: 6 }}>{x.lyDo}</span>}
+            </span>
+          ))}
+        </div>
+      )}
+    </HopThoaiChung>
+  );
+}
+
 export function ChuyenKhoPage() {
   // [2026-12-19 09:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: Từ chối theo tuChoi; phiếu nhận quyền từng nút (duyệt xuất, điều chỉnh, duyệt điều chỉnh) qua prop quyen
   const tt = useThaoTac('kho.chuyen-kho'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO01 (đóng góp)
@@ -76,6 +132,7 @@ export function ChuyenKhoPage() {
   const bl = useBoLoc({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
   const [bao, setBao] = useState<string | null>(null);
   const [nhanLoat, setNhanLoat] = useState(false);
+  const [hanhTrinh, setHanhTrinh] = useState<CkDoc | null>(null); // [2026-12-20 11:40 PM Nguyễn Văn Thủy] BL-19
   const [bienBan, setBienBan] = useState<CkDoc | null>(null); // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: phiếu đang lập biên bản chênh lệch
   const nb = useNutBang();
   // [2026-11-26 kiennt] NT-MH-019 — mở từ đề nghị chuyển hàng (MH19): ?tu-de-nghi=<id>&cn=<chi nhánh xuất> → phiếu mới điền sẵn;
@@ -222,6 +279,7 @@ export function ChuyenKhoPage() {
       if (tt.nhan && (r.status === 'received' || r.status === 'receiving')) muc.push(<button key="bo" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ lần nhận cuối (tồn bên nhận trả lại phần đó)" onClick={() => void boNhan(r)}>Bỏ nhận</button>);
       if (tt.tuChoi && r.status === 'shipped') muc.push(<button key="tc" type="button" className="ct-dong-muc" disabled={act.isPending} title="Bên nhận không nhận: huỷ phần xuất, tồn bên chuyển được trả lại" onClick={() => void tuChoi(r)}>Từ chối</button>);
       if (tt.huy && live) muc.push(<button key="huy" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ cả phần xuất và phần nhập (đảo bút toán), giữ phiếu để tra cứu" onClick={() => void huy(r)}>Huỷ phiếu</button>);
+      muc.push(<button key="ht" type="button" className="ct-dong-muc" title="Các bước của phiếu (xuất, nhận, biên bản, giá vốn) và việc làm được" onClick={() => setHanhTrinh(r)}>Hành trình</button>);
       muc.push(<PrintButton key="in" small screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu" getDocs={async () => [toPrintDoc(await ckApi.get(r.id))]} />);
       return <ChucNangDong chinh={live && tt.sua ? 'Sửa' : 'Xem'} onChinh={() => void open(r, live && tt.sua)} phu={<>{muc}</>} />;
     } },
@@ -250,6 +308,7 @@ export function ChuyenKhoPage() {
             {tt.nhan && <button type="button" className="btn btn-sm" disabled={act.isPending || (mot?.status !== 'received' && mot?.status !== 'receiving')} title="Huỷ lần nhận cuối (tồn bên nhận trả lại phần đó) — chọn một phiếu đã nhận / đang nhận" onClick={() => mot && void boNhan(mot)}>Bỏ nhận</button>}
             {tt.tuChoi && <button type="button" className="btn btn-sm" disabled={act.isPending || mot?.status !== 'shipped'} title="Bên nhận không nhận: huỷ phần xuất, tồn bên chuyển được trả lại — chọn một phiếu chờ nhận" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
             {tt.huy && <button type="button" className="btn btn-sm" disabled={act.isPending || !motLive} style={{ color: '#d92d20' }} title="Huỷ cả phần xuất và phần nhập (đảo bút toán), giữ phiếu để tra cứu — chọn một phiếu" onClick={() => mot && void huy(mot)}>Huỷ phiếu</button>}
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Các bước của phiếu và việc làm được' : 'Chọn đúng một phiếu'} onClick={() => mot && setHanhTrinh(mot)}>Hành trình</button>
             <PrintButton small screen="KHO01" templates={TRADE_TEMPLATES.transfer!} label="In phiếu" title="In các phiếu đã chọn" getDocs={() => Promise.all(ch.daChon.map(async (r) => toPrintDoc(await ckApi.get(r.id))))} />
           </>}} />
         {bao && <div className="alert alert-ok" style={{ margin: '6px 0' }}>{bao}</div>}
@@ -265,6 +324,11 @@ export function ChuyenKhoPage() {
           onSave={(d, close) => save.mutate({ d, close })} onClose={() => { setEditing(null); save.reset(); tuDeNghi.current = null; setMoSua(false); }}
           onReceive={editing.id ? () => void openReceive(editing) : undefined} batDauSua={moSua} onMoPhieu={moPhieuKhac} quyen={tt} />
       )}
+      {hanhTrinh && <HanhTrinhModal doc={hanhTrinh} onClose={() => setHanhTrinh(null)} onViec={(x) => {
+        const r = hanhTrinh; setHanhTrinh(null);
+        if (x.ma === 'nhan') void openReceive(r); else if (x.ma === 'bien_ban') void openBienBan(r); else if (x.ma === 'bo_nhan') void boNhan(r); else if (x.ma === 'huy') void huy(r);
+        else if (x.ma === 'tinh_gia') void (async () => { if (await hoiXacNhan({ tieuDe: x.ten, noiDung: 'Tính lại giá vốn cả tháng của phiếu (mọi mặt hàng). Giá xuất của phiếu đổi theo, không sinh phiếu mới.', dongY: 'Tính lại' })) { await api.post('/api/v1/inventory/costing', { period: r.docDate.slice(0, 7) }); setBao(`Đã tính lại giá vốn tháng ${r.docDate.slice(5, 7)}/${r.docDate.slice(0, 4)}.`); void refresh(); } })();
+      }} />}
       {bienBan && <BienBanModal doc={bienBan} saving={settle.isPending} error={settle.error} onOk={(b) => settle.mutate(b)} onClose={() => setBienBan(null)} />}
       {receiving && <NhanHangModal doc={receiving} saving={receive.isPending} error={receive.error} onOk={(b) => receive.mutate(b)} onClose={() => setReceiving(null)} />}
     </>
