@@ -20,6 +20,8 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/stock\/max-requests\/:id(\/.*)?$/, tra:
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng — lệnh theo mã đăng ký kiểm chi nhánh của đăng ký (đóng góp)
 // [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: đánh dấu xong / huỷ / mở lại đề nghị chuyển hàng theo chi nhánh xuất (bên lập đề nghị)
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/stock\/transfer-requests\/:id(\/.*)?$/, tra: theoBang('transfer_requests', 'from_branch') });
+// [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: dòng giá mua riêng của chi nhánh; giá chung (không chi nhánh) giữ như cũ
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/purchase\/supplier-products\/:id$/, tra: theoBang('supplier_products') });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/purchase\/contract-applications\/:id(\/.*)?$/, tra: theoBang('contract_applications') });
 
 export const muaHang: ApiModule = { key: 'mua-hang', label: 'Mua hàng', routes: [...LEDGER, ...GOODS, purchaseRoutes, stockRoutes, invoiceRoutes, aiRoutes] };
