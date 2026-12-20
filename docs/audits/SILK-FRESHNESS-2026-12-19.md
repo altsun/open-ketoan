@@ -26,7 +26,8 @@ Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã s
 | Trust: bỏ kiểm quyền trong lõi 0.9.7 | chưa đo trên 0.9.7 | cổng bắt được | 2/2 đạt, ca âm đỏ đúng |
 | Trust: H4 tự lập rồi tự duyệt | còn mở | còn mở | `it.fails`, chờ PHASE-028 P4 |
 | Trust: K08 phạm vi bên nhận tiền | chưa biết | còn mở | 4 ca `it.fails` |
-| Ghi nhận native, dùng lại giữa các repo | UNKNOWN | UNKNOWN | đợt này là hồi cứu, chưa có pilot |
+| Ghi nhận native (Silk viết trước mã) | UNKNOWN | UNKNOWN | đợt này là hồi cứu |
+| Dùng Silk ở repo khác | UNKNOWN | 1 việc, chỉ để nghiệm thu | mục 7: đối chiếu open-pos đang chạy với `cash.internal-transfer`; chưa viết mã mới theo Silk |
 
 ## 3. Từng Silk
 
@@ -92,6 +93,28 @@ Bài học từ #2093 (chạy test từ đúng thư mục để nạp kiểm b�
 ## 6. Việc chưa làm
 
 - Không công bố Silk nào ra thư viện, không đổi đồng ý chia sẻ. Các Silk `sharing: library` ở repo này nay mới hơn bản thư viện.
-- open-ketoan ghim công cụ 0.9.7 nên chưa thấy mã `NOOP_TOUCHES_RULES` cho tới khi open-silk phát hành bản có thay đổi đó.
+- bizcity-platform #303 đã vào `main` ngày 20/12; open-ketoan ghim công cụ 0.9.7 nên chưa thấy mã `NOOP_TOUCHES_RULES` cho tới khi open-silk phát hành bản có thay đổi đó.
 - Q1–Q6 chủ dự án đã chốt ngày 20/12. Hai phần mã chưa theo kịp và Silk ghi rõ: bên nhận hàng ghi phải trả nội bộ (S048-19), phiếu trả nợ nội bộ (S048-20). Chưa bật `mapping` cho dữ liệu thật.
-- Pilot ở repo khác: UNKNOWN. Đề xuất một việc chuyển tiền cuối ca ở Open Kiot, dùng `cash.internal-transfer`, khi chủ dự án đồng ý.
+- Pilot: chủ dự án chọn open-pos thay cho Open Kiot; kết quả ở mục 7.
+
+## 7. Pilot open-pos: nộp tiền cuối ca (20/12/2026)
+
+<!-- [2026-12-20 10:44 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — pilot open-pos theo cash.internal-transfer, #303 đã merge -->
+
+Bản thử WordPress trên máy, dữ liệu giả. Mã: open-pos `e5c49245`, open-pos-backend `b607b66a`, open-ketoan-bridge `826f33e`. Sổ là một bản open-ketoan dựng ngày 22/11, **không phải `main` mới nhất**. Gọi REST của POS trong PHP, không bấm giao diện. Chuẩn đối chiếu: `cash.internal-transfer` 0.1.0.
+
+| Quy tắc | Kết quả | Quan sát |
+|---|---|---|
+| R01 bên gửi ghi ngay, bên nhận chờ | Đạt (bút toán xem trước) | Phiếu 450.000 CN01 → CN02 sang sổ ở trạng thái `sent`: Nợ 11319 / Có 1111 ở CN01, CN02 chưa có gì. Phiếu còn chờ định khoản, chưa vào sổ cái |
+| R03 nộp quỹ cùng chi nhánh | **Không dùng được từ POS** | open-pos từ chối "Chi nhánh gửi và nhận đang trùng nhau", trong khi Kernel có sẵn bút toán cho ca này. Shop một chi nhánh không nộp được tiền cuối ca bằng phiếu này |
+| R04 xác nhận là việc của người đăng nhập | Đạt một phần | Khoá API bị từ chối đúng. Chưa thử người đăng nhập xác nhận trên bản thử; đã có `apps/api/test/cash-internal.test.ts` |
+| Sửa phiếu 400.000 → 450.000 | Đạt | Cầu nối tự gửi bản mới; gửi lại bản cũ bị sổ từ chối (`CONFLICT`) |
+| R02 khác đơn vị, R05–R07 | Chưa thử | |
+
+Phát hiện thêm:
+
+- Form POS đặt sẵn lý do `CPCT` / `TPCT` kể cả khi kế toán chưa khai. Trên bản sổ 22/11, phiếu kẹt với lỗi "Lý do CPCT chưa khai báo"; đổi sang `CTIEN` thì qua. Test hiện có chỉ phủ trường hợp hai mã đã khai. Chưa kiểm trường hợp chưa khai trên `main`.
+- Mỗi shop của bản thử là một đơn vị kế toán riêng với một chi nhánh, nên chuyển tiền giữa hai shop nằm ngoài phạm vi Silk này. Pilot phải tạo thêm chi nhánh CN02 trong cùng đơn vị.
+- Các phát hiện thuộc mã của open-pos được báo riêng cho chủ dự án.
+
+Giới hạn: một việc, một shop, không đo thời gian hay chi phí AI, không chứng minh Silk giúp viết mã nhanh hơn.
