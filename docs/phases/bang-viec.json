@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 34
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 96
+      "count": 97
     },
     {
       "key": "paused",
@@ -13125,14 +13125,8 @@
       "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude)",
-        "branch": "feat/phase-048-s8-pos",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-8 — đợt 2: máy bán POS gửi số bản phiếu nguồn (đơn bán, phiếu trả, gửi lại)"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
