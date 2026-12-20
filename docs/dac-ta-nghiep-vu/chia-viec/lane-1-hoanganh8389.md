@@ -59,6 +59,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
+| BL-30 | Đóng ngày theo cửa hàng (Store Day), khác khoá kỳ; viết ca nghiệm thu trước khi làm | BL-03, BL-08, BL-18 | — | ☐ |
 | L1-15 | Duyệt và phát hành phần VFER / UIF của lane 2 trong lõi | — | — | ☐ |
 | L1-16 | Phát hành bản open-silk có Δ1 tới Δ4 và che trường | L1-02, L1-03, L1-05, L1-06, L1-07 | L1-C16 | ☐ |
 | L1-17 | Đưa bản đó vào open-ketoan, diễn tập trên bản sao cơ sở dữ liệu | L1-16 | L1-C17 | ☐ |

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, periodFrom } from '@/lib/format';
+import { date, defaultFrom, defaultTo, num, periodFrom } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -94,13 +94,16 @@ export function GrossProfitPage() {
 }
 
 /* ------------------------------------------------------------------ HH01 bảng kê chuyển kho */
-interface TransferRow { eventId: string; docNo: string; outDate: string | null; inDate: string | null; fromBranch: string; toBranch: string; sku: string; name: string; unit: string; outQty: number; outValue: number; inQty: number; pendingQty: number; pendingValue: number | null; status: 'received' | 'partial' | 'pending'; uncosted: number }
+interface TransferRow { eventId: string; docNo: string; outDate: string | null; inDate: string | null; fromBranch: string; toBranch: string; sku: string; name: string; unit: string; outQty: number; outValue: number; inQty: number; pendingQty: number; pendingValue: number | null; status: 'received' | 'partial' | 'pending'; uncosted: number;
+  // [2026-12-20 09:50 PM Nguyễn Văn Thủy] BL-06 — treo đầu kỳ, mất theo biên bản, lô (đóng góp)
+  openQty: number; lostQty: number; lostValue: number | null; lotMismatch: boolean; lots: { lotNo: string; outQty: number; inQty: number; lostQty: number; pendingQty: number }[] }
+interface TransferTotals { outValue: number; pendingLines: number; pendingValue: number; pendingUnvalued: number; openQty: number; periodOutQty: number; periodInQty: number; periodLostQty: number; closeQty: number; lotMismatch: number }
 const STATUS: Record<string, string> = { received: 'Đã nhận', partial: 'Nhận một phần', pending: 'Đang trên đường' };
 
 export function StockTransfersPage() {
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', status: 'all' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const q = useQuery({ queryKey: ['stock-transfers', f], queryFn: () => api.get<{ rows: TransferRow[]; totals: { outValue: number; pendingLines: number; pendingValue: number; pendingUnvalued: number }; uncosted: number }>('/api/v1/reports/stock-transfers', f) });
+  const q = useQuery({ queryKey: ['stock-transfers', f], queryFn: () => api.get<{ rows: TransferRow[]; totals: TransferTotals; uncosted: number }>('/api/v1/reports/stock-transfers', f) });
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
@@ -125,6 +128,7 @@ export function StockTransfersPage() {
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {d && <div className="card-body muted" style={{ paddingTop: 0 }}>{d.rows.length.toLocaleString('vi-VN')} dòng · giá trị xuất <b><Money value={d.totals.outValue} blankZero={false} /></b> · {d.totals.pendingLines.toLocaleString('vi-VN')} dòng chưa nhận đủ · giá trị đang chờ <b><Money value={giaTriCho} blankZero={false} /></b>{coCho.length < d.rows.length ? ` (${d.rows.length - coCho.length} dòng chờ chưa có giá vốn, chưa cộng)` : ''}{d.uncosted ? ` · ${d.uncosted} dòng chưa có giá trị (tháng chưa tính giá vốn)` : ''}</div>}
+          {d && !ln.coLoc && <div className="card-body" style={{ paddingTop: 0 }} title="Số lượng hàng đang chuyển: đầu kỳ + xuất trong kỳ − nhận trong kỳ − mất theo biên bản trong kỳ = cuối kỳ">Hàng trên đường: đầu kỳ <b>{num(d.totals.openQty)}</b> + xuất <b>{num(d.totals.periodOutQty)}</b> − nhận <b>{num(d.totals.periodInQty)}</b> − mất <b>{num(d.totals.periodLostQty)}</b> = cuối kỳ <b>{num(d.totals.closeQty)}</b>{d.totals.lotMismatch ? <span className="text-bad"> · {d.totals.lotMismatch} dòng sai lô</span> : null}</div>}
           {q.isLoading ? <Loading /> : !d?.rows.length ? <Empty text="Không có phiếu chuyển kho trong khoảng này" /> : (
             <DataGrid
               storageKey="hh01"
@@ -141,11 +145,13 @@ export function StockTransfersPage() {
                 { key: 'unit', header: 'ĐVT' },
                 { key: 'outQty', header: 'SL xuất', type: 'qty', sum: true },
                 { key: 'outValue', header: 'Giá trị xuất', type: 'money', sum: true },
+                { key: 'openQty', header: 'Treo đầu kỳ', type: 'qty', sum: true, title: 'Phiếu xuất trước kỳ, đầu kỳ còn chờ nhận' },
                 { key: 'inQty', header: 'SL đã nhận', type: 'qty', sum: true },
+                { key: 'lostQty', header: 'SL mất', type: 'qty', sum: true, title: 'Lập biên bản chênh lệch: mất / hỏng trên đường, quy trách nhiệm, hao hụt — không tính là đã nhận' },
                 { key: 'pendingQty', header: 'SL trên đường', type: 'qty', sum: true },
                 { key: 'pendingValue', header: 'Giá trị đang chờ', type: 'money', sum: true, title: 'Giá trị xuất của phần chưa nhận; để trống khi tháng chưa tính giá vốn' },
                 { key: 'inDate', header: 'Ngày nhận', type: 'date' },
-                { key: 'status', header: 'Trạng thái', value: (r) => STATUS[r.status] ?? r.status, render: (r) => <span className={r.status === 'received' ? '' : 'text-bad'}>{STATUS[r.status]}</span> },
+                { key: 'status', header: 'Trạng thái', value: (r) => STATUS[r.status] ?? r.status, render: (r) => <span className={r.status === 'received' && !r.lotMismatch ? '' : 'text-bad'} title={r.lotMismatch ? r.lots.map((l) => `Lô ${l.lotNo || '(không lô)'}: giao ${l.outQty}, nhận ${l.inQty}${l.lostQty ? `, mất ${l.lostQty}` : ''}`).join('\n') : undefined}>{STATUS[r.status]}{r.lotMismatch ? ' · sai lô' : ''}</span> },
               ] satisfies Column<TransferRow>[]}
             />
           )}

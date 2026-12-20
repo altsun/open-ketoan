@@ -26,6 +26,8 @@ import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
 import { deliveryStatusOf, returnDaysFor } from './delivery.js'; import { shipFeeRefundOf } from './domain/delivery.js'; // [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: tiền dòng phí ship của phiếu trả cho sổ điểm (đóng góp)
 import { LEDGER } from '@ketoan/ledger-port';
+// [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: phiếu trả mới nộp sổ trước khi lưu, mang bản 1
+import { withSourceVersion } from './domain/einvoice-hold.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -276,11 +278,11 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
 
   const { order, branch, computed, code, today, approval } = prepared;
   const customer = (order.snapshot as { customer?: { id: string; name: string; phone: string } }).customer ?? { id: '', name: 'Khách lẻ', phone: '' };
-  const doc = toSaleReturnDocument(computed, {
+  const doc = withSourceVersion(toSaleReturnDocument(computed, {
     id: draft.id, branchCode: branch.code, code, businessDate: today, reason: draft.reason, originalDocKey: order.doc_key,
     partner: customer.id ? { code: customer.id, name: customer.name, ...(customer.phone ? { phone: customer.phone } : {}) } : null,
     ...(nhanVienLap(ctx.actor) ? { employee: nhanVienLap(ctx.actor) } : {}), // NT-BH-105
-  });
+  }), 1);
   const submitted = await ctx.port(LEDGER).submit(doc);
   const snapshot = {
     id: draft.id, code, orderId: order.order_id, orderCode: order.code, createdAt: new Date().toISOString(), businessDate: today,
