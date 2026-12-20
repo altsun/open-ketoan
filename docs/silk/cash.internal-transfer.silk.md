@@ -4,10 +4,10 @@ id: cash.internal-transfer
 title: Chuyển tiền giữa chi nhánh, xác nhận nhận tiền, thu hộ và trả hộ
 intent: Tiền rời chi nhánh này và tới chi nhánh kia là hai việc; mỗi bên có bút toán của mình, bên nhận chỉ ghi khi tiền đã về.
 keywords: [chuyển tiền, chuyển tiền nội bộ, xác nhận nhận tiền, tiền đang chuyển, thu hộ, trả hộ, nộp tiền, chi nhánh, 113, 136, 336, Q2, internal cash transfer, cash in transit]
-version: 0.1.0
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
+commit: e29dfae0864da476fa766e851b1f68b57ebfdeac
 updated: 2026-12-20
 origin: retrospective
 spec: mixed
@@ -20,6 +20,7 @@ related: [accounting.internal-unit-boundary, inventory.stock-transfer, accountin
 ---
 
 <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — CREATE: chưa có Silk nào cho chuyển tiền nội bộ, thu hộ, trả hộ (silk dupes / find không ra); bản nháp hồi cứu -->
+<!-- [2026-12-20 01:18 PM Johnny Chu - Chu Hoàng Anh] SCG-8 — EVOLVE R06: mã đã thi hành (K08, #2188); R07 dẫn thêm R08 của ranh giới đơn vị -->
 
 # Silk — Chuyển tiền giữa chi nhánh, thu hộ, trả hộ
 
@@ -40,8 +41,8 @@ Chuyển hàng có `inventory.stock-transfer`; tiền đi theo luật riêng. M�
 | R03 | policy | Cùng một chi nhánh (nộp quỹ vào ngân hàng, rút tiền): một bút toán giữa hai tài khoản tiền, không cần xác nhận | `packages/kernel/src/modules/posting/rules/cash.rule.ts#buildCashTransferParts` |
 | R04 | invariant | Xác nhận đã nhận tiền là việc của người đăng nhập, không làm bằng khoá API. Xác nhận lưu kèm số tiền, chi nhánh nhận, ngân hàng nhận và người, lúc xác nhận. Nguồn gửi bản mới khác các nội dung đó thì xác nhận hết hiệu lực và bút toán bên nhận bị đảo | `packages/kernel/src/modules/documents/document.service.ts#confirmReceiptIn` |
 | R05 | policy | Bỏ xác nhận thì đảo bút toán bên nhận, giữ bút toán bên gửi. Xác nhận nhiều phiếu một lần: mỗi phiếu tự thành công hoặc lỗi riêng | `packages/kernel/src/modules/documents/document.service.ts#unconfirmReceiptIn` · `packages/kernel/src/modules/documents/document.service.ts#confirmReceiptsIn` |
-| R06 | decision | Khi đơn vị bật giới hạn theo chi nhánh, xác nhận và bỏ xác nhận thuộc **bên nhận** của phiếu. Đây là luật cần có, theo cách KHO01 đã làm; **mã chưa làm**, xem Mâu thuẫn | `apps/api/test/chuyen-tien-pham-vi-theo-phia.test.ts` |
-| R07 | policy | Thu hộ: chi nhánh thu tiền ghi Nợ tiền / Có `internal_payable`; chi nhánh có công nợ ghi Nợ `internal_receivable` / Có công nợ khách. Trả hộ là ảnh đối xứng. Phần thu / trả vượt tổng phân bổ ghi vào công nợ tại chi nhánh lập phiếu | `packages/kernel/src/modules/posting/rules/cash.rule.ts#buildPaymentParts` |
+| R06 | decision | Khi đơn vị bật giới hạn theo chi nhánh (`bizcity.authz.branch_scope`), xác nhận và bỏ xác nhận thuộc **bên nhận** của phiếu; chi nhánh nhận đọc ở máy chủ, không theo header hay thân lệnh người gọi. Lô có một phiếu ngoài phạm vi thì **từ chối cả lô**, không phiếu nào được ghi (chủ dự án chốt 20/12/2026). Công tắc tắt: không đổi | `apps/api/src/modules/access/quyen-chi-nhanh.ts#chiNhanhNhanTien` |
+| R07 | policy | Thu hộ: chi nhánh thu tiền ghi Nợ tiền / Có `internal_payable`; chi nhánh có công nợ ghi Nợ `internal_receivable` / Có công nợ khách. Trả hộ là ảnh đối xứng. Tiền QR / thẻ vào tài khoản công ty: thêm phía công ty theo `accounting.internal-unit-boundary` R08. Phần thu / trả vượt tổng phân bổ ghi vào công nợ tại chi nhánh lập phiếu | `packages/kernel/src/modules/posting/rules/cash.rule.ts#buildPaymentParts` |
 
 ## Ví dụ minh hoạ
 
@@ -57,7 +58,7 @@ CN01 chuyển 400.000 cho CN02, cùng đơn vị hạch toán; dữ liệu giả
 
 - Luật định khoản: `packages/kernel/src/modules/posting/rules/cash.rule.ts`
 - Xác nhận: `packages/kernel/src/modules/documents/document.routes.ts` (`core.cash-transfer.*`, AI và MCP không gọi được)
-- Phạm vi theo phía của bản ghi: `apps/api/src/modules/access/quyen-chi-nhanh.ts#dangKyChiNhanhBanGhi`
+- Phạm vi theo phía của bản ghi: `apps/api/src/modules/access/quyen-chi-nhanh.ts#chiNhanhNhanTien`, đăng ký qua `dangKyChiNhanhBanGhi`
 
 ## Test
 
@@ -65,21 +66,20 @@ CN01 chuyển 400.000 cho CN02, cùng đơn vị hạch toán; dữ liệu giả
 
 ## Bằng chứng
 
-Chạy 20/12/2026, CSDL test mới: cash-internal 21/21; chuyen-tien-pham-vi-theo-phia 5/5, trong đó **bốn ca là `it.fails`: hành vi còn sai**. Không đọc 5/5 thành đã đạt R06.
+Chạy 20/12/2026, CSDL test mới, dữ liệu giả: cash-internal 21/21; chuyen-tien-pham-vi-theo-phia 7/7 (trước khi sửa đỏ 5/7), gồm ca lô lẫn phiếu ngoài phạm vi và ca gửi header, thân lệnh giả chi nhánh. Chưa thử trên đơn vị thật bật công tắc.
 
 ## Mâu thuẫn chưa giải
 
-- **R06 chưa có mã.** Khi bật công tắc phạm vi chi nhánh, người ở chi nhánh gửi hoặc chi nhánh không liên quan vẫn xác nhận và bỏ xác nhận thay bên nhận được; xác nhận theo lô nhận cả phiếu ngoài phạm vi. Nguyên nhân: các lệnh này chưa đăng ký chi nhánh của bản ghi. Công tắc mặc định tắt. Với lô lẫn phiếu ngoài phạm vi, từ chối cả lô hay từng phiếu là việc chủ dự án chốt.
 - **Trả nợ nội bộ chưa có trong phiếu chuyển tiền.** Đã chốt 20/12 (Q4b): bên trả Nợ phải trả nội bộ / Có tiền, bên nhận Nợ tiền / Có phải thu nội bộ. Mã hiện coi mọi phiếu khác đơn vị là cấp tiền (R02), nên trước mắt ghi bằng phiếu kế toán (`docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/24-THIET-KE-S048-19-20.md`).
-- Tiền QR về công ty: đã chốt phía công ty ghi tiền đang chuyển theo từng bill, chuyển sang ngân hàng khi đối soát thấy tiền về (Q4a). Mã chưa có phía công ty.
 - Thu hộ, trả hộ luôn qua phải thu / phải trả nội bộ, kể cả khi hai chi nhánh cùng đơn vị hạch toán: chờ kế toán xác nhận (mục 5 của tài liệu trên).
 
 ## Dùng lại
 
-App khác gửi phiếu `cash_transfer` hoặc phiếu thu / chi có phân bổ chi nhánh qua cửa nạp. Không gửi số tài khoản, không tự ghi hai bút toán. Trước khi dùng phải chốt: ai được xác nhận nhận tiền.
+App khác gửi phiếu `cash_transfer` hoặc phiếu thu / chi có phân bổ chi nhánh qua cửa nạp. Không gửi số tài khoản, không tự ghi hai bút toán. Người xác nhận phải có phạm vi ở chi nhánh nhận (R06); app gửi lô nên tách lô theo chi nhánh nhận để một phiếu lạc không làm cả lô bị từ chối.
 
 ## Lịch sử
 
+- 20/12/2026 (0.2.0): R06 có mã (PR #2188), lô lẫn phiếu ngoài phạm vi bị từ chối cả lô; R07 dẫn phía công ty của tiền QR; gỡ hai mâu thuẫn đã giải.
 - 20/12/2026 (0.1.0): bản đầu, hồi cứu (retrospective) từ mã đang chạy; không tính là bằng chứng native.
 
 ## Ghi công

@@ -7,7 +7,7 @@ keywords: [đơn vị công nợ, công nợ nội bộ, khác đơn vị, cùng
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
+commit: e29dfae0864da476fa766e851b1f68b57ebfdeac
 updated: 2026-12-20
 origin: retrospective
 spec: decided
