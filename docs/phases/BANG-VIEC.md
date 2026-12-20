@@ -34,7 +34,7 @@
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S028-32](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L41) | PHASE-028 | he-thong | Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài khoản … | P1 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/s028-31-chi-nhanh-ban-ghi` |
+| [S028-32](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L41) | PHASE-028 | he-thong | Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài khoản … | P1 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/s028-32-chi-nhanh-ban-ghi-2` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |

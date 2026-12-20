@@ -6251,7 +6251,7 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-31-chi-nhanh-ban-ghi",
+        "branch": "fix/s028-32-chi-nhanh-ban-ghi-2",
         "state": "đang làm",
         "since": "2026-12-20",
         "dot": "PHASE-028 · S028-32 — đăng ký chi nhánh của bản ghi cho lệnh theo mã (đợt 2)"
