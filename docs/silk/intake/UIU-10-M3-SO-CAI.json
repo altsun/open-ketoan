@@ -1,0 +1,32 @@
+{
+  "schema_version": "bizcity_native_intake_start@1",
+  "task_id": "UIU-10-M3-SO-CAI",
+  "ref": "UIU-10 M3 (#2202)",
+  "target_branch": "main",
+  "base_sha": "24da13c824c66a5bb3e2a49acb66cdce1182fb05",
+  "discovery": [
+    {
+      "op": "silk.find",
+      "query": "phép kiểm phát hiện bút toán mồ côi, đảo hai lần, công nợ lệch sổ cái, đối trừ sai, chứng từ thiếu trong sổ chứng từ chung",
+      "status": "NOT_FOUND",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:08:06.454Z"
+    },
+    {
+      "op": "silk.dupes",
+      "query": "phép kiểm phát hiện bút toán mồ côi, đảo hai lần, công nợ lệch sổ cái, đối trừ sai, chứng từ thiếu trong sổ chứng từ chung",
+      "status": "OK",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:08:06.454Z"
+    }
+  ],
+  "initial_decision": {
+    "decision": "REUSE",
+    "ids": [
+      "accounting.posting-traceability",
+      "accounting.debt-reconciliation"
+    ]
+  }
+}

@@ -10,6 +10,8 @@ import { purchaseApi, vnd, type LogRow } from '../du-lieu';
 import { num } from '@/lib/format';
 
 export const EVENT_LABEL: Record<string, string> = {
+  // [2026-12-20 07:45 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — tên sự kiện điều chỉnh / thay hoá đơn / xoá và lý do huỷ, theo quy tắc lịch sử điều chỉnh của Silk accounting.document-adjustment
+  doc_adjusted: 'Đã được điều chỉnh', doc_renumbered: 'Đổi số phiếu', doc_deleted: 'Xoá phiếu', invoice_replaced: 'Thay / điều chỉnh hoá đơn',
   doc_created: 'Tạo phiếu', doc_saved: 'Sửa phiếu', doc_submitted: 'Gửi duyệt', approved: 'Duyệt (ghi sổ)', doc_approved: 'Duyệt (ghi sổ)', override_approved: 'Duyệt ngoại lệ',
   doc_unapproved: 'Bỏ duyệt', doc_adjust_started: 'Lập điều chỉnh', doc_adjust_cancelled: 'Huỷ điều chỉnh', doc_cancelled: 'Huỷ phiếu', policy_created: 'Tạo chính sách', policy_changed: 'Sửa chính sách', policy_deleted: 'Xoá chính sách',
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chứng từ của chính sách (đóng góp)
@@ -54,6 +56,13 @@ export function logSummary(l: LogRow): string {
   if (l.event === 'doc_created') return `Tạo phiếu${d.payable ? ` ${vnd(d.payable)}` : ''}`;
   if (l.event === 'doc_unapproved') return `Bỏ duyệt${d.reason ? `: ${d.reason}` : ''}${d.cancelled?.length ? ` (huỷ ${d.cancelled.join(', ')})` : ''}`;
   if (l.event === 'override_approved') return `Lý do: ${d.reason ?? ''}`;
+  const x = l.data as { by?: string; adjustDocNo?: string; from?: string; to?: string; invoice?: string; goc?: string; quanHe?: string };
+  const lyDo = d.reason ? `lý do: ${d.reason}` : '';
+  if (l.event === 'doc_adjust_started') return [x.adjustDocNo ? `phiếu điều chỉnh ${x.adjustDocNo}` : '', lyDo].filter(Boolean).join(' · ');
+  if (l.event === 'doc_adjusted') return [`bởi phiếu ${x.by ?? ''}`, lyDo, d.cancelled?.length ? `đã đảo ${d.cancelled.join(', ')}` : ''].filter(Boolean).join(' · ');
+  if (l.event === 'doc_cancelled') return [lyDo, d.cancelled?.length ? `đã đảo ${d.cancelled.join(', ')}` : ''].filter(Boolean).join(' · ');
+  if (l.event === 'doc_renumbered') return `${x.from ?? ''} → ${x.to ?? ''}`;
+  if (l.event === 'invoice_replaced') return `${x.invoice ?? ''} ${x.quanHe === 'dieu_chinh' ? 'điều chỉnh' : 'thay thế'} cho ${x.goc ?? ''}`;
   if (l.event === 'policy_comment') return String(d.text ?? '');
   if (['policy_submitted', 'policy_recalled', 'policy_rejected', 'policy_approved', 'policy_unapproved', 'policy_stopped', 'policy_resumed'].includes(l.event)) return [(l.data as { effectiveFrom?: string }).effectiveFrom ? `áp từ ${dmy((l.data as { effectiveFrom?: string }).effectiveFrom)}` : '', d.reason ? `lý do: ${d.reason}` : ''].filter(Boolean).join(' · ');
   if (l.event === 'attachment_added') return d.fileName ?? '';
