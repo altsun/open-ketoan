@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 227
+      "count": 226
     },
     {
       "key": "partial",
@@ -13339,11 +13339,17 @@
     {
       "id": "S048-22",
       "phase": "PHASE-048",
-      "title": "Màn khai đơn vị công nợ nội bộ có ngày hiệu lực (DM02), xem trước phát hiện của hàm kiểm kê",
+      "title": "Màn khai đơn vị công nợ nội bộ có ngày hiệu lực (TI16), xem trước phát hiện của hàm kiểm kê",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s22-don-vi-cong-no",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-048 · S048-22 — màn khai đơn vị công nợ nội bộ (TI16) + API đọc / ghi ánh xạ internalunit có …"
+      },
       "modules": [
         "tong-hop"
       ],
