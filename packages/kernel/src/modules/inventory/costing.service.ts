@@ -82,7 +82,7 @@ import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { loaiKhoGiuHo } from './kho-giu-ho.js';
 import { TRANSFER_COUNTER_JOIN as counterBranchJoin, TRANSFER_OTHER_CODE, TRANSFER_REF_DATE, TRANSFER_UNRESOLVED as UNRESOLVED } from './inventory.diagnostics.js';
 // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: cùng / khác đơn vị công nợ nội bộ theo chính sách (không còn suy từ nhóm giá vốn khi bật mapping)
-import { classifyInternalPairs, type UnitDecision } from '../posting/internal-unit.js';
+import { classifyInternalPairs, receivingCounterAccount, type UnitDecision } from '../posting/internal-unit.js';
 
 interface Period { year: number; month: number }
 const label = (p: Period) => `${p.year}-${String(p.month).padStart(2, '0')}`;
@@ -994,7 +994,7 @@ async function postBranch(
         const other = m.counterCode ? await branchPartner(m.counterCode, m.counterName ?? '') : own;
         const tags = { biz: 'transfer', reason: m.reasonCode, leg: m.kind === 'transfer_out' ? 'out' as const : 'in' as const, sameUnit: same, ...lockInv(m.kind === 'transfer_in') };
         if (m.kind === 'transfer_out') b.add({ tags, part: 'goods', productSku, debitAccount: transit, creditAccount: inventory, amount, debitPartnerId: other, description: 'Xuất chuyển kho (theo giá vốn)' });
-        else b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: transit, amount, creditPartnerId: other, description: 'Nhập chuyển kho (theo giá vốn)' });
+        else b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: receivingCounterAccount(resolver, m.unitDecision, transit), amount, creditPartnerId: other, description: 'Nhập chuyển kho (theo giá vốn)' });
         break;
       }
       case 'adjust_out':

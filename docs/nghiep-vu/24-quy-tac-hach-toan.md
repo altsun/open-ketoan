@@ -88,7 +88,7 @@ Phạm vi đầu số của từng khoá:
 | `tax_input` | Thuế đầu vào (dự phòng) | 133 |
 | `goods_in_transit` | Hàng đang chuyển | 15 |
 | `internal_receivable_goods` | Phải thu nội bộ hàng | 136, 138 |
-| `internal_receivable` / `internal_payable` | Phải thu / phải trả nội bộ tiền | 136, 138 / 336, 338 |
+| `internal_receivable` / `internal_payable` | Phải thu / phải trả nội bộ tiền; phải trả nội bộ còn dùng cho bên nhận hàng khi đơn vị công nợ khai theo ánh xạ <!-- [2026-12-20 09:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19: bên nhận hàng ghi phải trả nội bộ khi chính sách theo ánh xạ --> | 136, 138 / 336, 338 |
 | `cash_in_transit` | Tiền đang chuyển | 113 |
 | `stock_surplus` / `stock_shortage` | Thừa / thiếu chờ xử lý | 338, 711 / 138, 632, 811 |
 | `promotion_expense` | Chi phí hàng khuyến mại (màn mua hàng) | 641, 642 |
