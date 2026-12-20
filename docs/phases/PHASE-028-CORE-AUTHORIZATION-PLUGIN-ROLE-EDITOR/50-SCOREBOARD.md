@@ -36,7 +36,7 @@
 | S028-14 | Vá F3 + F9: ký / huỷ chữ ký gác `documents:write`; 12 route nợ SC-API-3 khai bảo vệ, `/system/schema` không… | ✅ |
 | S028-15 | Vá F4 (phần ký): ô kế toán trưởng / giám đốc và huỷ chữ ký người khác kiểm theo quyền (`periods:lock`, `pay… | 🟡 |
 | S028-16 | Thu hồi có hiệu lực ngay ở mọi bản API: kiểm phiên không đệm (`checkSession`, một truy vấn khoá chính `user… | 🟡 |
-| S028-17 | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống `WP_SSO_TTL_HOURS` (mặc định 2) — chờ dòng Module POS · W1 … | ⛔ |
+| S028-17 | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống `WP_SSO_TTL_HOURS` (mặc định 2) — chờ dòng Module POS · W1 … | ☐ |
 | S028-18 | Rút gọn bộ tính (K2, PR bộ tính riêng theo [ADR-0027](../../adr/ADR-0027-core-authorization-plugin-role-edi… | ✅ |
 | S028-19 | Phạm vi **kho** ở lần gán và ở cửa nạp (D-AUTH-25, chữ chốt đề xuất [80 §3.3](80-DE-XUAT-SAU-W5.md)); `GET … | 🟡 |
 | S028-20 | HT12 giao diện theo khuôn đã có (chỉ gọi API sẵn có): nút "Dùng mẫu" dựng vai trò Công việc từ thư viện TGS… | 🟡 |
