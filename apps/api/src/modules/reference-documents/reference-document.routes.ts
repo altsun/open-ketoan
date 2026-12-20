@@ -19,8 +19,11 @@ import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok, pageMeta, pageQuerySchema } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { partnerRepository } from '../partners/partner.repository.js';
+import { dangKyChiNhanhBanGhi, theoBang } from '../access/quyen-chi-nhanh.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
+// [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: đóng / mở lại theo chi nhánh của chứng từ nguồn
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/reference-documents\/:id$/, tra: theoBang('reference_documents') });
 const tags = ['Chứng từ nguồn'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const KIND_CODES = Object.keys(REFERENCE_DOC_KINDS) as [string, ...string[]];
