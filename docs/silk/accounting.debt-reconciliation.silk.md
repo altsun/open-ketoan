@@ -4,7 +4,7 @@ id: accounting.debt-reconciliation
 title: Đối trừ, đối chiếu và khớp công nợ
 intent: Biết từng khoản nợ còn bao nhiêu, ghép tiền trả với chứng từ, in biên bản đối chiếu, sổ công nợ khớp sổ cái.
 keywords: [công nợ, đối trừ, đối chiếu, CN07, trả trước, thu vượt, trả vượt, đối soát nội bộ, cặp đơn vị, 136, 336, debt, receivable, payable, intercompany reconciliation]
-version: 0.2.0
+version: 0.2.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
@@ -68,6 +68,8 @@ Không thấy phiếu cho CN07. Phần bán lẻ liên quan: `docs/nghiem-thu/ba
 `docs/nghiem-thu/ban-hang/NT-BH-072-go-ghi-no-may-ban-loi-vao-cong-no.md` gỡ bán nợ ở máy bán; NT-BH-108 cho bật lại bằng công tắc, mặc định tắt.
 
 20/12/2026 (0.2.0): R03 theo `9cac856b3` (15/12, Nguyễn Văn Thủy), R07 theo #2061 và #2140 — hồi cứu (retrospective), không tính là bằng chứng native. Câu cũ bị thay: "không vượt số còn" cho mọi đường đối trừ.
+
+20/12/2026 (0.2.1): nối R01–R07 với ca kiểm chứng; gỡ mâu thuẫn "debt-items chưa theo R03" (#2180). Câu quy tắc không đổi.
 
 ## Mâu thuẫn chưa giải
 
