@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **15,3** | 6 / 19 | 2 | 0 / 0 / 17 | L1-05, L1-07, BL-03, L1-12, L1-15 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-06, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-04, BL-08 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-15, BL-04, BL-08 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -129,7 +129,7 @@ Làm trước những việc ở đầu bảng.
 | BL-05 | ☐ | **L1-07** (lane 1), **L1-09** (lane 1) | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
 | BL-14 | ☐ | BL-08 | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
 | BL-17 | ☐ | — | UAT30 chưa chạy, UAT33 chưa chạy |
-| BL-15 | ☐ | Thuy2k trả chỗ DM16 ở CLAIMS | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
+| BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
 | BL-04 | ☐ | — | L4-C01 **đỏ** |
 | BL-16 | ☐ | **L1-05** (lane 1) | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
 | BL-11 | ☐ | BL-08 | UAT56 chưa chạy |
