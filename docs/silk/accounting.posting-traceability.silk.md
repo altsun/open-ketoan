@@ -7,7 +7,7 @@ keywords: [hạch toán, bút toán, truy vết, sổ cái, đảo, phiên bản
 version: 0.3.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
+commit: d1d9910d17d6a6667acb3e2cf2a0399260419021
 updated: 2026-12-20
 origin: retrospective
 spec: decided
