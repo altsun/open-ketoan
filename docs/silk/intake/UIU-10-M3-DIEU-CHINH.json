@@ -1,0 +1,32 @@
+{
+  "schema_version": "bizcity_native_intake_start@1",
+  "task_id": "UIU-10-M3-DIEU-CHINH",
+  "ref": "UIU-10 M3 (#2202)",
+  "target_branch": "main",
+  "base_sha": "41df5336a7dee482bbe8f32aea8a7e33af59a369",
+  "discovery": [
+    {
+      "op": "silk.find",
+      "query": "phép kiểm phát hiện chuỗi điều chỉnh sai: hai phiếu cùng hiệu lực, phiếu đã huỷ còn bút toán, hoá đơn thay thế chưa đưa vào phiếu, phiếu kho điều chỉnh vòng qua chứng từ mua",
+      "status": "NOT_FOUND",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:27:49.222Z"
+    },
+    {
+      "op": "silk.dupes",
+      "query": "phép kiểm phát hiện chuỗi điều chỉnh sai: hai phiếu cùng hiệu lực, phiếu đã huỷ còn bút toán, hoá đơn thay thế chưa đưa vào phiếu, phiếu kho điều chỉnh vòng qua chứng từ mua",
+      "status": "OK",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:27:49.222Z"
+    }
+  ],
+  "initial_decision": {
+    "decision": "REUSE",
+    "ids": [
+      "accounting.document-adjustment",
+      "accounting.posting-traceability"
+    ]
+  }
+}
