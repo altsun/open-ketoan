@@ -11,7 +11,7 @@ const PARTNER_LINES = `
  WHERE e.status = 'posted' AND NOT e.is_reversal`;
 const AUTO_ITEMS = `
   SELECT DISTINCT a.created_at AS at, i.id, i.tenant_id, i.partner_id, i.account_code, i.side, i.due_date, i.doc_no
-    FROM debt_allocations a JOIN debt_items i ON i.id IN (a.debit_item_id, a.credit_item_id) WHERE a.is_auto`;
+    FROM debt_allocations a JOIN debt_items i ON i.id IN (a.debit_item_id, a.credit_item_id) WHERE a.is_auto AND a.note = ''`;
 const REF = 'bizcity_ledger_doc_ref(e.doc_type, e.id)';
 const STOCK = "b.doc_type IN ('stock.receipt', 'stock.issue') AND b.status <> 'cancelled'";
 const common = { conf: ['CONF-RUN-17'], tier: 1, enforce: 'info' };

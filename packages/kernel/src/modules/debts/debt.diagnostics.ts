@@ -21,11 +21,14 @@ const partnerLines = (s: DiagScope) => sql`
      WHERE l.tenant_id = ${s.tenantId} AND e.status = 'posted' AND NOT e.is_reversal
        ${s.from ? sql`AND l.posting_date >= ${s.from}::date` : sql``} ${upTo(s, 'l.posting_date')} ${inBranch(s, 'l.branch_id')}`;
 
-/** Một lượt tự đối trừ = các dòng is_auto cùng created_at (một giao dịch). */
+/**
+ * Một lượt tự đối trừ = các dòng is_auto cùng created_at (một giao dịch), ghi chú để trống (autoAllocate).
+ * Phiếu thanh toán nêu đích danh chứng từ (settleAgainst) cũng mang is_auto nhưng luôn có ghi chú: người lập đã chọn chứng từ nên không xét thứ tự hạn.
+ */
 const autoItems = (s: DiagScope) => sql`
     SELECT DISTINCT a.created_at AS at, i.id, i.tenant_id, i.partner_id, i.account_code, i.side, i.due_date, i.doc_no
       FROM debt_allocations a JOIN debt_items i ON i.id IN (a.debit_item_id, a.credit_item_id)
-     WHERE a.tenant_id = ${s.tenantId} AND a.is_auto ${upTo(s, 'i.doc_date')} ${inBranch(s, 'i.branch_id')}`;
+     WHERE a.tenant_id = ${s.tenantId} AND a.is_auto AND a.note = '' ${upTo(s, 'i.doc_date')} ${inBranch(s, 'i.branch_id')}`;
 
 export const DEBT_DIAGNOSTICS: DiagCheck[] = [
   {
