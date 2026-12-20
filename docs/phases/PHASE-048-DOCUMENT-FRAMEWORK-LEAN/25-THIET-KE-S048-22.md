@@ -26,8 +26,8 @@ Cách xử ngoại lệ:
 
 | Action | Đường | Quyền |
 |---|---|---|
-| `core.co-cau.internal-units` | GET `/api/v1/co-cau/internal-units?date=` | `settings:write` |
-| `core.co-cau.internal-units-save` | PUT `/api/v1/co-cau/internal-units` | `settings:write` |
+| `core.co-cau.internal-units` | GET `/api/v1/co-cau/internal-units?date=` (đề xuất) | `settings:write` |
+| `core.co-cau.internal-units-save` | PUT `/api/v1/co-cau/internal-units` (đề xuất) | `settings:write` |
 
 Quyền ghi là `settings:write` (chủ đơn vị, kế toán trưởng), không phải `catalog:write`: khai báo này quyết định tài khoản của phiếu chuyển kho. Cả hai `ai: 'deny'`, không MCP.
 
@@ -47,7 +47,7 @@ Hệ thống không biết chi nhánh nào có kế toán riêng, nên màn nói
 - trùng mã trong một lần gửi, hoặc không có đơn vị đó;
 - ngày hiệu lực sớm hơn phiên bản gần nhất của đơn vị;
 - đơn vị công nợ được chọn không tự là đơn vị công nợ của chính nó tại ngày đó (tránh trỏ dây chuyền);
-- sau khi lưu, còn đơn vị nào (kể cả theo cấp trên) thuộc đơn vị công nợ khác 10 số đầu MST: pháp nhân khác phải khai rõ là không thuộc;
+- 10 số đầu MST của hai bên khác nhau (pháp nhân khác);
 - khai báo mới làm đổi quyết định của phiếu đã ghi sổ theo `mapping`. Báo số phiếu và vài số chứng từ; chọn ngày sau các phiếu đó. Phiếu đang `unresolved` không tính, vì khai báo chính là để gỡ chúng.
 
 Mỗi lần lưu ghi một dòng nhật ký kiểm soát có trước, sau và lý do. Hai người lưu cùng lúc: khoá theo đơn vị sử dụng.
@@ -72,8 +72,6 @@ Mỗi lần lưu ghi một dòng nhật ký kiểm soát có trước, sau và l
 | T36 · đổi khai báo khi đã có phiếu ghi theo `mapping` | từ chối, nêu số phiếu; ngày sau phiếu thì lưu được |
 | T37 · quyền | người không có `settings:write` bị từ chối cả đọc lẫn ghi; đơn vị sử dụng khác không thấy |
 | T38 · chính sách `cost_group` | lưu khai báo không đổi bút toán nào |
-
-**Quan hệ cha lấy theo lịch sử cơ cấu.** Cha của đơn vị chỉ có từ ngày ghi trên Cơ cấu tổ chức, nên xem một ngày trước đó thì cấp dưới hiện "Chưa khai" dù cấp trên đã khai. Không ảnh hưởng ngày bắt đầu 01/01/2027. <!-- [2026-12-20 10:46 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — phát hiện khi viết test S048-22 -->
 
 ## 5. Điều kiện bật trên dữ liệu thật
 
