@@ -2,7 +2,8 @@
 /**
  * PHASE-028 · 82 §4 — KHO01 PHẠM VI THEO PHÍA. Công tắc `bizcity.authz.branch_scope` bật; kho tổng PT và cửa hàng SD; Bình là thủ kho
  * chỉ ở PT, Lan là thủ kho chỉ ở SD. Mỗi lệnh `/api/v1/kho/transfers/:id…` phải tính phạm vi theo phía của BẢN GHI:
- *   nguồn (from_branch_code): GET / PUT /:id, cancel, ship, split-z, adjust, adjust-approve, adjust-cancel, einvoice;
+ *   một trong hai phía:       GET /:id;
+ *   nguồn (from_branch_code): PUT /:id, cancel, ship, split-z, adjust, adjust-approve, adjust-cancel, einvoice;
  *   đích (to_branch_code):    receive, unreceive, reject, adjust-confirm, return, settle.
  * Header X-Chi-Nhanh không bao giờ quyết định phạm vi của lệnh theo mã.
  * P0 (S028-24) viết H1, H2, H5–H7 bằng `it.fails` (đỏ đúng câu kiểm quyền); P1 (S028-25) vá và lật sang `it`. Còn `it.fails`: H4 (tự duyệt), chờ SoD ở P4.
@@ -31,7 +32,7 @@ async function thuKho(key: string, email: string, fullName: string, cn: string) 
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  for (const [code, name] of [['PT', 'Kho tổng Phú Thọ'], ['SD', 'CH Sơn Dương']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
+  for (const [code, name] of [['PT', 'Kho tổng Phú Thọ'], ['SD', 'CH Sơn Dương'], ['TD', 'CH Tam Dương']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   for (const [code, cn] of [['PT-HH', 'PT'], ['SD-HH', 'SD']]) ok(await call(ctx, 'POST', '/api/v1/warehouses', { code, branchCode: cn, name: `Kho ${cn}`, isDefault: true }));
   ok(await call(ctx, 'POST', '/api/v1/documents', {
@@ -41,6 +42,7 @@ beforeAll(async () => {
   }));
   await thuKho('binh', 'binh@pham-vi.local', 'Bình Thủ Kho PT', 'PT');
   await thuKho('lan', 'lan@pham-vi.local', 'Lan Thủ Kho SD', 'SD');
+  await thuKho('hoa', 'hoa@pham-vi.local', 'Hoa Thủ Kho TD', 'TD');
   ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
 });
 afterAll(async () => { await ctx.app.close(); });
@@ -121,6 +123,18 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'PT')).status).toBe(403);
     const r = await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'SD');
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+  });
+
+  // [2026-12-19 10:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: đọc phiếu theo mã — làm việc ở MỘT trong hai phía là đọc được (hộp Nhận hàng, Biên bản, In đều đọc theo mã trước)
+  it('H10 đọc theo mã: bên nhận và bên xuất đều mở được phiếu; người ở chi nhánh thứ ba → 403, kể cả khi đổi header', async () => {
+    const a = await phieu(20);
+    for (const [u, cn] of [['binh', 'PT'], ['lan', 'SD']] as const) {
+      const r = await as(u, 'GET', `/api/v1/kho/transfers/${a.id}`, undefined, cn);
+      expect(r.status, `${u}: ${JSON.stringify(r.body).slice(0, 300)}`).toBe(200);
+    }
+    for (const cn of [undefined, 'TD', 'SD']) expect((await as('hoa', 'GET', `/api/v1/kho/transfers/${a.id}`, undefined, cn)).status).toBe(403);
+    // Đọc được không có nghĩa là sửa được phần của bên xuất.
+    expect((await as('lan', 'PUT', `/api/v1/kho/transfers/${a.id}/einvoice`, { no: '0000126' }, 'SD')).status).toBe(403);
   });
 
   it('đối chứng dương bên nguồn: Bình (PT) ghi phiếu điện tử, mở / huỷ / mở lại và duyệt điều chỉnh phiếu xuất ở PT → được', async () => {
