@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 36
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 37
     },
     {
       "key": "todo",
@@ -6022,9 +6022,15 @@
       "phase": "PHASE-028",
       "title": "Vá F8: vé SSO dùng một lần; phiên mở từ vé sống WPSSOTTLHOURS (mặc định 2) — chờ dòng Module POS · W1 phần Core nhả apps/api/src/modules/auth/wp-sso.ts (quyền …",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-17-ve-sso-mot-lan",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-17 — vé đăng nhập từ trang quản trị dùng một lần (80 F8; chữ chốt 81 §2)"
+      },
       "modules": [
         "he-thong"
       ],
