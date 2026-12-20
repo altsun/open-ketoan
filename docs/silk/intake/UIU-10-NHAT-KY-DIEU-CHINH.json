@@ -1,0 +1,31 @@
+{
+  "schema_version": "bizcity_native_intake_start@1",
+  "task_id": "UIU-10-NHAT-KY-DIEU-CHINH",
+  "ref": "UIU-10 (#2205)",
+  "target_branch": "main",
+  "base_sha": "30ebdb2a0627bc1209f9f5298edd39fcd2d9d0d0",
+  "discovery": [
+    {
+      "op": "silk.find",
+      "query": "nhật ký mua hàng hiện sự kiện điều chỉnh, huỷ phiếu kèm lý do và phiếu thay thế",
+      "status": "NOT_FOUND",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:45:06.511Z"
+    },
+    {
+      "op": "silk.dupes",
+      "query": "nhật ký mua hàng hiện sự kiện điều chỉnh, huỷ phiếu kèm lý do và phiếu thay thế",
+      "status": "OK",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:45:06.511Z"
+    }
+  ],
+  "initial_decision": {
+    "decision": "REUSE",
+    "ids": [
+      "accounting.document-adjustment"
+    ]
+  }
+}
