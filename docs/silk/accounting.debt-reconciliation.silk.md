@@ -24,6 +24,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
 <!-- [2026-12-15 11:09 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại b68e8fe61: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — EVOLVE: R03 tách đối trừ tay và phiếu thu / chi trả vượt (TIEN, 9cac856b3); thêm R07 đối soát cặp đơn vị nội bộ (S048-10) -->
+<!-- [2026-12-20 10:49 AM Johnny Chu - Chu Hoàng Anh] UIU-10 — nối từng quy tắc với ca kiểm chứng (mục Kiểm chứng); câu quy tắc không đổi -->
 
 # Silk — Đối trừ, đối chiếu và khớp công nợ
 
@@ -56,7 +57,7 @@ Ba việc khác nhau: đối trừ khoản trả với khoản nợ; biên bản
 
 `apps/api/test/debt-items.test.ts` · `apps/api/test/debt-vouchers.test.ts` · `apps/api/test/debt-confirmation.test.ts` · `apps/api/test/document-framework-048-s10.test.ts` · `apps/api/test/document-framework-048-p0-doi-soat.test.ts`
 
-Chạy lại 20/12/2026, CSDL test mới: debt-confirmation 1/1, document-framework-048-s10 5/5, document-framework-048-p0-doi-soat 17/17 (một ca để dành). **debt-items 2/7**: test còn đòi thu vượt bị từ chối (400), trong khi mã đã đổi theo R03 từ 15/12; năm ca sau đỏ theo ca đó.
+Chạy lại 20/12/2026, CSDL test mới: debt-confirmation 2/2, debt-items 10/10, document-framework-048-s10 5/5, document-framework-048-p0-doi-soat 17/17 (một ca để dành). Trước đó debt-items chỉ đạt 2/7 vì còn đòi thu vượt bị từ chối; nay đã theo R03 và có thêm ca hạn cũ trước (R04), dựng lại từ sổ (R02), chứng từ sau kỳ (R05).
 
 ## Nghiệm thu
 
@@ -72,7 +73,6 @@ Không thấy phiếu cho CN07. Phần bán lẻ liên quan: `docs/nghiem-thu/ba
 
 - Đối soát nội bộ chưa truy được tới từng phiếu với dòng giá vốn tháng và dòng tất toán (chỉ gộp theo cặp).
 - Bút toán trả nợ nội bộ đã chốt (Q4b) nhưng phiếu chuyển tiền chưa có; xem `cash.internal-transfer`.
-- `apps/api/test/debt-items.test.ts` chưa theo R03.
 
 ## Dùng lại
 
@@ -81,6 +81,29 @@ Không thấy phiếu cho CN07. Phần bán lẻ liên quan: `docs/nghiem-thu/ba
 ## Ghi công
 
 Theo tài liệu: Johnny Chu (kernel công nợ); Nguyễn Văn Thủy (biên bản, công nợ theo hợp đồng); Võ Hoàng (phiếu công nợ máy bán).
+
+## Kiểm chứng
+
+| Quy tắc | Vai | Tệp | Ca |
+|---|---|---|---|
+| R01 | positive | `apps/api/test/debt-items.test.ts` | mỗi chứng từ ghi nợ là một khoản; hạn = ngày chứng từ + hạn của đối tượng, hoặc hạn ghi trên phiếu |
+| R01 | negative | `apps/api/test/accounts.test.ts` | tài khoản "Có ghi nhận công nợ" bắt buộc chọn đối tượng khi lập phiếu |
+| R02 | positive | `apps/api/test/debt-items.test.ts` | khoản nợ dựng lại từ sổ: số bị sửa sai (giả lập hỏng dữ liệu) được thay bằng số trên sổ khi chứng từ định khoản lại |
+| R02 | negative | `apps/api/test/debt-items.test.ts` | bán lẻ thu đủ ngay không sinh khoản công nợ |
+| R03 | positive | `apps/api/test/debt-items.test.ts` | thu vượt: không chặn, chỉ trừ tới hết nợ của chứng từ, phần dư nằm lại trên phiếu thành trả trước |
+| R03 | negative | `apps/api/test/debt-items.test.ts` | đối trừ tay: phải cùng tài khoản, không vượt phần còn lại |
+| R04 | positive | `apps/api/test/debt-items.test.ts` | tự đối trừ: khoản đến hạn trước được trừ trước, không theo ngày chứng từ |
+| R04 | negative | `apps/api/test/debt-items.test.ts` | tự đối trừ: khoản đến hạn trước được trừ trước, không theo ngày chứng từ |
+| R05 | positive | `apps/api/test/debt-confirmation.test.ts` | từng tài khoản và số còn nợ cuối kỳ; chọn đối tác; chi tiết chứng từ |
+| R05 | negative | `apps/api/test/debt-confirmation.test.ts` | chứng từ sau ngày cuối kỳ không vào biên bản của kỳ; sang kỳ sau thành phát sinh, số đầu kỳ bằng cuối kỳ trước |
+| R06 | positive | `apps/api/test/phase022-checks.test.ts` | DEBT_MATCH_LEDGER: sổ công nợ khớp sổ cái; khoản công nợ bị lệch (giả lập hỏng dữ liệu) ⇒ báo đối tượng:tài khoản |
+| R06 | negative | `apps/api/test/phase022-checks.test.ts` | DEBT_MATCH_LEDGER: sổ công nợ khớp sổ cái; khoản công nợ bị lệch (giả lập hỏng dữ liệu) ⇒ báo đối tượng:tài khoản |
+| R06 | detects | `apps/api/test/phase022-checks.test.ts` | DEBT_MATCH_LEDGER: sổ công nợ khớp sổ cái; khoản công nợ bị lệch (giả lập hỏng dữ liệu) ⇒ báo đối tượng:tài khoản |
+| R06 | check | `packages/kernel/src/modules/ledger/balance.diagnostics.ts` | DEBT_MATCH_LEDGER |
+| R07 | positive | `apps/api/test/document-framework-048-s10.test.ts` | B2: cấp 100 triệu, trả lại 60 triệu → còn phải thanh toán, hai phía khớp |
+| R07 | negative | `apps/api/test/document-framework-048-s10.test.ts` | lệch: nơi chuyển đã ghi, nơi nhận chưa nhận → lệch đúng số tiền; nhận xong khớp lại |
+| R07 | detects | `apps/api/test/document-framework-048-s10.test.ts` | lệch: nơi chuyển đã ghi, nơi nhận chưa nhận → lệch đúng số tiền; nhận xong khớp lại |
+| R07 | check | `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` | INTERNAL_PAIR_MISMATCH |
 
 ## Nguồn
 
