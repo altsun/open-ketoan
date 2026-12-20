@@ -11,6 +11,8 @@
 
 **L1-01 đã xong** ([ADR-0021](https://github.com/hoanganh8389/open-silk/blob/main/docs/adr/ADR-0021-phan-quyen-chuoi.md), open-silk #860; chủ đồng ý Q-21-1, Q-21-2). <!-- [2026-12-20 08:00 PM Johnny Chu - Chu Hoàng Anh] L1-01 — ADR-0021 đã merge -->
 
+**L1-03 và L1-11 đã xong ở lõi** (open-silk #863, #862): L1-C02, L1-C11 đạt bằng test của lõi. Lệnh ký của open-ketoan chỉ được tách nhiệm sau khi chuyển sang `ctx.authz.require` (PHASE-028 P4) và nâng lên bản lõi có hai thay đổi này (L1-16, L1-17). <!-- [2026-12-20 08:59 PM Johnny Chu - Chu Hoàng Anh] L1-03, L1-11 — đã merge -->
+
 **Làm trước:** L1-02. Ba lane còn lại đang chờ phần phân quyền và giao việc.
 
 ## A. Phân quyền nâng cao, SoD, uỷ quyền · 5%
@@ -19,7 +21,7 @@
 |---|---|---|---|---|
 | L1-01 | ADR-0021: chốt thiết kế Δ1, Δ2, Δ3 vào `main` của open-silk (bản nháp đã có ở LANES §8) | — | — | ✅ |
 | L1-02 | Δ1 uỷ quyền hết đúng giờ phút; hiện mới làm tròn theo ngày | L1-01 | L1-C01 | ☐ |
-| L1-03 | Δ2 điều kiện "người duyệt khác người lập" ở bộ tính quyền | L1-01 | L1-C02 | ☐ |
+| L1-03 | Δ2 điều kiện "người duyệt khác người lập" ở bộ tính quyền | L1-01 | L1-C02 | ✅ |
 | L1-04 | Hạn mức duyệt theo từng phân công (Q-02 đã chốt) | L1-01 | L1-C03 | ☐ |
 | L1-05 | Δ3 ghi bằng chứng thẩm quyền lúc ký; API trả lời vì sao được, vì sao không | L1-01 | L1-C04 | ☐ |
 | L1-06 | Che trường ở máy chủ (`maskFields`), dùng chung cho màn, báo cáo, tệp xuất | — | L1-C05 | ☐ |
@@ -42,7 +44,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) | — | L1-C10 | 🟡 |
-| L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ☐ |
+| L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ✅ |
 | BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp | — | L1-C12 | ☐ |
 | L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ☐ |
 | L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | ☐ |
