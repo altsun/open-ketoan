@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/kho
+// [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: sự việc mang sourceRef.version = số bản của phiếu nguồn
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01): lưu là xuất, thủ kho nhập xác nhận mới nhập (đóng góp)
 /**
  * PHIẾU CHUYỂN KHO (KHO01) — lập trên phần mềm kế toán, cả hai đầu trên một phiếu (bảng stock_transfer_docs, 0099).
@@ -296,8 +297,15 @@ async function nextVersion(trx: Db, tenantId: string, docKey: string) {
   return ((await documentStatusIn(trx, tenantId, docKey))?.version ?? 0) + 1;
 }
 
+// Số bản của phiếu tại lúc dựng sự việc (PHASE-048 S048-8, D048-10): trigger sổ chứng từ chung đã ghi bản này trong cùng giao dịch.
+async function kemPhienBan(trx: Db, tenantId: string, raw: Record<string, unknown>) {
+  const src = raw.sourceRef as { id: string };
+  const b = (await sql<{ version: number }>`SELECT version FROM business_documents WHERE tenant_id = ${tenantId} AND doc_ref = ${`kho.transfer:${src.id}`}`.execute(trx)).rows[0];
+  return b ? { ...raw, sourceRef: { ...src, version: Number(b.version) } } : raw;
+}
+
 async function ingest(trx: Db, auth: AuthContext, raw: Record<string, unknown>) {
-  const parsed = ingestDocumentSchema.safeParse(raw);
+  const parsed = ingestDocumentSchema.safeParse(await kemPhienBan(trx, auth.tenantId, raw));
   if (!parsed.success) throw Errors.validation('Chứng từ chuyển kho dựng từ phiếu không đúng khuôn', zodIssueTexts(parsed.error));
   await postDocumentIn(trx, auth, parsed.data as IngestDocument, { post: true, force: true });
   const e = (await sql<{ status: string; error_message: string | null }>`SELECT status, error_message FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${String(raw.docKey)}`.execute(trx)).rows[0];
