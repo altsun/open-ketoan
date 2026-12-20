@@ -9,8 +9,8 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Điểm | **87 / 100** |
-| Bước | 19 ✅ · 11 🟡 · 2 chưa / 32 |
+| Điểm | **89 / 100** |
+| Bước | 21 ✅ · 11 🟡 · 1 chưa / 33 |
 | Ca nghiệm thu | 17 đạt · 1 đỏ · 0 chưa chạy / 18 |
 | Lỗ đã chứng minh, chưa vá | BL-H4 |
 | Ca nền hồi quy | không |
@@ -51,7 +51,8 @@
 | S028-29 | Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được ([82 §4](82-B-LITE-CHUOI-PH… | ✅ |
 | S028-30 | Δ5: phiếu chuyển kho giữ mã người ổn định `created_actor`, `edited_actor`, `shipped_actor` (0261, [82 §3](8… | ✅ |
 | S028-31 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng | ✅ |
-| S028-32 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài kh… | ☐ |
+| S028-32 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài kh… | ✅ |
+| S028-33 | Tệp đính kèm: lệnh gắn tệp và xem danh sách theo `docRef` tính theo chi nhánh của chứng từ; bên nhận phiếu … | ✅ |
 
 ## Ca nghiệm thu
 
@@ -80,7 +81,6 @@
 
 | Lúc sinh | Test chạy lúc | Điểm | Ca đạt / đỏ / chưa |
 |---|---|---|---|
-| 2026-12-19 07:38 PM | 2026-12-19 07:36 PM | 83 | 11 / 1 / 0 |
 | 2026-12-19 09:03 PM | 2026-12-19 07:36 PM | 82 | 11 / 1 / 0 |
 | 2026-12-19 09:18 PM | 2026-12-19 09:07 PM | 84 | 12 / 1 / 0 |
 | 2026-12-20 12:06 AM | 2026-12-19 11:21 PM | 85 | 16 / 1 / 0 |
@@ -89,3 +89,5 @@
 | 2026-12-20 12:10 PM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
 | 2026-12-20 12:50 PM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
 | 2026-12-20 01:02 PM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
+| 2026-12-20 02:38 PM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
+| 2026-12-20 03:20 PM | 2026-12-20 12:43 AM | 89 | 17 / 1 / 0 |

@@ -49,6 +49,8 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-19 07:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — trả chỗ S014-18 (feat/s014-18-sc-flow-5): xong trong PR mã này -->
 <!-- [2026-12-19 08:20 PM Johnny Chu - Chu Hoàng Anh] README-EXP — trả chỗ (docs/readme-bo-campaign-value, giữ chỗ ở #2070): xong trong PR mã này — README bỏ khối campaign + value, video đủ chiều rộng -->
 <!-- [2026-12-19 07:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — trả chỗ S014-17 (feat/s014-17-scoreboard-phase): xong trong PR mã này -->
+<!-- [2026-12-20 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-33 (fix/s028-33-tep-theo-chung-tu): PR mã #2197 đã vào main -->
+<!-- [2026-12-20 02:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-32 (fix/s028-32-chi-nhanh-ban-ghi-2): PR mã #2193 đã vào main -->
 <!-- [2026-12-20 12:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-31 (fix/s028-31-chi-nhanh-ban-ghi): PR mã #2183 đã vào main -->
 <!-- [2026-12-20 11:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-30 (feat/s028-30-ma-nguoi-kho01): PR mã #2175 đã vào main — mã người ổn định trên phiếu chuyển kho, migration 0261 -->
 <!-- [2026-12-20 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — trả chỗ S028-17 (fix/s028-17-ve-sso-mot-lan): PR mã #2169 đã vào main — vé đăng nhập dùng một lần; phần hạn phiên chờ lane R -->
@@ -233,8 +235,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| APP · ATR-05 — chạy bộ test `apps/api` bằng `bizcity-test` của lõi (open-silk PHASE-007): thêm cấu hình, so kết quả với `npm test`; công cụ dev, tự chọn dùng, `npm test` và CI không đổi <!-- [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] ATR-05 — giữ chỗ theo R-FLOW-1 --> | — | `bizcity.test.json`; `docs/phat-trien.md`; `docs/audits/ATR-05-BIZCITY-TEST.md`; `CHANGELOG.md` | hoanganh8389 (phiên Claude, atr-05-bizcity-test) | `feat/atr-05-bizcity-test` | đang làm | 2026-12-20 |
-| PHASE-028 · S028-32 — đăng ký chi nhánh của bản ghi cho lệnh theo mã (đợt 2) <!-- [2026-12-20 01:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: giữ chỗ theo R-FLOW-1 --> | S028-32 | `apps/api/src/modules/access/chi-nhanh-tep.ts`; `apps/api/src/modules/bank-accounts/bank-account.routes.ts`; `apps/api/src/modules/reference-documents/reference-document.routes.ts`; `apps/api/src/phan-he/loi.ts`; `apps/api/src/phan-he/mua-hang/index.ts`; `apps/api/src/phan-he/tai-san/index.ts`; `apps/api/test/pham-vi-ban-ghi-khac.test.ts`; `docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/**` | hoanganh8389 (phiên Claude, erp-auth-b-lite) | `fix/s028-31-chi-nhanh-ban-ghi` | đang làm | 2026-12-20 |
 <!-- [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21 xong (#2185), trả chỗ -->
 <!-- [2026-12-20 12:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-22 xong, trả chỗ; mở rộng phạm vi S048-21 -->
 <!-- [2026-12-15 02:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-25 lát 1 (feat/s047-25-thanh-phan-chung); giữ chỗ #1847. Checklist S047-25 chờ S047-6 trả thư mục tài liệu PHASE-047 -->
@@ -421,4 +421,5 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-16 09:04 AM Võ Hoàng] PHASE-047 — trả chỗ S047-P0 (fix/s047-p0-cum-tu-bot): #1890 đã vào dev; cum-tu.json không còn dòng của tôi giữ (đóng góp) -->
 <!-- [2026-12-16 09:22 AM Võ Hoàng] PHASE-047 — trả chỗ MH-12 (feat/mh12-quyen-dong): #1895 đã vào dev; ChungTuPage.tsx, 30-BANG-DIEM.md không còn dòng của tôi giữ (đóng góp) -->
 <!-- [2026-12-16 10:34 AM Võ Hoàng] PHASE-047 — trả chỗ MH-17 / MH-18 (feat/mh17-mh18-bo-loc-man-nho): #1909 đã vào dev; ChungTuPage.tsx, ThanhDanhSach.tsx, khung.css, 30-BANG-DIEM.md không còn dòng của tôi giữ (đóng góp) -->
+<!-- [2026-12-20 03:02 PM Johnny Chu - Chu Hoàng Anh] ATR-05 — trả chỗ (feat/atr-05-bizcity-test): xong khi PR này vào main; bizcity.test.json, docs/phat-trien.md, docs/audits/ATR-05-BIZCITY-TEST.md không còn dòng của tôi giữ -->
 <!-- [2026-12-13 02:00 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — xong và đã merge (#1587); nhả chỗ -->

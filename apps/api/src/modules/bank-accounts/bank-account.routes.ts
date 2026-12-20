@@ -16,7 +16,12 @@ import { ok } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { quyTac } from '@bizcity/platform/core/quy-tac';
+import { sql } from 'kysely';
+import { dangKyChiNhanhBanGhi, motMa } from '../access/quyen-chi-nhanh.js';
 
+// [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: sửa / xoá theo chi nhánh của tài khoản; tài khoản dùng chung (không chi nhánh) giữ như cũ
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/bank-accounts\/:code$/, tra: async (t, p) => (p.code ? motMa((await sql<{ c: string | null }>`
+  SELECT branch_code AS c FROM bank_accounts WHERE tenant_id = ${t} AND code = ${p.code}`.execute(db)).rows) : []) });
 const tags = ['Danh mục: Tài khoản ngân hàng'];
 
 export async function bankAccountRoutes(app: FastifyInstance): Promise<void> {

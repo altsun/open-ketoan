@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 34
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 463
+      "count": 465
     }
   ],
   "items": [
@@ -6247,21 +6247,30 @@
       "phase": "PHASE-028",
       "title": "Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài khoản ngân hàng, Giá mua, Tệp đính kèm",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-31-chi-nhanh-ban-ghi",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-028 · S028-32 — đăng ký chi nhánh của bản ghi cho lệnh theo mã (đợt 2)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
       "facet": "F2",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 41
+    },
+    {
+      "id": "S028-33",
+      "phase": "PHASE-028",
+      "title": "Tệp đính kèm: lệnh gắn tệp và xem danh sách theo docRef tính theo chi nhánh của chứng từ; bên nhận phiếu chuyển kho xem và tải được",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 42
     },
     {
       "id": "S029-1",
