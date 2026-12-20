@@ -27,6 +27,9 @@ import { defineAction, mountActions, type ActionContext, type ActionDef, type Ac
 import { loadWorkflow, type WorkflowStep } from '../../../core/workflow.js';
 import { documentNumbers, voucherService } from '../../../kernel/public.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
+// [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: lệnh theo mã đề nghị thanh toán tính chi nhánh của bản ghi, không theo header X-Chi-Nhanh
+import { dangKyChiNhanhBanGhi, theoBang } from '../../../modules/access/quyen-chi-nhanh.js';
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/payment-requests\/:id(\/.*)?$/, tra: theoBang('payment_requests') });
 
 const tags = ['Yêu cầu thanh toán'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
