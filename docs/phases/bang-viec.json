@@ -13128,10 +13128,10 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude)",
-        "branch": "feat/phase-048-s8-phien-ban-nguon",
+        "branch": "feat/phase-048-s8-pos",
         "state": "đang làm",
         "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-8 — sự việc kế toán mang phiên bản phiếu nguồn (sourceRef.version, lõi 0.9.8), đợt…"
+        "dot": "PHASE-048 · S048-8 — đợt 2: máy bán POS gửi số bản phiếu nguồn (đơn bán, phiếu trả, gửi lại)"
       },
       "modules": [
         "chung-tu",
