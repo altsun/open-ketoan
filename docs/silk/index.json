@@ -365,7 +365,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "5700fef955d219c059ef05e8970a8ec0563ae848",
+      "commit": "f6c8ed53245411d020bd355a63494b07a56f91d5",
       "path": "docs/silk/catalog.item-identity.silk.md",
       "relations": {
         "requires": [],
