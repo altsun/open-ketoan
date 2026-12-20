@@ -182,7 +182,7 @@ export async function saveInternalUnits(tx: ActionTx, auth: AuthContext, input: 
        WHERE r.unit_id IS DISTINCT FROM u.id ORDER BY 1, 2`.execute(trx)).rows;
     if (day.length) throw Errors.validation(`Đơn vị công nợ phải tự là đơn vị của chính nó. Khai thêm cho: ${ke(day.map((x) => `${x.unit} (từ ${ddmmyyyy(x.d)})`))}`, { units: day });
     const khac = (await docDonVi(trx, tid, tu)).filter((r) => r.unit_code && khacPhapNhan(r.tax_id, r.unit_tax));
-    if (khac.length) throw Errors.validation(`MST cho thấy là pháp nhân khác, không dùng công nợ nội bộ (mua bán ghi phải thu, phải trả thường). Chọn "Không thuộc" cho: ${ke(khac.map((r) => `${r.code} → ${r.unit_code}`))}`, { branches: khac.map((r) => r.code) });
+    if (khac.length) throw Errors.validation(`MST cho thấy là pháp nhân khác, không dùng công nợ nội bộ (mua bán ghi phải thu, phải trả thường). Chọn "Không thuộc đơn vị nào" cho: ${ke(khac.map((r) => `${r.code} → ${r.unit_code}`))}`, { branches: khac.map((r) => r.code) });
     const sau = new Map((await capDaGhi(trx, tid, tu)).map((c) => [`${c.f}|${c.t}|${c.d}`, c]));
     const lech = truoc.filter((c) => { const s = sau.get(`${c.f}|${c.t}|${c.d}`); return !s || s.state !== c.state || s.fu !== c.fu || s.tu !== c.tu; });
     if (lech.length) {

@@ -68,7 +68,7 @@ export function DonViCongNoPage() {
           <button type="button" className="btn" disabled={!soSua} onClick={() => { setNhap({}); setLoc('tat-ca'); }}>{t('thiet-lap:dvcn.discard')}</button>
           <button type="button" className="btn btn-primary" disabled={!soSua} onClick={() => { luu.reset(); setHoi(true); }}>{soSua ? t('thiet-lap:dvcn.save_n', { n: soSua }) : t('thiet-lap:dvcn.save')}</button>
         </>} />
-      <div className="card">
+      <div className="card" style={{ padding: 12, marginBottom: 8 }}>
         <Field label={t('thiet-lap:dvcn.date')} hint={soSua ? t('thiet-lap:dvcn.date_hint') : undefined}>
           <NgayInput value={date} disabled={!!soSua} onChange={(e) => { setXong(''); setDate(e.target.value); }} />
         </Field>
