@@ -5,7 +5,7 @@
 
 ## 1. Hiện trạng đã đo
 
-`apps/api/test/bl-03-mot-lan-thu-mot-but-toan.test.ts` (tệp vào bằng PR sau, khi dòng giữ chỗ đã ở `main`; 6/6 trên `2fafe1db5`), số liệu giả lập: phiếu bán có `payments` 400.000 và phiếu `customer_payment` 400.000 cho cùng bill, cùng mã giao dịch ⇒ tiền mặt trên sổ **800.000**. Đúng như vậy cả khi phiếu thu đến trước và khi hai cửa gửi đồng thời.
+apps/api/test/bl-03-mot-lan-thu-mot-but-toan.test.ts (tệp vào bằng PR sau, khi dòng giữ chỗ đã ở `main`; 6/6 trên `2fafe1db5`), số liệu giả lập: phiếu bán có `payments` 400.000 và phiếu `customer_payment` 400.000 cho cùng bill, cùng mã giao dịch ⇒ tiền mặt trên sổ **800.000**. Đúng như vậy cả khi phiếu thu đến trước và khi hai cửa gửi đồng thời.
 
 Đối chứng cùng tệp: hai lần trả **thật** cùng 400.000 trên một bill 1.000.000 đều được nhận. Vì vậy **mã bill + số tiền + hình thức không phân biệt được** lần thu trùng với lần trả tiếp; không dùng chúng làm khoá.
 
