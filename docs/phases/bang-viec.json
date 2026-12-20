@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 34
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 462
+      "count": 463
     }
   ],
   "items": [
@@ -13345,15 +13345,9 @@
       "phase": "PHASE-048",
       "title": "Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về; phí, hoàn tiền (T24, Q4a)",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude)",
-        "branch": "feat/phase-048-s21-qr-cong-ty",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-21 — phía công ty của tiền QR: nhân sổ dựng Nợ 113 / Có 33681 theo từng bill khi m…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "tong-hop"
       ],

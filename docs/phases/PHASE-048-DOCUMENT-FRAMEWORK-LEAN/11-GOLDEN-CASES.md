@@ -45,6 +45,6 @@ Dữ liệu: 500 chi nhánh, cây 10 cấp. Đo p50 / p95 / p99 của:
 |---|---|
 | PASS (21) | T01–T07, T10, T12–T23, T25 |
 | Một phần (2) | T08: 5 / 6 tình huống, "trả đủ bằng chứng từ trả nợ nội bộ" chờ Q4. T09: chặn khác tenant ở CSDL đạt; quyền shop A / B trên màn truy xuống chưa có |
-| BLOCKED (2) | T11: chưa có dữ liệu thật được phép. T24: chờ Q4 |
+| BLOCKED (1) | T11: chưa có dữ liệu thật được phép. T24 đã có test ở S048-21 |
 
 T05 ở `document-framework-048-w4`; T01–T04, T06, T08–T10 ở `document-framework-048-p0`; T07, T12–T25 ở `document-framework-048-p0-doi-soat`.
