@@ -39,4 +39,5 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [23](23-BAN-GIAO-P0.md) | Bàn giao P0: mã ở đâu, việc còn lại, câu trả lời Q1–Q6 còn trái nhau |
 | [23-BAN-GIAO-P0](23-BAN-GIAO-P0.md) | bàn giao P0 giữa hai phiên (lịch sử) |
 | [24-THIET-KE-S048-19-20](24-THIET-KE-S048-19-20.md) | chữ chốt S048-19 (bên nhận ghi phải trả nội bộ), chỗ vướng của S048-20 (trả nợ nội bộ) <!-- [2026-12-20 08:59 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 23, 24 --> |
+| [25-THIET-KE-S048-22](25-THIET-KE-S048-22.md) | chữ chốt S048-22 (màn khai đơn vị công nợ nội bộ), ngày bắt đầu, phiếu xác nhận của kế toán trưởng, điều kiện bật <!-- [2026-12-20 09:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 25 --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |
