@@ -79,6 +79,7 @@
 
 - **Ảnh hưởng:** người dùng mở kế toán từ WP bị đăng xuất sau 2 giờ (mở lại từ WP là vào), vì quyền trong vé không theo kịp thay đổi bên WP. Đặt `WP_SSO_TTL_HOURS` để đổi.
 - **Vé SSO một lần** nằm ở `apps/api/src/modules/auth/wp-sso.ts` (nhớ băm chữ ký tới khi vé hết hạn, trong tiến trình) — không phải lõi nhưng đi cùng đợt.
+- **Chữ chốt 2026-12-20 (thay dòng trên)** <!-- [2026-12-20 09:13 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-17: chữ chốt vé một lần -->: vé đã dùng ghi ở CSDL, bảng có sẵn `action_requests` (thao tác `core.auth.wp-sso`, khoá = SHA-256 phần thân vé), không nhớ trong tiến trình, nên đúng cả khi chạy nhiều bản API. Băm phần thân thay cho chữ ký vì cùng một chữ ký viết được nhiều kiểu base64. Vé đến lần hai ⇒ 401 "mở lại từ trang quản trị". Không migration, không lưu vé.
 
 ## 3. Bộ tính `core/authz/*`
 
