@@ -15,6 +15,7 @@
  *   GET /api/v1/reports/profit-by-contract  Lãi lỗ theo hợp đồng (tổng hợp / chi tiết theo tài khoản)
  *   GET /api/v1/reports/debt-by-employee  Công nợ theo nhân viên
  *   GET /api/v1/reports/debt-by-item      Công nợ theo mặt hàng
+ *   GET /api/v1/reports/internal-pairs    Đối soát nội bộ theo cặp đơn vị hạch toán
  *   GET /api/v1/reports/document-checks   Kiểm tra chứng từ, hoá đơn
  *   GET /api/v1/reports/journal           Sổ nhật ký chung
  *   GET /api/v1/reports/partner-balances  Tổng hợp công nợ theo đối tượng
@@ -33,6 +34,7 @@ import { z } from 'zod';
 import { authOf, requirePermission } from '../../../core/auth.js';
 import { ok, pageMeta, pageQuerySchema, queryBool } from '../../../core/http.js';
 import { reportService } from './report.service.js';
+import { internalPairs } from './debt-reports.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
@@ -319,6 +321,13 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       }),
     },
     handler: async (req) => ok(await reportService.debtByItem(authOf(req), req.query)),
+  });
+
+  // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: đọc bizcity_internal_pair_reconciliation cho màn TC02; không có tham số chi nhánh nên người bị giới hạn chi nhánh không đọc được (NT-HT-003)
+  r.get('/api/v1/reports/internal-pairs', {
+    preHandler: pre,
+    schema: { tags, summary: 'Đối soát nội bộ theo cặp đơn vị hạch toán, số dư tới ngày', querystring: ranged.pick({ to: true }) },
+    handler: async (req) => ok(await internalPairs(authOf(req).tenantId, req.query.to)),
   });
 
   r.get('/api/v1/reports/document-checks', {

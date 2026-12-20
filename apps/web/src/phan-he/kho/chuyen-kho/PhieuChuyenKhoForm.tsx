@@ -36,7 +36,7 @@ interface ItemRow { sku: string; name: string; unit: string }
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction, batDauSua, onMoPhieu }: {
+export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction, batDauSua, onMoPhieu, quyen }: {
   value: CkDoc; saving: boolean; error: unknown;
   onSave: (d: CkInput, close: boolean) => void; onClose: () => void; onReceive?: () => void;
   /** Thao tác trên phiếu đã ghi (duyệt xuất, điều chỉnh, xác nhận, phiếu điện tử). */
@@ -45,6 +45,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   batDauSua?: boolean;
   /** [2026-12-10 kiennt] NT-KHO-014 — mở phiếu trả / phiếu gốc (đóng góp) */
   onMoPhieu?: (id: string) => void;
+  /** [2026-12-19 09:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: thao tác KHO01 người dùng được làm (useThaoTac) — ẩn nút không có quyền; máy chủ vẫn gác */
+  quyen: Record<string, boolean>;
 }) {
   const { t } = useT();
   const isNew = !value.id;
@@ -220,20 +222,20 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
         {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {posted && !adj && <>
-          <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>
-          {!value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
+          {quyen.dieuChinh && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>}
+          {quyen.sua && !value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
         </>}
-        {adj && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}
+        {adj && quyen.dieuChinh && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}
       </>}
       chanPhai={<>
         {draftLike && !readOnly && <>
           <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>
-          <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>
+          {quyen.duyetXuat && <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>}
         </>}
         {adj && <>
           <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Ghi nội dung điều chỉnh — sổ chưa đổi'} onClick={() => void save(false)}>Ghi</button>
-          {adj.both && !adj.confirmedBy && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bên nhận đồng ý điều chỉnh hai đầu (phiếu đã nhận)'} onClick={() => doAct(() => ckApi.adjustConfirm(value.id))}>Bên nhận xác nhận</button>}
-          <button className="btn btn-primary" disabled={saving || problems.length > 0 || (adj.both && !adj.confirmedBy)} title={saving ? 'Đang ghi…' : problems.join('; ') || (adj.both && !adj.confirmedBy ? 'Chờ bên nhận xác nhận' : 'Đảo bút toán bản đã duyệt, ghi bản điều chỉnh')} onClick={() => void duyetDieuChinh()}>Duyệt điều chỉnh</button>
+          {quyen.nhan && adj.both && !adj.confirmedBy && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bên nhận đồng ý điều chỉnh hai đầu (phiếu đã nhận)'} onClick={() => doAct(() => ckApi.adjustConfirm(value.id))}>Bên nhận xác nhận</button>}
+          {quyen.duyetDieuChinh && <button className="btn btn-primary" disabled={saving || problems.length > 0 || (adj.both && !adj.confirmedBy)} title={saving ? 'Đang ghi…' : problems.join('; ') || (adj.both && !adj.confirmedBy ? 'Chờ bên nhận xác nhận' : 'Đảo bút toán bản đã duyệt, ghi bản điều chỉnh')} onClick={() => void duyetDieuChinh()}>Duyệt điều chỉnh</button>}
         </>}
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
