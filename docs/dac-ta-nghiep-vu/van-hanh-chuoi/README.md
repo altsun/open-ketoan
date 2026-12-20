@@ -1,7 +1,7 @@
 # Vận hành chuỗi cửa hàng: mockup, hiện trạng và việc cần làm
 <!-- [2026-12-20 01:52 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — README bộ mockup vận hành chuỗi -->
 
-Mười hai màn cho chuỗi khoảng 700 cửa hàng, từ phát hiện sai lệch tới khoá kỳ và báo cáo tổng hợp. **Mọi số liệu và tên là giả lập. Prototype không phải chức năng đã triển khai.** Bản nháp, chờ kế toán trưởng duyệt.
+Mười hai màn cho chuỗi khoảng 700 cửa hàng, từ phát hiện sai lệch tới khoá kỳ và báo cáo tổng hợp. **Mọi số liệu và tên là giả lập. Prototype không phải chức năng đã triển khai.** Chủ dự án đã duyệt mockup ngày 20/12/2026; chưa nghiệm thu trên phần mềm thật.
 
 ## Mở ở đâu
 

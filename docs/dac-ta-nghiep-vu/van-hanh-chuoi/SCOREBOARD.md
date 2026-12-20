@@ -46,7 +46,8 @@ Tách riêng, không quy đổi sang điểm phần mềm.
 | Phép kiểm tự động trên prototype | 115 / 115 |
 | Yêu cầu có điều kiện nghiệm thu | 42 / 42 |
 | Ca của bản rà soát 24 ca đã dựng đủ | 20 / 24; còn thiếu một phần ở ca 09, 15, 17, 21 |
-| Màn được kế toán trưởng duyệt | 0 / 12 |
+| Mockup được chủ dự án duyệt | 12 / 12, ngày 20/12/2026 |
+| Màn được nghiệm thu trên phần mềm thật | 0 / 12 |
 | Chức năng đã triển khai từ bộ này | 0 |
 
 Làm xong BL-01 tới BL-06 thì chấm lại, chỉ tính phần có test chạy trên phần mềm thật.

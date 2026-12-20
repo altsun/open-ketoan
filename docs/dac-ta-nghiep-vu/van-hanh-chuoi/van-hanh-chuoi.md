@@ -2,7 +2,7 @@
 
 # Vận hành chuỗi cửa hàng: từ chứng từ tới báo cáo tổng hợp
 
-Ngày 20/12/2026 · Phiên bản 0.1 · **Bản nháp, chờ kế toán trưởng duyệt** · Dữ liệu trong tài liệu là dữ liệu giả lập
+Ngày 20/12/2026 · Phiên bản 0.1 · **Chủ dự án đã duyệt mockup 12 màn ngày 20/12/2026; chưa nghiệm thu trên phần mềm thật** · Dữ liệu trong tài liệu là dữ liệu giả lập
 
 > Yêu cầu: rà soát Open-Kế toán cho chuỗi khoảng 700 cửa hàng, làm mockup bấm thử được cho 12 tình huống, khoanh đỏ phần còn thiếu, ghi nghiệp vụ và tiêu chí nghiệm thu.
 
@@ -628,7 +628,7 @@ Không tạo bảng sổ mới, không thêm bảng khách, hàng hay chi nhánh
 - **Không đổi luật định khoản trong đợt này.** Các màn đọc từ sổ; thao tác tạo chứng từ vẫn đi qua cửa nạp hiện có.
 - Ngày bật chính sách theo đơn vị công nợ do chủ dự án quyết. Trước ngày đó, M10 vẫn phải nói rõ đang tính theo nhóm giá vốn.
 - Nhận thiếu tiền nộp: phần chênh nằm ở tiền đang chuyển tới khi có kết luận, không tự ghi chi phí.
-- Phần hoá đơn vượt thực nhận: cần kế toán trưởng chốt cách ghi (Q-04).
+- Phần hoá đơn vượt thực nhận: chưa ghi nợ phần chênh, chỉ theo dõi ở cột "chờ chốt" (Q-04 đã chốt).
 - Loại trừ chỉ nằm trên bộ báo cáo tổng hợp. Sổ của từng đơn vị và báo cáo riêng giữ nguyên.
 - Hàng chưa có giá: không lập bút toán 0 đồng; hiện số hộp và chữ "Chưa có giá".
 
@@ -756,13 +756,13 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 | Mockup và kết quả mong đợi | 10 | Đã đặc tả | 7 | 12 màn, 41 trạng thái |
 | Quy tắc và ví dụ | 15 | Đã đặc tả | 10,5 | R01–R12, ví dụ tính lại độc lập |
 | Yêu cầu chức năng | 10 | Đã đặc tả | 7 | 42 yêu cầu, yêu cầu nào cũng có ca nghiệm thu |
-| Kế toán và toàn vẹn dữ liệu | 10 | Đang chờ | 3 | Chờ Q-03, Q-04, Q-05 |
-| Ngoại lệ và phân quyền | 10 | Đang chờ | 3 | Chờ Q-02, Q-07 |
+| Kế toán và toàn vẹn dữ liệu | 10 | Đã đặc tả | 7 | Q-04, Q-05 đã chốt; Q-03 không chặn |
+| Ngoại lệ và phân quyền | 10 | Đã đặc tả | 7 | Q-02, Q-07 đã chốt |
 | Nghiệm thu | 10 | Đã đặc tả | 7 | 42 ca, chưa chạy trên phần mềm thật |
 | Truy vết và Silk | 5 | Đã đặc tả | 3,5 | Mục 4, 20 |
-| **Cộng** | **100** | | **65** | |
+| **Cộng** | **100** | | **73** | |
 
-**Điều kiện chặn: còn 5** (Q-02, Q-04, Q-05, Q-06, Q-07). Kết luận: **chưa sẵn sàng triển khai** trọn bộ. BL-01, BL-02 và BL-03 không phụ thuộc câu nào ở mục 19 nên làm trước được.
+**Không còn câu hỏi nghiệp vụ nào chặn.** Từng việc vẫn phải giữ chỗ và chờ các phụ thuộc ghi ở backlog. BL-01 và phần đọc của BL-02 làm được ngay; BL-03 cần chốt thiết kế trước.
 
 Điểm của phần mềm hiện tại nằm ở bảng riêng: [SCOREBOARD.md](SCOREBOARD.md).
 
@@ -776,20 +776,22 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 | Delta | 6 quy tắc mới đề xuất |
 | Traceability | 42 / 42 yêu cầu có nguồn và ca nghiệm thu |
 | Continuity | EVOLVE bốn Silk; hai ứng viên mới |
-| Handoff Readiness | Đủ khối bàn giao; còn 10 câu hỏi mở |
+| Handoff Readiness | Đủ khối bàn giao; còn 5 câu hỏi mở, không câu nào chặn |
 | Rediscovery Cost Saved | Chưa đo |
 
 ## 19. Điều cần quyết
 
+**Chủ dự án chốt ngày 20/12/2026:** Q-02, Q-04, Q-05, Q-06, Q-07 theo cột Đề xuất; riêng người nhận S048-23 còn chờ chỉ định. Các câu còn lại chưa chốt và không chặn.
+
 | Mã | Câu hỏi | Đề xuất | Ai quyết | Chặn |
 |---|---|---|---|---|
 | Q-01 | Ghế được giao hồ sơ đang trống thì ai nhận? | Quản lý cấp trên của đơn vị, sau 4 giờ làm việc | Kế toán trưởng | Không |
-| Q-02 | Hạn mức duyệt đặt theo vai trò hay theo từng phân công? Mức nào? | Theo phân công; 50 triệu cho quản lý chi nhánh, uỷ quyền 20 triệu (số ví dụ) | Kế toán trưởng | **Có** |
+| Q-02 | Hạn mức duyệt đặt theo vai trò hay theo từng phân công? Mức nào? | Theo phân công; 50 triệu cho quản lý chi nhánh, uỷ quyền 20 triệu (số ví dụ) | Kế toán trưởng | Đã chốt |
 | Q-03 | Cước mua chia theo số đặt hay số thực nhận? | Theo thực nhận | Kế toán trưởng | Không |
-| Q-04 | Phần hoá đơn vượt thực nhận ghi ở đâu trong lúc chờ nhà cung cấp? | Chưa ghi nợ phần chênh; chỉ theo dõi ở cột "chờ chốt" | Kế toán trưởng | **Có** |
-| Q-05 | Sao kê lấy từ đâu, phí QR ai chịu, ai nhận việc S048-23? | Nhập tệp sao kê trước; HO chịu phí; chủ dự án chỉ định người | Chủ dự án, kế toán trưởng | **Có** |
-| Q-06 | Việc nào chặn khoá kỳ, việc nào chỉ cảnh báo? | Chặn: ca chưa gửi, hàng chưa có giá, lệch thật, chưa khai đơn vị công nợ, hồ sơ còn mở không thuộc loại thiếu hàng. Cảnh báo: hàng và tiền đang đi, mới ghi một phía, hồ sơ thiếu hàng | Kế toán trưởng | **Có** |
-| Q-07 | Có thêm mức quyền "thấy lượng, không thấy giá" cho báo cáo kho không? | Có, mặc định cho thủ kho | Kế toán trưởng | **Có** |
+| Q-04 | Phần hoá đơn vượt thực nhận ghi ở đâu trong lúc chờ nhà cung cấp? | Chưa ghi nợ phần chênh; chỉ theo dõi ở cột "chờ chốt" | Kế toán trưởng | Đã chốt |
+| Q-05 | Sao kê lấy từ đâu, phí QR ai chịu, ai nhận việc S048-23? | Nhập tệp sao kê trước; HO chịu phí; chủ dự án chỉ định người | Chủ dự án, kế toán trưởng | Đã chốt |
+| Q-06 | Việc nào chặn khoá kỳ, việc nào chỉ cảnh báo? | Chặn: ca chưa gửi, hàng chưa có giá, lệch thật, chưa khai đơn vị công nợ, hồ sơ còn mở không thuộc loại thiếu hàng. Cảnh báo: hàng và tiền đang đi, mới ghi một phía, hồ sơ thiếu hàng | Kế toán trưởng | Đã chốt |
+| Q-07 | Có thêm mức quyền "thấy lượng, không thấy giá" cho báo cáo kho không? | Có, mặc định cho thủ kho | Kế toán trưởng | Đã chốt |
 | Q-08 | Bù trừ công nợ nội bộ cần những chữ ký nào? | Kế toán hai bên lập, kế toán trưởng duyệt | Kế toán trưởng | Không |
 | Q-09 | Phiếu nhỏ bị tách để lách hạn mức thì xử lý ra sao? | Cộng dồn theo người lập, nơi nhận và ngày; vượt thì chuyển cấp | Kiểm soát nội bộ | Không |
 | Q-10 | Chuỗi có bán nội bộ có lãi không? | Không thì E04 để ngoài đợt đầu | Kế toán trưởng | Không |
@@ -813,9 +815,9 @@ silk_handoff:
   exceptions: [EX01, EX02, EX03, EX04, EX05, EX06, EX07, EX08]
   requirements: [FR21, FR22, FR23, FR24, FR25, FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR33, FR34, FR35, FR36, FR37, FR38, FR39, FR40, FR41, FR42, FR43, FR44, FR45, FR46, FR47, FR48, FR49, FR50, FR51, FR52, FR53, FR54, FR55, FR56, FR57, FR58, FR59, FR60, FR61, FR62]
   uat: [UAT21, UAT22, UAT23, UAT24, UAT25, UAT26, UAT27, UAT28, UAT29, UAT30, UAT31, UAT32, UAT33, UAT34, UAT35, UAT36, UAT37, UAT38, UAT39, UAT40, UAT41, UAT42, UAT43, UAT44, UAT45, UAT46, UAT47, UAT48, UAT49, UAT50, UAT51, UAT52, UAT53, UAT54, UAT55, UAT56, UAT57, UAT58, UAT59, UAT60, UAT61, UAT62]
-  confirmed: [R05, R06, R07, R08]
-  open_decisions: [Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-10]
-  blocking: [Q-02, Q-04, Q-05, Q-06, Q-07]
+  confirmed: [R05, R06, R07, R08, Q-02, Q-04, Q-05, Q-06, Q-07]
+  open_decisions: [Q-01, Q-03, Q-08, Q-09, Q-10]
+  blocking: []
   sources:
     - docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md
     - docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/26-THIET-KE-S048-21.md
