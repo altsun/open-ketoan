@@ -77,7 +77,7 @@ Mỗi lần lưu ghi một dòng nhật ký kiểm soát có trước, sau và l
 
 ## 5. Điều kiện bật trên dữ liệu thật
 
-1. Kế toán trưởng xác nhận phiếu mục 6.
+1. ✅ Kế toán trưởng xác nhận phiếu mục 6 (20/12/2026).
 2. Màn TI16: không còn dòng chưa khai hoặc có phát hiện chưa xử.
 3. Chủ dự án đồng ý lần cuối. Sau đó mới đặt `bizcity.ke_toan.internal_unit_boundary` = `mapping` từ 01/01/2027 ở HT13.
 
@@ -85,11 +85,11 @@ Mỗi lần lưu ghi một dòng nhật ký kiểm soát có trước, sau và l
 
 | Câu | Nội dung xác nhận | Trả lời |
 |---|---|---|
-| Q1 | Công ty là một đơn vị công nợ. Mỗi chi nhánh phụ thuộc có kế toán riêng là một đơn vị, gồm cửa hàng và kho của chi nhánh. Vùng, tỉnh chỉ là địa lý | ☐ đồng ý ☐ sửa: |
-| Q2 | Chuyển kho khác đơn vị từ 01/01/2027: bên xuất Nợ 13681 / Có hàng tồn, bên nhận Nợ hàng tồn / Có 33681. Bút toán trước ngày này giữ nguyên | ☐ đồng ý ☐ sửa: |
-| Q5 | Lập phiếu xuất kho kiêm vận chuyển nội bộ cho mọi lần chuyển kho giữa hai địa điểm. Chỉ vào sổ thuế khi bán nội bộ có hoá đơn | ☐ đồng ý ☐ sửa: |
+| Q1 | Công ty là một đơn vị công nợ. Mỗi chi nhánh phụ thuộc có kế toán riêng là một đơn vị, gồm cửa hàng và kho của chi nhánh. Vùng, tỉnh chỉ là địa lý | ☑ đồng ý |
+| Q2 | Chuyển kho khác đơn vị từ 01/01/2027: bên xuất Nợ 13681 / Có hàng tồn, bên nhận Nợ hàng tồn / Có 33681. Bút toán trước ngày này giữ nguyên | ☑ đồng ý |
+| Q5 | Lập phiếu xuất kho kiêm vận chuyển nội bộ cho mọi lần chuyển kho giữa hai địa điểm. Chỉ vào sổ thuế khi bán nội bộ có hoá đơn | ☑ đồng ý |
 
-Ngày xác nhận: *chưa có*.
+Ngày xác nhận: **20/12/2026**, đồng ý cả ba câu, không sửa; chủ dự án báo lại. <!-- [2026-12-20 11:18 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — kết quả phiếu xác nhận Q1, Q2, Q5 -->
 
 ## 7. Phạm vi tệp
 

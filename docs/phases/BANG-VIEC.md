@@ -9,10 +9,10 @@
 | Chờ merge | 0 |
 | Bị chặn | 37 |
 | Chưa ai nhận | 226 |
-| Chờ đủ tín hiệu | 95 |
+| Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
 | Xong | 459 |
-| **Tổng** | **858** |
+| **Tổng** | **859** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -27,14 +27,14 @@
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 56 | 19 | 34 | 42 | 151 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 210 | 41 | 1 | 71 | 323 |
+| he-thong | 210 | 42 | 1 | 71 | 324 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
 ## Đang làm (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S028-17](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L26) | PHASE-028 | he-thong | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống WPSSOTTLHOURS (mặc định 2) — chờ dòng Module POS · W1 phần Co… | P1 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `fix/s028-17-ve-sso-mot-lan` |
+| [S028-30](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L39) | PHASE-028 | he-thong | Δ5: phiếu chuyển kho giữ mã người ổn định createdactor, editedactor, shippedactor (0261, 82 §3); chưa đổi quy… | P1 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s028-30-ma-nguoi-kho01` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -348,7 +348,7 @@
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 | [S048-21](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L34) | PHASE-048 | tong-hop | Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về… | P1 | — |
 
-## Chờ đủ tín hiệu (95)
+## Chờ đủ tín hiệu (96)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -400,6 +400,7 @@
 | [S028-13](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L22) | PHASE-028 | he-thong | Vá F2: khoá API không mang quyền người tạo không có (scopePermissions ở core/auth.ts) | P0 | — |
 | [S028-15](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L24) | PHASE-028 | he-thong | Vá F4 (phần ký): ô kế toán trưởng / giám đốc và huỷ chữ ký người khác kiểm theo quyền (periods:lock, payments… | P0 | — |
 | [S028-16](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L25) | PHASE-028 | he-thong | Thu hồi có hiệu lực ngay ở mọi bản API: kiểm phiên không đệm (checkSession, một truy vấn khoá chính users ⋈ t… | P0 | — |
+| [S028-17](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L26) | PHASE-028 | he-thong | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống WPSSOTTLHOURS (mặc định 2) — chờ dòng Module POS · W1 phần Co… | P1 | — |
 | [S028-19](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L28) | PHASE-028 | he-thong | Phạm vi kho ở lần gán và ở cửa nạp (D-AUTH-25, chữ chốt đề xuất 80 §3.3); GET /api/v1/warehouses có id; HT12 … | P1 | — |
 | [S028-20](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L29) | PHASE-028 | he-thong | HT12 giao diện theo khuôn đã có (chỉ gọi API sẵn có): nút "Dùng mẫu" dựng vai trò Công việc từ thư viện TGS (… | P2 | — |
 | [S028-22](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L31) | PHASE-028 | he-thong | Quyền theo loại chứng từ (D-AUTH-19) + quyền kéo theo (D-AUTH-24): sổ đăng ký registerDocumentType, 5 phân hệ… | P1 | — |

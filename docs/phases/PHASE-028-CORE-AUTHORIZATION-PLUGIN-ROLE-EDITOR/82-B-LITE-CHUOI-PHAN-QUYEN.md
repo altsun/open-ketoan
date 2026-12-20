@@ -47,7 +47,7 @@ Ba ca A không đạt: việc tới chỗ ngồi, chuyển việc tồn khi đ�
 | Δ2 | mở `conditions` của luật, khoá điều kiện `sod` | open-silk | ADR |
 | Δ3 | action runtime ghi bằng chứng thẩm quyền vào `audit_logs.after.authz` | open-silk | ADR |
 | Δ4 | `entity_tasks` giao tới chỗ ngồi (vai trò @ phạm vi) + `due_at` | open-silk | ADR |
-| Δ5 | cột `*_actor` (mã người ổn định) trên `stock_transfer_docs` | open-ketoan | migration ở P4 |
+| Δ5 | cột `created_actor`, `edited_actor`, `shipped_actor` (mã người ổn định) trên `stock_transfer_docs`; phiếu cũ để trống, không đoán mã từ tên <!-- [2026-12-20 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: chữ chốt, làm trước P4 --> | open-ketoan | migration 0261 (S028-30) |
 
 ## 3. Lộ trình
 
