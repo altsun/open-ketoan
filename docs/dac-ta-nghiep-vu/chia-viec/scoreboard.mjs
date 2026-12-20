@@ -1,5 +1,7 @@
 // Sinh SCOREBOARD.md (bốn lane) từ lane-*.md và kết quả test. Cách chấm theo R-FLOW-11: 40% bước + 60% ca nghiệm thu.
 //   node scoreboard.mjs                                in tóm tắt, không ghi
+//   node scoreboard.mjs --lane 2                       việc làm được ngay của lane, theo thứ tự
+//   node scoreboard.mjs --viec BL-20                   đề bài của một việc
 //   node scoreboard.mjs --report r.json --write        nạp báo cáo `vitest run --reporter=json --outputFile=r.json` rồi ghi
 //   node scoreboard.mjs --check                        thoát 1 khi checklist sai hoặc SCOREBOARD.md cũ hơn dữ liệu
 // Test được nhận theo mã ca trong tên, vd it('UAT34 nguồn trả 403…'). Mọi test mang mã đó phải đạt. Ca còn lỗi viết it.fails thì thêm "[lỗ còn]" vào tên: tính là ĐỎ.
@@ -22,6 +24,7 @@ const LANE = fs.readdirSync(DAY).filter((f) => /^lane-\d-.*\.md$/.test(f)).sort(
   const l = { tep, so: +tep[5], ten: '', nhom: [] }; let bang = '';
   for (const d of doc(path.join(DAY, tep)).split('\n')) {
     if (d.startsWith('# ')) l.ten = d.slice(2);
+    if (d.startsWith('**Làm trước:**')) l.truoc = d.match(/(BL-\d+|S\d{3}-\w+|L\d-\d+)/g) ?? [];
     if (d.startsWith('## ')) { bang = d.slice(3); if (/^[A-Z]\. /.test(bang)) { const [ten, ts = ''] = bang.split(' · '); l.nhom.push({ ten, ts: /^\d+%$/.test(ts) ? parseInt(ts) : null, ghi: ts, viec: [] }); } }
     const c = o(d); if (!/^\|/.test(d) || /^(Mã|Ca|-+)$/.test(c[0])) continue;
     if (bang.startsWith('Ca nghiệm thu')) { CA[c[0]] = { ten: c[1], nguon: c[2] }; continue; }
@@ -52,7 +55,15 @@ if (arg('--report')) {
 const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => KQ[c]?.kq ?? 'CHUA';
 const cham = (vs) => { const b = vs.filter((v) => v.tt !== '⏸'), c = b.flatMap((v) => v.ca), fb = b.length ? b.reduce((s, v) => s + D[v.tt], 0) / b.length : 0; return { diem: 100 * (c.length ? 0.4 * fb + 0.6 * dem(c, (x) => kq(x) === 'DAT') / c.length : fb), b, c }; };
 const tron = (x) => String(Math.round(x * 10) / 10).replace('.', ','), sanSang = (v) => v.tt === '☐' && !v.con.length;
-const L = ['# Scoreboard bốn lane', '', '<!-- Tệp SINH TỰ ĐỘNG: node docs/dac-ta-nghiep-vu/phan-lane/scoreboard.mjs --write. Không sửa tay: sửa lane-*.md hoặc nạp báo cáo test rồi chạy lại. -->', '', 'Điểm = 40% bước (✅ 1 · 🟡 0,5 · ☐ ⛔ 0 · ⏸ không tính) + 60% ca nghiệm thu. Ca chưa chạy tính 0. Cách dùng: [README](README.md).', '', '## Tổng quan', '', '| Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |', '|---|---:|---:|---:|---:|---|---|'], ghi = {}, chi = [];
+const BLg = Object.fromEntries(doc(path.join(DAY, '../van-hanh-chuoi/BACKLOG.md')).split('\n').filter((d) => /^\| BL-\d+ \|/.test(d)).map((d) => [o(d)[0], o(d)]));
+const deBai = (v) => { const b = BLg[v.ma], l = LANE.find((x) => x.so === v.lane); return [`${v.ma} · lane ${v.lane} · ${v.tt}`, `Việc: ${b?.[1] ?? v.ten}`, ...(b ? [`Nơi sửa: ${b[2]}`, `Xong khi: ${b[3]}`] : []), `Còn chờ: ${v.con.map((x) => tim.has(x) ? `${x} (lane ${tim.get(x).lane}, ${tim.get(x).ten})` : x).join('; ') || 'không'}`, 'Ca nghiệm thu:', ...(v.ca.length ? v.ca.map((c) => `  ${c} [${{ DAT: 'đạt', DO: 'ĐỎ', CHUA: 'chưa chạy' }[kq(c)]}] ${CA[c].ten}`) : ['  theo checklist của phase hoặc trang lane']), `Trang lane: docs/dac-ta-nghiep-vu/chia-viec/${l.tep}`, 'Cách làm: docs/dac-ta-nghiep-vu/chia-viec/CACH-LAM.md'].join('\n'); };
+if (arg('--viec')) { const v = tim.get(arg('--viec')); console.log(v ? deBai(v) : 'Không có việc ' + arg('--viec')); process.exit(v ? 0 : 1); }
+if (arg('--lane')) {
+  const l = LANE.find((x) => x.so === +arg('--lane')); if (!l) { console.error('Không có lane ' + arg('--lane')); process.exit(1); }
+  const vs = l.nhom.flatMap((n) => n.viec), hang = (v) => { const i = (l.truoc ?? []).indexOf(v.ma); return i < 0 ? 99 : i; }, dl = vs.filter((v) => v.tt === '🟡'), ng = vs.filter(sanSang).sort((a, b) => hang(a) - hang(b));
+  console.log([l.ten, '', 'Đang làm: ' + (dl.map((v) => v.ma + ' ' + v.ten).join('; ') || 'không'), 'Làm được ngay, theo thứ tự:', ...ng.map((v, i) => `  ${i + 1}. ${v.ma} ${v.ten}`), '', ...(ng[0] ? ['Đề bài của việc đầu tiên', deBai(ng[0])] : ['Không còn việc nào làm được ngay; xem cột "Còn chờ" ở SCOREBOARD.md'])].join('\n')); process.exit(0);
+}
+const L = ['# Scoreboard bốn lane', '', '<!-- Tệp SINH TỰ ĐỘNG: node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --write. Không sửa tay: sửa lane-*.md hoặc nạp báo cáo test rồi chạy lại. -->', '', 'Điểm = 40% bước (✅ 1 · 🟡 0,5 · ☐ ⛔ 0 · ⏸ không tính) + 60% ca nghiệm thu. Ca chưa chạy tính 0. Cách dùng: [README](README.md).', '', '## Tổng quan', '', '| Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |', '|---|---:|---:|---:|---:|---|---|'], ghi = {}, chi = [];
 for (const l of LANE) {
   const vs = l.nhom.flatMap((n) => n.viec), t = cham(vs), W = l.nhom.filter((n) => n.ts), w = W.reduce((s, n) => s + n.ts, 0);
   const diem = w ? W.reduce((s, n) => s + n.ts * cham(n.viec).diem, 0) / w : t.diem, do_ = t.c.filter((c) => kq(c) === 'DO'), xong = t.b.every((v) => v.tt === '✅') && t.c.every((c) => kq(c) === 'DAT');

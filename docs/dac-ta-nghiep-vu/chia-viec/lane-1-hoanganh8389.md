@@ -1,6 +1,12 @@
 # Lane 1 · hoanganh8389: nền dùng chung
 <!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
 
+## Bắt đầu
+
+**Trợ lý AI nhận trang này:** đọc [cách làm một việc](CACH-LAM.md) trước, chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --lane 1` để lấy việc đầu tiên, rồi báo kế hoạch cho người dùng trước khi sửa mã.
+
+**Đọc thêm:** [Thiết kế phân quyền chuỗi (Δ1 tới Δ5)](../../phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md), [LANES của open-silk](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/LANES.md), [nghiệp vụ M03 tới M05](../van-hanh-chuoi/van-hanh-chuoi.md). Việc trong open-silk theo `AGENTS.md` và CLAIMS của repo đó.
+
 **Phạm vi:** open-silk, `packages/**`, hợp đồng, migration, cửa nạp. Lane khác cần đổi những chỗ này thì ghi yêu cầu vào đây, không tự sửa.
 
 **Làm trước:** L1-01. Ba lane còn lại đang chờ phần phân quyền và giao việc.

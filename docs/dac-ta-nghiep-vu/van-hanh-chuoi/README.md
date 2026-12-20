@@ -15,7 +15,7 @@ Phần bao quanh các màn này (ghế đang ngồi, thẻ, phiếu làm dở, b
 | Xem màn sạch để đánh giá trải nghiệm | [man-hinh-ban-sach.pdf](man-hinh-ban-sach.pdf), khổ A3 |
 | Biết phần mềm đang có gì, thiếu gì | [MA-TRAN-HIEN-TRANG.md](MA-TRAN-HIEN-TRANG.md) |
 | Xem điểm phần mềm hiện tại | [SCOREBOARD.md](SCOREBOARD.md) |
-| Nhận việc | [BACKLOG.md](BACKLOG.md), [phân lane](../phan-lane/README.md) |
+| Nhận việc | [BACKLOG.md](BACKLOG.md), [phân lane](../chia-viec/README.md) |
 
 ## Đi thử một vòng, khoảng 10 phút
 

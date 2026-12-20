@@ -1,6 +1,6 @@
 # Scoreboard bốn lane
 
-<!-- Tệp SINH TỰ ĐỘNG: node docs/dac-ta-nghiep-vu/phan-lane/scoreboard.mjs --write. Không sửa tay: sửa lane-*.md hoặc nạp báo cáo test rồi chạy lại. -->
+<!-- Tệp SINH TỰ ĐỘNG: node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --write. Không sửa tay: sửa lane-*.md hoặc nạp báo cáo test rồi chạy lại. -->
 
 Điểm = 40% bước (✅ 1 · 🟡 0,5 · ☐ ⛔ 0 · ⏸ không tính) + 60% ca nghiệm thu. Ca chưa chạy tính 0. Cách dùng: [README](README.md).
 
@@ -9,8 +9,8 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **0,6** | 0 / 18 | 1 | 0 / 0 / 17 | L1-01, L1-06, L1-11, BL-03, L1-12, L1-13, L1-15 | Đang chạy |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **1** | 0 / 20 | 1 | 0 / 0 / 30 | BL-01, BL-08, BL-20, BL-21, BL-23 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **0** | 0 / 6 | 0 | 0 / 0 / 14 | BL-06, BL-19, BL-09, BL-02 | Chưa bắt đầu |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **1,1** | 0 / 18 | 1 | 0 / 0 / 21 | BL-01, BL-08, BL-20, BL-21, BL-23 | Đang chạy |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **0** | 0 / 8 | 0 | 0 / 0 / 23 | BL-06, BL-19, BL-09, BL-02 | Chưa bắt đầu |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 8 | 0 | 0 / 1 / 22 | BL-17 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -32,10 +32,12 @@ Làm trước những việc ở đầu bảng.
 | L1-09 | 1 | BL-05 (lane 4) |
 | L1-11 | 1 | S048-20 (lane 3) |
 | BL-03 | 1 | BL-18 (lane 2) |
+| BL-01 | 2 | BL-25 (lane 3) |
+| S047-49 | 2 | BL-27 (lane 3) |
+| BL-23 | 2 | BL-25 (lane 3) |
 | BL-06 | 3 | BL-14 (lane 4) |
-| BL-19 | 3 | BL-27 (lane 2) |
-| BL-14 | 4 | BL-25 (lane 2) |
-| BL-17 | 4 | BL-25 (lane 2) |
+| BL-14 | 4 | BL-25 (lane 3) |
+| BL-17 | 4 | BL-25 (lane 3) |
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
@@ -77,7 +79,7 @@ Làm trước những việc ở đầu bảng.
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View: trạng thái dữ liệu, che trường | chưa giao | 2,9 | 0 / 7 | 0 / 2 |
 | B. Bán hàng, dòng tiền, QR | chưa giao | 0 | 0 / 3 | 0 / 6 |
-| C. Không gian làm việc của nhân viên | chưa giao | 0 | 0 / 10 | 0 / 22 |
+| C. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 0 | 0 / 8 | 0 / 13 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -96,18 +98,17 @@ Làm trước những việc ở đầu bảng.
 | BL-22 | ☐ | **L1-12** (lane 1) | L2-C02 chưa chạy |
 | BL-23 | ☐ | — | UAT63 chưa chạy, UAT66 chưa chạy, UAT67 chưa chạy |
 | BL-24 | ☐ | BL-20, **L1-12** (lane 1) | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
-| BL-25 | ☐ | BL-01, **BL-14** (lane 4), **BL-17** (lane 4), BL-23 | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
 | BL-26 | ☐ | BL-23 | UAT69 chưa chạy |
-| BL-27 | ☐ | S047-49, **BL-19** (lane 3) | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 | BL-28 | ☐ | BL-22 | UAT80 chưa chạy |
 | BL-29 | ☐ | **L1-05** (lane 1), BL-24 | UAT83 chưa chạy |
 
-## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ
+## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bàn làm việc
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Mua hàng và chuyển kho | chưa giao | 0 | 0 / 3 | 0 / 7 |
 | B. Công nợ, vốn, chi phí nội bộ | chưa giao | 0 | 0 / 3 | 0 / 7 |
+| C. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 0 | 0 / 2 | 0 / 9 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -117,6 +118,8 @@ Làm trước những việc ở đầu bảng.
 | BL-02 | ☐ | — | UAT50 chưa chạy, UAT51 chưa chạy, UAT52 chưa chạy |
 | S048-20 | ⛔ | **L1-11** (lane 1) | L3-C01 chưa chạy |
 | BL-10 | ☐ | S048-20 | UAT53 chưa chạy, UAT54 chưa chạy, UAT55 chưa chạy |
+| BL-25 | ☐ | **BL-01** (lane 2), **BL-14** (lane 4), **BL-17** (lane 4), **BL-23** (lane 2) | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
+| BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
 ## Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
 
@@ -148,3 +151,4 @@ Làm trước những việc ở đầu bảng.
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
 | 2026-12-20 07:11 PM | 0,6 | 1 | 0 | 0 |
+| 2026-12-20 07:21 PM | 0,6 | 1,1 | 0 | 0 |

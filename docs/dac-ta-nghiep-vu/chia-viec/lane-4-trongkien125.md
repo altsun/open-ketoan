@@ -1,9 +1,15 @@
 # Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
 <!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
 
+## Bắt đầu
+
+**Trợ lý AI nhận trang này:** đọc [cách làm một việc](CACH-LAM.md) trước, chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --lane 4` để lấy việc đầu tiên, rồi báo kế hoạch cho người dùng trước khi sửa mã.
+
+**Đọc thêm:** [Nghiệp vụ M01 tới M05, M12](../van-hanh-chuoi/van-hanh-chuoi.md), [hiện trạng đã đo](../van-hanh-chuoi/MA-TRAN-HIEN-TRANG.md), [mockup](../van-hanh-chuoi/man-hinh-ban-ba.pdf), [thiết kế phân quyền chuỗi](../../phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md).
+
 **Phạm vi:** `modules/tra-cuu/**`, `modules/phan-quyen/**`, cơ cấu tổ chức, hàng việc, khoá kỳ, báo cáo tổng hợp. Đổi bộ tính quyền của lõi thì chuyển lane 1.
 
-**Làm trước:** BL-17. Không chờ ai, và bàn làm việc của lane 2 cần nó.
+**Làm trước:** BL-17. Không chờ ai, và bàn làm việc của lane 3 cần nó.
 
 ## A. Kiểm soát và xử lý ngoại lệ
 

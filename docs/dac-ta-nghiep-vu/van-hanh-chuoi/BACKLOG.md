@@ -1,7 +1,7 @@
 # Việc cần làm cho vận hành chuỗi
 <!-- [2026-12-20 01:52 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — backlog triển khai, chưa giữ chỗ việc nào -->
 
-Viết cho người nhận việc. Việc đã chia cho bốn người: [phân lane](../phan-lane/README.md), tiến độ ở [scoreboard](../phan-lane/SCOREBOARD.md). <!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — trỏ sang phân lane --> **Chưa việc nào được giữ chỗ.** Trước khi viết mã: kiểm [CLAIMS](../../phases/CLAIMS.md), thêm dòng giữ chỗ bằng PR tài liệu (R-FLOW). Việc đụng thứ dùng chung thì chốt thiết kế vào `main` trước. Mã BL chỉ dùng trong thư mục này; khi nhận việc thì gắn vào mã của phase sẵn có, không mở phase mới.
+Viết cho người nhận việc. Việc đã chia cho bốn người: [phân lane](../chia-viec/README.md), tiến độ ở [scoreboard](../chia-viec/SCOREBOARD.md). <!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — trỏ sang phân lane --> **Chưa việc nào được giữ chỗ.** Trước khi viết mã: kiểm [CLAIMS](../../phases/CLAIMS.md), thêm dòng giữ chỗ bằng PR tài liệu (R-FLOW). Việc đụng thứ dùng chung thì chốt thiết kế vào `main` trước. Mã BL chỉ dùng trong thư mục này; khi nhận việc thì gắn vào mã của phase sẵn có, không mở phase mới.
 
 Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một màn; **lớn** là có bảng mới hoặc chạm nhiều phân hệ.
 

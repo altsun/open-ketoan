@@ -12,7 +12,7 @@ Sáu màn về ghế đang ngồi, thẻ, phiếu làm dở, khung chứng từ,
 | Xem màn có khoanh đỏ và điều kiện nghiệm thu | [man-hinh-ban-ba.pdf](man-hinh-ban-ba.pdf), khổ A3 |
 | Xem màn sạch | [man-hinh-ban-sach.pdf](man-hinh-ban-sach.pdf), khổ A3 |
 | Biết phần mềm đang có gì, hai lỗi cần sửa trước | [HIEN-TRANG.md](HIEN-TRANG.md) |
-| Nhận việc | [BACKLOG chung](../van-hanh-chuoi/BACKLOG.md), BL-20 tới BL-29; người làm ở [phân lane](../phan-lane/README.md) |
+| Nhận việc | [BACKLOG chung](../van-hanh-chuoi/BACKLOG.md), BL-20 tới BL-29; người làm ở [phân lane](../chia-viec/README.md) |
 
 ## Đi thử một vòng, khoảng 7 phút
 
