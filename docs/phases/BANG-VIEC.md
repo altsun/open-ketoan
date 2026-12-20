@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 35 |
+| Đang làm | 34 |
 | Chờ merge | 0 |
 | Bị chặn | 37 |
 | Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
-| Xong | 462 |
+| Xong | 463 |
 | **Tổng** | **861** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -25,12 +25,12 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 84 | 5 | 0 | 33 | 122 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
-| tong-hop | 57 | 19 | 34 | 42 | 152 |
+| tong-hop | 58 | 19 | 33 | 42 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 212 | 42 | 0 | 71 | 325 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (35)
+## Đang làm (34)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,7 +68,6 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
-| [S048-21](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L34) | PHASE-048 | tong-hop | Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về… | P1 | hoanganh8389 (phiên Claude) · `feat/phase-048-s21-qr-cong-ty` |
 
 ## Chờ merge (0)
 
@@ -458,6 +457,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (462)
+## Xong (463)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
