@@ -844,6 +844,6 @@ Chỉ là đề nghị. Việc cập nhật Silk đi theo quy trình riêng, sau
 ### Nguồn đã đọc và nguồn thiếu
 
 - Đã đọc: tài liệu PHASE-048 (08, 10, 11, 13, 14, 22, 24, 25, 26, 40), PHASE-028 (82, checklist), mã và test nêu ở ma trận, hai đặc tả PDF (truy vết nội bộ; giao dịch nội bộ và BCTC tổng hợp), phần đầu của hai PDF luồng hạch toán ngày 19/12 (61), bản rà soát 24 ca ngày 20/12.
-- **Thiếu:** `Open-Ketoan-Workspace.pdf` không có trong repo và trên máy. Phần không gian làm việc dựa trên mã hiện hành và yêu cầu, chưa đối chiếu với tệp này.
+- **Thiếu:** `Open-Ketoan-Workspace.pdf` không có trong repo và trên máy. Phần không gian làm việc có [tài liệu riêng](../khong-gian-lam-viec/README.md), dựa trên mã hiện hành và yêu cầu, chưa đối chiếu với tệp này.
 
 Đưa tệp PDF này cho Claude, Codex hoặc Cursor đang mở repo và nói: *"Triển khai BL-01 theo tài liệu này."*

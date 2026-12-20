@@ -44,10 +44,28 @@ Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một m�
 | BL-09 | So bốn bên khi mua giao thẳng | MH21 | UAT38, UAT39, UAT40 | Vừa | Q-03 |
 | BL-19 | Phân biệt "sinh ra nhau" và "cùng giao dịch"; thao tác ngay trên hành trình | HT18 | UAT47, UAT49 | Vừa | Không |
 
+## Không gian làm việc
+<!-- [2026-12-20 04:37 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — thêm đợt không gian làm việc BL-20 tới BL-29 -->
+
+Nghiệp vụ và điều kiện nghiệm thu: [không gian làm việc](../khong-gian-lam-viec/khong-gian-lam-viec.md). Mockup phần này **chưa được chủ dự án duyệt**; BL-20 và BL-21 là sửa lỗi nên làm được ngay.
+
+| Mã | Việc | Nơi sửa | Xong khi | Cỡ | Chờ |
+|---|---|---|---|---|---|
+| BL-20 | Thẻ và phiếu dở tách theo bộ sổ và người dùng; đăng xuất thì dọn khỏi máy. Phiếu dở cũ không rõ của ai thì không hiện cho ai | `apps/web/src/layout/WindowDock.tsx`, `TabWorkspace.tsx`, `apps/web/src/lib/auth.tsx` | UAT81. Phép đo người sau thấy phiếu người trước đổi thành không | Nhỏ | Không |
+| BL-21 | Quá 20 thẻ thì hỏi, không tự đóng thẻ có phiếu dở | `apps/web/src/layout/TabWorkspace.tsx` | UAT72. Phép đo thẻ thứ 21 còn đủ phiếu dở | Nhỏ | Không |
+| BL-22 | Chuyển thẻ, mục ghim, bộ lọc của tôi sang máy chủ bằng phần lõi đã có (`core.me.meta`) | `apps/api` gắn phần lõi; `BoLocCuaToi.tsx` | Đăng nhập máy khác vẫn thấy thẻ và bộ lọc của mình | Vừa | Chữ chốt, vì chạm nền dùng chung |
+| BL-23 | Dải ghế đang ngồi, đổi ghế, xem trước ảnh hưởng | `ChiNhanhLamViec.tsx`, `AppLayout.tsx` | UAT63, UAT66, UAT67 | Vừa | Q-11; giờ hết uỷ quyền chờ Δ1 |
+| BL-24 | Phiếu dở trên máy chủ, nhận ra chứng từ gốc đã đổi, bàn giao | Theo PHASE-047; bảng mới cần chữ chốt | UAT68, UAT70, UAT71, UAT82 | Lớn | BL-20; Q-12, Q-13 |
+| BL-25 | Bàn làm việc theo vai, mẫu bàn | `TongQuanPage.tsx`, HT12 | UAT64, UAT65, UAT77, UAT78, UAT79 | Lớn | BL-01, BL-14, BL-17, BL-23 |
+| BL-26 | Thẻ xét lại quyền khi đổi ghế; khoá thì không tải nội dung | `TabWorkspace.tsx` | UAT69 | Vừa | BL-23 |
+| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | Theo View Framework §8.2 (PHASE-047) | UAT73, UAT74, UAT75, UAT76 | Lớn | BL-19; người giữ PHASE-047 |
+| BL-28 | Bộ lọc dùng chung theo vai | `BoLocCuaToi.tsx`, phần lõi bộ lọc chung | UAT80 | Vừa | BL-22 |
+| BL-29 | Nhật ký ghế, máy, phiếu dở gốc | Nhật ký thao tác | UAT83 | Vừa | Δ3 |
+
 ## Không làm trong đợt này
 
 Bật chính sách đơn vị công nợ, đổi số cũ, viết luật định khoản mới, tạo ACC61D riêng, thêm 12 mục menu.
 
 ## Gợi ý thứ tự
 
-Làm **BL-01 và phần đọc của BL-02 trước**: không chờ ai, sửa đúng chỗ kế toán trưởng dễ kết luận sai nhất. Cùng lúc xin chữ chốt cho BL-03. Q-02, Q-04, Q-05, Q-06, Q-07 đã chốt ngày 20/12/2026; còn cần chỉ định người nhận S048-23.
+Làm **BL-20 và BL-21 ngay**: hai lỗi nhỏ, đang lộ hoặc làm mất phiếu nhập dở. Rồi **BL-01 và phần đọc của BL-02**: không chờ ai, sửa đúng chỗ kế toán trưởng dễ kết luận sai nhất. Cùng lúc xin chữ chốt cho BL-03. Q-02, Q-04, Q-05, Q-06, Q-07 đã chốt ngày 20/12/2026; còn cần chỉ định người nhận S048-23.

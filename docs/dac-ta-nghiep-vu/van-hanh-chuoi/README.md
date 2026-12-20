@@ -3,6 +3,8 @@
 
 Mười hai màn cho chuỗi khoảng 700 cửa hàng, từ phát hiện sai lệch tới khoá kỳ và báo cáo tổng hợp. **Mọi số liệu và tên là giả lập. Prototype không phải chức năng đã triển khai.** Chủ dự án đã duyệt mockup ngày 20/12/2026; chưa nghiệm thu trên phần mềm thật.
 
+Phần bao quanh các màn này (ghế đang ngồi, thẻ, phiếu làm dở, bàn giao): [không gian làm việc](../khong-gian-lam-viec/README.md).
+
 ## Mở ở đâu
 
 | Bạn muốn | Mở |

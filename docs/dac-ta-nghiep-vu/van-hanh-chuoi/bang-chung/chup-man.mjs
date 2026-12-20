@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const DAY = path.dirname(fileURLToPath(import.meta.url)), GOC = path.join(DAY, '..');
 const [PW, CHI = ''] = process.argv.slice(2).filter((x) => !x.startsWith('--')), KHONG = process.argv.includes('--khong-chup');
 const { chromium } = PW ? createRequire(path.resolve(PW, 'x.js'))('playwright') : {}; // tệp khác chỉ nạp danh sách cảnh thì không cần Playwright
 const G = [{ t: 'qr.ghep', a: { sk: 'SK-0107-01', bills: [0, 1] }, ng: 'nga' }], BC = [{ t: 'bc.lap', a: {}, ng: 'tuan' }];
@@ -22,14 +21,14 @@ export const CANH = [
   ['m10', 'm10?cap=NA~PT', 'nga'], ['m10-lech', 'm10?cap=ABC~HT', 'nga'], ['m10-khong-quyen', 'm10', 'binh'],
   ['m11', 'm11', 'minh'], ['m11-chi-nhanh', 'm11?pv=PT', 'mai'], ['m12', 'm12', 'minh'], ['m12-bo', 'm12?the=bo', 'tuan', BC], ['m12-loai-tru', 'm12?the=loaitru', 'tuan'], ['m12-rieng', 'm12?the=rieng', 'tuan'], ['m12-khong-quyen', 'm12?the=bo', 'ha'],
 ];
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export async function chup(GOC, CANH, KHOA) { // GOC: thư mục bộ tài liệu; KHOA: khoá sessionStorage của prototype
   const br = await chromium.launch(); const loi = []; const ds = CANH.filter((c) => !CHI || CHI.split(',').some((x) => c[0] === x || c[0].startsWith(x + '-') || c[0] === x));
   for (const d of ['ba', 'sach']) fs.mkdirSync(path.join(GOC, 'anh', d), { recursive: true });
   const viec = ds.flatMap((c) => [[c, 1600, 900, true], [c, 1600, 900, false], [c, 1366, 768, true], [c, 1366, 768, false]]);
   async function tho() {
     for (let v = viec.shift(); v; v = viec.shift()) {
       const [[ten, url, ng = 'minh', ev = [], n = '2026-12-19 10:00'], w, h, ba] = v; const c = await br.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', (e) => loi.push(`${ten}: lỗi JS ${e.message}`)); p.on('console', (m) => m.type() === 'error' && loi.push(`${ten}: ${m.text()}`));
-      await p.addInitScript((s) => sessionStorage.setItem('okt-mockup-chuoi-1', s), JSON.stringify({ ng, n, ba, ev: ev.map((x) => ({ ...x, n })), mo: {} }));
+      await p.addInitScript((s) => sessionStorage.setItem(s[0], s[1]), [KHOA, JSON.stringify({ ng, n, ba, ev: ev.map((x) => ({ n, ...x })), mo: {} })]);
       await p.goto(pathToFileURL(path.join(GOC, 'prototype', 'index.html')).href + '#' + url); await p.evaluate(() => document.fonts.ready);
       const do_ = await p.evaluate(() => {
         const r = []; if (document.documentElement.scrollWidth > innerWidth + 1) r.push(`trang rộng ${document.documentElement.scrollWidth}/${innerWidth}`);
@@ -47,3 +46,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   await Promise.all(Array.from({ length: 4 }, tho)); await br.close();
   console.log(`${ds.length} cảnh × 2 cỡ × 2 bản; ${loi.length} vấn đề`); for (const l of loi.sort()) console.log(' -', l); process.exitCode = loi.length ? 1 : 0;
 }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await chup(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), CANH, 'okt-mockup-chuoi-1');

@@ -1,6 +1,6 @@
 // Khung: ngữ cảnh (vai, lúc, phạm vi, kỳ), điều hướng bằng địa chỉ, phát lại thao tác, thành phần dùng chung.
 'use strict';
-const KHOA_LUU = 'okt-mockup-chuoi-1';
+const KHOA_LUU = globalThis.KHOA_RIENG || 'okt-mockup-chuoi-1'; // bộ không gian làm việc dùng lại tệp này với khoá riêng
 const LUC = { '2026-12-19 10:00': '19/12/2026 10:00', '2026-12-19 18:00': '19/12/2026 18:00', '2026-12-21 09:00': '21/12/2026 09:00' };
 const MAN = {
   m01: ['Trung tâm kiểm soát chuỗi', 'TC02', 'Tra cứu'], m05: ['Hồ sơ ngoại lệ', 'TC02', 'Tra cứu'], m10: ['Công nợ nội bộ hai chiều', 'TC02', 'Tra cứu'],
