@@ -8,7 +8,7 @@
  *   pbcp  Báo cáo phân bổ chi phí (ACC27 rdlcBCPhanBoChiPhi.rdlc): cộng theo tài khoản chi phí.
  *   bang  Bảng tính khấu hao / phân bổ chi tiết từng tài sản (các cột của màn), nhóm theo loại tài sản, cộng từng nhóm.
  */
-import { date } from '@/lib/format';
+import { date, num as soTheoNgonNgu } from '@/lib/format';
 import { BOOK_SIGNS, LedgerForm, m, mb, qty, screenTemplate, type LedgerCol, type PrintCtx, type PrintTemplate, type Row, type Sign } from '@/components/print';
 import type { AssetKind } from '../AssetPages';
 
@@ -23,7 +23,7 @@ export interface RegisterSheet { code: string; title: string; from: string; to: 
 const oneBranch = (codes: string) => (codes && !codes.includes(',') ? codes : undefined);
 const branchInfo = (codes: string, ctx: PrintCtx): Row[] => (codes.includes(',') ? [['Chi nhánh', codes.split(',').map((c) => ctx.branchName(c) || c).join(', ')]] : []);
 const monthYear = (d: string) => (d ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
-const rate = (months: number) => (months ? (1200 / months).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '');
+const rate = (months: number) => (months ? soTheoNgonNgu(1200 / months, 2) : '');
 const KIND_TEXT: Record<string, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
 const REPORT_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, ...BOOK_SIGNS.slice(1)];
 const byKey = <R,>(rs: R[], k: (r: R) => string) => [...rs].sort((a, b) => k(a).localeCompare(k(b)));
@@ -107,7 +107,7 @@ const pbcp: PrintTemplate<RegisterSheet> = {
           money('cost', 'Tổng chi phí'),
           money('opening', 'Đã phân bổ đầu kỳ'),
           money('charge', 'Số phân bổ lần này'),
-          { key: 'tl', h: 'Tỷ lệ (%)', w: 60, center: true, v: (x) => (all ? ((x.charge / all) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '') },
+          { key: 'tl', h: 'Tỷ lệ (%)', w: 60, center: true, v: (x) => (all ? soTheoNgonNgu((x.charge / all) * 100, 2) : '') },
           money('remaining', 'Còn phải phân bổ'),
         ],
       }} />

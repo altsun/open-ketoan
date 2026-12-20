@@ -12,6 +12,7 @@ import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { P } from '../du-lieu';
 import './dieu-khoan.css';
+import { num } from '@/lib/format';
 
 export interface DieuKhoan { title: string; content: string }
 export interface MauDk { code: string; title: string; content: string; isActive: boolean; updatedAt?: string; updatedBy?: string }
@@ -36,7 +37,7 @@ export function loiDieuKhoan(ds: DieuKhoan[], goc: DieuKhoan[]) {
     if (!tieu && !nd) return; n++;
     const e: { title?: string; content?: string } = {};
     if (tieu.length > DK_MAX.tieuDe) e.title = `Tối đa ${DK_MAX.tieuDe} ký tự`;
-    if (nd.length > DK_MAX.noiDung) e.content = `Tối đa ${DK_MAX.noiDung.toLocaleString('vi-VN')} ký tự (đang ${nd.length.toLocaleString('vi-VN')})`;
+    if (nd.length > DK_MAX.noiDung) e.content = `Tối đa ${num(DK_MAX.noiDung)} ký tự (đang ${num(nd.length)})`;
     if (!cu.has(khoa(t))) { if (!tieu) e.title = 'Nhập tiêu đề'; if (!nd) e.content = 'Nhập nội dung'; }
     if (e.title || e.content) { dong[i] = e; list.push(`Điều khoản bổ sung dòng ${i + 1}: ${[e.title, e.content].filter(Boolean).join(', ').toLowerCase()}`); }
   });
@@ -78,7 +79,7 @@ export function DieuKhoanBoSung({ ds, onChange, goc, daKiem }: { ds: DieuKhoan[]
             {e?.title && <small className="dk-loi">{e.title}</small>}
             {!e?.title && goiY && <small className="dk-goi-y">{goiY}</small>}
           </div>
-          <div className={`dk-o dk-noi${e?.content ? ' o-loi' : ''}`} onBlur={() => setMoi(new Set(moi).add(i))}><label>Nội dung {t.content.length > DK_MAX.noiDung * 0.9 && <span className={t.content.trim().length > DK_MAX.noiDung ? 'dk-loi' : 'muted'}>{t.content.trim().length.toLocaleString('vi-VN')}/{DK_MAX.noiDung.toLocaleString('vi-VN')}</span>}</label>
+          <div className={`dk-o dk-noi${e?.content ? ' o-loi' : ''}`} onBlur={() => setMoi(new Set(moi).add(i))}><label>Nội dung {t.content.length > DK_MAX.noiDung * 0.9 && <span className={t.content.trim().length > DK_MAX.noiDung ? 'dk-loi' : 'muted'}>{num(t.content.trim().length)}/{num(DK_MAX.noiDung)}</span>}</label>
             <ONoiDung value={t.content} placeholder="Nội dung thoả thuận (xuống dòng được)" loi={e?.content} onChange={(s) => sua(i, { content: s })} />
             {e?.content && <small className="dk-loi">{e.content}</small>}
           </div>
@@ -136,7 +137,7 @@ export function DanhMucMauDk({ onClose }: { onClose: () => void }) {
     if (!m.code.trim()) l.code = 'Nhập mã mẫu'; else if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(m.code.trim())) l.code = 'Chữ không dấu, số, . _ -';
     else if ((q.data ?? []).some((x) => x.code === m.code.trim().toUpperCase() && x.code !== m.goc)) l.code = 'Mã đã có';
     if (!m.title.trim()) l.title = 'Nhập tiêu đề'; else if (m.title.trim().length > DK_MAX.tieuDe) l.title = `Tối đa ${DK_MAX.tieuDe} ký tự`;
-    if (!m.content.trim()) l.content = 'Nhập nội dung mặc định'; else if (m.content.trim().length > DK_MAX.noiDung) l.content = `Tối đa ${DK_MAX.noiDung.toLocaleString('vi-VN')} ký tự`;
+    if (!m.content.trim()) l.content = 'Nhập nội dung mặc định'; else if (m.content.trim().length > DK_MAX.noiDung) l.content = `Tối đa ${num(DK_MAX.noiDung)} ký tự`;
     return l;
   };
   const luu = async (m: MauDk & { goc?: string }) => {

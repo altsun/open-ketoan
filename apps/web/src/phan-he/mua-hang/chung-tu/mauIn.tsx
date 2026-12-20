@@ -13,7 +13,7 @@
  * Số liệu in lấy từ máy chủ (purchaseApi.get: phiếu đã ghi + bảng tính, bút toán) — in đúng bản đã ghi, không phải bản đang sửa.
  */
 import { ngayCT, COST_TYPES, TAX_RATE, amountTax, giftLineValue, termText, type DocCalc, type Entry, type LineCalc, type PDoc } from '@bizcity/mua-hang-domain';
-import { date } from '@/lib/format';
+import { date, num as soTheoNgonNgu } from '@/lib/format';
 import { BillForm, CASH_SIGNS, CashForm, Dots, Fields, Foot, OrgHead, Signs, StockForm, Table, Title, UncForm, invoiceText, m, mb, opt, qty, sumQty, words, type BillData, type CashData, type Col, type PrintCtx, type PrintTemplate, type StockData, type UncData } from '@/components/print';
 import { GIFT_SOURCE, KIND_LABEL, purchaseApi, type StoredDoc, type useNames } from '../du-lieu';
 import './mauIn.css';
@@ -80,6 +80,7 @@ function TongTien({ c, label }: { c: DocCalc; label: string }) {
   const total = c.beforeTax + c.tax;
   return (
     <>
+      {/* vf-ngoai-le: mẫu in phiếu mua (khối ký, tổng tiền canh phải theo mẫu chứng từ giấy) */}
       <table className="pd-fields" style={{ width: '58%', marginLeft: 'auto' }}>
         <tbody>
           <tr><td>Tiền hàng:</td><td className="pd-right">{m(c.gross)}</td></tr>
@@ -241,7 +242,7 @@ function DoiHangSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
       {part('I. HÀNG TRẢ LẠI NHÀ CUNG CẤP', out)}
       {part(out.length ? 'II. HÀNG NHẬN VỀ' : 'HÀNG ĐỔI', inn)}
       {x && (
-        <table className="pd-fields" style={{ width: '62%', marginLeft: 'auto', marginTop: 6 }}>
+        <table className="pd-fields" style={{ width: '62%', marginLeft: 'auto', marginTop: 6 }}>{/* vf-ngoai-le: mẫu in phiếu mua (khối ký, tổng tiền canh phải theo mẫu chứng từ giấy) */}
           <tbody>
             <tr><td>Giá trị hàng trả đi (gồm thuế):</td><td className="pd-right">{m(x.outBeforeTax + x.outTax)}</td></tr>
             <tr><td>Giá trị hàng nhận về (gồm thuế):</td><td className="pd-right">{m(x.inBeforeTax + x.inTax)}</td></tr>
@@ -371,7 +372,7 @@ function ChietKhauSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
       {r?.detail.length ? <ul className="mh-p">{r.detail.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
       <Table rows={[d]} cols={[
         { h: 'Nội dung', v: () => d.note || (r ? `Thưởng doanh số kỳ ${r.period}` : 'Chiết khấu / giảm giá sau mua') },
-        ...(r ? [{ h: 'Doanh số căn cứ', w: 110, num: true, v: () => mb(r.base) }, { h: 'Tỷ lệ', w: 50, center: true, v: () => (r.rate ? `${Number(r.rate).toLocaleString('vi-VN')}%` : '') }] : []),
+        ...(r ? [{ h: 'Doanh số căn cứ', w: 110, num: true, v: () => mb(r.base) }, { h: 'Tỷ lệ', w: 50, center: true, v: () => (r.rate ? `${soTheoNgonNgu(Number(r.rate))}%` : '') }] : []),
         { h: 'Số tiền trước thuế', w: 110, num: true, v: () => m(d.amount) },
         { h: 'Thuế GTGT', w: 80, num: true, v: () => mb(tax) },
         { h: 'Cộng', w: 110, num: true, v: () => <b>{m(total)}</b> },

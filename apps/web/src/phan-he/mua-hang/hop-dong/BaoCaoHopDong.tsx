@@ -29,7 +29,8 @@ import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import '../mua-hang.css';
 import { TienDoHopDong } from './TienDoHopDong'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ theo kế hoạch (đóng góp)
-import { BangNho } from '@/components/khung';
+import { BangNho, useNutBang } from '@/components/khung';
+import { num } from '@/lib/format';
 
 /** Giá trị ô hợp đồng: '' = mọi hợp đồng, '-' = ngoài hợp đồng, còn lại = số hợp đồng. */
 const KHONG_HD = '-';
@@ -63,8 +64,9 @@ function useBoLoc(defaultFrom = `${today().slice(0, 4)}-01-01`) {
     <>{lienKet}{extra && <div className="row" style={{ gap: 8, padding: '8px 12px', alignItems: 'center', flexWrap: 'wrap' }}>{extra}</div>}</>
   );
   /** Bảng tham số chung (ngăn kéo / ghim trái): kỳ · NCC · hợp đồng · chi nhánh (danh sách / cây) + mã kho · nhóm hàng (tuỳ màn). */
-  const khung = (o: { coKy?: boolean; coNhom?: boolean; coKho?: boolean }, children: ReactNode) => (
-    <FilterLayout filters={<>
+  // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` ⇒ thanh MH11 có Xuất / Cột của lưới gọn (đóng góp)
+  const khung = (o: { coKy?: boolean; coNhom?: boolean; coKho?: boolean; bang?: ReturnType<typeof useNutBang> }, children: ReactNode) => (
+    <FilterLayout bang={o.bang} filters={<>
       {o.coKy !== false && <SideKy from={from} to={to} onChange={(a, b) => dat({ from: a, to: b })} />}
       <SideField label="Nhà cung cấp"><PartnerPicker value={ncc} kind="supplier" onChange={(c) => { const n = new URLSearchParams(sp); if (c) n.set('ncc', c); else n.delete('ncc'); n.delete('hd'); setSp(n, { replace: true }); }} placeholder="Tất cả nhà cung cấp" /></SideField>
       <SideField label="Hợp đồng">
@@ -87,6 +89,7 @@ interface ExecRow { policy: string; name: string; kind: string; partnerCode: str
 const TT: Record<ExecRow['status'], [string, string]> = { du: ['Đã nhận / đối trừ đủ', 'badge-ok'], con: ['Đã xác nhận, còn phải nhận', 'badge-warn'], 'du-kien': ['Dự kiến (chưa xác nhận)', 'badge-info'], 'chua-dat': ['Chưa phát sinh / chưa đạt', 'badge-gray'] };
 
 export function ThucHienChinhSachPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const navigate = useNavigate();
   const names = useNames();
   const { data: mh } = useMuaHang();
@@ -121,7 +124,7 @@ export function ThucHienChinhSachPage() {
   return (
     <>
       <PageHeader title="Tình hình thực hiện chính sách mua hàng" code="MH32" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Doanh số đủ điều kiện, ưu đãi được hưởng, đã nhận, còn phải nhận — theo NCC / hợp đồng → chính sách → chứng từ" />
-      {f.khung({}, <div className="card">
+      {f.khung({ bang: nb }, <div className="card">
         {f.bar(<div className="row" style={{ gap: 4, alignItems: 'center' }}>{([['', 'Tất cả'], ['con', 'Còn phải nhận'], ['du-kien', 'Dự kiến'], ['du', 'Đã nhận đủ'], ['chua-dat', 'Chưa đạt']] as const).map(([k, l]) => <button key={k} type="button" className={`btn btn-sm${tt === k ? ' btn-primary' : ''}`} onClick={() => setTt(k)}>{l}</button>)}</div>)}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <>
@@ -148,7 +151,7 @@ export function ThucHienChinhSachPage() {
           </div>
           <div style={{ padding: '0 12px 8px' }}>
             <h4 className="mh-h4" style={{ margin: '6px 0' }}>Từng chính sách {nhom && <button type="button" className="btn btn-xs" onClick={() => setNhom('')}>Bỏ lọc nhóm</button>} <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(bấm một dòng để xem cách tính và chứng từ)</span></h4>
-            <DataGrid storageKey="mh32-chinh-sach" rows={rows} rowKey={(r) => r.policy} columns={cols} maxHeight="40vh" footerLabel="Cộng" exportName="tinh-hinh-thuc-hien-chinh-sach" exportTitle="TÌNH HÌNH THỰC HIỆN CHÍNH SÁCH MUA HÀNG"
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh32-chinh-sach" rows={rows} rowKey={(r) => r.policy} columns={cols} maxHeight="40vh" footerLabel="Cộng" exportName="tinh-hinh-thuc-hien-chinh-sach" exportTitle="TÌNH HÌNH THỰC HIỆN CHÍNH SÁCH MUA HÀNG"
               onRowClick={(r) => setChon(r)} emptyText="Không có chính sách khớp bộ lọc" />
           </div>
           {chon && <div className="card card-body" style={{ margin: '0 12px 12px' }}>
@@ -179,6 +182,7 @@ export function ThucHienChinhSachPage() {
 
 /* ------------------------------------------------------------------ MH33 */
 export function ChinhSachTheoHopDongPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const names = useNames();
   const { data: mh, isLoading } = useMuaHang();
   const f = useBoLoc();
@@ -204,12 +208,12 @@ export function ChinhSachTheoHopDongPage() {
   return (
     <>
       <PageHeader title="Tổng hợp chính sách theo hợp đồng" code="MH33" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Hợp đồng nào có chính sách gì: nội dung, phạm vi, điều kiện kích hoạt, hiệu lực — phần ngoài hợp đồng xem riêng" />
-      {f.khung({ coKy: false, coKho: false }, <div className="card">
+      {f.khung({ coKy: false, coKho: false, bang: nb }, <div className="card">
         {f.bar(<>
           <select className="select input" style={{ width: 220 }} value={loai} onChange={(e) => setLoai(e.target.value)}><option value="">Mọi loại chính sách</option>{Object.entries(POLICY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={chiDangAp} onChange={(e) => setChiDangAp(e.target.checked)} /> Chỉ chính sách đang áp</label>
         </>)}
-        {isLoading ? <Loading /> : <DataGrid storageKey="mh33" rows={rows} rowKey={(p) => p.id} columns={cols} exportName="chinh-sach-theo-hop-dong" exportTitle="TỔNG HỢP CHÍNH SÁCH MUA HÀNG THEO HỢP ĐỒNG" emptyText="Không có chính sách khớp bộ lọc" />}
+        {isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh33" rows={rows} rowKey={(p) => p.id} columns={cols} exportName="chinh-sach-theo-hop-dong" exportTitle="TỔNG HỢP CHÍNH SÁCH MUA HÀNG THEO HỢP ĐỒNG" emptyText="Không có chính sách khớp bộ lọc" />}
       </div>)}
     </>
   );
@@ -218,6 +222,7 @@ export function ChinhSachTheoHopDongPage() {
 /* ------------------------------------------------------------------ MH34 */
 interface PriceRow { docId: string; docNo: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; sku: string; name: string; unit: string; qty: number; agreed: number | null; actual: number; diff: number | null; diffPct: number | null; diffAmount: number | null; source: string; actualFrom: 'hoa-don' | 'phieu-nhap'; invoiceNos: string; orderPrice: number | null; orderId: string; orderNo: string; receiptPrice: number; invoicePrice: number | null; fixAt: string }
 export function DoiChieuGiaHopDongPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const navigate = useNavigate();
   const names = useNames();
   const f = useBoLoc();
@@ -249,7 +254,7 @@ export function DoiChieuGiaHopDongPage() {
     { key: 'invoicePrice', header: 'Giá hoá đơn', type: 'money', width: 120, title: 'Giá theo hoá đơn NCC đính vào phiếu (MH22), quy cùng ĐVT. — = chưa có hoá đơn', value: (r) => r.invoicePrice ?? '', render: (r) => giaO(r, r.invoicePrice) },
     { key: 'invoiceNos', header: 'Số hoá đơn', width: 130, hidden: true },
     { key: 'diff', header: 'Chênh / ĐVT', type: 'money', width: 110, title: 'Giá hoá đơn (chưa có hoá đơn: giá phiếu nhập) trừ giá thoả thuận', value: (r) => r.diff ?? '', render: (r) => (r.diff === null ? '' : <span className={r.diff > 0 ? 'mh-bad' : r.diff < 0 ? 'mh-ok' : 'muted'}>{r.diff > 0 ? '+' : ''}{vnd(r.diff)}</span>) },
-    { key: 'diffPct', header: '%', width: 70, value: (r) => (r.diffPct === null ? '' : `${r.diffPct > 0 ? '+' : ''}${r.diffPct.toLocaleString('vi-VN')}%`) },
+    { key: 'diffPct', header: '%', width: 70, value: (r) => (r.diffPct === null ? '' : `${r.diffPct > 0 ? '+' : ''}${num(r.diffPct)}%`) },
     { key: 'diffAmount', header: 'Tiền chênh', type: 'money', width: 120, sum: true, value: (r) => r.diffAmount ?? 0 },
     { key: 'fixAt', header: 'Nên sửa ở đâu', width: 330, title: 'Gợi ý theo các mức giá đang lệch: hoá đơn khác phiếu → điều chỉnh phiếu nhập; hoá đơn khác giá thoả thuận → điều chỉnh giá hợp đồng hoặc đề nghị NCC xuất lại hoá đơn' },
     { key: 'source', header: 'Giá thoả thuận lấy từ', width: 190, hidden: true },
@@ -257,7 +262,7 @@ export function DoiChieuGiaHopDongPage() {
   return (
     <>
       <PageHeader title="Đối chiếu giá mua theo hợp đồng" code="MH34" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Giá thoả thuận (hợp đồng / giá NCC ngoài hợp đồng) so với giá thực tế sau chiết khấu, trước VAT — theo hoá đơn NCC, chưa có thì tạm theo phiếu nhập" />
-      {f.khung({ coNhom: true }, <div className="card">
+      {f.khung({ coNhom: true, bang: nb }, <div className="card">
         {f.bar(<label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={chiLech} onChange={(e) => setChiLech(e.target.checked)} /> Chỉ dòng lệch / chưa thiết lập giá</label>)}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <>
@@ -266,7 +271,7 @@ export function DoiChieuGiaHopDongPage() {
             <div className="card kpi"><div className="label">Mua cao hơn thoả thuận</div><div className={`value ${tang ? 'mh-bad' : ''}`}>{vnd(tang)}</div></div>
             <div className="card kpi"><div className="label">Mua thấp hơn thoả thuận</div><div className="value mh-ok">{vnd(-giam)}</div></div>
           </div>
-          <DataGrid storageKey="mh34" rows={rows} rowKey={(r, i) => `${r.docId}-${r.sku}-${i}`} columns={cols} footerLabel="Cộng" exportName="doi-chieu-gia-theo-hop-dong" exportTitle="ĐỐI CHIẾU GIÁ MUA THEO HỢP ĐỒNG" emptyText={chiLech ? 'Không có dòng lệch giá trong kỳ' : 'Không có phiếu nhập trong kỳ'} />
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh34" rows={rows} rowKey={(r, i) => `${r.docId}-${r.sku}-${i}`} columns={cols} footerLabel="Cộng" exportName="doi-chieu-gia-theo-hop-dong" exportTitle="ĐỐI CHIẾU GIÁ MUA THEO HỢP ĐỒNG" emptyText={chiLech ? 'Không có dòng lệch giá trong kỳ' : 'Không có phiếu nhập trong kỳ'} />
         </>}
       </div>)}
     </>
@@ -276,6 +281,7 @@ export function DoiChieuGiaHopDongPage() {
 /* ------------------------------------------------------------------ MH35 */
 interface HdRow { code: string; name: string; partnerCode: string; startDate: string; endDate: string; status: string; value: number | null; ordered: number; received: number; invoiced: number; paid: number; debt: number; progress: number | null; remainingValue: number | null; receipts: number; invoices: number }
 export function ThucHienHopDongPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const navigate = useNavigate();
   const names = useNames();
   const f = useBoLoc();
@@ -297,7 +303,7 @@ export function ThucHienHopDongPage() {
     { key: 'ordered', header: 'Đã đặt', type: 'money', width: 125, sum: true, title: 'Tiền hàng chưa thuế theo đơn đặt hàng đã duyệt trong kỳ' },
     { key: 'received', header: 'Đã nhận', type: 'money', width: 125, sum: true, title: 'Tiền hàng chưa thuế theo phiếu nhập đã duyệt trừ phiếu trả hàng, trong kỳ' },
     { key: 'invoiced', header: 'Đã nhận hoá đơn', type: 'money', width: 130, sum: true, title: 'Tiền hàng chưa thuế của các hoá đơn NCC (MH22) đính vào phiếu nhập của hợp đồng — mỗi hoá đơn tính một lần. Không cộng với phiếu nhập (không phải hai lần mua)' },
-    { key: 'progress', header: 'Tiến độ', width: 80, value: (r) => (r.progress === null ? '' : `${r.progress.toLocaleString('vi-VN')}%`), title: 'Đã nhận / giá trị hợp đồng (cùng chưa thuế)' },
+    { key: 'progress', header: 'Tiến độ', width: 80, value: (r) => (r.progress === null ? '' : `${num(r.progress)}%`), title: 'Đã nhận / giá trị hợp đồng (cùng chưa thuế)' },
     { key: 'remainingValue', header: 'Còn lại theo giá trị', type: 'money', width: 140, value: (r) => r.remainingValue ?? '', hidden: true },
     { key: 'paid', header: 'Đã thanh toán', type: 'money', width: 125, sum: true, title: 'Phiếu trả tiền / ứng trước NCC đã duyệt trong kỳ (gồm chiết khấu thanh toán được trừ)' },
     { key: 'debt', header: 'Còn phải trả', type: 'money', width: 125, sum: true, title: 'Theo sổ công nợ thực tế đến ngày cuối kỳ: nợ còn mở của các phiếu thuộc hợp đồng (NCC chỉ một hợp đồng: gồm cả số dư đầu kỳ)' },
@@ -307,12 +313,12 @@ export function ThucHienHopDongPage() {
   return (
     <>
       <PageHeader title="Tình hình thực hiện hợp đồng mua hàng" code="MH35" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Giá trị hợp đồng · đã đặt (đơn) · đã nhận (phiếu nhập) · đã nhận hoá đơn — tiền hàng chưa thuế; đã thanh toán · còn phải trả (sổ công nợ) — tiền thực trả — kèm phần ngoài hợp đồng của từng NCC" />
-      {f.khung({}, <div className="card">
+      {f.khung({ bang: nb }, <div className="card">
         {f.bar()}
         <div className="tabs" style={{ marginBottom: 8 }}>{([['hop-dong', 'Theo hợp đồng'], ['tien-do', 'Tiến độ kế hoạch'], ['don-vi', 'Theo đơn vị đăng ký'], ['cho-duyet', 'Chờ duyệt']] as const).map(([k, l]) => <button key={k} type="button" className={`tab ${xem === k ? 'active' : ''}`} onClick={() => doiXem(k)}>{l}</button>)}</div>
-        {xem === 'tien-do' ? <TienDoHopDong thamSo={f.thamSo} /> : xem === 'don-vi' ? <TheoDonVi thamSo={f.thamSo} /> : xem === 'cho-duyet' ? <ChoDuyetHopDong /> : <>
+        {xem === 'tien-do' ? <TienDoHopDong thamSo={f.thamSo} /> : xem === 'don-vi' ? <TheoDonVi thamSo={f.thamSo} bang={nb} /> : xem === 'cho-duyet' ? <ChoDuyetHopDong bang={nb} /> : <>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.partnerCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-mua" exportTitle="TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG MUA HÀNG" emptyText="Chưa có hợp đồng / chứng từ khớp bộ lọc trong kỳ" />}
+        {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh35" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.partnerCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-mua" exportTitle="TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG MUA HÀNG" emptyText="Chưa có hợp đồng / chứng từ khớp bộ lọc trong kỳ" />}
         </>}
       </div>)}
     </>
@@ -328,6 +334,7 @@ interface RsNcc { partnerCode: string; partnerName: string; docs: number; total:
 const TT_HD: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý' };
 const MUC: Record<string, [string, string]> = { off: ['Không kiểm soát', 'badge-gray'], warn: ['Cảnh báo', 'badge-warn'], block: ['Chặn phê duyệt', 'badge-bad'] };
 export function RaSoatHopDongPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const navigate = useNavigate();
   const names = useNames();
   const f = useBoLoc();
@@ -370,7 +377,7 @@ export function RaSoatHopDongPage() {
   return (
     <>
       <PageHeader title="Rà soát chứng từ không đáp ứng điều kiện hợp đồng" code="MH36" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Phiếu vi phạm từng quy tắc kiểm soát — rà soát, chuẩn hoá dữ liệu rồi mới đổi mức ở Cài đặt mua hàng (MH12). Chỉ xem, không sửa dữ liệu cũ" />
-      {f.khung({}, <div className="card">
+      {f.khung({ bang: nb }, <div className="card">
         {f.bar()}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <>
@@ -378,11 +385,11 @@ export function RaSoatHopDongPage() {
             {(q.data?.rules ?? []).map((r) => (
               <button key={r.rule} type="button" className={`card kpi${rule === r.rule ? ' active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer', minWidth: 170, outline: rule === r.rule ? '2px solid var(--nav)' : undefined }} title={`${r.label} — mức hiện tại: ${MUC[r.level]?.[0] ?? r.level}. Chọn để lọc`} onClick={() => setRule(rule === r.rule ? '' : r.rule)}>
                 <div className="label">{r.label}</div>
-                <div className={`value ${r.count ? 'mh-bad' : 'mh-ok'}`}>{r.count.toLocaleString('vi-VN')}</div>
+                <div className={`value ${r.count ? 'mh-bad' : 'mh-ok'}`}>{num(r.count)}</div>
                 <span className={`badge ${MUC[r.level]?.[1] ?? ''}`}>{MUC[r.level]?.[0] ?? r.level}</span>
               </button>))}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {q.data?.total.toLocaleString('vi-VN')} phiếu mua (chưa huỷ) trong kỳ{q.data?.internal ? ` · bỏ qua ${q.data.internal.toLocaleString('vi-VN')} phiếu nội bộ (NCC là chi nhánh / đơn vị cùng công ty, không cần hợp đồng)` : ''}{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {num(q.data?.total)} phiếu mua (chưa huỷ) trong kỳ{q.data?.internal ? ` · bỏ qua ${num(q.data.internal)} phiếu nội bộ (NCC là chi nhánh / đơn vị cùng công ty, không cần hợp đồng)` : ''}{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
           <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
             <button type="button" role="tab" className={`tab ${xem === 'phieu' ? 'active' : ''}`} title="Từng phiếu vi phạm và nguyên nhân" onClick={() => setXem('phieu')}>Theo phiếu <span className="muted">{rows.length}</span></button>
             <button type="button" role="tab" className={`tab ${xem === 'ncc' ? 'active' : ''}`} title="Phiếu không có hợp đồng gom theo nhà cung cấp — lập hợp đồng / hồ sơ mua hàng phát sinh để chuẩn hoá" onClick={() => setXem('ncc')}>Nhà cung cấp chưa ký hợp đồng <span className="muted">{q.data?.byPartner?.length ?? 0}</span></button>
@@ -390,8 +397,8 @@ export function RaSoatHopDongPage() {
           {xem === 'ncc' && <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Lập hợp đồng hoặc hồ sơ mua hàng phát sinh chỉ áp cho phiếu <b>mới</b>; phiếu đã lập giữ nguyên và vẫn hiện ở đây (lịch sử). Xong hết NCC chính mới nên chuyển "Phiếu mua không có hợp đồng" từ Không kiểm → Cảnh báo ở MH12.</div>}
           {bao && <div className="alert alert-info" style={{ marginBottom: 6 }}>{bao}</div>}
           {xem === 'phieu'
-            ? <DataGrid storageKey="mh36" rows={rows} rowKey={(r, i) => `${r.rule}-${r.id}-${i}`} columns={cols} footerLabel="Cộng" exportName="ra-soat-phieu-mua-theo-hop-dong" exportTitle="RÀ SOÁT PHIẾU MUA THEO HỢP ĐỒNG" emptyText="Không có phiếu vi phạm trong kỳ" />
-            : <DataGrid storageKey="mh36-ncc" rows={q.data?.byPartner ?? []} rowKey={(r) => r.partnerCode} columns={colsNcc} footerLabel="Cộng" exportName="ncc-chua-co-hop-dong" exportTitle="NHÀ CUNG CẤP CHƯA CÓ HỢP ĐỒNG" emptyText="Mọi phiếu mua trong kỳ đều có hợp đồng" />}
+            ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh36" rows={rows} rowKey={(r, i) => `${r.rule}-${r.id}-${i}`} columns={cols} footerLabel="Cộng" exportName="ra-soat-phieu-mua-theo-hop-dong" exportTitle="RÀ SOÁT PHIẾU MUA THEO HỢP ĐỒNG" emptyText="Không có phiếu vi phạm trong kỳ" />
+            : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh36-ncc" rows={q.data?.byPartner ?? []} rowKey={(r) => r.partnerCode} columns={colsNcc} footerLabel="Cộng" exportName="ncc-chua-co-hop-dong" exportTitle="NHÀ CUNG CẤP CHƯA CÓ HỢP ĐỒNG" emptyText="Mọi phiếu mua trong kỳ đều có hợp đồng" />}
         </>}
       </div>)}
     </>
@@ -402,7 +409,7 @@ export function RaSoatHopDongPage() {
 interface UnitRow { code: string; name: string; partnerCode: string; branchCode: string; registered: boolean; status: string; allocated: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null; paymentTermDays: number | null; policyCodes: string[]; ordered: number; received: number; paid: number; debt: number; usedPct: number | null; receipts: number }
 const KY_HM: Record<string, string> = { week: 'tuần', month: 'tháng', quarter: 'quý' };
 const TT_DK: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt' };
-function TheoDonVi({ thamSo }: { thamSo: Record<string, string | undefined> }) {
+function TheoDonVi({ thamSo, bang }: { thamSo: Record<string, string | undefined>; bang?: ReturnType<typeof useNutBang> }) {
   const navigate = useNavigate();
   const names = useNames();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-execution-units', thamSo], queryFn: () => api.get<UnitRow[]>(`${P}/contract-execution-units`, thamSo) });
@@ -413,7 +420,7 @@ function TheoDonVi({ thamSo }: { thamSo: Record<string, string | undefined> }) {
     { key: 'status', header: 'Đăng ký', width: 90, title: 'Tình trạng đăng ký áp dụng của đơn vị; "chưa đăng ký" = có phiếu nhưng chưa đăng ký', value: (r) => (r.registered ? TT_DK[r.status] ?? r.status : 'chưa đăng ký'), render: (r) => (r.registered ? <span>{TT_DK[r.status] ?? r.status}</span> : <span className="mh-warn">chưa đăng ký</span>) },
     { key: 'allocated', header: 'Phân bổ', type: 'money', width: 120, sum: true, title: 'Giá trị hợp đồng phân bổ cho đơn vị (chưa thuế)', value: (r) => r.allocated ?? '' },
     { key: 'received', header: 'Đã nhận', type: 'money', width: 120, sum: true, title: 'Phiếu nhập − trả hàng đã duyệt trong kỳ (chưa thuế)' },
-    { key: 'usedPct', header: 'Đã dùng', width: 75, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${r.usedPct.toLocaleString('vi-VN')}%`), render: (r) => (r.usedPct === null ? null : <span className={r.usedPct > 100 ? 'mh-bad' : r.usedPct >= 90 ? 'mh-warn' : ''}>{r.usedPct.toLocaleString('vi-VN')}%</span>) },
+    { key: 'usedPct', header: 'Đã dùng', width: 75, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${num(r.usedPct)}%`), render: (r) => (r.usedPct === null ? null : <span className={r.usedPct > 100 ? 'mh-bad' : r.usedPct >= 90 ? 'mh-warn' : ''}>{num(r.usedPct)}%</span>) },
     { key: 'ordered', header: 'Đã đặt', type: 'money', width: 115, sum: true, hidden: true },
     { key: 'paid', header: 'Đã trả', type: 'money', width: 115, sum: true },
     { key: 'debt', header: 'Công nợ phải trả', type: 'money', width: 115, sum: true, title: 'Nợ còn mở của phiếu đơn vị theo hợp đồng đến cuối kỳ' },
@@ -425,14 +432,14 @@ function TheoDonVi({ thamSo }: { thamSo: Record<string, string | undefined> }) {
   ];
   return (<>
     <ErrorBox error={q.error ? errorText(q.error) : null} />
-    {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35-don-vi" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.branchCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-theo-don-vi" exportTitle="THỰC HIỆN HỢP ĐỒNG THEO ĐƠN VỊ ĐĂNG KÝ" emptyText="Chưa có đơn vị đăng ký / phiếu theo hợp đồng trong kỳ" />}
+    {q.isLoading ? <Loading /> : <DataGrid gon={!!bang} exportRef={bang?.xuat} columnsRef={bang?.cot} storageKey="mh35-don-vi" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.branchCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-theo-don-vi" exportTitle="THỰC HIỆN HỢP ĐỒNG THEO ĐƠN VỊ ĐĂNG KÝ" emptyText="Chưa có đơn vị đăng ký / phiếu theo hợp đồng trong kỳ" />}
   </>);
 }
 
 // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7: chờ duyệt — hợp đồng, phụ lục, đăng ký áp dụng; bấm mở đúng bước để duyệt (đóng góp)
 interface ChoRow { kind: 'contract' | 'appendix' | 'application'; contractCode: string; ref: string; title: string; by: string; at: string }
 const LOAI_CHO: Record<ChoRow['kind'], [string, string]> = { contract: ['Hợp đồng', 'thong-tin'], appendix: ['Phụ lục', 'phu-luc'], application: ['Đăng ký thực hiện', 'dang-ky'] };
-function ChoDuyetHopDong() {
+function ChoDuyetHopDong({ bang }: { bang?: ReturnType<typeof useNutBang> } = {}) {
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-pending'], queryFn: () => api.get<ChoRow[]>(`${P}/contract-pending`) });
   const cols: Column<ChoRow>[] = [
@@ -445,6 +452,6 @@ function ChoDuyetHopDong() {
   ];
   return (<>
     <ErrorBox error={q.error ? errorText(q.error) : null} />
-    {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35-cho-duyet" rows={q.data ?? []} rowKey={(r) => `${r.kind}|${r.contractCode}|${r.ref}`} columns={cols} exportName="hop-dong-cho-duyet" exportTitle="HỢP ĐỒNG CHỜ DUYỆT" emptyText="Không có hợp đồng / phụ lục / đăng ký chờ duyệt" />}
+    {q.isLoading ? <Loading /> : <DataGrid gon={!!bang} exportRef={bang?.xuat} columnsRef={bang?.cot} storageKey="mh35-cho-duyet" rows={q.data ?? []} rowKey={(r) => `${r.kind}|${r.contractCode}|${r.ref}`} columns={cols} exportName="hop-dong-cho-duyet" exportTitle="HỢP ĐỒNG CHỜ DUYỆT" emptyText="Không có hợp đồng / phụ lục / đăng ký chờ duyệt" />}
   </>);
 }

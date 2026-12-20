@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, defaultTo } from '@/lib/format';
+import { defaultFrom, defaultTo, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DateRange } from '@/components/filters';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -49,7 +49,7 @@ export function SpreadsheetAiPage() {
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr>{ds.data.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-                <tbody>{ds.data.rows.slice(0, 200).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === 'number' ? 'num' : ''}>{typeof c === 'number' ? c.toLocaleString('vi-VN') : c}</td>)}</tr>)}</tbody>
+                <tbody>{ds.data.rows.slice(0, 200).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === 'number' ? 'num' : ''}>{typeof c === 'number' ? num(c) : c}</td>)}</tr>)}</tbody>
               </table>
             </div>
           )}

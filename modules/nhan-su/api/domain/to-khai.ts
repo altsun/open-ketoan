@@ -6,7 +6,7 @@
  * - [16] cư trú có HĐLĐ = mọi người cư trú (lũy tiến và HĐ dưới 3 tháng), chỉ loại người không cư trú.
  * - [24] = phần tiền làm thêm / làm đêm cao hơn giờ thường đã miễn; [25]–[28] chưa chia (chờ kế toán). Ăn ca trong mức, thưởng loại
  *   không tính thuế không vào [24].
- * - [23], [36]–[41], [45] chưa có dữ liệu nguồn ⇒ 0. [14] (phân bổ chi nhánh khác tỉnh) là G09.
+ * - [23], [36]–[41], [45] chưa có dữ liệu nguồn ⇒ 0. [14] (phân bổ chi nhánh khác tỉnh): `allocate05KK` cuối tệp (G09).
  * - Kiểm chặn: [16] ≤ [15]; [23] ≤ [20]; có thuế thì [42] < [29] và [42] < [32]. Số đã nộp 3335 trong quý thấp hơn [42] chỉ cảnh báo.
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): chỉ tiêu 05/KK-TNCN, kiểm trước khi nộp, hạn nộp quý (đóng góp)
@@ -20,6 +20,8 @@ const vnd = (n: number) => new Intl.NumberFormat('vi-VN').format(n);
 export type DeclRow = {
   employeeId: string; period: string; taxMethod: TaxMethod; taxableIncome: number; exemptOt: number; pit: number;
   deductions: { self: number; dependents: number; insurance: number };
+  /** Hồ sơ cộng tác viên / thuê ngoài (không HĐLĐ, G21): có ở [15], không ở [16] (chốt 18/12/2026). */
+  contractor?: boolean;
 };
 
 /** Số các chỉ tiêu; khoá `cNN` = chỉ tiêu [NN]. */
@@ -48,11 +50,11 @@ export const FIGURE_LABELS: [keyof Figures, string][] = [
  * [42] = 822.780 (tài liệu nghiệp vụ, mockup quý 1/2027).
  */
 export function declare05KK(rows: DeclRow[]): Figures {
-  type Acc = { res: boolean; taxable: number; pit: number; exemptOt: number; ins: number; ded: Map<string, number> };
+  type Acc = { res: boolean; staff: boolean; taxable: number; pit: number; exemptOt: number; ins: number; ded: Map<string, number> };
   const by = new Map<string, Acc>();
   for (const r of rows) {
     const k = `${r.employeeId}|${r.taxMethod === 'non_resident' ? 'n' : 'r'}`;
-    const a = by.get(k) ?? { res: r.taxMethod !== 'non_resident', taxable: 0, pit: 0, exemptOt: 0, ins: 0, ded: new Map<string, number>() };
+    const a = by.get(k) ?? { res: r.taxMethod !== 'non_resident', staff: !r.contractor, taxable: 0, pit: 0, exemptOt: 0, ins: 0, ded: new Map<string, number>() };
     a.taxable += r.taxableIncome;
     a.pit += r.pit;
     a.exemptOt += r.exemptOt;
@@ -81,7 +83,8 @@ export function declare05KK(rows: DeclRow[]): Figures {
   const c35 = roundMoney(c43 + c44);
   const c36 = 0;
   return {
-    c15: people(() => true), c16: people(res), c17: c18 + c19, c18, c19,
+    // [2026-12-18 03:13 PM khanhtd] PHASE-044 — G18 / Q-QTT-1: [16] chỉ đếm người cư trú có HĐLĐ, cộng tác viên chỉ ở [15] (chốt 18/12) (đóng góp)
+    c15: people(() => true), c16: people((a) => a.res && a.staff), c17: c18 + c19, c18, c19,
     c20: roundMoney(c21 + c22), c21, c22, c23: 0, c24: sum(() => true, (a) => a.exemptOt),
     c29: roundMoney(c30 + c31), c30, c31, c32: roundMoney(c33 + c34), c33, c34,
     c35, c36, c42: roundMoney(c35 - c36), c43, c44, c45: 0,
@@ -118,4 +121,51 @@ export const quarterOf = (month: string) => `${month.slice(0, 4)}-Q${Math.floor(
 export function changedFigures(now: Figures, last: Partial<Figures> | null): (keyof Figures)[] {
   if (!last) return [];
   return FIGURE_LABELS.map(([k]) => k).filter((k) => roundMoney(now[k]) !== roundMoney(Number(last[k] ?? 0)));
+}
+
+// [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế cho chi nhánh khác tỉnh, chỉ tiêu [14], phụ lục 05-1/PBT-KK-TNCN (đóng góp)
+
+/** Thông tin chi nhánh dùng cho phụ lục: tỉnh lấy từ đơn vị BHXH mà chi nhánh thuộc (null = chưa gắn đơn vị). */
+export type BranchTaxInfo = { code: string; name: string; taxCode: string; province: string | null; taxAuthority: string };
+export type AllocationRow = { branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string; pit: number };
+export type Allocation = { rows: AllocationRow[]; hqPit: number; c14: boolean; findings: Finding[] };
+
+/** So tỉnh không phân biệt hoa thường, dấu, tiền tố "tỉnh / thành phố / TP." (NT-NS-015 quy tắc 1). */
+export function normProvince(s: string | null | undefined): string {
+  const t = (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+  return t.replace(/^(tinh|thanh pho|tp\.?)\s*/, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Thuế đã khấu trừ theo chi nhánh của bảng (quy tắc 2) → mỗi chi nhánh khác tỉnh trụ sở một dòng; phần còn lại thuộc trụ sở
+ * (Σ dòng + trụ sở = tổng thuế). Chặn / cảnh báo theo quy tắc 5, 6 (đề xuất, chờ kế toán xác nhận).
+ */
+export function allocate05KK(rows: { runBranch: string; pit: number }[], info: Map<string, BranchTaxInfo>, hqProvince: string): Allocation {
+  const byBranch = new Map<string, number>();
+  for (const r of rows) if (r.pit) byBranch.set(r.runBranch, roundMoney((byBranch.get(r.runBranch) ?? 0) + r.pit));
+  const total = roundMoney([...byBranch.values()].reduce((a, b) => a + b, 0));
+  const findings: Finding[] = [];
+  const hq = normProvince(hqProvince);
+  const taxed = [...byBranch.entries()].filter(([, pit]) => pit > 0).sort(([a], [b]) => a.localeCompare(b));
+  if (!hq) {
+    const provinces = new Set(taxed.map(([c]) => normProvince(info.get(c)?.province)).filter(Boolean));
+    if (provinces.size >= 2) {
+      findings.push({ field: 'taxHqProvince', code: 'NS_TK_PBT_HQ', level: 'block', title: 'Chi nhánh có thuế thuộc từ hai tỉnh trở lên mà chưa khai tỉnh trụ sở — khai ở NSU09 Cài đặt, nhóm "Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh"' });
+    }
+    return { rows: [], hqPit: total, c14: false, findings };
+  }
+  const out: AllocationRow[] = [];
+  for (const [code, pit] of taxed) {
+    const b = info.get(code);
+    if (!b || !normProvince(b.province)) {
+      findings.push({ code: 'NS_TK_PBT_PROVINCE', level: 'block', title: `Chi nhánh ${code} có thuế ${vnd(pit)} đ nhưng chưa gắn đơn vị BHXH nên chưa biết tỉnh — gắn chi nhánh vào đơn vị ở NSU17` });
+      continue;
+    }
+    if (normProvince(b.province) === hq) continue;
+    out.push({ branchCode: code, name: b.name, taxCode: b.taxCode, province: b.province!, taxAuthority: b.taxAuthority, pit });
+    if (!b.taxCode.trim()) findings.push({ code: 'NS_TK_PBT_TAXCODE', level: 'warn', title: `Chi nhánh ${code} (${b.province}) chưa có mã số thuế trong danh mục chi nhánh — điền tay trên phụ lục khi nộp` });
+    if (!b.taxAuthority.trim()) findings.push({ code: 'NS_TK_PBT_AUTHORITY', level: 'warn', title: `Tỉnh ${b.province} chưa khai cơ quan thuế quản lý ở đơn vị BHXH (NSU17) — điền tay trên phụ lục khi nộp` });
+  }
+  const allocated = roundMoney(out.reduce((a, r) => a + r.pit, 0));
+  return { rows: out, hqPit: roundMoney(total - allocated), c14: out.length > 0, findings };
 }

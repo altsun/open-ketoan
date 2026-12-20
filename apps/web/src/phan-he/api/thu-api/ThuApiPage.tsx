@@ -11,6 +11,8 @@ import { useQuery } from '@tanstack/react-query';
 import { tokenStore } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Json = Record<string, unknown>;
 interface Op { id: string; method: string; path: string; tag: string; summary: string; params: { name: string; in: string; required?: boolean; description?: string }[]; body?: Json; isPublic: boolean }
@@ -62,6 +64,7 @@ function parseOps(doc: Json): Op[] {
 }
 
 export function ThuApiPage() {
+  const { t } = useT();
   const spec = useQuery({ queryKey: ['openapi'], queryFn: async () => (await (await fetch('/api/docs/json')).json()) as Json, staleTime: 60_000 });
   const ops = useMemo(() => (spec.data ? parseOps(spec.data) : []), [spec.data]);
   const [search, setSearch] = useState('');
@@ -157,18 +160,16 @@ export function ThuApiPage() {
                 </div>
                 <div className="muted" style={{ margin: '4px 0 10px' }}>{cur.summary}</div>
                 {cur.params.length > 0 && (
-                  <table className="grid-table" style={{ width: '100%', marginBottom: 10 }}>
-                    <thead><tr><th style={{ width: 180 }}>Tham số</th><th style={{ width: 80 }}>Ở</th><th>Giá trị</th></tr></thead>
-                    <tbody>
-                      {cur.params.map((p) => (
-                        <tr key={p.in + p.name}>
-                          <td className="mono">{p.name}{p.required && <span className="neg"> *</span>}</td>
-                          <td className="muted">{p.in === 'path' ? 'đường dẫn' : 'truy vấn'}</td>
-                          <td><input className="input" style={{ width: '100%' }} value={params[p.name] ?? ''} placeholder={p.description ?? ''} onChange={(e) => setParams((x) => ({ ...x, [p.name]: e.target.value }))} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <BangDong
+                    style={{ marginBottom: 10 }}
+                    rows={cur.params}
+                    rowKey={(p) => p.in + p.name}
+                    cot={[
+                      { key: 'ten', ten: 'Tham số', rong: 180, oClass: () => 'mono', o: (p) => <>{p.name}{p.required && <span className="neg"> *</span>}</> },
+                      { key: 'o', ten: t('bang:api_try.param_in'), rong: 80, oClass: () => 'muted', o: (p) => (p.in === 'path' ? 'đường dẫn' : 'truy vấn') },
+                      { key: 'gt', ten: 'Giá trị', o: (p) => <input className="input" style={{ width: '100%' }} aria-label={p.name} value={params[p.name] ?? ''} placeholder={p.description ?? ''} onChange={(e) => setParams((x) => ({ ...x, [p.name]: e.target.value }))} /> },
+                    ]}
+                  />
                 )}
                 {cur.method !== 'GET' && (
                   <>

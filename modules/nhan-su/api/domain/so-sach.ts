@@ -110,30 +110,45 @@ export function checkPayrollDoc(doc: ReturnType<typeof buildPayrollDoc>): Findin
 // ── Phiếu chi lương, tạm ứng, nộp cơ quan (B5) ───────────────────────────────────────────────────────────────────────────────────
 // [2026-12-11 10:30 AM khanhtd] PHASE-044 — B5 (S044-7): dựng phiếu supplier_payment; số phải chi / phải nộp của bảng lương (đóng góp)
 
-export type RemitKind = 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'pit';
+// [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tách đoàn phí khỏi KPCĐ thành loại nộp riêng (đóng góp)
+export type RemitKind = 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'union_fee' | 'pit';
 export const REMIT_LABEL: Record<RemitKind | 'advance' | 'salary', string> = {
-  advance: 'Tạm ứng lương', salary: 'Chi lương', bhxh: 'Nộp BHXH', bhyt: 'Nộp BHYT', bhtn: 'Nộp BHTN', kpcd: 'Nộp KPCĐ', pit: 'Nộp thuế TNCN',
+  advance: 'Tạm ứng lương', salary: 'Chi lương', bhxh: 'Nộp BHXH', bhyt: 'Nộp BHYT', bhtn: 'Nộp BHTN', kpcd: 'Nộp KPCĐ', union_fee: 'Nộp đoàn phí', pit: 'Nộp thuế TNCN',
 };
 
 /**
- * Số phải nộp cơ quan của một bảng lương: BH = phần người lao động + phần doanh nghiệp; KPCĐ = phần doanh nghiệp + đoàn phí đã trừ lương
- * (cả hai ghi Có cùng tài khoản, cùng đối tượng remit_union — lý do đoàn phí phải Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ); thuế = thuế khấu trừ.
+ * Số phải nộp cơ quan của một bảng lương: BH = phần người lao động + phần doanh nghiệp; KPCĐ = phần doanh nghiệp; đoàn phí = đoàn phí đã trừ
+ * lương (G24: phiếu nộp riêng; cả hai vẫn ghi Có cùng tài khoản, cùng đối tượng remit_union khi ghi sổ bảng lương); thuế = thuế khấu trừ.
  */
 // [2026-12-11 03:40 PM khanhtd] PHASE-044 — B5: số phải nộp KPCĐ gồm đoàn phí đã trừ lương (Q044-10 chờ kế toán trưởng: tách phiếu nộp đoàn phí riêng?) (đóng góp)
 export function remitDue(results: LineResult[]): Record<RemitKind, number> {
   const s = (f: (r: LineResult) => number) => money(results.reduce((a, r) => a + c(f(r)), 0));
   return {
     bhxh: s((r) => r.employeeIns.bhxh + r.employerIns.bhxh), bhyt: s((r) => r.employeeIns.bhyt + r.employerIns.bhyt),
-    bhtn: s((r) => r.employeeIns.bhtn + r.employerIns.bhtn), kpcd: s((r) => r.employerIns.kpcd + r.unionFee), pit: s((r) => r.pit),
+    bhtn: s((r) => r.employeeIns.bhtn + r.employerIns.bhtn), kpcd: s((r) => r.employerIns.kpcd), union_fee: s((r) => r.unionFee), pit: s((r) => r.pit),
   };
 }
 
 /**
- * Còn phải chi lương cho một người = thực lĩnh − tạm ứng nhập tay (đã chi ngoài module, Nợ 334) − tạm ứng đã chi trong module − đã chi lương.
- * Đúng bằng số dư 334 của người đó sau khi ghi sổ bảng lương và các phiếu (đối chiếu 00 §8.2 mục 6).
+ * Số đã nộp theo từng loại (G24 / NT-NS-010 quy tắc 4). Phiếu "Nộp KPCĐ" lập trước khi tách gộp cả đoàn phí: tiền của loại kpcd trừ vào KPCĐ
+ * trước, phần vượt số KPCĐ của bảng tính là đoàn phí đã nộp. Không đổi phiếu cũ.
  */
-export const salaryDue = (net: number, manualAdvance: number, recordedAdvance: number, paid: number) =>
-  money(c(net) - c(manualAdvance) - c(recordedAdvance) - c(paid));
+// [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: phiếu KPCĐ gộp cũ trừ KPCĐ trước, phần dư sang đoàn phí (đóng góp)
+export function paidByRemit(totals: Record<RemitKind, number>, paid: { kind: string; total: number }[]): Record<RemitKind, number> {
+  const out = { bhxh: 0, bhyt: 0, bhtn: 0, kpcd: 0, union_fee: 0, pit: 0 } as Record<RemitKind, number>;
+  for (const p of paid) if (p.kind in out) out[p.kind as RemitKind] += c(p.total);
+  const over = out.kpcd - c(totals.kpcd);
+  if (over > 0) { out.kpcd -= over; out.union_fee += over; }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v / 100])) as Record<RemitKind, number>;
+}
+
+/**
+ * Còn phải chi lương cho một người = thực lĩnh + trợ cấp BHXH trả thay (G12) − tạm ứng nhập tay (đã chi ngoài module, Nợ 334) − tạm ứng đã chi
+ * trong module − đã chi lương. Đúng bằng số dư 334 của người đó sau khi ghi sổ bảng lương và các phiếu (đối chiếu 00 §8.2 mục 6).
+ */
+// [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: cộng trợ cấp BHXH trả thay vào số còn phải chi (đóng góp)
+export const salaryDue = (net: number, manualAdvance: number, recordedAdvance: number, paid: number, benefit = 0) =>
+  money(c(net) + c(benefit) - c(manualAdvance) - c(recordedAdvance) - c(paid));
 
 export type PaymentDocIn = {
   docKey: string; docNo: string; branchCode: string; payDate: string; reasonCode: string; amount: number; description: string;

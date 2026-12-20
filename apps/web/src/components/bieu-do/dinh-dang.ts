@@ -1,5 +1,6 @@
+import { num } from '@/lib/format';
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — định dạng số cho thẻ biểu đồ: tiền gọn (₫ 847 Tr, ₫ 23,72 tỷ, ₫ 258K), số kiểu Việt Nam (đóng góp)
-const vi = (v: number, d = 0) => v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: d });
+const vi = (v: number, d = 0) => num(v, d, 0);
 
 /** Số kiểu Việt Nam: 3.284 · 12,4. */
 export const so = (v: number | null | undefined, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : vi(v, d));

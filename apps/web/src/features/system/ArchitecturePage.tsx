@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { businessDocs } from '@/help/business-docs';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 interface SchemaColumn { name: string; type: string; nullable: boolean; default: string | null; identity: boolean; comment: string | null; hint: string | null; references: { table: string; column: string } | null }
 interface SchemaTable {
@@ -210,7 +211,7 @@ function FlowTab({ onTable }: { onTable: (n: string) => void }) {
 // -----------------------------------------------------------------------------
 // Ví dụ từng bước: một lần đổi trả đi qua các bảng
 
-const money = (n: number) => (n === 0 ? '' : n.toLocaleString('vi-VN'));
+const money = (n: number) => (n === 0 ? '' : num(n));
 
 function ExRows({ head, rows }: { head: string[]; rows: (string | number | ReactNode)[][] }) {
   return (
@@ -416,7 +417,7 @@ function TableDetail({ t, groups, onTable }: { t: SchemaTable; groups: SchemaGro
         <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
           {group && <span className="badge badge-info">{group.label}</span>}
           {t.term && <span className="badge badge-gray">Thuật ngữ: {t.term}</span>}
-          <span className="badge badge-gray">≈ {t.rowEstimate.toLocaleString('vi-VN')} dòng</span>
+          <span className="badge badge-gray">≈ {num(t.rowEstimate)} dòng</span>
           {t.module && <span className="badge badge-gray mono">modules/{t.module}</span>}
         </div>
       </div>

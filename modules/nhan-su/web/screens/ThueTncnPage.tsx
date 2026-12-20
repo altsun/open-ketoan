@@ -12,9 +12,13 @@ import { QuyetToanForm, QuyetToanLapForm } from './QuyetToanForm';
 import { ThueNamForm } from './ThueNamForm';
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): thẻ Tờ khai 05/KK (đóng góp)
 import { ToKhaiTab } from './ToKhaiTab';
+// [2026-12-18 08:47 AM khanhtd] PHASE-044 — G16 / NT-NS-008: thẻ chứng từ khấu trừ thuế TNCN (đóng góp)
+import { ChungTuTab } from './ChungTuTab';
+// [2026-12-18 09:04 PM khanhtd] PHASE-044 — G18 / NT-NS-012: thẻ tờ khai quyết toán năm 05/QTT-TNCN (đóng góp)
+import { QttTab } from './QttTab';
 import { ViecCanLam } from './ViecCanLam';
 
-type Tab = 'bang-ke' | 'to-khai' | 'thue-nam' | 'quyet-toan';
+type Tab = 'bang-ke' | 'to-khai' | 'to-khai-qtt' | 'chung-tu' | 'thue-nam' | 'quyet-toan';
 
 export function ThueTncnPage() {
   const api = useApi();
@@ -88,6 +92,8 @@ export function ThueTncnPage() {
         <TheDanhSach<Tab> chon={tab} onChon={setTab} ds={[
           ['bang-ke', <span title="Thuế đã khấu trừ theo tháng / quý">Bảng kê đã khấu trừ</span>],
           ['to-khai', <span title="Tờ khai khấu trừ 05/KK-TNCN theo quý, các lần nộp">Tờ khai 05/KK</span>],
+          ['to-khai-qtt', <span title="Tờ khai quyết toán thuế TNCN năm 05/QTT-TNCN (tờ khai chính), các lần nộp">Tờ khai 05/QTT</span>],
+          ['chung-tu', <span title="Chứng từ khấu trừ thuế TNCN đã cấp cho người lao động">Chứng từ khấu trừ</span>],
           ['thue-nam', <span title="Cam kết, uỷ quyền theo năm">Cam kết, uỷ quyền</span>],
           ['quyet-toan', <span title="Quyết toán thuế năm">Quyết toán năm</span>],
         ]} />
@@ -108,6 +114,12 @@ export function ThueTncnPage() {
         {tab === 'to-khai' && (dm.data?.can.allBranches
           ? <ToKhaiTab today={today} onNotice={(m) => { setTkError(null); setNotice(m); }} onError={setTkError} />
           : <div className="muted" style={{ padding: '6px 10px' }}>Tờ khai 05/KK-TNCN lập cho cả đơn vị — cần quyền với mọi chi nhánh.</div>)}
+        {tab === 'to-khai-qtt' && (dm.data?.can.allBranches
+          ? <QttTab today={today} onNotice={(m) => { setTkError(null); setNotice(m); }} onError={setTkError} />
+          : <div className="muted" style={{ padding: '6px 10px' }}>Tờ khai 05/QTT-TNCN lập cho cả đơn vị — cần quyền với mọi chi nhánh.</div>)}
+        {tab === 'chung-tu' && (dm.data?.can.allBranches
+          ? <ChungTuTab today={today} onNotice={(m) => { setTkError(null); setNotice(m); }} onError={setTkError} />
+          : <div className="muted" style={{ padding: '6px 10px' }}>Chứng từ khấu trừ cấp cho cả đơn vị — cần quyền với mọi chi nhánh.</div>)}
         {tab === 'thue-nam' && <>
           <ThanhDanhSach lamMoi={() => void years.refetch()} bang={nbNam}
             chiNhanh={{ value: branches, onChange: setBranches }}

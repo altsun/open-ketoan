@@ -26,9 +26,10 @@ import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { PhienBan } from './PhienBan';
 import '../mua-hang.css';
 import './chinh-sach.css';
+import { num } from '@/lib/format';
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '—' : Math.round(n).toLocaleString('vi-VN'));
+const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '—' : num(Math.round(n)));
 const gio = (ts?: string | null) => (ts ? new Date(ts).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const KY: Record<string, string> = { month: 'Hằng tháng', quarter: 'Hằng quý', year: 'Hằng năm', once: 'Một lần' };
 const banSao = (p: Policy): Policy => ({ ...p, id: `new-${Date.now()}`, code: '', name: `${p.name} (bản sao)`, docStatus: 'draft', isActive: true, approvedAt: null, approvedBy: null, versions: undefined, version: undefined, contentHash: undefined } as Policy);
@@ -178,7 +179,7 @@ const OSo = ({ l, nho, children }: { l: string; nho?: boolean; children: ReactNo
 /** Bảng mức hưởng: bậc, giai đoạn, đơn giá theo hàng, chiết khấu từng mã, mua – tặng, cửa hàng đăng ký. Không có bảng thì không hiện khối. */
 function CachTinh({ p }: { p: Policy }) {
   const r = p.rule as R; const arr = (k: string): R[] => (Array.isArray(r[k]) ? r[k] : []);
-  const pct = (x: unknown) => `${Number(x ?? 0).toLocaleString('vi-VN')}%`;
+  const pct = (x: unknown) => `${num(Number(x ?? 0))}%`;
   let dau: string[] = []; let dong: ReactNode[][] = [];
   if (arr('tiers').length && !r.scoring) { dau = ['Từ mức', 'Được hưởng']; dong = arr('tiers').map((x) => [x.fromPct !== undefined ? `${x.fromPct}% chỉ tiêu` : vnd(x.from), pct(x.pct)]); }
   else if (arr('stages').length) { dau = ['Giai đoạn', 'Doanh số từ (₫)', 'Được hưởng']; dong = arr('stages').map((x) => [`Ngày ${x.from}–${x.to}`, vnd(x.min), x.pct ? pct(x.pct) : `${vnd(x.amount)} ₫`]); }

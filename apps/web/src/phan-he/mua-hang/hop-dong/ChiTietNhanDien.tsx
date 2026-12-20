@@ -2,6 +2,7 @@
 // nên văn bản mới có trường lạ vẫn xem được, không phải sửa giao diện (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { a, o, s, LOAI_VAN_BAN } from '@/lib/ai';
+import { num } from '@/lib/format';
 
 const NHAN: Record<string, string> = {
   van_ban: 'Văn bản', cac_ben: 'Các bên', hieu_luc: 'Hiệu lực', gia_tri: 'Giá trị', thanh_toan: 'Thanh toán', gia_theo_giai_doan: 'Giá theo giai đoạn', bang_gia: 'Bảng giá',
@@ -32,7 +33,7 @@ const rong = (v: unknown) => v === null || v === undefined || v === '' || (Array
 function GiaTri({ v }: { v: unknown }): ReactNode {
   if (rong(v)) return <span className="muted">—</span>;
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'number') return v.toLocaleString('vi-VN');
+  if (typeof v === 'number') return num(v);
   if (typeof v === 'string') return GIA_TRI[v] ?? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : v);
   if (Array.isArray(v)) {
     if (v.every((x) => typeof x !== 'object' || x === null)) return v.map((x) => GIA_TRI[String(x)] ?? String(x)).join('; ');

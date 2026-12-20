@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { KIND_INFO, TRADE_ENDPOINT, TRADE_KINDS, getSource, hasMockChanges, setSource, tradeApi, type DataSource, type TradeKind } from '@/lib/tradeDocs';
 import { PageHeader } from '@/components/PageHeader';
+import { BangDong } from '@/components/khung';
 
 /** Mua hàng, trả NCC làm ở phân hệ Mua hàng (API thật /api/v1/purchase); chuyển kho ở KHO01 (API thật /api/v1/kho/transfers) — không còn màn dữ liệu giả. */
 const SCREEN: Partial<Record<TradeKind, { path: string; code: string }>> = {
@@ -29,31 +30,15 @@ export function NguonDuLieuPage() {
     <>
       <PageHeader title="Nguồn dữ liệu màn hình" code="API03" helpKey="nguon-du-lieu" subtitle="Màn nhập phiếu chạy dữ liệu giả (JSON mẫu) hay API thật — chọn theo từng loại phiếu, nhớ theo máy này" />
       <div className="card">
-        <table className="grid-table" style={{ width: '100%' }}>
-          <thead>
-            <tr><th>Màn hình</th><th style={{ width: 230 }}>Nguồn dữ liệu</th><th style={{ width: 200 }}>Dữ liệu giả trên máy này</th><th>Endpoint cần có (API thật)</th></tr>
-          </thead>
-          <tbody>
-            {TRADE_KINDS.filter((k) => SCREEN[k]).map((k) => {
-              const src = getSource(k);
-              return (
-                <tr key={k}>
-                  <td><Link to={SCREEN[k]!.path}>{KIND_INFO[k].label}</Link> <small className="muted mono">{SCREEN[k]!.code}</small></td>
-                  <td>
-                    <label className="checkbox" style={{ marginRight: 10 }}><input type="radio" checked={src === 'mock'} onChange={() => change(k, 'mock')} /> Dữ liệu giả</label>
-                    <label className="checkbox"><input type="radio" checked={src === 'api'} onChange={() => change(k, 'api')} /> API thật</label>
-                  </td>
-                  <td>
-                    {hasMockChanges(k) ? <>{tradeApi(k).mockCount()} phiếu (đã sửa) <button type="button" className="btn btn-xs" onClick={() => reset(k)}>Trả mẫu ban đầu</button></> : <span className="muted">mẫu ban đầu</span>}
-                  </td>
-                  <td className="mono" style={{ fontSize: 12 }}>
-                    GET/POST {TRADE_ENDPOINT}?docType={k} · GET/PUT/DELETE …/:id · POST …/:id/approve | unapprove
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <BangDong<TradeKind> rows={TRADE_KINDS.filter((k) => SCREEN[k])} rowKey={(k) => k} cot={[
+          { key: 'man', ten: 'Màn hình', o: (k) => <><Link to={SCREEN[k]!.path}>{KIND_INFO[k].label}</Link> <small className="muted mono">{SCREEN[k]!.code}</small></> },
+          { key: 'nguon', ten: 'Nguồn dữ liệu', rong: 230, o: (k) => <>
+            <label className="checkbox" style={{ marginRight: 10 }}><input type="radio" checked={getSource(k) === 'mock'} onChange={() => change(k, 'mock')} /> Dữ liệu giả</label>
+            <label className="checkbox"><input type="radio" checked={getSource(k) === 'api'} onChange={() => change(k, 'api')} /> API thật</label>
+          </> },
+          { key: 'gia', ten: 'Dữ liệu giả trên máy này', rong: 200, o: (k) => hasMockChanges(k) ? <>{tradeApi(k).mockCount()} phiếu (đã sửa) <button type="button" className="btn btn-xs" onClick={() => reset(k)}>Trả mẫu ban đầu</button></> : <span className="muted">mẫu ban đầu</span> },
+          { key: 'diem', ten: 'Endpoint cần có (API thật)', oClass: () => 'mono', o: (k) => <span style={{ fontSize: 12 }}>GET/POST {TRADE_ENDPOINT}?docType={k} · GET/PUT/DELETE …/:id · POST …/:id/approve | unapprove</span> },
+        ]} />
       </div>
       <div className="card card-body" style={{ marginTop: 10, fontSize: 13 }}>
         <b>Cách lồng API thật:</b> viết endpoint theo <Link to="/tich-hop/huong-dan">Hướng dẫn API → 13. Phiếu nhập tay</Link> (khuôn JSON giống hệt dữ liệu mẫu,

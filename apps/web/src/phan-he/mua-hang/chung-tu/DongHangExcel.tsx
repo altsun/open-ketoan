@@ -10,6 +10,7 @@ import { docNgay, xuatExcel, type ExcelImportSpec } from '../thanh-phan/NhapExce
 import { P, purchaseApi } from '../du-lieu';
 import { api } from '@/lib/api';
 import type { LineCalc, ProductUnit } from '@bizcity/mua-hang-domain';
+import { num } from '@/lib/format';
 
 export interface DongNhap { sku: string; qty: number; unit?: string; price?: number; /** Cột giá trong tệp ghi rõ gồm / chưa thuế (tệp xuất từ phiếu) — để quy đổi về loại giá của phiếu đang nhập. */ priceIncludesVat?: boolean; pct?: number; gift?: boolean; lotNo?: string; mfgDate?: string; expDate?: string; /** Cột Phân kho trong tệp — chỉ tham khảo. */ kho?: string }
 export type DongHangCot = 'sku' | 'qty' | 'unit' | 'price' | 'priceInc' | 'priceEx' | 'pct' | 'gift' | 'lot' | 'mfg' | 'exp' | 'kho';
@@ -71,7 +72,7 @@ export const nhapDongHang = (priceLabel: string, headerKho = ''): ExcelImportSpe
     });
   },
   head: ['Mã hàng', 'ĐVT', 'SL', priceLabel, 'CK %', 'Tặng', 'Số lô', 'NSX', 'Hạn dùng', 'Phân kho (tham khảo)'],
-  cells: (x) => [x.sku, x.unit ?? '(mặc định)', x.qty.toLocaleString('vi-VN'), x.price === undefined ? '(giá NCC)' : `${x.price.toLocaleString('vi-VN')}${x.priceIncludesVat === undefined ? '' : x.priceIncludesVat ? ' (gồm thuế)' : ' (chưa thuế)'}`, x.pct ?? '', x.gift ? 'có' : '', x.lotNo ?? '', dmy(x.mfgDate), dmy(x.expDate), !x.kho ? '' : headerKho && x.kho.toLowerCase() !== headerKho.toLowerCase() ? `${x.kho} ≠ đầu phiếu ${headerKho} → vào ${headerKho}` : x.kho],
+  cells: (x) => [x.sku, x.unit ?? '(mặc định)', num(x.qty), x.price === undefined ? '(giá NCC)' : `${num(x.price)}${x.priceIncludesVat === undefined ? '' : x.priceIncludesVat ? ' (gồm thuế)' : ' (chưa thuế)'}`, x.pct ?? '', x.gift ? 'có' : '', x.lotNo ?? '', dmy(x.mfgDate), dmy(x.expDate), !x.kho ? '' : headerKho && x.kho.toLowerCase() !== headerKho.toLowerCase() ? `${x.kho} ≠ đầu phiếu ${headerKho} → vào ${headerKho}` : x.kho],
   note: 'Đưa vào là thêm dòng vào cuối bảng (mã đã có vẫn thêm dòng riêng). Tên, thuế suất, nhãn theo danh mục; chiết khấu và quà theo chương trình tự áp sau khi đưa vào. Mọi dòng vào Phân kho ở đầu phiếu' + (headerKho ? ` (${headerKho})` : '') + ' — cột Phân kho trong tệp chỉ tham khảo.',
 });
 

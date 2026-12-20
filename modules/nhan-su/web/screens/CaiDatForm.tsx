@@ -56,6 +56,10 @@ const MO_TA: Record<string, string[]> = {
   reasonPitSettleRefund: ['Ghi sổ quyết toán thuế TNCN năm (NSU11) cho người nộp thừa; đối tượng = cơ quan thuế. Có người thừa mà chưa khai thì không ghi sổ được.'],
   reasonTermLeave: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): tiền phép chưa nghỉ được trả. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   reasonSeverance: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): trợ cấp thôi việc. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
+  reasonBhxhBenefit: [
+    'Ghi sổ bảng lương tháng: mỗi dòng trợ cấp ốm đau / thai sản / dưỡng sức của kỳ (NSU17, thẻ Trả thay lương) gửi một phiếu theo lý do này; chiều nhân viên = người hưởng, đối tượng = Cơ quan BHXH.',
+    'Kỳ có trợ cấp mà chưa khai thì không ghi sổ được bảng lương tháng của kỳ đó.',
+  ],
   reasonTermComp: ['Ghi sổ bảng quyết toán nghỉ việc (NSU12): người lao động bồi thường do nghỉ trái luật. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   approvalLevels: [
     'Số người phải duyệt bảng lương trước khi ghi sổ. Người tính và người gửi duyệt không được duyệt; hai cấp thì hai người khác nhau.',
@@ -77,7 +81,16 @@ const MO_TA: Record<string, string[]> = {
   reasonPayBhxh: ['Lý do mặc định khi nộp BHXH: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
   reasonPayBhyt: ['Lý do mặc định khi nộp BHYT: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
   reasonPayBhtn: ['Lý do mặc định khi nộp BHTN: phiếu nộp lẻ theo bảng (NSU05) và phiếu nộp gộp theo đơn vị BHXH (NSU17).'],
-  reasonPayKpcd: ['Lý do mặc định khi nộp KPCĐ, đoàn phí (NSU05).'],
+  reasonPayKpcd: ['Lý do mặc định khi nộp KPCĐ — phần doanh nghiệp đóng (NSU05).'],
+  revenueAccounts: ['Mã tài khoản doanh thu theo hệ thống tài khoản của sổ; khớp theo tiền tố.', 'Chỉ lấy phát sinh Có, nên bút toán kết chuyển cuối kỳ (Nợ doanh thu) không trừ mất doanh thu.'],
+  revenueDeductionAccounts: ['Mã tài khoản giảm trừ doanh thu (chiết khấu, giảm giá, hàng bán trả lại); lấy phát sinh Nợ.', 'Đơn vị ghi giảm trừ thẳng vào bên Nợ tài khoản doanh thu thì báo cáo tính dư phần đó.'],
+  // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do ghi sổ bảng chi cộng tác viên (đóng góp)
+  reasonContractor: ['Lý do ghi nhận chi phí khi ghi sổ bảng chi cộng tác viên, thuê ngoài (NSU19): Nợ 641 / 642 / Có 33411, mỗi người một phiếu.', 'Bắt buộc: chưa khai thì bảng chi không ghi sổ được.'],
+  reasonContractorPit: ['Lý do dòng thuế TNCN khấu trừ khi chi cộng tác viên: Nợ 33411 / Có 3335, đối tượng = cơ quan thuế.', 'Để trống thì dùng lý do thuế TNCN trên thưởng.'],
+  // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: lý do chia chi phí nhân viên luân chuyển (đóng góp)
+  reasonCostSplitOut: ['Lý do ở cửa hàng nhà khi chuyển phần chi phí lương của nhân viên đi hỗ trợ cửa hàng khác: Nợ 13681 phải thu nội bộ / Có 641 chi phí lương, đối tượng = chi nhánh nhận.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
+  reasonCostSplitIn: ['Lý do ở cửa hàng được hỗ trợ khi nhận phần chi phí lương: Nợ 641 chi phí lương / Có 33681 phải trả nội bộ, đối tượng = chi nhánh nhà.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
+  reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì dùng lý do nộp KPCĐ.'],
   reasonPayPit: ['Lý do mặc định khi nộp thuế TNCN (NSU05).'],
 };
 const DONG_CHUNG: Partial<Record<string, string>> = {
@@ -117,6 +130,7 @@ export function CaiDatForm() {
       const v = (vals[it.name] ?? '').trim();
       if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
       if (it.kind === 'days') { if (v && !(/^\d{1,2}$/.test(v) && Number(v) <= 30)) e[it.name] = 'Số nguyên từ 0 đến 30'; continue; }
+      if (it.kind === 'text') { if (v.length > 200) e[it.name] = 'Tối đa 200 ký tự'; continue; } // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chữ tự do (đóng góp)
       if (it.kind === 'otExempt') { if (v && !['premium', 'library'].includes(v)) e[it.name] = 'Chọn một trong hai cách'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
     }
@@ -178,7 +192,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>

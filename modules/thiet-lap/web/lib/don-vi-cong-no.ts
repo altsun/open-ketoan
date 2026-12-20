@@ -14,20 +14,6 @@ export type Loc = 'tat-ca' | 'chua-khai' | 'khac-de-xuat' | 'phat-hien' | 'dang-
 
 export const NGAY_BAT_DAU = '2027-01-01';
 
-export const LY_DO: Record<string, string> = {
-  'branch-tax-id': 'Có MST chi nhánh phụ thuộc: kiểm lại có kế toán riêng không',
-  'parent-branch': 'Theo chi nhánh cấp trên',
-  company: 'Trực thuộc công ty',
-  'other-legal-entity': 'MST của pháp nhân khác: không khai công nợ nội bộ',
-  'many-roots': 'Cơ cấu có nhiều gốc, chưa đề xuất được',
-};
-export const PHAT_HIEN: Record<string, string> = {
-  'not-declared': 'Chưa khai',
-  cycle: 'Cơ cấu cha con bị vòng',
-  'other-legal-entity': 'Khác pháp nhân với đơn vị công nợ',
-  'unit-not-self': 'Đơn vị công nợ lại thuộc đơn vị khác',
-};
-
 /** Đơn vị công nợ của từng đơn vị khi tính cả phần đang sửa và kế thừa theo cấp trên; undefined = chưa khai. */
 export function hieuLuc(rows: readonly DongDonVi[], nhap: Nhap): Map<string, string | null | undefined> {
   const by = new Map(rows.map((r) => [r.code, r]));

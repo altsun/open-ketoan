@@ -10,6 +10,7 @@ import { DiemThanhVienPage } from './screens/DiemThanhVienPage';
 export default defineWebModule({
   key: 'loyalty',
   label: 'Điểm thành viên',
-  menu: [{ key: 'loyalty-diem', label: 'Điểm thành viên', path: '/app/loyalty/diem', code: 'BH19', permission: 'loyalty:read' }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'loyalty-diem', label: 'Điểm thành viên', labelKey: 'loyalty:menu.diem', path: '/app/loyalty/diem', code: 'BH19', permission: 'loyalty:read' }],
   routes: [{ path: '/app/loyalty/diem', component: DiemThanhVienPage, permission: 'loyalty:read' }],
 });

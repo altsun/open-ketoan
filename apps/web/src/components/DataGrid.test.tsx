@@ -38,10 +38,14 @@ describe('S047-43 — DataGrid sắp xếp theo cột', () => {
 
   it('4. cột noSort không sắp (kể cả khi trạng thái trỏ vào nó) và không có nút', () => {
     expect(ids(sapCot({ key: 'ghichu', dir: -1 }))).toEqual(['a', 'b', 'c', 'd']);
-    const html = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} />);
-    expect(html.match(/class="dgrid-sort[" ]/g)).toHaveLength(3);
-    const thGhiChu = html.slice(html.lastIndexOf('<th', html.indexOf('Ghi chú')), html.indexOf('</th>', html.indexOf('Ghi chú')));
-    expect(thGhiChu).not.toContain('dgrid-sort');
+    // [2026-12-19 09:26 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi là mặc định — lưới app (lùi bằng ?luoi=app) kiểm bằng `loi={false}`, lưới lõi phải ra cùng kết quả (đóng góp)
+    const thCua = (html: string) => html.slice(html.lastIndexOf('<th', html.indexOf('Ghi chú')), html.indexOf('</th>', html.indexOf('Ghi chú')));
+    const app = renderToStaticMarkup(<DataGrid loi={false} rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+    expect(app.match(/class="dgrid-sort[" ]/g)).toHaveLength(3);
+    expect(thCua(app)).not.toContain('dgrid-sort');
+    const loi = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} />).replace(/<style[\s\S]*?<\/style>/g, '');
+    expect(loi.match(/class="bz-grid-sort-btn[" ]/g)).toHaveLength(3);
+    expect(thCua(loi)).not.toContain('bz-grid-sort-btn');
   });
 
   it('5. sắp chạy cùng lọc cột (lọc trước, sắp sau)', () => {
@@ -65,12 +69,14 @@ describe('S047-43 — DataGrid sắp xếp theo cột', () => {
   });
 
   it('defaultSort: bảng mở đã sắp, tiêu đề có aria-sort và nút đang bật', () => {
-    const html = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} defaultSort={{ key: 'tien', dir: 'desc' }} />);
-    expect(html).toContain('aria-sort="descending"');
-    expect(html).toContain('dgrid-sort on');
-    expect(html.indexOf('PN004')).toBeLessThan(html.indexOf('PN001'));
-    expect(html.indexOf('PN001')).toBeLessThan(html.indexOf('PN003'));
-    const khong = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} />);
-    expect(khong).not.toContain('aria-sort');
+    for (const [loi, nutBat] of [[false, 'dgrid-sort on'], [true, 'bz-grid-sort-btn bz-on']] as const) {
+      const html = renderToStaticMarkup(<DataGrid loi={loi} rows={DONG} columns={COT} rowKey={(r) => r.id} defaultSort={{ key: 'tien', dir: 'desc' }} />);
+      expect(html).toContain('aria-sort="descending"');
+      expect(html).toContain(nutBat);
+      expect(html.indexOf('PN004')).toBeLessThan(html.indexOf('PN001'));
+      expect(html.indexOf('PN001')).toBeLessThan(html.indexOf('PN003'));
+      const khong = renderToStaticMarkup(<DataGrid loi={loi} rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+      expect(khong).not.toContain('aria-sort');
+    }
   });
 });

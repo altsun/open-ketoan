@@ -17,6 +17,7 @@ import { mauCs } from './NutThemCs';
 
 import { hieuLuc, loaiText } from './loai-text';
 import { dmy } from '../chung';
+import { num } from '@/lib/format';
 
 /** AI chỉ trả "khac" / loại chung: đoán loại hỗ trợ thương mại theo chữ trong tên, mô tả. */
 const TU_KHOA: [RegExp, CsCode][] = [[/khai trương/i, 'CS12'], [/trưng bày/i, 'CS09'], [/mặt kệ|kệ|quầy|standee/i, 'CS10'], [/\bPG\b|marketing|tiếp thị|quảng c|livestream|KOL|sampling/i, 'CS11'], [/vận chuyển|cước|giao hàng/i, 'CS13'], [/bảo vệ giá|chênh giá|giảm giá tồn/i, 'CS06']];
@@ -117,7 +118,7 @@ export function QuetCs({ partnerCode = '', contractCode = '', kinds, all, hienCo
           <b>Kéo thả hoặc bấm để chọn tệp</b><span className="muted">Thông báo chương trình, phụ lục, ảnh chụp — PDF hoặc ảnh</span>
           <input ref={chon} type="file" multiple hidden accept="image/*,.pdf" onChange={(e) => { them(e.target.files); e.target.value = ''; }} />
         </div>
-        {tep.map((f, i) => <div key={`${f.name}-${i}`} className="cs-quet-tep">{f.name} <span className="muted">{(f.size / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB</span>{!run.isPending && <button type="button" className="cstm-link" onClick={() => setTep((x) => x.filter((_, j) => j !== i))}>Bỏ</button>}</div>)}
+        {tep.map((f, i) => <div key={`${f.name}-${i}`} className="cs-quet-tep">{f.name} <span className="muted">{num(f.size / 1048576, 1)} MB</span>{!run.isPending && <button type="button" className="cstm-link" onClick={() => setTep((x) => x.filter((_, j) => j !== i))}>Bỏ</button>}</div>)}
         {run.isPending && <TienDoAi ma={ma} giay={giay} />}
         {run.error && <div className="alert alert-bad">{errorText(run.error)}</div>}
       </>}

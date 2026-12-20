@@ -15,11 +15,12 @@ import { purchaseApi, tenChiNhanh } from '../du-lieu';
 import { ItemPicker } from '@/components/pickers';
 import { ChonTim, OThang } from './ChonTim';
 import { ChonHangCs } from './ChonHangCs';
+import { num, parseNum } from '@/lib/format';
 
 const branchName = (c: string) => tenChiNhanh.get(c) ?? c;
 
 type R = Record<string, any>;
-const tr = (n: number) => `${(Number(n) / 1e6).toLocaleString('vi-VN')} triệu`;
+const tr = (n: number) => `${num(Number(n) / 1e6)} triệu`;
 const PERIOD: Record<string, string> = { month: 'tháng', quarter: 'quý', year: 'năm' };
 
 /** Tóm tắt quy tắc thành câu dễ đọc. */
@@ -48,24 +49,24 @@ function rowExclusive(p: Pick<Policy, 'kind' | 'rule'>): string {
 function ruleTextCore(p: Pick<Policy, 'kind' | 'rule'> & { scope?: Policy['scope'] }): string {
   const r = p.rule as R;
   switch (p.kind) {
-    case 'trade_discount': { const on = p.scope?.sku ? `trên dòng mã ${p.scope.sku}` : 'trên tổng đơn'; const min = Number(r.minOrder) ? ` khi tổng đơn từ ${Number(r.minOrder).toLocaleString('vi-VN')}đ` : ''; return r.pct ? `Chiết khấu ${Number(r.pct).toLocaleString('vi-VN')}% ${on}${min}` : `Chiết khấu ${Number(r.amount ?? 0).toLocaleString('vi-VN')}đ ${on}${min}`; }
-    case 'item_discount': { const it = (r.items ?? []) as R[]; return `${it.length.toLocaleString('vi-VN')} mã hàng có chiết khấu riêng${it[0] ? ` — ví dụ ${it[0].sku}: ${it[0].pct ? `${Number(it[0].pct).toLocaleString('vi-VN')}%` : `giảm ${Number(it[0].amount ?? 0).toLocaleString('vi-VN')}đ / ${it[0].unit || 'ĐVT'}`}${it[0].minQty ? ` từ ${it[0].minQty}` : ''}` : ''}`; }
-    case 'qty_tier': return (r.tiers ?? []).map((t: R) => `từ ${t.from}: ${Number(t.pct).toLocaleString('vi-VN')}%`).join(' · ');
-    case 'payment_discount': return `Chiết khấu thanh toán ${Number(r.pct).toLocaleString('vi-VN')}% nếu trả đúng hạn`;
+    case 'trade_discount': { const on = p.scope?.sku ? `trên dòng mã ${p.scope.sku}` : 'trên tổng đơn'; const min = Number(r.minOrder) ? ` khi tổng đơn từ ${num(Number(r.minOrder))}đ` : ''; return r.pct ? `Chiết khấu ${num(Number(r.pct))}% ${on}${min}` : `Chiết khấu ${num(Number(r.amount ?? 0))}đ ${on}${min}`; }
+    case 'item_discount': { const it = (r.items ?? []) as R[]; return `${num(it.length)} mã hàng có chiết khấu riêng${it[0] ? ` — ví dụ ${it[0].sku}: ${it[0].pct ? `${num(Number(it[0].pct))}%` : `giảm ${num(Number(it[0].amount ?? 0))}đ / ${it[0].unit || 'ĐVT'}`}${it[0].minQty ? ` từ ${it[0].minQty}` : ''}` : ''}`; }
+    case 'qty_tier': return (r.tiers ?? []).map((t: R) => `từ ${t.from}: ${num(Number(t.pct))}%`).join(' · ');
+    case 'payment_discount': return `Chiết khấu thanh toán ${num(Number(r.pct))}% nếu trả đúng hạn`;
     case 'promo_gift': {
       const it = giftItemsOf({ rule: r, scope: p.scope ?? {} });
       const one = (i: GiftItem) => `mua ${i.buyQty} ${i.buyUnit || ''}${i.sku ? ` ${i.sku}` : ''} tặng ${i.getQty} ${i.getUnit || i.buyUnit || ''}${i.giftSku && i.giftSku !== i.sku ? ` ${i.giftSku}` : ''}`.replace(/\s+/g, ' ');
       const head = it.length > 1 ? `${it.length} dòng mua – tặng, ví dụ ${one(it[0]!)}` : it[0] ? one(it[0]).replace(/^m/, 'M') : 'Chưa có dòng mua – tặng';
       return `${head}${r.splitIntoCost ? ' — KM cho người bán, chia vào giá' : ' — KM cho người tiêu dùng, không chia giá'}`;
     }
-    case 'period_rebate': return `Theo ${PERIOD[r.period] ?? 'kỳ'}: ` + (r.tiers ?? []).map((t: R) => `từ ${tr(t.from)}: ${Number(t.pct).toLocaleString('vi-VN')}%`).join(' · ');
-    case 'target_rebate': return `Chỉ tiêu ${PERIOD[r.period] ?? ''} ${tr(r.target)} — ` + (r.tiers ?? []).map((t: R) => `đạt ${Number(t.fromPct).toLocaleString('vi-VN')}%: thưởng ${Number(t.pct).toLocaleString('vi-VN')}%`).join(' · ');
-    case 'stage_rebate': return (r.stages ?? []).map((s: R) => `ngày ${s.from}–${s.to}: từ ${tr(s.min)} → ${s.amount ? `${Number(s.amount).toLocaleString('vi-VN')}đ` : `${Number(s.pct).toLocaleString('vi-VN')}%`}`).join(' · ') + (r.mode === 'cumulative' ? ' (cộng dồn từ đầu tháng)' : ' (tính riêng từng giai đoạn)');
-    case 'credit_limit': return `Hạn mức ${tr(r.limit)}${r.branches && Object.keys(r.branches).length ? ` — ${Object.entries(r.branches).map(([k, v]) => `${branchName(k)} ${tr(v as number)}`).join(', ')}` : ''}; cảnh báo khi dùng từ ${Number(r.warnPct ?? 90).toLocaleString('vi-VN')}%`;
+    case 'period_rebate': return `Theo ${PERIOD[r.period] ?? 'kỳ'}: ` + (r.tiers ?? []).map((t: R) => `từ ${tr(t.from)}: ${num(Number(t.pct))}%`).join(' · ');
+    case 'target_rebate': return `Chỉ tiêu ${PERIOD[r.period] ?? ''} ${tr(r.target)} — ` + (r.tiers ?? []).map((t: R) => `đạt ${num(Number(t.fromPct))}%: thưởng ${num(Number(t.pct))}%`).join(' · ');
+    case 'stage_rebate': return (r.stages ?? []).map((s: R) => `ngày ${s.from}–${s.to}: từ ${tr(s.min)} → ${s.amount ? `${num(Number(s.amount))}đ` : `${num(Number(s.pct))}%`}`).join(' · ') + (r.mode === 'cumulative' ? ' (cộng dồn từ đầu tháng)' : ' (tính riêng từng giai đoạn)');
+    case 'credit_limit': return `Hạn mức ${tr(r.limit)}${r.branches && Object.keys(r.branches).length ? ` — ${Object.entries(r.branches).map(([k, v]) => `${branchName(k)} ${tr(v as number)}`).join(', ')}` : ''}; cảnh báo khi dùng từ ${num(Number(r.warnPct ?? 90))}%`;
     case 'payment_term': return termText(termFromRule(r));
     case 'supply_target': return Object.entries(r.branches ?? {}).map(([k, v]) => `${branchName(k)} ${tr(v as number)}`).join(' · ');
     case 'lot_tracking': return r.required === false ? 'Không bắt buộc số lô' : 'Bắt buộc nhập số lô + hạn dùng khi nhập hàng; cảnh báo cận date 30-15-7 ngày';
-    case 'gift_budget': return `Chương trình ${r.program}: ngân sách ${Number(r.amount ?? 0).toLocaleString('vi-VN')}đ`;
+    case 'gift_budget': return `Chương trình ${r.program}: ngân sách ${num(Number(r.amount ?? 0))}đ`;
     case 'trade_support': return tradeText(p as Policy);
   }
 }
@@ -82,11 +83,12 @@ export function defaultRule(k: PolicyKind): R {
   } as Record<PolicyKind, R>)[k];
 }
 
-const toNum = (s: string) => Number(s.replace(/\./g, '').replace(',', '.')) || 0;
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const toNum = (s: string) => parseNum(s) ?? 0;
 function Num({ value, onChange, money, width = 110, suffix }: { value: number | undefined; onChange: (n: number) => void; money?: boolean; width?: number; suffix?: string }) {
   // [2026-12-16] ô tiền: ₫ trong ô, chấm nghìn khi gõ, gõ nhanh 500k / 1,5tr; hậu tố khác đ (vd đ/tháng) vẫn hiện phần sau
   if (money) { const sau = suffix && suffix !== 'đ' ? suffix.replace(/^đs*/, '') : ''; return <span className="row" style={{ gap: 4, alignItems: 'center' }}><OTien width={width + 40} value={value} onChange={(n) => onChange(n ?? 0)} />{sau && <span className="muted">{sau}</span>}</span>; }
-  return <span className="row" style={{ gap: 4, alignItems: 'center' }}><input className="input num" style={{ width }} value={value === undefined ? '' : money ? Number(value).toLocaleString('vi-VN') : String(value)} onChange={(e) => onChange(toNum(e.target.value))} />{suffix && <span className="muted">{suffix}</span>}</span>;
+  return <span className="row" style={{ gap: 4, alignItems: 'center' }}><input className="input num" style={{ width }} value={value === undefined ? '' : money ? num(Number(value)) : String(value)} onChange={(e) => onChange(toNum(e.target.value))} />{suffix && <span className="muted">{suffix}</span>}</span>;
 }
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}><span style={{ width: 170, fontSize: 13 }}>{label}</span>{children}</div>;
@@ -270,7 +272,7 @@ export function TermEditor({ rule, onChange }: { rule: R; onChange: (r: R) => vo
 // ─────────────────────────────────────────────────────────────── Chính sách thương mại NCC (trade_support)
 function tradeText(p: Policy): string {
   const r = p.rule as R; const cs = csOf(p); const info = CS_INFO[cs];
-  const vn = (n: unknown) => Number(n ?? 0).toLocaleString('vi-VN');
+  const vn = (n: unknown) => num(Number(n ?? 0));
   const body = info.basis === 'shop' && r.amount ? `${vn(r.amount)} ₫ / cửa hàng / ${r.cadence === 'quarter' ? 'quý' : 'tháng'}${r.scoring ? ', chấm điểm' : ''}`
     : info.basis === 'order' && r.threshold ? `đơn từ ${vn(r.threshold)} ${(r.unit || 'thùng').toLowerCase()} NCC chịu cước`
     : info.basis === 'opening' ? `${(r.items ?? []).length} quyền lợi khai trương`

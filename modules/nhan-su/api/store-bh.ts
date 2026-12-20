@@ -8,14 +8,14 @@ import type { PayMethod } from './store-chi.js';
 
 export type UnitRow = {
   id: string; code: string; name: string; province: string; partner_code: string; is_active: boolean; note: string; row_version: number;
-  branches: string[] | null; updated_at: Date;
+  branches: string[] | null; updated_at: Date; tax_authority: string;
 };
-const UNIT_COLS = sql`u.id::text, u.code, u.name, u.province, u.partner_code, u.is_active, u.note, u.row_version, u.updated_at,
+const UNIT_COLS = sql`u.id::text, u.code, u.name, u.province, u.partner_code, u.is_active, u.note, u.row_version, u.updated_at, u.tax_authority,
   (SELECT array_agg(b.branch_code ORDER BY b.branch_code) FROM mod_nhan_su.insurance_unit_branches b WHERE b.unit_id = u.id) AS branches`;
 
 export const toUnit = (r: UnitRow) => ({
   id: r.id, code: r.code, name: r.name, province: r.province, partnerCode: r.partner_code, isActive: r.is_active, note: r.note,
-  rowVersion: r.row_version, branchCodes: r.branches ?? [], updatedAt: new Date(r.updated_at).toISOString(),
+  rowVersion: r.row_version, branchCodes: r.branches ?? [], updatedAt: new Date(r.updated_at).toISOString(), taxAuthority: r.tax_authority,
 });
 
 export async function listUnits(tx: Tx, all = true): Promise<UnitRow[]> {
@@ -37,12 +37,12 @@ export async function unitOfBranch(tx: Tx, branchCode: string): Promise<{ id: st
      WHERE b.branch_code = ${branchCode}`.execute(tx)).rows[0] ?? null;
 }
 
-export type UnitValues = { code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string };
+export type UnitValues = { code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; taxAuthority: string };
 
 export async function insertUnit(tx: Tx, tenantId: string, v: UnitValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.insurance_units (tenant_id, code, name, province, partner_code, is_active, note, created_by, updated_by)
-    VALUES (${tenantId}, ${v.code}, ${v.name}, ${v.province}, ${v.partnerCode}, ${v.isActive}, ${v.note}, ${actor}, ${actor})
+    INSERT INTO mod_nhan_su.insurance_units (tenant_id, code, name, province, partner_code, is_active, note, tax_authority, created_by, updated_by)
+    VALUES (${tenantId}, ${v.code}, ${v.name}, ${v.province}, ${v.partnerCode}, ${v.isActive}, ${v.note}, ${v.taxAuthority}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -50,7 +50,7 @@ export async function insertUnit(tx: Tx, tenantId: string, v: UnitValues, actor:
 export async function updateUnit(tx: Tx, id: string, rowVersion: number, v: Omit<UnitValues, 'code'>, actor: string): Promise<number> {
   const r = await sql`
     UPDATE mod_nhan_su.insurance_units SET name = ${v.name}, province = ${v.province}, partner_code = ${v.partnerCode}, is_active = ${v.isActive},
-      note = ${v.note}, updated_by = ${actor}, updated_at = now(), row_version = row_version + 1
+      note = ${v.note}, tax_authority = ${v.taxAuthority}, updated_by = ${actor}, updated_at = now(), row_version = row_version + 1
      WHERE id = ${id}::bigint AND row_version = ${rowVersion}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
 }
@@ -174,7 +174,10 @@ export async function insuredContracts(tx: Tx, branches: readonly string[], from
   if (!branches.length) return [];
   return (await sql<InsuredContract>`
     SELECT c.employee_id::text, e.code AS employee_code, e.full_name, e.social_insurance_no, e.branch_code, c.contract_no, c.start_date::text,
-           COALESCE(c.ended_on, c.end_date)::text AS cover_end, c.base_salary::text, c.ins_allowance::text
+           -- [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20: hợp đồng lương net báo BH theo lương đóng BH (đóng góp)
+           COALESCE(c.ended_on, c.end_date)::text AS cover_end,
+           (CASE WHEN c.salary_type = 'net' THEN c.ins_salary ELSE c.base_salary END)::text AS base_salary,
+           (CASE WHEN c.salary_type = 'net' THEN 0 ELSE c.ins_allowance END)::text AS ins_allowance
       FROM mod_nhan_su.contracts c JOIN mod_nhan_su.employees e ON e.id = c.employee_id
      WHERE e.branch_code = ANY(${[...branches]}) AND c.insured AND c.status IN ('running', 'terminated')
        AND c.start_date <= ${to}::date AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= ${from}::date

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
-import { date, defaultFrom, defaultTo } from '@/lib/format';
+import { date, defaultFrom, defaultTo, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -70,7 +70,7 @@ export function SalesDetailPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Số chứng từ</div><div className="value">{d.totals.documents.toLocaleString('vi-VN')}</div></div>
+            <div className="card kpi"><div className="label">Số chứng từ</div><div className="value">{num(d.totals.documents)}</div></div>
             <div className="card kpi"><div className="label">Tiền hàng (chưa thuế)</div><div className="value"><Money value={d.totals.amount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Thuế GTGT</div><div className="value"><Money value={d.totals.tax} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Tổng thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
@@ -85,7 +85,7 @@ export function SalesDetailPage() {
                 rows={d.rows}
                 rowKey={(r) => String(r.id)}
                 onRowClick={(r) => setDocId(r.sourceDocumentId)}
-                note={`Cả kỳ: ${d.totals.lines.toLocaleString('vi-VN')} dòng`}
+                note={`Cả kỳ: ${num(d.totals.lines)} dòng`}
                 columns={[
                   { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
                   { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.isReturn && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Trả lại</span>}</> },

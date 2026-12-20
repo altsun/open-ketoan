@@ -38,7 +38,7 @@ const GIAI_THICH = {
   ],
   reasonCode: [
     'Mã lý do (loại journal) quyết định cặp tài khoản Nợ / Có của phiếu; lý do khai ở Lý do – tài khoản (ACC18), module không tự đặt tài khoản.',
-    'Để trống = lý do mặc định ở NSU09: tạm ứng dùng lý do "Chi lương, tạm ứng lương"; nộp dùng lý do nộp của đúng khoản (BHXH, BHYT, BHTN, KPCĐ, thuế TNCN).',
+    'Để trống = lý do mặc định ở NSU09: tạm ứng dùng lý do "Chi lương, tạm ứng lương"; nộp dùng lý do nộp của đúng khoản (BHXH, BHYT, BHTN, KPCĐ, đoàn phí, thuế TNCN); đoàn phí chưa khai lý do riêng thì dùng lý do nộp KPCĐ.',
     'Chi tiền mặt và chuyển khoản là hai lý do khác nhau — nhập lý do khác khi lý do mặc định không đúng loại tiền.',
     'Chưa khai lý do mặc định mà để trống thì máy chặn; lý do sai thì sổ không nhận phiếu.',
   ],

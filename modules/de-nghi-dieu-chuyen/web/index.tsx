@@ -8,6 +8,7 @@ const P = 'de-nghi-dieu-chuyen:xem';
 export default defineWebModule({
   key: 'de-nghi-dieu-chuyen',
   label: 'Đề nghị điều chuyển',
-  menu: [{ key: 'de-nghi-dieu-chuyen-phieu', label: 'Đề nghị điều chuyển', path: '/app/de-nghi-dieu-chuyen', code: 'KHO04', permission: P }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'de-nghi-dieu-chuyen-phieu', label: 'Đề nghị điều chuyển', labelKey: 'de-nghi-dieu-chuyen:menu.phieu', path: '/app/de-nghi-dieu-chuyen', code: 'KHO04', permission: P }],
   routes: [{ path: '/app/de-nghi-dieu-chuyen', component: DeNghiPage, permission: P }],
 });

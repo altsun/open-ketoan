@@ -21,6 +21,7 @@ import { api, errorText } from '@/lib/api';
 import { useDocumentGate } from '@/components/PostingGate';
 import type { Advisory } from '@/features/system/conformance';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 /** Phần chung của phiếu đã lưu (GET /api/v1/documents/:id). */
 export interface SavedVoucher {
@@ -98,7 +99,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
           {titleExtra}
           <span className="cx-gian" />
-          {total !== undefined && <div className="uxc-tong kct-tong"><small>{t('ketoan:amount.total')}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></div>}
+          {total !== undefined && <div className="uxc-tong kct-tong"><small>{t('ketoan:amount.total')}</small><b>{num(total, 0)}</b></div>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
           <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label={t('ui.close')} onClick={onClose}><X size={16} /></button>
         </div>
@@ -120,7 +121,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
           <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>
           {titleExtra}
-          {total !== undefined && <span className="ct-total"><small>{t('ketoan:amount.total')}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
+          {total !== undefined && <span className="ct-total"><small>{t('ketoan:amount.total')}</small><b>{num(total, 0)}</b></span>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
           <button className="btn btn-sm btn-ghost" title={t('ui.close')} onClick={onClose}><X size={16} /></button>
         </div>

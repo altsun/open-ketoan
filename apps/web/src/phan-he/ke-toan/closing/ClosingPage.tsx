@@ -15,7 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet } from 'lucide-react';
 import type { ClosingRule } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { date, dateTime, today } from '@/lib/format';
+import { date, dateTime, today, num } from '@/lib/format';
 import { BranchCheckList, SideField, branchesPicked } from '@/components/ReportPanel';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { useAuth } from '@/lib/auth';
@@ -417,7 +417,7 @@ function SourcesModal({ run, onClose, onOpen }: { run: Run; onClose: () => void;
     <Modal wide title={`Nguồn kết chuyển ${run.docNo}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
       <div className="muted" style={{ marginBottom: 8 }}>
-        Chốt số lúc {dateTime(s.asOf)} · {s.entryCount.toLocaleString('vi-VN')} bút toán nguồn · quy tắc {run.rulesVersion === 0 ? 'mặc định' : run.rulesVersion === null ? '—' : `v.${run.rulesVersion}`}
+        Chốt số lúc {dateTime(s.asOf)} · {num(s.entryCount)} bút toán nguồn · quy tắc {run.rulesVersion === 0 ? 'mặc định' : run.rulesVersion === null ? '—' : `v.${run.rulesVersion}`}
         {run.staleReasons.length > 0 && <> · <span className="neg">lỗi thời: {staleText(run.staleReasons)}</span></>}
       </div>
       <>

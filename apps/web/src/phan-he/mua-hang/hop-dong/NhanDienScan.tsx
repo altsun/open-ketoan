@@ -1,6 +1,7 @@
 // [2026-11-30 11:00 AM Nguyễn Văn Thủy] HD — GĐ17: tải bản scan / ảnh / PDF hợp đồng để phần mềm nhận diện, điền sẵn thông tin (đóng góp)
 // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: nhận diện THẬT bằng AI — chọn tệp → AI đọc → HỘP XEM LẠI (sửa được từng ô, tích phần áp vào, cảnh báo,
 // khớp đối tác / đơn vị ký) → Điền vào hợp đồng (chưa Ghi). Thông tin không có ô cố định giữ ở "Chi tiết nhận diện" của hợp đồng; ô đã sửa → Lưu thành mẫu học (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -19,6 +20,8 @@ import { api } from '@/lib/api';
 import { XemJson } from './ChiTietNhanDien';
 import { hopDongTrong } from './mau';
 import { NgayInput } from '@/components/NgayInput';
+import { num } from '@/lib/format';
+import { BangDong } from '@/components/khung';
 
 type Form = ContractInput & { code: string };
 export interface ApDungAi { patch: Partial<Form>; aiScan: { id: string; luc: string; ketQua: Record<string, unknown> }; tep: File[]; apVao: string[]; /** Ô đã sửa so với AI đọc — tự lưu vào nhật ký làm dữ liệu huấn luyện. */ suaLai: SuaLai[] }
@@ -75,9 +78,9 @@ function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHo
           <input ref={chon} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,.pdf,application/pdf" onChange={(e) => { them(e.target.files); e.target.value = ''; }} />
         </div>
         {tep.length > 0 && <ul className="scan-ds">{tep.map((f, i) => (
-          <li key={`${f.name}-${i}`}><FileText size={14} /> <span>{f.name}</span> <span className="muted">{(f.size / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB</span>
+          <li key={`${f.name}-${i}`}><FileText size={14} /> <span>{f.name}</span> <span className="muted">{num(f.size / 1024 / 1024, 1)} MB</span>
             <button type="button" className="btn btn-xs btn-ghost" disabled={run.isPending} title="Bỏ tệp" onClick={() => setTep((x) => x.filter((_, j) => j !== i))}><X size={12} /></button></li>
-        ))}<li className="muted" style={{ fontSize: 12 }}>Tổng {tongMb.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} / {tt.data?.gioiHanMb ?? '…'} MB</li></ul>}
+        ))}<li className="muted" style={{ fontSize: 12 }}>Tổng {num(tongMb, 1)} / {tt.data?.gioiHanMb ?? '…'} MB</li></ul>}
         <label className="muted" style={{ display: 'block', margin: '10px 0 4px', fontSize: 12.5 }}>Ghi chú cho AI (không bắt buộc)</label>
         <input className="input" style={{ width: '100%' }} value={ghiChu} maxLength={1000} placeholder="vd đây là phụ lục của hợp đồng 222; trang 3 bị mờ" onChange={(e) => setGhiChu(e.target.value)} />
         {run.isPending && <TienDoAi ma={ma} giay={giay} />}
@@ -137,6 +140,7 @@ function giaTriDau(kq: Record<string, unknown>): Record<string, GiaTri> {
 }
 
 function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, onLamLai, dangLamLai }: { kq: KetQuaNhanDien; tep: File[]; loaiDangLap: string; onClose: () => void; onApply?: (x: ApDungAi) => void; ganVao?: string; onGan: (hopDong: string, thongBao: string) => void; onLamLai: () => void; dangLamLai: boolean }) {
+  const { t } = useT();
   const kq = res.ketQua;
   const vb = o(kq.van_ban);
   const loaiHd = useContractTypes();
@@ -256,7 +260,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
             {s(vb.tom_tat) && <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{s(vb.tom_tat)}</div>}</div>
           <div className="nd-meta">
             {res.tuBoNho ? <span title="Tệp này đã đọc trước đây — dùng lại kết quả, không tốn lượt AI">Kết quả đã đọc lúc {new Date(res.luc).toLocaleString('vi-VN', { hour12: false })}</span>
-              : <span>{res.moHinh} · {Math.round(res.ms / 1000)}s · {(res.tokenVao + res.tokenRa).toLocaleString('vi-VN')} token</span>}
+              : <span>{res.moHinh} · {Math.round(res.ms / 1000)}s · {num(res.tokenVao + res.tokenRa)} token</span>}
             <span>Đã dùng {res.daDungThang}/{res.gioiHanThang} lượt tháng này</span>
             <button type="button" className="btn btn-xs" disabled={dangLamLai} title="Bỏ kết quả này, cho AI đọc lại tệp (tốn một lượt)" onClick={onLamLai}><RefreshCw size={12} /> {dangLamLai ? 'Đang đọc lại…' : 'Đọc lại bằng AI'}</button>
           </div>
@@ -313,18 +317,18 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
 
           {moForm && <section className="nd-khoi">
             <h4 className="mh-h4">Thông tin hợp đồng <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>— tích ô cần điền, sửa trực tiếp nếu AI đọc sai</span></h4>
-            <table className="mh-mini nd-bang">
-              <tbody>
-                {DONG.map((x) => (
-                  <tr key={x.k} className={chon[x.k] ? '' : 'muted'}>
-                    <td style={{ width: 28 }}><input type="checkbox" checked={Boolean(chon[x.k])} onChange={(e) => setChon((p) => ({ ...p, [x.k]: e.target.checked }))} /></td>
-                    <td style={{ width: 170 }}>{x.nhan}</td>
-                    <td>{o_(x)}</td>
-                    <td style={{ width: 92, whiteSpace: 'nowrap', fontSize: 11.5 }}>{diem(x.nguon)}{n(trang[x.nguon]) ? <span className="muted"> tr.{n(trang[x.nguon])}</span> : null}{String(gt[x.k] ?? '') !== String(goc[x.k] ?? '') && <span className="nd-sua" title={`AI đọc: ${String(goc[x.k] ?? '—')}`}> đã sửa</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <BangDong
+              className="nd-bang"
+              rows={DONG}
+              rowKey={(x) => x.k}
+              rowClass={(x) => (chon[x.k] ? undefined : 'muted')}
+              cot={[
+                { key: 'chon', ten: "", rong: 28, o: (x) => <><input type="checkbox" aria-label={x.nhan} checked={Boolean(chon[x.k])} onChange={(e) => setChon((p) => ({ ...p, [x.k]: e.target.checked }))} /></> },
+                { key: 'nhan', ten: t('bang:col.field'), rong: 170, o: (x) => x.nhan },
+                { key: 'gt', ten: t('bang:col.value'), o: (x) => <div style={{ whiteSpace: 'normal' }}>{o_(x)}</div> },
+                { key: 'nguon', ten: t('bang:col.source'), rong: 92, o: (x) => <span style={{ fontSize: 11.5 }}>{diem(x.nguon)}{n(trang[x.nguon]) ? <span className="muted"> tr.{n(trang[x.nguon])}</span> : null}{String(gt[x.k] ?? '') !== String(goc[x.k] ?? '') && <span className="nd-sua" title={`AI đọc: ${String(goc[x.k] ?? '—')}`}> đã sửa</span>}</span> },
+              ]}
+            />
             {gt.pricesIncludeVat === true && typeof gt.value === 'number' && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Văn bản ghi giá gồm thuế: giá trị lưu quy về chưa thuế {typeof gt.vatRate === 'number' && gt.vatRate > 0 ? `≈ ${vnd(Math.round(gt.value / (1 + gt.vatRate / 100)))}` : '(nhập thuế suất để quy đổi)'}.</div>}
             {typeof gt.penaltyPct === 'number' && gt.penaltyPct > 8 && <div className="mh-warn" style={{ fontSize: 12 }}>Phạt {gt.penaltyPct}% vượt mức tối đa 8% (Điều 301 Luật Thương mại) — không điền ô này, giữ ở chi tiết.</div>}
           </section>}
@@ -353,6 +357,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
 }
 
 function LuuMauHoc({ kq, suaLai, doiTac, onClose }: { kq: Record<string, unknown>; suaLai: SuaLai[]; doiTac: string; onClose: () => void }) {
+  const { t } = useT();
   const vb = o(kq.van_ban);
   const dt = a(kq.cac_ben).find((b) => b.phia === 'doi_tac');
   const [ten, setTen] = useState([s(dt?.ten), LOAI_VAN_BAN[s(vb.loai)]].filter(Boolean).join(' — ').slice(0, 200) || 'Mẫu học');
@@ -373,8 +378,16 @@ function LuuMauHoc({ kq, suaLai, doiTac, onClose }: { kq: Record<string, unknown
         <div className="nd-o"><label>Áp khi MST đối tác</label><input className="input" value={mst} placeholder="trống = mọi đối tác" onChange={(e) => setMst(e.target.value)} /></div>
         <div className="nd-o"><label>Loại văn bản</label><select className="select input" value={loaiVb} onChange={(e) => setLoaiVb(e.target.value)}><option value="">Mọi loại</option>{Object.entries(LOAI_VAN_BAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <div className="nd-o"><label>Gợi ý cho AI</label><textarea className="input" rows={3} value={goiY} placeholder="vd Số hợp đồng ở góc trên phải; giá trong bảng là giá đã gồm VAT" onChange={(e) => setGoiY(e.target.value)} /></div>
-        <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Trường</th><th>AI đọc</th><th>Đúng là</th></tr></thead>
-          <tbody>{suaLai.map((x, i) => <tr key={i}><td>{x.truong}</td><td className="muted">{x.aiDoc || '—'}</td><td><b>{x.dungLa || '—'}</b></td></tr>)}</tbody></table>
+        <BangDong
+          style={{ marginTop: 6 }}
+          rows={suaLai}
+          rowKey={(_x, i) => String(i)}
+          cot={[
+            { key: 'truong', ten: t('bang:col.field'), o: (x) => x.truong },
+            { key: 'ai', ten: "AI đọc", oClass: () => 'muted', o: (x) => x.aiDoc || '—' },
+            { key: 'dung', ten: "Đúng là", o: (x) => <><b>{x.dungLa || '—'}</b></> },
+          ]}
+        />
         <ErrorBox error={luu.error ? errorText(luu.error) : null} />
         {xong && <div className="alert alert-ok" style={{ marginTop: 8 }}>{xong}</div>}
       </div>

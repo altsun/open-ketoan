@@ -22,6 +22,7 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { modalHelpKey } from '@/components/ui';
 import './khung-phieu.css';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 const TRO_LY_AN = 'ph.tro-ly.an';
 
@@ -90,7 +91,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
           onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
           <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
             <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
-            {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
+            {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{num(total, 0)}</b></span>}
             <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng phiếu">{t('ketoan:action.help_icon')}</button>
             {dock.top && <MinimizeButton onClick={dock.minimize} />}
             <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button>

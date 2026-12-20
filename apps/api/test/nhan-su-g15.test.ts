@@ -4,6 +4,7 @@
  * danh sách người phụ thuộc: đang giảm trừ / sắp hết hạn / đã hết / chưa tới tháng, chưa có MST, MST trùng. Kỳ 2027-01.
  */
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: test tích hợp bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
+// [2026-12-18 11:00 PM khanhtd] PHASE-044 — G15 / NT-NS-016: test tích hợp quỹ lương, biến động lương (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -128,5 +129,48 @@ describe.skipIf(!HAS)('PHASE-044 G15 — báo cáo nhân sự – lương', () =
     expect(r.rows.some((x: any) => 'idNumber' in x)).toBe(false);
     const later = ok(await req(kt, 'GET', `${M}/bao-cao/nguoi-phu-thuoc?month=2027-03&within=0`));
     expect(later.totals).toMatchObject({ active: 2, expiring: 0, ended: 2, missingTaxCode: 0, duplicateTaxCode: 2 });
+  });
+
+  describe('quỹ lương, biến động lương (NT-NS-016)', () => {
+    beforeAll(async () => {
+      // Tháng trước 2026-12: CN01 (NV601, NV602) và CN02 (NV603) đều ghi sổ; 2027-01 CN02 chỉ có bảng nháp.
+      for (const branchCode of ['CN01', 'CN02']) {
+        let s = ok(await req(kt, 'POST', `${M}/bang-luong`, { period: '2026-12', branchCode, standardDays: 26, policy: POLICY }));
+        s = ok(await req(kt, 'POST', `${M}/bang-luong/${s.id}/gui-duyet`, { version: s.version }));
+        s = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/duyet`, { version: s.version }));
+        ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/ghi-so`, { version: s.version }));
+      }
+    });
+
+    it('quỹ lương: chỉ bảng đã ghi sổ; cố định = lương cơ bản + phụ cấp BH; cố định + biến động = thu nhập; tổng chi phí khớp thẻ Chi phí nhân sự', async () => {
+      const r = ok(await req(kt, 'GET', `${M}/bao-cao/quy-luong?period=${PERIOD}`));
+      expect(r.rows.map((x: any) => [x.branchCode, x.orgUnit, x.employees])).toEqual([['CN01', null, 2]]);
+      const full = ok(await req(ctx, 'GET', `${M}/bang-luong/${run.id}`)); // chủ đơn vị xem được dòng lương bảo mật
+      const fixed = full.lines.reduce((t: number, l: any) => t + l.result.earnings
+        .filter((e: any) => e.code === 'LUONG_CB' || e.code === 'PHU_CAP_BH').reduce((u: number, e: any) => u + e.amount, 0), 0);
+      const gross = full.lines.reduce((t: number, l: any) => t + l.result.gross, 0);
+      expect(r.totals).toMatchObject({ employees: 2, fixed, gross, variable: gross - fixed });
+      expect(r.totals.cost).toBe(r.totals.gross + r.totals.employerIns);
+      const cost = ok(await req(kt, 'GET', `${M}/bao-cao/chi-phi-nhan-su?period=${PERIOD}`));
+      expect(r.totals.cost).toBe(cost.totals.staffCost); // kế toán không xem được lương bảo mật nhưng tổng vẫn gồm NV602
+    });
+
+    it('biến động lương: cùng lương → không đánh dấu; CN02 không ghi sổ tháng này → không còn thu nhập; bảo mật che số với kế toán', async () => {
+      const r = ok(await req(kt, 'GET', `${M}/bao-cao/bien-dong-luong?period=${PERIOD}`));
+      expect([r.previousPeriod, r.threshold]).toEqual(['2026-12', 10]);
+      expect(r.rows.map((x: any) => [x.employeeCode, x.masked, x.state])).toEqual([['NV601', false, 'ok'], ['NV602', true, undefined], ['NV603', false, 'gone']]);
+      expect(r.rows[1].current).toBeUndefined();
+      expect(r.totals).toMatchObject({ people: 3, flag: 0, gone: 1, masked: 1 });
+      const own = ok(await req(ctx, 'GET', `${M}/bao-cao/bien-dong-luong?period=${PERIOD}&threshold=5`));
+      expect(own.rows.find((x: any) => x.employeeCode === 'NV602')).toMatchObject({ masked: false, diff: 0, pct: 0, state: 'ok' });
+    });
+
+    it('biến động lương: tháng đầu có bảng → mới có thu nhập; ngưỡng ngoài 1–100 → 400; lọc chi nhánh', async () => {
+      const first = ok(await req(ctx, 'GET', `${M}/bao-cao/bien-dong-luong?period=2026-12`));
+      expect(first.rows.map((x: any) => x.state)).toEqual(['new', 'new', 'new']);
+      expect((await req(kt, 'GET', `${M}/bao-cao/bien-dong-luong?period=${PERIOD}&threshold=0`)).statusCode).toBe(400);
+      const cn02 = ok(await req(kt, 'GET', `${M}/bao-cao/bien-dong-luong?period=${PERIOD}&branchCodes=CN02`));
+      expect(cn02.rows.map((x: any) => [x.employeeCode, x.state])).toEqual([['NV603', 'gone']]);
+    });
   });
 });

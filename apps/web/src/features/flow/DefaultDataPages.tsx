@@ -15,6 +15,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-12-15 11:02 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho TI08 — ThanhDanhSach: Thêm ▾ (Quay về toàn bộ) · Làm mới · Xuất · In · Cột · Hướng dẫn;
 //   bảng bộ dữ liệu thành DataGrid gọn có cột tích; Xem tệp / Xem mặt hàng / Khôi phục dữ liệu chuẩn là việc trên dòng đã tích (đóng góp)
 import { BangNho, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { num } from '@/lib/format';
 
 export interface Dataset { key: string; title: string; file: string; screens: string[]; description: string; seedCount: number; currentCount: number; synthetic?: boolean } // [2026-11-14 01:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-11: synthetic
 interface RestoreResult { added: number; updated: number; removed: number; deactivated: number; warnings: string[] }
@@ -95,7 +96,7 @@ Nhập mật khẩu để xác nhận:`); if (!password) throw new Error('Chưa 
           <>
             <p style={{ marginTop: 0 }}>
               {run.data
-                ? <><b>Đã quay về.</b> Danh mục trước khi ghi đã được chụp lại{run.data.meta?.backupId ? <> (bản chụp số <b className="mono">{String(run.data.meta.backupId)}</b>, {Number(run.data.meta.backupRows ?? 0).toLocaleString('vi-VN')} dòng)</> : null} — giữ 10 bản gần nhất.</>
+                ? <><b>Đã quay về.</b> Danh mục trước khi ghi đã được chụp lại{run.data.meta?.backupId ? <> (bản chụp số <b className="mono">{String(run.data.meta.backupId)}</b>, {num(Number(run.data.meta.backupRows ?? 0))} dòng)</> : null} — giữ 10 bản gần nhất.</>
                 : total === 0
                   ? <>Danh mục đã đúng dữ liệu gốc — không có gì thay đổi.</>
                   : <><b>Xem trước</b> (chưa ghi gì): nếu bấm Quay về, phần mềm sẽ làm đúng các việc dưới đây. Chứng từ, sổ cái đã ghi không đổi.</>}
@@ -171,7 +172,7 @@ export function DefaultDataPage() {
           <p className="muted" style={{ margin: 0 }}>
             Dữ liệu gốc nằm trong thư mục <b className="mono">db/seeds</b> của phần mềm (hoặc thư mục máy chủ đặt ở <span className="mono">SEEDS_DIR</span>) (mỗi bộ một tệp, dòng đầu mô tả tệp). Danh mục đang dùng nằm trong cơ sở dữ liệu
             vì chứng từ, sổ cái trỏ tới. Người dùng thêm, sửa, xoá thoải mái; bấm <b>Khôi phục dữ liệu chuẩn</b> để chép đè bộ đó từ tệp về.
-            Mặt hàng: tệp gốc có {q.data ? q.data.seedItems.toLocaleString('vi-VN') : '…'} mặt hàng kèm bộ tài khoản, loại thuế; mặt hàng chưa có trong phần mềm thì bộ định khoản đọc thẳng từ tệp.
+            Mặt hàng: tệp gốc có {q.data ? num(q.data.seedItems) : '…'} mặt hàng kèm bộ tài khoản, loại thuế; mặt hàng chưa có trong phần mềm thì bộ định khoản đọc thẳng từ tệp.
           </p>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -183,8 +184,8 @@ export function DefaultDataPage() {
             ch.cot,
             { key: 'title', header: 'Bộ dữ liệu', value: (d) => `${d.title} ${d.file}`, render: (d) => <><b>{d.title}</b>{d.synthetic && <span className="badge badge-warn" style={{ marginLeft: 6 }} title="Tệp gốc là dữ liệu mẫu giả lập">giả lập</span>}<div className="muted mono" style={{ fontSize: 12 }}>{d.file}</div></> },
             { key: 'screens', header: 'Màn danh mục', className: 'mono', value: (d) => d.screens.join(', ') },
-            { key: 'seedCount', header: 'Trong tệp gốc', className: 'num', render: (d) => d.seedCount.toLocaleString('vi-VN') },
-            { key: 'currentCount', header: 'Đang có', className: 'num', render: (d) => d.currentCount.toLocaleString('vi-VN') },
+            { key: 'seedCount', header: 'Trong tệp gốc', className: 'num', render: (d) => num(d.seedCount) },
+            { key: 'currentCount', header: 'Đang có', className: 'num', render: (d) => num(d.currentCount) },
             { key: 'description', header: 'Mô tả', width: 480 },
           ] satisfies Column<Dataset>[]} />
           </>
@@ -205,7 +206,7 @@ function SeedRowsDialog({ d, file, onClose }: { d: Dataset; file: 'main' | 'item
       <form className="full row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); setS(search.trim()); }}>
         <input className="input w-lg" placeholder="Tìm mã, tên, tài khoản…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button className="btn">Tìm</button>
-        {q.data && <span className="muted">{q.data.matched.toLocaleString('vi-VN')} / {q.data.total.toLocaleString('vi-VN')} dòng</span>}
+        {q.data && <span className="muted">{num(q.data.matched)} / {num(q.data.total)} dòng</span>}
       </form>
       <div className="full">
         <ErrorBox error={q.error ? errorText(q.error) : null} />

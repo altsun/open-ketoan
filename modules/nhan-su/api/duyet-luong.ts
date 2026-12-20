@@ -21,6 +21,7 @@ import { buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings
 import { BONUS_KINDS, bonusDocNo, bonusLineDocKey, buildBonusDocs, checkBonusPosting, releaseDocKey, releaseDue, sameMonthBasis, type MonthTax } from './domain/thuong.js';
 import { accrualBalance } from './store-th.js';
 import { buildTermDocs, checkTermPosting, termDocNo, termLineDocKey } from './domain/nghi-viec.js';
+import { buildCtvDocs, checkCtvPosting, ctvDocNo, ctvLineDocKey, ctvRunDocKey } from './domain/chi-ctv.js';
 import { periodEnd } from './domain/luong.js';
 import { assertBranch, oneBlock, throwIfBlocked } from './service.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
@@ -30,13 +31,17 @@ import { openOrderOf } from './store-lenh-chi.js';
 import { approvedProdPay, openFund } from './store-ns.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { assertNotDeclared } from './to-khai.js';
+import { benefitDocKey, benefitDocs } from './tra-thay.js';
+import { benefitsOfRun, markBenefitsPosted, releaseBenefits } from './store-tt.js';
+import { costSplitDocs, costSplitKeys } from './chia-luong.js';
+import { cancelSplits, insertSplits } from './store-chia.js';
 
 /** `kind` trống = bảng lương tháng; action đợt thưởng truyền 'bonus' (quyền nhan-su:thuong-*). */
 type VersionIn = { id: string; version: number; kind?: RunKind };
 type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBonusDocs>[number] | ReturnType<typeof buildTermDocs>[number];
 
 /** Tên loại bảng trong câu báo. */
-export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc' };
+export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc', contractor: 'bảng chi cộng tác viên' };
 
 /**
  * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, api/documents/*.workflow.yaml) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
@@ -177,12 +182,27 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
     ? { reasonTermLeave: await settingText(ctx, 'reasonTermLeave'), reasonSeverance: await settingText(ctx, 'reasonSeverance'), reasonTermComp: await settingText(ctx, 'reasonTermComp'),
       reasonBonusPit: await settingText(ctx, 'reasonBonusPit'), reasonRecovery: settings.reasonRecovery, remitTax: settings.remitTax }
     : null;
-  const { run, docs, release } = await ctx.data.module(async (tx) => {
+  // [2026-12-18 12:07 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên — lý do chi phí, lý do thuế (trống = lý do thuế trên thưởng) (đóng góp)
+  const ctvSet = i.kind === 'contractor'
+    ? { reasonContractor: await settingText(ctx, 'reasonContractor'), reasonPit: (await settingText(ctx, 'reasonContractorPit')) ?? (await settingText(ctx, 'reasonBonusPit')), remitTax: settings.remitTax }
+    : null;
+  // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: bảng lương tháng gửi kèm phiếu trợ cấp BHXH trả thay của (kỳ, chi nhánh) (đóng góp)
+  const benefitSet = (i.kind ?? 'salary') === 'salary' ? { reason: await settingText(ctx, 'reasonBhxhBenefit'), remitInsurance: settings.remitInsurance } : null;
+  // [2026-12-18 03:47 PM khanhtd] PHASE-044 — G19 / NT-NS-013: bảng lương tháng gửi kèm cặp phiếu chuyển chi phí sang cửa hàng được hỗ trợ (đóng góp)
+  const splitSet = (i.kind ?? 'salary') === 'salary' ? { reasonOut: await settingText(ctx, 'reasonCostSplitOut'), reasonIn: await settingText(ctx, 'reasonCostSplitIn') } : null;
+  const { run, docs, release, benefits, splits } = await ctx.data.module(async (tx) => {
     const { run } = await lockRun(ctx, tx, i, 'ghi-so');
     const rows = await postingLines(tx, run.id);
     const version = run.ledger_version + 1;
     let docs: LedgerDoc[];
-    if (termSet) {
+    if (ctvSet) {
+      const src = {
+        runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version, title: run.title ?? '',
+        lines: rows.map((r) => ({ employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, gross: Number((r.result as { gross: number }).gross), pit: Number((r.result as { pit: number }).pit) })),
+      };
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng chi cộng tác viên — xem Cài đặt nhân sự – lương (NSU09)', checkCtvPosting(src, ctvSet));
+      docs = buildCtvDocs(src, ctvSet);
+    } else if (termSet) {
       // Quyết toán nghỉ việc: mỗi nhân viên một phiếu kế toán — phép, trợ cấp thôi việc, thuế, thiếu hụt, bồi thường (bản mô tả §11.4)
       type TermResult = { pit: number; recovery: number; otherDeductions: number; termination?: { leaveAmount: number; severancePaid: number } };
       const src = {
@@ -213,6 +233,9 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
       throwIfBlocked('Bảng lương lệch phép cộng — tính lại bảng', checkPayrollDoc(doc));
       docs = [doc];
     }
+    const benefits = run.kind === 'salary' && benefitSet
+      ? await benefitDocs(tx, run, new Set(rows.map((r) => r.employee_id)), benefitSet, periodEnd(run.period)) : { rows: [], docs: [] };
+    const splits = run.kind === 'salary' && splitSet ? await costSplitDocs(tx, run, rows, splitSet, periodEnd(run.period)) : null;
     // Đợt lương 13 / thưởng Tết có năm hưởng: hoàn nhập toàn bộ số đã trích còn lại (Nợ 335 / Có chi phí) — bản mô tả §10.4 dòng 2
     let release: ReturnType<typeof buildPaymentDoc> | null = null;
     if (bonusSet && run.accrual_year) {
@@ -229,31 +252,36 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
         });
       }
     }
-    return { run, docs, release };
+    return { run, docs, release, benefits, splits };
   });
   const what = KIND_WORD[run.kind];
   let ledgerStatus: string | null = null;
-  for (const doc of [...docs, ...(release ? [release] : [])]) {
+  for (const doc of [...docs, ...(release ? [release] : []), ...benefits.docs, ...(splits?.docs ?? [])]) {
     if (doc.version > 1) {
       const st = await ctx.port(LEDGER).get(doc.docKey);
       if (st && st.status !== 'cancelled') throw Errors.conflict(`Chứng từ ${doc.docNo} trong sổ đang ở trạng thái "${st.status}" — chờ huỷ xong ở Trạm chứng từ (ACC14) rồi ghi sổ lại`);
     }
     const res = await ctx.port(LEDGER).submit(doc);
     if (res.status === 'error') {
-      throw Errors.validation(`Sổ không nhận ${doc === release ? 'chứng từ hoàn nhập trích trước' : what} (${doc.docNo}): ${res.error?.message ?? 'lỗi định khoản'} — sửa ở Quy tắc hạch toán (ACC41) / lý do (ACC18) / cài đặt rồi ghi sổ lại`,
+      throw Errors.validation(`Sổ không nhận ${doc === release ? 'chứng từ hoàn nhập trích trước' : benefits.docs.includes(doc as never) ? 'phiếu trợ cấp BHXH trả thay' : splits?.docs.includes(doc as never) ? 'phiếu chuyển chi phí nhân viên luân chuyển' : what} (${doc.docNo}): ${res.error?.message ?? 'lỗi định khoản'} — sửa ở Quy tắc hạch toán (ACC41) / lý do (ACC18) / cài đặt rồi ghi sổ lại`,
         { findings: [{ code: res.error?.code ?? 'NS_SO_REJECTED', title: res.error?.message ?? `Sổ không nhận ${what}`, level: 'block' }] });
     }
     ledgerStatus ??= res.status;
   }
   await ctx.data.module(async (tx) => {
     const n = await setRunState(tx, run.id, i.version, ['approved'], {
-      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : run.kind === 'termination' ? `nhan-su:nghi-viec:${run.id}` : payrollDocKey(run.id),
-      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : run.kind === 'termination' ? termDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo,
+      status: 'posted', doc_key: run.kind === 'bonus' ? `nhan-su:thuong:${run.id}` : run.kind === 'termination' ? `nhan-su:nghi-viec:${run.id}` : run.kind === 'contractor' ? ctvRunDocKey(run.id) : payrollDocKey(run.id),
+      doc_no: run.kind === 'bonus' ? bonusDocNo(run.period, run.branch_code, run.id) : run.kind === 'termination' ? termDocNo(run.period, run.branch_code, run.id)
+        : run.kind === 'contractor' ? ctvDocNo(run.period, run.branch_code, run.id) : docs[0]!.docNo,
       ledger_version: run.ledger_version + 1,
       ledger_status: ledgerStatus, posted_by: ctx.actor.id, posted_at: 'now',
       ...(release ? { release_amount: release.totals.total, release_doc_key: release.docKey, release_version: release.version } : { release_amount: 0 }),
     }, ctx.actor.id);
     if (!n) throw stale(run);
+    if ((await markBenefitsPosted(tx, benefits.rows.map((b) => b.id), run.id)) !== benefits.rows.length) {
+      throw Errors.conflict(`Trợ cấp BHXH trả thay kỳ ${run.period} vừa được người khác sửa — tải lại rồi ghi sổ`, { cause: 'version' });
+    }
+    if (splits) await insertSplits(tx, ctx.tenant.id, run.id, run.branch_code, splits.rows, splits.versions, ctx.actor.id);
   });
   return chiTietBangLuong(ctx, i.id);
 }
@@ -275,7 +303,12 @@ export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: strin
     }
     const lines = run.kind === 'salary' ? [] : await postingLines(tx, run.id);
     const keys = run.kind === 'bonus' ? lines.map((l) => bonusLineDocKey(run.id, l.employee_id))
-      : run.kind === 'termination' ? lines.map((l) => termLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
+      : run.kind === 'termination' ? lines.map((l) => termLineDocKey(run.id, l.employee_id))
+      : run.kind === 'contractor' ? lines.map((l) => ctvLineDocKey(run.id, l.employee_id)) : [run.doc_key!];
+    // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: bỏ ghi sổ bảng lương tháng huỷ luôn phiếu trợ cấp BHXH trả thay đã gửi kèm (đóng góp)
+    if (run.kind === 'salary') keys.push(...(await benefitsOfRun(tx, run.id)).map((b) => benefitDocKey(b.id)));
+    // [2026-12-18 03:47 PM khanhtd] PHASE-044 — G19 / NT-NS-013: huỷ luôn cặp phiếu chuyển chi phí nhân viên luân chuyển (đóng góp)
+    if (run.kind === 'salary') keys.push(...(await costSplitKeys(tx, run.id)));
     return { run, keys };
   });
   let state = run.ledger_status;
@@ -290,6 +323,7 @@ export async function boGhiSo(ctx: ActionContext, i: VersionIn & { reason: strin
       approved1_by: null, approved1_at: null, approved_by: null, approved_at: null, submitted_by: null, submitted_at: null,
     }, ctx.actor.id);
     if (!n) throw stale(run);
+    if (run.kind === 'salary') { await releaseBenefits(tx, run.id); await cancelSplits(tx, run.id); }
   });
   return chiTietBangLuong(ctx, i.id);
 }

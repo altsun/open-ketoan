@@ -1,7 +1,7 @@
 /** PHASE-044 G08 — chỉ tiêu 05/KK-TNCN quý, kiểm trước khi nộp, hạn nộp, chỉ tiêu đổi (cần khai bổ sung). Số tính tay ở chú thích. */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: test hàm thuần tờ khai 05/KK-TNCN (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { changedFigures, check05KK, declare05KK, quarterDeadline, quarterOf, type DeclRow, type Figures } from '../api/domain/to-khai.js';
+import { allocate05KK, changedFigures, check05KK, declare05KK, normProvince, quarterDeadline, quarterOf, type BranchTaxInfo, type DeclRow, type Figures } from '../api/domain/to-khai.js';
 
 const row = (employeeId: string, period: string, taxable: number, pit: number, o: Partial<DeclRow> = {}): DeclRow => ({
   employeeId, period, taxMethod: 'progressive', taxableIncome: taxable, exemptOt: 0, pit,
@@ -24,6 +24,11 @@ describe('chỉ tiêu 05/KK-TNCN', () => {
   const f = declare05KK(rows);
   it('số người: [15] = 3, [16] cư trú = 2 (A, B), đã khấu trừ [17] = [18] 1 + [19] 1', () => {
     expect([f.c15, f.c16, f.c17, f.c18, f.c19]).toEqual([3, 2, 2, 1, 1]);
+  });
+  // [2026-12-18 03:13 PM khanhtd] PHASE-044 — Q-QTT-1: [16] chỉ đếm người cư trú có HĐLĐ (chốt 18/12) (đóng góp)
+  it('[16] không đếm cộng tác viên cư trú (không HĐLĐ); [15], [18] vẫn đếm', () => {
+    const g = declare05KK([...rows, row('D', '2027-02', 5_000_000, 500_000, { taxMethod: 'casual', contractor: true, deductions: { self: 0, dependents: 0, insurance: 0 } })]);
+    expect([g.c15, g.c16, g.c18]).toEqual([4, 2, 2]);
   });
   it('thu nhập: [21] = 65tr + 27tr, [22] = 10tr; [24] miễn làm thêm 500.000; [29] chỉ người bị khấu trừ = 65tr + 10tr', () => {
     expect([f.c20, f.c21, f.c22, f.c24]).toEqual([102_000_000, 92_000_000, 10_000_000, 500_000]);
@@ -69,5 +74,49 @@ describe('hạn nộp, quý, khai bổ sung', () => {
     expect(changedFigures(f, null)).toEqual([]);
     expect(changedFigures(f, f)).toEqual([]);
     expect(changedFigures(f, { ...f, c42: 1, c43: 1 })).toEqual(['c42', 'c43']);
+  });
+});
+
+// [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh, tình huống 1–6 (đóng góp)
+describe('allocate05KK — phụ lục 05-1/PBT (NT-NS-015)', () => {
+  const info = new Map<string, BranchTaxInfo>([
+    ['CN01', { code: 'CN01', name: 'Cửa hàng 1', taxCode: '0100000001-001', province: 'Hà Nội', taxAuthority: 'Thuế TP Hà Nội' }],
+    ['CN02', { code: 'CN02', name: 'Cửa hàng 2', taxCode: '0100000001-002', province: 'Tỉnh Bắc Ninh', taxAuthority: 'Thuế tỉnh Bắc Ninh' }],
+    ['CN03', { code: 'CN03', name: 'Cửa hàng 3', taxCode: '', province: null, taxAuthority: '' }],
+  ]);
+  const blocks = (a: ReturnType<typeof allocate05KK>) => a.findings.filter((f) => f.level === 'block').map((f) => f.code);
+
+  it('TH1: CN01 Hà Nội 300.000 + CN02 Bắc Ninh 200.000 → một dòng CN02, trụ sở 300.000, [14] có; Σ = 500.000', () => {
+    const a = allocate05KK([{ runBranch: 'CN01', pit: 100_000 }, { runBranch: 'CN01', pit: 200_000 }, { runBranch: 'CN02', pit: 200_000 }], info, 'Hà Nội');
+    expect(a.rows.map((r) => [r.branchCode, r.pit, r.taxAuthority])).toEqual([['CN02', 200_000, 'Thuế tỉnh Bắc Ninh']]);
+    expect(a.hqPit).toBe(300_000);
+    expect(a.hqPit + a.rows.reduce((s, r) => s + r.pit, 0)).toBe(500_000);
+    expect(a.c14).toBe(true);
+    expect(a.findings).toEqual([]);
+  });
+  it('TH2: chỉ CN01 cùng tỉnh trụ sở → không phụ lục, [14] không', () => {
+    const a = allocate05KK([{ runBranch: 'CN01', pit: 300_000 }], info, 'Hà Nội');
+    expect(a).toMatchObject({ rows: [], hqPit: 300_000, c14: false, findings: [] });
+  });
+  it('TH3: chưa khai tỉnh trụ sở, thuế ở hai tỉnh → chặn NS_TK_PBT_HQ; một tỉnh thì không chặn', () => {
+    expect(blocks(allocate05KK([{ runBranch: 'CN01', pit: 300_000 }, { runBranch: 'CN02', pit: 200_000 }], info, ''))).toEqual(['NS_TK_PBT_HQ']);
+    expect(blocks(allocate05KK([{ runBranch: 'CN02', pit: 200_000 }], info, '  '))).toEqual([]);
+  });
+  it('TH4: "TP. Hà Nội" ≡ "Hà Nội", "Bắc Ninh" ≡ "Tỉnh Bắc Ninh"', () => {
+    expect(normProvince('TP. Hà Nội')).toBe(normProvince('Hà Nội'));
+    expect(normProvince('Thành phố Hà Nội')).toBe('ha noi');
+    expect(normProvince('Tỉnh Bắc Ninh')).toBe(normProvince('bac ninh'));
+    expect(allocate05KK([{ runBranch: 'CN01', pit: 300_000 }], info, 'TP. Hà Nội').c14).toBe(false);
+    expect(allocate05KK([{ runBranch: 'CN02', pit: 1 }], info, 'Bắc Ninh').c14).toBe(false);
+  });
+  it('TH6: chi nhánh khác tỉnh thiếu MST / cơ quan thuế → chỉ cảnh báo, vẫn có dòng', () => {
+    const m = new Map(info); m.set('CN02', { ...info.get('CN02')!, taxCode: '', taxAuthority: '' });
+    const a = allocate05KK([{ runBranch: 'CN02', pit: 200_000 }], m, 'Hà Nội');
+    expect(a.rows).toHaveLength(1);
+    expect(a.findings.map((f) => [f.code, f.level])).toEqual([['NS_TK_PBT_TAXCODE', 'warn'], ['NS_TK_PBT_AUTHORITY', 'warn']]);
+  });
+  it('quy tắc 5: đã khai trụ sở, chi nhánh có thuế chưa gắn đơn vị BHXH → chặn NS_TK_PBT_PROVINCE; thuế 0 thì bỏ qua', () => {
+    expect(blocks(allocate05KK([{ runBranch: 'CN03', pit: 50_000 }], info, 'Hà Nội'))).toEqual(['NS_TK_PBT_PROVINCE']);
+    expect(blocks(allocate05KK([{ runBranch: 'CN03', pit: 0 }, { runBranch: 'XX', pit: 0 }], info, 'Hà Nội'))).toEqual([]);
   });
 });

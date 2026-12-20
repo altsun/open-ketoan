@@ -9,6 +9,7 @@ import { api, errorText } from '@/lib/api';
 import { P, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 type Muc = 'chua-den' | 'cham' | 'dung' | 'vuot';
 interface Ky { ky: string; nhan: string; keHoach: number; thucHien: number; suaTay: boolean; daQua: boolean }
@@ -22,7 +23,7 @@ const MUC: Record<Muc, [string, string, string]> = {
   vuot: ['Vượt', 'badge-info', 'Thực hiện trên 110% kế hoạch đến nay'],
   'chua-den': ['Chưa đến kỳ', 'badge-gray', 'Chưa có kế hoạch đến ngày xem'],
 };
-const pctText = (p: number | null) => (p === null ? '' : `${p.toLocaleString('vi-VN')}%`);
+const pctText = (p: number | null) => (p === null ? '' : `${num(p)}%`);
 const Thanh = ({ pct }: { pct: number | null }) => (pct === null ? null : (
   <span className="td-thanh" title={pctText(pct)}><i style={{ width: `${Math.min(100, pct)}%` }} className={pct < 90 ? 'cham' : pct > 110 ? 'vuot' : ''} /><b>{pctText(pct)}</b></span>));
 const Muc = ({ m }: { m: Muc }) => <span className={`badge ${MUC[m][1]}`} title={MUC[m][2]}>{MUC[m][0]}</span>;
@@ -89,7 +90,7 @@ function ChiTiet({ r }: { r: Dong }) {
       <BangNho rows={r.donVi} rowKey={(d) => String(d.branchCode)} emptyText={'Chưa có đơn vị đăng ký hoặc phát sinh phiếu theo hợp đồng.'} columns={[
         { key: 'branchCode', header: 'Đơn vị', render: (d) => <>{d.branchCode}{!d.dangKy && <span className="muted" title="Có phiếu theo hợp đồng nhưng chưa đăng ký áp dụng"> · chưa đăng ký</span>}</> },
         { key: 'phanBo', header: <span title="Giá trị phân bổ ở đăng ký áp dụng">Phân bổ</span>, title: 'Phân bổ', className: 'num', render: (d) => d.phanBo === null ? <span className="muted" title="Đăng ký chưa ghi giá trị phân bổ — không chia được kế hoạch">—</span> : vnd(d.phanBo) },
-        { key: 'tyLe', header: <span title="Phân bổ / giá trị hợp đồng">Tỷ lệ</span>, title: 'Tỷ lệ', className: 'num', render: (d) => d.tyLe === null ? '' : `${d.tyLe.toLocaleString('vi-VN')}%` },
+        { key: 'tyLe', header: <span title="Phân bổ / giá trị hợp đồng">Tỷ lệ</span>, title: 'Tỷ lệ', className: 'num', render: (d) => d.tyLe === null ? '' : `${num(d.tyLe)}%` },
         { key: 'keHoachNam', header: 'KH năm', className: 'num', render: (d) => d.keHoachNam === null ? '' : vnd(d.keHoachNam) },
         { key: 'keHoachDen', header: 'KH đến nay', className: 'num', render: (d) => d.keHoachDen === null ? '' : vnd(d.keHoachDen) },
         { key: 'thucHien', header: 'Thực hiện', className: 'num', render: (d) => vnd(d.thucHien) },

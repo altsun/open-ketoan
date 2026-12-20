@@ -8,6 +8,7 @@ const P = 'hoa-don-dien-tu:cai-dat-xem';
 export default defineWebModule({
   key: 'hoa-don-dien-tu',
   label: 'Hoá đơn điện tử',
-  menu: [{ key: 'hoa-don-dien-tu-cai-dat', label: 'Hoá đơn điện tử', path: '/app/hoa-don-dien-tu', code: 'THUE03', permission: P }],
+  // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
+  menu: [{ key: 'hoa-don-dien-tu-cai-dat', label: 'Hoá đơn điện tử', labelKey: 'hoa-don-dien-tu:menu.cai_dat', path: '/app/hoa-don-dien-tu', code: 'THUE03', permission: P }],
   routes: [{ path: '/app/hoa-don-dien-tu', component: HoaDonDienTuPage, permission: P }],
 });

@@ -100,7 +100,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
       {!gon && <h4 className="mh-h4" title={contractCode ? 'Điều khoản thanh toán và hạn mức công nợ của hợp đồng: phiếu thuộc hợp đồng tự áp; hạn mức tính trên các phiếu thuộc hợp đồng' : 'Điều khoản thanh toán và hạn mức công nợ chung của NCC: áp cho phiếu ngoài hợp đồng (và hợp đồng chưa thiết lập riêng); hạn mức chung tính trên toàn bộ nợ của NCC'}>
         Công nợ &amp; điều khoản thanh toán <span className="muted" style={{ fontWeight: 400 }}>{contractCode ? '(của hợp đồng — phiếu thuộc hợp đồng tự áp)' : '(ngoài hợp đồng — hạn mức chung của NCC)'}</span>
       </h4>}
-      <table className="mh-mini" style={{ width: '100%' }}><tbody>{DIEU_KHOAN_TT.map(dong)}</tbody></table>
+      <table /* vf-ngoai-le: form khai điều khoản (nhãn – điều khoản đang áp – nút), không phải danh sách */ className="mh-mini" style={{ width: '100%' }}><tbody>{DIEU_KHOAN_TT.map(dong)}</tbody></table>
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={DIEU_KHOAN_TT} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </section>
   );
@@ -122,7 +122,7 @@ export function DieuKhoanMoi({ value, onChange, partnerCode }: { value: DieuKhoa
   const hmChung = partnerCode ? chung('credit_limit') : undefined;
   const nguon = <span className="muted" style={{ fontSize: 11.5 }}> (khai ở Chính sách mua hàng)</span>;
   return (
-    <table className="mh-mini dk-bang" style={{ width: '100%' }}><tbody>
+    <table /* vf-ngoai-le: form khai điều khoản khi thêm hợp đồng (nhãn – ô nhập), không phải danh sách */ className="mh-mini dk-bang" style={{ width: '100%' }}><tbody>
       <tr>
         <td style={{ fontWeight: 600, whiteSpace: 'nowrap', width: 190 }} title="Phiếu thuộc hợp đồng tự tính hạn thanh toán theo điều khoản này">{POLICY_LABEL.payment_term}</td>
         <td>{value.tt

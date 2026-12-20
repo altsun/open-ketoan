@@ -21,6 +21,7 @@ import { ThanhDanhSach, TheDanhSach } from '@/components/khung/ThanhDanhSach';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { useWorkBranch } from '@/lib/workBranch';
+import { num } from '@/lib/format';
 
 type The = 'mua' | 'nhap' | 'ck' | 'ban';
 interface ChuyenKhd { id: string; docNo: string; docDate: string; fromBranchCode: string; fromWarehouse: string; toBranchCode: string; toWarehouse: string; status: string; note: string; lines: { sku: string; name: string; unit: string; qty: number; choHoaDon: boolean }[] }
@@ -30,7 +31,7 @@ interface PhieuCho { docKey: string; docNo: string; docDate: string; branchCode:
 interface DonBan { id: string; orderNo: string; orderDate: string; branchCode: string; partner?: { code?: string; name?: string }; customer?: { name?: string }; lines?: { sku: string; name: string; unit: string; qty: number; delivered: number; unitPrice: number; isGift: boolean }[] }
 type DonBanCon = DonBan & { con: NonNullable<DonBan['lines']> };
 
-const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+const so = (n: number) => num(n, 3);
 const mangOf = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : Array.isArray((x as { data?: unknown })?.data) ? ((x as { data: T[] }).data) : []);
 const hangTitle = (ls: { sku: string; name: string; unit: string; qty?: number; remaining?: number; warehouseCode?: string }[]) =>
   ls.map((l) => `${l.sku} ${l.name}: ${so(l.remaining ?? l.qty ?? 0)} ${l.unit}${l.warehouseCode ? ` · kho ${l.warehouseCode}` : ''}`).join('\n');

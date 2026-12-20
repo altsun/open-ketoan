@@ -30,7 +30,7 @@ import { NgayInput } from '@/components/NgayInput';
 //   (Lập tờ khai · 01/GTGT · 03/TNDN · Thiết lập thông tin cơ quan thuế) · Làm mới (Tải lại) · Xuất · In · Cột · Hướng dẫn; Xem / Đánh dấu TCT chấp nhận / Khai bổ sung
 //   thành việc trên dòng đã tích (useChonDong), bấm đúp vẫn mở; khung "Tờ khai cần lập" giữ bên phải; hộp tờ khai không đổi (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
-import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { ThanhDanhSach, useChonDong, useNutBang, BangDong } from '@/components/khung';
 
 type Kind = 'month' | 'quarter';
 type Appx = 'BKBR' | 'BKMV' | 'PL204';
@@ -146,6 +146,7 @@ export function KhaiThuePage() {
 
 /* ------------------------------------------------------------------ chọn kỳ tính thuế */
 function ChonKy({ defaults, onClose, onOk }: { defaults: { year: number; month: number }; onClose: () => void; onOk: (o: Open) => void }) {
+  const { t } = useT();
   const [kind, setKind] = useState<Kind>('month');
   const [period, setPeriod] = useState(defaults.month);
   const [year, setYear] = useState(defaults.year);
@@ -177,10 +178,16 @@ function ChonKy({ defaults, onClose, onOk }: { defaults: { year: number; month: 
       </Field>
       <div className="full">
         <div style={{ fontWeight: 600, margin: '6px 0' }}>Chọn phụ lục kê khai</div>
-        <table className="grid">
-          <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={pick.length === APPX.length} onChange={(e) => setPick(e.target.checked ? APPX.map((a) => a.code) : [])} /></th><th style={{ width: 330 }}>Mã phụ lục</th><th>Tên phụ lục</th></tr></thead>
-          <tbody>{APPX.map((a) => <tr key={a.code} className="clickable" onClick={() => toggle(a.code)}><td><input type="checkbox" checked={pick.includes(a.code)} readOnly /></td><td>{a.ma}</td><td>{a.ten}</td></tr>)}</tbody>
-        </table>
+        <BangDong
+          rows={[...APPX]}
+          rowKey={(a) => a.code}
+          onRowClick={(a) => toggle(a.code)}
+          cot={[
+            { key: 'chon', ten: <input type="checkbox" aria-label={t('bang:chon_het')} checked={pick.length === APPX.length} onChange={(e) => setPick(e.target.checked ? APPX.map((a) => a.code) : [])} />, rong: 36, o: (a) => <input type="checkbox" aria-label={a.ma} checked={pick.includes(a.code)} readOnly /> },
+            { key: 'ma', ten: 'Mã phụ lục', rong: 330, o: (a) => a.ma },
+            { key: 'ten', ten: 'Tên phụ lục', o: (a) => a.ten },
+          ]}
+        />
       </div>
     </Modal>
   );
@@ -270,6 +277,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
             <span>[08] Hợp đồng đại lý thuế:</span><span>{taxpayer.data?.agentContract ?? ''}</span>
           </div>
           <div style={{ textAlign: 'right', margin: '8px 0 4px' }}>Đồng Việt Nam</div>
+          {/* vf-ngoai-le: tờ khai thuế GTGT theo mẫu 01/GTGT của Bộ Tài chính — chỉ tiêu, số thứ tự, gộp ô theo mẫu nhà nước */}
           <table className="grid vat-form kt-tk">
             <thead><tr><th style={{ width: 50 }}>STT</th><th>Chỉ tiêu</th><th colSpan={2} style={{ width: 260 }}>Giá trị hàng hóa, dịch vụ (chưa có thuế giá trị gia tăng)</th><th colSpan={2} style={{ width: 260 }}>Thuế giá trị gia tăng</th></tr></thead>
             <tbody>
@@ -339,6 +347,7 @@ function PhuLuc204({ d }: { d: VatData }) {
       <div className="vat-title">GIẢM THUẾ GIÁ TRỊ GIA TĂNG THEO NGHỊ QUYẾT SỐ 204/2025/QH15</div>
       <div style={{ textAlign: 'right' }}>Đơn vị tiền: Đồng Việt Nam</div>
       <div className="field-title">I. Hàng hóa, dịch vụ mua vào trong kỳ được áp dụng mức thuế suất thuế giá trị gia tăng 8%</div>
+      {/* vf-ngoai-le: phụ lục giảm thuế GTGT theo Nghị quyết 204/2025/QH15 — mẫu nhà nước */}
       <table className="grid">
         <thead><tr><th style={{ width: 50 }}>STT</th><th>Tên hàng hóa, dịch vụ</th><th className="num" style={{ width: 220 }}>Giá trị hàng hóa, dịch vụ chưa có thuế GTGT</th><th className="num" style={{ width: 180 }}>Thuế GTGT</th></tr></thead>
         <tbody>
@@ -347,6 +356,7 @@ function PhuLuc204({ d }: { d: VatData }) {
         </tbody>
       </table>
       <div className="field-title" style={{ marginTop: 12 }}>II. Hàng hóa, dịch vụ bán ra trong kỳ</div>
+      {/* vf-ngoai-le: phụ lục giảm thuế GTGT theo Nghị quyết 204/2025/QH15 — mẫu nhà nước */}
       <table className="grid">
         <thead><tr><th style={{ width: 50 }}>STT</th><th>Tên hàng hóa, dịch vụ</th><th className="num" style={{ width: 200 }}>Giá trị hàng hóa, dịch vụ chưa có thuế GTGT/ Doanh thu hàng hóa, dịch vụ chịu thuế</th><th style={{ width: 120 }}>Thuế suất theo quy định</th><th style={{ width: 120 }}>Thuế suất sau giảm</th><th className="num" style={{ width: 150 }}>Thuế GTGT được giảm</th></tr></thead>
         <tbody>
@@ -361,6 +371,7 @@ function PhuLuc204({ d }: { d: VatData }) {
 
 /** Chọn chứng từ hàng hóa, dịch vụ bán ra không tính thuế: tích hoá đơn → lên [32a], không lên bảng kê 01-1. */
 function ChonCt({ rows, chosen, onClose, onOk }: { rows: Row[]; chosen: string[]; onClose: () => void; onOk: (ids: string[]) => void }) {
+  const { t } = useT();
   const [sel, setSel] = useState(new Set(chosen));
   const [s, setS] = useState('');
   const shown = rows.filter((r) => !s || `${r.invoiceNo} ${r.docNo} ${r.name} ${r.taxCode}`.toLowerCase().includes(s.toLowerCase()));
@@ -371,14 +382,20 @@ function ChonCt({ rows, chosen, onClose, onOk }: { rows: Row[]; chosen: string[]
       <div className="full kt-ct">
         <input className="input" style={{ width: 260, marginBottom: 8 }} placeholder="Nhập từ khóa tìm kiếm" value={s} onChange={(e) => setS(e.target.value)} />
         <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 300px)', overflow: 'auto' }}>
-          <table className="grid">
-            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={shown.length > 0 && shown.every((r) => sel.has(r.id))} onChange={(e) => setSel((x) => { const n = new Set(x); shown.forEach((r) => (e.target.checked ? n.add(r.id) : n.delete(r.id))); return n; })} /></th>
-              <th>Số hoá đơn</th><th>Ngày hoá đơn</th><th>Số chứng từ</th><th>Tên người mua</th><th>Mã số thuế</th><th className="num">Giá trị HHDV</th></tr></thead>
-            <tbody>
-              <tr className="bold"><td /><td>Tổng</td><td /><td /><td /><td /><td className="num"><Money value={shown.filter((r) => sel.has(r.id)).reduce((x, r) => x + r.amount, 0)} blankZero={false} /></td></tr>
-              {shown.map((r) => <tr key={r.id} className="clickable" onClick={() => tog(r.id)}><td><input type="checkbox" checked={sel.has(r.id)} readOnly /></td><td className="mono">{r.invoiceNo}</td><td>{date(r.date)}</td><td className="mono">{r.docNo}</td><td>{r.name}</td><td className="mono">{r.taxCode}</td><td className="num"><Money value={r.amount} blankZero={false} /></td></tr>)}
-            </tbody>
-          </table>
+          <BangDong
+            rows={shown}
+            rowKey={(r) => String(r.id)}
+            onRowClick={(r) => tog(r.id)}
+            cot={[
+              { key: 'chon', ten: <input type="checkbox" aria-label={t('bang:chon_het')} checked={shown.length > 0 && shown.every((r) => sel.has(r.id))} onChange={(e) => setSel((x) => { const n = new Set(x); shown.forEach((r) => (e.target.checked ? n.add(r.id) : n.delete(r.id))); return n; })} />, rong: 36, cong: null, o: (r) => <input type="checkbox" aria-label={r.invoiceNo} checked={sel.has(r.id)} readOnly /> },
+              { key: 'so-hd', ten: 'Số hoá đơn', oClass: () => 'mono', cong: <b>{t('bang:tong')}</b>, o: (r) => r.invoiceNo },
+              { key: 'ngay', ten: 'Ngày hoá đơn', o: (r) => date(r.date) },
+              { key: 'so-ct', ten: 'Số chứng từ', oClass: () => 'mono', o: (r) => r.docNo },
+              { key: 'ten', ten: 'Tên người mua', o: (r) => r.name },
+              { key: 'mst', ten: 'Mã số thuế', oClass: () => 'mono', o: (r) => r.taxCode },
+              { key: 'gt', ten: 'Giá trị HHDV', so: true, cong: <b><Money value={shown.filter((r) => sel.has(r.id)).reduce((x, r) => x + r.amount, 0)} blankZero={false} /></b>, o: (r) => <Money value={r.amount} blankZero={false} /> },
+            ]}
+          />
           {!shown.length && <Empty text="Không có dữ liệu" />}
         </div>
       </div>
@@ -408,14 +425,17 @@ function TienIchView({ kind, d, values, onClose }: { kind: 'mua-vao' | 'thue-sua
             ] satisfies Column<VatData['breakdown'][number]>[]} />
         )}
         {kind === 'so-cai' && (
-          <table className="grid" style={{ maxWidth: 760 }}>
-            <thead><tr><th>So sánh với sổ kế toán</th><th className="num">Tờ khai</th><th className="num">Sổ cái</th><th className="num">Chênh lệch</th></tr></thead>
-            <tbody>
-              {([['Thuế GTGT mua vào [24] — phát sinh Nợ 133', values['24'] ?? 0, d.ledger.input], ['Thuế GTGT bán ra [28] — phát sinh Có 33311', values['28'] ?? 0, d.ledger.output], ['Thuế còn được khấu trừ kỳ trước [22] — dư Nợ 133 đầu kỳ', values['22'] ?? 0, d.ledger.carried]] as const).map(([t, a, b]) => (
-                <tr key={t}><td>{t}</td><td className="num"><Money value={a} blankZero={false} /></td><td className="num"><Money value={b} blankZero={false} /></td><td className="num"><Money value={a - b} blankZero={false} /></td></tr>
-              ))}
-            </tbody>
-          </table>
+          <BangDong
+            style={{ maxWidth: 760 }}
+            rows={[['Thuế GTGT mua vào [24] — phát sinh Nợ 133', values['24'] ?? 0, d.ledger.input], ['Thuế GTGT bán ra [28] — phát sinh Có 33311', values['28'] ?? 0, d.ledger.output], ['Thuế còn được khấu trừ kỳ trước [22] — dư Nợ 133 đầu kỳ', values['22'] ?? 0, d.ledger.carried]] as [string, number, number][]}
+            rowKey={([t]) => t}
+            cot={[
+              { key: 'ct', ten: 'So sánh với sổ kế toán', o: ([t]) => t },
+              { key: 'tk', ten: 'Tờ khai', so: true, o: ([, a]) => <Money value={a} blankZero={false} /> },
+              { key: 'sc', ten: 'Sổ cái', so: true, o: ([, , b]) => <Money value={b} blankZero={false} /> },
+              { key: 'cl', ten: 'Chênh lệch', so: true, o: ([, a, b]) => <Money value={a - b} blankZero={false} /> },
+            ]}
+          />
         )}
       </div>
     </Modal>

@@ -31,6 +31,7 @@ import { PrintButton, resolveScreen, useEffectivePrintSettings } from '@/compone
 import { PRODUCT_LABEL_TEMPLATES, loadLabelItems, type LabelItem } from './productPrint';
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: dải báo cáo mặt hàng tự thêm, kích hoạt hàng loạt mặt hàng nháp
 import { AutoCreatedBanner } from './autoCreate';
+import { num } from '@/lib/format';
 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Hành trình (truy vết vòng đời) cho mặt hàng đang chọn
 
 export type ClassKind = 'brand' | 'industry' | 'group' | 'type';
@@ -143,7 +144,7 @@ export function ProductsPage() {
   const labelDocs = async () => {
     const list = labelScope === 'sel' ? ch.daChon : viewRef.current;
     if (!list.length) return [];
-    if (list.length > 200 && !window.confirm(`In tem cho ${list.length.toLocaleString('vi-VN')} mặt hàng (× ${labelCopies} tem)? Phải nạp chi tiết từng mặt hàng nên hơi lâu.`)) return [];
+    if (list.length > 200 && !window.confirm(`In tem cho ${num(list.length)} mặt hàng (× ${labelCopies} tem)? Phải nạp chi tiết từng mặt hàng nên hơi lâu.`)) return [];
     return loadLabelItems(list.map((p) => p.sku), labelCopies);
   };
   const [suaThue, setSuaThue] = useState(false);
@@ -215,7 +216,7 @@ export function ProductsPage() {
           {suaThue && ch.so > 0 && !tr.dangXoa && <ThanhSuaThue rows={ch.daChon} onBoTich={() => { ch.boChon(); thoatSuaThue(); }} onThoat={thoatSuaThue} onXong={(kq) => { setKqThue(kq); thoatSuaThue(); ch.boChon(); }} />}
           {kqThue && (
             <div className={`alert ${kqThue.loi.length ? 'alert-warn' : 'alert-info'}`} style={{ marginBottom: 6 }}>
-              Đã đổi thuế suất {kqThue.nhan} cho {(kqThue.tong - kqThue.loi.length).toLocaleString('vi-VN')}/{kqThue.tong.toLocaleString('vi-VN')} mặt hàng{kqThue.loi.length ? `, lỗi ${kqThue.loi.length}:` : '.'}
+              Đã đổi thuế suất {kqThue.nhan} cho {num(kqThue.tong - kqThue.loi.length)}/{num(kqThue.tong)} mặt hàng{kqThue.loi.length ? `, lỗi ${kqThue.loi.length}:` : '.'}
               <button type="button" className="btn btn-xs btn-ghost" style={{ marginLeft: 8 }} onClick={() => setKqThue(null)}>Đóng</button>
               {kqThue.loi.length > 0 && <ul style={{ maxHeight: 140, overflowY: 'auto', margin: '4px 0 0 18px', fontSize: 12 }}>{kqThue.loi.map((l) => <li key={l}>{l}</li>)}</ul>}
             </div>
@@ -276,8 +277,8 @@ function NutInTem({ chon, viewCount, scope, setScope, copies, setCopies, getDocs
       <button type="button" className={`btn btn-sm${open ? ' active' : ''}`} aria-expanded={open} title="In tem mã vạch / tem kệ" onClick={() => setOpen((o) => !o)}><Tag size={14} /> In tem <ChevronDown size={13} /></button>
       <div className="in-tem-pop" hidden={!open} data-view-ok>
         <b>In tem mã vạch</b>
-        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'sel'} onChange={() => setScope('sel')} /> {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: các mã đã tích (đóng góp) */}Mã đã chọn{chon.length === 1 ? <span className="muted mono"> {chon[0]!.sku}</span> : <span className="muted"> ({chon.length.toLocaleString('vi-VN')})</span>}</label>
-        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'view'} onChange={() => setScope('view')} /> Mọi dòng đang hiện <span className="muted">({viewCount().toLocaleString('vi-VN')})</span></label>
+        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'sel'} onChange={() => setScope('sel')} /> {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: các mã đã tích (đóng góp) */}Mã đã chọn{chon.length === 1 ? <span className="muted mono"> {chon[0]!.sku}</span> : <span className="muted"> ({num(chon.length)})</span>}</label>
+        <label className="radio"><input type="radio" name="in-tem-pham-vi" checked={scope === 'view'} onChange={() => setScope('view')} /> Mọi dòng đang hiện <span className="muted">({num(viewCount())})</span></label>
         <label className="in-tem-so">Mẫu tem
           <select className="select input" value={mauId} onChange={(e) => setMau(e.target.value)}>
             {resolved.templates.map((x) => <option key={x.template.id} value={x.template.id}>{x.template.name}</option>)}
@@ -287,7 +288,7 @@ function NutInTem({ chon, viewCount, scope, setScope, copies, setCopies, getDocs
           <input className="input num" type="number" min={1} max={500} value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(500, Math.floor(Number(e.target.value)) || 1)))} />
         </label>
         <div className="in-tem-foot">
-          <span className="muted">{n ? `${(n * copies).toLocaleString('vi-VN')} tem` : 'Chưa có mã để in'}</span>
+          <span className="muted">{n ? `${num(n * copies)} tem` : 'Chưa có mã để in'}</span>
           <PrintButton screen="DM10" label="In tem" small templateId={mauId} templates={PRODUCT_LABEL_TEMPLATES} disabled={!n} getDocs={getDocs} />
         </div>
       </div>

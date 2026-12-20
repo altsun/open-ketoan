@@ -77,26 +77,43 @@ describe('S047-45 — ánh xạ cột và cờ bật thử', () => {
     expect(cotChoLoi(COT)).toBe(COT);
   });
 
-  it('cờ: mặc định tắt; ?luoi=loi bật và nhớ; ?luoi=app tắt; bộ nhớ bị chặn thì tắt', () => {
-    expect(luoiLoiBat()).toBe(false); // không có window (máy chủ / test)
+  // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: MH11 xếp cột ẩn mặc định ra sau cột Chức năng — vẫn ghim cột Chức năng như lưới app (đóng góp)
+  it('cột ẩn mặc định đứng sau "Chức năng": vẫn ghim "Chức năng", không ghim cột ẩn', () => {
+    const c: Column<Dong>[] = [{ key: 'so', header: 'Số' }, { key: 'cn', header: 'Chức năng' }, { key: 'ghi', header: 'Ghi chú', hidden: true }, { key: 'sl', header: 'SL', hidden: true }];
+    expect(cotChoLoi(c).map((x) => x.ghim)).toEqual([undefined, 'phai', undefined, undefined]);
+    const html = renderToStaticMarkup(<DataGrid rows={DONG} columns={c} rowKey={(x) => x.id} />).replace(/<style[\s\S]*?<\/style>/g, '');
+    expect(html).toMatch(/<th[^>]*class="bz-grid-pin bz-grid-pin-right[^"]*"[^>]*>Chức năng/);
+  });
+
+  // [2026-12-19 09:26 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi thành mặc định; `?luoi=app` lùi về lưới app trên máy đó (đóng góp)
+  it('cờ: mặc định lưới lõi; ?luoi=app lùi về lưới app và nhớ; ?luoi=loi bỏ lựa chọn đó; bộ nhớ bị chặn vẫn lưới lõi', () => {
+    expect(luoiLoiBat()).toBe(true); // không có window (máy chủ / test)
     const kho = new Map<string, string>();
     const may = { location: { search: '' }, localStorage: { getItem: (k: string) => kho.get(k) ?? null, setItem: (k: string, v: string) => void kho.set(k, v), removeItem: (k: string) => void kho.delete(k) } };
     vi.stubGlobal('window', may);
-    expect(luoiLoiBat()).toBe(false);
+    expect(luoiLoiBat()).toBe(true);
+    may.location.search = '?luoi=app'; expect(luoiLoiBat()).toBe(false);
+    may.location.search = ''; expect(luoiLoiBat()).toBe(false);
     may.location.search = '?luoi=loi'; expect(luoiLoiBat()).toBe(true);
     may.location.search = ''; expect(luoiLoiBat()).toBe(true);
-    may.location.search = '?luoi=app'; expect(luoiLoiBat()).toBe(false);
+    kho.set('ketoan.luoi-loi', '1'); expect(luoiLoiBat()).toBe(true); // máy đã bật thử ở đợt 1 vẫn lưới lõi
     vi.stubGlobal('window', { location: { search: '' }, get localStorage(): Storage { throw new Error('chặn'); } });
-    expect(luoiLoiBat()).toBe(false);
+    expect(luoiLoiBat()).toBe(true);
   });
 
-  it('mặc định vẫn vẽ lưới app; prop `loi` vẽ lưới lõi với cùng dữ liệu', () => {
-    const app = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} />);
-    expect(app).toContain('class="dgrid');
-    expect(app).not.toContain('bz-grid');
-    const loi = renderToStaticMarkup(<DataGrid loi rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+  it('mặc định vẽ lưới lõi; `loi={false}` vẽ lưới app với cùng dữ liệu', () => {
+    const loi = renderToStaticMarkup(<DataGrid rows={DONG} columns={COT} rowKey={(r) => r.id} />);
     expect(loi).toContain('bz-grid-table');
     expect(loi).not.toContain('class="dgrid');
-    for (const chu of ['PN001', 'PN003', 'Số phiếu', 'Thành tiền']) expect(loi).toContain(chu);
+    const app = renderToStaticMarkup(<DataGrid loi={false} rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+    expect(app).toContain('class="dgrid');
+    expect(app).not.toContain('bz-grid');
+    for (const chu of ['PN001', 'PN003', 'Số phiếu', 'Thành tiền']) { expect(loi).toContain(chu); expect(app).toContain(chu); }
+  });
+
+  // [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: lõi 0.9.6 sắp bằng nút ↕ riêng như lưới app (đóng góp)
+  it('lưới lõi sắp bằng nút ↕ riêng (sortTrigger="button"), không gắn sắp vào cả ô tiêu đề', () => {
+    const loi = renderToStaticMarkup(<DataGrid loi rows={DONG} columns={COT} rowKey={(r) => r.id} />);
+    expect(loi.replace(/<style[\s\S]*?<\/style>/g, '')).toMatch(/<button[^>]*class="[^"]*bz-grid-sort-btn/);
   });
 });

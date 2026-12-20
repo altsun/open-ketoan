@@ -126,6 +126,8 @@ export function ChiLuongPage() {
             columns={[
               { key: 'employeeCode', header: 'Mã NV', type: 'code' },
               { key: 'net', header: 'Thực lĩnh', type: 'money', sum: true },
+              // [2026-12-17 03:05 PM khanhtd] PHASE-044 — G12 / NT-NS-006: cột trợ cấp BHXH trả thay khi bảng có (đóng góp)
+              ...(d.salary.some((s) => s.benefit) ? [{ key: 'benefit', header: 'BHXH trả thay', title: 'Trợ cấp ốm đau / thai sản BHXH trả thay lương, ghi sổ kèm bảng (NSU17)', type: 'money' as const, sum: true, value: (s: Due['salary'][number]) => s.benefit ?? 0 }] : []),
               { key: 'advance', header: 'Tạm ứng', type: 'money', sum: true, value: (s) => s.manualAdvance + s.recordedAdvance },
               { key: 'paid', header: 'Đã chi', type: 'money', sum: true },
               { key: 'due', header: 'Còn phải chi', type: 'money', sum: true, bold: true },

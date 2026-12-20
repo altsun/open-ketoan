@@ -8,6 +8,8 @@ import { money } from '@/lib/format';
 import { ErrorBox, Field, Modal } from '@/components/ui';
 import { ListPicker } from '@/components/pickers';
 import type { AssetKind } from './AssetPages';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface NhomTs { code: string; name: string; kind: AssetKind; assetAccount: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths: number | null; parentCode: string | null; isActive: boolean }
 export interface DongKhaiThe { lineKey: string; name: string; unit: string; qty: number; cost: number; sku?: string | null; debitAccount?: string }
@@ -24,6 +26,7 @@ export function KhaiTheNhanh({ kind, dong, branchCode, docDate, departmentCode, 
   /** Mã thẻ từng dòng + TK Nợ của dòng theo nhóm (thẻ và bút toán mua cùng một TK). */
   onXong: (codes: Record<string, string[]>, tkDong: Record<string, string>) => void; onClose: () => void;
 }) {
+  const { t: tr } = useT();
   const t = TEN[kind];
   const cats = useQuery({ queryKey: ['asset-categories'], staleTime: 60_000, queryFn: () => api.get<NhomTs[]>('/api/v1/asset-categories') });
   const ds = (cats.data ?? []).filter((c) => c.kind === kind && c.isActive);
@@ -117,20 +120,17 @@ export function KhaiTheNhanh({ kind, dong, branchCode, docDate, departmentCode, 
         <input className="input num" style={{ width: 120 }} inputMode="numeric" value={thang} onChange={(e) => setThang(e.target.value ? Number(e.target.value.replace(/\D/g, '')) || '' : '')} />
       </Field>
       <div className="full">
-        <table className="table" style={{ width: '100%' }}>
-          <thead><tr><th>Tên</th><th className="num">SL</th><th className="num">Nguyên giá</th><th title="Tích: mỗi chiếc một thẻ, theo dõi / điều chuyển / thanh lý từng chiếc. Bỏ tích: một thẻ theo số lượng">Mỗi chiếc một thẻ</th><th>Mã thẻ</th></tr></thead>
-          <tbody>
-            {keHoach.map(({ d, so, ma }) => (
-              <tr key={d.lineKey}>
-                <td><input className={`input${thu && !ten[d.lineKey]?.trim() ? ' o-loi' : ''}`} style={{ width: '100%' }} value={ten[d.lineKey] ?? ''} onChange={(e) => setTen((x) => ({ ...x, [d.lineKey]: e.target.value }))} /></td>
-                <td className="num">{d.qty} {d.unit}</td>
-                <td className="num">{money(d.cost)}</td>
-                <td style={{ textAlign: 'center' }}>{d.qty > 1 ? <input type="checkbox" checked={Boolean(tung[d.lineKey])} onChange={(e) => setTung((x) => ({ ...x, [d.lineKey]: e.target.checked }))} /> : <span className="muted">—</span>}</td>
-                <td className="mono" style={{ whiteSpace: 'nowrap' }}>{so > 1 ? `${ma[0]} → ${ma[so - 1]} (${so})` : ma[0]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <BangDong
+          rows={keHoach}
+          rowKey={({ d }) => d.lineKey}
+          cot={[
+            { key: 'ten', ten: 'Tên', o: ({ d }) => <input className={`input${thu && !ten[d.lineKey]?.trim() ? ' o-loi' : ''}`} style={{ width: '100%' }} aria-label={tr('bang:asset.name')} value={ten[d.lineKey] ?? ''} onChange={(e) => setTen((x) => ({ ...x, [d.lineKey]: e.target.value }))} /> },
+            { key: 'sl', ten: 'SL', so: true, o: ({ d }) => <>{d.qty} {d.unit}</> },
+            { key: 'ng', ten: 'Nguyên giá', so: true, o: ({ d }) => money(d.cost) },
+            { key: 'tung', ten: 'Mỗi chiếc một thẻ', title: 'Tích: mỗi chiếc một thẻ, theo dõi / điều chuyển / thanh lý từng chiếc. Bỏ tích: một thẻ theo số lượng', o: ({ d }) => <span style={{ display: 'block', textAlign: 'center' }}>{d.qty > 1 ? <input type="checkbox" aria-label={tr('bang:asset.card_per_unit')} checked={Boolean(tung[d.lineKey])} onChange={(e) => setTung((x) => ({ ...x, [d.lineKey]: e.target.checked }))} /> : <span className="muted">—</span>}</span> },
+            { key: 'ma', ten: 'Mã thẻ', oClass: () => 'mono', o: ({ so, ma }) => (so > 1 ? `${ma[0]} → ${ma[so - 1]} (${so})` : ma[0]) },
+          ]}
+        />
         <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Chi nhánh, ngày, bộ phận theo phiếu mua. Người giữ, ảnh, thông số… sửa sau ở thẻ khi cần.</div>
       </div>
       {loi && <div className="full"><ErrorBox error={loi} /></div>}

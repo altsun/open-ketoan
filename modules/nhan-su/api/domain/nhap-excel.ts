@@ -176,7 +176,10 @@ export function cungNguoi(a: DependentIn, b: DependentIn): boolean {
 export function gopNguoiPhuThuoc(list: DependentIn[], d: DependentIn): { list: DependentIn[]; action: 'create' | 'update' } {
   const k = list.findIndex((x) => cungNguoi(x, d));
   if (k < 0) return { list: [...list, d], action: 'create' };
-  return { list: list.map((x, i) => (i === k ? d : x)), action: 'update' };
+  // [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: dòng nhập không mang trạng thái đăng ký → giữ trạng thái, ngày nộp đang có (đóng góp)
+  const cur = list[k]!;
+  const merged: DependentIn = d.regStatus ? d : { ...d, regStatus: cur.regStatus, regSubmittedOn: cur.regSubmittedOn };
+  return { list: list.map((x, i) => (i === k ? merged : x)), action: 'update' };
 }
 
 // ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import { GoiY } from '@/components/GoiY';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { api, errorText } from '@/lib/api';
 import { P, today, vnd } from '../du-lieu';
+import { num } from '@/lib/format';
 
 interface UnitRow { code: string; branchCode: string; registered: boolean; status: string; allocated: number | null; ordered: number; received: number; paid: number; debt: number; usedPct: number | null; receipts: number }
 
@@ -21,7 +22,7 @@ const BAO_CAO: [string, string, string][] = [
   ['/mua-hang/cong-no-hop-dong', 'MH30', 'Công nợ phải trả'],
 ];
 const TT_DK: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt' };
-const trieu = (n: number) => (Math.abs(n) >= 1e9 ? `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ` : Math.abs(n) >= 1e6 ? `${(n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr` : vnd(n));
+const trieu = (n: number) => (Math.abs(n) >= 1e9 ? `${num(n / 1e9, 1)} tỷ` : Math.abs(n) >= 1e6 ? `${num(n / 1e6, 1)} tr` : vnd(n));
 
 export function BaoCaoTab({ code, partnerCode, start }: { code: string; partnerCode: string; start?: string }) {
   const cay = useCayDonVi();
@@ -41,7 +42,7 @@ export function BaoCaoTab({ code, partnerCode, start }: { code: string; partnerC
     { key: 'allocated', header: 'Phân bổ', type: 'money', width: 125, sum: true, value: (r) => r.allocated ?? '' },
     { key: 'ordered', header: 'Đã đặt', type: 'money', width: 125, sum: true },
     { key: 'received', header: 'Đã nhận', type: 'money', width: 125, sum: true, title: 'Phiếu nhập − trả hàng đã duyệt (chưa thuế)' },
-    { key: 'usedPct', header: 'Tiến độ', width: 80, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${r.usedPct.toLocaleString('vi-VN')}%`) },
+    { key: 'usedPct', header: 'Tiến độ', width: 80, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${num(r.usedPct)}%`) },
     { key: 'paid', header: 'Đã trả', type: 'money', width: 120, sum: true },
     { key: 'debt', header: 'Công nợ', type: 'money', width: 120, sum: true },
     { key: 'receipts', header: 'Số chứng từ', type: 'number', width: 80, sum: true },
@@ -82,7 +83,7 @@ export function BaoCaoTab({ code, partnerCode, start }: { code: string; partnerC
                   <div className="bc-hd-dat" style={{ width: `${(r.ordered / max) * 100}%` }} />
                   <div className="bc-hd-nhan" style={{ width: `${(r.received / max) * 100}%` }} />
                 </div>
-                <div className="bc-hd-so">{trieu(r.received)}{pb > 0 ? <span className="muted"> / {trieu(pb)}</span> : null} {r.usedPct !== null && <b className={vuot ? 'mh-bad' : ''}>{r.usedPct.toLocaleString('vi-VN')}%{vuot ? ' vượt' : ''}</b>}</div>
+                <div className="bc-hd-so">{trieu(r.received)}{pb > 0 ? <span className="muted"> / {trieu(pb)}</span> : null} {r.usedPct !== null && <b className={vuot ? 'mh-bad' : ''}>{num(r.usedPct)}%{vuot ? ' vượt' : ''}</b>}</div>
               </div>
             );
           })}

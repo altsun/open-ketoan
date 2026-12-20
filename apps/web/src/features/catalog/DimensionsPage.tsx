@@ -18,7 +18,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; "Hiện cả mục đã ẩn" và Thùng rác vào Bộ lọc (đóng góp)
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { BangDong, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
@@ -266,7 +266,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
         </Field>
       )}
       {/* [2026-11-26 12:10 PM Nguyễn Văn Thủy] HT — HT19 "Số hợp đồng không được có dấu cách" lặp: ô mã hợp đồng tự bỏ dấu cách khi gõ (như MH29) (đóng góp) */}
-      <Field label="Mã (*)" error={maTrung || null} hint={isContract ? 'Số hợp đồng không có dấu cách — dùng - hoặc /' : undefined}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: isContract ? e.target.value.replace(/\s+/g, '') : e.target.value.trim() })} autoFocus /></Field>
+      <Field label="Mã (*)" error={maTrung || null} hint={isContract ? 'Số hợp đồng không có dấu cách — dùng - hoặc /' : undefined}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : t('bang:dim.code_locked')} onChange={(e) => set({ code: isContract ? e.target.value.replace(/\s+/g, '') : e.target.value.trim() })} autoFocus /></Field>
       <Field label="Tên" full={!isContract}><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label={kind === 'cash_item' ? 'Diễn giải' : kind === 'cost_item' || kind === 'department' ? 'Chi chú' : 'Ghi chú'} full={!isContract}><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
       {isContract && (
@@ -345,7 +345,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
             <label className="sub-field"><span>Mỗi kỳ (tháng)</span><input className="input num" style={{ width: 70 }} value={gen.months} onChange={(e) => setGen({ ...gen, months: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Số tiền mỗi kỳ</span><input className="input num" style={{ width: 140 }} value={gen.amount ? money(n(gen.amount)) : ''} onChange={(e) => setGen({ ...gen, amount: e.target.value })} /></label>
             <label className="sub-field"><span>Thuế nộp thay mỗi kỳ</span><input className="input num" style={{ width: 130 }} value={gen.tax ? money(n(gen.tax)) : ''} onChange={(e) => setGen({ ...gen, tax: e.target.value })} /></label>
-            <button type="button" className="btn" disabled={!gen.first || !n(gen.periods) || !n(gen.amount)}
+            <button type="button" className="btn" disabled={!gen.first || !n(gen.periods) || !n(gen.amount)} title={!gen.first || !n(gen.periods) || !n(gen.amount) ? t('bang:schedule.gen_need') : undefined}
               onClick={() => { if (sched.some((x) => x.status === 'paid') && !window.confirm('Lịch hiện có kỳ đã trả. Sinh lại sẽ thay toàn bộ lịch. Tiếp tục?')) return; setSched(generate(gen.first, n(gen.periods), Math.max(1, n(gen.months)), n(gen.amount), n(gen.tax))); setSchedDirty(true); }}>
               Sinh lịch
             </button>
@@ -354,29 +354,21 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
             </button>
           </div>
           {sched.length > 0 && (
-            <div className="table-wrap" style={{ maxHeight: 280 }}>
-              <table className="grid">
-                <thead><tr><th>Kỳ</th><th>Ngày đến hạn</th><th className="num">Số tiền</th><th className="num">Thuế nộp thay</th><th>Diễn giải</th><th>Trạng thái</th><th>Số phiếu đã trả</th><th /></tr></thead>
-                <tbody>
-                  {sched.map((x, i) => (
-                    <tr key={i}>
-                      <td className="num">{x.seq}</td>
-                      <td><NgayInput className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /></td>
-                      <td><input className="input num" style={{ width: 130 }} value={money(x.amount, { blankZero: false })} onChange={(e) => setRow(i, { amount: n(e.target.value) })} /></td>
-                      <td><input className="input num" style={{ width: 120 }} value={money(x.taxAmount)} onChange={(e) => setRow(i, { taxAmount: n(e.target.value) })} /></td>
-                      <td><input className="input" value={x.description} onChange={(e) => setRow(i, { description: e.target.value })} /></td>
-                      <td>
-                        <select className="select input" value={x.status} onChange={(e) => setRow(i, { status: e.target.value as Schedule['status'], paidDate: e.target.value === 'paid' ? new Date().toISOString().slice(0, 10) : null })}>
-                          <option value="pending">Chưa trả</option><option value="paid">Đã trả</option><option value="cancelled">Huỷ</option>
-                        </select>
-                      </td>
-                      <td><input className="input" style={{ width: 130 }} value={x.paidRef} disabled={x.status !== 'paid'} onChange={(e) => setRow(i, { paidRef: e.target.value })} /></td>
-                      <td><button type="button" className="btn btn-sm btn-ghost" title="Xoá kỳ" onClick={() => { setSched((xs) => xs.filter((_, j) => j !== i)); setSchedDirty(true); }}><Trash2 size={14} /></button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            // [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong của bộ khung chung, ô giữ nguyên; ô số phiếu bị khoá nói lý do (SC-UI-1) (đóng góp)
+            <BangDong style={{ maxHeight: 280, overflow: 'auto' }} rows={sched} rowKey={(_, i) => String(i)} cot={[
+              { key: 'ky', ten: 'Kỳ', so: true, o: (x) => x.seq },
+              { key: 'han', ten: 'Ngày đến hạn', o: (x, i) => <NgayInput className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /> },
+              { key: 'tien', ten: 'Số tiền', so: true, o: (x, i) => <input className="input num" style={{ width: 130 }} value={money(x.amount, { blankZero: false })} onChange={(e) => setRow(i, { amount: n(e.target.value) })} /> },
+              { key: 'thue', ten: 'Thuế nộp thay', so: true, o: (x, i) => <input className="input num" style={{ width: 120 }} value={money(x.taxAmount)} onChange={(e) => setRow(i, { taxAmount: n(e.target.value) })} /> },
+              { key: 'dien-giai', ten: 'Diễn giải', o: (x, i) => <input className="input" value={x.description} onChange={(e) => setRow(i, { description: e.target.value })} /> },
+              { key: 'trang-thai', ten: 'Trạng thái', o: (x, i) => (
+                <select className="select input" value={x.status} onChange={(e) => setRow(i, { status: e.target.value as Schedule['status'], paidDate: e.target.value === 'paid' ? new Date().toISOString().slice(0, 10) : null })}>
+                  <option value="pending">Chưa trả</option><option value="paid">Đã trả</option><option value="cancelled">Huỷ</option>
+                </select>
+              ) },
+              { key: 'so-phieu', ten: 'Số phiếu đã trả', o: (x, i) => <input className="input" style={{ width: 130 }} value={x.paidRef} disabled={x.status !== 'paid'} title={x.status !== 'paid' ? t('bang:schedule.paid_only') : undefined} onChange={(e) => setRow(i, { paidRef: e.target.value })} /> },
+              { key: 'xoa', ten: '', o: (_, i) => <button type="button" className="btn btn-sm btn-ghost" title="Xoá kỳ" onClick={() => { setSched((xs) => xs.filter((_, j) => j !== i)); setSchedDirty(true); }}><Trash2 size={14} /></button> },
+            ]} />
           )}
           <div className="muted" style={{ marginTop: 4 }}>Các kỳ chưa trả hiện ở màn <b>Lịch thanh toán hợp đồng</b> (nhắc hạn). Bấm Ghi để lưu cả hợp đồng và lịch.</div>
         </div>

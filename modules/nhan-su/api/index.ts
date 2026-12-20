@@ -6,7 +6,11 @@
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: đăng ký action báo cáo bảng trích bảo hiểm, người phụ thuộc (đóng góp)
+// [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: action báo cáo chi phí nhân sự / doanh thu (đóng góp)
+import baoCaoChiPhiNhanSu from './actions/bao-cao-chi-phi-nhan-su.js';
 import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
+import baoCaoBienDongLuong from './actions/bao-cao-bien-dong-luong.js';
+import baoCaoQuyLuong from './actions/bao-cao-quy-luong.js';
 import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
 import bangCongChot from './actions/bang-cong-chot.js';
 import bangCongGet from './actions/bang-cong-get.js';
@@ -63,6 +67,14 @@ import lenhChiHuy from './actions/lenh-chi-huy.js';
 // [2026-12-17 02:17 PM khanhtd] PHASE-044 — G13 / NT-NS-004: ngân hàng trả về lệnh chi, danh sách lương treo (đóng góp)
 import lenhChiTraVe from './actions/lenh-chi-tra-ve.js';
 import luongTreoList from './actions/luong-treo-list.js';
+// [2026-12-17 02:42 PM khanhtd] PHASE-044 — G11 / NT-NS-005: đối chiếu C12-TS (đóng góp)
+import c12Xem from './actions/c12-xem.js';
+import c12Luu from './actions/c12-luu.js';
+import c12ChapNhan from './actions/c12-chap-nhan.js';
+// [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp)
+import traThayList from './actions/tra-thay-list.js';
+import traThayLuu from './actions/tra-thay-luu.js';
+import traThayHuy from './actions/tra-thay-huy.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -127,6 +139,28 @@ import thueTncnBangKe from './actions/thue-tncn-bang-ke.js';
 import toKhaiTncnHuy from './actions/to-khai-tncn-huy.js';
 import toKhaiTncnNop from './actions/to-khai-tncn-nop.js';
 import toKhaiTncnXem from './actions/to-khai-tncn-xem.js';
+// [2026-12-18 08:23 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở / đóng khai bổ sung, đối chiếu 3335 (đóng góp)
+import toKhaiTncnMoBoSung from './actions/to-khai-tncn-mo-bo-sung.js';
+import toKhaiTncnDongBoSung from './actions/to-khai-tncn-dong-bo-sung.js';
+import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
+// [2026-12-18 09:06 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp)
+import toKhaiQttXem from './actions/to-khai-qtt-xem.js';
+import toKhaiQttNop from './actions/to-khai-qtt-nop.js';
+// [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp)
+import chungTuKtList from './actions/chung-tu-kt-list.js';
+import chungTuKtLap from './actions/chung-tu-kt-lap.js';
+import chungTuKtHuy from './actions/chung-tu-kt-huy.js';
+// [2026-12-18 12:09 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên (đóng góp)
+import chiCtvBoGhiSo from './actions/chi-ctv-bo-ghi-so.js';
+import chiCtvDuyet from './actions/chi-ctv-duyet.js';
+import chiCtvGet from './actions/chi-ctv-get.js';
+import chiCtvGhiSo from './actions/chi-ctv-ghi-so.js';
+import chiCtvGuiDuyet from './actions/chi-ctv-gui-duyet.js';
+import chiCtvHuy from './actions/chi-ctv-huy.js';
+import chiCtvLap from './actions/chi-ctv-lap.js';
+import chiCtvList from './actions/chi-ctv-list.js';
+import chiCtvTinh from './actions/chi-ctv-tinh.js';
+import chiCtvTraLai from './actions/chi-ctv-tra-lai.js';
 import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
@@ -152,7 +186,10 @@ import nhacHanDaily from './subscribers/nhac-han-daily.js';
 export default defineModule({
   manifest,
   actions: [
+    baoCaoChiPhiNhanSu,
     baoCaoNguoiPhuThuoc,
+    baoCaoBienDongLuong,
+    baoCaoQuyLuong,
     baoCaoTrichBh,
     bangCongChot,
     bangCongGet,
@@ -185,6 +222,7 @@ export default defineModule({
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
+    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy,
     donTuDuyet,
     donTuHuy,
     donTuLap,
@@ -243,6 +281,19 @@ export default defineModule({
     toKhaiTncnXem,
     toKhaiTncnNop,
     toKhaiTncnHuy,
+    toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
+    toKhaiQttXem, toKhaiQttNop,
+    chungTuKtList, chungTuKtLap, chungTuKtHuy,
+    chiCtvBoGhiSo,
+    chiCtvDuyet,
+    chiCtvGet,
+    chiCtvGhiSo,
+    chiCtvGuiDuyet,
+    chiCtvHuy,
+    chiCtvLap,
+    chiCtvList,
+    chiCtvTinh,
+    chiCtvTraLai,
     thuongBoGhiSo,
     thuongDuyet,
     thuongGet,

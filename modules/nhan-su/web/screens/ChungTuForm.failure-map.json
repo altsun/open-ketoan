@@ -1,0 +1,198 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU11",
+    "label": "NSU11 — Chứng từ khấu trừ thuế TNCN (G16)",
+    "file": "modules/nhan-su/web/screens/ChungTuForm.tsx",
+    "route": "/app/nhan-su/thue-tncn",
+    "entities": [
+      "nhan-su/chung-tu-kt",
+      "nhan-su/bang-luong",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Lập / huỷ / lập thay thế chứng từ khấu trừ: nhan-su:thue-tncn-lap (chủ đơn vị, kế toán trưởng, kế toán) và quyền mọi chi nhánh (cấp cho cả đơn vị). Không quyền → nút ẩn; máy chủ vẫn 403. Xem / in: nhan-su:thue-tncn-xem."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Chứng từ đã cấp không sửa: huỷ có lý do (giữ số, không tái dùng) rồi lập thay thế (số mới, ghi \"thay thế số …\"). Bảng lương bị bỏ ghi sổ / sửa sau khi cấp thì không chặn — danh sách đánh dấu lệch (chốt 18/12/2026, NT-NS-008)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Huỷ dùng phiên bản: người sau nhận CONFLICT (409), tải lại. Hai người lập cùng lúc cho một người: khoá hồ sơ nhân viên, người sau thấy chứng từ của người trước (NS_CT_OVERLAP). Cấp số trùng: chỉ mục duy nhất ký hiệu + số → 409."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp: chứng từ khấu trừ không ghi sổ, không thuộc kỳ kế toán; chỉ lấy bảng đã ghi sổ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Action có idempotency-key; bấm lần hai trùng tháng thì chặn NS_CT_OVERLAP — không sinh hai chứng từ còn hiệu lực trùng tháng."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Bắt buộc: nhân viên, năm, từ tháng ≤ đến tháng — báo ngay ở ô trước khi gửi. Ký hiệu, tên, MST tổ chức chưa khai ở NSU09 → NS_CT_SETUP. Khoảng tháng không có bảng đã ghi sổ → NS_CT_NO_INCOME ở ô Từ tháng. Huỷ thiếu lý do → chặn."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Form đóng thì mất dữ liệu đã chọn (chỉ 4 ô); bị từ chối thì form giữ nguyên để sửa. Không lưu nháp — chứng từ cấp số ngay khi lập."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên: mọi hồ sơ của đơn vị (kể cả đã nghỉ, vì vẫn phải cấp chứng từ cho năm có thu nhập). Không thêm nhân viên tại chỗ — hồ sơ ở NSU02."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU11C-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chưa khai ký hiệu chứng từ, tên hoặc MST tổ chức trả thu nhập ở NSU09 (NS_CT_SETUP)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai nhóm Chứng từ khấu trừ thuế TNCN ở NSU09 Cài đặt nhân sự – lương",
+      "test": "apps/api/test/nhan-su-g16.test.ts#NS_CT_SETUP",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU11C-02",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có quyền lập thuế TNCN, hoặc chỉ có quyền một số chi nhánh",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán / kế toán trưởng có quyền mọi chi nhánh",
+      "test": "apps/api/test/nhan-su-g16.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU11C-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Người này đã có chứng từ còn hiệu lực trùng tháng trong năm (NS_CT_OVERLAP) — màn so với danh sách năm đang xem trước khi gửi",
+      "target": {
+        "kind": "field",
+        "path": "fromMonth"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Huỷ chứng từ cũ rồi lập thay thế, hoặc chọn tháng chưa cấp",
+      "test": "apps/api/test/nhan-su-g16.test.ts#NS_CT_OVERLAP",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU11C-04",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Khoảng tháng không có bảng lương / đợt thưởng đã ghi sổ của người này (NS_CT_NO_INCOME)",
+      "target": {
+        "kind": "field",
+        "path": "fromMonth"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Ghi sổ bảng lương trước, hoặc chọn tháng có thu nhập",
+      "test": "apps/api/test/nhan-su-g16.test.ts#NS_CT_NO_INCOME",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU11C-05",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tháng cuối trước tháng đầu",
+      "target": {
+        "kind": "field",
+        "path": "toMonth"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn tháng cuối từ tháng đầu trở đi",
+      "test": "apps/api/test/nhan-su-g16.test.ts#toMonth",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU11C-06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Lập thay thế cho chứng từ chưa huỷ, của người khác, hoặc đã có chứng từ thay thế (NS_CT_REPLACE)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Huỷ chứng từ trước; mỗi chứng từ huỷ chỉ thay thế một lần",
+      "test": "apps/api/test/nhan-su-g16.test.ts#NS_CT_REPLACE",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU11C-07",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ thiếu lý do, hoặc chứng từ đã huỷ (NS_CT_CANCELLED) — hộp nhập lý do ở thẻ Chứng từ khấu trừ",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi lý do huỷ",
+      "test": "apps/api/test/nhan-su-g16.test.ts#NS_CT_CANCELLED",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU11C-08",
+      "action": "huy",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Chứng từ vừa được người khác huỷ / sửa (phiên bản cũ)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Người khác vừa huỷ chứng từ này — bấm Làm mới để xem trạng thái mới rồi làm lại",
+      "test": "apps/api/test/nhan-su-g16.test.ts#409",
+      "basis": "Q-CHUNG-03"
+    }
+  ]
+}

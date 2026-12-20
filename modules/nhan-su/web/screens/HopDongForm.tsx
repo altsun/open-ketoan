@@ -55,6 +55,16 @@ const GT = {
     'Phụ cấp chức vụ, trách nhiệm… ghi trong hợp đồng, có tính đóng BHXH (đồng / tháng); không có thì để 0.',
     'Bảng lương trả theo công như lương cơ bản (dòng "Phụ cấp tính đóng BHXH", chịu thuế), cộng vào lương đóng bảo hiểm và đơn giá giờ làm thêm.',
   ),
+  // [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20 / NT-NS-014: kiểu lương gross / net, lương đóng BH của HĐ net (đóng góp)
+  salaryType: dong(
+    'Gross (mặc định): lương ghi trên hợp đồng là lương trước BH, thuế — bảng lương trừ BH người lao động và thuế TNCN.',
+    'Net: lương ghi trên hợp đồng là số thực nhận sau BH người lao động và thuế. Mỗi kỳ bảng lương quy đổi ra gross; doanh nghiệp chịu thay BH người lao động và thuế (dòng "Thuế TNCN, BH người lao động DN chịu thay").',
+    'Làm thêm, thưởng, tiền phép quyết toán của người lương net cũng là số net, quy đổi cùng lương.',
+  ),
+  insSalary: dong(
+    'Chỉ với hợp đồng lương net: lương đóng BHXH, BHYT, BHTN (số trước thuế, theo thang bảng lương đã đăng ký), đồng / tháng.',
+    'Có đóng bảo hiểm thì bắt buộc, không thấp hơn lương tối thiểu vùng. Báo tăng / giảm BH (D02-LT) và bảng trích bảo hiểm dùng số này.',
+  ),
   insured: dong(
     'Tích (mặc định): bảng lương trừ BHXH, BHYT, BHTN phần người lao động và tính phần doanh nghiệp, trên lương cơ bản + phụ cấp tính đóng BHXH (có trần).',
     'Bỏ tích với hợp đồng không thuộc diện đóng: dòng lương không có bảo hiểm.',
@@ -81,6 +91,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
     employeeId: contract?.employeeId ?? '', contractNo: contract?.contractNo ?? '', kind: (contract?.kind ?? 'probation') as Kind,
     probationLevel: contract?.probationLevel ?? 'khac', startDate: contract?.startDate ?? dm?.today ?? '', endDate: contract?.endDate ?? '',
     baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? true, note: contract?.note ?? '',
+    salaryType: (contract?.salaryType ?? 'gross') as 'gross' | 'net', insSalary: contract?.insSalary != null ? String(contract.insSalary) : '',
   });
   const [endedOn, setEndedOn] = useState(dm?.today ?? '');
   const [reason, setReason] = useState('');
@@ -100,11 +111,14 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
   function precheck(): Record<string, string> {
     const e: Record<string, string> = {};
     if (!v.employeeId) e.employeeId = 'Chưa chọn nhân viên';
+    // [2026-12-18 12:23 PM khanhtd] PHASE-044 — G21 / NT-NS-011: hồ sơ cộng tác viên không lập HĐLĐ (đóng góp)
+    else if ((emps.data?.items ?? []).find((x) => x.id === v.employeeId)?.kind === 'contractor') e.employeeId = 'Hồ sơ cộng tác viên / thuê ngoài — không lập HĐLĐ; trả tiền qua bảng chi cộng tác viên (NSU19)';
     if (!v.contractNo.trim()) e.contractNo = 'Thiếu số hợp đồng';
     if (!v.startDate) e.startDate = 'Thiếu ngày bắt đầu';
     if (v.kind !== 'indefinite' && !v.endDate) e.endDate = 'Hợp đồng thử việc / xác định thời hạn cần ngày kết thúc';
     if (v.endDate && v.startDate && v.endDate < v.startDate) e.endDate = 'Ngày kết thúc trước ngày bắt đầu';
     if (!(Number(v.baseSalary) > 0)) e.baseSalary = 'Lương cơ bản phải lớn hơn 0';
+    if (v.salaryType === 'net' && v.insured && !(Number(v.insSalary) > 0)) e.insSalary = 'Hợp đồng lương net có đóng BH phải nhập lương đóng BH';
     return e;
   }
   async function save() {
@@ -116,7 +130,8 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
       const r = await api.post<{ contract: Contract; warnings: Finding[] }>(`${M}/hop-dong`, {
         ...(contract ? { id: contract.id, version: contract.version } : {}), ...v, contractNo: v.contractNo.trim(),
         probationLevel: v.kind === 'probation' ? v.probationLevel : null, endDate: v.kind === 'indefinite' ? null : v.endDate || null,
-        baseSalary: Number(v.baseSalary), insAllowance: Number(v.insAllowance || 0),
+        baseSalary: Number(v.baseSalary), insAllowance: v.salaryType === 'net' ? 0 : Number(v.insAllowance || 0),
+        insSalary: v.salaryType === 'net' && v.insSalary ? Number(v.insSalary) : null,
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       setWarnings(r.warnings);
@@ -194,12 +209,21 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
           {v.kind !== 'indefinite' && <div data-field="endDate"><Field label="Đến ngày (bắt buộc)" hint={GT.endDate}>
             <input className={`input${bad('endDate')}`} type="date" name="endDate" value={v.endDate} disabled={!editable} onChange={(e) => set('endDate', e.target.value)} title="Ngày kết thúc" />
           </Field>{msg('endDate')}</div>}
-          <div data-field="baseSalary"><Field label="Lương cơ bản tháng (bắt buộc)" hint={v.baseSalary && Number(v.baseSalary) > 0 ? `${money(Number(v.baseSalary))} đ\n${GT.baseSalary}` : GT.baseSalary}>
+          <div data-field="salaryType"><Field label="Kiểu lương" hint={GT.salaryType}>
+            <select className={`input${bad('salaryType')}`} name="salaryType" value={v.salaryType} disabled={!editable} onChange={(e) => set('salaryType', e.target.value as 'gross' | 'net')} title="Kiểu lương">
+              <option value="gross">Gross — lương trước BH, thuế</option>
+              <option value="net">Net — số thực nhận, DN chịu BH, thuế</option>
+            </select>
+          </Field>{msg('salaryType')}</div>
+          <div data-field="baseSalary"><Field label={v.salaryType === 'net' ? 'Lương net thoả thuận / tháng (bắt buộc)' : 'Lương cơ bản tháng (bắt buộc)'} hint={v.baseSalary && Number(v.baseSalary) > 0 ? `${money(Number(v.baseSalary))} đ\n${GT.baseSalary}` : GT.baseSalary}>
             <input className={`input${bad('baseSalary')}`} inputMode="numeric" name="baseSalary" value={v.baseSalary} disabled={!editable} onChange={(e) => set('baseSalary', e.target.value.replace(/[^\d]/g, ''))} title="Lương cơ bản tháng (đồng)" />
           </Field>{msg('baseSalary')}</div>
-          <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng\n${GT.insAllowance}` : GT.insAllowance}>
+          {v.salaryType === 'net' && <div data-field="insSalary"><Field label="Lương đóng BH (bắt buộc khi đóng BH)" hint={Number(v.insSalary) > 0 ? `${money(Number(v.insSalary))} đ / tháng\n${GT.insSalary}` : GT.insSalary}>
+            <input className={`input${bad('insSalary')}`} inputMode="numeric" name="insSalary" value={v.insSalary} disabled={!editable} onChange={(e) => set('insSalary', e.target.value.replace(/[^\d]/g, ''))} title="Lương đóng BH (đồng / tháng)" />
+          </Field>{msg('insSalary')}</div>}
+          {v.salaryType !== 'net' && <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng\n${GT.insAllowance}` : GT.insAllowance}>
             <input className={`input${bad('insAllowance')}`} inputMode="numeric" name="insAllowance" value={v.insAllowance} disabled={!editable} onChange={(e) => set('insAllowance', e.target.value.replace(/[^\d]/g, ''))} title="Phụ cấp tính đóng BHXH (đồng / tháng)" />
-          </Field>{msg('insAllowance')}</div>
+          </Field>{msg('insAllowance')}</div>}
           <div><Field label="Tham gia bảo hiểm" hint={GT.insured}>
             <label><input type="checkbox" checked={v.insured} disabled={!editable} onChange={(e) => set('insured', e.target.checked)} /> Đóng BHXH, BHYT, BHTN</label>
           </Field></div>

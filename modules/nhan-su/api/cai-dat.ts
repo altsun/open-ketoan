@@ -13,7 +13,16 @@ export const KEY = {
   reasonUnionFee: 'bizcity.nhan_su.reason_union_fee', reasonRecovery: 'bizcity.nhan_su.reason_recovery', reasonOtherDeduction: 'bizcity.nhan_su.reason_other_deduction',
   reasonSalaryPayment: 'bizcity.nhan_su.reason_salary_payment',
   reasonPayBhxh: 'bizcity.nhan_su.reason_pay_bhxh', reasonPayBhyt: 'bizcity.nhan_su.reason_pay_bhyt', reasonPayBhtn: 'bizcity.nhan_su.reason_pay_bhtn',
-  reasonPayKpcd: 'bizcity.nhan_su.reason_pay_kpcd', reasonPayPit: 'bizcity.nhan_su.reason_pay_pit',
+  reasonPayKpcd: 'bizcity.nhan_su.reason_pay_kpcd',
+  // [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: lý do nộp đoàn phí (trống = lý do nộp KPCĐ) (đóng góp)
+  reasonPayUnionFee: 'bizcity.nhan_su.reason_pay_union_fee',
+  // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tài khoản doanh thu / giảm trừ doanh thu cho báo cáo chi phí nhân sự (người dùng khai, module không tự điền) (đóng góp)
+  // [2026-12-18 12:07 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do chi phí cộng tác viên, lý do thuế (đóng góp)
+  reasonContractor: 'bizcity.nhan_su.reason_contractor', reasonContractorPit: 'bizcity.nhan_su.reason_contractor_pit',
+  // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: lý do chuyển / nhận chi phí lương nhân viên luân chuyển (đóng góp)
+  reasonCostSplitOut: 'bizcity.nhan_su.reason_cost_split_out', reasonCostSplitIn: 'bizcity.nhan_su.reason_cost_split_in',
+  revenueAccounts: 'bizcity.nhan_su.revenue_accounts', revenueDeductionAccounts: 'bizcity.nhan_su.revenue_deduction_accounts',
+  reasonPayPit: 'bizcity.nhan_su.reason_pay_pit',
   reasonAccrual13: 'bizcity.nhan_su.reason_accrual_13', reasonRelease13: 'bizcity.nhan_su.reason_release_13',
   // [2026-12-12 05:35 PM khanhtd] PHASE-044 — B7: hạn phép tồn chuyển năm (MM-DD) (đóng góp)
   leaveCarryExpiry: 'bizcity.nhan_su.leave_carry_expiry',
@@ -29,6 +38,13 @@ export const KEY = {
   bankHoldDays: 'bizcity.nhan_su.bank_change_hold_days',
   // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn nộp BH, tờ khai thuế, trả lương (đóng góp)
   remindDays: 'bizcity.nhan_su.remind_days',
+  // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: lý do trợ cấp BHXH trả thay lương (Nợ 3383 / Có 334) (đóng góp)
+  reasonBhxhBenefit: 'bizcity.nhan_su.reason_bhxh_benefit',
+  // [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: ký hiệu chứng từ khấu trừ; tổ chức trả thu nhập tạm khai ở đây tới khi module đọc được hồ sơ sổ (obs-0007) (đóng góp)
+  pitCertSymbol: 'bizcity.nhan_su.pit_cert_symbol', payerName: 'bizcity.nhan_su.payer_name', payerTaxCode: 'bizcity.nhan_su.payer_tax_code',
+  payerAddress: 'bizcity.nhan_su.payer_address',
+  // [2026-12-18 08:35 PM khanhtd] PHASE-044 — G09 / NT-NS-015: tỉnh trụ sở để biết chi nhánh khác tỉnh trên tờ khai 05/KK (đóng góp)
+  taxHqProvince: 'bizcity.nhan_su.tax_hq_province',
 } as const;
 export type SettingName = keyof typeof KEY;
 

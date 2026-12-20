@@ -13,6 +13,7 @@ import { P } from '../du-lieu';
 import '../mua-hang.css';
 import './csdl.css';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 interface DbColumn { name: string; type: string; nullable: boolean; default: string | null; comment: string | null }
 interface DbTable { name: string; layer: 'module' | 'catalog' | 'document' | 'core'; label: string; purpose: string; comment: string | null; rows: number; columns: DbColumn[]; indexes: { name: string; def: string }[]; triggers: { name: string; timing: string; events: string; fn: string; note: string }[] }
@@ -129,7 +130,7 @@ function TomTat({ schema, onOpen, go }: { schema?: Schema; onOpen: (n: string) =
             { key: 'a', header: 'Nghiệp vụ', value: ([a]) => a, render: ([a]) => <b>{a}</b> },
             { key: 'b', header: 'Bảng', value: ([, b]) => b, render: ([, b]) => <>{b.split(', ').map((x) => { const n = x.split(' ')[0]!; return schema?.tables.some((t) => t.name === n) ? <T key={x} n={n} onOpen={onOpen} /> : <span key={x} className="mono">{x} </span>; })}{b.includes('(') && <span className="muted"> {b.slice(b.indexOf('('))}</span>}</> },
             { key: 'c', header: 'Màn hình', value: ([, , c]) => c },
-            { key: 'n', header: 'Số dòng (đơn vị này)', className: 'num', value: ([, b]) => rows(b.split(/[ ,(]/)[0]!) ?? null, render: ([, b]) => rows(b.split(/[ ,(]/)[0]!)?.toLocaleString('vi-VN') ?? '' },
+            { key: 'n', header: 'Số dòng (đơn vị này)', className: 'num', value: ([, b]) => rows(b.split(/[ ,(]/)[0]!) ?? null, render: ([, b]) => num(rows(b.split(/[ ,(]/)[0]!)) ?? '' },
           ]} />
         </div>
       </section>
@@ -205,7 +206,7 @@ function TongQuan({ schema, onOpen }: { schema?: Schema; onOpen: (n: string) => 
         <div className="card kpi"><div className="label">Bảng riêng của phân hệ</div><div className="value">{schema?.layers.find((l) => l.layer === 'module')?.tables.length ?? '…'}</div><div className="hint">chứng từ · chính sách · giá mua · hoá đơn NCC + nhận diện mã · tệp · tồn max, công thức, chuyển hàng</div></div>
         <div className="card kpi"><div className="label">Danh mục dùng chung</div><div className="value">8</div><div className="hint">NCC, nhóm NCC, mặt hàng, ĐVT, danh mục ĐVT, chi nhánh, kho, thuế</div></div>
         <div className="card kpi"><div className="label">Sổ lõi được ghi khi duyệt</div><div className="value">8</div><div className="hint">không có sổ riêng cho mua hàng — báo cáo kế toán tự có số</div></div>
-        <div className="card kpi"><div className="label">Chứng từ mua hàng (đơn vị này)</div><div className="value">{rows('purchase_documents')?.toLocaleString('vi-VN') ?? '…'}</div><div className="hint">{rows('purchase_policies') ?? '…'} chính sách · {rows('supplier_products') ?? '…'} dòng giá mua</div></div>
+        <div className="card kpi"><div className="label">Chứng từ mua hàng (đơn vị này)</div><div className="value">{num(rows('purchase_documents')) ?? '…'}</div><div className="hint">{rows('purchase_policies') ?? '…'} chính sách · {rows('supplier_products') ?? '…'} dòng giá mua</div></div>
       </div>
       <Panel title="Sơ đồ quan hệ — bấm tên bảng để xem cột">
         <Diagram onOpen={onOpen} />
@@ -399,7 +400,7 @@ function Bang({ schema, table, setTable }: { schema: Schema; table: string; setT
         {schema.layers.map((l) => (
           <div key={l.layer}>
             <div className={`db-side-h ${LAYER_CLS[l.layer]}`}>{l.label}</div>
-            {schema.tables.filter((x) => x.layer === l.layer).map((x) => <button key={x.name} className={`db-side-i ${x.name === t.name ? 'on' : ''}`} onClick={() => setTable(x.name)}><span className="mono">{x.name}</span><span className="muted">{x.rows.toLocaleString('vi-VN')}</span></button>)}
+            {schema.tables.filter((x) => x.layer === l.layer).map((x) => <button key={x.name} className={`db-side-i ${x.name === t.name ? 'on' : ''}`} onClick={() => setTable(x.name)}><span className="mono">{x.name}</span><span className="muted">{num(x.rows)}</span></button>)}
           </div>
         ))}
         <div className="muted" style={{ fontSize: 11, padding: 8 }}>Migration của phân hệ: {schema.migrations.filter((m) => /mua_hang|gia_mua|dvt/.test(m)).join(' · ') || '—'}</div>
@@ -408,7 +409,7 @@ function Bang({ schema, table, setTable }: { schema: Schema; table: string; setT
         <h3 className="mono" style={{ margin: 0 }}>{t.name} <span className="muted" style={{ fontFamily: 'inherit', fontSize: 13 }}>— {t.label}</span></h3>
         <p style={{ margin: '4px 0 8px' }}>{t.comment || t.purpose}</p>
         {t.comment && t.purpose && t.purpose !== t.comment && <p className="muted" style={{ margin: '0 0 8px', fontSize: 12 }}>{t.purpose}</p>}
-        <div className="row" style={{ gap: 8, marginBottom: 6 }}><input className="input" style={{ width: 260 }} placeholder="Tìm cột / chú thích" value={find} onChange={(e) => setFind(e.target.value)} /><label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Chế độ thuyết trình (chỉ ý nghĩa)</label><span className="muted" style={{ fontSize: 12 }}>{t.columns.length} cột · {t.indexes.length} chỉ mục · {t.triggers.length} trigger · {t.rows.toLocaleString('vi-VN')} dòng (đơn vị này)</span></div>
+        <div className="row" style={{ gap: 8, marginBottom: 6 }}><input className="input" style={{ width: 260 }} placeholder="Tìm cột / chú thích" value={find} onChange={(e) => setFind(e.target.value)} /><label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Chế độ thuyết trình (chỉ ý nghĩa)</label><span className="muted" style={{ fontSize: 12 }}>{t.columns.length} cột · {t.indexes.length} chỉ mục · {t.triggers.length} trigger · {num(t.rows)} dòng (đơn vị này)</span></div>
         {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
         <BangNho rows={cols.filter((c) => !present || !['id', 'tenant_id'].includes(c.name)).map((c, i) => ({ ...c, stt: i + 1 }))} rowKey={(c) => c.name} columns={[
           { key: 'stt', header: '#' },
@@ -569,7 +570,7 @@ function MoRong({ schema }: { schema?: Schema }) {
           <li>Danh sách chứng từ trên giao diện đang tải hết phiếu của đơn vị → tải theo kỳ + phân trang khi vượt khoảng 20–30 nghìn phiếu.</li>
           <li>Báo cáo theo dòng hàng: bảng tổng hợp theo tháng nếu <code>jsonb_array_elements</code> chậm.</li>
         </ul>
-        {schema && <div className="muted" style={{ fontSize: 12 }}>Hiện tại: {schema.tables.filter((t) => t.layer === 'module').map((t) => `${t.name} ${t.rows.toLocaleString('vi-VN')} dòng`).join(' · ')}</div>}
+        {schema && <div className="muted" style={{ fontSize: 12 }}>Hiện tại: {schema.tables.filter((t) => t.layer === 'module').map((t) => `${t.name} ${num(t.rows)} dòng`).join(' · ')}</div>}
       </Panel>
     </>
   );
