@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 34
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 96
+      "count": 97
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 465
+      "count": 466
     }
   ],
   "items": [
@@ -13125,14 +13125,8 @@
       "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude)",
-        "branch": "feat/phase-048-s8-phien-ban-nguon",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-8 — sự việc kế toán mang phiên bản phiếu nguồn (sourceRef.version, lõi 0.9.8), đợt…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13411,15 +13405,9 @@
       "phase": "PHASE-048",
       "title": "Đối soát bill QR còn treo ở 113 với tiền về: chọn nhiều bill cho một lần tiền về, sinh phiếu chuyển tiền, giữ liên kết (26 §3)",
       "priority": "P2",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude)",
-        "branch": "feat/phase-048-s23-doi-soat-qr",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-23 — đối soát bill QR chờ tiền về: module mới, khung nhìn đọc (chữ chốt 27)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "tong-hop"
       ],

@@ -561,7 +561,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     docNo: meta.code,
     docDate: draft.businessDate,
     description: `Bán lẻ máy POS ${meta.code}`,
-    sourceRef: { type: 'pos.order', id: draft.id, label: meta.code },
+    // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: đơn mới nộp sổ trước khi lưu; bản 1 ở sổ chứng từ chung là chính nội dung này
+    sourceRef: { type: 'pos.order', id: draft.id, label: meta.code, version: 1 },
     ...(meta.employee ? { employee: meta.employee } : {}),
     ...(o.customer ? { partner: { code: o.customer.code, name: o.customer.name, ...(o.customer.phone ? { phone: o.customer.phone } : {}) } } : {}),
     lines,

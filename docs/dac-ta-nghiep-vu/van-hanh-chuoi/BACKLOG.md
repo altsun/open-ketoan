@@ -34,6 +34,7 @@ Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một m�
 | BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | Q2, ACC11, TC02 | UAT53, UAT54, UAT55 | Vừa | S048-20 |
 | BL-11 | Ma trận sẵn sàng khoá kỳ theo đơn vị | ACC2 | UAT56 | Vừa | BL-02, BL-08 |
 | BL-12 | Loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | ACC99 | UAT57 tới UAT62. Số dòng sổ cái không đổi trước và sau khi lập | Lớn | BL-02, BL-11; Q-10 cho E04 |
+| BL-30 | Đóng ngày theo cửa hàng (Store Day): ba kết quả tách nhau (đủ nguồn, kết quả kiểm, quyết định đóng); giao dịch đến muộn thì kiểm lại, mở lại cần quyền, không mở kỳ. Khác khoá kỳ (BL-11) <!-- [2026-12-20 10:16 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ đồng ý thêm mục --> | Theo [STORE-DAY](STORE-DAY.md), M12 | Chưa có ca UAT: viết trước khi làm | Lớn | BL-03, BL-08, BL-18 |
 
 ## Đợt 4: hoàn thiện
 

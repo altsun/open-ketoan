@@ -1,0 +1,11 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_doi_soat_qr.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "4f2a17fe35903634753f1f3873738b277f49878dc40dcd2dfd44c664d0ecbe5e"
+    }
+  ]
+}
