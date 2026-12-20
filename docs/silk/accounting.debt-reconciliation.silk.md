@@ -4,10 +4,10 @@ id: accounting.debt-reconciliation
 title: Đối trừ, đối chiếu và khớp công nợ
 intent: Biết từng khoản nợ còn bao nhiêu, ghép tiền trả với chứng từ, in biên bản đối chiếu, sổ công nợ khớp sổ cái.
 keywords: [công nợ, đối trừ, đối chiếu, CN07, trả trước, thu vượt, trả vượt, đối soát nội bộ, cặp đơn vị, 136, 336, debt, receivable, payable, intercompany reconciliation]
-version: 0.2.1
+version: 0.2.2
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21
+commit: bd7aabe23533a77c37f22fc8498e46720745b898
 updated: 2026-12-20
 origin: retrospective
 spec: mixed
@@ -25,6 +25,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-15 11:09 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại b68e8fe61: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — EVOLVE: R03 tách đối trừ tay và phiếu thu / chi trả vượt (TIEN, 9cac856b3); thêm R07 đối soát cặp đơn vị nội bộ (S048-10) -->
 <!-- [2026-12-20 10:49 AM Johnny Chu - Chu Hoàng Anh] UIU-10 — nối từng quy tắc với ca kiểm chứng (mục Kiểm chứng); câu quy tắc không đổi -->
+<!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — M3: nối từng quy tắc với phép kiểm phát hiện vi phạm và ca dựng vi phạm; câu quy tắc không đổi -->
 
 # Silk — Đối trừ, đối chiếu và khớp công nợ
 
@@ -71,6 +72,8 @@ Không thấy phiếu cho CN07. Phần bán lẻ liên quan: `docs/nghiem-thu/ba
 
 20/12/2026 (0.2.1): nối R01–R07 với ca kiểm chứng; gỡ mâu thuẫn "debt-items chưa theo R03" (#2180). Câu quy tắc không đổi.
 
+20/12/2026 (0.2.2): nối R01–R05 với phép kiểm tự phát hiện vi phạm (#2212). Câu quy tắc không đổi. Giới hạn: `DEBT_AUTO_ORDER` chỉ xét lượt tự đối trừ theo hạn, không xét phiếu chi nêu đích danh chứng từ; R05 kiểm qua số dư ngày `LEDGER_BALANCES_DAILY` là nguồn của biên bản, không kiểm từng tờ biên bản đã in.
+
 ## Mâu thuẫn chưa giải
 
 - Đối soát nội bộ chưa truy được tới từng phiếu với dòng giá vốn tháng và dòng tất toán (chỉ gộp theo cặp).
@@ -106,6 +109,19 @@ Theo tài liệu: Johnny Chu (kernel công nợ); Nguyễn Văn Thủy (biên b�
 | R07 | negative | `apps/api/test/document-framework-048-s10.test.ts` | lệch: nơi chuyển đã ghi, nơi nhận chưa nhận → lệch đúng số tiền; nhận xong khớp lại |
 | R07 | detects | `apps/api/test/document-framework-048-s10.test.ts` | lệch: nơi chuyển đã ghi, nơi nhận chưa nhận → lệch đúng số tiền; nhận xong khớp lại |
 | R07 | check | `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` | INTERNAL_PAIR_MISMATCH |
+| R01 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | dòng phải thu mất đối tượng ⇒ DEBT_LINE_NO_PARTNER báo số bút toán và tài khoản |
+| R01 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | tài khoản bật theo dõi công nợ sau khi đã ghi sổ ⇒ báo các dòng cũ chưa có đối tượng |
+| R01 | check | `packages/kernel/src/modules/debts/debt.diagnostics.ts` | DEBT_LINE_NO_PARTNER |
+| R02 | detects | `apps/api/test/phase022-checks.test.ts` | DEBT_MATCH_LEDGER: sổ công nợ khớp sổ cái; khoản công nợ bị lệch (giả lập hỏng dữ liệu) ⇒ báo đối tượng:tài khoản |
+| R02 | check | `packages/kernel/src/modules/ledger/balance.diagnostics.ts` | DEBT_MATCH_LEDGER |
+| R03 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | số đã đối trừ khác tổng các lần đối trừ ⇒ DEBT_ALLOCATION_MISMATCH báo lech-tong |
+| R03 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | tiền của khách này trừ nợ khách khác; ghép hai khoản cùng một bên ⇒ báo đúng loại sai |
+| R03 | check | `packages/kernel/src/modules/debts/debt.diagnostics.ts` | DEBT_ALLOCATION_MISMATCH |
+| R04 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | lượt tự đối trừ bỏ qua khoản đến hạn trước, trừ khoản đến hạn sau ⇒ DEBT_AUTO_ORDER báo cặp chứng từ |
+| R04 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | phiếu chi nêu đích danh chứng từ đến hạn sau ⇒ không báo nhầm: người lập đã chọn, không phải lượt tự đối trừ |
+| R04 | check | `packages/kernel/src/modules/debts/debt.diagnostics.ts` | DEBT_AUTO_ORDER |
+| R05 | detects | `apps/api/test/phep-kiem-cong-no.test.ts` | số dư ngày lệch dòng sổ làm biên bản sai số cuối kỳ ⇒ LEDGER_BALANCES_DAILY báo đúng tài khoản và ngày |
+| R05 | check | `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` | LEDGER_BALANCES_DAILY |
 
 ## Nguồn
 

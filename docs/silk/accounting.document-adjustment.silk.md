@@ -4,10 +4,10 @@ id: accounting.document-adjustment
 title: Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH)
 intent: Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, không xoá: muốn sửa thì lập phiếu điều chỉnh số mới tham chiếu phiếu trước và phiếu gốc, ghi sổ thì đảo phiếu trước; muốn bỏ thì Huỷ (đảo bút toán rồi khoá).
 keywords: [điều chỉnh chứng từ, lập điều chỉnh, phiếu điều chỉnh, đã được điều chỉnh, huỷ chứng từ, đảo bút toán, bỏ ghi sổ, hoá đơn thay thế, lịch sử điều chỉnh, DIEUCHINH, document adjustment, reversal]
-version: 0.1.1
+version: 0.1.2
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21
+commit: bd7aabe23533a77c37f22fc8498e46720745b898
 updated: 2026-12-20
 origin: retrospective
 spec: proposed
@@ -22,6 +22,7 @@ contributors: [gh:Thuy2k]
 <!-- sinh bằng silk.mjs new; trạng thái để mức thấp nhất, nâng khi có bằng chứng -->
 
 <!-- [2026-12-20 01:08 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — nối quy tắc với ca kiểm chứng; gỡ mâu thuẫn tài liệu đã sửa; câu quy tắc không đổi -->
+<!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — M3: nối từng quy tắc với phép kiểm phát hiện vi phạm và ca dựng vi phạm; câu quy tắc không đổi -->
 
 # Silk — Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH)
 
@@ -48,6 +49,7 @@ Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, khôn
 
 ## Lịch sử
 
+- 2026-12-20 (0.1.2): nối R01–R08 với phép kiểm tự phát hiện vi phạm; câu quy tắc không đổi. Giới hạn: phép kiểm R01–R04, R08 xét chứng từ mua hàng; phiếu thu / chi / báo có / báo nợ / phiếu kế toán mới có ca kiểm chứng, chưa có phép kiểm vi phạm riêng.
 - 2026-12-19: hồi cứu (origin retrospective) từ hoanganh8389/open-ketoan#1955@183e9048d5f94b0ad04820bb4088862f2e3def99, hoanganh8389/open-ketoan#1969@c6a65a69d20a0d70ff369389b2753ee482327fe7; không tính là bằng chứng native (UIU-05b).
 - 2026-12-20 (0.1.1): nối R01–R08 với ca kiểm chứng; hai hướng dẫn và kịch bản kiểm thử mua hàng đã theo luật Lập điều chỉnh / Huỷ.
 
@@ -76,6 +78,26 @@ Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, khôn
 | R07 | negative | `apps/api/test/dieu-chinh-dao-so-truy-vet.test.ts` | điều chỉnh từ Kho bị từ chối và chỉ sang chứng từ mua; phiếu nhập và tồn giữ nguyên |
 | R08 | positive | `apps/api/test/dieu-chinh-dao-so-truy-vet.test.ts` | lịch sử điều chỉnh: từ phiếu nào cũng ra cả chuỗi theo thứ tự lập, kèm trạng thái và lý do |
 | R08 | negative | `apps/api/test/dieu-chinh-dao-so-truy-vet.test.ts` | lịch sử điều chỉnh: từ phiếu nào cũng ra cả chuỗi theo thứ tự lập, kèm trạng thái và lý do |
+| R01 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R01: phiếu đã ghi sổ bị đưa về nháp, hoặc bị xoá ⇒ PURCHASE_ADJUST_LEDGER báo |
+| R01 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_LEDGER |
+| R02 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R02: hai phiếu điều chỉnh cho một phiếu; phiếu điều chỉnh không ghi lý do ⇒ báo |
+| R02 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_CHAIN |
+| R03 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R03: ghi sổ phiếu điều chỉnh mà phiếu trước chưa đảo ⇒ báo con-but-toan |
+| R03 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_LEDGER |
+| R04 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R04: phiếu huỷ mà bút toán còn, hoặc phiếu còn hiệu lực mà bút toán đã đảo ⇒ báo đúng loại |
+| R04 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_LEDGER |
+| R05 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | hoá đơn thay thế đã nhận mà phiếu nhập còn theo hoá đơn gốc ⇒ INVOICE_REPLACEMENT_OPEN báo; xử lý xong ⇒ hết; khớp dsHoaDonThayThe |
+| R05 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | INVOICE_REPLACEMENT_OPEN |
+| R06 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R06: phiếu trước và phiếu điều chỉnh cùng hiệu lực (hàng nhận tính hai lần) ⇒ báo cung-hieu-luc |
+| R06 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R06: tiến độ đơn đặt cộng cả phiếu điều chỉnh còn nháp ⇒ PURCHASE_ORDER_PROGRESS báo số đơn |
+| R06 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_CHAIN |
+| R06 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ORDER_PROGRESS |
+| R07 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R04: phiếu nhập kho có trước vẫn giữ bút toán khi huỷ chứng từ mua ⇒ không báo nhầm |
+| R07 | detects | `apps/api/test/enterprise-layer.test.ts` | bán trước khi nhập: báo ngày âm đầu tiên; kỳ sau ngày âm thì không báo; bổ sung phiếu nhập thì hết |
+| R07 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | RECEIPT_ADJUST_BYPASS |
+| R07 | check | `packages/kernel/src/modules/periods/period.diagnostics.ts` | INVENTORY_NEGATIVE |
+| R08 | detects | `apps/api/test/phep-kiem-dieu-chinh.test.ts` | R08: phiếu trước bị mất khỏi lịch sử, hoặc phiếu gốc ghi sai ⇒ báo dut-chuoi |
+| R08 | check | `apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts` | PURCHASE_ADJUST_CHAIN |
 
 ## Nguồn
 

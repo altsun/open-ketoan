@@ -23,7 +23,7 @@
         "payable",
         "intercompany reconciliation"
       ],
-      "version": "0.2.1",
+      "version": "0.2.2",
       "spec": "mixed",
       "implementation": "implemented",
       "verification": "none",
@@ -32,7 +32,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
+      "commit": "bd7aabe23533a77c37f22fc8498e46720745b898",
       "path": "docs/silk/accounting.debt-reconciliation.silk.md",
       "relations": {
         "requires": [
@@ -74,14 +74,14 @@
         "document adjustment",
         "reversal"
       ],
-      "version": "0.1.1",
+      "version": "0.1.2",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
+      "commit": "bd7aabe23533a77c37f22fc8498e46720745b898",
       "path": "docs/silk/accounting.document-adjustment.silk.md",
       "relations": {
         "requires": [],
@@ -170,14 +170,14 @@
         "lineage",
         "chứng từ"
       ],
-      "version": "0.3.1",
+      "version": "0.3.2",
       "spec": "decided",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
+      "commit": "bd7aabe23533a77c37f22fc8498e46720745b898",
       "path": "docs/silk/accounting.posting-traceability.silk.md",
       "relations": {
         "requires": [],
