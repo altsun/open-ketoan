@@ -781,7 +781,7 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 
 ## 19. Điều cần quyết
 
-**Chủ dự án chốt ngày 20/12/2026:** Q-02, Q-04, Q-05, Q-06, Q-07 theo cột Đề xuất; S048-23 giao cho H-Joyy theo phân lane. Các câu còn lại chưa chốt và không chặn.
+**Chủ dự án chốt ngày 20/12/2026:** Q-02, Q-04, Q-05, Q-06, Q-07 theo cột Đề xuất; S048-23 giao theo phân lane, hiện thuộc Thuy2k. Các câu còn lại chưa chốt và không chặn.
 
 | Mã | Câu hỏi | Đề xuất | Ai quyết | Chặn |
 |---|---|---|---|---|

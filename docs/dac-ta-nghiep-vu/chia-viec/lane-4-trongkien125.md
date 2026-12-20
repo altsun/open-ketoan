@@ -1,5 +1,6 @@
 # Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
 <!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
+<!-- [2026-12-20 07:33 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chuyển sáu việc của lane 2 sang lane 3, lane 4; sửa thứ tự chờ -->
 
 ## Bắt đầu
 
@@ -7,9 +8,9 @@
 
 **Đọc thêm:** [Nghiệp vụ M01 tới M05, M12](../van-hanh-chuoi/van-hanh-chuoi.md), [hiện trạng đã đo](../van-hanh-chuoi/MA-TRAN-HIEN-TRANG.md), [mockup](../van-hanh-chuoi/man-hinh-ban-ba.pdf), [thiết kế phân quyền chuỗi](../../phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md).
 
-**Phạm vi:** `modules/tra-cuu/**`, `modules/phan-quyen/**`, cơ cấu tổ chức, hàng việc, khoá kỳ, báo cáo tổng hợp. Đổi bộ tính quyền của lõi thì chuyển lane 1.
+**Phạm vi:** `modules/tra-cuu/**`, `modules/phan-quyen/**`, cơ cấu tổ chức, hàng việc và `apps/web/src/layout/rail/**`, khoá kỳ, báo cáo tổng hợp, phần độ đủ dữ liệu trong `modules/pos`. Đổi bộ tính quyền của lõi thì chuyển lane 1.
 
-**Làm trước:** BL-17. Không chờ ai, và bàn làm việc của lane 3 cần nó.
+**Làm trước:** BL-17, BL-08, rồi BL-01. BL-08 nuôi BL-14 và BL-11 của chính lane này; bàn làm việc của lane 3 cần BL-17 và BL-01.
 
 ## A. Kiểm soát và xử lý ngoại lệ
 
@@ -33,6 +34,14 @@
 |---|---|---|---|---|
 | BL-11 | Đơn vị nào khoá được kỳ, đơn vị nào còn vướng | BL-02, BL-08 | UAT56 | ☐ |
 | BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 | ☐ |
+
+## D. Trạng thái dữ liệu và nhật ký
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ☐ |
+| BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ☐ |
+| BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ☐ |
 
 ## Ca nghiệm thu riêng của lane
 

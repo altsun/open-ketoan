@@ -18,7 +18,9 @@ import { ThanhDanhSach, useBoLoc, useChonDong } from '@/components/khung';
 import { BangO, DongO } from '@/components/khung';
 import { num } from '@/lib/format';
 
-const EVENT: Record<string, [string, string]> = {
+export const EVENT: Record<string, [string, string]> = {
+  // [2026-12-20 07:45 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — tên sự kiện điều chỉnh / thay hoá đơn / xoá và lý do huỷ, theo quy tắc lịch sử điều chỉnh của Silk accounting.document-adjustment
+  doc_adjusted: ['Đã được điều chỉnh', 'badge-warn'], doc_renumbered: ['Đổi số phiếu', 'badge-gray'], doc_deleted: ['Xoá phiếu', 'badge-gray'], invoice_replaced: ['Thay / điều chỉnh hoá đơn', 'badge-warn'],
   price_check: ['Lệch giá mua', 'badge-warn'], limit_check: ['Kiểm hạn mức', 'badge-warn'], invoice_mismatch: ['Đối soát hoá đơn', 'badge-warn'], lot_check: ['Lô / hạn dùng', 'badge-warn'], gift_check: ['Đối chiếu quà', 'badge-warn'],
   variants_saved: ['Cấu hình biến thể', 'badge-info'], units_thung: ['ĐVT Thùng đặt hàng', 'badge-info'], units_thung_cleanup: ['Dọn dòng Thùng trống', 'badge-warn'], policy_applied: ['Chính sách đã áp', 'badge-info'], override_approved: ['Duyệt ngoại lệ', 'badge-bad'], outside_order_approved: ['Nhập ngoài đơn', 'badge-warn'], outside_order_reviewed: ['Rà soát nhập ngoài đơn', 'badge-ok'], limit_transfer: ['Điều chuyển hạn mức', 'badge-info'], rebate_run: ['Tính thưởng', 'badge-ok'],
   cost_allocated: ['Phân bổ chi phí', 'badge-ok'], gift_received: ['Nhận quà', 'badge-ok'], policy_changed: ['Sửa chính sách', 'badge-info'],
@@ -27,17 +29,23 @@ const EVENT: Record<string, [string, string]> = {
   invoice_scanned: ['Quét hoá đơn (AI)', 'badge-info'], alias_learned: ['Học mã hàng NCC', 'badge-ok'], alias_deleted: ['Xoá mã đã học', 'badge-gray'],
 };
 const money = (v: unknown) => num(Number(v ?? 0));
+const daDao = (d: Record<string, any>) => (Array.isArray(d.cancelled) && d.cancelled.length ? ` (đã đảo bút toán ${d.cancelled.join(', ')})` : '');
 /** Mỗi sự kiện thành một câu tiếng Việt cho kế toán đọc. */
-function brief(r: LogRow): string {
+export function brief(r: LogRow): string {
   const d = r.data as Record<string, any>;
   switch (r.event) {
     case 'doc_saved': return `Ghi phiếu — số tiền ${money(d.payable)}${d.errors || d.warnings ? `, còn ${d.errors ?? 0} lỗi, ${d.warnings ?? 0} cảnh báo` : ''}`;
     case 'doc_submitted': return `Gửi duyệt — số tiền ${money(d.payable)}`;
     case 'doc_approved': return `Duyệt phiếu, đã ghi sổ — số tiền ${money(d.payable)}${Array.isArray(d.ledger) && d.ledger.length ? ` (${d.ledger.join(', ')})` : ''}`;
     case 'doc_unapproved': return `Bỏ duyệt phiếu, huỷ chứng từ kế toán ${Array.isArray(d.cancelled) ? d.cancelled.join(', ') : ''}`;
-    case 'doc_adjust_started': return `Lập điều chỉnh phiếu đã ghi sổ — lý do: ${d.reason ?? ''} (sổ giữ ${Array.isArray(d.ledger) ? d.ledger.join(', ') : 'bản cũ'} tới khi duyệt bản điều chỉnh)`;
+    case 'doc_adjust_started': return d.adjustDocNo ? `Lập phiếu điều chỉnh ${d.adjustDocNo} — lý do: ${d.reason ?? ''} (phiếu này còn hiệu lực tới khi ghi sổ phiếu ${d.adjustDocNo})`
+      : `Lập điều chỉnh phiếu đã ghi sổ — lý do: ${d.reason ?? ''} (sổ giữ ${Array.isArray(d.ledger) ? d.ledger.join(', ') : 'bản cũ'} tới khi duyệt bản điều chỉnh)`;
+    case 'doc_adjusted': return `Được điều chỉnh bởi phiếu ${d.by ?? ''} — lý do: ${d.reason ?? ''}${daDao(d)}`;
+    case 'doc_renumbered': return `Đổi số phiếu ${d.from ?? ''} → ${d.to ?? ''}`;
+    case 'doc_deleted': return `Xoá phiếu chưa ghi sổ — số tiền ${money(d.total)}`;
+    case 'invoice_replaced': return `Hoá đơn ${d.invoice ?? ''} ${d.quanHe === 'dieu_chinh' ? 'điều chỉnh' : 'thay thế'} cho hoá đơn ${d.goc ?? ''}`;
     case 'doc_adjust_cancelled': return `Huỷ điều chỉnh, phiếu về bản đã duyệt — lý do lúc lập: ${d.reason ?? ''}`;
-    case 'doc_cancelled': return 'Huỷ phiếu';
+    case 'doc_cancelled': return `Huỷ phiếu${d.reason ? ` — lý do: ${d.reason}` : ''}${daDao(d)}`;
     case 'outside_order_approved': return `Duyệt phiếu nhập NGOÀI ĐƠN (không theo đơn đặt) — lý do: ${d.reason ?? ''} · ${money(d.payable)}`;
     case 'outside_order_reviewed': return `Kế toán rà soát phiếu nhập ngoài đơn${d.note ? ` — ${d.note}` : ''} (lý do nhập: ${d.reason ?? ''})`;
     case 'override_approved': return `Duyệt ngoại lệ — lý do: ${d.reason ?? ''}${Array.isArray(d.credit) ? ` (${d.credit.map((c: any) => `${c.scope} vượt ${money(c.exceeded)}`).join('; ')})` : ''}`;
