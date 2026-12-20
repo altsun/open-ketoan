@@ -237,7 +237,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| APP · ATR-05b — hai việc phát hiện khi đo ATR-05: test sửa đầu bút toán lấy dòng có sắp thứ tự; quyền chi tiết rủi ro cao ở màn chính sách mua hàng không kéo theo từ quyền chung <!-- [2026-12-20 07:03 PM Johnny Chu - Chu Hoàng Anh] ATR-05b — giữ chỗ theo R-FLOW-1 --> | — | `apps/api/test/entry-edits.test.ts`; `apps/api/test/khoa-api-quyen-rui-ro-cao.test.ts`; `apps/api/src/modules/access/man-hinh.ts`; `apps/api/src/phan-he/mua-hang/man-hinh-mua-hang.ts` | hoanganh8389 (phiên Claude, atr-05b) | `fix/atr-05b-hai-viec` | đang làm | 2026-12-20 |
 <!-- [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21 xong (#2185), trả chỗ -->
 <!-- [2026-12-20 12:19 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-22 xong, trả chỗ; mở rộng phạm vi S048-21 -->
 <!-- [2026-12-15 02:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — trả chỗ S047-25 lát 1 (feat/s047-25-thanh-phan-chung); giữ chỗ #1847. Checklist S047-25 chờ S047-6 trả thư mục tài liệu PHASE-047 -->
@@ -429,5 +428,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-16 09:22 AM Võ Hoàng] PHASE-047 — trả chỗ MH-12 (feat/mh12-quyen-dong): #1895 đã vào dev; ChungTuPage.tsx, 30-BANG-DIEM.md không còn dòng của tôi giữ (đóng góp) -->
 <!-- [2026-12-16 10:34 AM Võ Hoàng] PHASE-047 — trả chỗ MH-17 / MH-18 (feat/mh17-mh18-bo-loc-man-nho): #1909 đã vào dev; ChungTuPage.tsx, ThanhDanhSach.tsx, khung.css, 30-BANG-DIEM.md không còn dòng của tôi giữ (đóng góp) -->
 <!-- [2026-12-20 03:02 PM Johnny Chu - Chu Hoàng Anh] ATR-05 — trả chỗ (feat/atr-05-bizcity-test): xong khi PR này vào main; bizcity.test.json, docs/phat-trien.md, docs/audits/ATR-05-BIZCITY-TEST.md không còn dòng của tôi giữ -->
+<!-- [2026-12-20 07:20 PM Johnny Chu - Chu Hoàng Anh] ATR-05b — trả chỗ (fix/atr-05b-hai-viec): xong khi PR này vào main -->
 <!-- [2026-12-13 02:00 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — xong và đã merge (#1587); nhả chỗ -->
 <!-- [2026-12-20 08:20 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — trả chỗ (feat/uiu-10-m3-phep-kiem, fix/uiu-10-nhat-ky-dieu-chinh, docs/uiu-10-m3-silk): xong khi PR này vào main; phép kiểm theo quy tắc, nhật ký mua hàng và ba Silk kế toán không còn dòng của tôi giữ -->

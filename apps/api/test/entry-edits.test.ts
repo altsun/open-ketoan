@@ -29,7 +29,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   expect((await send({ version: 1 })).status).toBe(200);
-  const e = await db.selectFrom('ledger_entries').select(['id', 'posting_date']).where('tenant_id', '=', tenantId).where('is_reversal', '=', false).executeTakeFirstOrThrow();
+  const e = await db.selectFrom('ledger_entries').select(['id', 'posting_date']).where('tenant_id', '=', tenantId).where('is_reversal', '=', false).orderBy('id').executeTakeFirstOrThrow(); // [2026-12-20 07:09 PM Johnny Chu - Chu Hoàng Anh] ATR-05b — hai bút toán: không sắp thứ tự thì có lượt lấy nhầm
   entryId = String(e.id);
   postingDate = new Date(e.posting_date as never).toISOString().slice(0, 10);
   // Lần 1: E2 qua ứng dụng (đổi số hoá đơn, diễn giải)
