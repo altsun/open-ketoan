@@ -8,9 +8,9 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **7** | 3 / 18 | 1 | 0 / 0 / 17 | L1-02, L1-04, L1-05, L1-06, BL-03, L1-12, L1-13, L1-15 | Ghi xong nhưng ca chưa đạt: L1-03, L1-11 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **7** | 3 / 19 | 1 | 0 / 0 / 17 | L1-02, L1-04, L1-05, L1-06, BL-03, L1-12, L1-13, L1-15 | Ghi xong nhưng ca chưa đạt: L1-03, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **14,9** | 2 / 12 | 0 | 4 / 0 / 25 | BL-19 | Chưa bắt đầu |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **18,3** | 3 / 12 | 0 | 4 / 0 / 25 | BL-19 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-04, BL-08 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -33,6 +33,7 @@ Làm trước những việc ở đầu bảng.
 | BL-24 | 2 | BL-29 (lane 4) |
 | BL-14 | 4 | BL-25 (lane 3) |
 | BL-17 | 4 | BL-25 (lane 3) |
+| BL-08 | 4 | BL-30 (lane 1) |
 | BL-01 | 4 | BL-25 (lane 3) |
 
 ## Lane 1 · hoanganh8389: nền dùng chung
@@ -46,7 +47,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 0 | 0 / 1 | 0 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 12 | 1 / 5 | 0 / 5 |
 | E. Trust Framework bổ sung | 1% | 0 | 0 / 1 | 0 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 3 | 0 / 2 |
+| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 4 | 0 / 2 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -65,6 +66,7 @@ Làm trước những việc ở đầu bảng.
 | L1-12 | ☐ | — | L1-C13 chưa chạy |
 | L1-13 | ☐ | — | L1-C14 chưa chạy |
 | L1-14 | ☐ | L1-02, L1-05 | L1-C15 chưa chạy |
+| BL-30 | ☐ | BL-03, **BL-08** (lane 4) | — |
 | L1-15 | ☐ | — | — |
 | L1-16 | ☐ | L1-02, L1-05, L1-06, L1-07 | L1-C16 chưa chạy |
 | L1-17 | ☐ | L1-16 | L1-C17 chưa chạy |
@@ -98,7 +100,7 @@ Làm trước những việc ở đầu bảng.
 |---|---|---:|---:|---:|
 | A. Mua hàng và chuyển kho | chưa giao | 25 | 1 / 4 | 2 / 8 |
 | B. Công nợ, vốn, chi phí nội bộ | chưa giao | 27,1 | 1 / 4 | 2 / 7 |
-| C. Bán hàng, dòng tiền, QR | chưa giao | 0 | 0 / 2 | 0 / 5 |
+| C. Bán hàng, dòng tiền, QR | chưa giao | 20 | 1 / 2 | 0 / 5 |
 | D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 0 | 0 / 2 | 0 / 9 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
@@ -112,7 +114,7 @@ Làm trước những việc ở đầu bảng.
 | S048-20 | ⛔ | — | L3-C01 chưa chạy |
 | BL-10 | ☐ | S048-20 | UAT53 chưa chạy, UAT54 chưa chạy, UAT55 chưa chạy |
 | BL-07 | ☐ | **L1-13** (lane 1) | UAT41 chưa chạy, UAT42 chưa chạy |
-| BL-18 | ☐ | **L1-13** (lane 1), **BL-03** (lane 1) | UAT43 chưa chạy, UAT44 chưa chạy, UAT45 chưa chạy |
+| BL-18 | ✅ | **L1-13** (lane 1), **BL-03** (lane 1) | UAT43 chưa chạy, UAT44 chưa chạy, UAT45 chưa chạy |
 | BL-25 | ☐ | **BL-01** (lane 4), **BL-14** (lane 4), **BL-17** (lane 4), **BL-23** (lane 2) | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
@@ -160,3 +162,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-20 08:59 PM | 7 | 1,5 | 0 | 0 |
 | 2026-12-20 09:06 PM | 7 | 1,5 | 7,5 | 0 |
 | 2026-12-20 10:06 PM | 7 | 1,5 | 14,9 | 0 |
+| 2026-12-20 10:16 PM | 7 | 1,5 | 18,3 | 0 |
