@@ -36,22 +36,25 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     run: (trx, s) => sqlCounts(trx,
       sql`SELECT count(*)::int AS n FROM purchase_documents n WHERE ${phieu(s, 'n')} AND n.data->'adjustOf' IS NOT NULL`,
       sql`SELECT y.key, count(*) OVER ()::int AS total FROM (
-            SELECT o.doc_no || ':nhieu-phieu-dieu-chinh' AS key FROM purchase_documents o
-             WHERE ${phieu(s, 'o')} AND (SELECT count(*) FROM purchase_documents n WHERE n.tenant_id = o.tenant_id AND n.data->'adjustOf'->>'id' = o.id::text
-                                 AND (n.status <> 'cancelled' OR coalesce((n.data->'adjustedBy'->>'posted')::boolean, false))) > 1
+            WITH a AS (
+              SELECT n.id, n.tenant_id, n.doc_no, n.kind, n.status, n.trong, x.prev, x.root, x.reason, x.posted
+                FROM (SELECT n.*, (${phieu(s, 'n')}) AS trong FROM purchase_documents n WHERE n.tenant_id = ${s.tenantId} AND n.data->'adjustOf' IS NOT NULL) n
+               CROSS JOIN LATERAL (SELECT CASE WHEN n.data->'adjustOf'->>'id' ~ '^[0-9]+$' THEN (n.data->'adjustOf'->>'id')::bigint END AS prev,
+                 CASE WHEN n.data->'adjustOf'->>'rootId' ~ '^[0-9]+$' THEN (n.data->'adjustOf'->>'rootId')::bigint END AS root,
+                 btrim(coalesce(n.data->'adjustOf'->>'reason', '')) AS reason, coalesce((n.data->'adjustedBy'->>'posted')::boolean, false) AS posted) x)
+            SELECT o.doc_no || ':nhieu-phieu-dieu-chinh' AS key
+              FROM (SELECT tenant_id, prev FROM a WHERE status <> 'cancelled' OR posted GROUP BY tenant_id, prev HAVING count(*) > 1 AND bool_or(trong)) g
+              JOIN purchase_documents o ON o.id = g.prev AND o.tenant_id = g.tenant_id
             UNION
-            SELECT n.doc_no || ':cung-hieu-luc' FROM purchase_documents n
-             WHERE ${phieu(s, 'n')} AND n.data->'adjustOf' IS NOT NULL AND n.status = 'approved'
-               AND EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.status = 'approved' AND o.id <> n.id
-                             AND (o.id::text = n.data->'adjustOf'->>'rootId' OR (o.data->'adjustOf'->>'rootId' = n.data->'adjustOf'->>'rootId' AND o.id < n.id)))
+            SELECT a.doc_no || ':cung-hieu-luc' FROM a WHERE a.trong AND a.status = 'approved'
+               AND (EXISTS (SELECT 1 FROM purchase_documents o WHERE o.id = a.root AND o.tenant_id = a.tenant_id AND o.status = 'approved')
+                 OR EXISTS (SELECT 1 FROM a b WHERE b.tenant_id = a.tenant_id AND b.root = a.root AND b.status = 'approved' AND b.id < a.id))
             UNION
-            SELECT n.doc_no || ':dut-chuoi' FROM purchase_documents n
-             WHERE ${phieu(s, 'n')} AND n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled'
-               AND NOT EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.id::text = n.data->'adjustOf'->>'id' AND o.kind = n.kind
-                                 AND coalesce(o.data->'adjustOf'->>'rootId', o.id::text) = n.data->'adjustOf'->>'rootId' AND o.data->'adjustedBy'->>'id' = n.id::text)
+            SELECT a.doc_no || ':dut-chuoi' FROM a WHERE a.trong AND a.status <> 'cancelled'
+               AND NOT EXISTS (SELECT 1 FROM purchase_documents o WHERE o.id = a.prev AND o.tenant_id = a.tenant_id AND o.kind = a.kind
+                                 AND coalesce(o.data->'adjustOf'->>'rootId', o.id::text) = a.root::text AND o.data->'adjustedBy'->>'id' = a.id::text)
             UNION
-            SELECT n.doc_no || ':thieu-ly-do' FROM purchase_documents n
-             WHERE ${phieu(s, 'n')} AND n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled' AND btrim(coalesce(n.data->'adjustOf'->>'reason', '')) = '') y ORDER BY y.key LIMIT ${SAMPLE}`),
+            SELECT a.doc_no || ':thieu-ly-do' FROM a WHERE a.trong AND a.status <> 'cancelled' AND a.reason = '') y ORDER BY y.key LIMIT ${SAMPLE}`),
   },
   {
     code: 'PURCHASE_ADJUST_LEDGER', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,

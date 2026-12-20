@@ -82,22 +82,25 @@ export const checks = [
     title: 'Chuỗi điều chỉnh chứng từ mua: mỗi phiếu một phiếu điều chỉnh, chỉ phiếu cuối có hiệu lực, nối đủ phiếu trước và phiếu gốc, có lý do',
     count: `SELECT count(*)::int AS n FROM purchase_documents n WHERE n.data->'adjustOf' IS NOT NULL`,
     sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
-            SELECT o.doc_no || ':nhieu-phieu-dieu-chinh' AS key, t.code AS tenant FROM purchase_documents o JOIN tenants t ON t.id = o.tenant_id
-             WHERE (SELECT count(*) FROM purchase_documents n WHERE n.tenant_id = o.tenant_id AND n.data->'adjustOf'->>'id' = o.id::text
-                                 AND (n.status <> 'cancelled' OR coalesce((n.data->'adjustedBy'->>'posted')::boolean, false))) > 1
+            WITH a AS (
+              SELECT n.id, n.tenant_id, n.doc_no, n.kind, n.status, n.trong, x.prev, x.root, x.reason, x.posted, n.tenant
+                FROM (SELECT n.*, true AS trong, t.code AS tenant FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id WHERE n.data->'adjustOf' IS NOT NULL) n
+               CROSS JOIN LATERAL (SELECT CASE WHEN n.data->'adjustOf'->>'id' ~ '^[0-9]+$' THEN (n.data->'adjustOf'->>'id')::bigint END AS prev,
+                 CASE WHEN n.data->'adjustOf'->>'rootId' ~ '^[0-9]+$' THEN (n.data->'adjustOf'->>'rootId')::bigint END AS root,
+                 btrim(coalesce(n.data->'adjustOf'->>'reason', '')) AS reason, coalesce((n.data->'adjustedBy'->>'posted')::boolean, false) AS posted) x)
+            SELECT o.doc_no || ':nhieu-phieu-dieu-chinh' AS key, g.tenant
+              FROM (SELECT tenant_id, prev, tenant FROM a WHERE status <> 'cancelled' OR posted GROUP BY tenant_id, prev, tenant HAVING count(*) > 1 AND bool_or(trong)) g
+              JOIN purchase_documents o ON o.id = g.prev AND o.tenant_id = g.tenant_id
             UNION
-            SELECT n.doc_no || ':cung-hieu-luc', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
-             WHERE n.data->'adjustOf' IS NOT NULL AND n.status = 'approved'
-               AND EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.status = 'approved' AND o.id <> n.id
-                             AND (o.id::text = n.data->'adjustOf'->>'rootId' OR (o.data->'adjustOf'->>'rootId' = n.data->'adjustOf'->>'rootId' AND o.id < n.id)))
+            SELECT a.doc_no || ':cung-hieu-luc', a.tenant FROM a WHERE a.trong AND a.status = 'approved'
+               AND (EXISTS (SELECT 1 FROM purchase_documents o WHERE o.id = a.root AND o.tenant_id = a.tenant_id AND o.status = 'approved')
+                 OR EXISTS (SELECT 1 FROM a b WHERE b.tenant_id = a.tenant_id AND b.root = a.root AND b.status = 'approved' AND b.id < a.id))
             UNION
-            SELECT n.doc_no || ':dut-chuoi', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
-             WHERE n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled'
-               AND NOT EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.id::text = n.data->'adjustOf'->>'id' AND o.kind = n.kind
-                                 AND coalesce(o.data->'adjustOf'->>'rootId', o.id::text) = n.data->'adjustOf'->>'rootId' AND o.data->'adjustedBy'->>'id' = n.id::text)
+            SELECT a.doc_no || ':dut-chuoi', a.tenant FROM a WHERE a.trong AND a.status <> 'cancelled'
+               AND NOT EXISTS (SELECT 1 FROM purchase_documents o WHERE o.id = a.prev AND o.tenant_id = a.tenant_id AND o.kind = a.kind
+                                 AND coalesce(o.data->'adjustOf'->>'rootId', o.id::text) = a.root::text AND o.data->'adjustedBy'->>'id' = a.id::text)
             UNION
-            SELECT n.doc_no || ':thieu-ly-do', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
-             WHERE n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled' AND btrim(coalesce(n.data->'adjustOf'->>'reason', '')) = '') y ORDER BY 1, 2 LIMIT 200`,
+            SELECT a.doc_no || ':thieu-ly-do', a.tenant FROM a WHERE a.trong AND a.status <> 'cancelled' AND a.reason = '') y ORDER BY 1, 2 LIMIT 200`,
   }),
   sqlCheck({
     ...common, id: 'DG-MH-2', code: 'PURCHASE_ADJUST_LEDGER', rules: ['R-LEDGER-5'], weight: 3,
