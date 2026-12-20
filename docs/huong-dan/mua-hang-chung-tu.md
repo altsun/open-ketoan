@@ -135,7 +135,7 @@ Máy chủ kiểm tra lại sau mỗi lần sửa phiếu, bằng **số liệu 
 - **Bỏ / áp lại từng chương trình trên phiếu (cột Áp):** tự động nhưng linh hoạt — NCC hết quà, lần này NCC không cho CK… thì **bỏ tích** chương trình đó ở bảng khuyến mại (hoặc khung bên phải): CK / bậc / CKTT của nó về 0, quà tự thêm của nó tự gỡ; dòng chuyển sang nhóm **Đã bỏ trên phiếu** (gạch ngang). **Tích lại** là áp lại. Chỉ ảnh hưởng phiếu đang mở; lúc duyệt phần mềm chốt đúng như lựa chọn.
 - **CK trên đơn bằng số tiền cố định** (vd giảm 2 triệu / đơn) chỉ tự áp khi tiền hàng **lớn hơn** số CK, hoặc đủ mức **"Áp khi tổng đơn từ"** khai ở chính sách; chưa đủ thì không áp (không bao giờ làm số phải trả âm) mà hiện gợi ý "tổng đơn từ … mới được CK — mua thêm …". Mỗi khoản CK chỉ hiện **một dòng** (mã chính sách + số tiền), CK ghi tay hiện "ghi trên phiếu".
 2. **Giá mua** của dòng đang chọn: giá cố định (của NCC, không có thì giá chung; khai theo ĐVT khác thì quy đổi theo tỉ lệ) + 5 lần nhập gần nhất (* = giá chưa VAT). Cột **ĐVT** chọn trong ĐVT của mặt hàng; đổi ĐVT thì đơn giá quy đổi theo. Mặt hàng mới có một ĐVT thì bấm nút **+ĐVT** cạnh ô để khai thêm Lốc, Thùng… và tỉ lệ ngay trên phiếu, khỏi phải rời phiếu.
-   Phiếu đã ghi mở ở chế độ xem: bấm **Sửa** (hoặc **F2**, hoặc bấm đúp) để sửa. **Ghi sổ** / **Bỏ ghi sổ** bấm được khi đang xem.
+   Phiếu nháp đã lưu mở ở chế độ xem: bấm **Sửa** (hoặc **F2**, hoặc bấm đúp) để sửa. **Ghi sổ**, **Lập điều chỉnh**, **Huỷ** bấm được khi đang xem.
 3. **Chính sách tự áp**.
 4. **Công nợ & hạn mức**: nợ đã ghi · đang chờ · phiếu này / hạn mức (NCC và nhãn tại chi nhánh).
 5. **Tổng tiền**, hạn thanh toán, CKTT dự kiến, tiền ứng trước được trừ.
@@ -143,13 +143,16 @@ Máy chủ kiểm tra lại sau mỗi lần sửa phiếu, bằng **số liệu 
 ## Nút
 
 <!-- [2026-12-12 Nguyễn Văn Thủy] luồng mới: Nháp ⇄ Ghi sổ / Bỏ ghi sổ; bỏ Gửi duyệt, Duyệt ngoại lệ, Rà soát, Lập điều chỉnh (đóng góp) -->
+<!-- [2026-12-20 01:07 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — theo luật 16/12 (DIEUCHINH, Nguyễn Văn Thủy): đã ghi sổ thì không bỏ ghi sổ; sửa bằng Lập điều chỉnh, bỏ bằng Huỷ -->
 | Nút | Việc |
 |---|---|
 | Ghi / Ghi và đóng | Lưu nháp (sửa thoải mái) |
-| Sửa | Phiếu đang xem (đã ghi, hoặc vừa bỏ ghi sổ) bấm để mở ô sửa |
+| Sửa | Phiếu nháp đang xem, bấm để mở ô sửa |
 | Ghi sổ | Ghi bút toán, công nợ, kho theo **ngày hạch toán** của phiếu. Cảnh báo (vượt hạn mức, lệch hoá đơn, ngoài đơn…) chỉ **báo**, kế toán quyết. Hàng nào sau khi ghi bị **âm kho** (các kho của chi nhánh) thì hiện bảng đỏ: *Vẫn ghi sổ* hoặc *Quay lại sửa* |
-| Bỏ ghi sổ | Đảo toàn bộ bút toán (số âm) và kho, phiếu về **nháp** — không có bản đã ghi sổ chạy song song. Phiếu khoá, bấm **Sửa** để sửa rồi Ghi sổ lại. Mỗi lần bỏ ghi sổ lưu ở tab Lịch sử (bản trước khi bỏ). Phiếu có phiếu con đã ghi sổ (trả tiền, trả lại, chi phí, Z…) phải bỏ ghi sổ phiếu con trước |
-| Huỷ phiếu | Phiếu nháp; không xoá |
+| Lập điều chỉnh | Sửa phiếu đã ghi sổ: mở một phiếu mới sao từ phiếu đó, ghi lý do, sửa số liệu. Phiếu điều chỉnh có số riêng và tham chiếu phiếu trước. Còn **nháp** thì phiếu trước vẫn ghi sổ (nhãn *Đang điều chỉnh*); bấm **Ghi sổ điều chỉnh** thì phiếu trước bị đảo hết bút toán (số âm) và kho, thành *Đã được điều chỉnh*. Phiếu trả tiền của phiếu trước chuyển sang phiếu mới. Mỗi lúc một phiếu chỉ có một phiếu điều chỉnh nháp; muốn sửa tiếp thì điều chỉnh từ phiếu cuối. Xem cả chuỗi ở thẻ **Lịch sử điều chỉnh** của phiếu |
+| Huỷ | Phiếu nháp: khoá lại, vẫn giữ để tra. Phiếu đã ghi sổ: đảo toàn bộ bút toán (số âm) và kho, phiếu thành **Đã huỷ**. Không huỷ được khi phiếu đang có phiếu điều chỉnh nháp, khi còn chứng từ khác dựa trên phiếu (trả lại hàng, chi phí…), hoặc khi đã có thẻ tài sản ghi tăng từ phiếu; phiếu trả tiền thì không chặn. Phiếu nhập kho có trước chứng từ mua thì hàng vẫn trong kho, trở về giá tạm tính |
+
+Chứng từ đã ghi sổ **không bỏ ghi sổ và không xoá được**. Riêng đơn đặt hàng đã duyệt (không ghi sổ) thì mở lại để sửa được, nếu chưa có phiếu nhập theo đơn.
 
 Cột **Tồn kho** trên dòng: tồn hiện tại → tồn sau khi ghi phiếu này (thấp nhất từ ngày hạch toán trở đi); đỏ là âm.
 
