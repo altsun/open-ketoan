@@ -1,6 +1,7 @@
 // [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — phép kiểm theo quy tắc của Silk kế toán: truy vết sổ, đối chiếu công nợ
 /**
  * Bản song song (R-DIAG-9) của packages/kernel/src/modules/debts/debt.diagnostics.ts và .../ledger/registry.diagnostics.ts. CHỈ ĐỌC, mức cảnh báo.
+ * Nhóm DG-MH-* song song với apps/api/src/phan-he/mua-hang/dieu-chinh.diagnostics.ts.
  */
 import { sqlCheck } from '../lib/diag.mjs';
 
@@ -74,5 +75,88 @@ export const checks = [
             FROM accounting_events e JOIN tenants t ON t.id = e.tenant_id JOIN inventory_movements m ON m.event_id = e.id AND m.kind = 'sale_return'
            WHERE e.status = 'posted' AND NOT EXISTS (SELECT 1 FROM accounting_events g WHERE g.tenant_id = e.tenant_id AND g.doc_key = e.payload ->> 'originalDocKey')
            ORDER BY 1, 2 LIMIT 200`,
+  }),
+  // [2026-12-20 07:29 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — Silk accounting.document-adjustment
+  sqlCheck({
+    ...common, id: 'DG-MH-1', code: 'PURCHASE_ADJUST_CHAIN', rules: ['R-LEDGER-5'], weight: 2,
+    title: 'Chuỗi điều chỉnh chứng từ mua: mỗi phiếu một phiếu điều chỉnh, chỉ phiếu cuối có hiệu lực, nối đủ phiếu trước và phiếu gốc, có lý do',
+    count: `SELECT count(*)::int AS n FROM purchase_documents n WHERE n.data->'adjustOf' IS NOT NULL`,
+    sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
+            SELECT o.doc_no || ':nhieu-phieu-dieu-chinh' AS key, t.code AS tenant FROM purchase_documents o JOIN tenants t ON t.id = o.tenant_id
+             WHERE (SELECT count(*) FROM purchase_documents n WHERE n.tenant_id = o.tenant_id AND n.data->'adjustOf'->>'id' = o.id::text
+                                 AND (n.status <> 'cancelled' OR coalesce((n.data->'adjustedBy'->>'posted')::boolean, false))) > 1
+            UNION
+            SELECT n.doc_no || ':cung-hieu-luc', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
+             WHERE n.data->'adjustOf' IS NOT NULL AND n.status = 'approved'
+               AND EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.status = 'approved' AND o.id <> n.id
+                             AND (o.id::text = n.data->'adjustOf'->>'rootId' OR (o.data->'adjustOf'->>'rootId' = n.data->'adjustOf'->>'rootId' AND o.id < n.id)))
+            UNION
+            SELECT n.doc_no || ':dut-chuoi', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
+             WHERE n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled'
+               AND NOT EXISTS (SELECT 1 FROM purchase_documents o WHERE o.tenant_id = n.tenant_id AND o.id::text = n.data->'adjustOf'->>'id' AND o.kind = n.kind
+                                 AND coalesce(o.data->'adjustOf'->>'rootId', o.id::text) = n.data->'adjustOf'->>'rootId' AND o.data->'adjustedBy'->>'id' = n.id::text)
+            UNION
+            SELECT n.doc_no || ':thieu-ly-do', t.code FROM purchase_documents n JOIN tenants t ON t.id = n.tenant_id
+             WHERE n.data->'adjustOf' IS NOT NULL AND n.status <> 'cancelled' AND btrim(coalesce(n.data->'adjustOf'->>'reason', '')) = '') y ORDER BY 1, 2 LIMIT 200`,
+  }),
+  sqlCheck({
+    ...common, id: 'DG-MH-2', code: 'PURCHASE_ADJUST_LEDGER', rules: ['R-LEDGER-5'], weight: 3,
+    title: 'Trạng thái chứng từ mua khớp sổ: đã huỷ hoặc đã được điều chỉnh thì bút toán đã đảo, đang hiệu lực thì bút toán còn, đã ghi sổ không về nháp, không bị xoá',
+    count: `SELECT count(*)::int AS n FROM purchase_documents p WHERE p.kind <> 'order'`,
+    sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
+            SELECT p.doc_no || CASE WHEN p.status = 'cancelled' THEN ':con-but-toan' ELSE ':chua-ghi-so-ma-co-but-toan' END AS key, t.code AS tenant
+              FROM purchase_documents p JOIN tenants t ON t.id = p.tenant_id JOIN document_links l ON l.tenant_id = p.tenant_id AND l.role = 'ledger' AND l.from_ref = 'mua-hang.document:' || p.id
+              JOIN accounting_events e ON e.tenant_id = p.tenant_id AND 'ledger.event:' || e.doc_key = l.to_ref
+             WHERE p.kind <> 'order' AND p.status <> 'approved' AND e.status = 'posted' AND e.doc_key NOT LIKE 'kho:nk:%'
+            UNION
+            SELECT p.doc_no || ':ve-nhap', t.code
+              FROM purchase_documents p JOIN tenants t ON t.id = p.tenant_id JOIN document_links l ON l.tenant_id = p.tenant_id AND l.role = 'ledger' AND l.from_ref = 'mua-hang.document:' || p.id
+              JOIN accounting_events e ON e.tenant_id = p.tenant_id AND 'ledger.event:' || e.doc_key = l.to_ref
+             WHERE p.kind <> 'order' AND p.status IN ('draft', 'pending_approval') AND e.status = 'cancelled'
+            UNION
+            SELECT p.doc_no || ':mat-but-toan', t.code
+              FROM purchase_documents p JOIN tenants t ON t.id = p.tenant_id CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(p.links) = 'array' THEN p.links ELSE '[]'::jsonb END) k
+              LEFT JOIN accounting_events e ON e.tenant_id = p.tenant_id AND e.doc_key = k->>'docKey'
+             WHERE p.status = 'approved' AND (e.id IS NULL OR e.status = 'cancelled')
+            UNION
+            SELECT e.doc_key || ':phieu-da-xoa', t.code
+              FROM accounting_events e JOIN tenants t ON t.id = e.tenant_id JOIN document_links l ON l.tenant_id = e.tenant_id AND l.role = 'ledger' AND l.to_ref = 'ledger.event:' || e.doc_key AND l.from_ref LIKE 'mua-hang.document:%'
+             WHERE e.status = 'posted' AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND 'mua-hang.document:' || p.id = l.from_ref)) y ORDER BY 1, 2 LIMIT 200`,
+  }),
+  sqlCheck({
+    ...common, id: 'DG-MH-3', code: 'INVOICE_REPLACEMENT_OPEN', rules: ['R-LEDGER-5'], weight: 1,
+    title: 'Hoá đơn thay thế / điều chỉnh của nhà cung cấp đã được đưa vào phiếu nhập đang giữ hoá đơn gốc',
+    count: `SELECT count(*)::int AS n FROM supplier_invoices x WHERE x.status = 'active' AND coalesce(x.data->'related'->>'no', '') <> ''`,
+    sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
+            SELECT concat_ws('-', nullif(x.invoice_series, ''), x.invoice_no) || '>' || r.doc_no AS key, t.code AS tenant
+              FROM supplier_invoices x JOIN tenants t ON t.id = x.tenant_id JOIN purchase_documents r ON r.tenant_id = x.tenant_id AND r.kind = 'receipt' AND r.status <> 'cancelled' AND r.partner_code = x.partner_code
+             WHERE x.status = 'active' AND coalesce(x.data->'related'->>'no', '') <> ''
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.data->'invoices') = 'array' AND jsonb_array_length(r.data->'invoices') > 0 THEN r.data->'invoices'
+                                 ELSE jsonb_build_array(jsonb_build_object('no', r.invoice_no, 'serial', r.invoice_serial)) END) h
+                                WHERE lower(ltrim(btrim(h->>'no'), '0')) = lower(ltrim(btrim(x.data->'related'->>'no'), '0'))
+                                  AND (coalesce(h->>'serial', '') = '' OR coalesce(x.data->'related'->>'series', '') = '' OR lower(btrim(h->>'serial')) = lower(btrim(x.data->'related'->>'series'))))
+               AND NOT EXISTS (SELECT 1 FROM purchase_documents m WHERE m.tenant_id = x.tenant_id AND m.kind = 'receipt' AND m.status <> 'cancelled' AND m.partner_code = x.partner_code
+                                 AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(m.data->'invoices') = 'array' AND jsonb_array_length(m.data->'invoices') > 0 THEN m.data->'invoices'
+                                 ELSE jsonb_build_array(jsonb_build_object('no', m.invoice_no, 'serial', m.invoice_serial)) END) h
+                                WHERE lower(ltrim(btrim(h->>'no'), '0')) = lower(ltrim(btrim(x.invoice_no), '0'))
+                                  AND (coalesce(h->>'serial', '') = '' OR coalesce(x.invoice_series, '') = '' OR lower(btrim(h->>'serial')) = lower(btrim(x.invoice_series)))))) y ORDER BY 1, 2 LIMIT 200`,
+  }),
+  sqlCheck({
+    ...common, id: 'DG-MH-4', code: 'PURCHASE_ORDER_PROGRESS', rules: ['R-LEDGER-5'], weight: 1,
+    title: 'Tiến độ nhận hàng của đơn đặt tính đúng từ các phiếu nhập đã ghi sổ, không cộng phiếu điều chỉnh còn nháp',
+    count: `SELECT count(*)::int AS n FROM purchase_documents o WHERE o.kind = 'order' AND o.status = 'approved'`,
+    sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
+            SELECT o.doc_no AS key, t.code AS tenant FROM purchase_documents o JOIN tenants t ON t.id = o.tenant_id JOIN business_documents b ON b.tenant_id = o.tenant_id AND b.doc_ref = 'mua-hang.document:' || o.id
+             WHERE o.kind = 'order' AND o.status = 'approved' AND b.status IN ('approved', 'in_progress', 'done') AND b.status <> bizcity_doc_order_progress(o.tenant_id, o.id)) y ORDER BY 1, 2 LIMIT 200`,
+  }),
+  sqlCheck({
+    ...common, id: 'DG-MH-5', code: 'RECEIPT_ADJUST_BYPASS', rules: ['R-LEDGER-5'], weight: 2,
+    title: 'Phiếu nhập kho đã có chứng từ mua thì điều chỉnh từ chứng từ mua, không lập phiếu điều chỉnh ở Kho',
+    count: `SELECT count(*)::int AS n FROM accounting_events e WHERE e.status <> 'cancelled' AND e.doc_key LIKE 'kho:nk:%' AND e.payload->'extra'->'adjustOf' IS NOT NULL`,
+    sql: `SELECT DISTINCT y.tenant, y.key, NULL::text AS detail FROM (
+            SELECT e.doc_no || '>' || p.doc_no AS key, t.code AS tenant FROM accounting_events e JOIN tenants t ON t.id = e.tenant_id
+              JOIN document_links l ON l.tenant_id = e.tenant_id AND l.role = 'source' AND l.from_ref = 'kho.nhap:' || (e.payload->'extra'->'adjustOf'->>'docKey')
+              JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref AND p.doc_ref LIKE 'mua-hang.%' AND p.status NOT IN ('cancelled', 'draft')
+             WHERE e.status <> 'cancelled' AND e.doc_key LIKE 'kho:nk:%') y ORDER BY 1, 2 LIMIT 200`,
   }),
 ];
