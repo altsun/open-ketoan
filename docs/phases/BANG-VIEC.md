@@ -11,8 +11,8 @@
 | Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
-| Xong | 459 |
-| **Tổng** | **859** |
+| Xong | 460 |
+| **Tổng** | **860** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -25,16 +25,15 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 84 | 5 | 0 | 33 | 122 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
-| tong-hop | 56 | 19 | 34 | 42 | 151 |
+| tong-hop | 56 | 19 | 35 | 42 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 210 | 42 | 1 | 71 | 324 |
+| he-thong | 211 | 42 | 0 | 71 | 324 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
 ## Đang làm (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S028-30](PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md#L39) | PHASE-028 | he-thong | Δ5: phiếu chuyển kho giữ mã người ổn định createdactor, editedactor, shippedactor (0261, 82 §3); chưa đổi quy… | P1 | hoanganh8389 (phiên Claude, erp-auth-b-lite) · `feat/s028-30-ma-nguoi-kho01` |
 | [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -69,6 +68,7 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
+| [S048-21](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L34) | PHASE-048 | tong-hop | Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về… | P1 | hoanganh8389 (phiên Claude) · `feat/phase-048-s21-qr-cong-ty` |
 | [S048-22](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L35) | PHASE-048 | tong-hop | Màn khai đơn vị công nợ nội bộ có ngày hiệu lực (TI16), xem trước phát hiện của hàm kiểm kê | P1 | hoanganh8389 (phiên Claude, document-framework-048) · `feat/phase-048-s22-don-vi-cong-no` |
 
 ## Chờ merge (0)
@@ -346,7 +346,7 @@
 | [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
-| [S048-21](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L34) | PHASE-048 | tong-hop | Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về… | P1 | — |
+| [S048-23](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L36) | PHASE-048 | tong-hop | Đối soát bill QR còn treo ở 113 với tiền về: chọn nhiều bill cho một lần tiền về, sinh phiếu chuyển tiền, giữ… | P2 | — |
 
 ## Chờ đủ tín hiệu (96)
 
@@ -459,6 +459,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (459)
+## Xong (460)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
