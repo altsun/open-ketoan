@@ -2,7 +2,7 @@
 # BL-03 · Một lần thu, một lần ghi tiền (đề xuất, chờ chữ chốt)
 
 <!-- [2026-12-20 10:16 PM Johnny Chu - Chu Hoàng Anh] BL-03 — chủ chốt Q1 ngày 20/12: nhận collectionId vào hợp đồng cửa nạp -->
-**Trạng thái: Q1 đã chốt (chủ dự án, 20/12/2026): nhận `collectionId` tuỳ chọn vào hợp đồng cửa nạp. Q2, Q3 chưa chốt. Chưa code.** Sửa sẽ chạm [hợp đồng cửa nạp](../../contracts/BIZCITY-LEDGER-INTAKE-v1.md) và Kernel.
+**Trạng thái: Q1 đã chốt (chủ dự án, 20/12/2026): nhận `collectionId` tuỳ chọn vào hợp đồng cửa nạp. Q2, Q3 đã chốt theo đề xuất (chủ dự án, 20/12/2026). Chưa code.** <!-- [2026-12-20 10:31 PM Johnny Chu - Chu Hoàng Anh] BL-03 — chủ chốt Q2, Q3 theo đề xuất --> Sửa sẽ chạm [hợp đồng cửa nạp](../../contracts/BIZCITY-LEDGER-INTAKE-v1.md) và Kernel.
 
 ## 1. Hiện trạng đã đo
 
@@ -37,8 +37,8 @@ Quét **chỉ đọc**: cặp (phiếu bán có `payments`, phiếu `customer_pa
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
 | Q1 | Nhận `collectionId` vào hợp đồng cửa nạp? | **Đã chốt 20/12:** có, tuỳ chọn |
-| Q2 | Thiếu mã mà nghi trùng: nhắc hay giữ chờ? Bàn giao 20/12 ghi "chuyển xác minh"; R-GATE-9 mặc định cho qua và cảnh báo | Mặc định cảnh báo, ghi sổ bình thường; đơn vị bật nghiêm thì giữ chờ |
-| Q3 | Bên gửi nào phải cấp mã trước (open-pos, máy bán, BH10)? | Chốt cùng L1-13. **Chưa kiểm** bên gửi nào đang gửi cả hai cửa |
+| Q2 | Thiếu mã mà nghi trùng: nhắc hay giữ chờ? Bàn giao 20/12 ghi "chuyển xác minh"; R-GATE-9 mặc định cho qua và cảnh báo | **Đã chốt 20/12:** mặc định cảnh báo, ghi sổ bình thường; đơn vị bật nghiêm thì giữ chờ |
+| Q3 | Bên gửi nào phải cấp mã trước (open-pos, máy bán, BH10)? | **Đã chốt 20/12:** chốt cùng L1-13. **Chưa kiểm** bên gửi nào đang gửi cả hai cửa |
 
 ## 5. Nghiệm thu khi làm
 
