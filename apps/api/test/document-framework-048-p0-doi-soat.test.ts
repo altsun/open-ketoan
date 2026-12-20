@@ -89,7 +89,7 @@ describe('P0 — cửa nạp và giá vốn tháng cùng một quyết định',
     // T22: khác đơn vị công nợ, cùng nhóm giá vốn. T23: cùng đơn vị công nợ, khác nhóm giá vốn.
     posted(await transfer(W, 'T07-A', 'NA1', 'HT1', 100_000));
     posted(await transfer(W, 'T07-B', 'NA1', 'NA2', 70_000));
-    expect(await docLines(W, 'T07-A')).toEqual(['HT1 recv -100000', 'NA1 recv 100000']);
+    expect(await docLines(W, 'T07-A')).toEqual(['HT1 payable -100000', 'NA1 recv 100000']);
     expect(await docLines(W, 'T07-B')).toEqual(['NA1 transit 70000', 'NA2 transit -70000']);
     posted(await transfer(W, 'T07-C', 'NA1', 'HT1', 0, {}, 5));
     posted(await transfer(W, 'T07-D', 'NA1', 'NA2', 0, {}, 3));
@@ -145,7 +145,7 @@ describe('P0 — cửa nạp và giá vốn tháng cùng một quyết định',
     expect(lock.status, JSON.stringify(lock.body)).toBe(409);
     await putUnit(W, 'X1', 'T-NA', '2026-01-01');
     expect((await repost(W, 'T21-1')).body.data.posted).toBe(1);
-    expect(await docLines(W, 'T21-1')).toEqual(['HT1 recv -40000', 'X1 recv 40000']);
+    expect(await docLines(W, 'T21-1')).toEqual(['HT1 payable -40000', 'X1 recv 40000']);
   });
 
   it('T16: đổi cơ cấu giữa tháng — đầu nhận theo cặp tại ngày xuất gốc; đối soát vẫn thấy khoản nợ, không rơi vào "cùng đơn vị"', async () => {
@@ -154,7 +154,7 @@ describe('P0 — cửa nạp và giá vốn tháng cùng một quyết định',
     await putUnit(W, 'HT1', 'T-NA', '2026-11-20');
     posted(await legIn(W, 'T16-IN', 'HT1', 'NA1', 90_000, { docDate: '2026-11-25', extra: { transferGroup: 'T16' } }));
     expect((await event(W, 'T16-IN')).ud).toMatchObject({ state: 'different', date: '2026-11-15' });
-    expect(await docLines(W, 'T16-IN')).toEqual(['HT1 recv -90000']);
+    expect(await docLines(W, 'T16-IN')).toEqual(['HT1 payable -90000']);
     const after = await pair(W, 'mapping', 'T-HT', 'T-NA');
     expect(after.counter_receivable - before.counter_receivable).toBe(90_000);
     expect(after.payable - before.payable).toBe(90_000);
@@ -180,7 +180,7 @@ describe('P0 — cửa nạp và giá vốn tháng cùng một quyết định',
     expect(lock.status).toBe(409);
     expect(JSON.stringify(lock.body)).toContain('INTERNAL_UNIT_DECISION_DRIFT');
     expect((await repost(W, 'T20-IN')).body.data.posted).toBe(1);
-    expect(await docLines(W, 'T20-IN')).toEqual(['HT1 recv -20000']);
+    expect(await docLines(W, 'T20-IN')).toEqual(['HT1 payable -20000']);
     expect((await diag(W, 'INTERNAL_UNIT_DECISION_DRIFT')).count).toBe(0);
     const n = (await event(W, 'T20-IN')).n;
     expect(n).toBe(3); // gốc + đảo + ghi lại
