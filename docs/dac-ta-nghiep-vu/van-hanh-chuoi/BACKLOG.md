@@ -30,7 +30,7 @@ Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một m�
 | Mã | Việc | Nơi sửa | Xong khi | Cỡ | Chờ |
 |---|---|---|---|---|---|
 | BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | `modules/pos`, Q2 | UAT41, UAT42 | Vừa | open-pos gửi mã ca |
-| BL-18 | Sao kê, ghép và bỏ ghép bill QR. **Chính là S048-23** | Theo PHASE-048 · 26 §3 | UAT43, UAT44, UAT45 | Lớn | BL-03 và hợp đồng sao kê (L1-13). Lane 2 (H-Joyy) phụ trách |
+| BL-18 | Sao kê, ghép và bỏ ghép bill QR. **Chính là S048-23** | Theo PHASE-048 · 26 §3 | UAT43, UAT44, UAT45 | Lớn | BL-03 và hợp đồng sao kê (L1-13). Lane 3 (Thuy2k) phụ trách |
 | BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | Q2, ACC11, TC02 | UAT53, UAT54, UAT55 | Vừa | S048-20 |
 | BL-11 | Ma trận sẵn sàng khoá kỳ theo đơn vị | ACC2 | UAT56 | Vừa | BL-02, BL-08 |
 | BL-12 | Loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | ACC99 | UAT57 tới UAT62. Số dòng sổ cái không đổi trước và sau khi lập | Lớn | BL-02, BL-11; Q-10 cho E04 |
@@ -68,4 +68,4 @@ Bật chính sách đơn vị công nợ, đổi số cũ, viết luật định
 
 ## Gợi ý thứ tự
 
-Làm **BL-20 và BL-21 ngay**: hai lỗi nhỏ, đang lộ hoặc làm mất phiếu nhập dở. Rồi **BL-01 và phần đọc của BL-02**: không chờ ai, sửa đúng chỗ kế toán trưởng dễ kết luận sai nhất. Cùng lúc xin chữ chốt cho BL-03. Q-02, Q-04, Q-05, Q-06, Q-07 đã chốt ngày 20/12/2026; S048-23 thuộc lane 2 (H-Joyy).
+Làm **BL-20 và BL-21 ngay**: hai lỗi nhỏ, đang lộ hoặc làm mất phiếu nhập dở. Rồi **BL-01 và phần đọc của BL-02**: không chờ ai, sửa đúng chỗ kế toán trưởng dễ kết luận sai nhất. Cùng lúc xin chữ chốt cho BL-03. Q-02, Q-04, Q-05, Q-06, Q-07 đã chốt ngày 20/12/2026; S048-23 thuộc lane 3 (Thuy2k).
