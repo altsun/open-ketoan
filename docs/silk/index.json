@@ -32,7 +32,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
+      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
       "path": "docs/silk/accounting.debt-reconciliation.silk.md",
       "relations": {
         "requires": [
@@ -81,7 +81,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d1d9910d17d6a6667acb3e2cf2a0399260419021",
+      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
       "path": "docs/silk/accounting.document-adjustment.silk.md",
       "relations": {
         "requires": [],
@@ -177,7 +177,7 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d1d9910d17d6a6667acb3e2cf2a0399260419021",
+      "commit": "ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21",
       "path": "docs/silk/accounting.posting-traceability.silk.md",
       "relations": {
         "requires": [],
