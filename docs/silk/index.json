@@ -74,7 +74,7 @@
         "document adjustment",
         "reversal"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "none",
@@ -170,7 +170,7 @@
         "lineage",
         "chứng từ"
       ],
-      "version": "0.3.0",
+      "version": "0.3.1",
       "spec": "decided",
       "implementation": "partial",
       "verification": "reported",
