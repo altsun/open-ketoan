@@ -13,7 +13,7 @@ Mỗi sự việc (`accounting_events`) cần trả lời được: lập từ p
 | Điểm | Thực tế |
 |---|---|
 | Khuôn nạp | nằm ở gói lõi `@bizcity/contracts` (0.9.7), repo này không sửa được. Trường lạ ở đầu chứng từ bị bỏ khi đọc khuôn, riêng `payroll` báo lỗi |
-| `sourceRef { type, id, label?, url? }` | **đã có** trong khuôn. Bán hàng, POS, xuất điều chỉnh, kiểm kê đang gửi (`phieu-ban.doc`, `pos.order` …); Mua hàng, chuyển kho chưa gửi |
+| `sourceRef { type, id, label?, url? }` | **đã có** trong khuôn. Bán hàng, POS, xuất điều chỉnh, kiểm kê đang gửi (`phieu-ban.doc`, `pos.order` …); Mua hàng, chuyển kho cũng đã gửi (`purchase_document`, `stock_transfer`) <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — sửa hiện trạng: khảo sát trước ghi nhầm --> |
 | `type` + `id` | với các nơi trên, ghép lại đúng dạng `<phân hệ>.<loại>:<id>` của `docRef`; riêng xuất điều chỉnh gửi `export_adjust`, kiểm kê gửi `stock_count`, không phải `docRef` |
 | Suy từ CSDL lúc ghi sự việc | không chắc: phiếu có thể lên phiên bản **sau** khi nộp sự việc trong cùng giao dịch, ghim sẽ lệch một bản |
 
@@ -32,9 +32,11 @@ Theo A, D048-7 đọc lại là: `source{docRef, docVersion}` = `sourceRef{type,
 1. Đề xuất ở open-silk (#843): `sourceRef.version` tuỳ chọn trong `baseDocument` và `payroll`.
 2. Nâng `@bizcity/contracts`; sửa `BIZCITY-LEDGER-INTAKE-v1` (md + schema).
 3. Nơi nộp điền `version`, từng phân hệ một PR: phiếu bán → Mua hàng → chuyển kho. Xuất điều chỉnh, kiểm kê giữ `type` cũ: báo cáo đang đọc trường này.
-4. Phép kiểm cảnh báo: sự việc đã ghi sổ có `sourceRef.version` nhỏ hơn phiên bản hiện hành của phiếu. Sự việc cũ không có `version` thì không báo.
+4. ~~Phép kiểm cảnh báo: sự việc đã ghi sổ có `sourceRef.version` nhỏ hơn phiên bản hiện hành của phiếu.~~ **Bỏ** <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: bỏ phép kiểm cảnh báo -->: phiếu lưu kết quả ghi sổ (trạng thái duyệt, bản chốt chính sách, lần nhận) sau khi nộp sự việc trong cùng giao dịch, nên lên bản mới ngay — phép kiểm sẽ báo gần như mọi phiếu.
 
 Phiên bản chỉ để truy vết; không dùng để định khoản, không chặn ghi sổ.
+
+`version` là số bản ở `business_documents` **tại lúc dựng sự việc**: ảnh chụp bản đó (`document_versions`) là nội dung sinh ra bút toán. Bút toán phiếu kế toán phụ của Mua hàng (khuôn phiếu, không phải khuôn nạp) chưa mang số bản. <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: nghĩa của version -->
 
 ## 5. Ngoài phạm vi
 
