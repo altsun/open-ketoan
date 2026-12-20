@@ -137,7 +137,9 @@ function maTrongThan(body: unknown): string[] {
  * (vd `soId(p.id)`) trước khi đưa vào SQL. Trả mã chi nhánh (hoặc nhiều mã); không thấy bản ghi → rỗng (lệnh tự báo không có).
  */
 // [2026-11-17 04:10 PM khanhtd] NT-HT-003 — GĐ3: hook nhận mọi tham số đường dẫn (tài sản theo :code), không chỉ :id dạng số
-export interface ChiNhanhBanGhi { url: RegExp; tra: (tenantId: string, thamSo: Readonly<Record<string, string>>) => Promise<string | string[] | undefined> }
+// [2026-12-19 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: `docMotPhia` — bản ghi của nhiều phía (chuyển kho: xuất, nhận): lệnh GET đọc được khi làm việc ở MỘT phía; lệnh ghi vẫn theo `tra`
+type TraChiNhanh = (tenantId: string, thamSo: Readonly<Record<string, string>>) => Promise<string | string[] | undefined>;
+export interface ChiNhanhBanGhi { url: RegExp; tra: TraChiNhanh; docMotPhia?: TraChiNhanh }
 const soBanGhi: ChiNhanhBanGhi[] = [];
 export function dangKyChiNhanhBanGhi(def: ChiNhanhBanGhi): void { soBanGhi.push(def); }
 /** Mã số dạng bigint của tham số đường dẫn, hoặc null khi không phải số (không đưa chuỗi lạ vào ::bigint). */
@@ -160,7 +162,8 @@ export const theoBang = (bang: string, cot = 'branch_code') =>
 // [2026-12-19 09:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: settle (PHASE-048 W4b, biên bản chênh lệch) do bên nhận lập ⇒ gác theo đích
 const LENH_BEN_NHAN = 'receive|unreceive|reject|adjust-confirm|return|settle';
 dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id/(${LENH_BEN_NHAN})$`), tra: theoBang('stock_transfer_docs', 'to_branch_code') });
-dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id(/(?!(${LENH_BEN_NHAN})$)[^/]+)?$`), tra: theoBang('stock_transfer_docs', 'from_branch_code') });
+dangKyChiNhanhBanGhi({ url: new RegExp(`^/api/v1/kho/transfers/:id(/(?!(${LENH_BEN_NHAN})$)[^/]+)?$`), tra: theoBang('stock_transfer_docs', 'from_branch_code'),
+  docMotPhia: async (t, p) => [...await theoBang('stock_transfer_docs', 'from_branch_code')(t, p), ...await theoBang('stock_transfer_docs', 'to_branch_code')(t, p)] });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBang('stock_counts') });
 // Phiếu nhập tay của lõi (/vouchers/:id — sửa, duyệt, xem): mã = id của sự việc kế toán.
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/vouchers\/:id(\/.*)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
@@ -177,8 +180,12 @@ function docKeysCuaYeuCau(req: FastifyRequest): string[] {
   return [...out];
 }
 
-/** Chi nhánh của các bản ghi yêu cầu chạm tới (đọc ở máy chủ). Rỗng = yêu cầu không chạm bản ghi đã có. */
-async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string): Promise<string[]> {
+/**
+ * Chi nhánh của các bản ghi yêu cầu chạm tới (đọc ở máy chủ). Rỗng = yêu cầu không chạm bản ghi đã có.
+ * `phamVi` = chi nhánh người gọi làm việc (null = không giới hạn): GET bản ghi nhiều phía chỉ tính các phía nằm trong phạm vi; không phía nào
+ * trong phạm vi thì tính đủ các phía để bước sau chặn.
+ */
+async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string, phamVi: readonly string[] | null): Promise<string[]> {
   const out = new Set<string>();
   const keys = docKeysCuaYeuCau(req);
   if (keys.length) {
@@ -193,8 +200,11 @@ async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string): Promise<st
   if (Object.keys(thamSo).length) {
     for (const r of soBanGhi) {
       if (!r.url.test(url)) continue;
-      const c = await r.tra(tenantId, thamSo);
-      for (const x of Array.isArray(c) ? c : c ? [c] : []) out.add(x);
+      const motPhia = req.method === 'GET' && phamVi ? r.docMotPhia : undefined;
+      const c = await (motPhia ?? r.tra)(tenantId, thamSo);
+      const ds = Array.isArray(c) ? c : c ? [c] : [];
+      const trong = motPhia && phamVi ? ds.filter((x) => phamVi.includes(x)) : [];
+      for (const x of trong.length ? trong : ds) out.add(x);
     }
   }
   return [...out];
@@ -235,13 +245,13 @@ async function chiNhanhTheoDeNghi(req: FastifyRequest, auth: AuthContext): Promi
  * Chi nhánh của yêu cầu = chi nhánh ghi trong thân ∪ chi nhánh của bản ghi đã có (cả hai phải được phép: sửa phiếu kiểm chi nhánh cũ
  * lẫn mới). Chỉ khi không có cả hai mới dùng chi nhánh đang làm việc (header) — header không bao giờ đè bản ghi.
  */
-async function chiNhanhCuaYeuCau(req: FastifyRequest, auth: AuthContext): Promise<{ ma: string[]; nguon: Nguon; dangLam: string }> {
+async function chiNhanhCuaYeuCau(req: FastifyRequest, auth: AuthContext, phamVi: readonly string[] | null): Promise<{ ma: string[]; nguon: Nguon; dangLam: string }> {
   const h = req.headers['x-chi-nhanh'];
   const dangLam = typeof h === 'string' ? decodeURIComponent(h).trim() : '';
   const theoDeNghi = await chiNhanhTheoDeNghi(req, auth);
   if (theoDeNghi) return { ma: [theoDeNghi], nguon: 'than', dangLam };
   const than = maTrongThan(req.body);
-  const banGhi = await chiNhanhBanGhi(req, auth.tenantId);
+  const banGhi = await chiNhanhBanGhi(req, auth.tenantId, phamVi);
   if (banGhi.length) return { ma: [...new Set([...than, ...banGhi])], nguon: 'ban-ghi', dangLam };
   if (than.length) return { ma: than, nguon: 'than', dangLam };
   return dangLam ? { ma: [dangLam], nguon: 'dang-lam', dangLam } : { ma: [], nguon: 'khong', dangLam };
@@ -312,7 +322,7 @@ async function apChiNhanh(req: FastifyRequest, auth: AuthContext): Promise<strin
   // [2026-11-17 04:10 PM khanhtd] NT-HT-003 — GĐ3: ghi phạm vi chi nhánh vào ngữ cảnh xác thực (runtime action, action liệt kê đọc)
   (auth as { branchScope?: readonly string[] | null }).branchScope = q.branches;
   if (!q.branches && !Object.keys(q.camTheoChiNhanh).length) return [];
-  const yc = await chiNhanhCuaYeuCau(req, auth);
+  const yc = await chiNhanhCuaYeuCau(req, auth, q.branches);
   let { ma } = yc;
   const { nguon } = yc;
   // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — phạm vi đọc: lệnh đọc không theo bản ghi → lọc theo tham số chi nhánh; không lọc được → bỏ quyền đọc dữ liệu

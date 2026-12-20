@@ -262,7 +262,7 @@
   },
   "digest_rule": "đối tượng {balances, by_partner, stock, vat, cogs, posted_documents, outbox} đo từ CSDL; số tiền số nguyên đồng; khoá sắp theo chữ; sha256 của JSON gọn. Bỏ id, thời điểm, trace. Hai đường chạy (cũ, UAR) phải cho cùng digest và bằng expected.",
   "parity": {
-    "note": "B4b (S045-13): digest tác động CSDL đã chuẩn hoá — bỏ cột id / *_id / *_at / uid / trace / payload / data / seq / dedupe / actor; ngày cắt về YYYY-MM-DD; dòng sắp theo JSON. Digest GHI TỪ ĐƯỜNG CŨ, đường UAR phải bằng. Đây là so hai đường, không phải oracle kế toán (oracle là expected ở trên). Ghi lại 2026-12-19 sau migration 0255 (cột inventory_movements.line_key, PHASE-048 W1): bỏ riêng cột này thì digest trùng bản trước (c793a330…).",
+    "note": "B4b (S045-13): digest tác động CSDL đã chuẩn hoá — bỏ cột id / *_id / *_at / uid / trace / payload / data / seq / dedupe / actor; ngày cắt về YYYY-MM-DD; dòng sắp theo JSON. Digest GHI TỪ ĐƯỜNG CŨ, đường UAR phải bằng. Đây là so hai đường, không phải oracle kế toán (oracle là expected ở trên). Ghi lại 2026-12-19 sau migration 0255 (cột inventory_movements.line_key, PHASE-048 W1): bỏ riêng cột này thì digest trùng bản trước (c793a330…). Ghi lại 2026-12-19 sau migration 0260: chỉ accounting_events đổi, do thêm cột unit_decision (NULL); bỏ cột này thì digest về 69bd77d06740.",
     "tables": [
       "accounting_events",
       "ledger_entries",
@@ -275,9 +275,9 @@
       "event_outbox",
       "posting_log"
     ],
-    "digest": "95ea6c1df47abb57a147574600944c82036649e2f0ca96b858d11f2b97d98d6e",
+    "digest": "f4e6875c0de00d7d6c52e41adbc4103995cfa8160edcba691de233fcf962e85a",
     "by_table": {
-      "accounting_events": "8 dòng 69bd77d06740",
+      "accounting_events": "8 dòng 011c6dceb203",
       "ledger_entries": "9 dòng 3f1f46b6fb67",
       "ledger_lines": "30 dòng 534b8d128759",
       "ledger_balances_daily": "22 dòng c7fac528381a",

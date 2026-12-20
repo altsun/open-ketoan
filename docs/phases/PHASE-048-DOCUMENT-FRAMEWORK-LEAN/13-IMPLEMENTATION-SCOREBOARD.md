@@ -33,3 +33,42 @@ Cột "Sau W1" điền khi test W1 đã chạy.
 **Sau S048-9 (2026-12-19):** Định danh chứng từ, phiên bản 12 → 13 (liên kết `settles` / `adjusts` ghim phiên bản đích, cảnh báo đối trừ theo bản cũ — 14 · S048-9; nối phiên bản phiếu ↔ sự việc còn chờ S048-8). Tổng **79** (gồm +1 của W4b + W4c).
 <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chấm sau W5 -->
 **Sau W5 (2026-12-19):** Tổng giữ **79**. Đối soát nội bộ đã có màn (TC02, HH01 giá trị đang chờ) nhưng còn 14 / 15 vì đơn vị công nợ nội bộ (S048-18) chưa vào `main`; "che cột theo quyền" chưa làm nên Quyền đọc giữ 6.
+
+## Bảng điểm hạch toán nội bộ (mười nhóm của đề bài 19/12)
+<!-- [2026-12-19 11:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — bảng điểm mười nhóm, tách khỏi bảng Document Framework ở trên -->
+
+Bảng này khác bảng phía trên: nó chấm **khả năng hạch toán nội bộ của cả hệ thống**. Điểm do người làm tự chấm theo bằng chứng, chưa có người rà độc lập. Cột "Nhánh P0" chỉ thành điểm của `main` khi PR mã được merge.
+
+| Nhóm | Trọng số | `main` | Nhánh P0 | Vì sao chưa đủ điểm |
+|---|---|---|---|---|
+| Kiến trúc và SSOT | 10 | 6 | 8 | Tài khoản và đối tượng `DV-*` chờ Q2 |
+| Phân loại đơn vị | 15 | 4 | 11 | Chưa có màn khai ánh xạ; chưa có ánh xạ thật (Q1) |
+| Nhất quán đường ghi | 15 | 5 | 12 | XCN và QR chưa có phía thứ hai |
+| Hạch toán hai phía | 15 | 7 | 7 | Ma trận 14 nghiệp vụ: 5 có và đúng, còn lại chờ Q2–Q5 |
+| Đối soát nội bộ | 15 | 6 | 11 | Chưa có màn ma trận; "chờ xác nhận" cần Q4 |
+| Truy vết | 10 | 5 | 6 | Giá vốn tháng chưa truy được tới từng phiếu (S048-17) |
+| Phân quyền và trách nhiệm | 5 | 2 | 2 | Tách quyền KHO01 ở S028-27; truy xuống theo quyền chưa có |
+| Kiểm thử và ca vàng | 5 | 2 | 4 | T08, T09 một phần; T11, T24 bị chặn |
+| Hiệu năng | 5 | 1 | 2 | Mới đo đối soát; chưa đo nạp, giá vốn tháng, khoá kỳ |
+| Nghiệm thu HTsoft | 5 | 0 | 0 | Chưa có dữ liệu, ánh xạ, số dư đầu kỳ được phép |
+| **Tổng** | 100 | **38** | **63** | |
+
+<!-- [2026-12-20 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — Q1–Q6 đã chốt -->
+**20/12:** Q1–Q6 đã chốt ([22 §10](22-P0-NGHIA-VU-VA-MA-TRAN.md)). Các ô "chờ Q…" ở trên nay là việc phải làm, chưa thêm điểm nào.
+
+| Mức sẵn sàng | Trạng thái |
+|---|---|
+| Architecture | Đủ để làm tiếp. Phần tài khoản và chứng từ mới còn phụ thuộc Q2–Q5 |
+| Implementation | Phần lõi P0 xong trên nhánh, chưa vào `main` |
+| Production | **Chưa sẵn sàng.** Không bật `mapping` cho dữ liệu thật |
+
+Blocker P0 còn lại, điểm cao không bù được:
+
+1. Chưa duyệt Q1–Q6.
+2. 0260 chưa vào `main`.
+3. QR / POS về tài khoản công ty chỉ có bút toán phía shop.
+4. Bán nội bộ (XCN) chỉ có bút toán bên bán.
+5. Chưa đối chiếu với HTsoft trên dữ liệu thật.
+
+<!-- [2026-12-20 08:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 vào main -->
+**Sau #2140:** cột "Nhánh P0" (63) nay là điểm của `main`.
