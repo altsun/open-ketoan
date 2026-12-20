@@ -22,6 +22,7 @@ import { sql } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
 import { getSetting } from '@bizcity/platform/core/settings';
+import type { AccountResolver } from './account-resolver.js';
 
 export const INTERNAL_UNIT_POLICY_KEY = 'bizcity.ke_toan.internal_unit_boundary';
 export type InternalUnitPolicy = 'cost_group' | 'mapping';
@@ -146,6 +147,15 @@ export async function transferPairBranchId(trx: Db, tenantId: string, doc: { doc
 }
 
 /** Lời giải thích cho người dùng khi chưa phân loại được — dùng chung cửa nạp và giá vốn tháng. */
+// [2026-12-20 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19 (Q2): bên nhận hàng ghi phải trả nội bộ khi chính sách = mapping; một hàm cho cửa nạp và giá vốn tháng
+/**
+ * Tài khoản bên NHẬN hàng của phiếu chuyển kho (phía Có). Khác đơn vị công nợ theo chính sách `mapping` → phải trả nội bộ; các trường hợp
+ * khác (cùng đơn vị, `cost_group`) giữ tài khoản trung gian của bên xuất như trước. Đối soát 0260 đọc được cả hai cách ghi.
+ */
+export function receivingCounterAccount(resolver: AccountResolver, d: UnitDecision | undefined, sendingAccount: string): string {
+  return d?.policy === 'mapping' && d.state === 'different' ? resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ') : sendingAccount;
+}
+
 export function unresolvedMessage(d: UnitDecision, from: string, to: string | null | undefined): string {
   if (d.reason === 'missing_counter') return `Chưa xác định được chi nhánh bên kia (${to || 'không ghi mã'}) của phiếu có giá trị. Thêm chi nhánh hoặc khai mã tham chiếu ở DM02 rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
   const who = d.reason.startsWith('to_') ? (to ?? 'bên kia') : d.reason.startsWith('from_') ? from : `${from} ↔ ${to ?? '?'}`;

@@ -5,7 +5,8 @@
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: form đề nghị điều chuyển (đóng góp)
 import { useMemo, useState } from 'react';
-import { BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+// [2026-12-20 10:24 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hàng dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
+import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { KHO_TRANSFERS, M, P_DUYET, P_LAP, STATUS, qtyText, today, type DanhMuc, type Hang, type Phieu } from '../lib';
 
 type Row = { key: number; sku: string; name: string; unit: string; qty: string; note: string; lotNo: string; expDate: string };
@@ -25,6 +26,7 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
+  const { t } = useT();
   const [branch, setBranch] = useState(phieu?.branchCode ?? branchCode);
   const [toBranch, setToBranch] = useState(phieu?.toBranchCode ?? '');
   const [partnerCode, setPartnerCode] = useState(phieu?.partner?.code ?? '');
@@ -140,35 +142,36 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
         <div style={{ gridColumn: '1 / -1' }}><Field label="Ghi chú" full><input className="input" name="note" value={note} disabled={!editable} onChange={(e) => setNote(e.target.value)} title="Ghi chú đề nghị" /></Field></div>
       </div>
       <div data-field="lines" style={{ marginTop: 2, minWidth: 0, overflowX: 'auto' }}>{msg('lines')}
-        <table className="grid full">
-          <thead><tr>
-            <th style={{ width: 36 }} title="Số thứ tự">#</th><th title="Mã hàng">Mã hàng</th><th title="Tên hàng">Tên hàng</th><th title="ĐVT nhỏ nhất">ĐVT</th>
-            <th className="num" title="Tồn kho xuất của chi nhánh đề nghị (ĐVT nhỏ nhất)">Tồn</th><th className="num" title="Số lượng điều chuyển (≤ tồn)">SL</th>
-            <th title="Số lô (không bắt buộc)">Số lô</th><th title="Hạn dùng dd/mm/yyyy hoặc yyyy-mm-dd">Hạn dùng</th><th title="Ghi chú dòng">Ghi chú</th>{editable && <th />}
-          </tr></thead>
-          <tbody>{rows.map((r, i) => {
-            const h = info.get(r.sku);
-            const over = h && Number(r.qty) > h.stock;
-            return (
-              <tr key={r.key}>
-                <td className="muted">{i + 1}</td>
-                <td data-field={`lines[${i}].sku`} style={{ minWidth: 220 }}>{editable ? <ItemPicker value={r.sku} onChange={(v) => setRow(r.key, { sku: v, name: '', unit: '' })} placeholder="Chọn mặt hàng" /> : r.sku}{msg(`lines[${i}].sku`)}</td>
-                <td>{h?.name || r.name}</td>
-                <td>{h?.unit || r.unit}</td>
-                <td className="num">{h ? qtyText(h.stock) : ''}</td>
-                <td data-field={`lines[${i}].qty`} className="num" style={{ width: 100 }}>
+        <BangDong<Row> className="full" rows={rows} rowKey={(r) => String(r.key)} rongToiThieu={980}
+          cot={[
+            { key: 'stt', ten: '#', title: t('ketoan:field.index'), rong: 36, oClass: () => 'muted', o: (_r, i) => i + 1 },
+            { key: 'sku', ten: t('ketoan:item.code'), title: t('ketoan:item.code'), rong: 220, o: (r, i) => (
+              <div data-field={`lines[${i}].sku`}>{editable ? <ItemPicker value={r.sku} onChange={(v) => setRow(r.key, { sku: v, name: '', unit: '' })} placeholder={t('de-nghi-dieu-chuyen:tbl.pick_item')} /> : r.sku}{msg(`lines[${i}].sku`)}</div>
+            ) },
+            { key: 'name', ten: t('ketoan:item.name'), title: t('ketoan:item.name'), o: (r) => info.get(r.sku)?.name || r.name },
+            { key: 'unit', ten: t('ketoan:item.unit_short'), title: t('de-nghi-dieu-chuyen:tbl.unit_base'), o: (r) => info.get(r.sku)?.unit || r.unit },
+            { key: 'stock', ten: t('ketoan:stock.on_hand'), title: t('de-nghi-dieu-chuyen:tbl.kho04_stock'), so: true, o: (r) => { const h = info.get(r.sku); return h ? qtyText(h.stock) : ''; } },
+            { key: 'qty', ten: t('ketoan:item.quantity_short'), title: t('de-nghi-dieu-chuyen:tbl.kho04_qty'), so: true, rong: 100, o: (r, i) => {
+              const h = info.get(r.sku);
+              const over = h && Number(r.qty) > h.stock;
+              return (
+                <div data-field={`lines[${i}].qty`}>
                   {editable ? <input className={`input num${over ? ' is-invalid' : ''}`} name={`lines.${i}.qty`} type="number" min={0} step="any" value={r.qty}
-                    title={over ? `Chỉ còn ${h?.stock}` : 'Số lượng điều chuyển'} onChange={(e) => setRow(r.key, { qty: e.target.value })} /> : qtyText(Number(r.qty))}
-                  {msg(`lines[${i}].qty`)}</td>
-                <td>{editable ? <input className="input" value={r.lotNo} onChange={(e) => setRow(r.key, { lotNo: e.target.value })} title="Số lô" /> : r.lotNo}</td>
-                <td data-field={`lines[${i}].expDate`}>{editable ? <input className="input" value={r.expDate} placeholder="dd/mm/yyyy" onChange={(e) => setRow(r.key, { expDate: e.target.value })} title="Hạn dùng" /> : r.expDate}{msg(`lines[${i}].expDate`)}</td>
-                <td>{editable ? <input className="input" value={r.note} onChange={(e) => setRow(r.key, { note: e.target.value })} title="Ghi chú dòng" /> : r.note}</td>
-                {editable && <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [blank()]))}>×</button></td>}
-              </tr>
-            );
-          })}</tbody>
-        </table>
-        {editable && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setRows((rs) => [...rs, blank()])} title="Thêm một dòng hàng">+ Thêm dòng</button>}
+                    title={over ? t('de-nghi-dieu-chuyen:tbl.only_left', { n: qtyText(h.stock) }) : t('de-nghi-dieu-chuyen:tbl.kho04_qty')} onChange={(e) => setRow(r.key, { qty: e.target.value })} /> : qtyText(Number(r.qty))}
+                  {msg(`lines[${i}].qty`)}
+                </div>
+              );
+            } },
+            { key: 'lot', ten: t('ketoan:stock.lot_number'), title: t('de-nghi-dieu-chuyen:tbl.lot_optional'), o: (r) => (editable ? <input className="input" value={r.lotNo} onChange={(e) => setRow(r.key, { lotNo: e.target.value })} title={t('ketoan:stock.lot_number')} /> : r.lotNo) },
+            { key: 'exp', ten: t('ketoan:stock.expiry'), title: t('de-nghi-dieu-chuyen:tbl.exp_format'), o: (r, i) => (
+              <div data-field={`lines[${i}].expDate`}>{editable ? <input className="input" value={r.expDate} placeholder="dd/mm/yyyy" onChange={(e) => setRow(r.key, { expDate: e.target.value })} title={t('ketoan:stock.expiry')} /> : r.expDate}{msg(`lines[${i}].expDate`)}</div>
+            ) },
+            { key: 'note', ten: t('ketoan:field.notes'), title: t('de-nghi-dieu-chuyen:tbl.line_note'), o: (r) => (editable ? <input className="input" value={r.note} onChange={(e) => setRow(r.key, { note: e.target.value })} title={t('de-nghi-dieu-chuyen:tbl.line_note')} /> : r.note) },
+            { key: 'bo', ten: '', title: t('ketoan:action.remove_line'), an: !editable, rong: 36, o: (r) => (
+              <button type="button" className="btn btn-xs" title={t('ketoan:action.remove_line')} onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [blank()]))}>×</button>
+            ) },
+          ]} />
+        {editable && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setRows((rs) => [...rs, blank()])} title={t('de-nghi-dieu-chuyen:tbl.add_item_line')}>+ {t('ketoan:action.add_line')}</button>}
       </div>
       </div>
     </Modal>

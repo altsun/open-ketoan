@@ -8,7 +8,8 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: form lập phiếu xuất điều chỉnh BH06 (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, NgayInput } from '@ketoan/ui-kit';
+// [2026-12-20 10:26 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hàng dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
+import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, NgayInput } from '@ketoan/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, excluded, fieldErrors, money, type DanhMuc, type HangInfo, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 
@@ -36,6 +37,7 @@ export interface PhieuXuatFormProps {
 
 export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, onSaved, onCopy }: PhieuXuatFormProps) {
   const api = useApi();
+  const { t } = useT();
   const can = useCan();
   const qc = useQueryClient();
   const src = phieu ?? copyFrom ?? null;
@@ -168,6 +170,15 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
 
   const close = () => { if (!dirty || window.confirm('Bỏ thay đổi chưa lưu?')) onClose(); };
   const bad = (k: string) => (errs[k] ? { borderColor: '#d93025' } : undefined);
+  /** Số liệu tính theo dòng (danh mục, ĐVT, lô, giá bán, dưới giá vốn) — dùng chung cho các ô của BangDong. */
+  const xet = (r: Row) => {
+    const h = info.get(r.sku.trim());
+    const units = h?.units ?? [];
+    const lotList = lotsOf(r.sku.trim());
+    const price = units.find((u) => u.unit === (r.unit || h?.baseUnit))?.price;
+    const below = head.priced && h?.unitCost != null && Number(r.unitPrice || 0) / (units.find((u) => u.unit === (r.unit || h.baseUnit))?.ratio ?? 1) < h.unitCost * (1 + (h.taxRate ?? 0) / 100);
+    return { h, units, lotList, price, below };
+  };
   const msg = (k: string) => (errs[k] ? <div style={{ color: '#d93025', fontSize: 12 }}>{errs[k]}</div> : null);
   const total = rows.reduce((s, r) => s + (head.priced ? Number(r.qty || 0) * Number(r.unitPrice || 0) : 0), 0);
   const title = phieu ? `Phiếu xuất điều chỉnh ${phieu.docNo} — ${STATUS[phieu.status] ?? phieu.status}` : copyFrom ? `Chép từ ${copyFrom.docNo} (nháp mới)` : 'Thêm phiếu xuất điều chỉnh';
@@ -232,63 +243,51 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
 
         <div data-field="lines" style={{ marginTop: 12, overflowX: 'auto' }}>
           {msg('lines')}
-          <table className="grid" style={{ width: '100%' }}>
-            <thead><tr>
-              <th>#</th><th>Mã hàng</th><th>Tên</th><th>ĐVT</th><th>SL</th><th>Tồn kho</th><th>Lô</th><th>Hạn dùng</th>
-              {head.priced && <><th>Đơn giá (gồm thuế)</th><th>Thuế</th><th>Thành tiền</th></>}<th />
-            </tr></thead>
-            <tbody>
-              {rows.map((r, i) => {
-                const h = info.get(r.sku.trim());
-                const units = h?.units ?? [];
-                const lotList = lotsOf(r.sku.trim());
-                const price = units.find((u) => u.unit === (r.unit || h?.baseUnit))?.price;
-                const below = head.priced && h?.unitCost != null && Number(r.unitPrice || 0) / (units.find((u) => u.unit === (r.unit || h.baseUnit))?.ratio ?? 1) < h.unitCost * (1 + (h.taxRate ?? 0) / 100);
-                return (
-                  <tr key={r.key}>
-                    <td>{i + 1}</td>
-                    <td data-field={`lines[${i}].sku`} style={{ minWidth: 180 }}>
-                      {readOnly ? r.sku : <ItemPicker value={r.sku} onChange={(v) => setRow(r.key, { sku: v, unit: '', lotNo: '', expDate: '', unitPrice: '' })} placeholder="Chọn mặt hàng đang dùng" />}
-                      {msg(`lines[${i}].sku`)}
-                    </td>
-                    <td>{h?.name ?? ''}</td>
-                    <td>
-                      <select className="input" name="unit" value={r.unit || h?.baseUnit || ''} disabled={readOnly || !h} onChange={(e) => setRow(r.key, { unit: e.target.value, unitPrice: '' })}>
-                        {units.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (${u.ratio} ${h?.baseUnit})` : ''}</option>)}
-                      </select>
-                    </td>
-                    <td data-field={`lines[${i}].qty`}>
-                      <input className="input" name="qty" inputMode="numeric" value={r.qty} disabled={readOnly} onChange={(e) => setRow(r.key, { qty: e.target.value })} style={{ width: 80, ...bad(`lines[${i}].qty`) }} />
-                      {msg(`lines[${i}].qty`)}
-                    </td>
-                    <td>{h ? `${h.stock} ${h.baseUnit}` : ''}</td>
-                    <td>
-                      {lotList.length && !readOnly
-                        ? <select className="input" name="lotNo" value={r.lotNo} onChange={(e) => { const l = lotList.find((x) => x.lotNo === e.target.value); setRow(r.key, { lotNo: e.target.value, expDate: l?.expDate ?? '' }); }}>
-                            <option value="">Tự chọn (hạn sớm nhất)</option>
-                            {lotList.map((l) => <option key={`${l.lotNo}|${l.expDate}`} value={l.lotNo}>{l.lotNo || '(không số)'} — còn {l.available}</option>)}
-                          </select>
-                        : <input className="input" name="lotNo" value={r.lotNo} disabled={readOnly} placeholder="Trống = tự chọn" onChange={(e) => setRow(r.key, { lotNo: e.target.value })} style={{ width: 100 }} />}
-                    </td>
-                    <td><NgayInput className="input" name="expDate" value={r.expDate} disabled={readOnly} onChange={(e) => setRow(r.key, { expDate: e.target.value })} /></td>
-                    {head.priced && <>
-                      <td data-field={`lines[${i}].unitPrice`}>
-                        <input className="input" name="unitPrice" inputMode="numeric" value={r.unitPrice || (price != null && !readOnly ? String(price) : r.unitPrice)} disabled={readOnly}
-                          onChange={(e) => setRow(r.key, { unitPrice: e.target.value })} style={{ width: 110, ...bad(`lines[${i}].unitPrice`) }} />
-                        {below && <div style={{ color: '#b45309', fontSize: 12 }}>Dưới giá vốn — vẫn lưu được, có ghi nhật ký</div>}
-                      </td>
-                      <td>{h?.taxCode ?? ''}</td>
-                      <td style={{ textAlign: 'right' }}>{money(Number(r.qty || 0) * Number(r.unitPrice || price || 0))}</td>
-                    </>}
-                    <td>{!readOnly && rows.length > 1 && <button type="button" className="btn btn-xs" onClick={() => { setRows((rs) => rs.filter((x) => x.key !== r.key)); setDirty(true); }}>×</button>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <BangDong<Row> className="full" rows={rows} rowKey={(r) => r.key} rongToiThieu={head.priced ? 1200 : 900}
+            cot={[
+              { key: 'stt', ten: '#', title: t('ketoan:field.index'), rong: 36, oClass: () => 'muted', o: (_r, i) => i + 1 },
+              { key: 'sku', ten: t('ketoan:item.code'), title: t('ketoan:item.code'), rong: 180, o: (r, i) => (
+                <div data-field={`lines[${i}].sku`}>
+                  {readOnly ? r.sku : <ItemPicker value={r.sku} onChange={(v) => setRow(r.key, { sku: v, unit: '', lotNo: '', expDate: '', unitPrice: '' })} placeholder={t('xuat-dieu-chinh:tbl.pick_item_active')} />}
+                  {msg(`lines[${i}].sku`)}
+                </div>
+              ) },
+              { key: 'name', ten: t('ketoan:item.name'), title: t('ketoan:item.name'), o: (r) => xet(r).h?.name ?? '' },
+              { key: 'unit', ten: t('ketoan:item.unit_short'), title: t('ketoan:item.unit_short'), o: (r) => { const { h, units } = xet(r); return (
+                <select className="input" name="unit" value={r.unit || h?.baseUnit || ''} disabled={readOnly || !h} title={readOnly ? t('bang:voucher.view_only') : !h ? t('xuat-dieu-chinh:tbl.pick_item_first') : t('ketoan:item.unit_short')} onChange={(e) => setRow(r.key, { unit: e.target.value, unitPrice: '' })}>
+                  {units.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (${u.ratio} ${h?.baseUnit})` : ''}</option>)}
+                </select>
+              ); } },
+              { key: 'qty', ten: t('ketoan:item.quantity_short'), title: t('ketoan:item.quantity'), so: true, o: (r, i) => (
+                <div data-field={`lines[${i}].qty`}>
+                  <input className="input num" name="qty" inputMode="numeric" value={r.qty} disabled={readOnly} title={readOnly ? t('bang:voucher.view_only') : t('ketoan:item.quantity')} onChange={(e) => setRow(r.key, { qty: e.target.value })} style={{ width: 80, ...bad(`lines[${i}].qty`) }} />
+                  {msg(`lines[${i}].qty`)}
+                </div>
+              ) },
+              { key: 'stock', ten: t('ketoan:stock.on_hand_full'), title: t('ketoan:stock.on_hand_full'), so: true, o: (r) => { const { h } = xet(r); return h ? `${h.stock} ${h.baseUnit}` : ''; } },
+              { key: 'lot', ten: t('ketoan:stock.lot_number'), title: t('ketoan:stock.lot_number'), o: (r) => { const { lotList } = xet(r); return lotList.length && !readOnly
+                ? <select className="input" name="lotNo" value={r.lotNo} title={t('ketoan:stock.lot_number')} onChange={(e) => { const l = lotList.find((x) => x.lotNo === e.target.value); setRow(r.key, { lotNo: e.target.value, expDate: l?.expDate ?? '' }); }}>
+                    <option value="">{t('xuat-dieu-chinh:tbl.lot_auto')}</option>
+                    {lotList.map((l) => <option key={`${l.lotNo}|${l.expDate}`} value={l.lotNo}>{t('xuat-dieu-chinh:tbl.lot_left', { lot: l.lotNo || t('xuat-dieu-chinh:tbl.lot_none'), n: l.available })}</option>)}
+                  </select>
+                : <input className="input" name="lotNo" value={r.lotNo} disabled={readOnly} title={readOnly ? t('bang:voucher.view_only') : t('ketoan:stock.lot_number')} placeholder={t('xuat-dieu-chinh:tbl.lot_auto_short')} onChange={(e) => setRow(r.key, { lotNo: e.target.value })} style={{ width: 100 }} />; } },
+              { key: 'exp', ten: t('ketoan:stock.expiry'), title: t('ketoan:stock.expiry'), o: (r) => <NgayInput className="input" name="expDate" value={r.expDate} disabled={readOnly} title={readOnly ? t('bang:voucher.view_only') : t('ketoan:stock.expiry')} onChange={(e) => setRow(r.key, { expDate: e.target.value })} /> },
+              { key: 'price', ten: t('xuat-dieu-chinh:tbl.price_incl_h'), title: t('xuat-dieu-chinh:tbl.price_incl'), so: true, an: !head.priced, o: (r, i) => { const { price, below } = xet(r); return (
+                <div data-field={`lines[${i}].unitPrice`}>
+                  <input className="input num" name="unitPrice" inputMode="numeric" value={r.unitPrice || (price != null && !readOnly ? String(price) : r.unitPrice)} disabled={readOnly}
+                    title={readOnly ? t('bang:voucher.view_only') : t('xuat-dieu-chinh:tbl.price_incl')} onChange={(e) => setRow(r.key, { unitPrice: e.target.value })} style={{ width: 110, ...bad(`lines[${i}].unitPrice`) }} />
+                  {below && <div style={{ color: '#b45309', fontSize: 12, whiteSpace: 'normal' }}>{t('xuat-dieu-chinh:tbl.below_cost')}</div>}
+                </div>
+              ); } },
+              { key: 'tax', ten: t('ketoan:tax'), title: t('ketoan:tax'), an: !head.priced, o: (r) => xet(r).h?.taxCode ?? '' },
+              { key: 'amount', ten: t('ketoan:amount.line'), title: t('ketoan:amount.line'), so: true, an: !head.priced, o: (r) => money(Number(r.qty || 0) * Number(r.unitPrice || xet(r).price || 0)) },
+              { key: 'bo', ten: '', title: t('ketoan:action.remove_line'), an: readOnly, rong: 36, o: (r) => (rows.length > 1
+                ? <button type="button" className="btn btn-xs" title={t('ketoan:action.remove_line')} onClick={() => { setRows((rs) => rs.filter((x) => x.key !== r.key)); setDirty(true); }}>×</button>
+                : null) },
+            ]} />
           {!readOnly && (
             <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
-              <button type="button" className="btn btn-xs" onClick={() => { setRows((rs) => [...rs, blankRow()]); setDirty(true); }}>+ Thêm dòng</button>
+              <button type="button" className="btn btn-xs" title={t('xuat-dieu-chinh:tbl.add_item_line')} onClick={() => { setRows((rs) => [...rs, blankRow()]); setDirty(true); }}>+ {t('ketoan:action.add_line')}</button>
               {can('catalog:write') && <a href="/danh-muc/mat-hang" target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>+ Thêm mặt hàng (Danh mục mặt hàng)</a>}
             </div>
           )}

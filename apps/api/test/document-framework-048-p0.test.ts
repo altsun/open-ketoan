@@ -27,7 +27,7 @@ import { INVENTORY_DIAGNOSTICS } from '@ketoan/kernel/modules/inventory/inventor
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
-type T = { ctx: TestCtx; id: string; ids: Map<string, string>; acc: { transit: string; recv: string } };
+type T = { ctx: TestCtx; id: string; ids: Map<string, string>; acc: { transit: string; recv: string; pay: string } };
 const ok = <X = unknown>(r: { status: number; body: any }) => { expect([200, 201], JSON.stringify(r.body)).toContain(r.status); return r.body.data as X; };
 const posted = (r: { status: number; body: any }) => expect(r.body.data?.status, JSON.stringify(r.body)).toBe('posted');
 const KEY = 'bizcity.ke_toan.internal_unit_boundary';
@@ -37,7 +37,7 @@ async function tenant(): Promise<T> {
   const id = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   const defs = (ok<{ key: string; accountCode: string | null }[]>(await call(ctx, 'GET', '/api/v1/posting/defaults')));
   const pick = (k: string) => defs.find((d) => d.key === k)?.accountCode ?? '';
-  return { ctx, id, ids: new Map(), acc: { transit: pick('goods_in_transit'), recv: pick('internal_receivable_goods') || pick('internal_receivable') } };
+  return { ctx, id, ids: new Map(), acc: { transit: pick('goods_in_transit'), recv: pick('internal_receivable_goods') || pick('internal_receivable'), pay: pick('internal_payable') } };
 }
 async function branches(t: T, list: { code: string; group?: string }[]) {
   for (const b of list) {
@@ -66,10 +66,17 @@ async function cogsLines(t: T) {
   const r = await sql<{ b: string; a: string; p: string | null; n: string }>`
     SELECT b.code AS b, l.account_code AS a, p.code AS p, sum(l.debit - l.credit)::text AS n
       FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = l.branch_id LEFT JOIN partners p ON p.id = l.partner_id
-     WHERE l.tenant_id = ${t.id}::bigint AND e.doc_type = 'cogs' AND l.account_code IN (${t.acc.transit}, ${t.acc.recv})
+     WHERE l.tenant_id = ${t.id}::bigint AND e.doc_type = 'cogs' AND l.account_code IN (${t.acc.transit}, ${t.acc.recv}, ${t.acc.pay})
      GROUP BY 1, 2, 3 HAVING sum(l.debit - l.credit) <> 0 ORDER BY 1, 2, 3`.execute(db);
-  return r.rows.map((x) => `${x.b} ${x.a === t.acc.transit ? 'transit' : 'recv'}${x.p ? ` ${x.p}` : ''} ${Number(x.n)}`);
+  return r.rows.map((x) => `${x.b} ${x.a === t.acc.transit ? 'transit' : x.a === t.acc.pay ? 'pay' : 'recv'}${x.p ? ` ${x.p}` : ''} ${Number(x.n)}`);
 }
+// [2026-12-20 09:02 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19: bên nhận ghi phải trả nội bộ nên hai chiều S-NA1 ↔ S-HT1 tách hai tài khoản, không bù trừ trên phải thu
+/** Bốn dòng mong đợi của cặp S-NA1 ↔ S-HT1 (chính sách mapping): nguoc = giá trị chiều S-HT1 → S-NA1; hiệu hai chiều vẫn bằng số của đơn vị L. */
+const haiChieu = (l: string[]) => {
+  const nguoc = Number(l.find((x) => x.startsWith('S-HT1 recv CN-S-NA1 '))?.split(' ')[3] ?? NaN);
+  expect(nguoc).toBeGreaterThan(0);
+  return [`S-HT1 recv CN-S-NA1 ${nguoc}`, `S-HT1 pay CN-S-NA1 ${-(A.ht + nguoc)}`, `S-NA1 recv CN-S-HT1 ${A.ht + nguoc}`, `S-NA1 pay CN-S-HT1 ${-nguoc}`];
+};
 const unresolvedCheck = INVENTORY_DIAGNOSTICS.find((c) => c.code === 'INTERNAL_UNIT_UNRESOLVED')!;
 const diag = (t: T) => db.transaction().execute((trx) => unresolvedCheck.run(trx as never, { tenantId: t.id, from: '2026-11-01', to: '2026-11-30' } as never)) as Promise<{ count: number; sample: string[] }>;
 
@@ -145,12 +152,11 @@ describe('PHASE-048 P0 — đơn vị công nợ nội bộ', () => {
     expect(A.ht).toBeGreaterThan(0);
     expect(A.rieng).toBeGreaterThan(0);
     expect(A.w).toBeGreaterThan(0);
-    expect(lines).toEqual([
-      `S-HT1 recv CN-S-NA1 ${-A.ht}`,
-      `S-NA1 recv CN-S-HT1 ${A.ht}`,
+    expect([...lines].sort()).toEqual([
+      ...haiChieu(lines),
       `S-NA1 transit ${A.rieng}`,
       `S-NA2 transit ${-A.rieng}`,
-    ]);
+    ].sort());
   });
 
   it('không bật chính sách: L (cost_group) giữ nguyên cách cũ — cùng nhóm giá vốn là một đơn vị, hai bên trống là một đơn vị', async () => {
@@ -179,15 +185,14 @@ describe('PHASE-048 P0 — đơn vị công nợ nội bộ', () => {
     const c = await costing(M);
     expect(c.unresolvedUnits).toBeUndefined();
     const once = await cogsLines(M);
-    expect(once).toEqual([
-      `S-HT1 recv CN-S-NA1 ${-A.ht}`,
-      `S-NA1 recv CN-S-HT1 ${A.ht}`,
+    expect([...once].sort()).toEqual([
+      ...haiChieu(once),
       `S-NA1 transit ${A.rieng + A.w}`,
       `S-NA2 transit ${-A.rieng}`,
       `S-W transit ${-A.w}`,
       'S-Y transit 20000',
       'S-Z transit -20000',
-    ]);
+    ].sort());
     // T01: giá vốn tháng từng chi nhánh của M bằng L (cùng đầu vào) — chính sách không đổi giá bình quân / giá trị tồn.
     const totals = async (t: T) => (await sql<{ b: string; n: string }>`SELECT b.code AS b, sum(l.debit)::text AS n FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id
       JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t.id}::bigint AND e.doc_type = 'cogs' GROUP BY 1 ORDER BY 1`.execute(db)).rows.map((r) => `${r.b} ${Number(r.n)}`);

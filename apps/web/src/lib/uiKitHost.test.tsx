@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
-import { NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
+import { BangDong, NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type CotDong, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
 import { installUiKit } from './uiKitHost';
 
 const ve = (n: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider>);
@@ -64,6 +64,40 @@ describe('@ketoan/ui-kit NhapExcel (§3h)', () => {
     const h = ve(<NhapExcel loai={loai} onClose={khong} />);
     expect(h).toContain('Hồ sơ thử');
     expect(h).toContain('Khung giao diện chưa hỗ trợ nhập Excel.');
+    installUiKit();
+  });
+});
+
+// [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — BIZCITY-EXTENSION 1.11.0-draft §3i: hàm chuyển BangDong — có khung thì vẽ bảng nhập dòng của app, khung cũ vẽ bảng tối giản cùng chữ ký (đóng góp)
+describe('@ketoan/ui-kit BangDong (§3i)', () => {
+  type Dong = { ma: string; sl: number };
+  const rows: Dong[] = [{ ma: 'A1', sl: 2 }, { ma: 'B2', sl: 5 }];
+  const cot: CotDong<Dong>[] = [
+    { key: 'ma', ten: 'Mã hàng', o: (d, i) => `${i}:${d.ma}` },
+    { key: 'sl', ten: 'SL', so: true, o: (d) => d.sl, cong: 7 },
+    { key: 'an', ten: 'Ẩn', an: true, o: () => 'x' },
+  ];
+  it('khung cấp bản thật: vẽ BangDong của app — chỉ số dòng đúng vị trí, cột số căn phải, dòng cộng, cột ẩn không vẽ', () => {
+    installUiKit();
+    const h = ve(<BangDong rows={rows} cot={cot} rowKey={(d) => d.ma} nhanCong="Cộng" />);
+    expect(h).toContain('bang-dong-khung');
+    expect(h).toContain('0:A1');
+    expect(h).toContain('1:B2');
+    expect(h).toContain('Cộng');
+    expect(h).not.toContain('Ẩn');
+  });
+  it('không có dòng: hiện câu trong', () => {
+    installUiKit();
+    expect(ve(<BangDong rows={[]} cot={cot} rowKey={(d) => d.ma} trong="Chưa có dòng" />)).toContain('Chưa có dòng');
+  });
+  it('khung cũ không cấp BangDong: vẽ bảng tối giản lớp grid, cùng chữ ký, không vỡ màn', () => {
+    provideUiKit({} as UiKitImpl);
+    const h = ve(<BangDong rows={rows} cot={cot} rowKey={(d) => d.ma} nhanCong="Cộng" dongThem={<button type="button">Thêm dòng</button>} />);
+    expect(h).toContain('class="grid"');
+    expect(h).toContain('1:B2');
+    expect(h).toMatch(/class="num">7/);
+    expect(h).toContain('Thêm dòng');
+    expect(h).not.toContain('Ẩn');
     installUiKit();
   });
 });

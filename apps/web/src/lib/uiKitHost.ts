@@ -12,7 +12,7 @@ import { BranchCheckList, CayChiNhanhLoc, FilterLayout, SideKy } from '@/compone
 import { BranchPicker } from '@/components/filters';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: §3f — thanh danh sách chung (khuôn NT-MH-039) cho màn module (đóng góp)
-import { TheDanhSach, ThanhDanhSach } from '@/components/khung';
+import { BangDong, TheDanhSach, ThanhDanhSach } from '@/components/khung';
 import { ItemPicker } from '@/components/pickers';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/components/ui';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy (đóng góp)
@@ -54,6 +54,8 @@ export function installUiKit(): void {
     ChungTuKeToan: (p) => createElement(Suspense, { fallback: null }, createElement(ChungTuTheoKhoa, p)),
     NhapExcel: ({ loai, onClose }) => createElement(Suspense, { fallback: null },
       createElement(NhapExcelWizard, { loai: { ...loai, nhom: 'Module', listPath: loai.listPath ?? '' }, onClose })),
+    // [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — BIZCITY-EXTENSION 1.11.0-draft §3i: bảng nhập dòng của khung cho màn module, props trùng tên (đóng góp)
+    BangDong: BangDong as never,
     api: {
       get: (path, query) => api.get(path, query),
       getPage: (path, query) => api.getPage(path, query),
