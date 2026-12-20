@@ -37,7 +37,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
 import type { PostingPart } from './stock.rule.js';
-import { assertUnitResolved } from '../internal-unit.js';
+import { assertUnitResolved } from '../internal-unit.js'; import { companySide, shopMoneyAccount } from '../company-receipt.js'; // [2026-12-20 11:56 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: 13681 gắn nơi nhận tiền, thêm phía công ty
 function cashAccount(ctx: RuleContext, methodCode: string): string {
   const { account, isReceivable } = ctx.resolver.paymentAccount(methodCode);
   if (isReceivable) throw Errors.posting(`Hình thức ${methodCode} là ghi nợ, không phải tiền: không dùng cho phiếu tiền`);
@@ -91,7 +91,7 @@ export function buildPaymentParts(doc: CustomerPaymentDocument | SupplierPayment
   const reason = resolver.reason(doc.reasonCode, doc.docType);
   const counter = customer ? resolver.counterAccount(reason) : resolver.counterOr(reason, 'payable', 'tài khoản phải trả nhà cung cấp');
   const what = customer ? (receipt ? 'Thu tiền khách hàng' : 'Chi trả tiền khách hàng') : receipt ? 'Nhà cung cấp trả lại tiền' : 'Trả tiền nhà cung cấp';
-  const cash = cashAccount(ctx, doc.methodCode);
+  const h = customer ? ctx.holders?.get(doc.methodCode) : undefined; const cash = shopMoneyAccount(resolver, h, cashAccount(ctx, doc.methodCode)); const cashPartner = h && !h.own ? h.partnerId : partnerId;
   const builders = new Map<string, EntryBuilder>();
   const at = (branchId: string) => {
     if (!builders.has(branchId)) builders.set(branchId, new EntryBuilder());
@@ -101,8 +101,8 @@ export function buildPaymentParts(doc: CustomerPaymentDocument | SupplierPayment
   const tags = { biz: doc.docType, reason: doc.reasonCode ?? null, method: doc.methodCode };
   const sameBranch = (amount: number, description: string) =>
     receipt
-      ? at(b.branchId).add({ tags, part: 'payment', debitAccount: cash, creditAccount: counter, amount, debitPartnerId: partnerId, creditPartnerId: partnerId, description })
-      : at(b.branchId).add({ tags, part: 'payment', debitAccount: counter, creditAccount: cash, amount, debitPartnerId: partnerId, creditPartnerId: partnerId, description });
+      ? at(b.branchId).add({ tags, part: 'payment', debitAccount: cash, creditAccount: counter, amount, debitPartnerId: cashPartner, creditPartnerId: partnerId, description })
+      : at(b.branchId).add({ tags, part: 'payment', debitAccount: counter, creditAccount: cash, amount, debitPartnerId: partnerId, creditPartnerId: cashPartner, description });
 
   let allocated = 0;
   for (const line of doc.lines) {
@@ -115,16 +115,17 @@ export function buildPaymentParts(doc: CustomerPaymentDocument | SupplierPayment
     const ir = resolver.defaultAccount('internal_receivable', 'tài khoản phải thu nội bộ');
     const ip = resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ');
     if (receipt) {
-      at(b.branchId).add({ part: 'payment', debitAccount: cash, creditAccount: ip, amount: line.amount, debitPartnerId: partnerId, creditPartnerId: target.partnerId, description: `Thu hộ ${target.code}` });
+      at(b.branchId).add({ part: 'payment', debitAccount: cash, creditAccount: ip, amount: line.amount, debitPartnerId: cashPartner, creditPartnerId: target.partnerId, description: `Thu hộ ${target.code}` });
       at(target.id).add({ part: 'payment', debitAccount: ir, creditAccount: counter, amount: line.amount, debitPartnerId: b.branchPartnerId, creditPartnerId: partnerId, description: `${b.branchCode} thu hộ` });
     } else {
-      at(b.branchId).add({ part: 'payment', debitAccount: ir, creditAccount: cash, amount: line.amount, debitPartnerId: target.partnerId, creditPartnerId: partnerId, description: `Trả hộ ${target.code}` });
+      at(b.branchId).add({ part: 'payment', debitAccount: ir, creditAccount: cash, amount: line.amount, debitPartnerId: target.partnerId, creditPartnerId: cashPartner, description: `Trả hộ ${target.code}` });
       at(target.id).add({ part: 'payment', debitAccount: counter, creditAccount: ip, amount: line.amount, debitPartnerId: partnerId, creditPartnerId: b.branchPartnerId, description: `${b.branchCode} trả hộ` });
     }
   }
   const rest = doc.totals.total - allocated;
   if (rest > 0.004) sameBranch(rest, `${what}: phần chưa phân bổ, ghi vào công nợ ${customer ? 'khách' : 'nhà cung cấp'}`);
 
+  const company = companySide(resolver, h, Math.max(doc.totals.total, allocated), receipt ? 'in' : 'out');
   resolver.assertComplete();
-  return [...builders].map(([branchId, eb]) => ({ branchId, lines: eb.toLines() }));
+  return [...[...builders].map(([branchId, eb]) => ({ branchId, lines: eb.toLines() })), ...company];
 }

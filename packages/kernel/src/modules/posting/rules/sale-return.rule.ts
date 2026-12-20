@@ -20,7 +20,7 @@ import type { SaleReturnDocument } from '@ketoan/contracts';
 import type { DraftLine } from '../../ledger/ledger.types.js';
 import { EntryBuilder } from '../entry-builder.js';
 import { lineTags, type RuleContext } from './sale.rule.js';
-import type { PostingPart } from './stock.rule.js';
+import type { PostingPart } from './stock.rule.js'; import { companySide, shopMoneyAccount } from '../company-receipt.js'; // [2026-12-20 11:56 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: 13681 gắn nơi nhận tiền, thêm phía công ty
 
 export function buildSaleReturnParts(doc: SaleReturnDocument, ctx: RuleContext): PostingPart[] {
   const { resolver, partnerId } = ctx;
@@ -32,11 +32,11 @@ export function buildSaleReturnParts(doc: SaleReturnDocument, ctx: RuleContext):
   for (const pay of doc.payments) {
     const { account, isReceivable, partnerId: holder } = resolver.paymentAccount(pay.methodCode);
     if (isReceivable || !account) continue;
-    const b = new EntryBuilder();
+    const b = new EntryBuilder(); const h = ctx.holders?.get(pay.methodCode);
     b.add({
       part: 'payment',
       debitAccount: counter,
-      creditAccount: account,
+      creditAccount: shopMoneyAccount(resolver, h, account),
       amount: Math.abs(pay.amount),
       debitPartnerId: partnerId,
       // Tài khoản của hình thức thanh toán: đối tượng nhận hộ nếu có, không thì khách (ví dụ voucher 1388).
@@ -52,6 +52,7 @@ export function buildSaleReturnParts(doc: SaleReturnDocument, ctx: RuleContext):
       noInvoice: true,
       docType: 'customer_payment',
     });
+    parts.push(...companySide(resolver, h, Math.abs(pay.amount), 'out', { docNo: pay.reference || doc.docNo, reasonCode: payReason?.code, noInvoice: true, docType: 'customer_payment' }));
   }
 
   resolver.assertComplete();

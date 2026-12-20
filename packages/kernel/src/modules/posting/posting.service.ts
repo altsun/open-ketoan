@@ -29,7 +29,7 @@ import { buildPurchaseParts, buildPurchaseReturnParts } from './rules/purchase.r
 import { buildStockAdjustmentLines, buildTransferParts, type PostingPart } from './rules/stock.rule.js';
 import { buildCashTransferParts, buildPaymentParts } from './rules/cash.rule.js';
 import { buildManualJournalParts } from './rules/journal.rule.js'; import { buildPayrollParts } from './rules/payroll.rule.js'; // [2026-12-09 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: luật bảng lương
-import { stripPairTags } from './pair-tags.js';
+import { stripPairTags } from './pair-tags.js'; import { loadMoneyHolders } from './company-receipt.js'; // [2026-12-20 11:56 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: 13681 gắn nơi nhận tiền, thêm phía công ty
 import type { PostingConfig } from '../posting-config/posting-config.repository.js';
 
 // [2026-11-08 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-13 (D004-10): danh sách đóng bảy cột E2 — khớp trigger guard_ledger_entry_mutation (0049); test db-rules / e2-header-audit so với CSDL
@@ -141,7 +141,7 @@ export const postingService = {
     const partners = doc.docType === 'manual_journal' ? await linePartners(trx, ctx.tenantId, doc.lines) : doc.docType === 'payroll' ? await linePartners(trx, ctx.tenantId, payrollPartnerRefs(doc)) : undefined; // [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): bảng lương tra mã đối tượng remitTo / advancePartnerCode
     // [2026-11-15 Nguyễn Văn Thủy] tài khoản do bộ định khoản tra theo Quy tắc hạch toán; không còn bảng quy tắc đè (đóng góp)
     // ledgerService.post bên dưới vẫn kiểm Nợ = Có, tài khoản chi tiết, đối tượng, kỳ khoá.
-    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
+    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners, holders: await loadMoneyHolders(trx, ctx.tenantId, doc, ctx.branchId, cfg) }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
     if (!parts.length) return []; // chứng từ 0 đồng: không có gì để ghi
     // Ghi mã lý do đã dùng (kể cả lý do mặc định) để sổ, bảng tổng hợp chứng từ tách được theo lý do.
     // Phiếu kế toán module lập không có lý do mặc định: chứng từ không ghi lý do thì lấy lý do của dòng đầu.
