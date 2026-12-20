@@ -9,7 +9,8 @@
  * bản chụp, trả `ledgerSynced: false` để máy bán nhắc báo kế toán. Gọi lại khi dòng đã ở bill Z → trả đơn như đã chuyển.
  * Chặn: dòng có tiền (đã thu tiền phải lên hoá đơn), đơn chưa hoàn tất, đơn đã huỷ.
  */
-import { Errors, defineAction, sql, z } from '@bizcity/module-sdk';
+import { Errors, defineAction, docRef, sql, z } from '@bizcity/module-sdk';
+import { withSourceVersion } from '../domain/einvoice-hold.js';
 import { LEDGER } from '@ketoan/ledger-port';
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
@@ -68,21 +69,23 @@ export default defineAction({
     if (!plan.snapshot) return plan.fresh.snapshot;
 
     // Bước 2 (sổ): phiên bản mới của chứng từ bán — lõi đảo bút toán cũ, ghi lại; dòng sổ kho của dòng Z cờ không hoá đơn. Lỗi sổ → huỷ cả lần chuyển.
-    if (plan.next) {
-      const r = await ctx.port(LEDGER).submit(plan.next);
-      if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ bán sau khi chuyển sang bill Z: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: plan.next.docKey });
+    // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: ghi lại chứng từ bán thì mang số bản đang có của đơn
+    const next = plan.next ? withSourceVersion(plan.next, (await ctx.documents.get(docRef('pos.order', plan.fresh.order_id))).version) : null;
+    if (next) {
+      const r = await ctx.port(LEDGER).submit(next);
+      if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ bán sau khi chuyển sang bill Z: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: next!.docKey });
     }
 
     // Bước 3 (module): lưu chứng từ mới + bản chụp, phát lại bản sao website.
     let change: OrderChange | null = null;
     await ctx.data.module(async (tx) => {
-      if (plan.next) {
-        const doc = JSON.stringify(plan.next);
-        if (plan.held) await sql`UPDATE mod_pos.einvoice_holds SET sale_doc = ${doc}::jsonb, ledger_version = ${plan.next.version}, updated_at = now() WHERE order_id = ${plan.fresh.order_id}`.execute(tx);
+      if (next) {
+        const doc = JSON.stringify(next);
+        if (plan.held) await sql`UPDATE mod_pos.einvoice_holds SET sale_doc = ${doc}::jsonb, ledger_version = ${next!.version}, updated_at = now() WHERE order_id = ${plan.fresh.order_id}`.execute(tx);
         else await sql`UPDATE mod_pos.orders SET sale_doc = ${doc}::jsonb WHERE order_id = ${plan.fresh.order_id}`.execute(tx);
       }
       change = await saveOrderChange(tx, plan.fresh, plan.snapshot);
-      ctx.evidence.note('pos.order.move-to-z', { code: plan.fresh.code, lineId, ...(plan.next ? { ledgerVersion: plan.next.version } : {}), ledgerSynced: plan.synced });
+      ctx.evidence.note('pos.order.move-to-z', { code: plan.fresh.code, lineId, ...(next ? { ledgerVersion: next.version } : {}), ledgerSynced: plan.synced });
     });
     if (change) await emitOrderChange(ctx, change);
     // ledgerSynced = false: đơn bán trước NT-BH-120 — sổ kho của dòng vẫn cờ có hoá đơn, máy bán nhắc báo kế toán.
