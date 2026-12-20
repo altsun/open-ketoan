@@ -14,7 +14,8 @@
 <!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — một khuôn MH11 cho mọi màn danh sách, không ngoại lệ (đóng góp) -->
 <!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
 <!-- [2026-12-16 10:19 PM khanhtd] PHASE-044 — 1.10.0-draft: §3h trình nhập Excel 4 bước dùng chung cho màn module (NhapExcel ở @ketoan/ui-kit) (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.10.0-draft · 2026-12-16 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-20 10:21 AM Võ Hoàng] PHASE-047 — 1.11.0-draft: §3i bảng nhập dòng BangDong ở @ketoan/ui-kit cho bảng nhỏ trong form của module (SC-UI-4 lượt C) (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.11.0-draft · 2026-12-20 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -274,6 +275,60 @@ export const NhapExcel: (p: { loai: ImportKind; onClose: () => void }) => ReactE
 **Ảnh hưởng (đề xuất, tệp mới `packages/ui-kit/src/nhap-excel.ts`).** Chỉ thêm (minor, VER-1): kiểu + hàm chuyển ở tệp mới, tái xuất ở `packages/ui-kit/src/index.tsx`, ô tuỳ chọn `NhapExcel?` ở `UiKitImpl`; `apps/web/src/lib/uiKitHost.ts` cấp bản thật. `NhapExcelWizard` và `apps/web/src/lib/nhapExcel.ts` không đổi. Module cũ không đổi.
 
 **Kiểm bằng.** typecheck; test: hàm chuyển vẽ trình nhập của app khi có khung, vẽ Modal báo chưa hỗ trợ khi không có.
+
+## 3i. Bảng nhập dòng `BangDong` ở `@ketoan/ui-kit` (1.11.0-draft)
+<!-- [2026-12-20 10:21 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: chữ chốt trước PR code (R-FLOW-2) (đóng góp) -->
+
+**Vấn đề.** Bảng nhỏ trong form của Core (dòng hàng của phiếu, điều khoản, lịch kỳ) đã dùng `BangDong` (`apps/web/src/components/khung/BangDong.tsx`) qua SC-UI-4 lượt A, B. Bảng đó có dòng 27px, tiêu đề dính, cột số căn phải, dòng cộng, ô trống có câu, chiều ngang tối thiểu có cuộn ngang. Màn của module chỉ import `@ketoan/ui-kit`; ở đó chỉ có `DataGrid`. `DataGrid` là lưới danh sách: có lọc, sắp xếp, thiết lập cột, Xuất Excel. Dùng nó cho bảng nhập dòng thì sai: lọc / sắp xếp làm lệch chỉ số dòng mà ô nhập dùng để sửa. Vì vậy module vẫn tự viết `<table>` thô cho dòng hàng của phiếu. SC-UI-4 còn nợ 7 bảng nhập dòng ở 5 màn module chưa có người giữ chỗ (đề nghị điều chuyển, xuất điều chỉnh, hai màn POS, cấu hình thư viện).
+
+**Lựa chọn.** Thêm hàm chuyển ở mặt tiền; bản thật là chính `BangDong` của app. Props là tập con của `BangDongProps` app. Đã loại ba cách:
+- (a) cho module import thẳng `@/components/khung`: nới R-BOUND;
+- (b) chép bảng vào ui-kit: hai bản, lệch CSS khung;
+- (c) dùng `DataGrid` với ô nhập trong `render`: lý do ở trên.
+
+```ts
+export interface CotDong<T> {                 // = CotDong của app
+  key: string;
+  ten: ReactNode;                             // tiêu đề cột
+  title?: string;                             // chú thích tiêu đề (bắt buộc khi ten không phải chữ)
+  so?: boolean;                               // cột số: căn phải
+  rong?: number | string;                     // độ rộng tối thiểu
+  o: (dong: T, i: number) => ReactNode;       // ô; i = chỉ số dòng trong rows (không đổi vì không lọc / sắp xếp)
+  oTitle?: (dong: T) => string | undefined;
+  oClass?: (dong: T) => string | undefined;
+  cong?: ReactNode;                           // ô ở dòng cộng; không cột nào có = không có dòng cộng
+  an?: boolean;
+}
+export interface BangDongProps<T> {           // tập con BangDongProps của app
+  rows: T[]; cot: CotDong<T>[]; rowKey: (dong: T, i: number) => string;
+  rowClass?: (dong: T, i: number) => string | undefined; rowTitle?: (dong: T) => string | undefined;
+  onRowClick?: (dong: T, i: number) => void; onRowDoubleClick?: (dong: T, i: number) => void;
+  trong?: ReactNode;                          // câu khi không có dòng
+  nhanCong?: ReactNode; dongThem?: ReactNode; // nhãn dòng cộng; một dòng cuối (vd nút "+ Thêm dòng")
+  khoa?: boolean | string;                    // khoá cả bảng (chuỗi = lý do)
+  rongToiThieu?: number | string; className?: string;
+}
+export function BangDong<T>(p: BangDongProps<T>): ReactElement;
+```
+
+| Điều | Quy ước |
+|---|---|
+| Dùng khi | bảng nhỏ nằm trong form / hộp thoại, có ô nhập hoặc thao tác theo dòng. Danh sách để xem, lọc, xuất thì dùng `DataGrid` (§3b) |
+| Không có | lọc, sắp xếp, nhóm, thiết lập cột, Xuất Excel, định cột cuối. Cần thì đề xuất thêm vào hợp đồng, không tự dựng ở module |
+| Chữ | tiêu đề, `title`, `trong` qua `useT` (§3e) |
+| Khung chưa cấp | vẽ `<table className="grid">` tối giản cùng chữ ký (`rows` × `cot`), không vỡ màn |
+
+**Ảnh hưởng (đề xuất, tệp mới `packages/ui-kit/src/bang-dong.ts`).** Chỉ thêm (minor, VER-1):
+- kiểu + hàm chuyển ở tệp mới, tái xuất ở `packages/ui-kit/src/index.tsx`;
+- ô tuỳ chọn `BangDong?` ở `UiKitImpl`; `apps/web/src/lib/uiKitHost.ts` cấp bản thật.
+
+`BangDong` của app và module cũ không đổi. Màn đổi trong cùng PR code: `modules/de-nghi-dieu-chuyen/web/screens/DeNghiForm.tsx`, `modules/xuat-dieu-chinh/web/screens/PhieuXuatForm.tsx`, `modules/pos/web/screens/DieuChuyenDonTamPage.tsx`, `modules/pos/web/screens/HoaDonChoPage.tsx`, `modules/thu-vien/web/screens/CauHinhPanel.tsx` (bảng Lịch sử chỉ xem nên dùng `DataGrid`). Hai màn có người giữ chỗ (`modules/nhan-su/**`, `modules/thiet-lap/**`) và `modules/loyalty/web/screens/diem/ChuongTrinhModal.tsx` để người giữ chỗ đổi sau.
+
+**Kiểm bằng.**
+- typecheck.
+- Test hàm chuyển: có khung thì vẽ `BangDong` của app; không có khung thì vẽ bảng tối giản.
+- SC-UI-4 giảm, không thêm nợ SC-UI-1 / SC-UI-5.
+- Ảnh chụp các màn đã đổi.
 
 ## 4. Hook
 
