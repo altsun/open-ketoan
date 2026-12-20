@@ -25,7 +25,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-02 | Công nợ nội bộ từng chiều, từng chứng từ (phần đọc) | — | UAT50, UAT51 | ☐ |
+| BL-02 | Công nợ nội bộ từng chiều, từng chứng từ (phần đọc) | — | UAT50, UAT51 | ✅ |
 | L3-01 | Trả nợ, bù trừ nội bộ (phần ghi của BL-02) | S048-20 | UAT52 | ☐ |
 | S048-20 | Trả nợ nội bộ ở phiếu chuyển tiền. Phần chạm luật định khoản cần lane 1 duyệt | L1-11 | L3-C01 | theo PHASE-048 |
 | BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | ☐ |
