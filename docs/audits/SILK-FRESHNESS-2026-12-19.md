@@ -118,3 +118,18 @@ Phát hiện thêm:
 - Các phát hiện thuộc mã của open-pos được báo riêng cho chủ dự án.
 
 Giới hạn: một việc, một shop, không đo thời gian hay chi phí AI, không chứng minh Silk giúp viết mã nhanh hơn.
+
+## 8. Chữ chốt K08: xác nhận nhận tiền theo chi nhánh nhận
+
+<!-- [2026-12-20 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08: chủ dự án chốt 20/12, từ chối cả lô -->
+
+Chủ dự án chốt ngày 20/12/2026: **lô có phiếu ngoài phạm vi thì từ chối cả lô**. Áp dụng khi đơn vị bật `bizcity.authz.branch_scope`.
+
+| Lệnh | Chi nhánh dùng để kiểm | Ngoài phạm vi |
+|---|---|---|
+| `POST` / `DELETE /api/v1/documents/:id/confirm-receipt` | chi nhánh **nhận** của phiếu, đọc ở máy chủ | 403 `BRANCH_OUT_OF_SCOPE`, không ghi |
+| `POST /api/v1/documents/confirm-receipts` | chi nhánh nhận của **mọi** phiếu trong lô | 403 cho cả lô, không phiếu nào được ghi |
+
+- Dùng cơ chế `dangKyChiNhanhBanGhi` đang có; thêm khả năng tra theo danh sách mã trong thân lệnh. Không sửa Kernel, không thêm quyền, không migration.
+- Lỗi khác trong lô (phiếu đã xác nhận, đã huỷ…) vẫn theo từng phiếu như cũ.
+- Công tắc tắt, chủ đơn vị: không đổi.
