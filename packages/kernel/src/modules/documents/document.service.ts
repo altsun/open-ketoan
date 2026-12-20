@@ -54,6 +54,7 @@ import { ledgerService } from '../ledger/ledger.service.js';
 import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 import { postingConfigRepository } from '../posting-config/posting-config.repository.js';
 import { hasTaxInvoice, isStockDocument, needsBranchContext, postingService, type PostContext } from '../posting/posting.service.js';
+import { transferPairBranchId, transferUnitDecision } from '../posting/internal-unit.js';
 import { assertKnownItems, assertNoDraftItems, remindAutoCreated } from '../intake/draft-items.js';
 import { preflight } from '../intake/preflight.js';
 import type { StockContext } from '../posting/rules/sale.rule.js';
@@ -201,7 +202,7 @@ async function stockContext(trx: Db, tenantId: string, doc: IngestDocument, bran
     }
   }
   if (doc.docType === 'transfer' || doc.docType === 'cash_transfer') {
-    // Phiếu một đầu (leg): chi nhánh bên kia chỉ để mô tả, không biết thì coi như cùng đơn vị hạch toán.
+    // Phiếu một đầu (leg): mã chi nhánh bên kia có thể chưa khai — khi đó chưa xác định, không coi là cùng đơn vị (D048-9 = c).
     const leg = doc.docType === 'transfer' ? doc.leg : undefined;
     const other = leg === 'in' && doc.docType === 'transfer' ? doc.fromBranchCode : doc.toBranchCode;
     if (!other && !leg) throw Errors.validation('Thiếu chi nhánh nhận (toBranchCode)');
@@ -210,12 +211,18 @@ async function stockContext(trx: Db, tenantId: string, doc: IngestDocument, bran
     // mặc định, tồn không đổi); màn nhập tay (KHO01) tự bắt chọn hai kho khác nhau.
     // Phiếu một đầu: mã chi nhánh bên kia chưa có trong danh mục thì bỏ qua (chỉ để mô tả), không chặn cả phiếu.
     // nuot-loi: phiếu một đầu — mã chi nhánh bên kia chỉ để mô tả, chưa có trong danh mục thì bỏ qua (chú thích trên)
-    const to = other ? (leg ? await findBranch(trx, tenantId, other).catch(() => null) : await findBranch(trx, tenantId, other)) : null;
+    let to = other ? (leg ? await findBranch(trx, tenantId, other).catch(() => null) : await findBranch(trx, tenantId, other)) : null;
+    // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 (T07, S048-12b): một bộ phân loại chung với giá vốn tháng (posting/internal-unit.ts)
+    if (!to && leg) {
+      const pair = await transferPairBranchId(trx, tenantId, doc, branch.id);
+      if (pair) to = await trx.selectFrom('branches').select(['id', 'code', 'name', 'accounting_unit_id']).where('tenant_id', '=', tenantId).where('id', '=', pair).executeTakeFirstOrThrow();
+    }
+    ctx.unitDecision = await transferUnitDecision(trx, tenantId, doc, branch, to);
+    ctx.sameAccountingUnit = ctx.unitDecision.state === 'same';
     if (to) {
       ctx.toBranchId = to.id;
       ctx.toBranchPartnerId = await branchPartnerId(trx, tenantId, to);
-      ctx.sameAccountingUnit = (branch.accounting_unit_id ?? null) === (to.accounting_unit_id ?? null);
-    } else ctx.sameAccountingUnit = true;
+    }
   }
   return ctx;
 }
@@ -579,6 +586,8 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     if (doc.docType === 'sale') await settleOffsets(trx, auth.tenantId, docId, auth.actor);
     await settleLinkedTo(trx, auth.tenantId, doc.docKey, auth.actor);
   }
+  // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: lưu căn cứ cùng / khác đơn vị công nợ của lần ghi sổ này (accounting_events.unit_decision, 0260)
+  if (stock?.unitDecision) await sql`UPDATE accounting_events SET unit_decision = ${JSON.stringify(stock.unitDecision)}::jsonb WHERE id = ${docId}`.execute(trx);
   await documentRepository.update(trx, docId, { status: 'posted', posted_at: new Date(), posted_version: doc.version, error_code: null, error_message: null });
   await emitKernelEvent(trx, auth, 'bizcity.ledger.entry.posted', doc.docKey, {
     docKey: doc.docKey, docType: doc.docType, docNo: doc.docNo, version: doc.version, entryIds, reversed, kept: kept.length, total: doc.totals.total,

@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 37
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 225
+      "count": 226
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 455
+      "count": 458
     }
   ],
   "items": [
@@ -6022,9 +6022,15 @@
       "phase": "PHASE-028",
       "title": "Vá F8: vé SSO dùng một lần; phiên mở từ vé sống WPSSOTTLHOURS (mặc định 2) — chờ dòng Module POS · W1 phần Core nhả apps/api/src/modules/auth/wp-sso.ts (quyền …",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-17-ve-sso-mot-lan",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-17 — vé đăng nhập từ trang quản trị dùng một lần (80 F8; chữ chốt 81 §2)"
+      },
       "modules": [
         "he-thong"
       ],
@@ -6202,15 +6208,9 @@
       "phase": "PHASE-028",
       "title": "Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được (82 §4); ca H10",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-29-ben-nhan-doc-phieu",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-028 · S028-29 — KHO01 đọc phiếu theo mã: một trong hai phía (82 §4)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -13149,8 +13149,8 @@
       "phase": "PHASE-048",
       "title": "Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9)",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
@@ -13274,15 +13274,9 @@
       "phase": "PHASE-048",
       "title": "P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày hiệu lực, bộ phân loại same / different / unresolved, chính sách bizcity.ketoan.in…",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-p0-cua-nap",
-        "state": "đang làm",
-        "since": "2026-12-19",
-        "dot": "PHASE-048 · S048-18 — P0 đơn vị công nợ nội bộ tách khỏi nhóm giá vốn: ánh xạ internalunit có ngày …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "chung-tu",
         "kho"
@@ -13290,6 +13284,78 @@
       "facet": "F3",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 31
+    },
+    {
+      "id": "S048-19",
+      "phase": "PHASE-048",
+      "title": "Bên nhận hàng khác đơn vị ghi Có phải trả nội bộ (33681) từ ngày bật mapping; đọc nghĩa vụ theo tài khoản mới, bút toán cũ giữ nguyên (Q2, 22 §10)",
+      "priority": "P1",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s19-phai-tra-noi-bo",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-048 · S048-19 — bên nhận hàng khác đơn vị công nợ ghi Có phải trả nội bộ khi chính sách = map…"
+      },
+      "modules": [
+        "kho"
+      ],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 32
+    },
+    {
+      "id": "S048-20",
+      "phase": "PHASE-048",
+      "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts (Q4b)",
+      "priority": "P1",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S048-21",
+      "phase": "PHASE-048",
+      "title": "Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về; phí, hoàn tiền (T24, Q4a)",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop"
+      ],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 34
+    },
+    {
+      "id": "S048-22",
+      "phase": "PHASE-048",
+      "title": "Màn khai đơn vị công nợ nội bộ có ngày hiệu lực (TI16), xem trước phát hiện của hàm kiểm kê",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s22-don-vi-cong-no",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-048 · S048-22 — màn khai đơn vị công nợ nội bộ (TI16) + API đọc / ghi ánh xạ internalunit có …"
+      },
+      "modules": [
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 35
     }
   ]
 }

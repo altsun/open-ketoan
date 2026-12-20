@@ -1578,6 +1578,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "1fed3ae065c81e630576adf31e11a81824b58b8cb2d6ba3dbe864204e85939f1"
+    },
+    {
+      "file": "0260_don_vi_cong_no_noi_bo.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "b1dcaabb75b77e01767ff229c22d1c9f1e21a3051b2a354c49bb803bc8ba1cef"
     }
   ]
 }

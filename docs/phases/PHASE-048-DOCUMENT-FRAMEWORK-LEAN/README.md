@@ -4,7 +4,7 @@
 > **Việc lộ trình:** — (dòng ở [phases/README](../README.md))
 > **Checklist công bố:** —
 > **Phân hệ:** chung-tu · kho
-> **Trạng thái:** 🟡 còn ba việc: S048-8 (chờ open-silk 0.9.8), S048-12b (cửa nạp), S048-18 (P0, Q1–Q6 đã chốt, chờ 0259 vào `main`); các đợt khác xong, S048-16 / S048-17 chuyển sang PHASE-032 <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau W5 --> <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau khi chốt D048-8 / D048-9 -->
+> **Trạng thái:** 🟡 P0 xong (#2140); còn S048-8 (chờ open-silk 0.9.8) và S048-19..22 (sau P0) <!-- [2026-12-20 08:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 xong -->; các đợt khác xong, S048-16 / S048-17 chuyển sang PHASE-032 <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau W5 --> <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau khi chốt D048-8 / D048-9 -->
 > **Nền:** open-ketoan `origin/main` `c1b8f205` · `@bizcity/*` 0.9.4
 > **Quyết định:** [ADR-0040](../../adr/ADR-0040-document-framework-lean.md) (D048-1..7 chấp nhận 2026-12-18; D048-8 = A1, D048-9 = phương án c, D048-10 = A chốt 2026-12-19)
 > **Liên quan:** [PHASE-029](../PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) (lịch sử chứng từ) · [PHASE-040](../PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/README.md) (trụ cột X) · [PHASE-032](../PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) (Inventory Engine)
@@ -36,4 +36,8 @@ Mục tiêu: truy được mọi nghiệp vụ từ chứng từ tới dòng hà
 | [21-THIET-KE-S048-8](21-THIET-KE-S048-8.md) | S048-8: sự việc kế toán chỉ đúng phiên bản phiếu, `sourceRef.version` (D048-10 = A) <!-- [2026-12-19 10:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 21 --> |
 | [20-THIET-KE-S048-9](20-THIET-KE-S048-9.md) | chữ chốt S048-9: ghim phiên bản đích cho liên kết `settles` / `adjusts` (D048-7) <!-- [2026-12-19 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
 | [22-P0-NGHIA-VU-VA-MA-TRAN](22-P0-NGHIA-VU-VA-MA-TRAN.md) | chữ chốt P0 đợt 2: nối cửa nạp, đối soát theo nghĩa vụ, ma trận 14 nghiệp vụ, ca T12–T25 <!-- [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 --> |
+| [23](23-BAN-GIAO-P0.md) | Bàn giao P0: mã ở đâu, việc còn lại, câu trả lời Q1–Q6 còn trái nhau |
+| [23-BAN-GIAO-P0](23-BAN-GIAO-P0.md) | bàn giao P0 giữa hai phiên (lịch sử) |
+| [24-THIET-KE-S048-19-20](24-THIET-KE-S048-19-20.md) | chữ chốt S048-19 (bên nhận ghi phải trả nội bộ), chỗ vướng của S048-20 (trả nợ nội bộ) <!-- [2026-12-20 08:59 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 23, 24 --> |
+| [25-THIET-KE-S048-22](25-THIET-KE-S048-22.md) | chữ chốt S048-22 (màn khai đơn vị công nợ nội bộ), ngày bắt đầu, phiếu xác nhận của kế toán trưởng, điều kiện bật <!-- [2026-12-20 09:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — thêm tệp 25 --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S048-*`, nhật ký |

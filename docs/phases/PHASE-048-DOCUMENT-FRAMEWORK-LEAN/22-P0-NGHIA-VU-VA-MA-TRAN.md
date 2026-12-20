@@ -110,11 +110,25 @@ T13 và T14 dùng phiếu kế toán tay làm chứng từ tất toán. Đó là
 
 | Phép đo | Quy mô | Đo gì | Trạng thái |
 |---|---|---|---|
-| Đối soát công nợ | 750 cửa hàng, 35 đơn vị | p50 / p95 / p99 | chưa đo với hàm mới |
+| Đối soát công nợ | 750 cửa hàng, 35 đơn vị, 200.000 chứng từ, 400.000 dòng nội bộ | p50 / lớn nhất của 12 lượt | đã đo, mục 7.1 |
 | Nạp QR / POS hai phía | 4,9 triệu hoá đơn / năm | thông lượng, số bút toán, số dòng sổ | chờ Q4: chưa có phía công ty |
 | Chuyển kho liên tỉnh | 35 tỉnh | thông lượng, tranh chấp khoá | chưa đo |
 | Giá vốn tháng | 750 cửa hàng | thời gian, bộ nhớ | chưa đo |
 | Khoá kỳ | 750 cửa hàng | thời gian từng phép kiểm | chưa đo |
+
+### 7.1 Kết quả đo đối soát
+<!-- [2026-12-19 11:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — đo đối soát quy mô 750 cửa hàng -->
+
+Dữ liệu mô phỏng trên máy dev, PostgreSQL dùng chung với các việc khác, `work_mem` 4 MB. Đây không phải bằng chứng sản xuất. 12 lượt chưa đủ để nêu p95 / p99.
+
+| Hàm | Bản đầu (1 lượt, máy bận) | Bản cuối p50 | Bản cuối lớn nhất |
+|---|---|---|---|
+| `bizcity_internal_pair_detail` | 71,7 giây | 12,5 giây | 18,7 giây |
+| `bizcity_internal_pair_exceptions` | 33,2 giây | 10,8 giây | 13,8 giây |
+
+Ba chỗ đã sửa: tra đơn vị theo **mốc đổi cơ cấu** thay vì theo từng ngày; khai `ROWS 1` và tắt JIT; `pair_detail` không quét sổ lần thứ hai. Kết quả trước và sau giống hệt nhau trên dữ liệu có đổi cơ cấu giữa năm, có lệch và có chi nhánh chưa khai.
+
+Hàm đọc từ đầu sổ nên thời gian tăng theo số dòng nội bộ. Đủ dùng cho khoá kỳ và chạy theo yêu cầu; **không** gọi mỗi lần mở màn. QR ghi theo từng bill (mục 9) nên cần số dư luỹ kế theo kỳ.
 
 4,9 triệu hoá đơn / năm là khoảng 13.400 mỗi ngày. Phía công ty ghi theo từng bill QR (mục 9), nên mỗi bill QR thêm một bút toán; cần số dư luỹ kế theo kỳ cho đối soát.
 
@@ -157,3 +171,22 @@ Hai phía nằm trong cùng phiếu thu QR, cùng khoá `pos:<chi nhánh>:qr-rec
 - **Q4b.** Cửa hàng nộp tiền về công ty thì ghi là trả nợ nội bộ hay phát sinh phải thu mới? Phí, hoàn tiền và giao dịch chờ cũng chưa có câu trả lời, nên T24 vẫn bị chặn.
 
 Q3, Q5, Q6 chưa trả lời. Mặc định vẫn là `cost_group`; không khai ánh xạ cho dữ liệu thật.
+
+## 10. Chốt Q1–Q6 (20/12)
+<!-- [2026-12-20 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — chủ dự án chốt Q1a = B, Q2a = Có 33681, Q4a = 113 và Q3, Q4b, Q5, Q6; thay phần "còn phải xác nhận" ở mục 9 -->
+
+Chủ dự án trả lời hai lượt "đồng ý theo đề xuất" trên bảng câu hỏi kèm phương án. Câu nào khác mục 9 thì mục này thắng.
+
+| Câu | Chốt | Phải làm |
+|---|---|---|
+| PR mã P0 | Mở và merge, mặc định giữ `cost_group` | Chờ 0259 vào `main` |
+| Q1 | Chi nhánh phụ thuộc có kế toán là một đơn vị, gồm cửa hàng và kho của nó (cách B ở Q1a). HO là một đơn vị. Vùng, tỉnh chỉ là địa lý | Khai ánh xạ khi có danh sách; màn DM02 |
+| Q2 | Giữ 13681 / 33681. Bên nhận hàng khác đơn vị ghi **Có 33681**, áp dụng từ ngày bật `mapping`; bút toán cũ giữ nguyên | Đổi luật ở giá vốn tháng, cửa nạp và cách đọc mục 4 |
+| Q3 | HO giao thẳng shop: chuyển kho theo giá vốn, không doanh thu | Không thêm luồng XCN |
+| Q4a | Công ty ghi Nợ 113 theo từng bill QR, chuyển sang 112 khi đối soát thấy tiền về | Bút toán phía công ty; bước đối soát ngân hàng |
+| Q4b | Trả nợ nội bộ: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681 | Làm mới ở phiếu chuyển tiền, sửa chú thích cũ ở `cash.rule.ts` |
+| Q4, phí và hoàn | Ghi riêng khi tiền thực về / thực ra; giao dịch chờ ở danh sách đối soát | Ca T24 |
+| Q5 | Phiếu xuất kho kiêm vận chuyển nội bộ cho mọi lần chuyển kho giữa hai địa điểm; vào sổ thuế chỉ khi bán nội bộ có hoá đơn | Nhắc lập phiếu ở màn chuyển kho |
+| Q6 | Số dư cũ ở lại đơn vị cũ tới khi trả xong, giao dịch mới theo đơn vị mới, loại trừ khi lập báo cáo hợp nhất | Đã đúng với ngày quyết định = ngày xuất gốc |
+
+**Ngày bắt đầu: 01/01/2027.** Ngoại lệ khai qua màn S048-22. Còn chờ xác nhận của kế toán trưởng cho Q1, Q2, Q5 và lần đồng ý cuối, nên chưa bật `mapping` cho dữ liệu thật; điều kiện ở [25 §5](25-THIET-KE-S048-22.md). <!-- [2026-12-20 09:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ngày bắt đầu, cách khai ngoại lệ -->
