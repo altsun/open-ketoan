@@ -1,0 +1,43 @@
+# Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bàn làm việc
+<!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
+
+## Bắt đầu
+
+**Trợ lý AI nhận trang này:** đọc [cách làm một việc](CACH-LAM.md) trước, chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --lane 3` để lấy việc đầu tiên, rồi báo kế hoạch cho người dùng trước khi sửa mã.
+
+**Đọc thêm:** [Nghiệp vụ M06, M09, M10, M11](../van-hanh-chuoi/van-hanh-chuoi.md), [hiện trạng đã đo](../van-hanh-chuoi/MA-TRAN-HIEN-TRANG.md), [mockup](../van-hanh-chuoi/man-hinh-ban-ba.pdf), [nghĩa vụ và ma trận nội bộ](../../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md), [thiết kế trả nợ nội bộ](../../phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/24-THIET-KE-S048-19-20.md). Cho phần C: [nghiệp vụ không gian làm việc](../khong-gian-lam-viec/khong-gian-lam-viec.md), [hiện trạng](../khong-gian-lam-viec/HIEN-TRANG.md), [mockup W01 tới W06](../khong-gian-lam-viec/man-hinh-ban-ba.pdf).
+
+**Phạm vi:** phân hệ kho, mua hàng, quỹ; thẻ công nợ trong TC02; `TongQuanPage.tsx` và phần nội dung của khung chứng từ. Khung thẻ, cửa sổ, đổi ghế trong `apps/web/src/layout/**` thuộc lane 2. Đổi luật định khoản hoặc cửa nạp thì chuyển lane 1.
+
+**Làm trước:** phần đọc của BL-02, rồi BL-06. Lane 4 chờ hai việc này cho trung tâm kiểm soát và khoá kỳ.
+
+## A. Mua hàng và chuyển kho
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ☐ |
+| BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | ☐ |
+| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | — | UAT38, UAT39, UAT40 | ☐ |
+
+## B. Công nợ, vốn, chi phí nội bộ
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-02 | Công nợ nội bộ từng chiều, từng chứng từ. Làm phần đọc trước; trả nợ, bù trừ làm sau S048-20 | — | UAT50, UAT51, UAT52 | ☐ |
+| S048-20 | Trả nợ nội bộ ở phiếu chuyển tiền. Phần chạm luật định khoản cần lane 1 duyệt | L1-11 | L3-C01 | theo PHASE-048 |
+| BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | ☐ |
+
+## C. Không gian làm việc: bàn làm việc và khung chứng từ
+
+Hai việc này làm sau phần A và B, vì còn chờ lane 2 và lane 4.
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ☐ |
+| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
+
+## Ca nghiệm thu riêng của lane
+
+| Ca | Kết quả mong đợi | Nguồn kết quả |
+|---|---|---|
+| L3-C01 | Nợ 100 triệu, trả 40 triệu: chiều đó còn 60 triệu, chiều ngược lại không đổi, sổ hai bên cân | test |

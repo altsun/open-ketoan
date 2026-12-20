@@ -1,0 +1,18 @@
+/* Phần thêm cho không gian làm việc. Màu, cỡ chữ lấy từ app.css của bộ vận hành chuỗi. */
+.nc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; margin-bottom: 8px; }
+.nc span.mo { margin-right: 4px; } .nc .cach { flex: 1; }
+.dai { display: flex; gap: 2px; align-items: flex-end; border-bottom: 2px solid var(--base); margin-bottom: 10px; overflow: hidden; }
+.dai > span { display: inline-flex; align-items: center; gap: 6px; background: #dae2ef; border-radius: 6px 6px 0 0; padding: 5px 6px 5px 10px; min-width: 0; }
+.dai > span.on { background: var(--base); } .dai > span.on a, .dai > span.on button { color: #fff; } .dai > span.khoa { background: #eceff4; } .dai > span.khoa a { color: var(--mo); }
+.dai a { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dai > span > button:not(.nut) { border: 0; background: none; cursor: pointer; padding: 0 4px; line-height: 1; } .dai .b { padding: 0 6px; }
+.day { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #dae2ef; border-radius: 6px; padding: 6px 10px; margin: 10px 0; }
+.day a { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; color: var(--ink); } .day a::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c98200; margin-right: 6px; } .day a.xau::before { background: var(--bad); }
+.haicot { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.ghe { display: block; border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 9px 12px; margin-bottom: 8px; color: var(--ink); } a.ghe:hover { border-color: var(--base); text-decoration: none; }
+.ghe.on { border-color: var(--base); background: #f0f5fd; } .ghe.tat { background: #f5f7fa; } .ghe b { font-size: 14px; }
+.buocct { display: flex; margin: 0 0 12px; padding: 0; list-style: none; } .buocct li { flex: 1; padding: 6px 10px; background: #edf0f5; border-right: 2px solid #fff; min-width: 0; } .buocct b { display: block; }
+.buocct li.xong { background: var(--okb); } .buocct li.nay { background: #dfe8f6; box-shadow: inset 0 -3px 0 var(--base); } .buocct li.hong { background: var(--badb); }
+.xemmau { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; } .xemmau > div { display: grid; gap: 8px; align-content: start; } .xemmau span { border: 1px solid var(--line); border-radius: 5px; padding: 9px 10px; background: #f7f9fc; }
+.the h3 { font-size: 13px; margin: 10px 0 4px; }
+@media (max-width: 1400px) { .nc { gap: 4px 12px; } }
+@media (max-width: 900px) { .haicot { grid-template-columns: 1fr !important; } }

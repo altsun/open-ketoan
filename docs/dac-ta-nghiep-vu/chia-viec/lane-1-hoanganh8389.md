@@ -1,0 +1,82 @@
+# Lane 1 · hoanganh8389: nền dùng chung
+<!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
+
+## Bắt đầu
+
+**Trợ lý AI nhận trang này:** đọc [cách làm một việc](CACH-LAM.md) trước, chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --lane 1` để lấy việc đầu tiên, rồi báo kế hoạch cho người dùng trước khi sửa mã.
+
+**Đọc thêm:** [Thiết kế phân quyền chuỗi (Δ1 tới Δ5)](../../phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md), [LANES của open-silk](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/LANES.md), [nghiệp vụ M03 tới M05](../van-hanh-chuoi/van-hanh-chuoi.md). Việc trong open-silk theo `AGENTS.md` và CLAIMS của repo đó.
+
+**Phạm vi:** open-silk, `packages/**`, hợp đồng, migration, cửa nạp. Lane khác cần đổi những chỗ này thì ghi yêu cầu vào đây, không tự sửa.
+
+**Làm trước:** L1-01. Ba lane còn lại đang chờ phần phân quyền và giao việc.
+
+## A. Phân quyền nâng cao, SoD, uỷ quyền · 5%
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-01 | ADR-0021: chốt thiết kế Δ1, Δ2, Δ3 vào `main` của open-silk (bản nháp đã có ở LANES §8) | — | — | ☐ |
+| L1-02 | Δ1 uỷ quyền hết đúng giờ phút; hiện mới làm tròn theo ngày | L1-01 | L1-C01 | ☐ |
+| L1-03 | Δ2 điều kiện "người duyệt khác người lập" ở bộ tính quyền | L1-01 | L1-C02 | ☐ |
+| L1-04 | Hạn mức duyệt theo từng phân công (Q-02 đã chốt) | L1-01 | L1-C03 | ☐ |
+| L1-05 | Δ3 ghi bằng chứng thẩm quyền lúc ký; API trả lời vì sao được, vì sao không | L1-01 | L1-C04 | ☐ |
+| L1-06 | Che trường ở máy chủ (`maskFields`), dùng chung cho màn, báo cáo, tệp xuất | — | L1-C05 | ☐ |
+
+## B. Giao việc theo vai trò và phạm vi · 3%
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-07 | Δ4 `entity_tasks` giao cho vai trò ở một phạm vi, có hạn | L1-02 | L1-C06, L1-C07 | ☐ |
+| L1-08 | Quá hạn thì chuyển lên cấp trên theo cây đơn vị | L1-07 | L1-C08 | ☐ |
+
+## C. Vòng đời xử lý ngoại lệ · 2%
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-09 | So workflow lõi với các bước của hồ sơ ngoại lệ (BL-05); chỉ bổ sung phần thiếu: bằng chứng bắt buộc, người khác kiểm lại, điều kiện đóng | L1-07 | L1-C09 | ☐ |
+
+## D. Hợp đồng, migration, tương thích · 2%
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) | — | L1-C10 | 🟡 |
+| L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ☐ |
+| BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp | — | L1-C12 | ☐ |
+| L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ☐ |
+| L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | ☐ |
+
+## E. Trust Framework bổ sung · 1%
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-14 | Bổ sung ca vào Trust Silk về quyền: từ chối nêu đúng bước, uỷ quyền hết giờ, quyền lúc ký | L1-02, L1-05 | L1-C15 | ☐ |
+
+## F. Nâng cấp OpenSilk dùng chung · chưa có tỷ trọng
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| L1-15 | Duyệt và phát hành phần VFER / UIF của lane 2 trong lõi | — | — | ☐ |
+| L1-16 | Phát hành bản open-silk có Δ1 tới Δ4 và che trường | L1-02, L1-03, L1-05, L1-06, L1-07 | L1-C16 | ☐ |
+| L1-17 | Đưa bản đó vào open-ketoan, diễn tập trên bản sao cơ sở dữ liệu | L1-16 | L1-C17 | ☐ |
+
+## Ca nghiệm thu riêng của lane
+
+| Ca | Kết quả mong đợi | Nguồn kết quả |
+|---|---|---|
+| L1-C01 | Uỷ quyền tới 17:00: 16:59 duyệt được, 17:00 bị từ chối, gọi thẳng API cũng vậy | test |
+| L1-C02 | Người lập có quyền duyệt vẫn không duyệt được phiếu của mình; thiếu mã người lập thì từ chối | test |
+| L1-C03 | Hạn mức 50 triệu: phiếu 50 triệu duyệt được, 60 triệu bị từ chối và nêu hạn mức | test |
+| L1-C04 | Chứng từ đã ký đọc lại được phân công đã dùng và kết quả từng bước tại lúc ký, kể cả khi người đó đã chuyển việc | test |
+| L1-C05 | Người không có quyền xem giá gọi API, đọc dòng tổng hay tải tệp xuất đều không có giá | test |
+| L1-C06 | Việc giao cho thủ kho của một kho: người giữ ghế thấy, người ở kho khác không thấy | test |
+| L1-C07 | Đổi người giữ ghế: người mới thấy việc cũ, người cũ không còn thấy | test |
+| L1-C08 | Quá hạn thì cấp trên thấy việc, lịch sử ghi lý do chuyển | test |
+| L1-C09 | Hồ sơ thiếu bằng chứng hoặc chưa được người khác kiểm lại thì không đóng được | test |
+| L1-C10 | Toàn bộ test của open-ketoan đạt với lõi 0.9.8, không đổi lịch sử sổ | test |
+| L1-C11 | Chứng từ cũ không có mục đích vẫn nộp được; giá trị lạ bị từ chối | test |
+| L1-C12 | Cùng bill gửi qua phiếu bán rồi phiếu thu: tiền ghi một lần, lần hai bị từ chối hoặc giữ chờ | test |
+| L1-C13 | Phiếu làm dở không đọc được từ đơn vị khác hoặc người khác, không xuất hiện trong bảng sổ | test |
+| L1-C14 | Phiếu nộp tiền cũ không có mã ca vẫn nhận; phiếu có mã ca nối đúng ca | test |
+| L1-C15 | Bộ kiểm Silk đạt, mỗi ca mới trỏ tới một test chạy được | test |
+| L1-C16 | Bộ kiểm phát hành của open-silk đạt, không phá hợp đồng cũ | test |
+| L1-C17 | Nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được | test |
