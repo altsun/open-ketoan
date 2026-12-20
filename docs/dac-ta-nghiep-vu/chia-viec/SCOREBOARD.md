@@ -8,9 +8,9 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **7** | 3 / 19 | 1 | 0 / 0 / 17 | L1-02, L1-04, L1-05, L1-06, BL-03, L1-12, L1-13, L1-15 | Ghi xong nhưng ca chưa đạt: L1-03, L1-11 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **15,3** | 6 / 19 | 2 | 0 / 0 / 17 | L1-05, L1-07, BL-03, L1-12, L1-15 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-06, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-04, BL-08 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -19,12 +19,9 @@ Làm trước những việc ở đầu bảng.
 
 | Việc | Của lane | Đang chặn |
 |---|---:|---|
-| L1-02 | 1 | L2-01 (lane 2), BL-16 (lane 4) |
 | L1-05 | 1 | BL-16 (lane 4), BL-29 (lane 4) |
 | L1-12 | 1 | BL-22 (lane 2), BL-24 (lane 2) |
 | L1-13 | 1 | BL-07 (lane 3), BL-18 (lane 3) |
-| L1-04 | 1 | BL-16 (lane 4) |
-| L1-06 | 1 | BL-13 (lane 3) |
 | L1-07 | 1 | BL-05 (lane 4) |
 | L1-09 | 1 | BL-05 (lane 4) |
 | BL-03 | 1 | BL-18 (lane 3) |
@@ -38,37 +35,37 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 0,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 2% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 13,3 | 2 / 6 | 0 / 5 |
+| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 33,3 | 5 / 6 | 0 / 5 |
 | B. Giao việc theo vai trò và phạm vi | 3% | 0 | 0 / 2 | 0 / 3 |
 | C. Vòng đời xử lý ngoại lệ | 2% | 0 | 0 / 1 | 0 / 1 |
-| D. Hợp đồng, migration, tương thích | 2% | 12 | 1 / 5 | 0 / 5 |
+| D. Hợp đồng, migration, tương thích | 2% | 16 | 1 / 5 | 0 / 5 |
 | E. Trust Framework bổ sung | 1% | 0 | 0 / 1 | 0 / 1 |
 | F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 4 | 0 / 2 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | L1-01 | ✅ | — | — |
-| L1-02 | ☐ | — | L1-C01 chưa chạy |
+| L1-02 | ✅ | — | L1-C01 chưa chạy |
 | L1-03 | ✅ | — | L1-C02 chưa chạy |
-| L1-04 | ☐ | — | L1-C03 chưa chạy |
+| L1-04 | ✅ | — | L1-C03 chưa chạy |
 | L1-05 | ☐ | — | L1-C04 chưa chạy |
-| L1-06 | ☐ | — | L1-C05 chưa chạy |
-| L1-07 | ☐ | L1-02 | L1-C06 chưa chạy, L1-C07 chưa chạy |
+| L1-06 | ✅ | — | L1-C05 chưa chạy |
+| L1-07 | ☐ | — | L1-C06 chưa chạy, L1-C07 chưa chạy |
 | L1-08 | ☐ | L1-07 | L1-C08 chưa chạy |
 | L1-09 | ☐ | L1-07 | L1-C09 chưa chạy |
 | L1-10 | 🟡 | — | L1-C10 chưa chạy |
 | L1-11 | ✅ | — | L1-C11 chưa chạy |
 | BL-03 | ☐ | — | L1-C12 chưa chạy |
 | L1-12 | ☐ | — | L1-C13 chưa chạy |
-| L1-13 | ☐ | — | L1-C14 chưa chạy |
-| L1-14 | ☐ | L1-02, L1-05 | L1-C15 chưa chạy |
+| L1-13 | 🟡 | — | L1-C14 chưa chạy |
+| L1-14 | ☐ | L1-05 | L1-C15 chưa chạy |
 | BL-30 | ☐ | BL-03, **BL-08** (lane 4) | — |
 | L1-15 | ☐ | — | — |
-| L1-16 | ☐ | L1-02, L1-05, L1-06, L1-07 | L1-C16 chưa chạy |
+| L1-16 | ☐ | L1-05, L1-07 | L1-C16 chưa chạy |
 | L1-17 | ☐ | L1-16 | L1-C17 chưa chạy |
 
 ## Lane 2 · H-Joyy: giao diện, không gian làm việc
@@ -89,7 +86,7 @@ Làm trước những việc ở đầu bảng.
 | BL-21 | ☐ | — | UAT72 chưa chạy |
 | BL-22 | ☐ | **L1-12** (lane 1) | L2-C02 chưa chạy |
 | BL-23 | ☐ | — | UAT66 chưa chạy, UAT67 chưa chạy |
-| L2-01 | ☐ | **L1-02** (lane 1), BL-23 | UAT63 chưa chạy |
+| L2-01 | ☐ | BL-23 | UAT63 chưa chạy |
 | BL-24 | ☐ | BL-20, **L1-12** (lane 1) | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
 | BL-26 | ☐ | BL-23 | UAT69 chưa chạy |
 | BL-28 | ☐ | BL-22 | UAT80 chưa chạy |
@@ -106,7 +103,7 @@ Làm trước những việc ở đầu bảng.
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | BL-06 | ✅ | — | UAT46 đạt, UAT48 đạt |
-| BL-13 | ☐ | **L1-06** (lane 1) | L3-C02 chưa chạy |
+| BL-13 | ☐ | — | L3-C02 chưa chạy |
 | BL-19 | 🟡 | — | UAT47 đạt, UAT49 **đỏ** |
 | BL-09 | ☐ | BL-13 | UAT38 chưa chạy, UAT39 chưa chạy, UAT40 chưa chạy |
 | BL-02 | ✅ | — | UAT50 đạt, UAT51 đạt |
@@ -134,7 +131,7 @@ Làm trước những việc ở đầu bảng.
 | BL-17 | ☐ | — | UAT30 chưa chạy, UAT33 chưa chạy |
 | BL-15 | ☐ | Thuy2k trả chỗ DM16 ở CLAIMS | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
 | BL-04 | ☐ | — | L4-C01 **đỏ** |
-| BL-16 | ☐ | **L1-02** (lane 1), **L1-04** (lane 1), **L1-05** (lane 1) | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
+| BL-16 | ☐ | **L1-05** (lane 1) | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
 | BL-11 | ☐ | BL-08 | UAT56 chưa chạy |
 | BL-12 | ☐ | BL-11 | UAT57 chưa chạy, UAT58 chưa chạy, UAT59 chưa chạy, UAT60 chưa chạy, UAT61 chưa chạy, UAT62 chưa chạy |
 | BL-08 | ☐ | — | UAT21 chưa chạy |
@@ -166,3 +163,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-20 10:06 PM | 7 | 1,5 | 14,9 | 0 |
 | 2026-12-20 10:16 PM | 7 | 1,5 | 18,3 | 0 |
 | 2026-12-20 11:04 PM | 7 | 1,5 | 22 | 0 |
+| 2026-12-20 11:20 PM | 15,3 | 1,5 | 22 | 0 |
