@@ -1,10 +1,12 @@
 // [2026-12-17 11:00 PM Nguyễn Văn Thủy] KHO13 — bảng lên lịch chuyển kho theo thứ cho từng cửa hàng; khung giờ, người phụ trách xe, số xe, ghi chú không bắt buộc (đóng góp)
+// [2026-12-20 08:30 PM Nguyễn Văn Thủy] KHO13 — ô khung giờ dùng GioInput thay ô giờ gốc của trình duyệt (rào O-NGAY, sếp báo test web đỏ từ 8e8717cd0)
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorText } from '@/lib/api';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox } from '@/components/ui';
 import { PhanDoan } from '@/components/bieu-do/nho';
+import { GioInput } from '@/components/NgayInput';
 import { THU, luuLich, tenThu, type Lich, type LichCuaHang, type PhanTich } from './api';
 
 const TRONG: Lich = { thu: [], tuGio: '', denGio: '', phuTrach: '', soXe: '', ghiChu: '' };
@@ -38,7 +40,7 @@ export function LichTuan({ d, duocSua }: { d: PhanTich; duocSua: boolean }) {
             onClick={() => dat(r, { thu: on ? cua(r).thu.filter((x) => x !== t) : [...cua(r).thu, t].sort((a, b) => a - b) })}>✓</button>); } };
     }),
     { key: 'gio', header: 'Khung giờ', width: 210, noFilter: true, value: (r) => [cua(r).tuGio, cua(r).denGio].filter(Boolean).join(' – '),
-      render: (r) => (duocSua ? <span className="ptck-gio"><input type="time" className="input" aria-label={`Từ giờ ${r.code}`} value={cua(r).tuGio} onChange={(e) => dat(r, { tuGio: e.target.value })} />–<input type="time" className="input" aria-label={`Đến giờ ${r.code}`} value={cua(r).denGio} onChange={(e) => dat(r, { denGio: e.target.value })} /></span> : [cua(r).tuGio, cua(r).denGio].filter(Boolean).join(' – ')) },
+      render: (r) => (duocSua ? <span className="ptck-gio"><GioInput className="input" aria-label={`Từ giờ ${r.code}`} value={cua(r).tuGio} onChange={(e) => dat(r, { tuGio: e.target.value })} />–<GioInput className="input" aria-label={`Đến giờ ${r.code}`} value={cua(r).denGio} onChange={(e) => dat(r, { denGio: e.target.value })} /></span> : [cua(r).tuGio, cua(r).denGio].filter(Boolean).join(' – ')) },
     chu('phuTrach', 'Phụ trách xe', 150), chu('soXe', 'Số xe', 110), chu('ghiChu', 'Ghi chú', 180),
   ];
   return (

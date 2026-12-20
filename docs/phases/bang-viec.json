@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 35
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
@@ -13125,8 +13125,14 @@
       "title": "Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21)",
       "priority": "P1",
       "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude)",
+        "branch": "feat/phase-048-s8-phien-ban-nguon",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-048 · S048-8 — sự việc kế toán mang phiên bản phiếu nguồn (sourceRef.version, lõi 0.9.8), đợt…"
+      },
       "modules": [
         "chung-tu",
         "kho"
