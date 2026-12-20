@@ -86,6 +86,25 @@ npm run typecheck   # kiểm tra kiểu cả ba gói
 
 Mỗi lần chạy kiểm thử tạo một đơn vị riêng (`t<thời điểm>`) nên không đụng dữ liệu khác. Phép thử đi qua cả luồng: nhận chứng từ → định khoản → sổ cái → báo cáo, gồm gửi trùng, đổi phiên bản (ghi số âm), khoá sổ, lỗi cấu hình và ghi sổ lại.
 
+### Chạy cả bộ theo mẻ, có bằng chứng (tự chọn)
+
+<!-- [2026-12-20 01:16 PM Johnny Chu - Chu Hoàng Anh] ATR-05 — bizcity-test của lõi: hướng dẫn chạy theo mẻ -->
+
+`npm test` vẫn là lệnh chuẩn. `bizcity-test` (đi kèm `@bizcity/testing` đã cài) chạy **đúng các tệp đó** nhưng chia mẻ 40 tệp, mỗi mẻ một CSDL sạch, và ghi lại từng mẻ. Dùng khi cần chạy đủ cả bộ: thấy tiến độ, chạy lại riêng mẻ đỏ, và có bằng chứng không sót tệp nào.
+
+```bash
+npx bizcity-test plan                                   # chỉ xem phạm vi và các mẻ
+export TEST_DATABASE_URL=postgres://ketoan:ketoan@127.0.0.1:5434/postgres
+npx bizcity-test run                                    # một luồng
+npx bizcity-test run --batch 7 --retry-of <run_id>      # chạy lại mẻ 7
+npx bizcity-test inspect --run-id <run_id> --require-full
+```
+
+- `TEST_DATABASE_URL` trỏ tới máy chủ PostgreSQL **chỉ dành cho test**; bộ chạy tự tạo và xoá các CSDL `kt_test…`. Không trỏ vào máy chủ có dữ liệu thật.
+- Cấu hình ở `bizcity.test.json`. Tệp test mới mà tạo / đổi vai hoặc tạo CSDL thì thêm vào `serial` để chạy riêng.
+- Dùng một luồng (mặc định): đã đo, cùng kết quả từng ca với `vitest run`. `--workers 2` còn lệch 2 ca do một test lấy dòng không sắp thứ tự — xem [biên bản ATR-05](audits/ATR-05-BIZCITY-TEST.md).
+- Cần bộ nhiều giờ chạy ổn định thì dùng Linux và Node ở `.nvmrc`, như CI.
+
 ## 3. Thêm một loại chứng từ
 
 1. `packages/contracts/src/documents.ts`: thêm khuôn và đưa vào `ingestDocumentSchema`; thêm vào `DOC_TYPES`.
