@@ -1,0 +1,33 @@
+{
+  "schema_version": "bizcity_native_intake_start@1",
+  "task_id": "UIU-10-BAO-NHAM-DOI-TRU",
+  "ref": "UIU-10 (#2208)",
+  "target_branch": "main",
+  "base_sha": "42c49f1118080310caad439d882ed7ef2762b73f",
+  "discovery": [
+    {
+      "op": "silk.find",
+      "query": "tự đối trừ theo hạn cũ trước khác với phiếu chi nêu đích danh chứng từ được trả",
+      "status": "OK",
+      "ids": [
+        "hr.payroll"
+      ],
+      "result_digest": "sha256:e8c466b67e9b96c6ad00e6a5aa174d6683ac89d8c7b0dc779a7c25c34619b31f",
+      "at": "2026-12-20T12:54:33.653Z"
+    },
+    {
+      "op": "silk.dupes",
+      "query": "tự đối trừ theo hạn cũ trước khác với phiếu chi nêu đích danh chứng từ được trả",
+      "status": "OK",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2026-12-20T12:54:33.653Z"
+    }
+  ],
+  "initial_decision": {
+    "decision": "REUSE",
+    "ids": [
+      "accounting.debt-reconciliation"
+    ]
+  }
+}
