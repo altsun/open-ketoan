@@ -26,7 +26,8 @@
         "INTERNAL_EVENT_VERSION",
         "CASH_NEGATIVE",
         "ACCOUNT_WRONG_SIDE",
-        "DEBT_MATCH_LEDGER"
+        "DEBT_MATCH_LEDGER",
+        "DOC_LINK_VERSION_STALE"
       ],
       "pillars": [
         "I"
@@ -50,12 +51,15 @@
         "STOCK_ADJUST_NO_REASON",
         "TRANSIT_NONZERO",
         "PERIOD_CLOSE_OPEN",
-        "DEPRECIATION_OPEN"
+        "DEPRECIATION_OPEN",
+        "TRANSFER_*",
+        "INTERNAL_UNIT_*",
+        "INTERNAL_PAIR_MISMATCH"
       ],
       "pillars": [
         "III"
       ],
-      "note": "liên tục kế toán: kho, giá vốn, kết chuyển"
+      "note": "liên tục kế toán: kho, giá vốn, kết chuyển, công nợ nội bộ (PHASE-048)"
     },
     {
       "match": [
@@ -438,6 +442,7 @@
         "DEBT_MATCH_LEDGER",
         "DEPRECIATION_OPEN",
         "DIAGNOSTIC_OVERRIDES",
+        "DOC_LINK_VERSION_STALE",
         "ENTRY_NO_VERSION",
         "ENTRY_VERSION_UNKNOWN",
         "EVENT_DEAD",
@@ -448,6 +453,9 @@
         "EVIDENCE_CHAIN",
         "INTAKE_OPEN_AGE",
         "INTERNAL_EVENT_VERSION",
+        "INTERNAL_PAIR_MISMATCH",
+        "INTERNAL_UNIT_DECISION_DRIFT",
+        "INTERNAL_UNIT_UNRESOLVED",
         "INVENTORY_LEDGER_MISMATCH",
         "INVENTORY_NEGATIVE",
         "INVOICE_FIELDS",
@@ -471,6 +479,8 @@
         "STOCK_ADJUST_NO_REASON",
         "TAX_INPUT_NO_INVOICE",
         "TENANT_ISOLATION",
+        "TRANSFER_COUNTER_UNRESOLVED",
+        "TRANSFER_IN_TRANSIT_STALE",
         "TRANSIT_NONZERO",
         "UNIT_BASE_INVALID",
         "VAT_INPUT_INVOICE_MATCH",
@@ -600,6 +610,9 @@
       "DEPRECIATION_OPEN": [
         "apps/api/test/phase022-checks.test.ts"
       ],
+      "DOC_LINK_VERSION_STALE": [
+        "apps/api/test/document-framework-048-s9.test.ts"
+      ],
       "ENTRY_NO_VERSION": [
         "apps/api/test/lich-su-chung-tu.test.ts"
       ],
@@ -623,6 +636,15 @@
       ],
       "INTAKE_OPEN_AGE": [
         "apps/api/test/intake-score.test.ts"
+      ],
+      "INTERNAL_PAIR_MISMATCH": [
+        "apps/api/test/document-framework-048-s10.test.ts"
+      ],
+      "INTERNAL_UNIT_DECISION_DRIFT": [
+        "apps/api/test/document-framework-048-p0-doi-soat.test.ts"
+      ],
+      "INTERNAL_UNIT_UNRESOLVED": [
+        "apps/api/test/document-framework-048-p0.test.ts"
       ],
       "INVENTORY_LEDGER_MISMATCH": [
         "apps/api/test/inventory-reconcile.test.ts",
@@ -692,6 +714,12 @@
       ],
       "STOCK_ADJUST_NO_REASON": [
         "apps/api/test/phase022-checks.test.ts"
+      ],
+      "TRANSFER_COUNTER_UNRESOLVED": [
+        "apps/api/test/document-framework-048-w3.test.ts"
+      ],
+      "TRANSFER_IN_TRANSIT_STALE": [
+        "apps/api/test/document-framework-048-w4b.test.ts"
       ],
       "TRANSIT_NONZERO": [
         "apps/api/test/close-conditions.test.ts",
@@ -854,7 +882,8 @@
       ],
       "IN-SUM-001": [
         "apps/api/test/intake-inbox.test.ts",
-        "apps/api/test/intake-preflight.test.ts"
+        "apps/api/test/intake-preflight.test.ts",
+        "apps/api/test/payroll-kernel.test.ts"
       ],
       "IN-SUM-002": [
         "apps/api/test/intake-preflight.test.ts"
@@ -869,6 +898,7 @@
         "apps/api/test/intake-preflight.test.ts"
       ],
       "IN-SUM-007": [
+        "apps/api/test/intake-preflight.test.ts",
         "apps/api/test/payroll-kernel.test.ts"
       ],
       "IN-VAT-001": [
@@ -876,6 +906,7 @@
       ],
       "ITEM-BLOCK-001": [
         "apps/api/test/commit-guard.test.ts",
+        "apps/api/test/dm10-dich-vu-khong-dvt.test.ts",
         "apps/api/test/intake-preflight.test.ts",
         "apps/api/test/item-draft.test.ts",
         "apps/api/test/item-master.test.ts",
@@ -901,13 +932,22 @@
       ],
       "ITEM-HINT-001": [
         "apps/api/test/bien-the-dinh-danh.test.ts",
+        "apps/api/test/cho-ghi-tang-2411.test.ts",
+        "apps/api/test/hang-ncc-chua-ghep.test.ts",
         "apps/api/test/item-draft.test.ts",
         "apps/api/test/item-id-so-kho.test.ts",
         "apps/api/test/item-master.test.ts",
         "apps/api/test/mua-hang-duong-thue.test.ts",
+        "apps/api/test/muc-dich-dong.test.ts",
+        "apps/api/test/muc-dich-mua-8.test.ts",
+        "apps/api/test/nhom-hang-ma-linh-dong.test.ts",
         "apps/api/test/nt-dm-013-ma-bien-the-duoi-so.test.ts",
+        "apps/api/test/nt-dm-026-khai-thue-mat-hang.test.ts",
+        "apps/api/test/nt-kho-017-kiem-ke-quet-ma.test.ts",
+        "apps/api/test/nt-kt-002-tai-san.test.ts",
         "apps/api/test/quy-dinh-danh-muc.test.ts",
         "apps/api/test/san-pham-con.test.ts",
+        "apps/api/test/so-chung-tu-tra-tien-ncc.test.ts",
         "apps/api/test/xuong-ca-dinh-danh.test.ts"
       ],
       "ITEM-HINT-002": [
@@ -915,9 +955,24 @@
       ],
       "ITEM-HINT-003": [
         "apps/api/test/bien-the-dinh-danh.test.ts",
+        "apps/api/test/cho-ghi-tang-2411.test.ts",
+        "apps/api/test/hang-ncc-chua-ghep.test.ts",
         "apps/api/test/mua-hang-duong-thue.test.ts",
+        "apps/api/test/muc-dich-dong.test.ts",
+        "apps/api/test/muc-dich-mua-8.test.ts",
+        "apps/api/test/nhom-hang-ma-linh-dong.test.ts",
         "apps/api/test/nt-dm-013-ma-bien-the-duoi-so.test.ts",
-        "apps/api/test/san-pham-con.test.ts"
+        "apps/api/test/nt-dm-026-khai-thue-mat-hang.test.ts",
+        "apps/api/test/nt-kho-017-kiem-ke-quet-ma.test.ts",
+        "apps/api/test/nt-kt-002-tai-san.test.ts",
+        "apps/api/test/san-pham-con.test.ts",
+        "apps/api/test/so-chung-tu-tra-tien-ncc.test.ts"
+      ],
+      "ITEM-HINT-004": [
+        "apps/api/test/nhom-hang-ma-linh-dong.test.ts"
+      ],
+      "ITEM-HINT-005": [
+        "apps/api/test/nhom-hang-ma-linh-dong.test.ts"
       ],
       "LIB-DEPRECATED-001": [
         "apps/api/test/thu-vien-can-cu.test.ts",
@@ -1298,6 +1353,22 @@
       {
         "id": "DG-REC-2",
         "title": "Dòng sổ cái ghi số tiền tròn đồng (sổ ghi đồng Việt Nam)",
+        "enforce": "info",
+        "lane": "diagnostics",
+        "file": "tests/conformance/diagnostics/ledger.diag.mjs",
+        "selftest": false
+      },
+      {
+        "id": "DG-REC-3",
+        "title": "Công nợ nội bộ giữa hai đơn vị hạch toán khớp nhau (phải thu ở đơn vị này = phải trả ở đơn vị kia)",
+        "enforce": "info",
+        "lane": "diagnostics",
+        "file": "tests/conformance/diagnostics/ledger.diag.mjs",
+        "selftest": false
+      },
+      {
+        "id": "DG-REC-4",
+        "title": "Khoản đối trừ công nợ lập theo phiên bản hiện hành của chứng từ được thanh toán",
         "enforce": "info",
         "lane": "diagnostics",
         "file": "tests/conformance/diagnostics/ledger.diag.mjs",
@@ -1784,6 +1855,14 @@
         "selftest": true
       },
       {
+        "id": "SC-FLOW-5",
+        "title": "Scoreboard của phase (50-SCOREBOARD.md) khớp scoreboard.json + checklist + lịch sử; phase mới (≥ 049) phải có scoreboard.json — R-FLOW-11",
+        "enforce": "block",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/flow/scoreboard.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-GATE-1",
         "title": "Sổ cổng kiểm (cong-kiem.json): trụ cột trong map[] là id có thật ở tru-cot.json",
         "enforce": "block",
@@ -2229,6 +2308,26 @@
         "migration": "0175_dinh_danh_bo_phan_don_vi_hach_toan.sql"
       },
       {
+        "name": "asset_allocations_seri",
+        "table": "asset_allocations",
+        "migration": "0223_seri_item_id_doi_tuong.sql"
+      },
+      {
+        "name": "asset_depreciations_seri",
+        "table": "asset_depreciations",
+        "migration": "0223_seri_item_id_doi_tuong.sql"
+      },
+      {
+        "name": "asset_events_doc_ref",
+        "table": "asset_events",
+        "migration": "0213_tai_san_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "asset_events_seri",
+        "table": "asset_events",
+        "migration": "0223_seri_item_id_doi_tuong.sql"
+      },
+      {
         "name": "audit_logs_chain",
         "table": "audit_logs",
         "migration": "0036_bang_chung.sql"
@@ -2319,6 +2418,41 @@
         "migration": "0121_mst_phien_ban_theo_ngay.sql"
       },
       {
+        "name": "business_documents_asset_ledger",
+        "table": "accounting_events",
+        "migration": "0213_tai_san_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_paid_link",
+        "table": "payment_requests",
+        "migration": "0212_quy_ke_toan_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_settles",
+        "table": "debt_allocations",
+        "migration": "0212_quy_ke_toan_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_stock_del",
+        "table": "inventory_movements",
+        "migration": "0214_phieu_nhap_xuat_kho_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_stock_event",
+        "table": "accounting_events",
+        "migration": "0214_phieu_nhap_xuat_kho_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_stock_ins",
+        "table": "inventory_movements",
+        "migration": "0214_phieu_nhap_xuat_kho_vao_so_chung_tu.sql"
+      },
+      {
+        "name": "business_documents_stock_parent",
+        "table": "document_links",
+        "migration": "0214_phieu_nhap_xuat_kho_vao_so_chung_tu.sql"
+      },
+      {
         "name": "business_documents_sync",
         "table": "purchase_documents",
         "migration": "0158_so_chung_tu_chung.sql"
@@ -2369,6 +2503,11 @@
         "migration": "0130_dinh_danh_phong_ban.sql"
       },
       {
+        "name": "document_links_pin_version",
+        "table": "document_links",
+        "migration": "0258_ghim_phien_ban_lien_ket.sql"
+      },
+      {
         "name": "document_versions_no_truncate",
         "table": "document_versions",
         "migration": "0045_chung_tu_chung.sql"
@@ -2407,6 +2546,11 @@
         "name": "inventory_costs_item_id",
         "table": "inventory_costs",
         "migration": "0066_item_id_so_kho.sql"
+      },
+      {
+        "name": "inventory_movements_hoa_don",
+        "table": "inventory_movements",
+        "migration": "0231_co_hoa_don_dong_kho.sql"
       },
       {
         "name": "inventory_movements_item_id",
@@ -2604,6 +2748,11 @@
         "migration": "0088_cau_hinh_thu_vien.sql"
       },
       {
+        "name": "org_link_versions_internal_unit_guard",
+        "table": "org_link_versions",
+        "migration": "0260_don_vi_cong_no_noi_bo.sql"
+      },
+      {
         "name": "partners_entity_attrs_sync",
         "table": "partners",
         "migration": "0087_thuoc_tinh_thuc_the.sql"
@@ -2737,6 +2886,11 @@
         "name": "products_zz_send_to_tax",
         "table": "products",
         "migration": "0093_gui_len_thue.sql"
+      },
+      {
+        "name": "products_zzz_declare_tax",
+        "table": "products",
+        "migration": "0246_khai_thue_mat_hang.sql"
       },
       {
         "name": "purchase_documents_item_id",

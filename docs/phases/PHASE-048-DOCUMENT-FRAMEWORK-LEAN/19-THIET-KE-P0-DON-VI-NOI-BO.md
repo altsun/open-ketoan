@@ -1,3 +1,4 @@
+<!-- [2026-12-19 10:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đổi số 0258 → 0259 → 0260 vì S048-9 (#2087) vào main trước -->
 <!-- [2026-12-19 07:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 đơn vị công nợ nội bộ: thiết kế, hiện trạng, chặn, câu hỏi chờ duyệt -->
 # 19 · P0 — Tách đơn vị công nợ nội bộ khỏi nhóm giá vốn
 
@@ -22,7 +23,7 @@ Rủi ro đã xác nhận trên mã (`main` c6744820):
 | R3 | `costing.service.ts` (chọn hàng đang chuyển / phải thu nội bộ hàng theo `baseGroup`) | Nghệ An, Hà Tĩnh cùng nhóm giá vốn vùng → không bao giờ ra 136 / 336 |
 | R4 | 0257 `bizcity_internal_pair_reconciliation` | số thuần hai phía 0 → `matched_settled`, kể cả khi hai bên còn nợ nhau gộp |
 
-## 2. Dữ liệu (0258)
+## 2. Dữ liệu (0260)
 
 - **Một cây.** Không dựng lại `org_units` (đã bỏ ở 0174), không chuyển Branch sang UAR, không sửa open-silk.
 - **Ánh xạ** dùng lại `org_link_versions` (0121, 0174) với phạm vi mới `internal_unit`: `ref_id` = đơn vị, `parent_id` = nút trong cùng cây **đại diện** đơn vị công nợ (vd nút tỉnh), `NULL` = khai rõ "không thuộc đơn vị công nợ nào". Ghi bằng `bizcity_put_link_version` (đóng bản trước, **chặn lùi ngày** trước bản mới nhất). Trigger `org_link_versions_internal_unit_guard` chặn trỏ đơn vị của tenant khác.
@@ -45,7 +46,7 @@ Bộ phân loại dùng chung `packages/kernel/src/modules/posting/internal-unit
 | Giá vốn tháng (`costing.service.ts`) | **đã nối.** Ngày quyết định = ngày xuất đầu tiên của nhóm chuyển (`TRANSFER_REF_DATE`: ngày phiếu xuất sớm nhất cùng `transferGroup`, không có thì ngày của chính phiếu) → hai đầu phiếu một đầu dùng **cùng** quyết định dù ánh xạ đổi giữa ngày xuất và ngày nhận (T06). Dòng `unresolved` không định khoản, trả `unresolvedUnits`; tính lại sau khi khai ánh xạ thì định khoản một lần (bút toán cũ đảo, bản mới ghi — cơ chế tính lại sẵn có). |
 | Phép kiểm `INTERNAL_UNIT_UNRESOLVED` (L3, error, PC-008) | **đã có.** Chỉ chạy khi chính sách tại cuối kỳ = `mapping`, chỉ xét dòng từ ngày bật chính sách → **khoá kỳ bị chặn** bằng cơ chế sẵn có (R-DIAG-4). |
 | `stock.rule.ts`, `cash.rule.ts` | **đã nhận quyết định**: `StockContext.unitDecision` (khai báo bổ sung kiểu trong `internal-unit.ts`, không sửa `sale.rule.ts`); `unresolved` → lỗi xử lý lại được. |
-| Cửa nạp `document.service.ts` (`stockContext`) | **bị chặn** — tệp thuộc giữ chỗ PHASE-044. Bản vá dự kiến: gọi `classifyInternalPair` với id hai chi nhánh + ngày chứng từ + `accounting_unit_id` hai bên, gán `ctx.unitDecision`, `ctx.sameAccountingUnit = decision.state === 'same'`. Tới khi vá: phiếu chuyển **có giá trị** gửi qua cửa nạp vẫn theo nhóm giá vốn ngay cả khi chính sách = `mapping` → **không bật `mapping` cho đơn vị có phiếu chuyển có giá trị / chuyển tiền nội bộ** (T07 chưa chạy). |
+| Cửa nạp `document.service.ts` (`stockContext`) | **đã nối** ([22 §2](22-P0-NGHIA-VU-VA-MA-TRAN.md)). Cùng chính sách, ngày quyết định và bộ phân loại với giá vốn tháng (T07 đạt). |
 | `posting.service.ts` | không đổi (PHASE-044 giữ). |
 
 Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử ánh xạ** (tái hiện được vì lịch sử chỉ thêm, chặn lùi ngày) và thẻ `sameUnit` trên dòng giá vốn. Lưu `UnitDecision` vào payload sự việc ở cửa nạp đi cùng bản vá `document.service.ts`.
@@ -55,7 +56,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 - `bizcity_internal_lines(tenant, tới ngày, căn cứ)`: mọi dòng trên khoá tài khoản nội bộ (`posting_defaults` ∪ mọi phiên bản chính sách), **có chiều** (phải thu = Nợ − Có, phải trả = Có − Nợ), bên kia đọc từ đối tượng `CN-<mã chi nhánh>` (sổ hiện hành) hoặc `DV-<mã nút đơn vị>` (đề xuất P1). Căn cứ `mapping` = đơn vị công nợ **tại ngày ghi sổ**; `cost_group` = mã đơn vị hạch toán như 0257.
 - `bizcity_internal_pair_detail`: phải thu / phải trả từng phía tách riêng; `matched_settled` **chỉ khi cả bốn số bằng 0**; `detail_state` = `co_ngoai_le` khi còn nhóm chứng từ lệch.
 - `bizcity_internal_pair_exceptions`: ngoại lệ **theo chứng từ** (khoá ghép `transferGroup`, không có thì khoá chứng từ), `mismatch` / `one_sided`, kèm ngày đầu để tính tuổi. Không ghép theo số tiền; dòng phiếu tay là nhóm riêng (chưa xác minh chi tiết).
-- 0258 M8 thay thân `bizcity_internal_pair_reconciliation` (giữ chữ ký 0257): đọc từ bản có chiều → số thuần 0 không còn là `matched_settled`. Test s10 đổi kỳ vọng ca "trả nốt" thành `matched_open` (có dấu).
+- 0260 M8 thay thân `bizcity_internal_pair_reconciliation` (giữ chữ ký 0257): đọc từ bản có chiều → số thuần 0 không còn là `matched_settled`. Test s10 đổi kỳ vọng ca "trả nốt" thành `matched_open` (có dấu).
 - **Không suy ra tất toán từ số thuần 0.** Sổ hiện hành ghi tiền trả lại thành phải thu chiều ngược (không có bút toán "trả nợ nội bộ" Nợ 336 / Có tiền), nên "đã trả đủ" và "hai bên cùng nợ nhau 100" giống hệt nhau trên sổ → cả hai ra `matched_open`. Ca "B trả đủ → matched_settled" của đề xuất cần **Q4** (cách ghi trả nợ nội bộ) — chờ duyệt.
 - Truy xuống chứng từ và quyền xem: hàm trả khoá ghép + mã đơn vị, **không** trả dòng của đơn vị ngoài quyền; màn truy xuống (W5, S048-14) phải lọc theo phạm vi chi nhánh của người xem (T09 phần giao diện chưa làm).
 
@@ -84,7 +85,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 | T04 | thiếu hai bên, một bên, trùng hiệu lực; xử lý lại một lần | chạy |
 | T05 | nhận 60 + 38, đảo 38 | test W4a có sẵn (`document-framework-048-w4.test.ts`) |
 | T06 | đổi ánh xạ sau ngày xuất | chạy — phiếu một đầu |
-| T07 | ghi ngay ↔ tính giá cuối tháng cùng quyết định | **bị chặn** (cửa nạp, PHASE-044) |
+| T07 | ghi ngay ↔ tính giá cuối tháng cùng quyết định | đã nối và chạy ([22 §2](22-P0-NGHIA-VU-VA-MA-TRAN.md)) |
 | T08 | sáu tình huống đối soát | chạy 5 / 6 (s10 + p0); "trả đủ → settled" chờ Q4 |
 | T09 | quyền shop A / B, tenant khác | một phần: chặn ánh xạ khác tenant ở CSDL; giao diện truy xuống chưa có |
 | T10 | gửi lại sự việc, tính lại | chạy — gửi lại cùng sự việc, tính lại giá vốn |
@@ -93,7 +94,7 @@ Lưu căn cứ quyết định với sự việc: P0 dùng **ngày + lịch sử
 ## 8. Quay lui
 
 - Chính sách: đặt lại `cost_group` từ ngày X (phiên bản cấu hình mới) → giao dịch mới theo cách cũ; bút toán đã ghi giữ nguyên, sai thì sửa bằng chứng từ được duyệt.
-- 0258 chỉ thêm hàm / trigger / phạm vi; dữ liệu `internal_unit` chỉ có khi được khai. Gỡ khi chưa phát hành: `DROP` các hàm 0258, trả `org_link_versions_scope_check` về hai phạm vi (khi không còn dòng `internal_unit`), khôi phục thân `bizcity_internal_pair_reconciliation` của 0257.
+- 0260 chỉ thêm hàm / trigger / phạm vi; dữ liệu `internal_unit` chỉ có khi được khai. Gỡ khi chưa phát hành: `DROP` các hàm 0260, trả `org_link_versions_scope_check` về hai phạm vi (khi không còn dòng `internal_unit`), khôi phục thân `bizcity_internal_pair_reconciliation` của 0257.
 
 ## 9. P1 / P2
 

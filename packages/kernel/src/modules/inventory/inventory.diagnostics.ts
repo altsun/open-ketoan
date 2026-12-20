@@ -9,6 +9,8 @@
 import { sql } from 'kysely';
 import { SCREENS } from '@ketoan/contracts';
 import { sqlCounts, type DiagCheck, type DiagScope } from '@bizcity/platform/system/diagnostics';
+// [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_UNRESOLVED đọc chính sách đơn vị công nợ
+import { internalUnitPolicy } from '../posting/internal-unit.js';
 import { getSetting } from '@bizcity/platform/core/settings';
 
 const SAMPLE = 20;
@@ -77,6 +79,17 @@ export const TRANSFER_COUNTER_JOIN = sql`LEFT JOIN LATERAL (
           AND (x.code = ${TRANSFER_OTHER_CODE} OR x.external_ref = ${TRANSFER_OTHER_CODE} OR x.id = ${TRANSFER_PAIR_BRANCH})
         ORDER BY (x.code = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, (x.external_ref = ${TRANSFER_OTHER_CODE}) IS TRUE DESC, x.code LIMIT 1)
       LIMIT 1) cb ON true`;
+/**
+ * [[2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 —] P0: ngày quyết định đơn vị công nợ của dòng chuyển (alias m) = ngày đầu xuất sớm nhất cùng extra.transferGroup,
+ * không có nhóm thì ngày của chính sự việc. Lần nhận sau khi đổi cơ cấu vẫn theo cặp của lần xuất gốc. Dùng chung giá vốn tháng và
+ * INTERNAL_UNIT_UNRESOLVED.
+ */
+export const TRANSFER_REF_DATE = sql`(SELECT COALESCE((SELECT min(e2.doc_date) FROM accounting_events e2
+      WHERE e2.tenant_id = e0.tenant_id AND e2.doc_type = 'transfer' AND e2.status <> 'cancelled'
+        AND NULLIF(e0.payload #>> '{extra,transferGroup}', '') IS NOT NULL
+        AND e2.payload #>> '{extra,transferGroup}' = e0.payload #>> '{extra,transferGroup}'
+        AND COALESCE(e2.payload ->> 'leg', '') <> 'in'), e0.doc_date)
+    FROM accounting_events e0 WHERE e0.id = m.event_id)`;
 /** Dòng chuyển chưa xác định chi nhánh bên kia (cần TRANSFER_COUNTER_JOIN trong câu). */
 export const TRANSFER_UNRESOLVED = sql`(m.kind IN ('transfer_out', 'transfer_in') AND cb.id IS NULL)`;
 const unresolvedTransfers = (s: DiagScope) => sql`
@@ -220,6 +233,67 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
               FROM (${rows}) x JOIN branches b ON b.id = x.branch_id
              WHERE x.doc_date <= ${cutoff} AND x.pending_qty > 0 ${branchCond(s, 'x')}
              ORDER BY x.doc_date, x.out_doc_key LIMIT ${SAMPLE}`);
+    },
+  },
+  // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_UNRESOLVED (L3, error — khoá kỳ bị chặn, R-DIAG-4); chỉ khi chính sách đơn vị công nợ là mapping
+  {
+    code: 'INTERNAL_UNIT_UNRESOLVED', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Khai đơn vị công nợ nội bộ cho chi nhánh trong mẫu (hoặc cho cấp cha của nó) ở Cơ cấu tổ chức, đúng ngày hiệu lực', screen: SCREENS.DM02, role: 'chief_accountant' },
+        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_UNRESOLVED' },
+      forbid: ['Không coi hai chi nhánh chưa khai là cùng đơn vị', 'Không lập phiếu tay vào tài khoản nội bộ thay cho phiếu chuyển'],
+    },
+    title: 'Dòng chuyển kho giữa hai chi nhánh xác định được đơn vị công nợ nội bộ của cả hai bên',
+    fix: 'Đơn vị đã bật chính sách đơn vị công nợ theo ánh xạ (bizcity.ke_toan.internal_unit_boundary = mapping) mà một bên chưa thuộc đơn vị công nợ nào tại ngày đầu xuất: phiếu giá vốn tháng không định khoản dòng đó (unresolvedUnits). Khai ánh xạ rồi tính lại.',
+    run: async (trx, s) => {
+      const pol = await internalUnitPolicy(trx, s.tenantId, s.to ?? new Date().toISOString().slice(0, 10));
+      if (pol.policy !== 'mapping') return { examined: 0, count: 0, sample: [] };
+      const rows = sql`SELECT m.branch_id, m.event_id, cb.id AS cid, ${TRANSFER_REF_DATE} AS d
+          FROM inventory_movements m ${TRANSFER_COUNTER_JOIN}
+         WHERE m.tenant_id = ${s.tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.qty <> 0 AND cb.id IS NOT NULL
+           ${branchCond(s, 'm')} ${s.from ? sql`AND m.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND m.doc_date <= ${s.to}` : sql``}`;
+      return sqlCounts(trx,
+        sql`SELECT count(DISTINCT x.event_id)::int AS n FROM (${rows}) x WHERE x.d >= ${pol.validFrom}::date`,
+        sql`SELECT b.code || ':' || to_char(x.d, 'YYYY-MM-DD') || ':' || c.reason || ':' || a.doc_key AS key, count(*) OVER ()::int AS total
+              FROM (SELECT DISTINCT branch_id, event_id, cid, d FROM (${rows}) y WHERE y.d >= ${pol.validFrom}::date) x
+              CROSS JOIN LATERAL bizcity_internal_pair_classify(${s.tenantId}, x.branch_id, x.cid, x.d) c
+              JOIN branches b ON b.id = x.branch_id JOIN accounting_events a ON a.id = x.event_id
+             WHERE c.state = 'unresolved'
+             ORDER BY x.d, a.doc_key LIMIT ${SAMPLE}`);
+    },
+  },
+  // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: INTERNAL_UNIT_DECISION_DRIFT (L3, error — khoá kỳ bị chặn); bút toán đã ghi theo một quyết định mà chính sách / ánh xạ / ngày xuất gốc nay cho kết quả khác
+  {
+    code: 'INTERNAL_UNIT_DECISION_DRIFT', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
+    remedy: {
+      steps: [
+        { text: 'Mở phiếu trong mẫu, so đơn vị công nợ lúc ghi sổ với khai báo hiện nay', screen: SCREENS.ACC14, role: 'accountant' },
+        { text: 'Khai báo đúng thì định khoản lại phiếu (hệ thống đảo bút toán cũ rồi ghi bản mới); khai báo sai thì sửa khai báo', screen: SCREENS.ACC14, role: 'chief_accountant' },
+      ],
+      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_DECISION_DRIFT' },
+      forbid: ['Không lập phiếu tay để chuyển số giữa tài khoản đang chuyển và tài khoản nội bộ'],
+    },
+    title: 'Phiếu chuyển kho, chuyển tiền đã ghi sổ đúng đơn vị công nợ nội bộ theo khai báo tại ngày nghiệp vụ',
+    fix: 'Phiếu ghi sổ trước khi khai lùi ngày chính sách / ánh xạ, hoặc đầu nhận tới trước đầu xuất: tài khoản đã chọn không còn khớp quyết định tại ngày xuất gốc. Định khoản lại phiếu.',
+    run: async (trx, s) => {
+      const pol = await internalUnitPolicy(trx, s.tenantId, s.to ?? new Date().toISOString().slice(0, 10));
+      if (pol.policy !== 'mapping') return { examined: 0, count: 0, sample: [] };
+      const rows = sql`SELECT a.id, a.branch_id, a.doc_key, a.unit_decision ->> 'state' AS was, (a.unit_decision ->> 'fromBranchId')::bigint AS f, (a.unit_decision ->> 'toBranchId')::bigint AS t,
+            COALESCE((SELECT min(e2.doc_date) FROM accounting_events e2 WHERE e2.tenant_id = a.tenant_id AND e2.doc_type = 'transfer' AND e2.status <> 'cancelled'
+                AND NULLIF(a.payload #>> '{extra,transferGroup}', '') IS NOT NULL AND e2.payload #>> '{extra,transferGroup}' = a.payload #>> '{extra,transferGroup}'
+                AND COALESCE(e2.payload ->> 'leg', '') <> 'in'), a.doc_date) AS d
+          FROM accounting_events a
+         WHERE a.tenant_id = ${s.tenantId} AND a.status = 'posted' AND a.unit_decision IS NOT NULL AND a.doc_type IN ('transfer', 'cash_transfer')
+           AND EXISTS (SELECT 1 FROM ledger_entries le WHERE le.event_id = a.id AND le.status = 'posted' AND NOT le.is_reversal)
+           ${s.branchId ? sql`AND a.branch_id = ${s.branchId}` : sql``} ${s.from ? sql`AND a.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND a.doc_date <= ${s.to}` : sql``}`;
+      return sqlCounts(trx,
+        sql`SELECT count(*)::int AS n FROM (${rows}) x WHERE x.d >= ${pol.validFrom}::date`,
+        sql`SELECT b.code || ':' || to_char(x.d, 'YYYY-MM-DD') || ':' || x.was || '→' || c.state || ':' || x.doc_key AS key, count(*) OVER ()::int AS total
+              FROM (${rows}) x CROSS JOIN LATERAL bizcity_internal_pair_classify(${s.tenantId}, x.f, x.t, x.d) c JOIN branches b ON b.id = x.branch_id
+             WHERE x.d >= ${pol.validFrom}::date AND c.state <> x.was ORDER BY x.d, x.doc_key LIMIT ${SAMPLE}`);
     },
   },
 ];
