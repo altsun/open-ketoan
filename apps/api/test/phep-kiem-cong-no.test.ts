@@ -84,7 +84,7 @@ describe('R01 — tài khoản bắt buộc đối tượng', () => {
     expect(await sach('DEBT_LINE_NO_PARTNER')).toEqual([]);
   });
 
-  it('không phải giả lập: tài khoản bật theo dõi công nợ sau khi đã ghi sổ ⇒ báo các dòng cũ chưa có đối tượng', async () => {
+  it('tài khoản bật theo dõi công nợ sau khi đã ghi sổ ⇒ báo các dòng cũ chưa có đối tượng', async () => {
     const keys = await dung('DEBT_LINE_NO_PARTNER', (trx) => sql`UPDATE accounts SET track_partner = true WHERE tenant_id = ${tenantId} AND code = '1111'`.execute(trx).then(() => sql`UPDATE ledger_lines SET partner_id = NULL WHERE tenant_id = ${tenantId} AND account_code = '1111'`.execute(trx)));
     expect(keys).toHaveLength(1);
     expect(keys[0]).toMatch(/:1111$/);
@@ -136,6 +136,26 @@ describe('R04 — tự đối trừ theo hạn cũ trước', () => {
     expect((await call(ctx, 'DELETE', `/api/v1/debt-allocations/${al.find((a) => a.amount === 2000000)!.id}`)).status).toBe(200);
     expect(await sach('DEBT_AUTO_ORDER')).toEqual([]);
     expect(await sach('DEBT_ALLOCATION_MISMATCH')).toEqual([]);
+  });
+
+  it('phiếu chi nêu đích danh chứng từ đến hạn sau ⇒ không báo nhầm: người lập đã chọn, không phải lượt tự đối trừ', async () => {
+    const post = async (doc: unknown) => {
+      const r = await call(ctx, 'POST', '/api/v1/documents', doc);
+      expect(r.body.data?.status, JSON.stringify(r.body)).toBe('posted');
+    };
+    const mua = (key: string, docDate: string) => ({ docType: 'purchase', docKey: key, branchCode: 'CN01', docNo: key, docDate, partner: { code: 'NCC-DD', name: 'Nhà cung cấp' },
+      lines: [{ lineKey: 'l1', sku: 'SUA01', name: 'Sữa bột 900g', unit: 'Hộp', qty: 10, amountBeforeTax: 600000, taxCode: 'V08', taxAmount: 0 }], totals: { beforeTax: 600000, tax: 0, total: 600000 } });
+    await post(mua('MUA-CU', '2026-09-01'));
+    await post(mua('MUA-MOI', '2026-09-20'));
+    await post({ docType: 'supplier_payment', docKey: 'CHI-DD', branchCode: 'CN01', docNo: 'CHI-DD', docDate: '2026-10-02', partner: { code: 'NCC-DD', name: 'Nhà cung cấp' },
+      lines: [{ lineKey: 'l1', invoiceDocKey: 'MUA-MOI', amount: 600000 }], methodCode: 'TM', totals: { total: 600000 } });
+    const ghep = (await sql<{ is_auto: boolean; note: string }>`SELECT a.is_auto, a.note FROM debt_allocations a JOIN debt_items i ON i.id IN (a.debit_item_id, a.credit_item_id)
+      WHERE a.tenant_id = ${tenantId} AND i.doc_no = 'MUA-MOI'`.execute(db)).rows;
+    expect(ghep).toHaveLength(1);
+    expect(ghep[0]!.is_auto).toBe(true);
+    expect(ghep[0]!.note).not.toBe('');
+    expect((await khoan('NCC-DD')).map((i) => [i.doc_no, Number(i.settled_amount)])).toContainEqual(['MUA-CU', 0]);
+    expect(await sach('DEBT_AUTO_ORDER')).toEqual([]);
   });
 });
 
