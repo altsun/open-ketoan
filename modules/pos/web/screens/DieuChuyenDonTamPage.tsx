@@ -5,7 +5,8 @@
  */
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-20 10:25 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng nguồn điều chuyển dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
+import { BangDong, DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
 import { M, vnd } from '../lib';
 
 type Source = { branch: string; name: string; isHub: boolean; available: number; ownNeed: number; sold7: number; spare: number; suggest: number };
@@ -104,6 +105,7 @@ export function DieuChuyenDonTamPage() {
 }
 
 function NguonDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(row.sources.map((s) => [s.branch, s.suggest])));
   const [done, setDone] = useState<Record<string, string>>({});
@@ -123,42 +125,25 @@ function NguonDialog({ row, onClose }: { row: Row; onClose: () => void }) {
         nguồn là kho tổng → phiếu chuyển kho KHO01 (KHO04 chỉ đi lên cấp trên hoặc sang cùng cấp).
       </p>
       {!row.sources.length ? <p>Không nơi nào còn dư mã này — cần nhập mua hoặc báo khách.</p> : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th title="Cửa hàng / kho tổng còn dư">Nguồn</th>
-              <th title="Tồn kho bán của nguồn">Tồn</th>
-              <th title="Đơn tạm của chính nguồn tới hạn trong khung giờ">Đơn tạm</th>
-              <th title="Bán 7 ngày gần nhất của nguồn">Bán 7 ngày</th>
-              <th title="Dư = tồn − đơn tạm − dự trữ của nguồn">Dư</th>
-              <th title="Số lượng chuyển (gợi ý; sửa được, không quá Dư)">Chuyển</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {row.sources.map((s) => (
-              <tr key={s.branch}>
-                <td>{s.isHub ? 'Kho tổng ' : ''}{s.branch} · {s.name}</td>
-                <td className="num">{n(s.available)}</td>
-                <td className="num">{n(s.ownNeed)}</td>
-                <td className="num">{n(s.sold7)}</td>
-                <td className="num">{n(s.spare)}</td>
-                <td>
-                  <input className="input" type="number" min={0} max={s.spare} style={{ width: 90 }} value={qty[s.branch] ?? 0} disabled={!!done[s.branch]}
-                    onChange={(e) => setQty((x) => ({ ...x, [s.branch]: Math.min(s.spare, Math.max(0, Number(e.target.value) || 0)) }))} />
-                </td>
-                <td>
-                  {s.isHub
-                    ? <a className="btn" href="/kho/chuyen-kho" title={`Kho tổng chuyển xuống cửa hàng con lập phiếu chuyển kho (KHO01): xuất ${s.branch} → nhận ${row.branch}, ${n(qty[s.branch] ?? 0)} ${row.unit} — đề nghị KHO04 chỉ đi lên cấp trên / sang cùng cấp`}>Lập phiếu chuyển kho (KHO01)</a>
-                    : done[s.branch]
-                    ? <a href="/app/de-nghi-dieu-chuyen" title="Mở KHO04 để duyệt">Đã lập {done[s.branch]}</a>
-                    : <button type="button" className="btn btn-primary" disabled={!(qty[s.branch] ?? 0) || lap.isPending} onClick={() => lap.mutate(s)}
-                        title={`Lập đề nghị chuyển từ ${s.branch} sang ${row.branch}`}>Lập đề nghị điều chuyển</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <BangDong<Source> rows={row.sources} rowKey={(s) => s.branch} rongToiThieu={760}
+          cot={[
+            { key: 'src', ten: t('ketoan:field.source'), title: t('pos:tbl.dc_src'), o: (s) => `${s.isHub ? t('pos:tbl.hub') + ' ' : ''}${s.branch} · ${s.name}` },
+            { key: 'avail', ten: t('ketoan:stock.on_hand'), title: t('pos:tbl.dc_avail'), so: true, o: (s) => n(s.available) },
+            { key: 'own', ten: t('pos:tbl.dc_own_h'), title: t('pos:tbl.dc_own'), so: true, o: (s) => n(s.ownNeed) },
+            { key: 'sold7', ten: t('pos:tbl.dc_sold7_h'), title: t('pos:tbl.dc_sold7'), so: true, o: (s) => n(s.sold7) },
+            { key: 'spare', ten: t('pos:tbl.dc_spare_h'), title: t('pos:tbl.dc_spare'), so: true, o: (s) => n(s.spare) },
+            { key: 'qty', ten: t('pos:tbl.dc_qty_h'), title: t('pos:tbl.dc_qty'), rong: 100, o: (s) => (
+              <input className="input" type="number" min={0} max={s.spare} style={{ width: 90 }} value={qty[s.branch] ?? 0} disabled={!!done[s.branch]}
+                title={done[s.branch] ? t('pos:tbl.dc_done', { doc: done[s.branch] ?? '' }) : t('pos:tbl.dc_qty')}
+                onChange={(e) => setQty((x) => ({ ...x, [s.branch]: Math.min(s.spare, Math.max(0, Number(e.target.value) || 0)) }))} />
+            ) },
+            { key: 'act', ten: '', title: t('pos:tbl.action'), o: (s) => (s.isHub
+              ? <a className="btn" href="/kho/chuyen-kho" title={t('pos:tbl.dc_hub_tip', { from: s.branch, to: row.branch, qty: n(qty[s.branch] ?? 0), unit: row.unit })}>{t('pos:tbl.dc_hub_btn')}</a>
+              : done[s.branch]
+              ? <a href="/app/de-nghi-dieu-chuyen" title={t('pos:tbl.dc_open')}>{t('pos:tbl.dc_done', { doc: done[s.branch] ?? '' })}</a>
+              : <button type="button" className="btn btn-primary" disabled={!(qty[s.branch] ?? 0) || lap.isPending} onClick={() => lap.mutate(s)}
+                  title={!(qty[s.branch] ?? 0) ? t('pos:tbl.dc_need_qty') : lap.isPending ? t('bang:busy') : t('pos:tbl.dc_make_tip', { from: s.branch, to: row.branch })}>{t('pos:tbl.dc_make_btn')}</button>) },
+          ]} />
       )}
       {lap.error ? <ErrorBox error={errorText(lap.error)} /> : null}
     </Modal>

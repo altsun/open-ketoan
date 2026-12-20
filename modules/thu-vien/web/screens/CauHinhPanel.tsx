@@ -4,7 +4,8 @@
  * phiên bản mới (chỉ thêm), lý do bắt buộc; ghi đè rơi vào kỳ đã khoá bị chặn. Không đổi thư viện gốc.
  */
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@ketoan/ui-kit';
+// [2026-12-20 10:27 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: ba bảng nhập dùng BangDong (§3i), bảng Lịch sử chỉ xem dùng DataGrid của @ketoan/ui-kit; chữ qua t() (đóng góp)
+import { BangDong, DataGrid, ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, useT, NgayInput } from '@ketoan/ui-kit';
 import { LEVEL_LABEL, showValue, type LibraryEnvelope, type LibraryConfig, type LibraryConfigVersion } from '../lib/thu-vien';
 
 interface ConfigResult { library: { id: string; version: string; optional: boolean }; current: LibraryConfigVersion | null; history: LibraryConfigVersion[]; bindings: { id: string; path: string; label: string }[] }
@@ -14,6 +15,7 @@ export function CauHinhPanel({ lib }: { lib: LibraryEnvelope & { optional?: bool
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
+  const { t } = useT();
   const q = useQuery({ queryKey: ['thu-vien', 'config', lib.id], queryFn: () => api.get<ConfigResult>(`/api/v1/libraries/${encodeURIComponent(lib.id)}/config`) });
   const [enabled, setEnabled] = useState(true);
   const [atPolicy, setAtPolicy] = useState<'docDate' | 'today'>('docDate');
@@ -77,44 +79,46 @@ export function CauHinhPanel({ lib }: { lib: LibraryEnvelope & { optional?: bool
 
       {rules.length ? (<>
         <h4>Mức luật của thư viện (chỉ hạ)</h4>
-        <table className="grid"><thead><tr><th>Mã</th><th>Mức gốc</th><th>Mức ở đơn vị</th></tr></thead>
-          <tbody>{rules.map((r) => (
-            <tr key={r.code}><td><code>{r.code}</code> {r.title}</td><td><span className={`badge ${LEVEL_LABEL[r.level].badge}`}>{LEVEL_LABEL[r.level].text}</span></td>
-              <td>{r.level === 'info' ? <span className="muted">không hạ được</span> : (
-                <select className="input" value={levels[r.code] ?? ''} disabled={!canWrite} onChange={(e) => setLevels({ ...levels, [r.code]: e.target.value })}>
-                  <option value="">như gốc</option>
-                  {r.level === 'block' ? <option value="warn">cảnh báo</option> : null}
-                  <option value="info">nhắc</option>
-                </select>
-              )}</td></tr>
-          ))}</tbody></table>
+        <BangDong<(typeof rules)[number]> rows={rules} rowKey={(r) => r.code}
+          cot={[
+            { key: 'code', ten: t('thu-vien:tbl.code'), title: t('thu-vien:tbl.code'), o: (r) => <><code>{r.code}</code> {r.title}</> },
+            { key: 'level', ten: t('thu-vien:tbl.level_base'), title: t('thu-vien:tbl.level_base'), o: (r) => <span className={`badge ${LEVEL_LABEL[r.level].badge}`}>{LEVEL_LABEL[r.level].text}</span> },
+            { key: 'unit', ten: t('thu-vien:tbl.level_unit'), title: t('thu-vien:tbl.level_unit'), o: (r) => (r.level === 'info' ? <span className="muted">{t('thu-vien:tbl.cannot_lower')}</span> : (
+              <select className="input" value={levels[r.code] ?? ''} disabled={!canWrite} title={canWrite ? t('thu-vien:tbl.level_unit') : t('thu-vien:tbl.need_write')} onChange={(e) => setLevels({ ...levels, [r.code]: e.target.value })}>
+                <option value="">{t('thu-vien:tbl.as_base')}</option>
+                {r.level === 'block' ? <option value="warn">{t('thu-vien:tbl.lv_warn')}</option> : null}
+                <option value="info">{t('thu-vien:tbl.lv_info')}</option>
+              </select>
+            )) },
+          ]} />
         <p className="muted">Bảy kiểm chuẩn <code>LIB-*</code> không hạ được (toàn vẹn dữ liệu).</p>
       </>) : null}
 
       {q.data!.bindings.length ? (<>
         <h4>Gắn với chứng từ (cửa nạp)</h4>
-        <table className="grid"><thead><tr><th>Trường chứng từ</th><th>Mức mặc định</th><th>Mức ở đơn vị</th></tr></thead>
-          <tbody>{q.data!.bindings.map((b) => (
-            <tr key={b.id}><td><code>{b.path}</code> <span className="muted">{b.label}</span></td><td><span className="badge badge-warn">cảnh báo</span></td>
-              <td><select className="input" value={bind[b.id] ?? ''} disabled={!canWrite} onChange={(e) => setBind({ ...bind, [b.id]: e.target.value })}>
-                <option value="">như mặc định</option><option value="info">nhắc</option><option value="off">tắt</option>
-              </select></td></tr>
-          ))}</tbody></table>
+        <BangDong<ConfigResult['bindings'][number]> rows={q.data!.bindings} rowKey={(b) => b.id}
+          cot={[
+            { key: 'path', ten: t('thu-vien:tbl.doc_field'), title: t('thu-vien:tbl.doc_field'), o: (b) => <><code>{b.path}</code> <span className="muted">{b.label}</span></> },
+            { key: 'def', ten: t('thu-vien:tbl.level_default'), title: t('thu-vien:tbl.level_default'), o: () => <span className="badge badge-warn">{t('thu-vien:tbl.lv_warn')}</span> },
+            { key: 'unit', ten: t('thu-vien:tbl.level_unit'), title: t('thu-vien:tbl.level_unit'), o: (b) => (
+              <select className="input" value={bind[b.id] ?? ''} disabled={!canWrite} title={canWrite ? t('thu-vien:tbl.level_unit') : t('thu-vien:tbl.need_write')} onChange={(e) => setBind({ ...bind, [b.id]: e.target.value })}>
+                <option value="">{t('thu-vien:tbl.as_default')}</option><option value="info">{t('thu-vien:tbl.lv_info')}</option><option value="off">{t('thu-vien:tbl.lv_off')}</option>
+              </select>
+            ) },
+          ]} />
         <p className="muted">Cửa nạp kiểm mã ở các trường này theo thư viện, chỉ cảnh báo — chứng từ vẫn được nhận và không đổi bút toán. Kết quả hiện ở Kiểm thử chứng từ (mục thư viện) và số đếm ở Tổng quan.</p>
       </>) : null}
 
       {lib.kind === 'param' ? (<>
         <h4>Giá trị đơn vị ghi đè</h4>
-        <table className="grid"><thead><tr><th>Mã mục</th><th>Từ ngày</th><th>Giá trị</th><th>Lý do / căn cứ</th>{canWrite ? <th /> : null}</tr></thead>
-          <tbody>{rows.map((r, i) => (
-            <tr key={i}>
-              <td><input className="input" value={r.code} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder="vd GIO_LAM_VIEC_NGAY" /></td>
-              <td><NgayInput className="input" value={r.from} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} /></td>
-              <td><input className="input" value={r.value} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /></td>
-              <td><input className="input" value={r.reason} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, reason: e.target.value } : x)))} /></td>
-              {canWrite ? <td><button type="button" className="btn btn-xs" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Bỏ</button></td> : null}
-            </tr>
-          ))}</tbody></table>
+        <BangDong<Row> rows={rows} rowKey={(_r, i) => String(i)} trong={t('thu-vien:tbl.no_override')}
+          cot={[
+            { key: 'code', ten: t('thu-vien:tbl.item_code'), title: t('thu-vien:tbl.item_code'), o: (r, i) => <input className="input" value={r.code} disabled={!canWrite} title={canWrite ? t('thu-vien:tbl.item_code') : t('thu-vien:tbl.need_write')} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder={t('thu-vien:tbl.item_code_eg')} /> },
+            { key: 'from', ten: t('thu-vien:tbl.from'), title: t('thu-vien:tbl.from'), o: (r, i) => <NgayInput className="input" value={r.from} disabled={!canWrite} title={canWrite ? t('thu-vien:tbl.from') : t('thu-vien:tbl.need_write')} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} /> },
+            { key: 'value', ten: t('ketoan:field.value'), title: t('ketoan:field.value'), o: (r, i) => <input className="input" value={r.value} disabled={!canWrite} title={canWrite ? t('ketoan:field.value') : t('thu-vien:tbl.need_write')} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /> },
+            { key: 'reason', ten: t('thu-vien:tbl.reason_basis'), title: t('thu-vien:tbl.reason_basis'), o: (r, i) => <input className="input" value={r.reason} disabled={!canWrite} title={canWrite ? t('thu-vien:tbl.reason_basis') : t('thu-vien:tbl.need_write')} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, reason: e.target.value } : x)))} /> },
+            { key: 'bo', ten: '', title: t('ketoan:action.remove_line'), an: !canWrite, rong: 48, o: (_r, i) => <button type="button" className="btn btn-xs" title={t('ketoan:action.remove_line')} onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t('thu-vien:tbl.remove')}</button> },
+          ]} />
         {canWrite ? <button type="button" className="btn btn-xs" style={{ marginTop: 6 }} onClick={() => setRows([...rows, { code: '', from: new Date().toISOString().slice(0, 10), value: '', reason: '' }])}>Thêm dòng ghi đè</button> : null}
         <p className="muted">Ghi đè tham số loại <strong>luật</strong> được phép nhưng bảng đánh giá sẽ nhắc; ngày rơi vào kỳ đã khoá bị chặn.</p>
       </>) : null}
@@ -129,11 +133,14 @@ export function CauHinhPanel({ lib }: { lib: LibraryEnvelope & { optional?: bool
 
       {q.data!.history.length ? (<>
         <h4>Lịch sử</h4>
-        <table className="grid"><thead><tr><th>Bản</th><th>Lúc</th><th>Người</th><th>Lý do</th><th>Ghi đè</th></tr></thead>
-          <tbody>{q.data!.history.map((h) => (
-            <tr key={h.version}><td>{h.version}</td><td>{h.createdAt.slice(0, 16).replace('T', ' ')}</td><td>{h.createdBy}</td><td>{h.reason}</td>
-              <td className="muted">{Object.entries(h.config.overrides ?? {}).map(([c, l]) => `${c}: ${l.map((o) => `${showValue(o.value)} từ ${o.from}`).join(', ')}`).join('; ') || '—'}</td></tr>
-          ))}</tbody></table>
+        <DataGrid<LibraryConfigVersion> rows={q.data!.history} rowKey={(h) => String(h.version)} storageKey="thu-vien.cau-hinh.lich-su" footerLabel={false}
+          columns={[
+            { key: 'version', header: t('ketoan:field.version_short'), type: 'code', width: 70 },
+            { key: 'createdAt', header: t('ketoan:time.at'), type: 'datetime', width: 140 },
+            { key: 'createdBy', header: t('ketoan:person'), width: 140 },
+            { key: 'reason', header: t('thu-vien:tbl.reason'), width: 220 },
+            { key: 'overrides', header: t('ketoan:field.overwrite'), width: 320, value: (h) => Object.entries(h.config.overrides ?? {}).map(([c, l]) => `${c}: ${l.map((o) => t('thu-vien:tbl.value_from', { v: showValue(o.value), from: o.from })).join(', ')}`).join('; ') || '—' },
+          ]} />
       </>) : null}
     </div></div>
   );
