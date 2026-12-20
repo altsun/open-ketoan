@@ -149,3 +149,9 @@ export function snapshotLines(doc: Pick<SaleDoc, 'lines'>, oldLines: readonly Re
   });
   return splitBillZ(all as (Record<string, unknown> & { sendTax: boolean; amount: number; taxAmount: number })[]);
 }
+
+// [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: chứng từ ghi lại mang số bản đang có của phiếu nguồn, không chép số bản cũ
+export function withSourceVersion<T extends object>(doc: T, version: number): T {
+  const src = (doc as { sourceRef?: object }).sourceRef;
+  return src && version > 0 ? { ...doc, sourceRef: { ...src, version } } : doc;
+}

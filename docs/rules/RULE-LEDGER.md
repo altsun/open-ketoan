@@ -6,9 +6,10 @@
 <!-- [2026-11-08 04:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-12: gỡ nhóm E4 (cờ allow_ledger_purge đã gỡ khỏi trigger, 0086; review R1 RV-R1-01) -->
 <!-- [2026-11-08 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-13: E2 bảy cột có nhật ký trước / sau (review R1 RV-R1-14) -->
 <!-- [2026-11-09 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-14: E2 có dấu vết ở CSDL (trigger 0089), chín cột E2_DB_COLUMNS -->
+<!-- [2026-12-20 01:07 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — đường dẫn mã sổ cái theo chỗ hiện hành (gói kernel) -->
 
 > **Cấp:** Tier 0 · **Phiên bản:** 1.0 · 2026-10-28 · **Chỉ mục:** [../00-CANON.md](../00-CANON.md)
-> **Mã:** `apps/api/src/modules/ledger/*`, `db/migrations/0006_goc_so_cai.sql`
+> **Mã:** `packages/kernel/src/modules/ledger/*`, `db/migrations/0006_goc_so_cai.sql`
 
 ## Luật
 

@@ -1,0 +1,11 @@
+{
+  "repo": "open-ketoan",
+  "runner": "vitest",
+  "dir": "apps/api",
+  "roots": ["test"],
+  "suffix": [".test.ts"],
+  "serial": ["test/site-", "test/setup-cai-moi-", "test/uar-g4-site", "test/b10-", "test/db-migration-", "test/ketoan-legacy-ban-sao", "test/nt-dm-001-"],
+  "batchSize": 40,
+  "warmup": true,
+  "database": { "env": "DATABASE_URL", "prefix": "kt_test" }
+}

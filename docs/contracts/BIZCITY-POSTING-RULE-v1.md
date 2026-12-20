@@ -44,7 +44,7 @@ Bộ chuẩn (seed `db/seeds/tai-khoan-ngam-dinh.jsonl`, tài khoản theo TT99)
 | `payable` | 3312 | Phải trả NCC |
 | `tax_output` / `tax_input` | 33311 / 1331 | Thuế GTGT ra / vào |
 | `goods_in_transit` | 1579 | Hàng đang chuyển giữa chi nhánh cùng đơn vị hạch toán |
-| `internal_receivable_goods` / `internal_payable_goods` | 13681 / 33681 | Chuyển hàng khác đơn vị hạch toán |
+| `internal_receivable_goods` / `internal_payable_goods` | 13681 / 33681 | Chuyển hàng khác đơn vị hạch toán. Bên xuất: Nợ phải thu nội bộ hàng. Bên nhận: Có phải thu nội bộ hàng; khi chính sách `bizcity.ke_toan.internal_unit_boundary` = `mapping` thì Có `internal_payable` <!-- [2026-12-20 09:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19: bên nhận hàng ghi phải trả nội bộ khi chính sách theo ánh xạ --> |
 | `internal_receivable` / `internal_payable` | 13681 / 33681 | Chuyển tiền, thu hộ, trả hộ nội bộ |
 | `internal_cogs` | 6326 | Giá vốn nội bộ khi chuyển kho |
 | `cash_in_transit` | 11319 | Tiền đang chuyển |

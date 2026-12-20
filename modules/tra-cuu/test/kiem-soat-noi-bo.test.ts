@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { soNgayCho, trangThaiCap, xepCap, xepCho, type CapDonVi, type DongCho } from '../web/lib/kiem-soat-noi-bo';
 
-const cap = (unitCode: string, state: string, diff = 0) => ({ unitCode, counterUnitCode: 'Z', state, diff }) as CapDonVi;
+const cap = (unitCode: string, status: string, mismatchAmount = 0) => ({ unitCode, counterUnitCode: 'Z', status, mismatchAmount }) as CapDonVi;
 const cho = (docNo: string, outDate: string | null) => ({ docNo, outDate, sku: 'A' }) as DongCho;
 
 describe('TC02', () => {
@@ -15,7 +15,12 @@ describe('TC02', () => {
     expect(xepCho([cho('B', '2026-11-02'), cho('A', '2026-10-01')]).map((r) => r.docNo)).toEqual(['A', 'B']);
   });
   it('cặp lệch và một phía đứng trước cặp khớp, lệch lớn trước', () => {
-    expect(xepCap([cap('a', 'matched_settled'), cap('b', 'matched_open'), cap('c', 'mismatch', 5), cap('d', 'one_sided', -9)]).map((r) => r.unitCode)).toEqual(['d', 'c', 'b', 'a']);
+    expect(xepCap([cap('a', 'da_tat_toan'), cap('b', 'khop_con_mo'), cap('c', 'lech_that', 5), cap('d', 'mot_phia', 9)]).map((r) => r.unitCode)).toEqual(['d', 'c', 'b', 'a']);
+  });
+  // [2026-12-20 09:10 PM Nguyễn Văn Thủy] BL-02 — D7, D8: chữ trạng thái không gọi "khớp" khi còn chứng từ lệch
+  it('UAT50 chữ trạng thái: khớp còn mở, lệch thật', () => {
+    expect(trangThaiCap('khop_con_mo').text).toBe('Khớp, còn mở');
+    expect(trangThaiCap('lech_that')).toEqual({ text: 'Lệch thật', badge: 'badge-bad' });
   });
   it('trạng thái chưa biết hiện nguyên mã, không coi là khớp', () => {
     expect(trangThaiCap('moi_la')).toEqual({ text: 'moi_la', badge: 'badge-warn' });

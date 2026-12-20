@@ -88,7 +88,13 @@ export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAd
 const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined, isGift: l.isGift || undefined, xuatVat: l.xuatVat === false ? false : undefined });
 const body = ({ tachHangKhongXuatVat: _t, ...d }: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
 
+// [2026-12-20 11:40 PM Nguyễn Văn Thủy] BL-19 — hành trình phiếu (nét liền sinh ra / nét đứt cùng giao dịch) và việc làm được kèm lý do (đóng góp)
+export interface CkBuoc { key: string; loai: 'phieu' | 'xuat' | 'nhan' | 'bien_ban' | 'dieu_chinh' | 'tra' | 'gia_von' | 'cung_nhom'; soCt: string; ngay: string; docKey?: string; ghiChu: string; daHuy?: boolean }
+export interface CkNoi { tu: string; den: string; quanHe: 'sinh_ra' | 'cung_giao_dich'; viSao: string }
+export interface CkViec { ma: 'nhan' | 'bien_ban' | 'bo_nhan' | 'huy' | 'tinh_gia'; ten: string; duoc: boolean; lyDo?: string; conCho?: number; ngay?: string }
 export const ckApi = {
+  hanhTrinh: (id: string) => api.get<{ buoc: CkBuoc[]; noi: CkNoi[] }>(`/api/v1/kho/transfers/${id}/hanh-trinh`),
+  viec: (id: string) => api.get<CkViec[]>(`/api/v1/kho/transfers/${id}/viec`),
   list: (q: Record<string, string>) => api.get<CkDoc[]>('/api/v1/kho/transfers', q),
   get: (id: string) => api.get<CkDoc>(`/api/v1/kho/transfers/${id}`),
   create: (d: CkInput) => api.post<CkDoc>('/api/v1/kho/transfers', body(d)),

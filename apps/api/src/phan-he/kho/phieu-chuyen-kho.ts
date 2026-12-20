@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/kho
+// [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: sự việc mang sourceRef.version = số bản của phiếu nguồn
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01): lưu là xuất, thủ kho nhập xác nhận mới nhập (đóng góp)
 /**
  * PHIẾU CHUYỂN KHO (KHO01) — lập trên phần mềm kế toán, cả hai đầu trên một phiếu (bảng stock_transfer_docs, 0099).
@@ -296,8 +297,15 @@ async function nextVersion(trx: Db, tenantId: string, docKey: string) {
   return ((await documentStatusIn(trx, tenantId, docKey))?.version ?? 0) + 1;
 }
 
+// Số bản của phiếu tại lúc dựng sự việc (PHASE-048 S048-8, D048-10): trigger sổ chứng từ chung đã ghi bản này trong cùng giao dịch.
+async function kemPhienBan(trx: Db, tenantId: string, raw: Record<string, unknown>) {
+  const src = raw.sourceRef as { id: string };
+  const b = (await sql<{ version: number }>`SELECT version FROM business_documents WHERE tenant_id = ${tenantId} AND doc_ref = ${`kho.transfer:${src.id}`}`.execute(trx)).rows[0];
+  return b ? { ...raw, sourceRef: { ...src, version: Number(b.version) } } : raw;
+}
+
 async function ingest(trx: Db, auth: AuthContext, raw: Record<string, unknown>) {
-  const parsed = ingestDocumentSchema.safeParse(raw);
+  const parsed = ingestDocumentSchema.safeParse(await kemPhienBan(trx, auth.tenantId, raw));
   if (!parsed.success) throw Errors.validation('Chứng từ chuyển kho dựng từ phiếu không đúng khuôn', zodIssueTexts(parsed.error));
   await postDocumentIn(trx, auth, parsed.data as IngestDocument, { post: true, force: true });
   const e = (await sql<{ status: string; error_message: string | null }>`SELECT status, error_message FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${String(raw.docKey)}`.execute(trx)).rows[0];
@@ -490,12 +498,13 @@ export async function createTransfer(trx: Db, auth: AuthContext, input: Transfer
   const draft = d.mode === 'draft';
   if (!draft) chuaTachZ(d.reasonCode, d.lines);
   const receive = !draft && (d.receiveNow ?? sameBranch);
+  // [2026-12-20 09:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: *_actor giữ mã người (auth.actor), *_by vẫn là tên hiển thị; chưa có luật nào đọc, P4 dùng để tách người lập và người duyệt
   const id = (await sql<{ id: string }>`
     INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, from_warehouse, to_branch_code, to_warehouse, reason_code, note, status, lines,
-                                     received_date, received_by, out_doc_key, in_doc_key, created_by, updated_by)
+                                     received_date, received_by, out_doc_key, in_doc_key, created_by, updated_by, created_actor, edited_actor, shipped_actor)
     VALUES (${auth.tenantId}, ${docNo}, ${d.docDate}::date, ${d.fromBranchCode}, ${fromWh}, ${d.toBranchCode}, ${toWh}, ${d.reasonCode ?? null}, ${d.note},
             ${draft ? 'draft' : receive ? 'received' : 'shipped'}, ${JSON.stringify(d.lines)}::jsonb, ${receive ? d.docDate : null}::date, ${receive ? auth.actorName || auth.actor : null},
-            '', '', ${auth.actorName || auth.actor}, ${auth.actorName || auth.actor})
+            '', '', ${auth.actorName || auth.actor}, ${auth.actorName || auth.actor}, ${auth.actor}, ${auth.actor}, ${draft ? null : auth.actor})
     RETURNING id::text`.execute(trx)).rows[0]!.id;
   await sql`UPDATE stock_transfer_docs SET out_doc_key = ${`erp:ck:${id}:out`}, in_doc_key = ${`erp:ck:${id}:in`} WHERE id = ${id}::bigint`.execute(trx);
   const r = await load(trx, auth.tenantId, id);
@@ -519,12 +528,12 @@ export async function tachZTransfer(trx: Db, auth: AuthContext, id: string) {
   if (!khongXuat.length) throw Errors.validation('Phiếu không có dòng nào bỏ tích Xuất VAT');
   const soZ = `${cur.doc_no}Z`;
   if (!coXuat.length) {
-    await touch(trx, auth, id, { doc_no: soZ, reason_code: 'KHONG-HD', lines: dongTheoLyDo('KHONG-HD', khongXuat) });
+    await touch(trx, auth, id, { doc_no: soZ, reason_code: 'KHONG-HD', lines: dongTheoLyDo('KHONG-HD', khongXuat), edited_actor: auth.actor });
     return { main: null, z: await getTransfer(trx, auth.tenantId, id) };
   }
   const z = await createTransfer(trx, auth, { docNo: soZ, docDate: cur.doc_date, fromBranchCode: cur.from_branch_code, fromWarehouse: cur.from_warehouse, toBranchCode: cur.to_branch_code,
     toWarehouse: cur.to_warehouse, reasonCode: 'KHONG-HD', note: [`Hàng không xuất VAT tách từ ${cur.doc_no}`, cur.note].filter(Boolean).join(' — '), lines: khongXuat, mode: 'draft' });
-  await touch(trx, auth, id, { lines: coXuat });
+  await touch(trx, auth, id, { lines: coXuat, edited_actor: auth.actor });
   await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.transfer:${z.id}`}, ${`kho.transfer:${id}`}, 'source', ${auth.actor})`.execute(trx);
   return { main: await getTransfer(trx, auth.tenantId, id), z };
 }
@@ -541,7 +550,7 @@ export async function shipTransfer(trx: Db, auth: AuthContext, id: string, recei
   if (cur.status !== 'draft') throw Errors.conflict('Chỉ duyệt xuất phiếu nháp');
   chuaTachZ(cur.reason_code, cur.lines);
   const receive = receiveNow ?? cur.from_branch_code === cur.to_branch_code;
-  await touch(trx, auth, id, receive ? { status: 'received', received_date: cur.doc_date, received_by: auth.actorName || auth.actor } : { status: 'shipped' });
+  await touch(trx, auth, id, receive ? { status: 'received', received_date: cur.doc_date, received_by: auth.actorName || auth.actor, shipped_actor: auth.actor } : { status: 'shipped', shipped_actor: auth.actor });
   const r = await load(trx, auth.tenantId, id);
   await postOut(trx, auth, r);
   if (receive) await postIn(trx, auth, r);
@@ -578,7 +587,7 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   });
   await touch(trx, auth, id, {
     doc_no: docNo, doc_date: d.docDate, from_branch_code: d.fromBranchCode, from_warehouse: fromWh, to_branch_code: d.toBranchCode, to_warehouse: toWh,
-    reason_code: lyDo, note: d.note, lines,
+    reason_code: lyDo, note: d.note, lines, edited_actor: auth.actor,
   });
   if (cur.status === 'received' && cur.received_date && cur.received_date < d.docDate) await touch(trx, auth, id, { received_date: d.docDate });
   if (cur.status === 'draft' && d.mode === 'ship') return shipTransfer(trx, auth, id, d.receiveNow);
@@ -928,8 +937,15 @@ async function huyPhieuTraNhap(trx: Db, auth: AuthContext, cur: Row, why: string
 
 /** Bỏ xác nhận nhận: huỷ đầu nhập, phiếu về "đã xuất, chờ nhận". */
 // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: phiếu có receipts (0256) bỏ LẦN CUỐI (huỷ đúng các sự việc của lần đó); phiếu nhận một lần trước 0256 giữ cách cũ.
+// [2026-12-20 11:20 PM Nguyễn Văn Thủy] BL-19 — FR49: đảo / bỏ nhận chạm kỳ đã khoá thì từ chối có lý do, kể cả khi hai đầu cùng đơn vị hạch toán (không bút toán để lõi kiểm) (đóng góp)
+async function chanKyKhoa(trx: Db, tenantId: string, viec: string, moc: { branchCode: string; date: string; ten: string }[]) {
+  for (const m of moc) if (await kyKhoa(trx, tenantId, m.branchCode, m.date))
+    throw Errors.conflict(`Không ${viec}: ${m.ten} ngày ${m.date} thuộc kỳ ${m.date.slice(5, 7)}/${m.date.slice(0, 4)} của ${m.branchCode} đã khoá — mở khoá kỳ hoặc lập phiếu trả trong kỳ đang mở`);
+}
+
 export async function unreceiveTransfer(trx: Db, auth: AuthContext, id: string) {
   const cur = await load(trx, auth.tenantId, id, true);
+  { const c = dsLan(cur).at(-1); if (c) await chanKyKhoa(trx, auth.tenantId, 'bỏ nhận', [{ branchCode: cur.to_branch_code, date: c.date, ten: `lần ${c.kind === 'settle' ? 'biên bản' : 'nhận'} ${c.n}` }]); }
   if (cur.status !== 'received' && cur.status !== 'receiving') throw Errors.conflict('Phiếu chưa nhận');
   if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: huỷ điều chỉnh trước');
   if (cur.receipts?.length) {
@@ -973,6 +989,7 @@ export async function cancelTransfer(trx: Db, auth: AuthContext, id: string, rea
   if (cur.status === 'cancelled') return getTransfer(trx, auth.tenantId, id);
   if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: huỷ điều chỉnh trước');
   if (cur.status === 'draft') { await touch(trx, auth, id, { status: 'cancelled', received_note: reason }); return getTransfer(trx, auth.tenantId, id); }
+  await chanKyKhoa(trx, auth.tenantId, 'huỷ phiếu', [{ branchCode: cur.from_branch_code, date: cur.doc_date, ten: `đầu xuất ${cur.doc_no}` }, ...dsLan(cur).map((x) => ({ branchCode: cur.to_branch_code, date: x.date, ten: `lần ${x.kind === 'settle' ? 'biên bản' : 'nhận'} ${x.n}` }))]);
   const why = `Huỷ phiếu chuyển kho ${cur.doc_no}${reason ? `: ${reason}` : ''}`;
   await huyPhieuTraNhap(trx, auth, cur, `Huỷ phiếu gốc ${cur.doc_no}`);
   // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a: huỷ mọi lần nhận / biên bản (từ lần cuối) rồi tới đầu xuất
@@ -981,6 +998,150 @@ export async function cancelTransfer(trx: Db, auth: AuthContext, id: string, rea
   await cancelLeg(trx, auth, cur.out_doc_key, why);
   await touch(trx, auth, id, { status: 'cancelled', received_note: reason || cur.received_note });
   return getTransfer(trx, auth.tenantId, id);
+}
+
+/* ------------------------------------------------------------------ hành trình + việc làm được (BL-19) */
+
+// [2026-12-20 10:50 PM Nguyễn Văn Thủy] BL-19 — FR47: hành trình một phiếu chuyển kho phân biệt "sinh ra nhau" (nét liền) và "cùng giao dịch" (nét đứt) (đóng góp)
+/** Một bước trên hành trình phiếu chuyển kho. `docKey` = sự việc kế toán của bước (nếu có). */
+export interface BuocHanhTrinh { key: string; loai: 'phieu' | 'xuat' | 'nhan' | 'bien_ban' | 'dieu_chinh' | 'tra' | 'gia_von' | 'cung_nhom'; soCt: string; ngay: string; docKey?: string; ghiChu: string; daHuy?: boolean }
+/** Nối hai bước: sinh_ra = bước sau lập ra từ bước trước; cung_giao_dich = chỉ chung mã giao dịch / chung lần tính, không phải nguyên nhân. */
+export interface NoiHanhTrinh { tu: string; den: string; quanHe: 'sinh_ra' | 'cung_giao_dich'; viSao: string }
+
+const thangCua = (d: string) => d.slice(0, 7);
+
+/**
+ * Hành trình: phiếu → đầu xuất → từng lần nhận / biên bản → phiếu điều chỉnh giảm của biên bản; phiếu trả lập từ phiếu này.
+ * Nét đứt: lần tính giá vốn của tháng (giá xuất lấy từ đó, không sinh ra phiếu) và chứng từ khác chung mã nhóm chuyển.
+ */
+export async function hanhTrinhTransfer(trx: Db, tenantId: string, id: string): Promise<{ buoc: BuocHanhTrinh[]; noi: NoiHanhTrinh[] }> {
+  const r = await load(trx, tenantId, id, false);
+  const buoc: BuocHanhTrinh[] = [];
+  const noi: NoiHanhTrinh[] = [];
+  const sinhRa = (tu: string, den: string, viSao: string) => noi.push({ tu, den, quanHe: 'sinh_ra', viSao });
+  buoc.push({ key: 'phieu', loai: 'phieu', soCt: r.doc_no, ngay: r.doc_date, ghiChu: `Phiếu chuyển ${r.from_branch_code} → ${r.to_branch_code}`, daHuy: r.status === 'cancelled' });
+  const tong = (ls: { qty: number }[]) => round4(ls.reduce((t, l) => t + l.qty, 0));
+  if (r.status !== 'draft') {
+    buoc.push({ key: r.out_doc_key, loai: 'xuat', soCt: r.doc_no, ngay: r.doc_date, docKey: r.out_doc_key, ghiChu: `Xuất ${tong(r.lines)} tại ${r.from_branch_code}` });
+    sinhRa('phieu', r.out_doc_key, 'Duyệt xuất phiếu ghi đầu xuất');
+  }
+  for (const x of dsLan(r)) {
+    if (x.kind === 'receipt') {
+      const k = x.docKeys[0] ?? `lan:${x.n}`;
+      buoc.push({ key: k, loai: 'nhan', soCt: `${r.doc_no} · nhận ${x.n}`, ngay: x.date, docKey: x.docKeys[0], ghiChu: `Nhận lần ${x.n}: ${tong(x.lines)}${x.by ? ` · ${x.by}` : ''}` });
+      sinhRa(r.out_doc_key, k, 'Nhận phần còn chờ của đầu xuất');
+      continue;
+    }
+    const bb = `erp:ck:${r.id}:bb:${x.n}`;
+    buoc.push({ key: `bb:${x.n}`, loai: 'bien_ban', soCt: `${r.doc_no}-BB${x.n}`, ngay: x.date, docKey: x.docKeys.includes(bb) ? bb : undefined,
+      ghiChu: `Biên bản chênh lệch ${x.n}: ${x.lines.map((l) => `${l.qty} ${TEN_NGUYEN_NHAN[l.cause as (typeof SETTLE_CAUSES)[number]] ?? l.cause ?? ''}`).join('; ')}` });
+    sinhRa(r.out_doc_key, `bb:${x.n}`, 'Lập biên bản cho phần còn chờ');
+    for (const k of x.docKeys.filter((d) => d !== bb)) {
+      buoc.push({ key: k, loai: 'dieu_chinh', soCt: `${r.doc_no}-BB${x.n}${k.endsWith(':x') ? '' : `.${k.slice(k.lastIndexOf(':x') + 2)}`}`, ngay: x.date, docKey: k, ghiChu: 'Điều chỉnh giảm theo biên bản' });
+      sinhRa(`bb:${x.n}`, k, 'Biên bản ghi điều chỉnh giảm theo mục đích xuất');
+    }
+  }
+  const tra = (await sql<{ id: string; doc_no: string; doc_date: string; status: string }>`SELECT id::text, doc_no, doc_date::text, status FROM stock_transfer_docs
+     WHERE tenant_id = ${tenantId} AND return_of_id = ${r.id}::bigint ORDER BY id`.execute(trx)).rows;
+  for (const t of tra) {
+    buoc.push({ key: `tra:${t.id}`, loai: 'tra', soCt: t.doc_no, ngay: t.doc_date, ghiChu: 'Phiếu trả lập từ phiếu này', daHuy: t.status === 'cancelled' });
+    sinhRa('phieu', `tra:${t.id}`, 'Lập phiếu trả cho hàng đã nhận');
+  }
+  // Sự việc đã huỷ (bỏ nhận, huỷ phiếu): đánh dấu trên bước.
+  const keys = buoc.map((b) => b.docKey).filter((k): k is string => Boolean(k));
+  if (keys.length) {
+    const huy = new Set((await sql<{ doc_key: string }>`SELECT doc_key FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${keys}::text[]) AND status = 'cancelled'`.execute(trx)).rows.map((x) => x.doc_key));
+    for (const b of buoc) if (b.docKey && huy.has(b.docKey)) b.daHuy = true;
+  }
+  // Nét đứt 1: lần tính giá vốn của tháng có đầu xuất / đầu nhận, ở chi nhánh hai đầu.
+  const moc = buoc.filter((b) => b.loai === 'xuat' || b.loai === 'nhan' || b.loai === 'dieu_chinh');
+  const thang = [...new Set(moc.map((b) => thangCua(b.ngay)))];
+  if (thang.length) {
+    const gv = (await sql<{ doc_key: string; doc_no: string; doc_date: string; version: number; code: string }>`
+      SELECT e.doc_key, e.doc_no, e.doc_date::text, e.version, b.code FROM accounting_events e JOIN branches b ON b.id = e.branch_id
+       WHERE e.tenant_id = ${tenantId} AND e.doc_type = 'cogs' AND e.status <> 'cancelled'
+         AND b.code IN (${r.from_branch_code}, ${r.to_branch_code}) AND to_char(e.doc_date, 'YYYY-MM') = ANY(${thang}::text[])
+       ORDER BY e.doc_date, b.code`.execute(trx)).rows;
+    for (const g of gv) {
+      buoc.push({ key: g.doc_key, loai: 'gia_von', soCt: g.doc_no || g.doc_key, ngay: g.doc_date, docKey: g.doc_key, ghiChu: `Tính giá vốn ${thangCua(g.doc_date)} · ${g.code}${Number(g.version) > 1 ? ` · lần ${g.version}` : ''}` });
+      for (const b of moc) if (thangCua(b.ngay) === thangCua(g.doc_date) && (b.loai === 'xuat' ? g.code === r.from_branch_code : g.code === r.to_branch_code))
+        noi.push({ tu: b.key, den: g.doc_key, quanHe: 'cung_giao_dich', viSao: 'Giá xuất / nhận lấy từ lần tính giá vốn tháng này; tính lại giá không sinh ra phiếu mới' });
+    }
+  }
+  // Nét đứt 2: chứng từ khác cùng mã nhóm chuyển (phiếu một đầu của hệ thống nguồn) mà không do phiếu này ghi.
+  const nhom = (await sql<{ doc_key: string; doc_no: string; doc_date: string }>`
+    SELECT doc_key, doc_no, doc_date::text FROM accounting_events WHERE tenant_id = ${tenantId} AND payload->'extra'->>'transferGroup' = ${`erp:ck:${r.id}`}
+       AND doc_key NOT LIKE ${`erp:ck:${r.id}:%`} AND status <> 'cancelled'`.execute(trx)).rows;
+  for (const c of nhom) {
+    buoc.push({ key: c.doc_key, loai: 'cung_nhom', soCt: c.doc_no, ngay: c.doc_date, docKey: c.doc_key, ghiChu: 'Chung mã nhóm chuyển' });
+    noi.push({ tu: 'phieu', den: c.doc_key, quanHe: 'cung_giao_dich', viSao: 'Chỉ chung mã giao dịch, không lập từ phiếu này' });
+  }
+  return { buoc, noi };
+}
+
+// [2026-12-20 10:50 PM Nguyễn Văn Thủy] BL-19 — FR49: việc làm được trên phiếu, việc không làm được nói vì sao (đóng góp)
+export interface ViecTrenPhieu { ma: 'nhan' | 'bien_ban' | 'bo_nhan' | 'huy' | 'tinh_gia'; ten: string; duoc: boolean; lyDo?: string; conCho?: number; ngay?: string }
+
+/** Kỳ tháng của `date` có khoá ở chi nhánh `branchCode` cho loại chứng từ chuyển kho (hoặc khoá chung)? */
+async function kyKhoa(trx: Db, tenantId: string, branchCode: string, date: string, docTypes: string[] = ['transfer']): Promise<boolean> {
+  const y = Number(date.slice(0, 4)), m = Number(date.slice(5, 7));
+  return Boolean((await sql<{ x: number }>`
+    SELECT 1 AS x FROM period_locks l JOIN fiscal_periods p ON p.id = l.period_id
+     WHERE l.tenant_id = ${tenantId} AND p.year = ${y} AND p.month = ${m}
+       AND (l.branch_id IS NULL OR l.branch_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = ${branchCode}))
+       AND (l.doc_type = '*' OR l.doc_type = ANY(${docTypes}::text[])) LIMIT 1`.execute(trx)).rows[0]);
+}
+
+export async function viecTransfer(trx: Db, auth: AuthContext, id: string, homNay = new Date().toISOString().slice(0, 10)): Promise<ViecTrenPhieu[]> {
+  const r = await load(trx, auth.tenantId, id, false);
+  const quyen = (op: string) => auth.permissions.has(quyenThaoTac('kho.chuyen-kho', op));
+  const kyMM = (d: string) => `${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const ds = dsLan(r);
+  const xuLy = soDaXuLy(r);
+  const conCho = round4(r.lines.reduce((t, l) => t + Math.max(0, l.qty - (xuLy.get(l.lineKey) ?? 0)), 0));
+  const cuoi = ds[ds.length - 1];
+  const ngayNhan = cuoi && cuoi.date > homNay ? cuoi.date : homNay;
+  const out: ViecTrenPhieu[] = [];
+  const chan = (lyDos: (string | false | undefined)[]) => lyDos.find((x): x is string => Boolean(x));
+  // Nhận tiếp / biên bản: cùng điều kiện (phần còn chờ, trạng thái, kỳ của chi nhánh nhận).
+  const lyDoCho = chan([
+    r.status === 'draft' && 'Phiếu nháp: bên xuất chưa duyệt xuất',
+    (r.status === 'cancelled' || r.status === 'rejected') && `Phiếu ${r.status === 'cancelled' ? 'đã huỷ' : 'đã bị từ chối'}`,
+    Boolean(r.adjust) && 'Phiếu đang điều chỉnh: chờ duyệt hoặc huỷ điều chỉnh',
+    conCho <= 1e-9 && 'Không còn số chờ: đã nhận / đã lập biên bản đủ',
+    (await kyKhoa(trx, auth.tenantId, r.to_branch_code, ngayNhan)) && `Kỳ ${kyMM(ngayNhan)} của ${r.to_branch_code} đã khoá`,
+  ]);
+  for (const [ma, ten] of [['nhan', 'Nhận tiếp'], ['bien_ban', 'Lập biên bản chênh lệch']] as const) {
+    const lyDo = lyDoCho ?? (!quyen('nhan') ? 'Không có quyền "Nhận hàng" ở màn Phiếu chuyển kho' : undefined);
+    out.push({ ma, ten, duoc: !lyDo, ...(lyDo ? { lyDo } : {}), conCho, ngay: ngayNhan });
+  }
+  {
+    const lyDo = chan([
+      r.status !== 'received' && r.status !== 'receiving' && 'Phiếu chưa có lần nhận nào',
+      Boolean(r.adjust) && 'Phiếu đang điều chỉnh: huỷ điều chỉnh trước',
+      cuoi && (await kyKhoa(trx, auth.tenantId, r.to_branch_code, cuoi.date)) && `Lần ${cuoi.kind === 'settle' ? 'biên bản' : 'nhận'} cuối thuộc kỳ ${kyMM(cuoi.date)} của ${r.to_branch_code} đã khoá`,
+      !quyen('nhan') && 'Không có quyền "Nhận hàng" ở màn Phiếu chuyển kho',
+    ]);
+    out.push({ ma: 'bo_nhan', ten: cuoi?.kind === 'settle' ? 'Bỏ biên bản cuối' : 'Bỏ lần nhận cuối', duoc: !lyDo, ...(lyDo ? { lyDo } : {}) });
+  }
+  {
+    const lyDo = chan([
+      r.status === 'cancelled' && 'Phiếu đã huỷ',
+      Boolean(r.adjust) && 'Phiếu đang điều chỉnh: huỷ điều chỉnh trước',
+      r.status !== 'draft' && (await kyKhoa(trx, auth.tenantId, r.from_branch_code, r.doc_date)) && `Kỳ ${kyMM(r.doc_date)} của ${r.from_branch_code} đã khoá: không đảo được phiếu, lập phiếu trả trong kỳ đang mở`,
+      !quyen('huy') && 'Không có quyền "Huỷ" ở màn Phiếu chuyển kho',
+    ]) ?? (r.status !== 'draft' ? chan(await Promise.all(ds.map(async (x) => (await kyKhoa(trx, auth.tenantId, r.to_branch_code, x.date)) && `Lần ${x.n} thuộc kỳ ${kyMM(x.date)} của ${r.to_branch_code} đã khoá: không đảo được`))) : undefined);
+    out.push({ ma: 'huy', ten: 'Huỷ phiếu (đảo hai đầu)', duoc: !lyDo, ...(lyDo ? { lyDo } : {}) });
+  }
+  {
+    const lyDo = chan([
+      r.status === 'draft' && 'Phiếu nháp chưa có đầu xuất để tính giá',
+      (await kyKhoa(trx, auth.tenantId, r.from_branch_code, r.doc_date, ['*', 'cogs'])) && `Kỳ ${kyMM(r.doc_date)} đã khoá: không tính lại giá vốn`,
+      !auth.permissions.has('periods:lock') && 'Không có quyền tính giá vốn',
+    ]);
+    out.push({ ma: 'tinh_gia', ten: `Tính lại giá vốn ${kyMM(r.doc_date)}`, duoc: !lyDo, ...(lyDo ? { lyDo } : {}) });
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ route */
@@ -1003,6 +1164,17 @@ export async function transferDocRoutes(app: FastifyInstance): Promise<void> {
     preHandler: read,
     schema: { tags, summary: 'Số phiếu chuyển kho dự kiến (số kế tiếp của dãy, chưa cấp); z=1 = chuyển kho Z', querystring: z.object({ docDate: day, z: z.enum(['0', '1']).optional() }) },
     handler: async (req) => ok({ docNo: await soChuyenKhoDuKien(db, authOf(req).tenantId, req.query.docDate, req.query.z === '1') }),
+  });
+  // [2026-12-20 10:50 PM Nguyễn Văn Thủy] BL-19 — hành trình + việc làm được trên phiếu (đóng góp)
+  r.get('/api/v1/kho/transfers/:id/hanh-trinh', {
+    preHandler: read,
+    schema: { tags, summary: 'Hành trình phiếu chuyển kho: bước và nét nối (sinh ra nhau / cùng giao dịch)', params: idParamSchema },
+    handler: async (req) => ok(await hanhTrinhTransfer(db, authOf(req).tenantId, String(req.params.id))),
+  });
+  r.get('/api/v1/kho/transfers/:id/viec', {
+    preHandler: read,
+    schema: { tags, summary: 'Việc làm được trên phiếu chuyển kho; việc không làm được kèm lý do', params: idParamSchema },
+    handler: async (req) => ok(await viecTransfer(db, authOf(req), String(req.params.id))),
   });
   r.get('/api/v1/kho/transfers/:id', {
     preHandler: read,

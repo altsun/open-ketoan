@@ -218,6 +218,8 @@ export const SCHEME: SchemeBusiness[] = [
         { side: 'debit', role: 'Hàng vào kho nhận', amount: 'cost', source: 'warehouse', key: 'inventory' },
         { side: 'credit', role: 'Hàng đang chuyển', amount: 'cost', source: 'rule', key: 'goods_in_transit', when: 'Cùng đơn vị hạch toán' },
         { side: 'credit', role: 'Phải thu nội bộ hàng', amount: 'cost', source: 'rule', key: 'internal_receivable_goods', when: 'Khác đơn vị hạch toán' },
+        // [2026-12-20 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19: khai đơn vị công nợ riêng thì bên nhận ghi phải trả nội bộ
+        { side: 'credit', role: 'Phải trả nội bộ', amount: 'cost', source: 'rule', key: 'internal_payable', when: 'Khác đơn vị công nợ đã khai (chính sách theo ánh xạ)' },
       ] },
     ],
   },

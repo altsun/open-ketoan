@@ -41,4 +41,15 @@ describe('Biên bản đối chiếu công nợ', () => {
     const all = (await call(ctx, 'GET', '/api/v1/reports/debt-confirmation?from=2026-10-01&to=2026-10-31&account=331')).body.data;
     expect(all.partners.map((p: { partner: { code: string }; closing: number }) => [p.partner.code, p.closing])).toEqual([['DT-A', -1000000], ['DT-B', -700000]]);
   });
+
+  // [2026-12-20 09:34 AM Johnny Chu - Chu Hoàng Anh] Silk accounting.debt-reconciliation R05 — ca âm: chứng từ sau kỳ không được lọt vào phát sinh hay cuối kỳ
+  it('chứng từ sau ngày cuối kỳ không vào biên bản của kỳ; sang kỳ sau thành phát sinh, số đầu kỳ bằng cuối kỳ trước', async () => {
+    expect((await manual('2026-11-03', 'Bán cho A tháng 11', [{ debitAccount: '1311', creditAccount: '51111', amount: 900000, partnerCode: 'DT-A' }])).status).toBe(201);
+    const of = async (from: string, to: string) => {
+      const d = (await call(ctx, 'GET', `/api/v1/reports/debt-confirmation?from=${from}&to=${to}&partnerCodes=DT-A&account=1311`)).body.data;
+      return d.partners[0].accounts.map((x: { opening: number; debit: number; credit: number; closing: number }) => [x.opening, x.debit, x.credit, x.closing]);
+    };
+    expect(await of('2026-10-01', '2026-10-31')).toEqual([[3000000, 5000000, 4000000, 4000000]]);
+    expect(await of('2026-11-01', '2026-11-30')).toEqual([[4000000, 900000, 0, 4900000]]);
+  });
 });

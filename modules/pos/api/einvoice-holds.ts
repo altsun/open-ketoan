@@ -9,9 +9,9 @@
  *   sao đơn đúng phiên bản) → website gọi `POST /einvoice-holds/:orderId/result` báo Đã phát hành (số HĐ) hoặc Lỗi (phát hành lại được).
  */
 // [2026-12-11 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn — sửa (sổ sửa theo), phát hành qua website, nhận kết quả (đóng góp)
-import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, docRef, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc, chungTuDieuChinh, type AdjustOf } from './domain/einvoice-hold.js';
+import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc, chungTuDieuChinh, withSourceVersion, type AdjustOf } from './domain/einvoice-hold.js';
 import { lenHoaDon, paymentKind, type LineWarehouses } from './domain/order.js';
 import { checkStock, lockKey } from './order-service.js';
 import { emitOrderChange, saveOrderChange } from './order-update.js';
@@ -205,6 +205,8 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
     if (!huy.cancelled) {
       throw Errors.conflict(`Chứng từ ${h.sale_doc.docNo} chưa đảo được ngay (loại chứng từ đặt chờ duyệt huỷ) — duyệt huỷ ở Trạm chứng từ rồi sửa lại`, { docKey: h.sale_doc.docKey });
     }
+    // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: chứng từ điều chỉnh mang số bản đang có của đơn, không chép số của chứng từ trước
+    dc.doc = withSourceVersion(dc.doc, (await ctx.documents.get(docRef('pos.order', h.order_id))).version);
     const r = await ctx.port(LEDGER).submit(dc.doc);
     if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ điều chỉnh ${dc.doc.docNo}: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: dc.doc.docKey });
     if (plan.settle) {

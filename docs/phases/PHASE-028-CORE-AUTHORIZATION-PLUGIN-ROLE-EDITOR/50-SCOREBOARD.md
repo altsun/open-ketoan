@@ -9,8 +9,8 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Điểm | **87 / 100** |
-| Bước | 17 ✅ · 10 🟡 · 2 chưa / 29 |
+| Điểm | **89 / 100** |
+| Bước | 21 ✅ · 11 🟡 · 1 chưa / 33 |
 | Ca nghiệm thu | 17 đạt · 1 đỏ · 0 chưa chạy / 18 |
 | Lỗ đã chứng minh, chưa vá | BL-H4 |
 | Ca nền hồi quy | không |
@@ -36,7 +36,7 @@
 | S028-14 | Vá F3 + F9: ký / huỷ chữ ký gác `documents:write`; 12 route nợ SC-API-3 khai bảo vệ, `/system/schema` không… | ✅ |
 | S028-15 | Vá F4 (phần ký): ô kế toán trưởng / giám đốc và huỷ chữ ký người khác kiểm theo quyền (`periods:lock`, `pay… | 🟡 |
 | S028-16 | Thu hồi có hiệu lực ngay ở mọi bản API: kiểm phiên không đệm (`checkSession`, một truy vấn khoá chính `user… | 🟡 |
-| S028-17 | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống `WP_SSO_TTL_HOURS` (mặc định 2) — chờ dòng Module POS · W1 … | ☐ |
+| S028-17 | Vá F8: vé SSO dùng một lần; phiên mở từ vé sống `WP_SSO_TTL_HOURS` (mặc định 2) — chờ dòng Module POS · W1 … | 🟡 |
 | S028-18 | Rút gọn bộ tính (K2, PR bộ tính riêng theo [ADR-0027](../../adr/ADR-0027-core-authorization-plugin-role-edi… | ✅ |
 | S028-19 | Phạm vi **kho** ở lần gán và ở cửa nạp (D-AUTH-25, chữ chốt đề xuất [80 §3.3](80-DE-XUAT-SAU-W5.md)); `GET … | 🟡 |
 | S028-20 | HT12 giao diện theo khuôn đã có (chỉ gọi API sẵn có): nút "Dùng mẫu" dựng vai trò Công việc từ thư viện TGS… | 🟡 |
@@ -49,6 +49,10 @@
 | S028-27 | P3 phân quyền chuỗi, phương án A ([82 §5](82-B-LITE-CHUOI-PHAN-QUYEN.md)): 4 quyền KHO01 mới (`duyet-xuat`,… | ✅ |
 | S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo… | ✅ |
 | S028-29 | Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được ([82 §4](82-B-LITE-CHUOI-PH… | ✅ |
+| S028-30 | Δ5: phiếu chuyển kho giữ mã người ổn định `created_actor`, `edited_actor`, `shipped_actor` (0261, [82 §3](8… | ✅ |
+| S028-31 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng | ✅ |
+| S028-32 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài kh… | ✅ |
+| S028-33 | Tệp đính kèm: lệnh gắn tệp và xem danh sách theo `docRef` tính theo chi nhánh của chứng từ; bên nhận phiếu … | ✅ |
 
 ## Ca nghiệm thu
 
@@ -77,8 +81,13 @@
 
 | Lúc sinh | Test chạy lúc | Điểm | Ca đạt / đỏ / chưa |
 |---|---|---|---|
-| 2026-12-19 07:38 PM | 2026-12-19 07:36 PM | 83 | 11 / 1 / 0 |
 | 2026-12-19 09:03 PM | 2026-12-19 07:36 PM | 82 | 11 / 1 / 0 |
 | 2026-12-19 09:18 PM | 2026-12-19 09:07 PM | 84 | 12 / 1 / 0 |
 | 2026-12-20 12:06 AM | 2026-12-19 11:21 PM | 85 | 16 / 1 / 0 |
 | 2026-12-20 08:57 AM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
+| 2026-12-20 11:58 AM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
+| 2026-12-20 12:10 PM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
+| 2026-12-20 12:50 PM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
+| 2026-12-20 01:02 PM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
+| 2026-12-20 02:38 PM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
+| 2026-12-20 03:20 PM | 2026-12-20 12:43 AM | 89 | 17 / 1 / 0 |

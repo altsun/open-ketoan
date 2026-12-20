@@ -98,3 +98,38 @@ describe('S045-23 — vé SSO cấp phiên lõi', () => {
     expect((await sso({ ticket: bad, refreshTransport: 'body' })).statusCode).toBe(401);
   });
 });
+
+// [2026-12-20 09:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-17: vé dùng một lần
+describe('S028-17 — vé SSO dùng một lần', () => {
+  it('dùng lại vé ⇒ 401, kể cả khi đổi khuôn phiên hoặc viết lại chữ ký kiểu base64 khác', async () => {
+    const v = ve('sso-mot-lan@example.test', ['documents:read']);
+    expect((await sso({ ticket: v, refreshTransport: 'body' })).statusCode).toBe(200);
+    const lai = await sso({ ticket: v, refreshTransport: 'body' });
+    expect(lai.statusCode, lai.body).toBe(401);
+    expect(lai.body).toContain('đã được dùng');
+    expect((await sso({ ticket: v })).statusCode, 'khuôn cũ').toBe(401);
+    expect((await sso({ ticket: `${v}=`, refreshTransport: 'body' })).statusCode, 'chữ ký thêm dấu =').toBe(401);
+    expect((await sso({ ticket: `${v}.x`, refreshTransport: 'body' })).statusCode, 'thêm phần thừa').toBe(401);
+  });
+
+  it('cùng một vé gửi song song ⇒ đúng một yêu cầu mở được phiên', async () => {
+    // Người dùng có sẵn: lần đầu vào mà gửi song song thì đụng nhau ở bước tạo người dùng (409), chưa tới bước tiêu vé.
+    const t = { sub: 'wp:17017', email: 'sso-song-song@example.test', tenant: ctx.tenantCode, aud: 'open-ketoan' };
+    expect((await sso({ ticket: ticket({ ...t, perms: [] }), refreshTransport: 'body' })).statusCode).toBe(200);
+    const v = ticket({ ...t, perms: ['documents:read'] });
+    const kq = await Promise.all(Array.from({ length: 6 }, () => sso({ ticket: v, refreshTransport: 'body' })));
+    expect(kq.map((r) => r.statusCode).sort()).toEqual([200, 401, 401, 401, 401, 401]);
+  });
+
+  it('vé mới của cùng người vẫn vào được; bảng chỉ giữ băm, không giữ vé', async () => {
+    const email = 'sso-ve-moi@example.test';
+    const a = ticket({ email, tenant: ctx.tenantCode, aud: 'open-ketoan', perms: [] });
+    const b = ticket({ email, tenant: ctx.tenantCode, aud: 'open-ketoan', perms: ['documents:read'] });
+    expect((await sso({ ticket: a, refreshTransport: 'body' })).statusCode).toBe(200);
+    expect((await sso({ ticket: b, refreshTransport: 'body' })).statusCode).toBe(200);
+    const rows = await db.selectFrom('action_requests').selectAll().where('action_id', '=', 'core.auth.wp-sso').execute();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(JSON.stringify(rows)).not.toContain(a.split('.')[0]);
+    expect(rows.every((r) => /^[0-9a-f]{64}$/.test(r.idem_key))).toBe(true);
+  });
+});

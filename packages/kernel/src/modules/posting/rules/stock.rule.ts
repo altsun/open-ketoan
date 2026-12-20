@@ -30,7 +30,7 @@ import type { DraftLine } from '../../ledger/ledger.types.js';
 import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
 // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chặn bút toán suy đoán khi chưa phân loại được đơn vị công nợ nội bộ
-import { assertUnitResolved } from '../internal-unit.js';
+import { assertUnitResolved, receivingCounterAccount } from '../internal-unit.js';
 
 export interface PostingPart {
   /** Chi nhánh của bút toán; bỏ trống = chi nhánh của chứng từ. */
@@ -69,6 +69,9 @@ export function buildTransferParts(doc: TransferDocument, ctx: RuleContext): Pos
     ? resolver.counterOr(undefined, 'goods_in_transit', 'tài khoản hàng đang chuyển giữa các chi nhánh')
     : resolver.counterOr(undefined, 'internal_receivable_goods', 'tài khoản phải thu nội bộ hàng', 'internal_receivable');
 
+  // [2026-12-20 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-19: tài khoản phía Có của bên nhận
+  const received = doc.leg === 'in' || (!doc.leg && doc.status === 'received') ? receivingCounterAccount(resolver, stock.unitDecision, transit) : transit;
+
   if (doc.leg) {
     const b = new EntryBuilder();
     const other = stock.toBranchPartnerId ?? null;
@@ -79,7 +82,7 @@ export function buildTransferParts(doc: TransferDocument, ctx: RuleContext): Pos
       const amount = Math.abs(line.amount);
       const tags = { biz: 'transfer', reason: doc.reasonCode ?? null, leg: doc.leg, sameUnit: Boolean(stock.sameAccountingUnit), ...(wh ? (doc.leg === 'out' ? { whCredit: true } : { whDebit: true }) : {}) };
       if (doc.leg === 'out') valued(b, { tags, part: 'goods', productSku: line.sku, debitAccount: transit, creditAccount: inventory, amount, debitPartnerId: other, description: 'Xuất chuyển kho' });
-      else valued(b, { tags, part: 'goods', productSku: line.sku, debitAccount: inventory, creditAccount: transit, amount, creditPartnerId: other, description: 'Nhập chuyển kho' });
+      else valued(b, { tags, part: 'goods', productSku: line.sku, debitAccount: inventory, creditAccount: received, amount, creditPartnerId: other, description: 'Nhập chuyển kho' });
     }
     resolver.assertComplete();
     return [{ branchId: stock.branchId, lines: b.toLines() }].filter((p) => p.lines.length);
@@ -95,7 +98,7 @@ export function buildTransferParts(doc: TransferDocument, ctx: RuleContext): Pos
     const same = Boolean(stock.sameAccountingUnit);
     valued(out, { tags: { biz: 'transfer', reason: doc.reasonCode ?? null, leg: 'out', sameUnit: same, ...(whOut ? { whCredit: true } : {}) }, part: 'goods', productSku: line.sku, debitAccount: transit, creditAccount: whOut ?? base, amount, debitPartnerId: stock.toBranchPartnerId, description: 'Xuất chuyển kho' });
     if (doc.status === 'received') {
-      valued(into, { tags: { biz: 'transfer', reason: doc.reasonCode ?? null, leg: 'in', sameUnit: same, ...(whIn ? { whDebit: true } : {}) }, part: 'goods', productSku: line.sku, debitAccount: whIn ?? base, creditAccount: transit, amount, creditPartnerId: stock.branchPartnerId, description: 'Nhập chuyển kho' });
+      valued(into, { tags: { biz: 'transfer', reason: doc.reasonCode ?? null, leg: 'in', sameUnit: same, ...(whIn ? { whDebit: true } : {}) }, part: 'goods', productSku: line.sku, debitAccount: whIn ?? base, creditAccount: received, amount, creditPartnerId: stock.branchPartnerId, description: 'Nhập chuyển kho' });
     }
   }
   resolver.assertComplete();

@@ -189,4 +189,4 @@ Chủ dự án trả lời hai lượt "đồng ý theo đề xuất" trên bả
 | Q5 | Phiếu xuất kho kiêm vận chuyển nội bộ cho mọi lần chuyển kho giữa hai địa điểm; vào sổ thuế chỉ khi bán nội bộ có hoá đơn | Nhắc lập phiếu ở màn chuyển kho |
 | Q6 | Số dư cũ ở lại đơn vị cũ tới khi trả xong, giao dịch mới theo đơn vị mới, loại trừ khi lập báo cáo hợp nhất | Đã đúng với ngày quyết định = ngày xuất gốc |
 
-**Ngày bắt đầu: 01/01/2027.** Ngoại lệ khai qua màn S048-22. Còn chờ xác nhận của kế toán trưởng cho Q1, Q2, Q5 và lần đồng ý cuối, nên chưa bật `mapping` cho dữ liệu thật; điều kiện ở [25 §5](25-THIET-KE-S048-22.md). <!-- [2026-12-20 09:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ngày bắt đầu, cách khai ngoại lệ -->
+**Ngày bắt đầu: 01/01/2027.** Ngoại lệ khai qua màn S048-22. Q1, Q2, Q5 đã được xác nhận ngày 20/12/2026 ([25 §6](25-THIET-KE-S048-22.md)). Còn chờ khai đủ ở màn TI16 và lần đồng ý cuối, nên chưa bật `mapping` cho dữ liệu thật; điều kiện ở [25 §5](25-THIET-KE-S048-22.md). <!-- [2026-12-20 09:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — ngày bắt đầu, cách khai ngoại lệ -->

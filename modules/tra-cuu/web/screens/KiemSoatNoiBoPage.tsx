@@ -1,12 +1,13 @@
 /**
  * TC02 — TRUNG TÂM KIỂM SOÁT NỘI BỘ. Hai việc kế toán phải theo tới cuối, mỗi việc một thẻ, KHÔNG cộng chung:
  *   A  hàng chuyển kho còn chờ nhận (số như HH01)
- *   B  công nợ nội bộ giữa các đơn vị hạch toán: hai phía có khớp không, còn phải thanh toán bao nhiêu
+ *   B  công nợ nội bộ giữa các đơn vị: từng chiều (phải thu / phải trả) hai sổ có khớp không, chứng từ nào lệch, còn mở bao nhiêu
+ *      [2026-12-20 09:15 PM Nguyễn Văn Thủy] BL-02 — số thuần bằng 0 không còn hiện là khớp; bấm cặp mở chi tiết hai chiều theo chứng từ
  * Chỉ đọc. Bấm dòng A mở hộp xem chứng từ ngay trên màn (bộ lọc giữ nguyên). Quyền: reports:read như hai API nó gọi.
  */
 import { useMemo, useState } from 'react';
-import { BranchCheckList, ChungTuKeToan, DataGrid, Empty, ErrorBox, FilterLayout, KpiCards, Loading, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { soNgayCho, trangThaiCap, xepCap, xepCho, type CapDonVi, type DoiSoatCap, type DongCho, type HangCho } from '../lib/kiem-soat-noi-bo';
+import { BranchCheckList, ChungTuKeToan, DataGrid, Empty, ErrorBox, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { CAN_CU, soNgayCho, tenDong, trangThaiCap, xepCap, xepCho, type CapDonVi, type ChiTietCap, type DoiSoatCap, type DongCho, type DongChungTu, type HangCho } from '../lib/kiem-soat-noi-bo';
 
 type The = 'hang' | 'cap';
 const ngay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -18,6 +19,7 @@ export function KiemSoatNoiBoPage() {
   const [f, setF] = useState(macDinh);
   const [the, setThe] = useState<The>('hang');
   const [mo, setMo] = useState<string | null>(null);
+  const [cap, setCap] = useState<CapDonVi | null>(null);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const qa = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'hang', f], queryFn: () => api.get<HangCho>('/api/v1/reports/stock-transfers', { ...f, status: 'pending' }) });
   // Đối soát cặp cộng cả sổ nội bộ tới ngày xem, nặng ở đơn vị nhiều cửa hàng: chỉ tải khi mở thẻ B.
@@ -41,14 +43,24 @@ export function KiemSoatNoiBoPage() {
     { key: 'inQty', header: 'SL đã nhận', type: 'qty', sum: true, width: 85 },
   ];
   const cotB: GridColumn<CapDonVi>[] = [
-    { key: 'state', header: 'Tình trạng', width: 190, value: (r) => trangThaiCap(r.state).text, render: (r) => <span className={`badge ${trangThaiCap(r.state).badge}`}>{trangThaiCap(r.state).text}</span> },
-    { key: 'unitCode', header: 'Đơn vị', type: 'code', width: 100 },
-    { key: 'unitName', header: 'Tên đơn vị', width: 190 },
-    { key: 'counterUnitCode', header: 'Đơn vị đối ứng', type: 'code', width: 110 },
-    { key: 'counterUnitName', header: 'Tên đơn vị đối ứng', width: 190 },
-    { key: 'balance', header: 'Số dư phía đơn vị', type: 'money', width: 140, title: 'Dương: phải thu đơn vị kia; âm: phải trả' },
-    { key: 'counterBalance', header: 'Số dư phía đối ứng', type: 'money', width: 140, title: 'Dương: phải thu đơn vị này; âm: phải trả' },
-    { key: 'diff', header: 'Chênh lệch', type: 'money', width: 120, bold: true, title: 'Cộng số dư hai phía; khớp thì bằng 0' },
+    { key: 'status', header: 'Tình trạng', width: 170, value: (r) => trangThaiCap(r.status).text, render: (r) => <span className={`badge ${trangThaiCap(r.status).badge}`}>{trangThaiCap(r.status).text}</span> },
+    { key: 'unitName', header: 'Đơn vị', width: 200, value: (r) => `${r.unitCode} · ${r.unitName}` },
+    { key: 'counterUnitName', header: 'Đơn vị đối ứng', width: 200, value: (r) => `${r.counterUnitCode} · ${r.counterUnitName}` },
+    { key: 'receivable', header: 'Đơn vị còn phải thu', type: 'money', width: 130, title: 'Sổ của đơn vị: còn phải thu đơn vị đối ứng' },
+    { key: 'counterPayable', header: 'Đối ứng còn phải trả', type: 'money', width: 130, title: 'Sổ của đơn vị đối ứng: còn phải trả đơn vị; khớp thì bằng cột trước' },
+    { key: 'payable', header: 'Đơn vị còn phải trả', type: 'money', width: 130, title: 'Sổ của đơn vị: còn phải trả đơn vị đối ứng' },
+    { key: 'counterReceivable', header: 'Đối ứng còn phải thu', type: 'money', width: 130, title: 'Sổ của đơn vị đối ứng: còn phải thu đơn vị; khớp thì bằng cột trước' },
+    { key: 'exceptionCount', header: 'Chứng từ lệch', type: 'number', width: 95, bold: true, title: 'Số chứng từ mà hai sổ ghi khác nhau, kể cả khi lệch ngược chiều bù nhau' },
+    { key: 'mismatchAmount', header: 'Số tiền lệch', type: 'money', width: 120, bold: true, title: 'Cộng chênh từng chứng từ, không bù trừ lệch ngược chiều' },
+  ];
+  const cotCt: GridColumn<DongChungTu>[] = [
+    { key: 'linkKey', header: 'Chứng từ', type: 'code', width: 200, bold: true, value: (r) => tenDong(r.linkKey) },
+    { key: 'date', header: 'Ngày', type: 'date', width: 95 },
+    { key: 'own', header: 'Bên thu ghi', type: 'money', sum: true, width: 125 },
+    { key: 'counter', header: 'Bên trả ghi', type: 'money', sum: true, width: 125 },
+    { key: 'diff', header: 'Chênh', type: 'money', sum: true, width: 110, bold: true },
+    { key: 'remaining', header: 'Còn phải thu', type: 'money', sum: true, width: 125, bold: true, title: 'Phần đã tất toán trừ dần vào chứng từ cũ nhất' },
+    { key: 'ageDays', header: 'Tuổi nợ (ngày)', type: 'number', width: 95 },
   ];
 
   return (
@@ -64,10 +76,11 @@ export function KiemSoatNoiBoPage() {
           { key: 'a-dong', label: 'A · Dòng hàng còn chờ nhận', value: a?.totals.pendingLines, tone: !a ? undefined : a.totals.pendingLines ? 'warn' : 'ok', onClick: () => setThe('hang') },
           { key: 'a-tien', label: 'A · Giá trị đang chờ', value: a?.totals.pendingValue, onClick: () => setThe('hang') },
           { key: 'b-lech', label: b ? 'B · Cặp đơn vị chưa khớp' : 'B · Cặp chưa khớp (bấm để tải)', value: b?.totals.mismatched, tone: !b ? undefined : b.totals.mismatched ? 'bad' : 'ok', onClick: () => setThe('cap') },
-          { key: 'b-mo', label: b ? 'B · Cặp khớp, còn phải thanh toán' : 'B · Còn phải thanh toán (bấm để tải)', value: b?.totals.open, tone: 'info', onClick: () => setThe('cap') },
+          { key: 'b-mo', label: b ? 'B · Cặp khớp, còn mở' : 'B · Cặp khớp, còn mở (bấm để tải)', value: b?.totals.open, tone: 'info', onClick: () => setThe('cap') },
+          ...(b?.totals.unresolved ? [{ key: 'b-chua', label: 'B · Chưa khai đơn vị công nợ', value: b.totals.unresolved, tone: 'warn' as const, onClick: () => setThe('cap') }] : []),
         ]} />
         <div className="card">
-          <TheDanhSach<The> chon={the} onChon={setThe} ds={[['hang', `A · Hàng còn chờ nhận${a ? ` (${a.rows.length})` : ''}`], ['cap', `B · Cặp đơn vị hạch toán${b ? ` (${b.rows.length})` : ''}`]]} />
+          <TheDanhSach<The> chon={the} onChon={setThe} ds={[['hang', `A · Hàng còn chờ nhận${a ? ` (${a.rows.length})` : ''}`], ['cap', `B · Công nợ nội bộ${b ? ` (${b.rows.length})` : ''}`]]} />
           {the === 'hang' ? (
             <>
               <ErrorBox error={qa.error ? errorText(qa.error) : null} />
@@ -80,16 +93,43 @@ export function KiemSoatNoiBoPage() {
           ) : (
             <>
               <ErrorBox error={qb.error ? errorText(qb.error) : null} />
-              {qb.isLoading ? <Loading /> : qb.error ? null : !dongB.length ? <Empty text="Chưa có công nợ nội bộ giữa hai đơn vị hạch toán khác nhau" /> : (
-                <DataGrid storageKey="tra-cuu.ksnb-cap" rows={dongB} rowKey={(r) => `${r.unitCode}|${r.counterUnitCode}`} columns={cotB} footerLabel={false}
-                  exportName={`cap-don-vi-${f.to}`} exportTitle="ĐỐI SOÁT CẶP ĐƠN VỊ HẠCH TOÁN"
-                  note={<span>Số dư tính tới hết ngày {f.to.split('-').reverse().join('/')}, mọi chi nhánh. Tìm chứng từ gây lệch: <a href="/bao-cao/so-chi-tiet-cong-no" target="_blank" rel="noreferrer">Chi tiết công nợ theo đối tượng (ACC40)</a>.</span>} />
+              {qb.isLoading ? <Loading /> : qb.error ? null : !dongB.length ? <Empty text="Chưa có công nợ nội bộ giữa hai đơn vị khác nhau" /> : (
+                <DataGrid storageKey="tra-cuu.ksnb-cap" rows={dongB} rowKey={(r) => `${r.unitCode}|${r.counterUnitCode}`} columns={cotB} footerLabel={false} onRowClick={setCap}
+                  exportName={`cong-no-noi-bo-${f.to}`} exportTitle="ĐỐI SOÁT CÔNG NỢ NỘI BỘ TỪNG CHIỀU"
+                  note={<span>Số còn mở tới hết ngày {f.to.split('-').reverse().join('/')}, mọi chi nhánh, theo {CAN_CU[b?.basis ?? 'cost_group']}. Mỗi chiều so riêng, không lấy phải thu trừ phải trả. Bấm dòng để xem từng chứng từ.</span>} />
               )}
             </>
           )}
         </div>
       </FilterLayout>
       {mo && <ChungTuKeToan docKey={mo} onClose={() => setMo(null)} />}
+      {cap && <ChiTiet cap={cap} to={f.to} cot={cotCt} onClose={() => setCap(null)} />}
     </>
+  );
+}
+
+/** Chi tiết một cặp: hai chiều, mỗi chiều một bảng chứng từ; chứng từ lệch ở cuối. */
+function ChiTiet({ cap, to, cot, onClose }: { cap: CapDonVi; to: string; cot: GridColumn<DongChungTu>[]; onClose: () => void }) {
+  const api = useApi();
+  const q = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'cap-ct', to, cap.unitCode, cap.counterUnitCode],
+    queryFn: () => api.get<ChiTietCap>('/api/v1/reports/internal-pairs/detail', { to, unit: cap.unitCode, counter: cap.counterUnitCode }) });
+  const ten = (c: string) => (c === cap.unitCode ? cap.unitName || c : cap.counterUnitName || c);
+  const tien = (n: number) => n.toLocaleString('vi-VN');
+  return (
+    <Modal wide title={`${cap.unitCode} ⇄ ${cap.counterUnitCode} · ${trangThaiCap(cap.status).text}`} onClose={onClose}>
+      <ErrorBox error={q.error ? errorText(q.error) : null} />
+      {q.isLoading ? <Loading /> : q.data?.directions.map((d) => (
+        <div key={`${d.creditor}>${d.debtor}`} style={{ marginBottom: 16 }}>
+          <h4 style={{ margin: '8px 0' }}>{ten(d.creditor)} phải thu {ten(d.debtor)}</h4>
+          <p className="muted" style={{ margin: '0 0 6px' }}>
+            Sổ bên thu còn {tien(d.remaining)} (phát sinh {tien(d.gross)}, đã tất toán {tien(d.settled)}) · sổ bên trả còn {tien(d.counterRemaining)}
+            {d.diff ? <> · <b>chênh {tien(d.diff)}</b></> : null}
+          </p>
+          {d.docs.length ? <DataGrid storageKey="tra-cuu.ksnb-cap-ct" rows={d.docs} rowKey={(r) => r.linkKey} columns={cot} footerLabel="Cộng"
+            exportName={`cong-no-noi-bo-${d.creditor}-${d.debtor}-${to}`} exportTitle={`${ten(d.creditor)} PHẢI THU ${ten(d.debtor)}`} /> : <Empty text="Chiều này không có số" />}
+        </div>
+      ))}
+      {q.data?.exceptions.length ? <p><b>{q.data.exceptions.length} chứng từ lệch:</b> {q.data.exceptions.map((x) => `${tenDong(x.linkKey)} (${tien(x.diff)})`).join(', ')}</p> : null}
+    </Modal>
   );
 }

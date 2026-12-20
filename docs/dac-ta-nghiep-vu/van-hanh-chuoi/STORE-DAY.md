@@ -1,0 +1,55 @@
+<!-- [2026-12-20 09:40 PM Johnny Chu - Chu Hoàng Anh] STORE-DAY — hội tụ Retail Sales Audit theo ngày của cửa hàng vào backlog đang có -->
+# Store Day · Hội tụ Retail Sales Audit vào việc đang có
+
+Bản đồ, **không** phải việc mới: không thêm engine, bảng, sợi Silk hay thuộc tính. Đo trên `main` 2fafe1db5 (20/12/2026).
+
+## 1. Định danh
+
+Một Store Day = **bộ sổ × cửa hàng × ngày kinh doanh theo lịch của cửa hàng**. Đi kèm: múi giờ, mốc cắt ngày, phiên bản chính sách, phạm vi nguồn dự kiến, dấu mốc đã nhận. Ca qua nửa đêm không tự chia theo ngày máy chủ.
+
+Bốn việc khác nhau, không gộp: **kết ca** (tiền của một ca) · **đóng ngày** (Store Day) · **khoá kỳ** (ACC2) · **duyệt BCTC**.
+
+## 2. Ba kết quả độc lập
+
+| Kết quả | Câu hỏi | Đọc từ đâu | Đang thiếu |
+|---|---|---|---|
+| Độ đầy đủ nguồn | Đã nhận đủ mọi quầy, ca, hình thức chưa? | BL-08 (độ đủ dữ liệu cửa hàng), BL-07 (ca ↔ phiếu nộp) | BL-08, BL-07 chưa làm. Chưa có dữ liệu sao kê; thiết kế S048-23 nói rõ không đọc sao kê |
+| Kết quả kiểm | Phần đã nhận có khớp không? | BL-02 (công nợ hai chiều), `docs/standard/cong-kiem.json`, `tests/conformance/diagnostics/quy-tac-silk.diag.mjs` | `quy-tac-silk` chỉ tuân thủ kiểm tra đồng nhất R-DIAG-9, không phải đối soát tiền |
+| Quyết định đóng | Ai cho đóng, theo điều kiện nào? | BL-11, ACC2, M12, nhật ký, phiên bản | **Chưa có mục backlog nào cho "đóng ngày"** (BL-11 là khoá kỳ). Cần chủ quyết có thêm không |
+
+99/100 quầy đều khớp vẫn là **chưa đủ nguồn**. Tiền QR chưa đến hạn báo có là **chờ**, quá hạn mới là phát hiện. Chênh +200.000 và −200.000 là **hai** phát hiện. Giao dịch đến muộn làm lần kiểm trước phải đánh giá lại, giữ bản cũ; không tự mở kỳ.
+
+## 3. Ánh xạ
+
+| Store Day cần | Mục đang có | Mô-đun | Trạng thái đo 20/12 |
+|---|---|---|---|
+| Đủ nguồn theo quầy, ca, hình thức | BL-08, BL-07 | M01, M07 | Chưa làm; BL-07 chờ L1-13 |
+| Một lần thu một lần ghi | BL-03 (lane 1) | M08 | [Đề xuất](BL-03-DE-XUAT.md), lỗi đang mở |
+| Tiền QR đã về chưa | S048-21 (xong), S048-23 (xong, #2229), BL-18 | M08 | S048-23 đối soát theo người chọn bill, chưa theo sao kê |
+| Công nợ nội bộ từng chiều | BL-02 (đọc, xong); L3-01 (ghi) | M10 | D7, D8 xanh |
+| Hàng treo, truy vết kho | BL-06, BL-19 | M09 | BL-06 đang làm |
+| Một hồ sơ nhiều phát hiện, giao và kiểm lại | BL-05 | M05 | Chờ L1-07, L1-09 |
+| Đúng người, đúng ghế | BL-04, BL-16, BL-17 | M03, M04 | H4 còn mở (§4) |
+| Số theo cây đơn vị, khoá kỳ, loại trừ | BL-14, BL-11, BL-12 | M01, M12 | Chờ BL-02 / 06 / 08 |
+| Cơ cấu đơn vị theo ngày | BL-15 | M02 | Chưa làm |
+| Mua giao thẳng, vốn và chi phí nội bộ | BL-09, BL-10 | M06, M11 | Ngoài phạm vi ngày bán đầu tiên |
+
+Sợi Silk tra trước khi làm, theo phạm vi: `sales.pos-line-money`, `cash.internal-transfer`, `accounting.posting-traceability`, `accounting.internal-unit-boundary` và các Trust Silk `trust.effect-uniqueness`, `trust.idempotency` (catalog ở open-silk).
+
+## 4. H4 · người lập tự duyệt phiếu chuyển kho (BL-04)
+
+Còn mở: `apps/api/test/kho01-pham-vi-theo-phia.test.ts` ca H4 vẫn là `it.fails` (tệp đạt 14/14). Chuỗi chặn:
+
+1. L1-03 đã merge ở open-silk (#863) nhưng **chưa vào bản phát hành** (v0.9.8 không chứa).
+2. Cần L1-16 (phát hành), L1-17 (nâng bản) và chuyển lệnh ký sang `ctx.authz.require` (PHASE-028 P4).
+3. `apps/api/src/phan-he/kho/stock-transfers.ts` đang do BL-06 giữ chỗ; BL-04 vào sau.
+
+Không sửa mã H4 trong đợt này.
+
+## 5. Ba ca đầu
+
+| Ca | Kết quả | Còn thiếu |
+|---|---|---|
+| D7 / D8 · BL-02 | Đạt: `bl-02-cong-no-noi-bo-hai-chieu.test.ts` 6/6 | Phần ghi (trả nợ, bù trừ) và quyền hai phía chưa đo ở lượt này |
+| D10 · BL-03 | Tái hiện được: ghi 800.000 thay vì 400.000 | Chữ chốt |
+| H4 · BL-04 | Còn mở | §4 |

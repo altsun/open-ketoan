@@ -79,6 +79,8 @@ import { mountPrintRoutes, printProfileActions, type PrintOptions } from '@bizci
 import { mergePrintProfile, printProfileSchema, type PrintProfileInput } from '@ketoan/contracts'; import type { Db as AppDb } from '../db/client.js'; // S046-14 lượt C: khuôn hồ sơ in kế toán truyền vào lõi
 import { referenceDocumentRoutes } from '../modules/reference-documents/reference-document.routes.js';
 import { docRefRoutes } from '../modules/doc-refs/doc-ref.routes.js';
+// [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: đăng ký chi nhánh của tệp đính kèm
+import '../modules/access/chi-nhanh-tep.js';
 import { reportRoutes } from './ke-toan/reports/report.routes.js';
 import { departmentReportRoutes } from './ke-toan/reports/department-reports.js';
 import { grossProfitRoutes } from './ban-hang/gross-profit.js';
@@ -105,6 +107,8 @@ const clientErrorsRoutes: Routes = mountClientErrorRoutes;
 //   (giá trị open-ketoan ghi sẵn trong chú thích của lõi). Bộ action thư viện tạo MỘT lần (dựng app lần hai ⇒ "Trùng mã action").
 import { discoverSdkModules } from '../core/sdk-modules.js';
 import { KETOAN_PERMISSIONS } from '@ketoan/legacy/index';
+// [2026-12-20 09:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-22: khai đường đơn vị công nợ nội bộ
+import { internalUnitRoutes } from '../modules/co-cau/don-vi-cong-no.js';
 const KETOAN_LIBRARY_ACTIONS = libraryActions({
   read: 'catalog:read', write: 'catalog:write', basisLibrary: 'vn.can-cu-phap-ly',
   modules: () => discoverSdkModules().map((m) => ({ key: m.key, label: m.manifest.label, libraries: (m.manifest as { libraries?: never[] }).libraries ?? [] })),
@@ -143,7 +147,7 @@ const printRoutes: Routes = (app) => mountPrintRoutes(app, KETOAN_PRINT, KETOAN_
 
 export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,
-  accountRoutes, branchRoutes, coCauRoutes, warehouseRoutes, warehouseTypeRoutes, catalogTrashRoutes, coCauHistoryRoutes, unitNameRoutes, helpRoutes, partnerRoutes, taxCodeRoutes, postingConfigRoutes, periodRoutes,
+  accountRoutes, branchRoutes, coCauRoutes, internalUnitRoutes, warehouseRoutes, warehouseTypeRoutes, catalogTrashRoutes, coCauHistoryRoutes, unitNameRoutes, helpRoutes, partnerRoutes, taxCodeRoutes, postingConfigRoutes, periodRoutes,
   documentRoutes, connectionRoutes, dimensionRoutes, contractScheduleRoutes, defaultDataRoutes, bankAccountRoutes,
   productRoutes, catalogRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
   conformanceRoutes,

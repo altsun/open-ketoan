@@ -26,8 +26,14 @@
         "INTERNAL_EVENT_VERSION",
         "CASH_NEGATIVE",
         "ACCOUNT_WRONG_SIDE",
-        "DEBT_MATCH_LEDGER",
-        "DOC_LINK_VERSION_STALE"
+        "DEBT_*",
+        "DOC_LINK_VERSION_STALE",
+        "STOCK_DOC_DERIVED",
+        "RETURN_ORIGIN_UNLINKED",
+        "PURCHASE_ADJUST_*",
+        "INVOICE_REPLACEMENT_OPEN",
+        "PURCHASE_ORDER_PROGRESS",
+        "RECEIPT_ADJUST_BYPASS"
       ],
       "pillars": [
         "I"
@@ -439,6 +445,9 @@
         "COGS_STALE",
         "CONFORMANCE_STALE",
         "DB_WRITABLE",
+        "DEBT_ALLOCATION_MISMATCH",
+        "DEBT_AUTO_ORDER",
+        "DEBT_LINE_NO_PARTNER",
         "DEBT_MATCH_LEDGER",
         "DEPRECIATION_OPEN",
         "DIAGNOSTIC_OVERRIDES",
@@ -448,6 +457,7 @@
         "EVENT_DEAD",
         "EVENT_ENTRIES_STALE",
         "EVENT_HAS_ENTRY",
+        "EVENT_NOT_IN_REGISTRY",
         "EVENT_PENDING_AGE",
         "EVENT_POSTED_VERSION",
         "EVIDENCE_CHAIN",
@@ -460,6 +470,7 @@
         "INVENTORY_NEGATIVE",
         "INVOICE_FIELDS",
         "INVOICE_ISSUE_DATE",
+        "INVOICE_REPLACEMENT_OPEN",
         "ITEM_CODE_CASE_DUP",
         "LEDGER_BALANCED",
         "LEDGER_BALANCES_DAILY",
@@ -476,7 +487,13 @@
         "POLICY_VERSION",
         "PROFILE_DECLARED",
         "PROFILE_PACK_REGIME",
+        "PURCHASE_ADJUST_CHAIN",
+        "PURCHASE_ADJUST_LEDGER",
+        "PURCHASE_ORDER_PROGRESS",
+        "RECEIPT_ADJUST_BYPASS",
+        "RETURN_ORIGIN_UNLINKED",
         "STOCK_ADJUST_NO_REASON",
+        "STOCK_DOC_DERIVED",
         "TAX_INPUT_NO_INVOICE",
         "TENANT_ISOLATION",
         "TRANSFER_COUNTER_UNRESOLVED",
@@ -603,6 +620,15 @@
       "DB_WRITABLE": [
         "apps/api/test/diagnostics.test.ts"
       ],
+      "DEBT_ALLOCATION_MISMATCH": [
+        "apps/api/test/phep-kiem-cong-no.test.ts"
+      ],
+      "DEBT_AUTO_ORDER": [
+        "apps/api/test/phep-kiem-cong-no.test.ts"
+      ],
+      "DEBT_LINE_NO_PARTNER": [
+        "apps/api/test/phep-kiem-cong-no.test.ts"
+      ],
       "DEBT_MATCH_LEDGER": [
         "apps/api/test/phase022-checks.test.ts",
         "apps/api/test/preset-bao-cao.test.ts"
@@ -624,6 +650,9 @@
       ],
       "EVENT_ENTRIES_STALE": [
         "apps/api/test/lich-su-chung-tu.test.ts"
+      ],
+      "EVENT_NOT_IN_REGISTRY": [
+        "apps/api/test/phep-kiem-so-cai.test.ts"
       ],
       "EVENT_PENDING_AGE": [
         "apps/api/test/kich-ban.test.ts"
@@ -668,10 +697,12 @@
         "apps/api/test/conformance-gate.test.ts",
         "apps/api/test/diagnostics.test.ts",
         "apps/api/test/gates.test.ts",
+        "apps/api/test/phep-kiem-so-cai.test.ts",
         "apps/api/test/preset-bao-cao.test.ts"
       ],
       "LEDGER_BALANCES_DAILY": [
-        "apps/api/test/diagnostics.test.ts"
+        "apps/api/test/diagnostics.test.ts",
+        "apps/api/test/phep-kiem-cong-no.test.ts"
       ],
       "LEDGER_HEADER_EDIT_UNATTRIBUTED": [
         "apps/api/test/e2-unattributed-warning.test.ts",
@@ -679,10 +710,12 @@
         "apps/api/test/lich-su-chung-tu.test.ts"
       ],
       "LEDGER_ORPHAN": [
-        "apps/api/test/diagnostics.test.ts"
+        "apps/api/test/diagnostics.test.ts",
+        "apps/api/test/phep-kiem-so-cai.test.ts"
       ],
       "LEDGER_REVERSED_ONCE": [
-        "apps/api/test/diagnostics.test.ts"
+        "apps/api/test/diagnostics.test.ts",
+        "apps/api/test/phep-kiem-so-cai.test.ts"
       ],
       "LEDGER_ROUNDING": [
         "apps/api/test/doi-chieu-tu-dong.test.ts",
@@ -712,11 +745,19 @@
       "PROFILE_PACK_REGIME": [
         "apps/api/test/conformance-engine.test.ts"
       ],
+      "RETURN_ORIGIN_UNLINKED": [
+        "apps/api/test/phep-kiem-so-cai.test.ts"
+      ],
       "STOCK_ADJUST_NO_REASON": [
         "apps/api/test/phase022-checks.test.ts"
       ],
+      "STOCK_DOC_DERIVED": [
+        "apps/api/test/phep-kiem-so-cai.test.ts"
+      ],
       "TRANSFER_COUNTER_UNRESOLVED": [
-        "apps/api/test/document-framework-048-w3.test.ts"
+        "apps/api/test/document-framework-048-w3.test.ts",
+        "apps/api/test/inventory.test.ts",
+        "apps/api/test/lo-hang.test.ts"
       ],
       "TRANSFER_IN_TRANSIT_STALE": [
         "apps/api/test/document-framework-048-w4b.test.ts"
