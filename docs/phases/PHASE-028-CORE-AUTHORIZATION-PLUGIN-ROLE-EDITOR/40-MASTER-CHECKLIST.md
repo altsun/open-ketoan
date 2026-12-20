@@ -37,7 +37,7 @@
 | S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo-phia.test.ts` ([82 §4](82-B-LITE-CHUOI-PHAN-QUYEN.md)) <!-- [2026-12-19 09:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: giữ chỗ --> | P1 | P0 | ✅ |
 | S028-29 | Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được ([82 §4](82-B-LITE-CHUOI-PHAN-QUYEN.md)); ca H10 <!-- [2026-12-20 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: giữ chỗ --> | P1 | P0 | ✅ |
 | S028-30 | Δ5: phiếu chuyển kho giữ mã người ổn định `created_actor`, `edited_actor`, `shipped_actor` (0261, [82 §3](82-B-LITE-CHUOI-PHAN-QUYEN.md)); chưa đổi quyền, dữ liệu cho P4 <!-- [2026-12-20 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: giữ chỗ --> | P4 | P1 | ✅ 2026-12-20 (#2175) |
-| S028-31 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng <!-- [2026-12-20 12:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: giữ chỗ --> | P1 | P1 | ☐ |
+| S028-31 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng <!-- [2026-12-20 12:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: giữ chỗ --> | P1 | P1 | ✅ 2026-12-20 (#2183) |
 
 ## Log
 
@@ -85,3 +85,4 @@
 | 2026-12-20 11:16 | Claude Code | S028-30 giữ chỗ: làm trước phần của open-ketoan trong P4 vì không phụ thuộc lõi; lane R dùng mã này cho điều kiện người lập (Δ2). <!-- [2026-12-20 11:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: giữ chỗ --> |
 | 2026-12-20 11:58 | Claude Code | S028-30 ✅ (#2175): migration 0261, phiếu chuyển kho giữ mã người lập, người sửa, người duyệt xuất; hai người trùng tên vẫn phân biệt được. P4 phía open-ketoan còn chờ điều kiện người lập ở lõi (Δ2). <!-- [2026-12-20 11:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: xong --> |
 | 2026-12-20 12:10 | Claude Code | S028-31 giữ chỗ: dùng lại cơ chế đã có của S028-25, không thêm quyền, không migration. <!-- [2026-12-20 12:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: giữ chỗ --> |
+| 2026-12-20 12:50 | Claude Code | S028-31 ✅ (#2183): đề nghị thanh toán, kế hoạch tiền, bút toán lặp, đề nghị chuyển hàng tính theo chi nhánh của bản ghi; bản ghi không gắn chi nhánh giữ như cũ. Test `pham-vi-ban-ghi-tien.test.ts` 9/9, hồi quy 268/268 ở 27 tệp. <!-- [2026-12-20 12:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: xong --> |
