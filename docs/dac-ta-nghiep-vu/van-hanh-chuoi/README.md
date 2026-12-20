@@ -41,7 +41,7 @@ Vòng thứ hai: M02 đổi cấp quản lý của một cửa hàng → M03 th�
 | M05 Hồ sơ ngoại lệ | Bổ sung trong TC02 | Biên bản thiếu của KHO01 | Chưa có | BL-05 |
 | M06 Mua giao thẳng | Sửa | MH21, MH11, MH31 | Chưa có | BL-09 |
 | M07 Ca bán, nộp tiền | Sửa | BH15, Q2 | K08 (#2188, xong) | BL-07, BL-08 |
-| M08 Ghép QR với sao kê | Mới, trong Tiền gửi | Định khoản S048-21 | S048-23, lane 2 (H-Joyy) | BL-03, BL-18 |
+| M08 Ghép QR với sao kê | Mới, trong Tiền gửi | Định khoản S048-21 | S048-23, lane 3 (Thuy2k) | BL-03, BL-18 |
 | M09 Truy vết chuyển kho | Sửa | KHO01, HT18, HH01, ACC3 | S048-14 (xong), S048-17 | BL-06, BL-13, BL-19 |
 | M10 Công nợ nội bộ | Sửa | TC02 thẻ B | S048-10, S048-19 (xong) | BL-02 |
 | M11 Vốn, chi phí nội bộ | Sửa | Q2, ACC11, ACC33 | S048-20, chờ open-silk #849 | BL-10 |
