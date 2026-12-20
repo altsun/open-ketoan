@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -6226,6 +6226,27 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 39
+    },
+    {
+      "id": "S028-31",
+      "phase": "PHASE-028",
+      "title": "Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng",
+      "priority": "P1",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-31-chi-nhanh-ban-ghi",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-31 — đăng ký chi nhánh của bản ghi cho lệnh theo mã còn lại"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 40
     },
     {
       "id": "S029-1",
