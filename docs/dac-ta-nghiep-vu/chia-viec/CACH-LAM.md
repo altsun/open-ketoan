@@ -1,5 +1,6 @@
 # Cách làm một việc, cho người và trợ lý AI
 <!-- [2026-12-20 07:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — cách làm một việc, link giao việc cho từng người -->
+<!-- [2026-12-20 07:59 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — báo đang làm trong PR giữ chỗ, tiến độ vào main bằng PR riêng -->
 
 Trang này áp cho cả bốn lane. Trợ lý AI được giao một trang lane thì làm đúng các bước dưới đây, mỗi lần **một việc**.
 
@@ -22,20 +23,21 @@ Hai lệnh `scoreboard.mjs` chạy trên nhánh tách từ `origin/main` mới n
 1. **Chọn việc đầu tiên** trong danh sách làm được ngay của lane mình. Không lấy việc của lane khác, không lấy việc còn chờ.
 2. **Đọc** `AGENTS.md`, đề bài của việc, phần nghiệp vụ và mockup mà trang lane trỏ tới. Mở mã ở cột "Nơi sửa" để xác nhận hiện trạng còn đúng.
 3. **Báo người dùng kế hoạch ngắn:** sửa tệp nào, test nào, có chạm thứ dùng chung không. Chờ đồng ý.
-4. **Giữ chỗ:** PR chỉ tài liệu vào `main`, thêm một dòng ở [CLAIMS](../../phases/CLAIMS.md). Chờ merge rồi mới viết mã.
+4. **Giữ chỗ và báo đang làm:** PR chỉ tài liệu vào `main`, thêm một dòng ở [CLAIMS](../../phases/CLAIMS.md), đổi ô Trạng thái của việc thành 🟡 và chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --write`. Chờ merge rồi mới viết mã.
 5. **Viết test trước**, tên test có mã ca, ví dụ `it('UAT81 người sau không thấy phiếu dở của người trước', …)`. Chạy và thấy test đỏ đúng lý do.
 6. **Viết mã** trong đúng phạm vi đã giữ, tới khi test đạt.
-7. **Cập nhật tiến độ:** đổi ô Trạng thái ở trang lane, rồi nạp kết quả test:
+7. **Mở PR mã:** chạy `node scripts/nhan-viec.mjs kiem`, `node tests/conformance/selfcheck.mjs --strict`, `npm run typecheck`. Gộp `origin/main` trước. PR mã vào nhánh mà từng người đang dùng: lane 2 và 4 vào `dev`, lane 1 và 3 vào `main`. Mô tả PR ghi mã việc, ca đạt, phần chưa thử.
+8. **Cập nhật tiến độ vào `main`:** ngay khi PR mã đã merge, hoặc khi việc bị chặn hay tạm dừng, mở **PR tài liệu riêng vào `main`** cho cả bốn lane, kể cả khi mã mới ở `dev`. Lấy kết quả test trên nhánh mã, giữ tệp `r.json` ngoài kho:
 
    ```bash
-   npx vitest run <tệp test> --reporter=json --outputFile=r.json
-   node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --report r.json --write
+   npx vitest run <tệp test> --reporter=json --outputFile=<ngoài kho>/r.json   # trên nhánh mã
+   git switch -c docs/tien-do-<mã việc> origin/main                            # rồi đổi ô Trạng thái ở trang lane
+   node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --report <ngoài kho>/r.json --write
    ```
 
-   Không commit `r.json`.
-8. **Kiểm rồi mở PR:** `node scripts/nhan-viec.mjs kiem`, `node tests/conformance/selfcheck.mjs --strict`, `npm run typecheck`. Gộp `origin/main` trước. PR mã vào nhánh mà từng người đang dùng: lane 2 và 4 vào `dev`, lane 1 và 3 vào `main`. Mô tả PR ghi mã việc, ca đạt, phần chưa thử.
+   Mô tả PR ghi PR mã, nhánh chứa mã, và nói rõ nếu mã **chưa lên `main`**. Trả dòng CLAIMS trong PR này.
 
-Trả dòng CLAIMS trong PR cuối của việc, rồi quay lại bước 1.
+Tên mọi PR của việc (giữ chỗ, mã, tiến độ) **có mã việc**, ví dụ `BL-20`, để [theo dõi tiến độ](THEO-DOI.md) nhận ra. Xong thì quay lại bước 1.
 
 ## Dừng và hỏi người dùng khi
 
