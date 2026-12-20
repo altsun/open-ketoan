@@ -14,6 +14,7 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Loading, Money } from '@/components/ui';
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useNutBang } from '@/components/khung';
 import { KindSelect, ScopeSelect } from '../../../components/salesFilters';
 import { PrintButton } from '@/components/print';
 import { PNL_TEMPLATES, PROFIT_TEMPLATES, TRANSFER_TEMPLATES } from './mauIn/baoCaoHang';
@@ -37,6 +38,7 @@ interface ProfitRow { key: string; label: string; extra: string; qty: number; re
 interface ProfitData { rows: ProfitRow[]; totals: Omit<ProfitRow, 'key' | 'label' | 'extra' | 'uncosted'>; uncosted: number }
 
 export function GrossProfitPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', groups: '', kind: 'all', scope: 'all', groupBy: 'product' as GroupBy });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['gross-profit', f], queryFn: () => api.get<ProfitData>('/api/v1/reports/gross-profit', f) });
@@ -57,7 +59,7 @@ export function GrossProfitPage() {
   return (
     <>
       <PageHeader title="Lãi gộp" code="BH04" subtitle="Doanh thu thuần (sau chiết khấu, trừ hàng trả lại) trừ giá vốn, theo mặt hàng, nhóm hàng, cửa hàng, khách hàng" helpKey="lai-gop" />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+      <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
         print={<PrintButton screen="BH04" templates={PROFIT_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ from: f.from, to: f.to, branchCodes: f.branchCodes, groupBy: f.groupBy, tab: g.tab, keyHead: g.keyHead, labelHead: g.labelHead, extraHead: g.extraHead, rows: d.rows, totals: d.totals }] : [])} />}
         filters={
           <>
@@ -83,7 +85,7 @@ export function GrossProfitPage() {
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {d && d.uncosted > 0 && <div className="card-body muted">Có {d.uncosted.toLocaleString('vi-VN')} dòng bán chưa có giá vốn (tháng chưa tính giá vốn): lãi gộp đang cao hơn thực tế. Vào <b>Tính giá vốn (ACC49)</b> để tính.</div>}
           {q.isLoading ? <Loading /> : !d?.rows.length ? <Empty text="Không có hàng bán trong khoảng này" /> : (
-            <DataGrid storageKey={`bh04-${f.groupBy}`} rows={d.rows} rowKey={(r) => r.key} columns={cols} exportName={`lai-gop-${f.groupBy}-${f.from}-${f.to}`} exportTitle={`Lãi gộp ${g.tab.toLowerCase()} từ ${date(f.from)} đến ${date(f.to)}`} />
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`bh04-${f.groupBy}`} rows={d.rows} rowKey={(r) => r.key} columns={cols} exportName={`lai-gop-${f.groupBy}-${f.from}-${f.to}`} exportTitle={`Lãi gộp ${g.tab.toLowerCase()} từ ${date(f.from)} đến ${date(f.to)}`} />
           )}
         </div>
       </FilterLayout>

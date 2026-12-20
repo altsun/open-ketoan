@@ -1,0 +1,196 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU19",
+    "label": "NSU19 — Chi cộng tác viên, thuê ngoài: bảng chi (lập, tính khấu trừ 10% / 20%, duyệt, ghi sổ)",
+    "file": "modules/nhan-su/web/screens/ChiCtvForm.tsx",
+    "route": "/app/nhan-su/chi-ctv",
+    "entities": [
+      "nhan-su/chi-ctv",
+      "nhan-su/nhan-vien",
+      "ledger/manual_journal"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "duyet",
+    "ghi-so",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Dùng quyền bảng lương (NT-NS-011 quy tắc 8, đề xuất): xem nhan-su:bang-luong-xem; lập / tính / gửi duyệt :bang-luong-lap; huỷ nháp :bang-luong-huy; duyệt, trả lại, ghi sổ :bang-luong-duyet; bỏ ghi sổ :bang-luong-bo-duyet. Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Bảng đã gửi duyệt bị khoá; trả lại về nháp để sửa. Đã ghi sổ: bỏ ghi sổ (đảo phiếu kế toán từng người) khi chưa có phiếu chi / nộp thuế và quý chưa nộp 05/KK. Không xoá — huỷ bảng nháp có lý do."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản: người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày chứng từ = ngày cuối kỳ chi. Kỳ đã khoá sổ thì sổ từ chối khi ghi sổ (PERIOD_LOCKED), không ghi gì."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key cho mọi lần gửi, nút khoá khi đang gửi. Ghi sổ nhiều phiếu trong một giao dịch: sổ từ chối một phiếu thì không phiếu nào được ghi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Lập: kỳ chi, chi nhánh, tên bảng (NS_CTV_TITLE), căn cứ (NS_CTV_BASIS) — báo trước khi bấm. Số chi không âm (NS_CTV_AMOUNT), lỗi tô ô lines[k].amount."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ nguyên số đang nhập. Bảng nháp là bản lưu tạm."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chỉ hồ sơ loại cộng tác viên / thuê ngoài đang dùng, chưa nghỉ, của chi nhánh của bảng; người có HĐLĐ không vào được (NS_CTV_LINE_UNKNOWN). Không thêm tại chỗ — lập hồ sơ ở NSU02, chọn Loại hồ sơ = Cộng tác viên."
+    },
+    {
+      "id": "Q-NSUC-01",
+      "ask": "Khấu trừ thuế TNCN khi chi cho cộng tác viên thế nào?",
+      "answer": "NT-NS-011 quy tắc 4: mỗi bảng là một lần chi; người cư trú chi từ ngưỡng TNCN_NGUONG_KHAU_TRU_VANG_LAI của thư viện tham số (2.000.000 đ tới 30/06/2026, 5.000.000 đ từ 01/07/2026) → 10% trên toàn bộ số chi, dưới ngưỡng → 0; có cam kết thu nhập dưới ngưỡng của năm (NSU11) → 0; không cư trú → 20%. Không giảm trừ gia cảnh, không bảo hiểm."
+    },
+    {
+      "id": "Q-NSUC-02",
+      "ask": "Ghi sổ bảng chi thế nào?",
+      "answer": "NT-NS-011 quy tắc 6 (đề xuất): mỗi người một phiếu kế toán qua cửa nạp — chi phí Nợ 641 / 642 / Có 33411 theo lý do chi phí cộng tác viên; thuế Nợ 33411 / Có 3335 theo lý do thuế (trống = lý do thuế trên thưởng). Thiếu lý do / mã cơ quan thuế → chặn khi ghi sổ."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU19-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Thiếu tên bảng (NS_CTV_TITLE) hoặc căn cứ (NS_CTV_BASIS)",
+      "target": {
+        "kind": "field",
+        "path": "basis"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi số hợp đồng dịch vụ / biên bản nghiệm thu",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-g21.test.ts#NS_CTV_BASIS"
+    },
+    {
+      "id": "NSU19-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi nhánh chưa có hồ sơ cộng tác viên đang dùng (NS_CTV_NO_CONTRACTOR)",
+      "target": {
+        "kind": "field",
+        "path": "branchCode"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Lập hồ sơ ở NSU02, chọn Loại hồ sơ = Cộng tác viên",
+      "basis": "Q-CHUNG-08",
+      "test": "apps/api/test/nhan-su-g21.test.ts#NS_CTV_NO_CONTRACTOR"
+    },
+    {
+      "id": "NSU19-03",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đưa người có HĐLĐ / người ngoài chi nhánh vào bảng chi (NS_CTV_LINE_UNKNOWN)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chỉ hồ sơ cộng tác viên của chi nhánh; người có HĐLĐ trả qua bảng lương / đợt thưởng",
+      "basis": "Q-CHUNG-08",
+      "test": "apps/api/test/nhan-su-g21.test.ts#NS_CTV_LINE_UNKNOWN"
+    },
+    {
+      "id": "NSU19-04",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số chi âm (NS_CTV_AMOUNT)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.amount"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập số không âm; 0 hoặc trống = không chi",
+      "basis": "Q-CHUNG-06",
+      "test": "modules/nhan-su/test/chi-ctv.test.ts#NS_CTV_AMOUNT"
+    },
+    {
+      "id": "NSU19-05",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chưa khai lý do chi phí / lý do thuế cộng tác viên (NS_CTV_REASON_MISSING) hoặc mã cơ quan thuế (NS_CHI_REMIT_MISSING)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai lý do ở NSU09 nhóm \"Chi cộng tác viên, thuê ngoài\" rồi ghi sổ lại",
+      "basis": "Q-NSUC-02",
+      "test": "apps/api/test/nhan-su-g21.test.ts#NS_CTV_REASON_MISSING"
+    },
+    {
+      "id": "NSU19-06",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người tính / người gửi tự duyệt (NS_BL_SOD); không có quyền duyệt",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị duyệt",
+      "basis": "Q-CHUNG-01",
+      "test": "apps/api/test/nhan-su-g21.test.ts#NS_BL_SOD"
+    },
+    {
+      "id": "NSU19-07",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ / trả lại / bỏ ghi sổ không ghi lý do",
+      "target": {
+        "kind": "field",
+        "path": "reason"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập lý do ở ô Lý do rồi bấm lại",
+      "basis": "Q-CHUNG-02",
+      "test": "apps/api/test/nhan-su-g21.test.ts#huỷ bảng nháp"
+    }
+  ]
+}

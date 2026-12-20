@@ -23,7 +23,8 @@ import { purchaseApi, today, useNames } from '../du-lieu';
 import { xuatExcel } from '../thanh-phan/NhapExcelChung';
 import './bang-gia-mua.css';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): thẻ Tổng hợp · Chi tiết, kỳ áp dụng giá, Mặt hàng · Chi nhánh thực hiện bên trái; Nhà cung cấp · Hợp đồng · Cột hiển thị vào ngăn Bộ lọc (đóng góp)
-import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, BangDong } from '@/components/khung';
+import { num, parseNum } from '@/lib/format';
 
 type Che = 'tong' | 'ct';
 type Cot = 'ck' | 'min' | 'minNcc' | 'diff';
@@ -31,12 +32,13 @@ interface MatHang { sku: string; name: string; unit: string; tax?: string }
 interface Chon { sku: string; partnerCode: string; contractCode: string }
 interface DongDon { sku: string; name: string; unit: string; qty: number; partnerCode: string; contractCode: string; base: number; net: number; taxCode?: string; min: number }
 
-const f0 = (n: number) => Math.round(n).toLocaleString('vi-VN');
+const f0 = (n: number) => num(Math.round(n));
 /** Đơn giá: giữ tối đa 2 số lẻ như lưới phiếu (vd 16.666,67). */
-const fGia = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const fGia = (n: number) => num(n, 2);
 const pct = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}%`;
 const dmy = (d: string) => (d ? d.split('-').reverse().join('/') : '');
-const soSL = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
+const soSL = (s: string | undefined) => { const n = parseNum(String(s ?? '')) ?? 0; return n > 0 ? n : 0; };
 const CHE_DS = [['tong', 'Tổng hợp'], ['ct', 'Chi tiết']] as const;
 const COT_DS: [Cot, string][] = [['ck', 'Chiết khấu (%)'], ['min', 'Giá thấp nhất'], ['minNcc', 'NCC giá thấp nhất'], ['diff', 'Chênh lệch tổng']];
 /** Ô bắt buộc còn trống trên thanh lọc: viền cam như `.bgm-loc .thieu`. */
@@ -314,7 +316,7 @@ export function BangGiaMuaPage() {
           {anQuyen.length > 0 && <HopQuyen ds={anQuyen} tenNcc={names.partnerName} chep={chep} />}
           <div className="bgm-box">
             <div className="bgm-wrap">
-              <table className="bgm-tb">
+              <table className="bgm-tb">{/* vf-ngoai-le: ma trận NCC × mặt hàng (bấm từng ô để chọn giá, cột dính trái) theo mẫu so sánh giá MH39 */}
                 <thead><tr>
                   <th className="st1" style={{ width: 110, minWidth: 110 }}>Mã hàng</th>
                   <th className="st2" style={{ width: 240, minWidth: 240 }}>Mặt hàng</th>
@@ -384,20 +386,22 @@ export function BangGiaMuaPage() {
                 <h5>{names.partnerName(g.partnerCode)}<span>Hợp đồng {g.contractCode}</span><em title="Thành tiền chưa thuế, sau CK — đúng số của đơn sẽ tạo">{f0(truocThueNhom({ g, kq }))}</em></h5>
                 <div className="tb-wrap">
                   {/* Mọi số chưa thuế (chuẩn của màn): đơn giá trước CK → CK → đơn giá sau CK (ô đã chọn trên bảng) → thành tiền sau CK, khớp lưới đơn đặt hàng */}
-                  <table className="bgm-tb" style={{ width: '100%' }}>
-                    <thead><tr><th>Mã hàng</th><th>Mặt hàng</th><th className="r">Số lượng</th><th>ĐVT</th><th className="r" title="Đơn giá theo hợp đồng, chưa thuế, trước chiết khấu">Đơn giá chưa thuế</th><th className="r">CK %</th><th className="r">CK (đ)</th><th className="r">Đơn giá sau CK</th><th className="r">Thành tiền chưa thuế (sau CK)</th></tr></thead>
-                    <tbody>{g.dong.map((x, j) => {
-                      const l = kq?.lines[j]; const ck = l ? l.lineDiscount + (l.orderDiscount ?? 0) : null;
-                      return (
-                        <tr key={x.sku}><td className="ma">{x.sku}</td><td className="ten" title={x.name}>{x.name}</td><td className="r">{x.qty.toLocaleString('vi-VN')}</td><td>{x.unit}</td>
-                          <td className="r" title="Đơn giá theo hợp đồng, chưa thuế, trước CK">{fGia(x.base)}</td>
-                          <td className="r">{l && l.gross ? `${(Math.round(((ck ?? 0) / l.gross) * 10000) / 100).toLocaleString('vi-VN')}%` : ''}</td>
-                          <td className="r">{ck !== null ? f0(ck) : ''}</td>
-                          <td className={`r${x.net > x.min ? ' up' : ''}`} title={x.net > x.min ? `Cao hơn giá thấp nhất ${fGia(x.min)} / ${x.unit}` : 'Giá thấp nhất'}>{fGia(x.net)}</td>
-                          <td className="r"><b>{l ? f0(l.beforeTax) : f0(x.net * x.qty)}</b></td></tr>
-                      );
-                    })}</tbody>
-                  </table>
+                  <BangDong
+                    className="bgm-tb"
+                    rows={g.dong}
+                    rowKey={(x) => x.sku}
+                    cot={[
+                      { key: 'sku', ten: 'Mã hàng', oClass: () => 'ma', o: (x) => x.sku },
+                      { key: 'ten', ten: 'Mặt hàng', oClass: () => 'ten', oTitle: (x) => x.name, o: (x) => x.name },
+                      { key: 'sl', ten: 'Số lượng', so: true, o: (x) => num(x.qty) },
+                      { key: 'dvt', ten: 'ĐVT', o: (x) => x.unit },
+                      { key: 'gia', ten: 'Đơn giá chưa thuế', so: true, title: 'Đơn giá theo hợp đồng, chưa thuế, trước chiết khấu', oTitle: () => 'Đơn giá theo hợp đồng, chưa thuế, trước CK', o: (x) => fGia(x.base) },
+                      { key: 'ckp', ten: 'CK %', so: true, o: (x, j) => { const l = kq?.lines[j]; const ck = l ? l.lineDiscount + (l.orderDiscount ?? 0) : null; return l && l.gross ? `${num(Math.round(((ck ?? 0) / l.gross) * 10000) / 100)}%` : ''; } },
+                      { key: 'ck', ten: 'CK (đ)', so: true, o: (x, j) => { const l = kq?.lines[j]; const ck = l ? l.lineDiscount + (l.orderDiscount ?? 0) : null; return ck !== null ? f0(ck) : ''; } },
+                      { key: 'net', ten: 'Đơn giá sau CK', so: true, oClass: (x) => (x.net > x.min ? 'up' : undefined), oTitle: (x) => (x.net > x.min ? `Cao hơn giá thấp nhất ${fGia(x.min)} / ${x.unit}` : 'Giá thấp nhất'), o: (x) => fGia(x.net) },
+                      { key: 'tt', ten: 'Thành tiền chưa thuế (sau CK)', so: true, o: (x, j) => { const l = kq?.lines[j]; return <b>{l ? f0(l.beforeTax) : f0(x.net * x.qty)}</b>; } },
+                    ]}
+                  />
                 </div>
               </div>
             ))}
@@ -486,6 +490,13 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
   const nccHop = new Set(r.ok.map((k) => k.partnerCode)).size;
   const sai = sl <= 0;
   const chenh = chonK && chonK.net! > r.min ? chonK.net! - r.min : 0;
+  /** Ô của một NCC trong bảng chi tiết: dùng được, đang chọn, thấp nhất, chênh so với giá thấp nhất. */
+  const xet = (k: (typeof hop)[number]) => {
+    const ok = k.code === 'ok' && !sai;
+    const laSel = ok && chonK?.partnerCode === k.partnerCode && chonK.contractCode === k.contractCode;
+    const laMin = ok && k.net === r.min;
+    return { ok, laSel, laMin, dl: ok ? (k.net! - r.min) * sl : 0 };
+  };
   return (
     <>
       {!r.ok.length && khongDv.length > 0 && (
@@ -498,7 +509,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         <HopTT kieu="vang" tieuDe={`Có ${nhieu.length} mức giá cùng thỏa mãn điều kiện`}
           nut={<><Link className="btn" to={linkHd(nhieu[0]!.contractCode)}>Xem hợp đồng</Link>
             <button className="btn" onClick={() => chep(`Bảng giá mua — ${r.h.sku} ${r.h.name}, ${tenNcc(nhieu[0]!.partnerCode)}, ${tenDv}: ${nhieu[0]!.fix}`, 'Đã chép nội dung — dán gửi bộ phận hợp đồng')}>Báo bộ phận hợp đồng</button></>}>
-          {tenNcc(nhieu[0]!.partnerCode)}, {tenDv}, SL {sl.toLocaleString('vi-VN')} {r.h.unit}: {nhieu[0]!.fix.replace(/ Phần mềm không tự chọn.*$/, '')} Hệ thống không tự chọn mức giá; các mức giá được tách khỏi so sánh cho đến khi xác nhận hợp đồng áp dụng (lọc theo Số hợp đồng).
+          {tenNcc(nhieu[0]!.partnerCode)}, {tenDv}, SL {num(sl)} {r.h.unit}: {nhieu[0]!.fix.replace(/ Phần mềm không tự chọn.*$/, '')} Hệ thống không tự chọn mức giá; các mức giá được tách khỏi so sánh cho đến khi xác nhận hợp đồng áp dụng (lọc theo Số hợp đồng).
           <div className="bgm-tt-ghi"><span className="bgm-tag gia">Cần làm rõ</span>Quy tắc ưu tiên khi nhiều mức giá cùng thỏa mãn</div>
         </HopTT>
       )}
@@ -514,7 +525,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         <div className="bgm-card"><div className="k">NCC có giá phù hợp</div><div className="v">{nccHop}/{nccCot.length}</div><div className="s">{r.h.sku} — {r.h.name}</div></div>
         <div className="bgm-card"><div className="k">Giá mua thấp nhất</div><div className="v min">{r.min ? fGia(r.min) : ''}</div><div className="s">/ {r.h.unit}, sau CK, chưa thuế</div></div>
         <div className="bgm-card"><div className="k">Giá mua cao nhất</div><div className="v">{r.max ? fGia(r.max) : ''}</div><div className="s">/ {r.h.unit}</div></div>
-        <div className="bgm-card"><div className="k">Chênh lệch tổng ({sl.toLocaleString('vi-VN')} {r.h.unit})</div>
+        <div className="bgm-card"><div className="k">Chênh lệch tổng ({num(sl)} {r.h.unit})</div>
           <div className="v up">{r.ok.length > 1 ? `+${f0((r.max - r.min) * sl)}` : ''}</div>
           <div className="s">{r.ok.length > 1 && r.min ? `+${pct(((r.max - r.min) / r.min) * 100)} so với giá thấp nhất` : 'Cần ít nhất 2 NCC có giá'}</div></div>
       </div>
@@ -526,35 +537,29 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         </div>
         {sai && <HopTT kieu="info" style={{ margin: '10px 14px' }} tieuDe="Chưa đủ điều kiện để so sánh giá">Cần xác định: <strong>số lượng dự kiến</strong>. Mức giá phụ thuộc vào đơn vị thực hiện, khoảng số lượng và thời điểm áp dụng, nên hệ thống không tự chọn giá khi thiếu điều kiện. Ô còn thiếu được viền cam.</HopTT>}
         <div className="bgm-wrap" style={{ maxHeight: 'none' }}>
-          <table className="bgm-tb" style={{ width: '100%' }}>
-            <thead><tr>
-              <th className="c" style={{ width: 56 }}>Chọn</th><th>Nhà cung cấp</th><th>Số hợp đồng</th><th>Chi nhánh thực hiện</th><th>ĐVT</th><th className="r" title="Bậc số lượng của chính sách CK đang áp theo SL dự kiến">Khoảng SL</th>
-              <th className="r">Đơn giá gốc</th><th className="r">CK</th><th className="r">Đơn giá sau CK</th><th className="r">SL dự kiến</th><th className="r">Tổng tiền sau CK</th><th>Trạng thái</th><th className="r">Chênh lệch tổng</th>
-            </tr></thead>
-            <tbody>
-              {hop.length ? hop.sort((a, b) => (a.net ?? 0) - (b.net ?? 0)).map((k) => {
-                const ok = k.code === 'ok' && !sai;
-                const laSel = ok && chonK?.partnerCode === k.partnerCode && chonK.contractCode === k.contractCode;
-                const laMin = ok && k.net === r.min;
-                const dl = ok ? (k.net! - r.min) * sl : 0;
-                return (
-                  <tr key={`${k.partnerCode}|${k.contractCode}`} className={`${laSel ? 'chon' : ''}${laMin ? ' thap' : ''}`} onClick={ok ? () => onChon(k) : undefined} style={{ cursor: ok ? 'pointer' : 'default' }}>
-                    <td className="c"><input type="radio" checked={Boolean(laSel)} disabled={!ok} onChange={() => onChon(k)} title={ok ? 'Chọn NCC này' : k.fix} /></td>
-                    <td className="ten" title={tenNcc(k.partnerCode)}>{tenNcc(k.partnerCode)}</td>
-                    <td><Link className="hd" to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(k.contractCode)}`} onClick={(e) => e.stopPropagation()}>{k.contractCode}</Link></td>
-                    <td>{tenDv}</td><td>{r.h.unit}</td><td className="r">{k.khoangSL || 'Mọi SL'}</td>
-                    <td className="r">{k.base ? fGia(k.base) : ''}{k.gomThue && <span className="bgm-vat" title="Giá khai báo trên hợp đồng đã gồm VAT — phần mềm quy về giá chưa VAT để so sánh cùng cơ sở">quy từ giá gồm VAT</span>}</td>
-                    <td className="r">{k.ckPct ? pct(k.ckPct) : '0%'}</td>
-                    <td className={`r${laMin ? ' gmin' : ''}`}>{k.net ? fGia(k.net) : ''}</td>
-                    <td className="r">{sl.toLocaleString('vi-VN')}</td>
-                    <td className="r">{k.net ? f0(k.net * sl) : ''}</td>
-                    <td>{k.code === 'ok' ? <span className="bgm-tag ok">Còn hiệu lực</span> : <span className="bgm-tag gia" title={k.fix}>Cần làm rõ</span>}</td>
-                    <td className="r">{!ok ? '' : dl > 0 ? <span className="up">+{f0(dl)} (+{pct((dl / (r.min * sl)) * 100)})</span> : <span className="gmin">Thấp nhất</span>}</td>
-                  </tr>
-                );
-              }) : <tr><td colSpan={13} style={{ color: 'var(--ink-500)' }}>Không NCC nào có giá hợp lệ tại {tenDv}.</td></tr>}
-            </tbody>
-          </table>
+          <BangDong
+            className="bgm-tb"
+            rows={[...hop].sort((x, y) => (x.net ?? 0) - (y.net ?? 0))}
+            rowKey={(k) => `${k.partnerCode}|${k.contractCode}`}
+            rowClass={(k) => { const { laSel, laMin } = xet(k); return `${laSel ? 'chon' : ''}${laMin ? ' thap' : ''}`.trim() || undefined; }}
+            onRowClick={(k) => { if (xet(k).ok) onChon(k); }}
+            trong={<span style={{ color: 'var(--ink-500)' }}>Không NCC nào có giá hợp lệ tại {tenDv}.</span>}
+            cot={[
+              { key: 'chon', ten: 'Chọn', rong: 56, o: (k) => { const { ok, laSel } = xet(k); return <span style={{ display: 'block', textAlign: 'center' }}><input type="radio" checked={Boolean(laSel)} disabled={!ok} onChange={() => onChon(k)} title={ok ? 'Chọn NCC này' : k.fix} /></span>; } },
+              { key: 'ncc', ten: 'Nhà cung cấp', oClass: () => 'ten', oTitle: (k) => tenNcc(k.partnerCode), o: (k) => tenNcc(k.partnerCode) },
+              { key: 'hd', ten: 'Số hợp đồng', o: (k) => <Link className="hd" to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(k.contractCode)}`} onClick={(e) => e.stopPropagation()}>{k.contractCode}</Link> },
+              { key: 'cn', ten: 'Chi nhánh thực hiện', o: () => tenDv },
+              { key: 'dvt', ten: 'ĐVT', o: () => r.h.unit },
+              { key: 'khoang', ten: 'Khoảng SL', so: true, title: 'Bậc số lượng của chính sách CK đang áp theo SL dự kiến', o: (k) => k.khoangSL || 'Mọi SL' },
+              { key: 'goc', ten: 'Đơn giá gốc', so: true, o: (k) => <>{k.base ? fGia(k.base) : ''}{k.gomThue && <span className="bgm-vat" title="Giá khai báo trên hợp đồng đã gồm VAT — phần mềm quy về giá chưa VAT để so sánh cùng cơ sở">quy từ giá gồm VAT</span>}</> },
+              { key: 'ck', ten: 'CK', so: true, o: (k) => (k.ckPct ? pct(k.ckPct) : '0%') },
+              { key: 'net', ten: 'Đơn giá sau CK', so: true, oClass: (k) => (xet(k).laMin ? 'gmin' : undefined), o: (k) => (k.net ? fGia(k.net) : '') },
+              { key: 'sl', ten: 'SL dự kiến', so: true, o: () => num(sl) },
+              { key: 'tong', ten: 'Tổng tiền sau CK', so: true, o: (k) => (k.net ? f0(k.net * sl) : '') },
+              { key: 'tt', ten: 'Trạng thái', o: (k) => (k.code === 'ok' ? <span className="bgm-tag ok">Còn hiệu lực</span> : <span className="bgm-tag gia" title={k.fix}>Cần làm rõ</span>) },
+              { key: 'cl', ten: 'Chênh lệch tổng', so: true, o: (k) => { const { ok, dl } = xet(k); return !ok ? '' : dl > 0 ? <span className="up">+{f0(dl)} (+{pct((dl / (r.min * sl)) * 100)})</span> : <span className="gmin">Thấp nhất</span>; } },
+            ]}
+          />
         </div>
         <div className="bgm-foot">
           <span>Đã chọn: {chonK ? <b>{tenNcc(chonK.partnerCode)} · {f0(chonK.net! * sl)}</b> : <span style={{ color: 'var(--ink-500)' }}>chưa chọn</span>}</span>

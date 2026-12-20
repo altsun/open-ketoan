@@ -18,6 +18,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ProductFullForm } from './ProductFullForm';
 import { TinhGiaTheoLai } from './GiaTheoTyLeLai';
 import { pathOf, useClasses } from './ProductsPage';
+import { num, parseNum as docSoNhap } from '@/lib/format';
 
 interface Row {
   sku: string; name: string; groupCode: string | null; isMain: boolean; isActive: boolean; noSale: boolean;
@@ -27,12 +28,11 @@ interface RowsResponse { code: string; isCompany: boolean; companyCode: string |
 type Show = 'all' | 'priced' | 'empty' | 'dirty';
 
 const keyOf = (r: { sku: string; unit: string }) => `${r.sku}|${r.unit}`;
-const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
+const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : num(n));
+// [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
 const parseNum = (s: string): number | null => {
-  const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.');
-  if (t === '') return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = docSoNhap(s);
+  return n !== null && n >= 0 ? n : null;
 };
 
 // [2026-12-14 07:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): isAuto → cột "Giá bán cố định", chỉ xem; sku → lọc sẵn mã (mở từ DM10);
@@ -139,7 +139,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
       {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: dòng tiêu đề nhỏ (tên bảng giá, số ô có giá) trên thanh danh sách của lưới giá (đóng góp) */}
       <div className="row" style={{ gap: 8, alignItems: 'baseline', padding: '2px 8px' }}>
         <b>{name}</b>
-        <span className="muted" style={{ fontSize: 12 }} title={`${counts.skus.toLocaleString('vi-VN')} mã hàng`}>{counts.priced.toLocaleString('vi-VN')}/{counts.all.toLocaleString('vi-VN')} ô có giá</span>
+        <span className="muted" style={{ fontSize: 12 }} title={`${num(counts.skus)} mã hàng`}>{num(counts.priced)}/{num(counts.all)} ô có giá</span>
       </div>
       {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Tính giá theo tỷ lệ lãi — hộp tự chọn dòng, không theo dòng tích) · Làm mới · Nhập Excel đơn giá · Xuất Excel · In · Bộ lọc (Tất cả / Đã có giá / Còn trống / Đang sửa) · Cột;
           tích dòng → Sửa giá; đang sửa → Điền theo tỉ lệ · Bỏ sửa · Ghi giá (đóng góp) */}

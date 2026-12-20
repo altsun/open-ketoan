@@ -9,10 +9,11 @@ import { Layers } from 'lucide-react';
 import { ChipLoc } from '@/components/ChipLoc';
 import '@/components/cay-don-vi.css';
 import './khung.css';
+import { num } from '@/lib/format';
 
 export interface MucTrangThai<K extends string> { key: K; ten: string; so?: number; title?: string; /** Chữ cam (cần chú ý). */ canhBao?: boolean }
 
-const dem = (so?: number) => (so === undefined ? '' : ` (${so.toLocaleString('vi-VN')})`);
+const dem = (so?: number) => (so === undefined ? '' : ` (${num(so)})`);
 
 // [2026-12-14 05:29 PM Võ Hoàng] PHASE-047 S047-14 — a11y: mục đang chọn trong danh sách báo aria-pressed (trước chỉ phân biệt bằng màu lớp `on`) (đóng góp)
 export function ChipTrangThai<K extends string>({ nhan = 'Trạng thái', ds, chon, onChon, rong = 280, title }: {

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, money } from '@/lib/format';
+import { date, defaultFrom, defaultTo, money, num } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — ghi / xoá thông tin thuế theo thao tác màn ACC78 (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
@@ -74,9 +74,9 @@ export function TaxInfoPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Chứng từ, hoá đơn trong kỳ</div><div className="value">{d.counts.all.toLocaleString('vi-VN')}</div></div>
-            <div className="card kpi"><div className="label">Cần bổ sung</div><div className={`value ${d.counts.issues ? 'text-bad' : ''}`}>{d.counts.issues.toLocaleString('vi-VN')}</div></div>
-            <div className="card kpi"><div className="label">Đã bổ sung</div><div className="value">{d.counts.patched.toLocaleString('vi-VN')}</div></div>
+            <div className="card kpi"><div className="label">Chứng từ, hoá đơn trong kỳ</div><div className="value">{num(d.counts.all)}</div></div>
+            <div className="card kpi"><div className="label">Cần bổ sung</div><div className={`value ${d.counts.issues ? 'text-bad' : ''}`}>{num(d.counts.issues)}</div></div>
+            <div className="card kpi"><div className="label">Đã bổ sung</div><div className="value">{num(d.counts.patched)}</div></div>
           </div>
         )}
         <div className="card">

@@ -3,7 +3,7 @@
  * bảng hàng, số tiền bằng chữ, hàng chữ ký. Kiểu chữ, khoảng cách ở styles/theme.css (lớp .pd-*).
  */
 import type { ReactNode } from 'react';
-import { date, money } from '@/lib/format';
+import { date, money, num } from '@/lib/format';
 import { amountInWords } from '@/lib/docso';
 import type { PrintCtx } from './PrintHost';
 import { usePrintOverrides } from './overrides';
@@ -16,7 +16,7 @@ export const FORM_NOTE = '(Kèm theo Thông tư số 99/2025/TT-BTC ngày 27 th�
 export const m = (v: number | undefined | null) => money(v ?? 0, { blankZero: false });
 /** Tiền trong ô bảng: ô 0 để trống. */
 export const mb = (v: number | undefined | null) => money(v ?? 0, { blankZero: true });
-export const qty = (v: number | undefined | null) => (v ? v.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) : '');
+export const qty = (v: number | undefined | null) => (v ? num(v, 3) : '');
 export const words = (v: number) => amountInWords(Math.round(v));
 export const sumQty = (ls: { qty: number }[]) => ls.reduce((s, l) => s + l.qty, 0);
 /** Hoá đơn "C26TAA - 0000123 ngày 05/10/2026"; không có số thì rỗng. */

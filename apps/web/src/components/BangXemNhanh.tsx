@@ -13,7 +13,8 @@ export function useCaoBangKeo(khoa: string): { cao: number | null; maxHeight: st
   const keo = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     // Chưa kéo lần nào: lấy chiều cao vùng bảng đang hiện làm điểm xuất phát
-    const bang = (e.currentTarget.previousElementSibling as HTMLElement | null)?.querySelector<HTMLElement>('.dgrid-wrap');
+    // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: vùng cuộn của lưới lõi là .bz-grid-wrap (đóng góp)
+    const bang = (e.currentTarget.previousElementSibling as HTMLElement | null)?.querySelector<HTMLElement>('.dgrid-wrap, .bz-grid-wrap');
     const y0 = e.clientY, c0 = cao ?? bang?.offsetHeight ?? 320; let f = 0; let moi = c0;
     const move = (ev: MouseEvent) => { cancelAnimationFrame(f); f = requestAnimationFrame(() => { moi = Math.min(4000, Math.max(120, c0 + ev.clientY - y0)); setCao(moi); }); };
     const up = () => { cancelAnimationFrame(f); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('xn-dang-keo'); try { localStorage.setItem(k, String(moi)); } catch { /* nuot-loi: không lưu được → lần sau tự giãn */ } };

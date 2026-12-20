@@ -146,9 +146,10 @@ export async function timesheetStaff(tx: Tx, branchCode: string, from: string, t
 export type DayDbRow = {
   id: string; employee_id: string; work_date: string; code: DayCode; half_code: HalfCode | null; shift_code: string | null;
   ot_hours: string; night_hours: string; ot_night_hours: string; source: 'auto' | 'manual' | 'request'; request_id: string | null; note: string;
+  support_branch: string | null;
 };
 const DAY_COLS = sql`id::text, employee_id::text, work_date::text, code, half_code, shift_code, ot_hours::text, night_hours::text, ot_night_hours::text,
-  source, request_id::text, note`;
+  source, request_id::text, note, support_branch`;
 
 export async function timesheetDays(tx: Tx, timesheetId: string, employeeId?: string): Promise<DayDbRow[]> {
   return (await sql<DayDbRow>`
@@ -160,17 +161,19 @@ export async function timesheetDays(tx: Tx, timesheetId: string, employeeId?: st
 export type DayValues = {
   employeeId: string; date: string; code: DayCode; halfCode: HalfCode | null; shiftCode: string | null;
   otHours: number; nightHours: number; otNightHours: number; source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
+  /** Cửa hàng được hỗ trợ của ngày HT (G19); không truyền = bỏ trống. */
+  supportBranch?: string | null;
 };
 
 export async function upsertDay(tx: Tx, tenantId: string, timesheetId: string, v: DayValues, actor: string): Promise<void> {
   await sql`
     INSERT INTO mod_nhan_su.timesheet_days (tenant_id, timesheet_id, employee_id, work_date, code, half_code, shift_code, ot_hours, night_hours, ot_night_hours,
-      source, request_id, note, updated_by)
+      source, request_id, note, support_branch, updated_by)
     VALUES (${tenantId}, ${timesheetId}::bigint, ${v.employeeId}::bigint, ${v.date}::date, ${v.code}, ${v.halfCode}, ${v.shiftCode}, ${v.otHours}, ${v.nightHours},
-      ${v.otNightHours}, ${v.source}, ${v.requestId}::bigint, ${v.note}, ${actor})
+      ${v.otNightHours}, ${v.source}, ${v.requestId}::bigint, ${v.note}, ${v.supportBranch ?? null}, ${actor})
     ON CONFLICT (timesheet_id, employee_id, work_date) DO UPDATE SET code = EXCLUDED.code, half_code = EXCLUDED.half_code, shift_code = EXCLUDED.shift_code,
       ot_hours = EXCLUDED.ot_hours, night_hours = EXCLUDED.night_hours, ot_night_hours = EXCLUDED.ot_night_hours, source = EXCLUDED.source,
-      request_id = EXCLUDED.request_id, note = EXCLUDED.note, updated_by = EXCLUDED.updated_by, updated_at = now()`.execute(tx);
+      request_id = EXCLUDED.request_id, note = EXCLUDED.note, support_branch = EXCLUDED.support_branch, updated_by = EXCLUDED.updated_by, updated_at = now()`.execute(tx);
 }
 
 /**
@@ -191,16 +194,17 @@ export type RequestStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
 export type RequestRow = {
   id: string; employee_id: string; employee_code: string; employee_name: string; branch_code: string; kind: LeaveKind; from_date: string; to_date: string;
   half_day: boolean; hours: string; night_hours: string; reason: string; status: RequestStatus; decided_by: string | null; decided_at: Date | null;
-  decided_note: string | null; row_version: number; created_by: string; created_at: Date;
+  decided_note: string | null; row_version: number; created_by: string; created_at: Date; support_branch: string | null;
 };
 const REQ_COLS = sql`r.id::text, r.employee_id::text, e.code AS employee_code, e.full_name AS employee_name, r.branch_code, r.kind, r.from_date::text, r.to_date::text,
-  r.half_day, r.hours::text, r.night_hours::text, r.reason, r.status, r.decided_by, r.decided_at, r.decided_note, r.row_version, r.created_by, r.created_at`;
+  r.half_day, r.hours::text, r.night_hours::text, r.reason, r.status, r.decided_by, r.decided_at, r.decided_note, r.row_version, r.created_by, r.created_at,
+  r.support_branch`;
 
 export const toRequest = (r: RequestRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code, kind: r.kind,
   fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, hours: Number(r.hours), nightHours: Number(r.night_hours), reason: r.reason,
   status: r.status, decidedBy: r.decided_by, decidedAt: iso(r.decided_at), decidedNote: r.decided_note, version: r.row_version,
-  createdBy: r.created_by, createdAt: iso(r.created_at),
+  createdBy: r.created_by, createdAt: iso(r.created_at), supportBranch: r.support_branch,
 });
 
 export async function listRequests(tx: Tx, f: { branches: readonly string[] | null; status?: RequestStatus; from?: string; to?: string; employeeId?: string }): Promise<RequestRow[]> {
@@ -231,13 +235,14 @@ export async function overlappingLeave(tx: Tx, employeeId: string, from: string,
 
 export type RequestValues = {
   employeeId: string; branchCode: string; kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number; reason: string;
+  supportBranch?: string | null;
 };
 
 export async function insertRequest(tx: Tx, tenantId: string, v: RequestValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.leave_requests (tenant_id, employee_id, branch_code, kind, from_date, to_date, half_day, hours, night_hours, reason, created_by, updated_by)
+    INSERT INTO mod_nhan_su.leave_requests (tenant_id, employee_id, branch_code, kind, from_date, to_date, half_day, hours, night_hours, reason, support_branch, created_by, updated_by)
     VALUES (${tenantId}, ${v.employeeId}::bigint, ${v.branchCode}, ${v.kind}, ${v.fromDate}::date, ${v.toDate}::date, ${v.halfDay}, ${v.hours}, ${v.nightHours},
-      ${v.reason}, ${actor}, ${actor})
+      ${v.reason}, ${v.supportBranch ?? null}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 

@@ -23,7 +23,6 @@ export function TongQuanPage() {
       <PageHeader title="Tổng quan" code="DEV01" helpKey="ban-dieu-tra" subtitle="Đơn vị mình có lỗi gì, ở đâu — từ log, trace và sổ" actions={
         <>
           <select className="select" value={win} onChange={(e) => setWin(e.target.value as '1h' | '24h')} aria-label="Khoảng"><option value="1h">1 giờ qua</option><option value="24h">24 giờ qua</option></select>
-          <button type="button" className="btn" onClick={() => void q.refetch()}>Tải lại</button>
         </>
       } />
       <DevBanner />

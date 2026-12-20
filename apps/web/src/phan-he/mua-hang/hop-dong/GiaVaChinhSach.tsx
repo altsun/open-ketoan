@@ -21,7 +21,7 @@ import { NutThemCs, duongChiTietCs } from '../chinh-sach/NutThemCs';
 import { KIND_HINT } from '../chinh-sach/quyTac';
 import { TEN_TRANG_THAI, badgeTrangThai, trangThaiCs } from '../chinh-sach/trang-thai';
 import { nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
-import { price as donGia } from '@/lib/format';
+import { price as donGia, num } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import { Loading } from '@/components/ui';
@@ -33,6 +33,7 @@ import { CONTRACT_KINDS, PolicyBlock } from '../chinh-sach/PolicyBlock';
 import { BangGiaMua } from '../thanh-phan/BangGiaMua';
 import { NutLichSuBangGia } from '../gia-mua/LichSuBangGia';
 import { CongNoDieuKhoan, DIEU_KHOAN_TT } from './CongNoDieuKhoan';
+import { BangDong } from '@/components/khung';
 
 /** Chính sách mua của hợp đồng / ngoài hợp đồng: bỏ công nợ + điều khoản thanh toán (là điều khoản, khai ở khối riêng). */
 const KINDS = CONTRACT_KINDS.filter((k) => !DIEU_KHOAN_TT.includes(k));
@@ -200,23 +201,32 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
       </>}>
       {/* chưa có dòng giá: một dòng chữ, không vẽ bảng rỗng nhiều cột */}
       {!rows.length && !q.isLoading ? <div className="muted gvc-trong">Chưa thiết lập giá mua{readOnly ? '' : ' — bấm "Thêm giá mua" hoặc "Nhập Excel"'}.</div> : <>
-      <div className={`hd-cuon-ngang${caoHet ? '' : ' gvc-cuon'}`}><table className="mh-mini hd-bang-gon hd-bang-rong">
-        <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th className="num" title="Thuế suất GTGT đầu vào của mặt hàng">Thuế</th><th className="num" title="Quy đổi: giá chưa thuế × (1 + thuế suất)">Giá gồm thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị">Đơn vị khai</th><th>Mã bên NCC</th><th>Tên hàng bên NCC</th><th>Ghi chú</th><th>Người tạo</th><th>Sửa lần cuối</th></tr></thead>
-        <tbody>
-          {ds.slice(0, gioiHan).map((r) => {
-            const g = chuaThue(r);
-            return (
-              <tr key={r.id ?? `${r.sku}|${r.unit}|${r.validFrom ?? ''}`} className={tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r ? '' : 'muted'} style={{ cursor: readOnly ? undefined : 'pointer' }} title={readOnly ? undefined : 'Nhấp đúp để sửa giá'} onDoubleClick={() => !readOnly && onSua({ sku: r.sku })}>
-                <td className="mono" style={{ color: 'var(--brand-700)' }}>{r.sku}</td><td>{ten.get(r.sku)?.name ?? ''}</td><td>{r.unit}</td>
-                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td className="num">{loaiCua(r) ? nhanLoai(loaiCua(r)!) : <span className="mh-warn">Chưa chọn</span>}</td><td className="num">{g === null || tyLe(r) === null ? '' : donGia(Math.round(g * (1 + tyLe(r)!) * 100) / 100)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td className="mono">{r.nccSku || ''}</td><td>{r.nccName || ''}</td><td>{r.note || ''}</td>
-                <td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td><td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td>
-              </tr>
-            );
-          })}
-          {ds.length > gioiHan && <tr><td colSpan={14}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
-          {!ds.length && <tr><td colSpan={14} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
-        </tbody>
-      </table></div>
+      <div className={`hd-cuon-ngang${caoHet ? '' : ' gvc-cuon'}`}><BangDong
+        className="hd-bang-gon hd-bang-rong"
+        rows={ds.slice(0, gioiHan)}
+        rowKey={(r) => r.id ? String(r.id) : `${r.sku}|${r.unit}|${r.validFrom ?? ''}`}
+        rowClass={(r) => (tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r ? undefined : 'muted')}
+        rowTitle={() => (readOnly ? undefined : 'Nhấp đúp để sửa giá')}
+        onRowDoubleClick={readOnly ? undefined : (r) => onSua({ sku: r.sku })}
+        trong={q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}
+        dongThem={ds.length > gioiHan ? <tr><td colSpan={14}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {num(ds.length - gioiHan)} dòng</button></td></tr> : null}
+        cot={[
+          { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (r) => <span style={{ color: 'var(--brand-700)' }}>{r.sku}</span> },
+          { key: 'ten', ten: 'Tên hàng', o: (r) => ten.get(r.sku)?.name ?? '' },
+          { key: 'dvt', ten: 'ĐVT', o: (r) => r.unit },
+          { key: 'gia', ten: 'Giá chưa thuế', so: true, o: (r) => { const g = chuaThue(r); return g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g); } },
+          { key: 'thue', ten: 'Thuế', so: true, title: 'Thuế suất GTGT đầu vào của mặt hàng', o: (r) => loaiCua(r) ? nhanLoai(loaiCua(r)!) : <span className="mh-warn">Chưa chọn</span> },
+          { key: 'gom', ten: 'Giá gồm thuế', so: true, title: 'Quy đổi: giá chưa thuế × (1 + thuế suất)', o: (r) => { const g = chuaThue(r); return g === null || tyLe(r) === null ? '' : donGia(Math.round(g * (1 + tyLe(r)!) * 100) / 100); } },
+          { key: 'tu', ten: 'Hiệu lực từ', o: (r) => dmy(r.validFrom) || '—' },
+          { key: 'den', ten: 'Hiệu lực đến', o: (r) => dmy(r.validTo) || 'Không thời hạn' },
+          { key: 'dv', ten: 'Đơn vị khai', title: 'Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị', o: (r) => (r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span> },
+          { key: 'nccsku', ten: 'Mã bên NCC', oClass: () => 'mono', o: (r) => r.nccSku || '' },
+          { key: 'nccten', ten: 'Tên hàng bên NCC', o: (r) => r.nccName || '' },
+          { key: 'gc', ten: 'Ghi chú', o: (r) => r.note || '' },
+          { key: 'tao', ten: 'Người tạo', o: (r) => <span style={{ fontSize: 11.5 }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+          { key: 'sua', ten: 'Sửa lần cuối', o: (r) => <span style={{ fontSize: 11.5 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+        ]}
+      /></div>
       </>}
     </KhungDong>
   );
@@ -249,28 +259,25 @@ function BangChinhSachGon({ policies, onSua, donVi = '', tenDv }: { policies: Po
     <>
       {policies.some(het) && <label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={gomHet} onChange={(e) => setGomHet(e.target.checked)} /> Gồm chính sách hết hiệu lực</label>}
       {!policies.length ? <div className="muted gvc-trong">Chưa thiết lập chính sách — chọn "+ Thêm chính sách".</div> : <>
-      <table className="mh-mini hd-bang-gon">
-        <thead><tr><th>Mã</th><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th><th /></tr></thead>
-        <tbody>
-          {ds.map((p) => {
-            // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách nháp (chưa duyệt) trong hợp đồng (đóng góp)
-            const st = trangThaiCs(p, hn);
-            const dv = scopeBranches(p.scope);
-            return (
-              <tr key={p.id} style={{ cursor: 'pointer' }} title="Bấm đúp để mở chi tiết chính sách (trình duyệt / duyệt ở đó)" onDoubleClick={() => navigate(duongChiTietCs(p))}>
-                <td className="mono" style={{ whiteSpace: 'nowrap' }}><Link to={duongChiTietCs(p)}>{p.code}</Link></td>
-                <td><b>{POLICY_LABEL[p.kind]}</b></td><td>{ruleText(p)}</td>
-                <td>{[p.scope.sku ? `Mã ${p.scope.sku}` : '', p.scope.brandCode ? `Nhãn ${p.scope.brandCode}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{!dv.length ? (donVi ? <span className="muted">Công ty</span> : <b>Công ty</b>) : dv.map((c) => <div key={c} className={c === donVi ? '' : 'muted'}>{c === donVi ? <b>{c}</b> : c}{tenDv?.(c) ? ` — ${tenDv(c)}` : ''}</div>)}</td>
-                <td>{dmy(p.validFrom) || '—'} – {dmy(p.validTo) || 'Không thời hạn'}</td>
-                <td><span className={`cstm-tt ${badgeTrangThai(st)}`}>{TEN_TRANG_THAI[st]}</span></td>
-                <td style={{ whiteSpace: 'nowrap' }}><span className="cs-nut-dong">{taoDonDuoc(p) && <Link className="cstm-link" to={duongTaoDon(p)} title="Lập đơn đặt hàng điền sẵn theo chính sách">Đặt hàng</Link>}{onSua && p.docStatus !== 'pending' && <button type="button" className="cstm-link" onClick={(e) => { e.stopPropagation(); onSua(p); }}>Sửa</button>}</span></td>
-              </tr>
-            );
-          })}
-          {!ds.length && <tr><td colSpan={8} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
-        </tbody>
-      </table>
+      <BangDong
+        className="hd-bang-gon"
+        rows={ds}
+        rowKey={(p) => String(p.id)}
+        rowTitle={() => 'Bấm đúp để mở chi tiết chính sách (trình duyệt / duyệt ở đó)'}
+        onRowDoubleClick={(p) => navigate(duongChiTietCs(p))}
+        trong={policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}
+        cot={[
+          // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách nháp (chưa duyệt) trong hợp đồng (đóng góp)
+          { key: 'ma', ten: 'Mã', oClass: () => 'mono', o: (p) => <><Link to={duongChiTietCs(p)}>{p.code}</Link></> },
+          { key: 'loai', ten: 'Loại chính sách', o: (p) => <><b>{POLICY_LABEL[p.kind]}</b></> },
+          { key: 'nd', ten: 'Nội dung', o: (p) => ruleText(p) },
+          { key: 'pv', ten: 'Phạm vi hàng hoá', o: (p) => [p.scope.sku ? `Mã ${p.scope.sku}` : '', p.scope.brandCode ? `Nhãn ${p.scope.brandCode}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá' },
+          { key: 'dv', ten: 'Đơn vị khai', title: 'Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị', o: (p) => { const dv = scopeBranches(p.scope); return !dv.length ? (donVi ? <span className="muted">Công ty</span> : <b>Công ty</b>) : dv.map((c) => <div key={c} className={c === donVi ? '' : 'muted'}>{c === donVi ? <b>{c}</b> : c}{tenDv?.(c) ? ` — ${tenDv(c)}` : ''}</div>); } },
+          { key: 'hl', ten: 'Hiệu lực', o: (p) => <>{dmy(p.validFrom) || '—'} – {dmy(p.validTo) || 'Không thời hạn'}</> },
+          { key: 'tt', ten: 'Trạng thái', o: (p) => { const st = trangThaiCs(p, hn); return <><span className={`cstm-tt ${badgeTrangThai(st)}`}>{TEN_TRANG_THAI[st]}</span></>; } },
+          { key: 'nut', ten: '', o: (p) => <><span className="cs-nut-dong">{taoDonDuoc(p) && <Link className="cstm-link" to={duongTaoDon(p)} title="Lập đơn đặt hàng điền sẵn theo chính sách">Đặt hàng</Link>}{onSua && p.docStatus !== 'pending' && <button type="button" className="cstm-link" onClick={(e) => { e.stopPropagation(); onSua(p); }}>Sửa</button>}</span></> },
+        ]}
+      />
       </>}
     </>
   );

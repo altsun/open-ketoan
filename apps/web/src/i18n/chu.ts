@@ -1,8 +1,21 @@
 // [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: danh mục chữ của app; bộ dịch là của lõi (@bizcity/web-shell/i18n), ở đây chỉ có dữ liệu
 import { SHELL_CATALOGS, type ShellCatalogState, type ShellLocale } from '@bizcity/web-shell/i18n';
 import { CHU_KETOAN } from './ketoan';
+// [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: thêm vùng `man` (tên màn / menu) và chữ của module (modules/<key>/web/messages.ts, vùng = khoá module) (đóng góp)
+import { CHU_MAN } from './man';
+// [2026-12-20 01:42 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: thêm vùng `bang` (chữ của bảng BangDong: lý do khoá ô, nhãn ô) (đóng góp)
+import { CHU_BANG } from './bang';
 
-export { CHU_KETOAN };
+export { CHU_BANG, CHU_KETOAN, CHU_MAN };
+
+type BoChuVung = { vi: Record<string, string>; en: Record<string, string> };
+const tepModule = import.meta.glob<BoChuVung>('../../../../modules/*/web/messages.ts', { eager: true, import: 'messages' });
+
+/** Chữ của module, khoá = khoá module (lấy từ thư mục `modules/<key>/`). */
+export const CHU_MODULE: Record<string, BoChuVung> = Object.fromEntries(
+  Object.entries(tepModule).map(([tep, m]) => [tep.split('/').at(-3)!, m]),
+);
+const vungModule = (locale: ShellLocale) => Object.fromEntries(Object.entries(CHU_MODULE).map(([k, m]) => [k, m[locale]]));
 
 /** Bộ chữ đưa vào `I18nProvider`: chữ khung của lõi + vùng của app. */
 export function boChu(locale: ShellLocale): ShellCatalogState {
@@ -10,11 +23,12 @@ export function boChu(locale: ShellLocale): ShellCatalogState {
     locale,
     catalogs: {
       ...SHELL_CATALOGS,
-      vi: { ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi },
-      en: { ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en },
+      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi },
+      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en },
     },
   };
 }
 
-/** Ngôn ngữ đang khoá tiếng Việt: chưa có nút đổi, không đọc ngôn ngữ trình duyệt (S047-18). */
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: có nút đổi ngôn ngữ; App dựng bộ chữ theo ngôn ngữ đã chọn trên máy (i18n/ngonNgu.tsx) (đóng góp)
+/** Bộ chữ tiếng Việt (mặc định, dùng cho test). App dựng theo ngôn ngữ đã chọn: `boChu(ngonNguDaChon())`; không đọc ngôn ngữ trình duyệt. */
 export const BO_CHU_APP = boChu('vi');

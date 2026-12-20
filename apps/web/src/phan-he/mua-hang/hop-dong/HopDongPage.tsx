@@ -58,8 +58,9 @@ import { loaiDangDung, useLoaiThue } from '@/lib/thueGtgt';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: danh sách hợp đồng theo bố cục chung như MH11 (ThanhDanhSach · ChipTrangThai · ngăn Bộ lọc · bảng gọn) (đóng góp)
-import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, type MucTrangThai } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, type MucTrangThai, BangDong } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
@@ -658,7 +659,7 @@ function HangHoaTomTat({ v, set, editing }: { v: ContractInput; set: (p: Partial
     <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
       <b>Phạm vi hàng hoá:</b>
       {v.brandCodes.slice(0, 4).map((b) => <span key={b} className="mh-brand-chip" title={b}>{ten(b)}</span>)}{v.brandCodes.length > 4 && <span className="muted">+{v.brandCodes.length - 4} nhãn</span>}
-      <span>{v.skus.length ? <><b>{v.skus.length.toLocaleString('vi-VN')}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
+      <span>{v.skus.length ? <><b>{num(v.skus.length)}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
       <button type="button" className="btn btn-sm" onClick={() => setMo(true)}>Danh sách hàng hoá</button>
       {mo && <Modal wide title="Hàng hoá theo hợp đồng" onClose={() => setMo(false)} footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{editing ? 'Thay đổi được ghi khi bấm Ghi trên hợp đồng' : 'Chế độ xem — bấm Điều chỉnh / Sửa trên hợp đồng để thay đổi'}</span><button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button></>}>
         <fieldset disabled={!editing} title={editing ? undefined : 'Chế độ xem — bấm Sửa / Điều chỉnh để đổi hàng hoá'} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, gridColumn: '1 / -1', width: '100%' }}><HangTheoHopDong v={v} set={set} /></fieldset>
@@ -701,16 +702,21 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
       <div className="field full">
         <label>Mặt hàng ({v.skus.length})</label>
         <div style={{ width: 380, marginBottom: 6 }}><ItemPicker key={v.skus.length} brands={v.brandCodes} value="" onChange={(s) => s && !v.skus.includes(s) && set({ skus: [...v.skus, s] })} placeholder={v.brandCodes.length ? 'Thêm mã thuộc nhãn đã chọn: gõ mã hoặc tên' : 'Thêm mã: gõ mã hoặc tên mặt hàng'} /></div>
-        {v.skus.length > 20 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}><input className="input" style={{ width: 260 }} placeholder="Tìm mã / tên trong danh sách" value={timMa} onChange={(e) => { setTimMa(e.target.value); setGioiHan(200); }} /><span className="muted" style={{ fontSize: 12 }}>{dsMa.length.toLocaleString('vi-VN')} / {v.skus.length.toLocaleString('vi-VN')} mã</span></div>}
+        {v.skus.length > 20 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}><input className="input" style={{ width: 260 }} placeholder="Tìm mã / tên trong danh sách" value={timMa} onChange={(e) => { setTimMa(e.target.value); setGioiHan(200); }} /><span className="muted" style={{ fontSize: 12 }}>{num(dsMa.length)} / {num(v.skus.length)} mã</span></div>}
         {v.skus.length > 0 && (
           <div className="scroll-box" style={{ maxHeight: 420 }}>
-            <table className="mh-mini">
-              <thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th title="Nhãn của mặt hàng theo danh mục (cây nhóm hàng)">Nhãn hàng</th><th /></tr></thead>
-              <tbody>{dsMa.slice(0, gioiHan).map((s, i) => { const p = prod.get(s); return (
-                <tr key={s}><td>{i + 1}</td><td className="mono">{s}</td><td>{p?.name ?? ''}</td><td>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="badge badge-bad" style={{ marginLeft: 6, whiteSpace: 'nowrap' }} title="Mặt hàng không thuộc nhãn đã chọn của hợp đồng — bỏ mã hoặc thêm nhãn">Khác nhãn</span>}</td>
-                  <td><button type="button" className="btn btn-xs btn-ghost" title="Bỏ mã này" onClick={() => set({ skus: v.skus.filter((x) => x !== s) })}><X size={11} /></button></td></tr>); })}</tbody>
-            </table>
-            {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({(dsMa.length - gioiHan).toLocaleString('vi-VN')} mã)</button>}
+            <BangDong
+              rows={dsMa.slice(0, gioiHan)}
+              rowKey={(s) => s}
+              cot={[
+                { key: 'stt', ten: 'STT', o: (_s, i) => i + 1 },
+                { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (s) => s },
+                { key: 'ten', ten: 'Tên hàng', o: (s) => prod.get(s)?.name ?? '' },
+                { key: 'nhan', ten: 'Nhãn hàng', title: 'Nhãn của mặt hàng theo danh mục (cây nhóm hàng)', o: (s) => { const p = prod.get(s); return <>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="badge badge-bad" style={{ marginLeft: 6, whiteSpace: 'nowrap' }} title="Mặt hàng không thuộc nhãn đã chọn của hợp đồng — bỏ mã hoặc thêm nhãn">Khác nhãn</span>}</>; } },
+                { key: 'bo', ten: '', o: (s) => <button type="button" className="btn btn-xs btn-ghost" title="Bỏ mã này" onClick={() => set({ skus: v.skus.filter((x) => x !== s) })}><X size={11} /></button> },
+              ]}
+            />
+            {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({num(dsMa.length - gioiHan)} mã)</button>}
           </div>
         )}
       </div>
@@ -755,11 +761,21 @@ function ChungTuHopDong({ code, partnerCode, active, docs, start, laMua }: { cod
       {chiTieu.length > 0 && <div className="kpis" style={{ marginBottom: 12 }}>{chiTieu.map(([ten, so, ghi]) => (
         <div key={ten} className="card kpi"><div className="label">{ten}</div><div className="value">{vnd(so)}</div>{ghi && <div className="muted" style={{ fontSize: 11.5 }}>{ghi}</div>}</div>))}</div>}
       {!docs.length ? <div className="muted" style={{ fontSize: 13, padding: '4px 0 8px' }}><FileText size={14} style={{ verticalAlign: -2 }} /> Chưa phát sinh chứng từ theo hợp đồng.</div> : <XemNhom icon={<FileText size={16} />} tieuDe="Chứng từ theo hợp đồng" nut={<span style={{ display: 'inline-flex', gap: 4 }}>{NHOM_CT.map(([k, l, ks]) => { const n = ks.length ? docs.filter((d) => ks.includes(d.kind)).length : docs.length; return (k && !n) ? null : <button key={k || 'all'} type="button" className={`btn btn-xs ${nhom === k ? 'btn-primary' : ''}`} onClick={() => setNhom(k)}>{l} ({n})</button>; })}</span>}>
-        <table className="mh-mini" style={{ width: '100%' }}><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Loại</th><th>Đơn vị</th><th className="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
-          <tbody>{ds.slice(0, 200).map((x) => (
-            <tr key={x.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chứng từ" onDoubleClick={() => navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(x.docNo)}`)}>
-              <td>{dmy(x.docDate)}</td><td className="mono">{x.docNo}</td><td>{KIND_LABEL[x.kind]}</td><td>{x.branchCode}</td><td className="num">{vnd(x.totals.total)}</td><td><span className={`badge ${statusBadge(x.status)}`}>{STATUS_LABEL[x.status]}</span></td></tr>))}
-            {!ds.length && <tr><td colSpan={6} className="muted">Không có chứng từ thuộc nhóm này.</td></tr>}</tbody></table>
+        <BangDong
+          rows={ds.slice(0, 200)}
+          rowKey={(x) => String(x.id)}
+          rowTitle={() => 'Nhấp đúp để mở chứng từ'}
+          onRowDoubleClick={(x) => navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(x.docNo)}`)}
+          trong="Không có chứng từ thuộc nhóm này."
+          cot={[
+            { key: 'ngay', ten: 'Ngày', o: (x) => dmy(x.docDate) },
+            { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (x) => x.docNo },
+            { key: 'loai', ten: 'Loại', o: (x) => KIND_LABEL[x.kind] },
+            { key: 'dv', ten: 'Đơn vị', o: (x) => x.branchCode },
+            { key: 'tong', ten: 'Tổng tiền', so: true, o: (x) => vnd(x.totals.total) },
+            { key: 'tt', ten: 'Trạng thái', o: (x) => <span className={`badge ${statusBadge(x.status)}`}>{STATUS_LABEL[x.status]}</span> },
+          ]}
+        />
       </XemNhom>}
       <details className="hd-nhom"><summary className="mh-h4">Bút toán công nợ theo hợp đồng</summary><CongNoHopDong code={code} from={start} /></details>
     </>
@@ -779,9 +795,20 @@ function CongNoHopDong({ code, from }: { code: string; from?: string }) {
         <span>Còn phải trả: <b>{vnd((r?.closeCredit ?? 0) - (r?.closeDebit ?? 0))}</b></span>
         <button type="button" className="btn btn-sm" onClick={() => navigate(`/mua-hang/cong-no-hop-dong?hd=${encodeURIComponent(code)}`)}>Mở sổ công nợ theo hợp đồng (MH30)</button>
       </div>
-      <table className="mh-mini"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Diễn giải</th><th>TK</th><th className="num">Nợ</th><th className="num">Có</th><th className="num">Còn phải trả</th></tr></thead>
-        <tbody>{q.data.lines.map((l, i) => <tr key={i}><td>{dmy(l.date)}</td><td className="mono">{l.docNo}</td><td>{l.description}</td><td className="mono">{l.account}</td><td className="num">{vnd(l.debit)}</td><td className="num">{vnd(l.credit)}</td><td className="num">{vnd(l.balance)}</td></tr>)}
-          {!q.data.lines.length && <tr><td colSpan={7} className="muted">Chưa có bút toán công nợ theo hợp đồng (phiếu nhập / trả tiền thuộc hợp đồng đã duyệt mới lên sổ).</td></tr>}</tbody></table>
+      <BangDong
+        rows={q.data.lines}
+        rowKey={(_l, i) => String(i)}
+        trong="Chưa có bút toán công nợ theo hợp đồng (phiếu nhập / trả tiền thuộc hợp đồng đã duyệt mới lên sổ)."
+        cot={[
+          { key: 'ngay', ten: 'Ngày', o: (l) => dmy(l.date) },
+          { key: 'so', ten: 'Số chứng từ', oClass: () => 'mono', o: (l) => l.docNo },
+          { key: 'dg', ten: 'Diễn giải', o: (l) => l.description },
+          { key: 'tk', ten: 'TK', oClass: () => 'mono', o: (l) => l.account },
+          { key: 'no', ten: 'Nợ', so: true, o: (l) => vnd(l.debit) },
+          { key: 'co', ten: 'Có', so: true, o: (l) => vnd(l.credit) },
+          { key: 'con', ten: 'Còn phải trả', so: true, o: (l) => vnd(l.balance) },
+        ]}
+      />
     </>
   );
 }
@@ -866,7 +893,7 @@ export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: strin
 }
 
 
-const hienGiaTri = (k: string, x: unknown, ten: (c: string) => string = (c) => c): string => (x && typeof x === 'object' && !Array.isArray(x) ? (Object.entries(x as Record<string, number>).map(([b, n]) => `${ten(b)} ${n}%`).join(', ') || '—') : Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
+const hienGiaTri = (k: string, x: unknown, ten: (c: string) => string = (c) => c): string => (x && typeof x === 'object' && !Array.isArray(x) ? (Object.entries(x as Record<string, number>).map(([b, n]) => `${ten(b)} ${n}%`).join(', ') || '—') : Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? num(x) : String(x));
 const loaiDieuChinh = (fs: string[]) => (fs.every((f) => f === 'otherTerms') ? 'dieu-khoan' : fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'returnDateMin', 'returnDateMax', 'returnBrandPct', 'returnQtyPct', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');
 /** Hợp đồng đã duyệt bấm Điều chỉnh → Ghi: bảng Trước / Sau + hiệu lực từ + lý do → lập phụ lục (nháp hoặc gửi duyệt). */
 /** [2026-12-16 Nguyễn Văn Thủy] HD-DK — điều khoản bổ sung trước / sau: chỉ dòng thêm, sửa, bỏ (theo tiêu đề) (đóng góp) */
@@ -899,9 +926,18 @@ function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: {
     <Modal title={`Xác nhận điều chỉnh hợp đồng ${code}`} helpKey="hop-dong-phu-luc" onClose={onClose}
       footer={<><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : 'Lập điều chỉnh và gửi người có quyền duyệt'} onClick={() => void ghi(true)}>Gửi duyệt</button><button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Lập điều chỉnh, chưa gửi duyệt'} onClick={() => void ghi(false)}>Lưu nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <ErrorBox error={err || null} />
-      <table className="mh-mini full" style={{ width: '100%' }}><thead><tr><th>Nội dung</th><th>Trước</th><th>Sau</th></tr></thead>
-        <tbody>{doi.flatMap((d) => d.field === 'otherTerms' ? doiDieuKhoan(d.truoc, d.sau).map((x) => <tr key={`dk-${x.ten}`}><td>{x.ten}</td><td className="muted" style={{ whiteSpace: 'pre-wrap' }}>{x.truoc || '—'}</td><td style={{ whiteSpace: 'pre-wrap' }}><b>{x.sau || 'Bỏ điều khoản'}</b></td></tr>)
-          : [<tr key={d.field}><td>{d.label}</td><td className="muted">{hienGiaTri(d.field, d.truoc, tenNhan)}</td><td><b>{hienGiaTri(d.field, d.sau, tenNhan)}</b></td></tr>])}</tbody></table>
+      <BangDong
+        className="full"
+        rows={doi.flatMap((d) => d.field === 'otherTerms'
+          ? doiDieuKhoan(d.truoc, d.sau).map((x) => ({ k: `dk-${x.ten}`, ten: x.ten as ReactNode, truoc: (x.truoc || '—') as ReactNode, sau: (x.sau || 'Bỏ điều khoản') as ReactNode, dai: true }))
+          : [{ k: d.field as string, ten: d.label as ReactNode, truoc: hienGiaTri(d.field, d.truoc, tenNhan) as ReactNode, sau: hienGiaTri(d.field, d.sau, tenNhan) as ReactNode, dai: false }])}
+        rowKey={(x) => x.k}
+        cot={[
+          { key: 'nd', ten: 'Nội dung', o: (x) => x.ten },
+          { key: 'truoc', ten: 'Trước', oClass: () => 'muted', o: (x) => (x.dai ? <span style={{ whiteSpace: 'pre-wrap' }}>{x.truoc}</span> : x.truoc) },
+          { key: 'sau', ten: 'Sau', o: (x) => <b style={x.dai ? { whiteSpace: 'pre-wrap' } : undefined}>{x.sau}</b> },
+        ]}
+      />
       <Field label="Hiệu lực từ (*)" tip="Phiếu lập từ ngày này theo nội dung mới; phiếu trước đó giữ nội dung cũ" error={daBam && !ngay ? 'Chọn ngày hiệu lực' : null}><NgayInput className="input" value={ngay} onChange={(e) => setNgay(e.target.value)} /></Field>
       <Field label="Lý do điều chỉnh (*)" full error={daBam && !lyDo.trim() ? 'Nhập lý do điều chỉnh' : null}><input className="input" value={lyDo} autoFocus placeholder="vd Theo thoả thuận bổ sung với nhà cung cấp ngày …" onChange={(e) => setLyDo(e.target.value)} /></Field>
       <div className="muted full" style={{ fontSize: 12 }}>Duyệt xong mới áp vào hợp đồng. Bản phụ lục đã ký đính kèm ở Hồ sơ đính kèm.</div>
@@ -947,12 +983,16 @@ function ThanhLyHopDong({ c, docs, onClose, onDone }: { c: ContractRow; docs: St
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void ghi()}>{busy ? 'Đang ghi…' : 'Thanh lý hợp đồng'}</button><button type="button" className="btn" onClick={onClose}>Thoát</button></>}>
       <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
         <ErrorBox error={err || null} />
-        <table className="mh-mini" style={{ width: '100%', marginBottom: 10 }}>
-          <thead><tr><th>Nghĩa vụ còn lại</th><th className="num">Giá trị</th><th>Tình trạng</th></tr></thead>
-          <tbody>{nghiaVu.map(([ten, ct, n, gt]) => (
-            <tr key={ten}><td>{ten}{ct && <div className="muted" style={{ fontSize: 11.5 }}>{ct}</div>}</td><td className="num">{gt}</td>
-              <td><span className={`badge ${n > 0 ? 'badge-warn' : 'badge-ok'}`}>{n > 0 ? 'Chưa hoàn tất' : 'Hoàn tất'}</span></td></tr>))}</tbody>
-        </table>
+        <BangDong
+          style={{ marginBottom: 10 }}
+          rows={nghiaVu}
+          rowKey={([ten]) => String(ten)}
+          cot={[
+            { key: 'nv', ten: 'Nghĩa vụ còn lại', o: ([ten, ct]) => <>{ten}{ct && <div className="muted" style={{ fontSize: 11.5 }}>{ct}</div>}</> },
+            { key: 'gt', ten: 'Giá trị', so: true, o: ([, , , gt]) => gt },
+            { key: 'tt', ten: 'Tình trạng', o: ([, , n]) => <span className={`badge ${n > 0 ? 'badge-warn' : 'badge-ok'}`}>{n > 0 ? 'Chưa hoàn tất' : 'Hoàn tất'}</span> },
+          ]}
+        />
         <div className={`alert ${conLai ? 'alert-warn' : 'alert-ok'}`} style={{ marginBottom: 10 }}>{conLai ? `Còn ${conLai} nghĩa vụ chưa hoàn tất — vẫn thanh lý được; các khoản còn lại xử lý theo quy chế, giữ liên kết với hợp đồng.` : 'Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.'}</div>
         <div className="hd-grid">
           <Field label="Ngày thanh lý (*)"><NgayInput className="input" value={ngay} min={c.startDate ?? undefined} onChange={(e) => setNgay(e.target.value)} /></Field>

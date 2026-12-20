@@ -37,9 +37,10 @@ export function IncomeStatementPage() {
         code="ACC9"
         subtitle="Mẫu B02-DN — doanh thu, chi phí, lợi nhuận trong kỳ"
         helpKey="ket-qua-kinh-doanh"
-        actions={<button className="btn" disabled={!d} onClick={() => api.download('/api/v1/addins/excel-export/income-statement.csv', f, `ket-qua-kinh-doanh-${f.from}-${f.to}.csv`)}><Download size={16} /> Xuất Excel</button>}
       />
+      {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11 (đóng góp) */}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
+        xuat={{ disabled: !d, onClick: () => void api.download('/api/v1/addins/excel-export/income-statement.csv', f, `ket-qua-kinh-doanh-${f.from}-${f.to}.csv`) }}
         print={<PrintButton screen="ACC9" templates={INCOME_STATEMENT_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ branchCodes: f.branchCodes, period: d.period, previous: d.previous, rows: d.rows }] : [])} />}
         filters={
           <>

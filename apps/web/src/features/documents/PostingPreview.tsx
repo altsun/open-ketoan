@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { date, money } from '@/lib/format';
+import { date, money, num } from '@/lib/format';
 import { ErrorBox, Loading } from '@/components/ui';
 import { BangNho } from '@/components/khung';
 
@@ -103,7 +103,7 @@ export function PostingPreview({ id, version, auto, docLabel }: { id: string; ve
                   { key: 'kind', header: 'Loại' },
                   { key: 'sku', header: 'Mã hàng', className: 'mono' },
                   { key: 'name', header: 'Tên' },
-                  { key: 'qty', header: 'Số lượng', className: 'num', render: (m) => m.qty.toLocaleString('vi-VN') },
+                  { key: 'qty', header: 'Số lượng', className: 'num', render: (m) => num(m.qty) },
                   { key: 'amount', header: 'Giá trị', className: 'num', render: (m) => (m.amount === null ? 'tính khi tính giá vốn' : money(m.amount)) },
                 ]} />
               </details>

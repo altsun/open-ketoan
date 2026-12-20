@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_FORMULA, FORMULA_VARS, formulaText, orderNeed, varLabel, type FormulaConfig, type FormulaTerm } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
+import { BangDong, BangO, DongO } from '@/components/khung';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ItemPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
@@ -91,14 +92,12 @@ export function CongThucPage() {
               <section className="mh-panel">
                 <h4>① Kho của chi nhánh</h4>
                 <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Tích kho cộng vào <b>Tồn kho</b> (vd kho hàng + kho khuyến mại), kho lấy <b>Tồn max kho</b> và kho lấy <b>Tồn min kho</b> (dùng khi công thức bật Tồn min kho thay cho max). Không tích gì = mọi kho đang dùng / kho mặc định / như kho lấy max.</div>
-                <table className="tm-terms"><thead><tr><th title="Kho của chi nhánh (Danh mục kho DM12)">Kho</th><th title="Tích = tồn của kho này cộng vào thành phần Tồn kho">Tính tồn</th><th title="Tích = tồn max khai cho kho này cộng vào thành phần Tồn max kho">Lấy max</th><th title="Tích = tồn min khai cho kho này cộng vào thành phần Tồn min kho (dùng khi đặt theo min). Không tích ô nào = như kho lấy max">Lấy min</th></tr></thead><tbody>
-                  {(node?.warehouses ?? []).map((w) => <tr key={w.code} className={w.isActive ? '' : 'off'}>
-                    <td><span className="mono">{w.code}</span> · {w.name}{w.isDefault && <span className="tm-chip info" style={{ marginLeft: 6 }}>mặc định</span>}{w.isPromo && <span className="tm-chip warn" style={{ marginLeft: 4 }}>KM</span>}</td>
-                    <td><input type="checkbox" checked={effective('stockWarehouses').includes(w.code)} onChange={() => toggleWh('stockWarehouses', w.code)} /></td>
-                    <td><input type="checkbox" checked={effective('maxWarehouses').includes(w.code)} onChange={() => toggleWh('maxWarehouses', w.code)} /></td>
-                    <td><input type="checkbox" checked={effective('minWarehouses').includes(w.code)} onChange={() => toggleWh('minWarehouses', w.code)} /></td>
-                  </tr>)}
-                </tbody></table>
+                <BangDong<NonNullable<typeof node>['warehouses'][number]> className="tm-terms" rows={node?.warehouses ?? []} rowKey={(w) => w.code} rowClass={(w) => (w.isActive ? undefined : 'off')} cot={[
+                  { key: 'kho', ten: 'Kho', title: 'Kho của chi nhánh (Danh mục kho DM12)', o: (w) => <><span className="mono">{w.code}</span> · {w.name}{w.isDefault && <span className="tm-chip info" style={{ marginLeft: 6 }}>mặc định</span>}{w.isPromo && <span className="tm-chip warn" style={{ marginLeft: 4 }}>KM</span>}</> },
+                  { key: 'ton', ten: 'Tính tồn', title: 'Tích = tồn của kho này cộng vào thành phần Tồn kho', o: (w) => <input type="checkbox" checked={effective('stockWarehouses').includes(w.code)} onChange={() => toggleWh('stockWarehouses', w.code)} aria-label={`Tính tồn ${w.code}`} /> },
+                  { key: 'max', ten: 'Lấy max', title: 'Tích = tồn max khai cho kho này cộng vào thành phần Tồn max kho', o: (w) => <input type="checkbox" checked={effective('maxWarehouses').includes(w.code)} onChange={() => toggleWh('maxWarehouses', w.code)} aria-label={`Lấy max ${w.code}`} /> },
+                  { key: 'min', ten: 'Lấy min', title: 'Tích = tồn min khai cho kho này cộng vào thành phần Tồn min kho (dùng khi đặt theo min). Không tích ô nào = như kho lấy max', o: (w) => <input type="checkbox" checked={effective('minWarehouses').includes(w.code)} onChange={() => toggleWh('minWarehouses', w.code)} aria-label={`Lấy min ${w.code}`} /> },
+                ]} />
               </section>
               <section className="mh-panel">
                 <h4>② Cửa hàng tính vào công thức <span className="badge">{shops.length - excl.size} / {shops.length} cửa hàng</span>
@@ -128,19 +127,14 @@ export function CongThucPage() {
               </section>
               <section className="mh-panel">
                 <h4>③ Thành phần công thức</h4>
-                <table className="tm-terms"><thead><tr><th title="Tích = thành phần này có trong công thức; bỏ tích = không tính (vd bỏ Doanh số bán = không cộng dự phòng bán)">Dùng</th><th title="Cách lấy số của từng thành phần ghi ngay dưới tên">Thành phần</th><th title="+ cộng vào / − trừ đi khỏi SL cần nhập">Dấu</th><th title="Nhân thêm trước khi cộng / trừ, vd doanh số × 1,5 (mặc định 1)">Hệ số</th><th title="Riêng Doanh số bán: số ngày bán gần nhất cộng vào làm dự phòng">Số ngày</th><th title="Đổi thứ tự hiển thị trong công thức bằng chữ" /></tr></thead><tbody>
-                  {cfg.terms.map((t, i) => {
-                    const v = FORMULA_VARS.find((x) => x.key === t.key)!;
-                    return <tr key={t.key} className={t.on ? '' : 'off'}>
-                      <td><input type="checkbox" checked={t.on} onChange={(e) => upTerm(t.key, { on: e.target.checked })} /></td>
-                      <td><b>{t.key === 'banShop' ? `Bán ${t.days ?? 7} ngày của mọi shop` : v.label}</b><div className="muted" style={{ fontSize: 11 }}>{v.hint}</div></td>
-                      <td><span className="tm-sign"><button className={t.sign > 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: 1 })}>+</button><button className={t.sign < 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: -1 })}>−</button></span></td>
-                      <td><input className="tm-input" style={{ width: 56 }} value={String(t.factor ?? 1).replace('.', ',')} onChange={(e) => upTerm(t.key, { factor: num(e.target.value) || 0 })} /></td>
-                      <td>{t.key === 'banShop' ? <input className="tm-input" style={{ width: 50 }} value={t.days ?? 7} onChange={(e) => upTerm(t.key, { days: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> : ''}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}><button className="btn btn-xs" onClick={() => move(i, -1)} title="Lên">↑</button><button className="btn btn-xs" onClick={() => move(i, 1)} title="Xuống">↓</button></td>
-                    </tr>;
-                  })}
-                </tbody></table>
+                <BangDong<FormulaConfig['terms'][number]> className="tm-terms" rows={cfg.terms} rowKey={(t) => t.key} rowClass={(t) => (t.on ? undefined : 'off')} cot={[
+                  { key: 'on', ten: 'Dùng', title: 'Tích = thành phần này có trong công thức; bỏ tích = không tính (vd bỏ Doanh số bán = không cộng dự phòng bán)', o: (t) => <input type="checkbox" checked={t.on} onChange={(e) => upTerm(t.key, { on: e.target.checked })} aria-label="Dùng" /> },
+                  { key: 'ten', ten: 'Thành phần', title: 'Cách lấy số của từng thành phần ghi ngay dưới tên', o: (t) => { const v = FORMULA_VARS.find((x) => x.key === t.key)!; return <div style={{ whiteSpace: 'normal' }}><b>{t.key === 'banShop' ? `Bán ${t.days ?? 7} ngày của mọi shop` : v.label}</b><div className="muted" style={{ fontSize: 11 }}>{v.hint}</div></div>; } },
+                  { key: 'dau', ten: 'Dấu', title: '+ cộng vào / − trừ đi khỏi SL cần nhập', o: (t) => <span className="tm-sign"><button className={t.sign > 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: 1 })}>+</button><button className={t.sign < 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: -1 })}>−</button></span> },
+                  { key: 'heSo', ten: 'Hệ số', title: 'Nhân thêm trước khi cộng / trừ, vd doanh số × 1,5 (mặc định 1)', o: (t) => <input className="tm-input" style={{ width: 56 }} value={String(t.factor ?? 1).replace('.', ',')} onChange={(e) => upTerm(t.key, { factor: num(e.target.value) || 0 })} /> },
+                  { key: 'ngay', ten: 'Số ngày', title: 'Riêng Doanh số bán: số ngày bán gần nhất cộng vào làm dự phòng', o: (t) => (t.key === 'banShop' ? <input className="tm-input" style={{ width: 50 }} value={t.days ?? 7} onChange={(e) => upTerm(t.key, { days: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> : '') },
+                  { key: 'thuTu', ten: '', title: 'Đổi thứ tự hiển thị trong công thức bằng chữ', o: (_, i) => <span style={{ whiteSpace: 'nowrap' }}><button className="btn btn-xs" onClick={() => move(i, -1)} title="Lên">↑</button><button className="btn btn-xs" onClick={() => move(i, 1)} title="Xuống">↓</button></span> },
+                ]} />
                 <div className="row" style={{ gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
                   <label className="checkbox chk-explain"><input type="radio" checked={cfg.shopGapMode === 'sum'} onChange={() => up({ shopGapMode: 'sum' })} /> <span><b>Phần shop cộng gộp</b><small>Tổng max shop − tổng tồn shop (shop dư bù shop thiếu) — cách đang dùng</small></span></label>
                   <label className="checkbox chk-explain"><input type="radio" checked={cfg.shopGapMode === 'positive'} onChange={() => up({ shopGapMode: 'positive' })} /> <span><b>Chỉ cộng phần thiếu từng shop</b><small>Shop dư không bù cho shop thiếu (hàng không điều chuyển giữa shop)</small></span></label>
@@ -148,15 +142,14 @@ export function CongThucPage() {
               </section>
               <section className="mh-panel">
                 <h4>④ Làm tròn, tốc độ bán, chuyển hàng, duyệt max</h4>
-                <table className="tm-terms"><tbody>
-                  <tr><td>Làm tròn SL gợi ý mua</td><td><select className="select input" value={cfg.roundBuy} onChange={(e) => up({ roundBuy: e.target.value as FormulaConfig['roundBuy'] })}><option value="up">Lên nguyên thùng</option><option value="nearest">Thùng gần nhất</option><option value="none">Không làm tròn</option></select></td></tr>
-                  
-                  <tr><td>Đo tốc độ bán trong</td><td><input className="tm-input" value={cfg.windowDays} onChange={(e) => up({ windowDays: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> ngày gần nhất</td></tr>
-                  <tr><td>Max shop gợi ý đủ bán</td><td><input className="tm-input" value={cfg.coverDays} onChange={(e) => up({ coverDays: num(e.target.value) || 1 })} /> ngày (bán / ngày × số này)</td></tr>
-                  <tr><td>Max kho gợi ý</td><td>tổng max shop + <input className="tm-input" style={{ width: 56 }} value={cfg.warehouseBufferPct} onChange={(e) => up({ warehouseBufferPct: num(e.target.value) })} /> % dự phòng</td></tr>
-                  <tr><td>Chuyển xuống shop (tự động)</td><td>thiếu từ <input className="tm-input" style={{ width: 56 }} value={Math.round(cfg.packThreshold * 100)} onChange={(e) => up({ packThreshold: Math.min(100, num(e.target.value)) / 100 })} /> % thùng trở lên thì làm tròn lên nguyên thùng</td></tr>
-                  <tr><td>Duyệt tự động phiếu đăng ký max</td><td>khi max mới lệch max cũ không quá <input className="tm-input" style={{ width: 56 }} value={cfg.autoApprovePct} onChange={(e) => up({ autoApprovePct: num(e.target.value) })} /> % (0 = luôn duyệt tay)</td></tr>
-                </tbody></table>
+                <BangO>
+                  <DongO label="Làm tròn SL gợi ý mua"><select className="select input" value={cfg.roundBuy} onChange={(e) => up({ roundBuy: e.target.value as FormulaConfig['roundBuy'] })}><option value="up">Lên nguyên thùng</option><option value="nearest">Thùng gần nhất</option><option value="none">Không làm tròn</option></select></DongO>
+                  <DongO label="Đo tốc độ bán trong"><input className="tm-input" value={cfg.windowDays} onChange={(e) => up({ windowDays: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> ngày gần nhất</DongO>
+                  <DongO label="Max shop gợi ý đủ bán"><input className="tm-input" value={cfg.coverDays} onChange={(e) => up({ coverDays: num(e.target.value) || 1 })} /> ngày (bán / ngày × số này)</DongO>
+                  <DongO label="Max kho gợi ý">tổng max shop + <input className="tm-input" style={{ width: 56 }} value={cfg.warehouseBufferPct} onChange={(e) => up({ warehouseBufferPct: num(e.target.value) })} /> % dự phòng</DongO>
+                  <DongO label="Chuyển xuống shop (tự động)">thiếu từ <input className="tm-input" style={{ width: 56 }} value={Math.round(cfg.packThreshold * 100)} onChange={(e) => up({ packThreshold: Math.min(100, num(e.target.value)) / 100 })} /> % thùng trở lên thì làm tròn lên nguyên thùng</DongO>
+                  <DongO label="Duyệt tự động phiếu đăng ký max">khi max mới lệch max cũ không quá <input className="tm-input" style={{ width: 56 }} value={cfg.autoApprovePct} onChange={(e) => up({ autoApprovePct: num(e.target.value) })} /> % (0 = luôn duyệt tay)</DongO>
+                </BangO>
               </section>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, position: 'sticky', top: 8, alignSelf: 'start' }}>
@@ -170,11 +163,13 @@ export function CongThucPage() {
                 <div style={{ width: '100%', marginBottom: 6 }}><ItemPicker value={sku} onChange={setSku} placeholder="Gõ mã / tên hàng để xem ví dụ" /></div>
                 {ex.isLoading && <Loading />}
                 {row && live && (
-                  <table className="tm-terms tm-example"><thead><tr><th title="Các thành phần đang dùng của công thức">Thành phần</th><th className="num" title="Số của mã ví dụ, đã nhân dấu và hệ số">Số</th></tr></thead><tbody>
-                    {live.parts.map((p) => <tr key={p.key}><td>{p.sign < 0 ? '−' : '+'} {p.label}</td><td className="num">{qtyFmt(p.value)}</td></tr>)}
+                  <BangDong<(typeof live.parts)[number]> rows={live.parts} rowKey={(p) => p.key} cot={[
+                    { key: 'ten', ten: 'Thành phần', title: 'Các thành phần đang dùng của công thức', o: (p) => <>{p.sign < 0 ? '−' : '+'} {p.label}</> },
+                    { key: 'so', ten: 'Số', so: true, title: 'Số của mã ví dụ, đã nhân dấu và hệ số', o: (p) => qtyFmt(p.value) },
+                  ]} dongThem={<>
                     <tr><td><b>= SL cần nhập</b></td><td className={`num ${live.need > 0 ? 'tm-need' : 'tm-need-neg'}`}><b>{qtyFmt(live.need)}</b> {row.baseUnit}</td></tr>
                     {row.pack && <tr><td>Quy cách</td><td className="num">1 {row.packUnit} = {row.pack} {row.baseUnit}</td></tr>}
-                  </tbody></table>
+                  </>} />
                 )}
                 {row && <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>{row.name} · {row.shopsWithMax} shop có max, {row.shopsBelowMax} shop đang dưới max · bán tháng trước {qtyFmt(row.banThangTruoc)}{row.orders.length ? ` · đang đặt: ${row.orders.map((o) => `${o.docNo} còn ${qtyFmt(o.remaining)}`).join(', ')}` : ''}</div>}
                 {sku && ex.data && !row && <div className="muted">Mã này chưa có số liệu ở chi nhánh {parent}.</div>}

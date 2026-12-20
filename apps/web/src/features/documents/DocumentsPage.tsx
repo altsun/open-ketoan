@@ -26,11 +26,11 @@ import { CheckCheck, RefreshCcw, X } from 'lucide-react';
 import { APPROVABLE_DOC_TYPES, DOC_TYPE_LABELS, type DocType, type PostingModes } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { defaultTo, periodFrom } from '@/lib/format';
+import { defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE } from '@/components/ReportPanel';
 import { ErrorBox, Loading, Modal, StatusBadge } from '@/components/ui';
-import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { BangDong, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import type { LuaChonThem } from '@/components/khung/NutMenu';
 import { useT } from '@bizcity/web-shell/i18n';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
@@ -133,7 +133,7 @@ export function DocumentsPage() {
       const notPosted = new Set([...r.skipped, ...r.errors].map((x) => x.docNo));
       gate.acknowledge(vars.list.filter((d) => !notPosted.has(d.docNo)));
       const few = (xs: { docNo: string; message: string }[]) => xs.slice(0, 5).map((x) => `${x.docNo} (${x.message})`).join('; ') + (xs.length > 5 ? '…' : '');
-      setNotice(`Đã ${r.repost ? 'định khoản lại' : 'định khoản'} ${r.posted.toLocaleString('vi-VN')} chứng từ.${r.unchanged ? ` Không có thay đổi (giữ nguyên bút toán): ${r.unchanged.toLocaleString('vi-VN')}.` : ''}${r.skipped.length ? ` Bỏ qua ${r.skipped.length}: ${few(r.skipped)}.` : ''}${r.errors.length ? ` Lỗi ${r.errors.length}: ${few(r.errors)}.` : ''}`);
+      setNotice(`Đã ${r.repost ? 'định khoản lại' : 'định khoản'} ${num(r.posted)} chứng từ.${r.unchanged ? ` Không có thay đổi (giữ nguyên bút toán): ${num(r.unchanged)}.` : ''}${r.skipped.length ? ` Bỏ qua ${r.skipped.length}: ${few(r.skipped)}.` : ''}${r.errors.length ? ` Lỗi ${r.errors.length}: ${few(r.errors)}.` : ''}`);
       ch.boChon();
     },
     onSettled: () => { setProgress(null); void qc.invalidateQueries(); },
@@ -199,9 +199,9 @@ export function DocumentsPage() {
       />
       <TheDanhSach<Tab>
         ds={[
-          ['inbox', `Cần sửa${inboxCount ? ` (${inboxCount.toLocaleString('vi-VN')})` : ''}`],
-          ['pending', `Chờ định khoản${pendingCount ? ` (${pendingCount.toLocaleString('vi-VN')})` : ''}`],
-          ['error', `Lỗi định khoản${errorCount ? ` (${errorCount.toLocaleString('vi-VN')})` : ''}`],
+          ['inbox', `Cần sửa${inboxCount ? ` (${num(inboxCount)})` : ''}`],
+          ['pending', `Chờ định khoản${pendingCount ? ` (${num(pendingCount)})` : ''}`],
+          ['error', `Lỗi định khoản${errorCount ? ` (${num(errorCount)})` : ''}`],
           ['auto', 'Tự động định khoản'], ['posted', 'Đã định khoản'], ['', 'Tất cả chứng từ'], ['log', 'Nhật ký định khoản'],
           ['resolved', 'Đã xử lý'], ['trial', 'Thử của tôi'],
         ]}
@@ -249,7 +249,7 @@ export function DocumentsPage() {
             )}
             <button type="button" className="btn btn-sm" disabled={busy} onClick={doRemove}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
           </> } : undefined} />
-        {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {progress.done.toLocaleString('vi-VN')} / {progress.total.toLocaleString('vi-VN')}…</div>}
+        {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {num(progress.done)} / {num(progress.total)}…</div>}
         {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
         {canPost && picked.length > 0 && <DocumentGateBanner advisories={gate.advisories} subject={`${picked.length} chứng từ đang chọn`} />}
         {tab === 'auto' && <div className="muted" style={{ margin: '4px 8px', fontSize: 12 }}>Phiếu hệ thống nguồn đẩy vào ngay khi lưu / sửa và tự ghi sổ theo Chế độ định khoản "Tự động". Bấm một dòng để xem chứng từ và thẻ Bút toán.</div>}
@@ -275,6 +275,7 @@ export function DocumentsPage() {
 
 /** Chế độ định khoản theo loại chứng từ: chờ định khoản (mặc định) hay định khoản ngay. */
 function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit: boolean }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['posting-modes'], queryFn: () => api.get<PostingModes>('/api/v1/settings/posting-modes') });
   const [draft, setDraft] = useState<PostingModes | null>(null);
@@ -285,7 +286,7 @@ function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit:
   });
   return (
     <Modal title="Chế độ định khoản theo loại chứng từ" onClose={onClose}
-      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} title={save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined} onClick={() => draft && save.mutate(draft)}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full muted" style={{ fontSize: 12, marginBottom: 8 }}>
         <b>Vào cổng chờ</b> (mặc định): phiếu hệ thống bán hàng đẩy sang chỉ được lưu, hiện ở thẻ Chờ định khoản; chưa vào sổ, kho, bán hàng, sổ hoá đơn cho tới khi kế toán định khoản. Phiếu bị xoá ở nguồn vào Chờ huỷ.
         <b> Tự động định khoản</b>: phiếu đẩy sang (ngay khi lưu / sửa ở cửa hàng) là vào sổ luôn; phiếu sửa thì tự định khoản lại phần thay đổi; phiếu bị xoá / bỏ duyệt thì tự huỷ (ghi số âm). Xem ở thẻ Tự động định khoản.
@@ -293,22 +294,16 @@ function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit:
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
       {cur && (
-        <table className="grid full">
-          <thead><tr><th>Loại chứng từ</th><th>Chế độ</th></tr></thead>
-          <tbody>
-            {APPROVABLE_DOC_TYPES.map((t) => (
-              <tr key={t}>
-                <td>{DOC_TYPE_LABELS[t]}</td>
-                <td>
-                  <select className="select input" value={cur[t]} disabled={!canEdit} onChange={(e) => setDraft({ ...cur, [t]: e.target.value as 'auto' | 'approve' })}>
-                    <option value="approve">Vào cổng chờ</option>
-                    <option value="auto">Tự động định khoản</option>
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        // [2026-12-20 01:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: bảng thô → BangDong; ô chế độ bị khoá nói lý do (SC-UI-1) (đóng góp)
+        <BangDong className="full" rows={[...APPROVABLE_DOC_TYPES]} rowKey={(loai) => loai} cot={[
+          { key: 'loai', ten: 'Loại chứng từ', o: (loai) => DOC_TYPE_LABELS[loai] },
+          { key: 'che-do', ten: 'Chế độ', o: (loai) => (
+            <select className="select input" value={cur[loai]} disabled={!canEdit} title={canEdit ? undefined : t('bang:doc_mode.need_permission')} onChange={(e) => setDraft({ ...cur, [loai]: e.target.value as 'auto' | 'approve' })}>
+              <option value="approve">Vào cổng chờ</option>
+              <option value="auto">Tự động định khoản</option>
+            </select>
+          ) },
+        ]} />
       )}
       {!canEdit && <div className="full muted" style={{ marginTop: 6, fontSize: 12 }}>Đổi chế độ cần quyền cấu hình (kế toán trưởng).</div>}
     </Modal>

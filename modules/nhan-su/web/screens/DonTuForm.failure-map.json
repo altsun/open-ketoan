@@ -172,6 +172,60 @@
       "hint": "Rút ngắn đơn, phần thiếu chuyển nghỉ không lương; hoặc lập phiếu điều chỉnh phép nếu số dư sai",
       "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
       "basis": "Q-NSUG-02"
+    },
+    {
+      "id": "NSU07-07",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn không phải hỗ trợ cửa hàng khác mà ghi cửa hàng được hỗ trợ (NS_DT_SUPPORT_NOT_HT)",
+      "target": {
+        "kind": "field",
+        "path": "supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ô chỉ hiện với đơn hỗ trợ; đổi loại đơn thì máy bỏ ô này",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_DT_SUPPORT_NOT_HT",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU07-08",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Cửa hàng được hỗ trợ trùng chi nhánh của nhân viên (NS_DT_SUPPORT_SAME)",
+      "target": {
+        "kind": "field",
+        "path": "supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn cửa hàng khác chi nhánh nhà",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_DT_SUPPORT_SAME",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU07-09",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Cửa hàng được hỗ trợ không phải chi nhánh đang dùng (NS_DT_SUPPORT_BRANCH)",
+      "target": {
+        "kind": "field",
+        "path": "supportBranch"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn lại cửa hàng trong danh sách",
+      "test": "apps/api/test/nhan-su-g19.test.ts#NS_DT_SUPPORT_BRANCH",
+      "basis": "Q-CHUNG-08"
     }
   ]
 }

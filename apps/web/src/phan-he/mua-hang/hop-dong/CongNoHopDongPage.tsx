@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useNutBang } from '@/components/khung';
 import { DateRange } from '@/components/filters';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
@@ -19,6 +20,7 @@ import { dmy } from '../chung';
 import '../mua-hang.css';
 
 export function CongNoHopDongPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [params] = useSearchParams();
   const [kind, setKind] = useState<'tong-hop' | 'chi-tiet'>(params.get('hd') ? 'chi-tiet' : 'tong-hop');
   const [from, setFrom] = useState(`${today().slice(0, 4)}-01-01`);
@@ -54,7 +56,7 @@ export function CongNoHopDongPage() {
     <>
       <PageHeader title="Công nợ theo hợp đồng" code="MH30" helpKey="mua-hang-hop-dong" subtitle="Công nợ phải trả nhà cung cấp theo từng hợp đồng mua — tổng hợp và chi tiết" />
       {/* [2026-11-25 Nguyễn Văn Thủy] bộ lọc theo khung chung (thanh lọc chuẩn + Tất cả bộ lọc) (đóng góp) */}
-      <FilterLayout filters={<>
+      <FilterLayout bang={nb} filters={<>
         <DateRange from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
         <div className="field"><label>Nhà cung cấp</label><PartnerPicker value={ncc} kind="supplier" onChange={(c) => { setNcc(c); setHd(''); }} placeholder="Tất cả nhà cung cấp" /></div>
         <div className="field"><label>Hợp đồng</label><ListPicker items={contracts.filter((c) => !ncc || c.partnerCode === ncc).map((c) => ({ code: c.code, name: `${c.partnerName} · ${c.statusText}` }))} value={hd} onChange={setHd} placeholder="Tất cả hợp đồng" /></div>
@@ -68,9 +70,9 @@ export function CongNoHopDongPage() {
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {!q.data ? <Loading /> : kind === 'tong-hop'
-          ? <DataGrid storageKey="mh-cong-no-hd" rows={q.data.rows} rowKey={(r) => r.contractCode} columns={sumCols} footerLabel="Cộng" exportName="tong-hop-cong-no-theo-hop-dong" exportTitle="SỔ TỔNG HỢP CÔNG NỢ THEO HỢP ĐỒNG"
+          ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-cong-no-hd" rows={q.data.rows} rowKey={(r) => r.contractCode} columns={sumCols} footerLabel="Cộng" exportName="tong-hop-cong-no-theo-hop-dong" exportTitle="SỔ TỔNG HỢP CÔNG NỢ THEO HỢP ĐỒNG"
               onRowDoubleClick={(r) => { setHd(r.contractCode); setKind('chi-tiet'); }} emptyText="Không có công nợ theo hợp đồng trong kỳ" />
-          : <DataGrid storageKey="mh-cong-no-hd-ct" rows={q.data.lines} rowKey={(r) => `${r.contractCode}|${r.docNo}|${r.date}|${r.account}|${r.debit}|${r.credit}|${r.balance}`} columns={detCols} footerLabel="Cộng" exportName="chi-tiet-cong-no-theo-hop-dong" exportTitle="SỔ CHI TIẾT CÔNG NỢ THEO HỢP ĐỒNG" emptyText="Không có bút toán trong kỳ" />}
+          : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-cong-no-hd-ct" rows={q.data.lines} rowKey={(r) => `${r.contractCode}|${r.docNo}|${r.date}|${r.account}|${r.debit}|${r.credit}|${r.balance}`} columns={detCols} footerLabel="Cộng" exportName="chi-tiet-cong-no-theo-hop-dong" exportTitle="SỔ CHI TIẾT CÔNG NỢ THEO HỢP ĐỒNG" emptyText="Không có bút toán trong kỳ" />}
       </div>
       </FilterLayout>
     </>

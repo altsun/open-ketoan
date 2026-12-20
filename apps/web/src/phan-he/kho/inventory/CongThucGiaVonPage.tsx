@@ -11,9 +11,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { BangNho } from '@/components/khung';
+import { num as soTheoNgonNgu } from '@/lib/format';
 
 interface FormulaInfo { book: CostBook; branches: number; withUnit: number; units: number }
-const money = (v: number) => Math.round(v).toLocaleString('vi-VN');
+const money = (v: number) => soTheoNgonNgu(Math.round(v));
 
 function FormulaCard({ f, active }: { f: CostFormula; active: boolean }) {
   return (

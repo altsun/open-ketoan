@@ -9,6 +9,7 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { P, STATUS_LABEL, useMuaHang, vnd, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
+import { BangDong } from '@/components/khung';
 
 /** Phiếu nhập của NCC còn chờ hoá đơn (không phải hàng không có hoá đơn). */
 export const phieuChoHoaDon = (docs: StoredDoc[], ncc: string) =>
@@ -42,14 +43,18 @@ export function NhanHoaDon({ inv, onClose, onSaved }: { inv: { id: string; no: s
         <div className="muted">HĐ {inv.series ? `${inv.series}-` : ''}{so} · {dmy(inv.date)} · <b>{vnd(inv.total)}</b></div>
         {loi && <ErrorBox error={loi} />}
         {mh.isLoading ? <Loading /> : !ds.length ? <div className="muted">Nhà cung cấp không có phiếu nhập nào đang chờ hoá đơn.</div> : <>
-          <table className="mh-mini">
-            <thead><tr><th style={{ width: 28 }} /><th>Phiếu nhập</th><th>Ngày</th><th>Tình trạng</th><th className="num">Tổng tiền</th></tr></thead>
-            <tbody>{ds.map((d) => (
-              <tr key={d.id} className={khop(d) ? 'mh-row-ok' : ''}>
-                <td><input type="checkbox" aria-label={`Chọn ${d.docNo}`} checked={daChon.includes(d.id)} onChange={(e) => setChon(e.target.checked ? [...daChon, d.id] : daChon.filter((x) => x !== d.id))} /></td>
-                <td className="mono">{d.docNo || '(nháp)'}</td><td>{dmy(d.docDate)}</td><td>{STATUS_LABEL[d.status]}</td><td className="num">{vnd(d.totals.total)}</td>
-              </tr>))}</tbody>
-          </table>
+          <BangDong
+            rows={ds}
+            rowKey={(d) => String(d.id)}
+            rowClass={(d) => (khop(d) ? 'mh-row-ok' : undefined)}
+            cot={[
+              { key: 'chon', ten: '', rong: 28, o: (d) => <input type="checkbox" aria-label={`Chọn ${d.docNo}`} checked={daChon.includes(d.id)} onChange={(e) => setChon(e.target.checked ? [...daChon, d.id] : daChon.filter((x) => x !== d.id))} /> },
+              { key: 'so', ten: 'Phiếu nhập', oClass: () => 'mono', o: (d) => d.docNo || '(nháp)' },
+              { key: 'ngay', ten: 'Ngày', o: (d) => dmy(d.docDate) },
+              { key: 'tt', ten: 'Tình trạng', o: (d) => STATUS_LABEL[d.status] },
+              { key: 'tien', ten: 'Tổng tiền', so: true, o: (d) => vnd(d.totals.total) },
+            ]}
+          />
           <div className={Math.abs(tong - inv.total) <= Math.max(1000, inv.total * 0.005) ? 'mh-ok' : 'muted'}>Đã chọn {vnd(tong)} / hoá đơn {vnd(inv.total)}</div>
         </>}
       </div>

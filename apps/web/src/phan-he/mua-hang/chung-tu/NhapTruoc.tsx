@@ -9,6 +9,7 @@ import type { PDoc } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { Modal } from '@/components/ui';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 export interface PhieuNhapCho {
   docKey: string; docNo: string; docDate: string; branchCode: string; partnerCode: string; description: string;
@@ -49,7 +50,7 @@ export function ChonPhieuNhapCho({ branchCode, partnerCode, onPick, onClose }: {
           { key: 'docNo', header: 'Số phiếu', className: 'mono' },
           { key: 'partnerCode', header: 'Nhà cung cấp', className: 'mono' },
           { key: 'lines', header: 'Hàng', value: (r) => r.lines.map((l) => `${l.sku} × ${l.qty}`).join(', '), render: (r) => <span title={r.lines.map((l) => `${l.sku} ${l.name}: ${l.qty} ${l.unit}${l.lotNo ? ` · lô ${l.lotNo}` : ''}`).join('\n')}>{r.lines.length} dòng — {r.lines.slice(0, 2).map((l) => `${l.sku} × ${l.qty}`).join(', ')}{r.lines.length > 2 ? '…' : ''}</span> },
-          { key: 'amount', header: 'Giá trị tạm tính', title: 'Giá trị tạm tính lúc nhập kho', className: 'num', value: (r) => r.lines.reduce((s, l) => s + l.amount, 0), render: (r) => r.lines.reduce((s, l) => s + l.amount, 0).toLocaleString('vi-VN') },
+          { key: 'amount', header: 'Giá trị tạm tính', title: 'Giá trị tạm tính lúc nhập kho', className: 'num', value: (r) => r.lines.reduce((s, l) => s + l.amount, 0), render: (r) => num(r.lines.reduce((s, l) => s + l.amount, 0)) },
           { key: 'chon', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => <button className="btn btn-sm btn-primary" onClick={() => onPick(r)} title="Đổ dòng hàng của phiếu nhập vào chứng từ mua">Chọn</button> },
         ]} />
         </>

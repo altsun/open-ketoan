@@ -13,8 +13,9 @@ import type { ReactNode } from 'react';
 import { invoiceNoShown, type SupplierInvoice } from '@bizcity/mua-hang-domain';
 import { amountInWords } from '@/lib/docso';
 import { vnd } from '../du-lieu';
+import { num } from '@/lib/format';
 
-const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+const so = (n: number) => num(n, 4);
 const thue = (r: number | null | undefined, kkknt?: boolean) => (kkknt ? 'KKKNT' : r === null || r === undefined ? 'KCT' : `${r}%`);
 const TEN_NHOM: Record<string, string> = { KCT: 'Không chịu thuế GTGT', KKKNT: 'Không kê khai, tính nộp thuế GTGT' };
 

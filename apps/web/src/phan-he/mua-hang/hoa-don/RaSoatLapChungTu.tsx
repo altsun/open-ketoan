@@ -20,6 +20,7 @@ import { AccountPicker, ItemPicker } from '@/components/pickers';
 import { purchaseApi, vnd as fmt } from '../du-lieu';
 import { ChonHopDong } from '../hop-dong/ChonHopDong';
 import type { InvoiceDetail } from './api';
+import { BangDong } from '@/components/khung';
 
 const ProductEditor = lazy(() => import('@/features/catalog/ProductsPage').then((m) => ({ default: m.ProductEditor })));
 
@@ -154,8 +155,18 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
   const tongCl = ds.reduce((a, l) => a + (chenh(l, giaHd(l, dong(l))) ?? 0), 0);
   const thieuHd = !hd;
   const lap = () => { setDaBam(true); if (!thieu.length && !thieuHd) onLap(tatCa, ten, hd, mdPhieu); };
-  const nSoCot = 4 + cot.size;
 
+  /** Giá trị dẫn xuất của một dòng hoá đơn (mã đang chọn, ĐVT, giá HĐ, chênh lệch). */
+  const tinh = (l: InvoiceLine) => {
+    const x = dong(l);
+    const c = chon[l.lineNo] ?? {};
+    const daHoc = !laMaTam(l.sku) && !c.doi && (!c.sku || c.sku === l.sku);
+    const us = x.sku ? dvt.data?.[x.sku] ?? [] : [];
+    const gh = giaHd(l, x);
+    return { x, c, daHoc, us, gh, cl: chenh(l, gh), tenM: x.sku ? tenCua(x.sku) : '' };
+  };
+  /** Cột có ô lọc: true = lọc số (>, <, =…). */
+  const LOC_SO: Record<string, boolean> = { ten: false, sl: true, dg: true, tt: true, thue: true, ma: false, ghd: true, cl: true, tk: false };
   return (
     <Modal title="Lập chứng từ từ hoá đơn" onClose={onClose} helpKey="mua-hang-hoa-don-ncc" wide
       footer={<>
@@ -203,49 +214,21 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
           )}
         </div>
         <div style={{ maxHeight: '56vh', overflow: 'auto' }}>
-          <table className="mh-mini" style={{ width: '100%' }}>
-            <thead><tr>
-              <th>#</th><th>Hàng trên hoá đơn</th>
-              {co('sl') && <th className="num">SL</th>}
-              <th className="num" title="Đơn giá trên hoá đơn — chưa thuế GTGT, trước chiết khấu">Đơn giá chưa thuế</th>
-              {co('tt') && <th className="num" title="Thành tiền trên hoá đơn — chưa thuế GTGT">Thành tiền</th>}
-              {co('thue') && <th className="num">Thuế</th>}
-              <th>Mã hàng bên mình</th>
-              {co('ghd') && <th className="num" title="Đơn giá theo hợp đồng / bảng giá NCC — trước thuế, trước chiết khấu, theo ĐVT bên mình">Giá HĐ</th>}
-              {co('cl') && <th className="num" title="(Đơn giá hoá đơn − Giá HĐ) × SL. Dương = mua đắt hơn hợp đồng">Chênh lệch</th>}
-              {co('tk') && <th title={ngoai ? 'Gợi ý theo mục đích mua — sửa được từng dòng' : 'Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)'}>TK Nợ</th>}
-            </tr>
-            <tr className="ra-soat-loc">
-              <th />
-              <th>{oLoc('ten')}</th>
-              {co('sl') && <th>{oLoc('sl', true)}</th>}
-              <th>{oLoc('dg', true)}</th>
-              {co('tt') && <th>{oLoc('tt', true)}</th>}
-              {co('thue') && <th>{oLoc('thue', true)}</th>}
-              <th>{oLoc('ma')}</th>
-              {co('ghd') && <th>{oLoc('ghd', true)}</th>}
-              {co('cl') && <th>{oLoc('cl', true)}</th>}
-              {co('tk') && <th>{oLoc('tk')}</th>}
-            </tr></thead>
-            <tbody>
-              {hien.map((l) => {
-                const x = dong(l);
-                const c = chon[l.lineNo] ?? {};
-                const daHoc = !laMaTam(l.sku) && !c.doi && (!c.sku || c.sku === l.sku);
-                const us = x.sku ? dvt.data?.[x.sku] ?? [] : [];
-                const gh = giaHd(l, x);
-                const cl = chenh(l, gh);
-                const tenM = x.sku ? tenCua(x.sku) : '';
-                return (
-                  <tr key={l.lineNo}>
-                    <td>{l.lineNo}</td>
-                    <td style={{ minWidth: 220 }}>{l.nccName}{l.isGift && <span className="badge badge-gray" style={{ marginLeft: 4 }}>KM</span>}
-                      <div className="muted" style={{ fontSize: 11 }}>{[l.nccSku, co('sl') ? '' : `${l.qty} ${l.nccUnit}`].filter(Boolean).join(' · ')}</div></td>
-                    {co('sl') && <td className="num">{l.qty} {l.nccUnit}</td>}
-                    <td className="num"><b>{fmt(l.price)}</b></td>
-                    {co('tt') && <td className="num">{fmt(l.amount)}</td>}
-                    {co('thue') && <td className="num">{l.taxRate === null ? '—' : `${l.taxRate}%`}</td>}
-                    <td style={{ minWidth: 250, ...(x.sku ? {} : { boxShadow: 'inset 3px 0 0 var(--bad, #d33)' }) }}>
+          <BangDong
+            rows={hien}
+            rowKey={(l) => String(l.lineNo)}
+            trong="Mọi dòng đã có mã hàng"
+            loc={{ ganPheu: (_k, n) => n, hangTim: (cacCot) => <tr className="ra-soat-loc dgrid-filter">{cacCot.map(([k]) => <th key={k}>{LOC_SO[k] === undefined ? null : oLoc(k, LOC_SO[k])}</th>)}</tr> }}
+            cot={[
+              { key: 'stt', ten: '#', o: (l) => l.lineNo },
+              { key: 'ten', ten: 'Hàng trên hoá đơn', rong: 220, o: (l) => <div style={{ whiteSpace: 'normal' }}>{l.nccName}{l.isGift && <span className="badge badge-gray" style={{ marginLeft: 4 }}>KM</span>}
+                      <div className="muted" style={{ fontSize: 11 }}>{[l.nccSku, co('sl') ? '' : `${l.qty} ${l.nccUnit}`].filter(Boolean).join(' · ')}</div></div> },
+              { key: 'sl', ten: 'SL', so: true, an: !co('sl'), o: (l) => <>{l.qty} {l.nccUnit}</> },
+              { key: 'dg', ten: 'Đơn giá chưa thuế', so: true, title: 'Đơn giá trên hoá đơn — chưa thuế GTGT, trước chiết khấu', o: (l) => <b>{fmt(l.price)}</b> },
+              { key: 'tt', ten: 'Thành tiền', so: true, an: !co('tt'), title: 'Thành tiền trên hoá đơn — chưa thuế GTGT', o: (l) => fmt(l.amount) },
+              { key: 'thue', ten: 'Thuế', so: true, an: !co('thue'), o: (l) => (l.taxRate === null ? '—' : `${l.taxRate}%`) },
+              { key: 'ma', ten: 'Mã hàng bên mình', rong: 250, o: (l) => { const { x, c, daHoc, us, tenM } = tinh(l); return (
+                <div style={{ whiteSpace: 'normal', ...(x.sku ? {} : { boxShadow: 'inset 3px 0 0 var(--bad, #d33)', paddingLeft: 6 }) }}>
                       {daHoc
                         ? <div><span className="mono">{l.sku}</span> <span className="badge badge-ok" style={{ fontSize: 10 }} title="Hoá đơn của NCC này tự nhận mã">đã học</span>{' '}
                           <button type="button" className="ct-link" style={{ fontSize: 11 }} title="Huấn luyện lại: chọn mã khác cho hàng này của NCC" onClick={() => sua(l.lineNo, { doi: true })}>Đổi mã</button></div>
@@ -268,18 +251,14 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                           {(us.length ? us : [{ unit: dvtGoc(x.sku) || l.nccUnit, ratio: 1 }]).map((u) => <option key={u.unit} value={u.unit}>1 {u.unit}{u.ratio && u.ratio !== 1 ? ` (${u.ratio} ${dvtGoc(x.sku)})` : ''}</option>)}
                           <option value="+">+ Thêm / sửa ĐVT…</option>
                         </select></div>}
-                    </td>
-                    {co('ghd') && <td className="num">{gh === null ? <span className="muted" title={x.sku ? 'Hợp đồng / bảng giá chưa có giá mã này' : 'Chọn mã trước'}>—</span> : fmt(gh)}</td>}
-                    {co('cl') && <td className={`num ${cl ? (cl > 0 ? 'mh-bad' : 'mh-ok') : ''}`}>{cl === null ? '' : cl === 0 ? '0' : `${cl > 0 ? '+' : ''}${fmt(cl)}`}</td>}
-                    {co('tk') && <td style={{ width: 120 }}>{ngoai
+                </div>); } },
+              { key: 'ghd', ten: 'Giá HĐ', so: true, an: !co('ghd'), title: 'Đơn giá theo hợp đồng / bảng giá NCC — trước thuế, trước chiết khấu, theo ĐVT bên mình', o: (l) => { const { x, gh } = tinh(l); return gh === null ? <span className="muted" title={x.sku ? 'Hợp đồng / bảng giá chưa có giá mã này' : 'Chọn mã trước'}>—</span> : fmt(gh); } },
+              { key: 'cl', ten: 'Chênh lệch', so: true, an: !co('cl'), title: '(Đơn giá hoá đơn − Giá HĐ) × SL. Dương = mua đắt hơn hợp đồng', oClass: (l) => { const { cl } = tinh(l); return cl ? (cl > 0 ? 'mh-bad' : 'mh-ok') : undefined; }, o: (l) => { const { cl } = tinh(l); return cl === null ? '' : cl === 0 ? '0' : `${cl > 0 ? '+' : ''}${fmt(cl)}`; } },
+              { key: 'tk', ten: 'TK Nợ', rong: 120, an: !co('tk'), title: ngoai ? 'Gợi ý theo mục đích mua — sửa được từng dòng' : 'Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)', o: (l) => { const { x } = tinh(l); return ngoai
                       ? <AccountPicker postingOnly value={x.account ?? mP?.accountCode ?? ''} onChange={(a) => sua(l.lineNo, { account: a || undefined })} style={{ width: 110 }} />
-                      : <span className="mono" title="Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)">{tkKho}</span>}</td>}
-                  </tr>
-                );
-              })}
-              {!hien.length && <tr><td colSpan={nSoCot} className="muted" style={{ textAlign: 'center' }}>Mọi dòng đã có mã hàng</td></tr>}
-            </tbody>
-          </table>
+                      : <span className="mono" title="Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)">{tkKho}</span>; } },
+            ]}
+          />
         </div>
       </div>
       {suaSp && (

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CONTRACT_TYPES } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { date, money, today } from '@/lib/format';
+import { date, money, today, num } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
@@ -57,9 +57,9 @@ export function ContractSchedulesPage() {
     <>
       <PageHeader title="Lịch thanh toán hợp đồng" code="HD01" subtitle="Các kỳ thanh toán sắp đến hạn và quá hạn của hợp đồng thuê nhà, tín dụng, mua tài sản, nhà cung cấp" helpKey="hop-dong" />
       <div className="kpis">
-        <div className="card kpi"><div className="label">Số kỳ trong danh sách</div><div className="value">{rows.length.toLocaleString('vi-VN')}</div></div>
+        <div className="card kpi"><div className="label">Số kỳ trong danh sách</div><div className="value">{num(rows.length)}</div></div>
         <div className="card kpi"><div className="label">Tổng phải trả (gồm thuế nộp thay)</div><div className="value"><Money value={rows.filter((r) => r.status === 'pending').reduce((t, r) => t + r.amount + r.taxAmount, 0)} blankZero={false} /></div></div>
-        <div className="card kpi"><div className="label">Quá hạn chưa trả</div><div className={`value ${overdue.length ? 'text-bad' : ''}`}>{overdue.length.toLocaleString('vi-VN')}</div></div>
+        <div className="card kpi"><div className="label">Quá hạn chưa trả</div><div className={`value ${overdue.length ? 'text-bad' : ''}`}>{num(overdue.length)}</div></div>
       </div>
       <div className="card">
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach — Đến hạn tới ngày · Trạng thái (chip) | Làm mới · Xuất Excel · In · Bộ lọc (Loại hợp đồng) · Cột · Hướng dẫn (đóng góp) */}

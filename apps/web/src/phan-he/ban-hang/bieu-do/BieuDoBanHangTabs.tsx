@@ -41,7 +41,8 @@ export function BieuDoBanHangTabs() {
       <PageHeader helpKey={the === 'ban-le' ? 'pos-tong-quan' : 'bieu-do-ban-hang'} title="Biểu đồ bán hàng" code="BH29"
         subtitle="Tốc độ bán hàng: theo sổ kế toán (doanh thu thuần trước thuế, giá vốn, tồn, nhãn, vùng). Bán lẻ tại quầy: theo đơn máy bán (gồm thuế, theo giờ, hình thức thanh toán, kênh, bill thiếu số)." />
       {coBanLe && (
-        <div className="tabs tabs-chinh" role="tablist" style={{ margin: '8px 0' }}>
+        <div className="tabs" role="tablist">
+          {/* [2026-12-19 10:45 PM Võ Hoàng] PHASE-047 — rà soát đợt 3: một kiểu thẻ chung (như TheDanhSach), bỏ tabs-chinh (đóng góp) */}
           <button type="button" role="tab" aria-selected={the === 'toc-do'} className={`tab ${the === 'toc-do' ? 'active' : ''}`} onClick={() => chon('toc-do')}
             title="Theo sổ kế toán: doanh thu thuần (trước thuế, đã trừ trả lại), giá vốn, lợi nhuận gộp, vòng quay tồn, nhãn, vùng">Tốc độ bán hàng</button>
           <button type="button" role="tab" aria-selected={the === 'ban-le'} className={`tab ${the === 'ban-le' ? 'active' : ''}`} onClick={() => chon('ban-le')}

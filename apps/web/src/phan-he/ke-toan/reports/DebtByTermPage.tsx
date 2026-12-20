@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { date, defaultFrom, defaultTo, periodFrom } from '@/lib/format';
+import { date, defaultFrom, defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
@@ -46,7 +46,7 @@ export function DebtByTermPage() {
       if (hit) setDocId(hit.id); // form chứng từ có nút mở phiếu gốc ở trang quản trị
     } finally { setFinding(''); }
   };
-  const amt = (v: number) => (v ? v.toLocaleString('vi-VN') : '');
+  const amt = (v: number) => (v ? num(v) : '');
   const columns: Column<Row>[] = [
     { key: 'docDate', header: 'Ngày CT', value: (r) => (r.docDate ? date(r.docDate) : '') },
     { key: 'docNo', header: 'Số CT', type: 'code' },

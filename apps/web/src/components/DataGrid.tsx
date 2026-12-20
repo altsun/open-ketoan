@@ -21,6 +21,7 @@
  * Dòng đặc biệt (tiêu đề nhóm, dòng cộng nhóm) khai qua rowKind: khi đang lọc hoặc sắp xếp, các dòng này
  * được ẩn để bảng thành danh sách phẳng.
  */
+import { useLuoiChinh } from './khung/BangChinh';
 import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
@@ -142,7 +143,8 @@ export interface DataGridProps<T> {
   khongChan?: boolean;
   /** Thanh nút ngoài bảng mở / đóng hộp ẩn hiện cột (nút gọi phải có thuộc tính data-dgrid-cot). */
   columnsRef?: { current: (() => void) | null };
-  /** S047-45 bật thử: vẽ bằng DataGrid của lõi (@bizcity/web-shell) thay cho lưới app. Mặc định theo cờ máy `?luoi=loi`. */
+  // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi là mặc định; `loi={false}` / cờ máy `?luoi=app` vẽ lưới app (đóng góp)
+  /** S047-45: `false` ⇒ vẽ lưới app (bản cũ, giữ để lùi); không khai ⇒ theo cờ máy (mặc định lưới lõi của @bizcity/web-shell, `?luoi=app` để lùi). */
   loi?: boolean;
 }
 
@@ -267,12 +269,15 @@ export function laCotChucNang<T>(c: Column<T>): boolean {
 
 /* ------------------------------------------------------------------ bảng */
 
-/** Bảng lưới dùng chung. S047-45: `loi` (hoặc cờ máy `?luoi=loi`) ⇒ lưới lõi qua bộ chuyển; còn lại lưới app. */
+/** Bảng lưới dùng chung. S047-45 đợt 3: mặc định lưới lõi qua bộ chuyển; `loi={false}` hoặc cờ máy `?luoi=app` ⇒ lưới app. */
 export function DataGrid<T>(p: DataGridProps<T>) {
   return (p.loi ?? luoiLoiBat()) ? <LuoiLoi<T> {...p} /> : <LuoiApp<T> {...p} />;
 }
 
-function LuoiApp<T>(p: DataGridProps<T>) {
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: lưới chính duy nhất của màn tự gọn, Xuất / Cột lên thanh của màn (khung/BangChinh) (đóng góp)
+function LuoiApp<T>(p0: DataGridProps<T>) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const p = useLuoiChinh(p0, rootRef);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<SapXep | null>(() => (p.defaultSort ? { key: p.defaultSort.key, dir: p.defaultSort.dir === 'desc' ? -1 : 1 } : null));
   const [saved, setSaved] = useState<Saved>(() => loadSaved(p.storageKey));
@@ -286,7 +291,6 @@ function LuoiApp<T>(p: DataGridProps<T>) {
   const onFilterChange = p.onFilterChange;
   useEffect(() => { onFilterChange?.(coLoc); }, [coLoc, onFilterChange]);
   const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const [groups, setGroups] = useState<string[]>(p.defaultGroups ?? []);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [dropping, setDropping] = useState(false);

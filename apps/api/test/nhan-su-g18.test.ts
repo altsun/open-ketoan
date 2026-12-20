@@ -1,0 +1,153 @@
+/**
+ * PHASE-044 G18 / NT-NS-012 — module nhan-su: tờ khai quyết toán thuế TNCN năm 05/QTT-TNCN (tờ khai chính) trên CSDL test.
+ * Dữ liệu giả: CN01 NV181 lương 40.000.000 (có thuế), NV182 6.000.000; bảng kỳ 2027-01 (quý 1 đã nộp 05/KK) và 2027-04 (quý 2 chưa nộp).
+ */
+// [2026-12-18 09:05 PM khanhtd] PHASE-044 — G18: test tích hợp tờ khai 05/QTT-TNCN, khoá năm, mở khai bổ sung năm (đóng góp)
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { FastifyInstance } from 'fastify';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { runModuleMigrations } from '@bizcity/platform/db/module-db';
+import { sql } from 'kysely';
+import { buildApp } from '../src/app.js';
+import { syncBundled } from '../src/core/module-lifecycle.js';
+import { db } from '../src/db/client.js';
+import { call, setupTenant, type TestCtx } from './helpers.js';
+
+const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
+const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
+const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read.partners'];
+const M = '/api/v1/m/nhan-su';
+const Q = '2027-Q1';
+const Y = 2027;
+const PAYABLE = '33411';
+const BANK = '11210005';
+
+type Finding = { code: string; field: string; level: string };
+type Res = { statusCode: number; body: string; json: () => { data: Record<string, unknown>; error?: { code: string; message: string; details?: { findings?: Finding[] } } } };
+
+const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: null, recoveryMaxPct: 30 };
+const REASONS: [string, Record<string, unknown>][] = [
+  ['NS-DOAN-PHI', { name: 'Trừ đoàn phí vào lương', kind: 'journal', debitAccount: PAYABLE, creditAccount: '3382' }],
+  ['NS-NOP-TNCN', { name: 'Nộp thuế TNCN', kind: 'journal', debitAccount: '3335', creditAccount: BANK }],
+];
+const SETTINGS: Record<string, unknown> = {
+  remit_insurance: 'BHXH-G18', remit_union: 'CDCS-G18', remit_tax: 'CQT-G18', reason_union_fee: 'NS-DOAN-PHI', reason_pay_pit: 'NS-NOP-TNCN',
+};
+
+describe.skipIf(!HAS)('PHASE-044 G18 — tờ khai quyết toán năm 05/QTT-TNCN', () => {
+  let ctx: TestCtx; // chủ đơn vị
+  let kt: TestCtx; // kế toán: xem được, không ghi nhận nộp
+  let ktt: TestCtx; // kế toán trưởng
+  let app: FastifyInstance;
+  let tenantId: string;
+  let k = 0;
+  const runs: Record<string, Record<string, any>> = {};
+  const req = (who: TestCtx, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => app.inject({
+    method, url, ...(payload ? { payload: payload as never } : {}),
+    headers: { authorization: `Bearer ${who.token}`, ...(method === 'GET' ? {} : { 'idempotency-key': `nhan-su-g18-${++k}-${Date.now()}` }) },
+  }) as Promise<Res>;
+  const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
+  const findings = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => f.code);
+  const pitOf = (key: string) => Number(runs[key]!.totals.pit);
+
+  async function user(email: string, role: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+    expect(u.status, JSON.stringify(u.body)).toBe(201);
+    const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
+    expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
+    return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
+  }
+
+  async function employee(code: string, branchCode: string, baseSalary: number) {
+    expect((await req(ctx, 'PUT', `/api/v1/dimensions/employee/${code}`, { name: `Nhân viên ${code}` })).statusCode).toBeLessThan(300);
+    const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, {
+      code, fullName: `Nhân viên ${code}`, branchCode, hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [],
+      bankAccount: `0000${code}`, bankName: 'Ngân hàng thử',
+    })).employee;
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: `HD-${code}`, kind: 'indefinite', startDate: '2026-01-01', baseSalary })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+  }
+
+  async function postRun(key: string, period: string, branchCode: string) {
+    let s = ok(await req(kt, 'POST', `${M}/bang-luong`, { period, branchCode, standardDays: 26, policy: POLICY }));
+    s = ok(await req(kt, 'POST', `${M}/bang-luong/${s.id}/gui-duyet`, { version: s.version }));
+    s = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/duyet`, { version: s.version }));
+    runs[key] = ok(await req(ktt, 'POST', `${M}/bang-luong/${s.id}/ghi-so`, { version: s.version }));
+  }
+
+  const unpost = (key: string) => req(ctx, 'POST', `${M}/bang-luong/${runs[key]!.id}/bo-ghi-so`, { version: runs[key]!.version, reason: 'Sửa công' });
+  const qtt = async (who = kt) => ok(await req(who, 'GET', `${M}/thue-tncn/quyet-toan-qtt?year=${Y}`));
+  const nopQtt = (submittedDate: string, who = ktt) => req(who, 'POST', `${M}/thue-tncn/quyet-toan-qtt`, { year: Y, submittedDate, note: 'Thử' });
+  const moDong = (kind: 'mo-bo-sung' | 'dong-bo-sung') => req(ktt, 'POST', `${M}/thue-tncn/to-khai/${kind}`, { period: String(Y), reason: 'Thử G18' });
+
+  beforeAll(async () => {
+    ctx = await setupTenant();
+    tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
+    await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g18', trx as never); });
+    app = await buildApp();
+    kt = await user('kt-g18@ketoan.local', 'accountant');
+    ktt = await user('ktt-g18@ketoan.local', 'chief_accountant');
+    for (const code of ['BHXH-G18', 'CDCS-G18', 'CQT-G18']) {
+      await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
+    }
+    for (const [code, body] of REASONS) expect((await call(ctx, 'PUT', `/api/v1/posting/reasons/${code}`, body)).status, code).toBe(200);
+    for (const [name, value] of Object.entries(SETTINGS)) {
+      ok(await req(ctx, 'PUT', `/api/v1/settings/values/bizcity.nhan_su.${name}`, { value, reason: 'Cài đặt thử' }));
+    }
+    await employee('NV181', 'CN01', 40_000_000);
+    await employee('NV182', 'CN01', 6_000_000);
+    await postRun('jan', '2027-01', 'CN01');
+    await postRun('apr', '2027-04', 'CN01');
+    ok(await req(ktt, 'POST', `${M}/thue-tncn/to-khai`, { period: Q, submittedDate: '2027-04-20' }));
+  });
+
+  it('xem năm: [15] = 2, [17] = 1, [33] = thuế hai bảng; quý 1 khớp, quý 2 chưa nộp → cảnh báo; hạn 31/03/2028', async () => {
+    const v = await qtt();
+    const f = v.figures;
+    expect([f.c15, f.c16, f.c17, f.c18, f.c19, f.c21]).toEqual([2, 2, 1, 1, 0, 2]);
+    expect(f.c33).toBe(pitOf('jan') + pitOf('apr'));
+    expect([f.c37, f.c38, f.c40, f.c44, f.c45]).toEqual([0, 0, 0, 0, 0]);
+    expect(v.quarters.map((q: any) => [q.period, q.declared, q.now])).toEqual([
+      ['2027-Q1', pitOf('jan'), pitOf('jan')], ['2027-Q2', null, pitOf('apr')], ['2027-Q3', null, 0], ['2027-Q4', null, 0],
+    ]);
+    expect(v.findings.map((x: Finding) => [x.code, x.level])).toEqual([['NS_QTT_QUARTER_MISSING', 'warn']]);
+    expect([v.deadline, v.next, v.history]).toEqual(['2028-03-31', { seq: 0, kind: 'lan-dau' }, []]);
+  });
+
+  it('ghi nhận nộp năm: kế toán 403; ngày trong năm → NS_TK_DATE; lần đầu lưu bản chụp; bảng của năm bị khoá (NS_TK_DA_NOP)', async () => {
+    expect((await nopQtt('2028-02-10', kt)).statusCode).toBe(403);
+    expect(findings(await nopQtt('2027-12-31'))).toEqual(['NS_TK_DATE']);
+    const d = ok(await nopQtt('2028-02-10'));
+    expect([d.period, d.seq, d.status, d.figures.c33]).toEqual(['2027', 0, 'submitted', pitOf('jan') + pitOf('apr')]);
+    const r = await unpost('apr');
+    expect(findings(r)).toEqual(['NS_TK_DA_NOP']);
+    expect(r.json().error?.message ?? '').not.toBe('');
+    expect(findings(await nopQtt('2028-02-11'))).toEqual(['NS_TK_NO_CHANGE']);
+  });
+
+  it('mở khai bổ sung năm → bỏ ghi sổ được; đóng không khai khi số đã đổi → NS_TK_OPEN_CHANGED; nộp bổ sung lần 1 thì năm khoá lại', async () => {
+    expect(findings(await moDong('dong-bo-sung'))).toEqual(['NS_TK_NOT_OPEN']);
+    const opened = ok(await moDong('mo-bo-sung'));
+    expect(opened.opening?.status).toBe('open');
+    expect(findings(await moDong('mo-bo-sung'))).toEqual(['NS_TK_OPEN_EXISTS']);
+    ok(await unpost('apr'));
+    expect(findings(await moDong('dong-bo-sung'))).toEqual(['NS_TK_OPEN_CHANGED']);
+    const v = await qtt();
+    expect(v.changed).toEqual(expect.arrayContaining(['c33']));
+    const d1 = ok(await nopQtt('2028-03-01'));
+    expect([d1.seq, d1.figures.c33]).toEqual([1, pitOf('jan')]);
+    const after = await qtt();
+    expect([after.opening, after.next]).toEqual([null, { seq: 2, kind: 'bo-sung' }]);
+  });
+
+  it('huỷ ghi nhận: chỉ lần mới nhất (NS_TK_NOT_LAST), có lý do', async () => {
+    const v = await qtt();
+    const [last, first] = v.history as any[];
+    expect(findings(await req(ktt, 'POST', `${M}/thue-tncn/to-khai/${first.id}/huy`, { version: first.rowVersion, reason: 'Thử' }))).toEqual(['NS_TK_NOT_LAST']);
+    const c = ok(await req(ktt, 'POST', `${M}/thue-tncn/to-khai/${last.id}/huy`, { version: last.rowVersion, reason: 'Nộp nhầm' }));
+    expect([c.status, c.cancelledReason]).toEqual(['cancelled', 'Nộp nhầm']);
+  });
+});

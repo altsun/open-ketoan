@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { TAX_RATE, ratioOf, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
-import { price as donGia, roundPrice } from '@/lib/format';
+import { price as donGia, roundPrice, num } from '@/lib/format';
 import { NumInput } from '@/components/ui';
 import { P, purchaseApi, today, useMuaHang, useNames } from '../du-lieu';
 import { dmy } from '../chung';
@@ -49,7 +49,7 @@ export function GiaMuaMatHang({ sku, name }: { sku: string; name: string; units:
             { key: 'docNo', header: 'Phiếu', className: 'mono' },
             { key: 'partnerCode', header: 'Nhà cung cấp', render: (h) => names.partnerName(h.partnerCode) },
             { key: 'unit', header: 'ĐVT', render: (h) => h.unit ?? '' },
-            { key: 'qty', header: 'SL', className: 'num', render: (h) => h.qty?.toLocaleString('vi-VN') ?? '' },
+            { key: 'qty', header: 'SL', className: 'num', render: (h) => num(h.qty) ?? '' },
             { key: 'unitPrice', header: 'Đơn giá thực tế', className: 'num', render: (h) => <>{donGia(h.unitPrice)} <span className="muted" style={{ fontSize: 11 }}>{h.includesVat ? 'gồm thuế' : 'chưa thuế'}</span></> },
           ]} />
           </>

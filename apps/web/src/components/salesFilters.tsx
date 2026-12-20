@@ -1,4 +1,5 @@
 import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
 /**
  * Ô lọc riêng của các báo cáo bán hàng: loại chứng từ (bán / trả lại) và phạm vi sổ.
  */
@@ -42,5 +43,5 @@ export function ScopeSelect({ value, onChange }: { value: string; onChange: (v: 
 /** Số lượng: tối đa 3 số lẻ, 0 để trống. */
 export function Qty({ value }: { value: number }) {
   if (!value) return null;
-  return <span className={value < 0 ? 'neg' : ''}>{value.toLocaleString('vi-VN', { maximumFractionDigits: 3 })}</span>;
+  return <span className={value < 0 ? 'neg' : ''}>{num(value, 3)}</span>;
 }

@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ChonThue, nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
+import { num } from '@/lib/format';
 
 interface Dong { sku: string; name: string; taxOutCode: string | null; taxInCode: string | null }
 
@@ -29,7 +30,7 @@ export function ThanhSuaThue({ rows, onBoTich, onXong, onThoat }: { rows: Dong[]
 
   const ghi = async () => {
     const list = canDoi;
-    if (list.length > 200 && !window.confirm(`Đổi thuế suất của ${list.length.toLocaleString('vi-VN')} mặt hàng?`)) return;
+    if (list.length > 200 && !window.confirm(`Đổi thuế suất của ${num(list.length)} mặt hàng?`)) return;
     const body = { taxOutCode: ma, taxInCode: ma };
     const loi: string[] = [];
     let xong = 0, i = 0;
@@ -51,18 +52,18 @@ export function ThanhSuaThue({ rows, onBoTich, onXong, onThoat }: { rows: Dong[]
   return (
     <div className="alert alert-info" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       <b>Sửa thuế GTGT:</b>
-      <span>đã tích <b>{rows.length.toLocaleString('vi-VN')}</b> mặt hàng</span>
+      <span>đã tích <b>{num(rows.length)}</b> mặt hàng</span>
       {rows.length > 0 && !dangChay && <button type="button" className="btn btn-xs btn-ghost" onClick={onBoTich}>Bỏ tích hết</button>}
       <ChonThue value={ma} trong style={{ height: 28, width: 'auto', minWidth: 220 }} disabled={dangChay} onChange={(c) => setMa(c)} title="Loại thuế GTGT mới — dùng chung cho bán và mua" />
       {ma && rows.length > 0 && !dangChay && (
         <span className="muted" style={{ fontSize: 12 }}>
-          sẽ đổi {canDoi.length.toLocaleString('vi-VN')}{rows.length - canDoi.length ? `, bỏ qua ${(rows.length - canDoi.length).toLocaleString('vi-VN')} đã đúng` : ''}
+          sẽ đổi {num(canDoi.length)}{rows.length - canDoi.length ? `, bỏ qua ${num(rows.length - canDoi.length)} đã đúng` : ''}
         </span>
       )}
       {dangChay && <progress max={chay!.tong} value={chay!.xong} style={{ width: 160 }} />}
       <span style={{ flex: 1 }} />
       <button type="button" className="btn btn-sm btn-primary" disabled={Boolean(lyDoChan) || dangChay} title={lyDoChan || undefined} onClick={() => void ghi()}>
-        {dangChay ? `Đang ghi ${chay!.xong}/${chay!.tong}…` : `Ghi${canDoi.length ? ` (${canDoi.length.toLocaleString('vi-VN')})` : ''}`}
+        {dangChay ? `Đang ghi ${chay!.xong}/${chay!.tong}…` : `Ghi${canDoi.length ? ` (${num(canDoi.length)})` : ''}`}
       </button>
       <button type="button" className="btn btn-sm" disabled={dangChay} title={dangChay ? 'Đang ghi — chờ xong' : 'Thoát chế độ sửa thuế, không ghi'} onClick={onThoat}>Huỷ</button>
     </div>

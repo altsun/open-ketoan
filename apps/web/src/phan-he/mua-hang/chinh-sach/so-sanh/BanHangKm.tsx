@@ -11,12 +11,13 @@ import { api, errorText } from '@/lib/api';
 import { luuExcel } from '@/lib/excelChuan';
 import { today } from '../../du-lieu';
 import { OChiNhanh, ONhom } from '@/components/ThanhLocChuan';
+import { num } from '@/lib/format';
 
 interface Unit { code: string; name: string; revenueKm: number; revenueBase: number; baseScaled: number; cost: number; margin: number; noCost: boolean; grossUplift: number; growthPct: number | null; orders: number }
 interface Pol { policyKey: string; name: string; type: string; validFrom: string | null; validTo: string | null; nUnits: number; lowData: boolean; revenueKm: number; revenueBase: number; cost: number; grossUplift: number; growthPct: number | null; units: Unit[] }
 interface KetQua { level: 'branch'; lKm: number; lGoc: number; policies: Pol[] }
 
-const vn = (n: number, d = 0) => n.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const vn = (n: number, d = 0) => num(n, d, d);
 const tr = (n: number) => { const a = Math.abs(n); const s = a >= 1e9 ? `${vn(a / 1e9, 2)} tỷ` : a >= 1e6 ? `${vn(a / 1e6, 1)} tr` : vn(a); return `${n < 0 ? '−' : ''}${s}`; };
 const pt = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${vn(Math.abs(n), 1)}%`);
 const dmy = (d: string | null) => (d ? d.split('-').reverse().join('/') : '…');

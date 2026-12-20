@@ -27,7 +27,6 @@ export function SuKienPage() {
           <select className="select" value={f.xem} onChange={(e) => setParams({ xem: e.target.value })} aria-label="Xem">
             <option value="tat-ca">Mọi nơi nhận</option><option value="chet">Có việc chết</option><option value="cho">Có việc đang chờ</option>
           </select>
-          <button type="button" className="btn" onClick={() => void q.refetch()}>Tải lại</button>
         </>
       } />
       <DevBanner />

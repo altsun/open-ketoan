@@ -1,7 +1,7 @@
 // [2026-12-11 03:50 PM khanhtd] PHASE-044 — B4–B5: test thuần dựng chứng từ bảng lương / phiếu chi, số phải chi / phải nộp (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, payrollDocNo, remitDue, salaryDue,
+  buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, payrollDocNo, paidByRemit, remitDue, salaryDue,
   type LineResult, type PayrollSource, type PostingSettings,
 } from '../api/domain/so-sach.js';
 
@@ -54,13 +54,22 @@ describe('so-sach — chứng từ bảng lương', () => {
 });
 
 describe('so-sach — chi lương, nộp cơ quan', () => {
-  it('phải nộp: BH = người lao động + doanh nghiệp; KPCĐ = doanh nghiệp + đoàn phí; thuế = thuế khấu trừ', () => {
-    expect(remitDue([R1, R2])).toEqual({ bhxh: 4_080_000, bhyt: 720_000, bhtn: 320_000, kpcd: 420_000, pit: 0 });
+  it('phải nộp: BH = người lao động + doanh nghiệp; KPCĐ = phần doanh nghiệp; đoàn phí riêng (G24); thuế = thuế khấu trừ', () => {
+    expect(remitDue([R1, R2])).toEqual({ bhxh: 4_080_000, bhyt: 720_000, bhtn: 320_000, kpcd: 320_000, union_fee: 100_000, pit: 0 });
+  });
+
+  it('G24 — đã nộp theo loại: phiếu KPCĐ gộp cũ trừ KPCĐ trước, phần dư tính là đoàn phí (NT-NS-010 #4)', () => {
+    const totals = remitDue([R1, R2]);
+    expect(paidByRemit(totals, [{ kind: 'kpcd', total: 400_000 }, { kind: 'bhxh', total: 1_000 }])).toMatchObject({ kpcd: 320_000, union_fee: 80_000, bhxh: 1_000 });
+    expect(paidByRemit(totals, [{ kind: 'kpcd', total: 300_000 }, { kind: 'union_fee', total: 50_000 }])).toMatchObject({ kpcd: 300_000, union_fee: 50_000 });
+    expect(paidByRemit(totals, [{ kind: 'advance', total: 9 }])).toEqual({ bhxh: 0, bhyt: 0, bhtn: 0, kpcd: 0, union_fee: 0, pit: 0 });
   });
 
   it('còn phải chi = thực lĩnh − tạm ứng nhập tay − tạm ứng đã chi − đã chi (tới xu, âm = chi vượt)', () => {
     expect(salaryDue(8_850_000, 0, 2_000_000, 0)).toBe(6_850_000);
     expect(salaryDue(5_170_000.5, 100_000.25, 0, 5_000_000)).toBe(70_000.25);
+    // [2026-12-17 03:10 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay cộng vào số còn phải chi (đóng góp)
+    expect(salaryDue(2_000_000, 0, 500_000, 0, 18_000_000.1)).toBe(19_500_000.1);
     expect(salaryDue(1_000, 0, 0, 1_500)).toBe(-500);
   });
 

@@ -16,6 +16,7 @@ import { P, purchaseApi, today, useMuaHang, useNames, vnd } from '../du-lieu';
 import { ruleText } from '../chinh-sach/quyTac';
 import '../mua-hang.css';
 import { BangNho } from '@/components/khung';
+import { num, parseNum } from '@/lib/format';
 
 interface Overview { policy: string; name: string; kind: string; brandCode?: string; partnerCode?: string; period: string; base: number; target: number | null; completion: number | null; rate: number; amount: number; doc: { id: string; docNo: string; status: string; amount: number; diff: number } | null; dangDieuChinh?: DangDC[] }
 /** Phiếu đang điều chỉnh thuộc kỳ / phạm vi: bản đã duyệt còn trên sổ, bản sửa chưa duyệt — chưa tính vào doanh số thưởng. */
@@ -87,8 +88,8 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
             { key: 'period', header: 'Kỳ', className: 'mono' },
             { key: 'base', header: 'Doanh số mua thuần', className: 'num', render: (o) => vnd(o.base) },
             { key: 'target', header: 'Chỉ tiêu', className: 'num', render: (o) => (o.target ? vnd(o.target) : '') },
-            { key: 'completion', header: 'Hoàn thành', className: 'num', value: (o) => (o.completion !== null ? Number(o.completion) : null), render: (o) => (o.completion !== null ? `${Number(o.completion).toLocaleString('vi-VN')}%` : '') },
-            { key: 'rate', header: 'Mức', className: 'num', value: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : Number(o.rate)), render: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : `${Number(o.rate).toLocaleString('vi-VN')}%`) },
+            { key: 'completion', header: 'Hoàn thành', className: 'num', value: (o) => (o.completion !== null ? Number(o.completion) : null), render: (o) => (o.completion !== null ? `${num(Number(o.completion))}%` : '') },
+            { key: 'rate', header: 'Mức', className: 'num', value: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : Number(o.rate)), render: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : `${num(Number(o.rate))}%`) },
             { key: 'amount', header: 'Được hưởng', className: 'num', render: (o) => <b>{vnd(o.amount)}</b> },
             { key: 'doc', header: 'Phiếu thưởng', value: (o) => (o.doc ? o.doc.docNo : o.amount ? 'chưa lập' : 'chưa đạt'), render: (o) => (o.doc ? <span>{o.doc.docNo} · {o.doc.status === 'approved' ? <span className="mh-ok">đã hạch toán</span> : <span className="mh-warn">chưa duyệt</span>}{o.doc.diff ? <span className="mh-bad"> · chênh {vnd(o.doc.diff)}</span> : null}</span> : o.amount ? <span className="mh-warn">chưa lập</span> : <span className="muted">chưa đạt</span>) },
           ]} />
@@ -106,7 +107,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
             <div className="mh-check info">{ruleText(p)}</div>
             <div className="field" style={{ marginTop: 8 }}><label>Kỳ (YYYY-MM · YYYY-Qn · YYYY)</label><input className="input mono" value={per} onChange={(e) => setPeriod(e.target.value.trim())} /></div>
             {p.kind !== 'stage_rebate'
-              ? <div className="field"><label>Doanh số NCC chốt (để trống = tính từ phiếu)</label><input className="input num" value={manual === undefined ? '' : manual.toLocaleString('vi-VN')} placeholder={r ? vnd(r.docsTotal) : ''} onChange={(e) => setManual(e.target.value ? Number(e.target.value.replace(/\./g, '')) || 0 : undefined)} /></div>
+              ? <div className="field"><label>Doanh số NCC chốt (để trống = tính từ phiếu)</label><input className="input num" value={manual === undefined ? '' : num(manual)} placeholder={r ? vnd(r.docsTotal) : ''} onChange={(e) => setManual(e.target.value ? parseNum(e.target.value) ?? 0 : undefined)} /></div>
               : <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Thưởng giai đoạn tính theo doanh số từng ngày của phiếu đã duyệt (hàng trả lại tự trừ đúng ngày).</div>}
             <div className="field"><label>Hoá đơn điều chỉnh giảm của NCC</label><select className="select input" value={vat} onChange={(e) => setVat(e.target.value)}><option value="">Không có — chỉ giảm giá trị hàng</option><option value="V05">Có — giảm VAT 5%</option><option value="V08">Có — giảm VAT 8%</option><option value="V10">Có — giảm VAT 10%</option></select></div>
             {!p.scope.partnerCode && <div className="field"><label>Nhà cung cấp trả thưởng (*)</label><select className="select input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">— chọn —</option>{[...new Set((data?.docs ?? []).filter((d) => !p.scope.brandCode || brandShare(d, p.scope.brandCode) > 0).map((d) => d.partnerCode))].map((c) => <option key={c} value={c}>{names.partnerName(c)}</option>)}</select></div>}
@@ -122,7 +123,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
               )}
               <div className="kpis">
                 <div className="card kpi"><div className="label">Doanh số mua thuần {manual !== undefined ? '(NCC chốt)' : '(từ phiếu)'}</div><div className="value">{vnd(r.base)}</div><div className="hint">{r.from.split('-').reverse().join('/')} – {r.to.split('-').reverse().join('/')} · từ phiếu: {vnd(r.docsTotal)}</div></div>
-                <div className="card kpi"><div className="label">Mức thưởng</div><div className="value">{p.kind === 'stage_rebate' ? 'theo giai đoạn' : `${Number(r.rate).toLocaleString('vi-VN')}%`}</div></div>
+                <div className="card kpi"><div className="label">Mức thưởng</div><div className="value">{p.kind === 'stage_rebate' ? 'theo giai đoạn' : `${num(Number(r.rate))}%`}</div></div>
                 <div className="card kpi"><div className="label">Tiền thưởng</div><div className="value mh-ok">{vnd(r.amount)}</div><div className="hint">{vat ? `VAT ${vat.slice(1)}%: ${vnd(Math.round(r.amount * Number(vat.slice(1)) / 100))} · tổng giảm công nợ ${vnd(r.amount + Math.round(r.amount * Number(vat.slice(1)) / 100))}` : 'Không có hoá đơn điều chỉnh: giảm công nợ đúng số thưởng'}</div></div>
               </div>
               {r.parties && (r.parties.signedWith || r.parties.payer) && <div className="card card-body" style={{ marginBottom: 10 }}>
@@ -222,7 +223,7 @@ function BangTinhHoTro({ policies, docs, onDone }: { policies: Policy[]; docs: M
         { key: 'kt', header: 'Nhóm KT', value: (p) => ktOf(p), render: (p) => <span title={KT_NAME[ktOf(p)]} className={ktOf(p) === 'KT00' ? 'mh-bad' : ''}>{ktOf(p)}</span> },
         { key: 'ky', header: 'Kỳ', value: (p) => kyOf(p), render: (p) => <input className="input mono" style={{ width: 96 }} value={kyOf(p)} onChange={(e) => setKy({ ...ky, [p.code]: e.target.value.trim() })} /> },
         { key: 'dk', header: 'Dự kiến', className: 'num', value: (p) => duKien(p), render: (p) => (duKien(p) === null ? <span className="muted" title="Chưa ước tính — không coi là 0">—</span> : vnd(duKien(p)!)) },
-        { key: 'xn', header: 'NCC xác nhận', className: 'num', value: (p) => xn[p.code] ?? duKien(p), render: (p) => <input className="input num" style={{ width: 120 }} value={(xn[p.code] ?? duKien(p) ?? 0).toLocaleString('vi-VN')} onChange={(e) => setXn({ ...xn, [p.code]: Number(e.target.value.replace(/\./g, '')) || 0 })} /> },
+        { key: 'xn', header: 'NCC xác nhận', className: 'num', value: (p) => xn[p.code] ?? duKien(p), render: (p) => <input className="input num" style={{ width: 120 }} value={num(xn[p.code] ?? duKien(p) ?? 0)} onChange={(e) => setXn({ ...xn, [p.code]: parseNum(e.target.value) ?? 0 })} /> },
         { key: 'chenh', header: 'Chênh lệch', className: 'num', value: (p) => chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)), render: (p) => { const c = chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)); return c === null ? <span className="muted">—</span> : <span className={c ? 'mh-bad' : 'mh-ok'}>{vnd(c)}</span>; } },
         { key: 'ly', header: 'Lý do chênh', value: (p) => ly[p.code] ?? '', render: (p) => <input className="input" style={{ width: 180 }} placeholder={chenhDoiSoat(duKien(p), xn[p.code] ?? duKien(p)) ? 'bắt buộc khi chênh' : ''} value={ly[p.code] ?? ''} onChange={(e) => setLy({ ...ly, [p.code]: e.target.value })} /> },
         { key: 'lap', header: 'Phiếu hỗ trợ', value: (p) => daLap(p)?.docNo ?? '', render: (p) => {

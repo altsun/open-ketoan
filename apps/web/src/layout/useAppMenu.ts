@@ -3,10 +3,12 @@
  * Dùng chung cho khung trang, trang Tổng quan, trang chủ phân hệ (react-query giữ đệm, gọi nhiều chỗ không tốn thêm).
  */
 import { useQuery } from '@tanstack/react-query';
+import { useT } from '@bizcity/web-shell/i18n';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ganQuyenXem, useManHinh } from '@/lib/manHinh';
 import { CORE_MENU, filterMenu, mergeAddInMenu, type AddInManifestDto } from './menu';
+import { dichMenu } from './dichMenu';
 import { useApps, type AppDto } from '@/features/ung-dung/useApps';
 
 export function useAddIns() {
@@ -32,7 +34,9 @@ export function useAppMenu() {
   const { can } = useAuth();
   const apps = useApps().data ?? [];
   const manHinh = useManHinh().data; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: màn đã đăng ký ẩn khi không có quyền xem (đóng góp)
-  return filterMenu(ganQuyenXem(mergeAddInMenu(CORE_MENU, [...useAddIns(), ...appMenuEntries(apps)]), manHinh), can);
+  const { t, locale } = useT();
+  // [2026-12-20 12:41 AM Võ Hoàng] PHASE-047 — I18N đợt 3: tên mục theo ngôn ngữ đang chọn (layout/dichMenu.ts); vi giữ nguyên (đóng góp)
+  return dichMenu(filterMenu(ganQuyenXem(mergeAddInMenu(CORE_MENU, [...useAddIns(), ...appMenuEntries(apps)]), manHinh), can), t, locale);
 }
 
 /** Mã phân hệ máy chủ đang bật (ENABLED_MODULES); null khi chưa biết / máy chủ bản cũ → coi như bật hết. */

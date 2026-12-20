@@ -18,7 +18,7 @@ import { LEDGER } from '@ketoan/ledger-port';
 import { payParams, type ParamSnap } from './bang-luong.js';
 import { chiTietBangLuong } from './bang-luong.js';
 import { settingText } from './cai-dat.js';
-import { buildPayParams, computePay, periodEnd, periodStart, type PayFinding, type PayPolicy, type PayResult } from './domain/luong.js';
+import { GROSS_UP_CODE, GROSS_UP_LABEL, buildPayParams, computePay, grossUpNet, periodEnd, periodStart, type PayFinding, type PayPolicy, type PayResult } from './domain/luong.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
 import { taxMethodOf } from './domain/thue-tncn.js';
 import { commitmentsOf } from './store-qt.js';
@@ -63,13 +63,16 @@ async function computeBonus(tx: Tx, staff: Staff[], amounts: Map<string, number>
     if (!(amount > 0)) return;
     const tag = (f: PayFinding): PayFinding => ({ ...f, field: `lines[${k}].${f.field ?? 'amount'}`, title: `${s.code} ${s.full_name}: ${f.title}` });
     const p = buildPayParams(snap.values, s.wage_region, BONUS_POLICY, snap.snapshot.otExempt);
-    const base = computePay({
+    const thuong = { code: 'THUONG', label: head.title, amount, tax: head.exemptCategory ? 'exempt' as const : 'taxable' as const };
+    const payAt = (gu: number) => applyMonthTax(computePay({
       baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
-      items: [{ code: 'THUONG', label: head.title, amount, tax: head.exemptCategory ? 'exempt' : 'taxable' }],
+      items: gu > 0 ? [thuong, { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : [thuong],
       unionMember: false, dependents: deps.get(s.employee_id) ?? 0, advance: 0, recovery: 0, otherDeductions: 0,
       taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: committed.has(s.employee_id), // B9
-    }, p);
-    const result = applyMonthTax(base, prior.get(s.employee_id) ?? NO_PRIOR, p.pit);
+    }, p), prior.get(s.employee_id) ?? NO_PRIOR, p.pit);
+    // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: người lương net — khoản chi cũng là số net, quy đổi gross (Q-G20-3, chốt 18/12) (đóng góp)
+    const g = s.salary_type === 'net' ? grossUpNet(payAt) : null;
+    const result: PayResult = g ? { ...g.result, netContract: { target: g.target, grossUp: g.grossUp } } : payAt(0);
     blocks.push(...result.findings.filter((f) => f.level === 'block').map(tag));
     rows.push({ s, amount, result, warnings: result.findings.filter((f) => f.level === 'warn').map(tag) });
   });

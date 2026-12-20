@@ -1,16 +1,20 @@
 // [2026-11-06 03:40 AM Nguyễn Văn Thủy] MENU — gom tên, đổi mật khẩu, đăng xuất vào một avatar trên thanh trên cùng (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { Bug, KeyRound, LogOut, Palette } from 'lucide-react';
+import { Bug, KeyRound, Languages, LogOut, Palette } from 'lucide-react';
 import { giaoDien, MAU_GOC } from '@/lib/giaoDien';
 import { hienMaTraCuu, type CheDoMaTraCuu } from '@/lib/hienMaTraCuu';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { useAuth } from '@/lib/auth';
+// [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: chọn ngôn ngữ trong menu tài khoản, đổi ngay không tải lại trang, nhớ trên máy (VFER-015) (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { ChonNgonNgu } from '@/i18n/ngonNgu';
 
 /** Hai chữ đầu của hai từ cuối trong tên, dùng chung cho avatar. */
 export const initialsOf = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase() || 'ERP';
 
 export function UserMenu({ onChangePassword }: { onChangePassword: () => void }) {
   const { user, logout } = useAuth();
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [mau, setMau] = useState(() => giaoDien.get().id);
   const [cheDo, setCheDo] = useState<CheDoMaTraCuu>(() => hienMaTraCuu.get());
@@ -51,6 +55,10 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
               <option value="tat-ca">Mọi lỗi (cả từ chối đúng luật)</option>
               <option value="tat">Không hiện</option>
             </select>
+          </label>
+          <label className="tk-mau">
+            <Languages size={16} /> {t('locale.label')}
+            <ChonNgonNgu className="select input" style={{ height: 26, fontSize: 12.5, flex: 1 }} />
           </label>
           <button type="button" role="menuitem" onClick={logout}><LogOut size={16} /> Đăng xuất</button>
         </div>

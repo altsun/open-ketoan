@@ -7,6 +7,7 @@
  *   chưa có MST, MST trùng giữa hai nhân viên cùng giảm trừ trong tháng.
  */
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: hàm thuần bảng trích bảo hiểm, trạng thái người phụ thuộc (đóng góp)
+import { roundMoney } from '@bizcity/module-sdk';
 
 /** Phần bảo hiểm của một dòng bảng lương, đọc từ `payroll_lines.result` (PayResult). */
 export type InsAmounts = {
@@ -18,6 +19,8 @@ export type InsAmounts = {
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v ?? 0) || 0);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+const c = (v: number) => Math.round(v * 100); // tiền → xu
+const money = (cents: number) => cents / 100;
 
 /** Tách phần bảo hiểm khỏi kết quả bộ tính đã lưu. Thiếu khoá thì là 0 (bảng lập trước khi có khoá đó). */
 export function insOf(result: unknown): InsAmounts {
@@ -79,6 +82,8 @@ export function dependentState(d: { fromMonth: string; toMonth: string | null },
 
 export type DependentIn = {
   id: string; employeeId: string; fromMonth: string; toMonth: string | null; taxCode: string | null;
+  /** G22 / NT-NS-009 — trạng thái đăng ký với cơ quan thuế; không gửi = 'none'. */
+  regStatus?: 'none' | 'submitted' | 'registered';
 };
 
 /**
@@ -93,7 +98,12 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
     const k = d.taxCode!.trim();
     owners.set(k, (owners.get(k) ?? new Set()).add(d.employeeId));
   }
-  const rows = withState.map((d) => ({ ...d, duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1 }));
+  // [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cần đăng ký = đang giảm trừ / sắp hết hạn mà chưa "Đã đăng ký" (đóng góp)
+  const rows = withState.map((d) => ({
+    ...d,
+    duplicateTaxCode: !d.missingTaxCode && (d.state === 'active' || d.state === 'expiring') && (owners.get(d.taxCode!.trim())?.size ?? 0) > 1,
+    needsRegistration: (d.state === 'active' || d.state === 'expiring') && (d.regStatus ?? 'none') !== 'registered',
+  }));
   const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
   return {
     rows,
@@ -102,6 +112,97 @@ export function classifyDependents<T extends DependentIn>(list: readonly T[], mo
       ended: count((r) => r.state === 'ended'), upcoming: count((r) => r.state === 'upcoming'),
       missingTaxCode: count((r) => r.missingTaxCode && (r.state === 'active' || r.state === 'expiring')),
       duplicateTaxCode: count((r) => r.duplicateTaxCode),
+      notRegistered: count((r) => r.needsRegistration && (r.regStatus ?? 'none') === 'none'),
+      submitted: count((r) => r.needsRegistration && r.regStatus === 'submitted'),
     },
   };
+}
+
+// ── Chi phí nhân sự / doanh thu (G24) ──────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-18 09:57 AM khanhtd] PHASE-044 — G24 / NT-NS-010: tỉ lệ chi phí nhân sự / doanh thu theo chi nhánh × tháng (đóng góp)
+
+/** Tài khoản khai ở cài đặt (cách nhau dấu phẩy / khoảng trắng): giữ mã số hợp lệ, bỏ trùng; mã sai trả riêng để màn nhắc. */
+export function parseAccounts(v: string | null): { accounts: string[]; invalid: string[] } {
+  const parts = (v ?? '').split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const ok = parts.filter((x) => /^\d{1,10}$/.test(x));
+  return { accounts: [...new Set(ok)].slice(0, 50), invalid: parts.filter((x) => !/^\d{1,10}$/.test(x)) };
+}
+
+export type CostIn = { branchCode: string; employees: number; gross: number; employerIns: number };
+export type LedgerAmt = { branchCode: string; amount: number };
+
+/**
+ * Gộp chi phí nhân sự (bảng đã ghi sổ) với doanh thu thuần đọc từ sổ theo chi nhánh. revenue / deductions = null khi chưa khai tài khoản doanh thu:
+ * cột doanh thu và tỉ lệ để trống. Tỉ lệ (%) chỉ khi doanh thu > 0; làm tròn 2 chữ số.
+ */
+export function staffCostRatio(cost: CostIn[], revenue: LedgerAmt[] | null, deductions: LedgerAmt[] | null) {
+  const codes = [...new Set([...cost.map((x) => x.branchCode), ...(revenue ?? []).map((x) => x.branchCode)])].sort();
+  const pick = (a: LedgerAmt[] | null, b: string) => (a ? (a.find((x) => x.branchCode === b)?.amount ?? 0) : null);
+  const ratio = (cs: number, rv: number | null) => (rv !== null && rv > 0 ? Math.round((cs / rv) * 10000) / 100 : null);
+  const rows = codes.map((b) => {
+    const k = cost.find((x) => x.branchCode === b);
+    const gross = k?.gross ?? 0; const employerIns = k?.employerIns ?? 0;
+    const staffCost = money(c(gross) + c(employerIns));
+    const rv = pick(revenue, b); const dd = pick(deductions, b) ?? 0;
+    const net = rv === null ? null : money(c(rv) - c(dd));
+    return { branchCode: b, employees: k?.employees ?? 0, gross, employerIns, staffCost, revenue: rv, deductions: rv === null ? null : dd, netRevenue: net, ratio: ratio(staffCost, net) };
+  });
+  const sum = (f: (r: (typeof rows)[number]) => number | null) => money(rows.reduce((a, r) => a + c(f(r) ?? 0), 0));
+  const staffCost = sum((r) => r.staffCost);
+  const netRevenue = revenue === null ? null : sum((r) => r.netRevenue);
+  return { rows, totals: { employees: rows.reduce((a, r) => a + r.employees, 0), gross: sum((r) => r.gross), employerIns: sum((r) => r.employerIns), staffCost, netRevenue, ratio: ratio(staffCost, netRevenue) } };
+}
+
+// [2026-12-18 10:04 PM khanhtd] PHASE-044 — G15 / NT-NS-016: quỹ lương cố định / biến động theo chi nhánh × bộ phận × nhóm chi phí; biến động lương theo người (đóng góp)
+/** Khoản cố định của bảng lương tháng (NT-NS-016 quy tắc 3); mọi khoản khác và mọi bảng khác là biến động. */
+export const FIXED_EARNINGS = ['LUONG_CB', 'PHU_CAP_BH'] as const;
+
+export type FundLineIn = {
+  kind: string; branchCode: string; orgUnit: string | null; costGroup: string; employeeId: string; gross: number; employerIns: number; earnings: unknown;
+};
+
+/** Phần cố định của một dòng: chỉ bảng lương tháng, cộng các khoản LUONG_CB, PHU_CAP_BH trong `result.earnings`. */
+export function fixedOf(kind: string, earnings: unknown): number {
+  if (kind !== 'salary' || !Array.isArray(earnings)) return 0;
+  const set = new Set<string>(FIXED_EARNINGS);
+  return roundMoney(earnings.reduce((s: number, x: { code?: unknown; amount?: unknown }) => s + (set.has(String(x?.code)) ? Number(x?.amount ?? 0) : 0), 0));
+}
+
+export type FundRow = { branchCode: string; orgUnit: string | null; costGroup: string; employees: number; fixed: number; variable: number; gross: number; employerIns: number; cost: number };
+
+/** Quỹ lương theo chi nhánh của bảng × bộ phận × nhóm chi phí; cố định + biến động = tổng thu nhập; + DN đóng = tổng chi phí. */
+export function payrollFund(lines: readonly FundLineIn[]): { rows: FundRow[]; totals: Omit<FundRow, 'branchCode' | 'orgUnit' | 'costGroup'> } {
+  const by = new Map<string, FundRow & { ids: Set<string> }>();
+  for (const l of lines) {
+    const k = `${l.branchCode}|${l.orgUnit ?? ''}|${l.costGroup}`;
+    const a = by.get(k) ?? { branchCode: l.branchCode, orgUnit: l.orgUnit, costGroup: l.costGroup, employees: 0, fixed: 0, variable: 0, gross: 0, employerIns: 0, cost: 0, ids: new Set<string>() };
+    const fixed = fixedOf(l.kind, l.earnings);
+    a.ids.add(l.employeeId);
+    a.fixed = roundMoney(a.fixed + fixed);
+    a.variable = roundMoney(a.variable + l.gross - fixed);
+    a.gross = roundMoney(a.gross + l.gross);
+    a.employerIns = roundMoney(a.employerIns + l.employerIns);
+    a.cost = roundMoney(a.gross + a.employerIns);
+    by.set(k, a);
+  }
+  const rows = [...by.values()].map(({ ids, ...r }) => ({ ...r, employees: ids.size }))
+    .sort((a, b) => a.branchCode.localeCompare(b.branchCode) || (a.orgUnit ?? '').localeCompare(b.orgUnit ?? '') || a.costGroup.localeCompare(b.costGroup));
+  const sum = (f: (r: FundRow) => number) => roundMoney(rows.reduce((s, r) => s + f(r), 0));
+  return { rows, totals: { employees: new Set(lines.map((l) => l.employeeId)).size, fixed: sum((r) => r.fixed), variable: sum((r) => r.variable), gross: sum((r) => r.gross), employerIns: sum((r) => r.employerIns), cost: sum((r) => r.cost) } };
+}
+
+export type VarianceState = 'new' | 'gone' | 'flag' | 'ok';
+export type VarianceRow = { employeeId: string; current: number; previous: number; diff: number; pct: number | null; state: VarianceState };
+
+/** Biến động tổng thu nhập theo người giữa tháng xem và tháng trước; đánh dấu khi |%| ≥ ngưỡng (NT-NS-016 quy tắc 4). */
+export function payVariance(current: ReadonlyMap<string, number>, previous: ReadonlyMap<string, number>, thresholdPct: number): VarianceRow[] {
+  const ids = new Set([...current.keys(), ...previous.keys()]);
+  return [...ids].map((employeeId) => {
+    const cur = roundMoney(current.get(employeeId) ?? 0);
+    const prev = roundMoney(previous.get(employeeId) ?? 0);
+    const diff = roundMoney(cur - prev);
+    const pct = prev ? roundMoney((diff * 100) / prev) : null;
+    const state: VarianceState = !prev ? 'new' : !cur ? 'gone' : Math.abs(pct!) >= thresholdPct ? 'flag' : 'ok';
+    return { employeeId, current: cur, previous: prev, diff, pct, state };
+  }).filter((r) => r.current || r.previous);
 }

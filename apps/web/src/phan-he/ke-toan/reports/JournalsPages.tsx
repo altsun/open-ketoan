@@ -10,13 +10,14 @@ import { Fragment, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DOC_TYPE_LABELS, DOC_TYPE_LIST, type DocType } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
-import { date, defaultFrom, defaultTo, firstDayOfMonth, kyText, periodFrom, today } from '@/lib/format';
+import { date, defaultFrom, defaultTo, firstDayOfMonth, kyText, periodFrom, today, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading, Money } from '@/components/ui';
 import { EntryOpen } from '../../../features/ledger/EntriesPage';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useNutBang } from '@/components/khung';
 import { AccountPicker, PartnerPicker, ItemPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { CASH_FLOW_TEMPLATES, CASH_JOURNAL_TEMPLATES, LISTING_TEMPLATES, PURCHASE_JOURNAL_TEMPLATES, SALES_JOURNAL_TEMPLATES } from './mauIn/nhatKyBangKe';
@@ -176,6 +177,7 @@ interface PurchaseJournalRow extends PurchaseCols { entryId: string; postingDate
 interface PurchaseJournalData { branches: { branchCode: string; rows: PurchaseJournalRow[]; totals: PurchaseCols }[]; totals: PurchaseCols; documents: number }
 
 export function PurchaseJournalPage() {
+  const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', partnerCode: '' });
   const [partner, setPartner] = useState('');
   const [entryId, setEntryId] = useState<string | null>(null);
@@ -186,7 +188,7 @@ export function PurchaseJournalPage() {
   return (
     <>
       <PageHeader title="Sổ nhật ký mua hàng" code="ACC77" subtitle="Hàng hoá, nguyên liệu, công cụ mua theo từng phiếu nhập (mẫu S03a3)" helpKey="nhat-ky-mua-hang" />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+      <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
         print={<PrintButton screen="ACC77" templates={PURCHASE_JOURNAL_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, branches: d.branches.length, rows: d.branches.flatMap((b) => b.rows.map((r) => ({ ...r, branchCode: b.branchCode }))) }] : [])} />}
         filters={
           <>
@@ -212,7 +214,7 @@ export function PurchaseJournalPage() {
               </div>
             </div>
           ) : (
-            <DataGrid
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey="acc77"
               rows={d.branches.flatMap((b) => [
                 ...b.rows.map((r) => ({ ...r, branchCode: b.branchCode, kind: 'data' as const })),
@@ -288,7 +290,7 @@ export function VoucherListingPage() {
                 rows={d.rows}
                 rowKey={(r, i) => `${r.entryId}-${i}`}
                 onRowClick={(r) => setEntryId(r.entryId)}
-                note={`Tổng cả kỳ: ${d.total.toLocaleString('vi-VN')} dòng`}
+                note={`Tổng cả kỳ: ${num(d.total)} dòng`}
                 columns={[
                   { key: 'postingDate', header: 'Ngày', type: 'date' },
                   { key: 'docNo', header: 'Số chứng từ', type: 'code' },

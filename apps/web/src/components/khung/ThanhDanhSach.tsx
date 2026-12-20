@@ -4,6 +4,7 @@
 // [2026-12-02 10:10 PM kiennt] NT-MH-039 — thêm `TheDanhSach`: hàng thẻ chia nhóm của màn danh sách (MH11 Tất cả · Hợp đồng · Đơn đặt hàng…, MH19 Đề xuất chuyển · Đề nghị đã chốt), đặt trên thanh nút (đóng góp)
 // [2026-12-02 09:05 PM kiennt] NT-MH-039 — thêm `chiNhanh` / `ky` / `dauTrai`: ô Chi nhánh dạng cây và ô kỳ dựng sẵn, màn chỉ truyền giá trị (đóng góp)
 // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — khuôn MH11 duy nhất: `chon` (thanh "Đã chọn N" khi tích dòng); `trai` chỉ cảnh báo động; `nutChinh` / `nutRieng` không dùng cho màn mới (đóng góp)
+// [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: không khai `bang` thì thanh nhận Xuất / Cột của lưới chính của màn (BangChinh) (đóng góp)
 /**
  * THANH DANH SÁCH — thanh nút một hàng đặt trên bảng danh sách (DataGrid `gon`).
  *   Trái, theo thứ tự: `chiNhanh` (ô Chi nhánh dạng cây) · `ky` (một ô lịch từ – đến)
@@ -22,6 +23,7 @@ import { NutBang, NutBieuTuong, type useNutBang } from './HopThoaiChung';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
 import { NutLocGon, OKyGon, type BoLocDanhSach } from './LocGon';
 import { NutThemChungTu, type LuaChonThem } from './NutMenu';
+import { useBangCuaThanh, useBangRieng } from './BangChinh';
 import './khung.css';
 
 export type { BoLocDanhSach };
@@ -69,6 +71,10 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
 }) {
   const [moHd, setMoHd] = useState(false);
   const { t } = useT();
+  // Màn không tự nối `bang`: lưới chính của màn (khung/BangChinh) tự gọn và đưa Xuất / Cột lên thanh này.
+  useBangRieng(!!bang);
+  const bangKhung = useBangCuaThanh(2, !!bang || !thayDauTrang);
+  const nb = bang ?? bangKhung;
   if (chon && chon.so > 0) return (
     <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar">
       {/* [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: chữ qua từ điển (grid.selected_sum của lõi, ketoan:action.clear_selection) — SC-UI-5 (đóng góp) */}
@@ -88,11 +94,11 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
         {nutRieng}
         {lamMoi && <NutBieuTuong ten="Làm mới" className="btn-nap" onClick={lamMoi}><RefreshCw size={16} /></NutBieuTuong>}
         {nhapExcel && <NutBieuTuong ten="Nhập từ Excel" onClick={nhapExcel}><FileUp size={16} /></NutBieuTuong>}
-        {bang && <NutBang b={bang} cot={false} />}
+        {nb && <NutBang b={nb} cot={false} />}
         {inDs && <NutBieuTuong ten="In danh sách" onClick={() => window.print()}><Printer size={16} /></NutBieuTuong>}
         {boLocDaLuu}
         {boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>}
-        {bang && <NutBang b={bang} xuat={false} />}
+        {nb && <NutBang b={nb} xuat={false} />}
         {huongDan && <NutBieuTuong ten="Hướng dẫn" onClick={() => setMoHd(true)}><HelpCircle size={16} /></NutBieuTuong>}
       </span>
       {moHd && huongDan && <HelpDrawer guideKey={huongDan} onClose={() => setMoHd(false)} />}

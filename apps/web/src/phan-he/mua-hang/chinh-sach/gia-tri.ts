@@ -4,8 +4,9 @@
 //   Còn lại          = dự kiến − đã hạch toán (chỉ khi có dự kiến).
 import type { Policy } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from '../du-lieu';
+import { num } from '@/lib/format';
 
-const vn = (n: number, d = 0) => n.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const vn = (n: number, d = 0) => num(n, d, d);
 type R = Record<string, any>;
 
 /** Ô "Giá trị / Tỷ lệ hỗ trợ" của danh sách: một con số ngắn. */

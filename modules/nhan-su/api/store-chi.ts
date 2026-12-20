@@ -5,7 +5,8 @@
 import { sql } from '@bizcity/module-sdk';
 import type { Tx } from './store.js';
 
-export type PaymentKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'pit';
+// [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: loại phiếu nộp đoàn phí (đóng góp)
+export type PaymentKind = 'advance' | 'salary' | 'bhxh' | 'bhyt' | 'bhtn' | 'kpcd' | 'union_fee' | 'pit';
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: cách chi (chuyển khoản / tiền mặt) lưu trên phiếu (đóng góp)
 export type PayMethod = 'bank' | 'cash';
 
