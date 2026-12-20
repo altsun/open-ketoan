@@ -216,7 +216,8 @@ async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string, phamVi: rea
   for (const r of soBanGhi) {
     if (!r.url.test(url)) continue;
     const motPhia = req.method === 'GET' && phamVi ? r.docMotPhia : undefined;
-    const c = await (motPhia ?? r.tra)(tenantId, thamSo, req.body);
+    // [2026-12-20 01:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-33: lệnh GET không có thân: đưa tham số truy vấn (vd docRef) cho hàm tra
+    const c = await (motPhia ?? r.tra)(tenantId, thamSo, req.method === 'GET' ? req.query : req.body);
     const ds = Array.isArray(c) ? c : c ? [c] : [];
     const trong = motPhia && phamVi ? ds.filter((x) => phamVi.includes(x)) : [];
     for (const x of trong.length ? trong : ds) out.add(x);

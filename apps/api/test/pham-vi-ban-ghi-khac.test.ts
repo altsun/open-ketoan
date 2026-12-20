@@ -76,4 +76,24 @@ describe('lệnh theo mã tính theo chi nhánh của bản ghi (nhóm còn lạ
       expect({ docRef, sdTai: await tai('lan', 'SD'), sdGo: await ma('lan', 'POST', go, {}, H.SD), ptTai: await tai('binh', 'PT'), ptGo: await ma('binh', 'POST', go, {}, H.PT) }).toEqual({ docRef, sdTai: 403, sdGo: 403, ptTai: 200, ptGo: 200 });
     }
   });
+  // [2026-12-20 01:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-33: gắn tệp và xem danh sách tệp theo docRef
+  it('gắn / xem danh sách tệp theo docRef: SD bị chặn, PT làm được; hồ sơ không gắn chi nhánh giữ như cũ', async () => {
+    const k = (await sql<{ k: string }>`SELECT doc_key k FROM accounting_events WHERE tenant_id = ${TN()} AND doc_key LIKE 'manual:payment:%' ORDER BY id DESC LIMIT 1`.execute(db)).rows[0]!.k;
+    const docRef = `ledger.event:${k}`, xem = `/api/v1/document-attachments?docRef=${encodeURIComponent(docRef)}`;
+    const gui = (ref: string) => ({ docRef: ref, fileName: 'b.txt', contentType: 'text/plain', dataBase64: 'eXk=' });
+    expect({ gan: await ma('lan', 'POST', '/api/v1/document-attachments', gui(docRef), 'SD'), xem: await ma('lan', 'GET', xem, undefined, 'SD') }).toEqual({ gan: 403, xem: 403 });
+    ok(await as('binh', 'POST', '/api/v1/document-attachments', gui(docRef), 'PT'));
+    expect(ok(await as('binh', 'GET', xem, undefined, 'PT')).files).toHaveLength(1);
+    expect(await ma('lan', 'POST', '/api/v1/document-attachments', gui('thu.ho-so:1'), 'SD')).toBe(201);
+  });
+  it('phiếu chuyển kho PT → SD: bên nhận xem và tải được tệp, không gắn / gỡ được; chi nhánh thứ ba không xem được', async () => {
+    const mau = (await sql<{ id: string }>`SELECT id::text FROM accounting_events WHERE tenant_id = ${TN()} AND doc_key LIKE 'manual:payment:%' ORDER BY id DESC LIMIT 1`.execute(db)).rows[0]!.id;
+    const that = (await sql<{ k: string }>`SELECT doc_key k FROM accounting_events WHERE id = ${mau}`.execute(db)).rows[0]!.k;
+    await sql`INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, to_branch_code, out_doc_key, in_doc_key) VALUES (${TN()}, 'CK-PV', '2026-10-01', 'PT', 'SD', ${that}, 'ck-pv:in')`.execute(db);
+    const docRef = `ledger.event:${that}`, xem = `/api/v1/document-attachments?docRef=${encodeURIComponent(docRef)}`;
+    const f = ok(await as('lan', 'GET', xem, undefined, 'SD')).files[0].id;
+    const tai = async (u: string, cn: string) => (await ctx.app.inject({ method: 'GET', url: `/api/v1/document-attachments/${f}/file`, headers: { authorization: `Bearer ${tok[u]}`, 'x-chi-nhanh': cn } })).statusCode;
+    expect({ tai: await tai('lan', 'SD'), gan: await ma('lan', 'POST', '/api/v1/document-attachments', { docRef, fileName: 'c.txt', contentType: 'text/plain', dataBase64: 'eno=' }, 'SD'), go: await ma('lan', 'POST', `/api/v1/document-attachments/${f}/archive`, {}, 'SD'), ba: await ma('hoa', 'GET', xem, undefined, 'HN') })
+      .toEqual({ tai: 200, gan: 403, go: 403, ba: 403 });
+  });
 });
