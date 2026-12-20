@@ -54,6 +54,21 @@ Chứng từ đã ghi sổ không bỏ ghi sổ, không sửa tại chỗ, khôn
 
 - 2026-12-19: hồi cứu (origin retrospective) từ hoanganh8389/open-ketoan#1955@183e9048d5f94b0ad04820bb4088862f2e3def99, hoanganh8389/open-ketoan#1969@c6a65a69d20a0d70ff369389b2753ee482327fe7; không tính là bằng chứng native (UIU-05b).
 
+## Kiểm chứng
+
+| Quy tắc | Vai | Tệp | Ca |
+|---|---|---|---|
+| R01 | positive | `apps/api/test/vong-doi-phieu-tien.test.ts` | nháp → sửa nháp → ghi sổ → (không bỏ ghi sổ) Lập điều chỉnh 2 lần → Huỷ phiếu cuối; sổ chỉ tính phiếu cuối; xoá nháp |
+| R01 | negative | `apps/api/test/mua-hang-dieu-chinh.test.ts` | Bỏ ghi bị chặn; Lập điều chỉnh: phiếu mới nháp, sổ bản cũ còn nguyên tới khi ghi sổ phiếu mới; ghi sổ → bản cũ đảo về 0, phiếu mới = 12 lon |
+| R01 | negative | `apps/api/test/phieu-kho.test.ts` | Ghi = chờ duyệt (tồn, sổ chưa đổi), sửa khi chờ, chỉ người có quyền duyệt mới duyệt; Duyệt: tồn tăng, Nợ 156 / Có TK của lý do; đã ghi sổ: Lập điều chỉnh 2 lần (tồn chỉ phiếu cuối), Huỷ = đảo; huỷ phiếu chờ |
+| R02 | positive | `apps/api/test/dieu-chinh-phieu-mua.test.ts` | ghi sổ 5 thùng → Bỏ ghi bị chặn → Lập điều chỉnh 6 thùng (ngày mới) → điều chỉnh lần 2 thành 7 thùng: phiếu cũ đảo hết, chỉ phiếu cuối tính tồn / công nợ / sổ cái |
+| R03 | positive | `apps/api/test/mua-hang-dieu-chinh.test.ts` | Bỏ ghi bị chặn; Lập điều chỉnh: phiếu mới nháp, sổ bản cũ còn nguyên tới khi ghi sổ phiếu mới; ghi sổ → bản cũ đảo về 0, phiếu mới = 12 lon |
+| R04 | positive | `apps/api/test/mua-hang-dieu-chinh.test.ts` | nhập nhầm: Huỷ phiếu đã ghi sổ (đảo bút toán), sổ không còn gì |
+| R04 | positive | `apps/api/test/phieu-kho.test.ts` | phiếu nhập chờ chứng từ (có NCC, giá tạm tính) → chứng từ mua lấy từ phiếu nhập: tồn không đổi, giá kho = giá mua, 33888 về 0, phải trả đủ thuế; huỷ chứng từ mua trả giá tạm tính |
+| R04 | negative | `apps/api/test/cho-ghi-tang-2411.test.ts` | thẻ đã ghi tăng không sửa nguyên giá; phiếu mua có thẻ không Huỷ / không ghi sổ điều chỉnh được; xoá thẻ thì đảo bút toán, dòng quay lại |
+| R05 | positive | `apps/api/test/hoa-don-thay-the-xu-ly.test.ts` | Xử lý: lập phiếu điều chỉnh (số mới, nháp) thay hoá đơn, ngày hạch toán giữ, gợi ý lệch SL; sửa + ghi sổ → phiếu cũ đảo, tồn chỉ còn phiếu mới |
+| R05 | negative | `apps/api/test/hoa-don-thay-the-xu-ly.test.ts` | HĐ điều chỉnh cho HĐ thay thế: chọn nhầm phiếu cũ bị chỉ sang phiếu cuối; vào phiếu cuối → phiếu điều chỉnh mới (adjusts), giữ HĐ 201 |
+
 ## Nguồn
 
 - `apps/api/src/phan-he/mua-hang/service.ts`

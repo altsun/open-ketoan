@@ -78,6 +78,31 @@ Chỉ INVOKE / ADAPT qua cổng công khai của kernel. Không REGENERATE sổ 
 
 Theo tài liệu: Johnny Chu (sổ, luật, lineage); Nguyễn Văn Thủy (tra tài khoản); Võ Hoàng (ghi từ module); khanhtd (NT-QUY-002; đảo bút toán giữ chiều phân tích, PHASE-044 B5); gh:TrongKien125 (R07 chứng từ kiêm phiếu nhập, NT-KHO-016, #1939).
 
+## Kiểm chứng
+
+| Quy tắc | Vai | Tệp | Ca |
+|---|---|---|---|
+| R01 | positive | `apps/api/test/ledger-flow.test.ts` | phiên bản mới: đảo bút toán cũ, ghi bút toán mới |
+| R01 | negative | `apps/api/test/db-rules.test.ts` | một bút toán chỉ bị đảo (ghi số âm) một lần |
+| R02 | positive | `apps/api/test/event-id-bat-buoc.test.ts` | T030-EVT-4 bán hàng, phiếu tay, huỷ từ nguồn: bút toán nào cũng có sự việc có thật; bút toán đảo cùng sự việc với bút toán gốc |
+| R02 | negative | `apps/api/test/event-id-bat-buoc.test.ts` | T030-EVT-2 INSERT thẳng bút toán không có event_id bị CSDL từ chối |
+| R03 | positive | `apps/api/test/ledger-flow.test.ts` | ghi sổ nhật ký chung, định khoản đúng |
+| R03 | negative | `apps/api/test/db-error-mapping.test.ts` | T029-ERR-1 bút toán không cân (23514) → UNBALANCED_ENTRY 422 |
+| R03 | negative | `apps/api/test/ledger-flow.test.ts` | không ghi được chứng từ vào kỳ đã khoá |
+| R03 | negative | `apps/api/test/event-id-bat-buoc.test.ts` | T030-EVT-3 ledgerService.post() thiếu sourceDocumentId bị từ chối ngay đầu hàm, chưa chạm CSDL |
+| R04 | positive | `apps/api/test/ledger-flow.test.ts` | loại thuế chưa khai báo → chứng từ lỗi; khai báo xong ghi sổ lại được |
+| R04 | negative | `apps/api/test/payroll-kernel.test.ts` | thiếu khoá payroll_expense_production → lỗi định khoản nêu khoá, không đoán tài khoản |
+| R05 | positive | `apps/api/test/so-chung-tu.test.ts` | phiếu nhập lập từ đơn đặt: liên kết source; liên kết sổ khi có sự việc kế toán |
+| R05 | negative | `apps/api/test/so-chung-tu.test.ts` | mod_pos_rw ghi chứng từ của đơn vị khác phiên → lỗi 42501 (hàm và liên kết) |
+| R06 | positive | `apps/api/test/lineage.test.ts` | sự kiện kho đủ loại, chuyển kho cùng nhóm là VẬN HÀNH, còn lại là KẾ TOÁN; mỗi sự kiện nối về chứng từ |
+| R06 | negative | `apps/api/test/lineage.test.ts` | hàng trả: phiếu có chứng từ gốc nối được; phiếu không có chứng từ gốc được nói rõ ở coverage |
+| R07 | positive | `apps/api/test/phieu-kho.test.ts` | ghi sổ phiếu mua: tồn tăng, không có kho.nhap ở sổ chứng từ / KHO08; HT18 tra theo mặt hàng ra chứng từ mua; thẻ kho ghi "Mua hàng (kiêm nhập kho)" |
+| R07 | negative | `apps/api/test/phieu-kho.test.ts` | ghi sổ phiếu mua: tồn tăng, không có kho.nhap ở sổ chứng từ / KHO08; HT18 tra theo mặt hàng ra chứng từ mua; thẻ kho ghi "Mua hàng (kiêm nhập kho)" |
+| R08 | positive | `apps/api/test/document-framework-048-s9.test.ts` | 1: thu tiền đối trừ phiếu bán nợ → settles ghim phiên bản 1; phép kiểm sạch |
+| R08 | negative | `apps/api/test/document-framework-048-s9.test.ts` | 3: chỉ settles / adjusts mang phiên bản; không tra được đích → NULL |
+| R08 | detects | `apps/api/test/document-framework-048-s9.test.ts` | 2: sửa phiếu bán lên phiên bản 2 → bản ghim giữ 1, báo một mẫu; gỡ rồi đối trừ lại → hết báo |
+| R08 | check | `packages/kernel/src/modules/ledger/ledger.diagnostics.ts` | DOC_LINK_VERSION_STALE |
+
 ## Nguồn
 
 `docs/00-CANON.md`
