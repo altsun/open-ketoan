@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 36 |
+| Đang làm | 35 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
-| Chưa ai nhận | 225 |
+| Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
 | Xong | 465 |
@@ -25,12 +25,12 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 84 | 5 | 1 | 32 | 122 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
-| tong-hop | 58 | 19 | 34 | 41 | 152 |
+| tong-hop | 58 | 19 | 33 | 42 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (36)
+## Đang làm (35)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -69,7 +69,6 @@
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | hoanganh8389 (phiên Claude) · `feat/phase-048-s8-pos` |
-| [S048-23](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L36) | PHASE-048 | tong-hop | Đối soát bill QR còn treo ở 113 với tiền về: chọn nhiều bill cho một lần tiền về, sinh phiếu chuyển tiền, giữ… | P2 | hoanganh8389 (phiên Claude) · `feat/phase-048-s23-doi-soat-qr` |
 
 ## Chờ merge (0)
 
@@ -116,7 +115,7 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S048-20](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L33) | PHASE-048 | chung-tu · kho | Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ … | P1 | — |
 
-## Chưa ai nhận (225)
+## Chưa ai nhận (226)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -345,6 +344,7 @@
 | [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
+| [S048-23](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L36) | PHASE-048 | tong-hop | Đối soát bill QR còn treo ở 113 với tiền về: chọn nhiều bill cho một lần tiền về, sinh phiếu chuyển tiền, giữ… | P2 | — |
 
 ## Chờ đủ tín hiệu (96)
 
