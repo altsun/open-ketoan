@@ -4,7 +4,7 @@ id: accounting.internal-unit-boundary
 title: Ranh giới đơn vị công nợ nội bộ
 intent: Biết hai chi nhánh giao dịch với nhau có phát sinh công nợ nội bộ hay không, theo đơn vị công nợ tại ngày nghiệp vụ, tách khỏi nhóm tính giá vốn.
 keywords: [đơn vị công nợ, công nợ nội bộ, khác đơn vị, cùng đơn vị, chi nhánh phụ thuộc, nhóm giá vốn, ánh xạ đơn vị, 136, 336, internal_unit, internal unit, intercompany]
-version: 0.1.0
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
@@ -20,6 +20,8 @@ related: [inventory.stock-transfer, cash.internal-transfer, accounting.debt-reco
 ---
 
 <!-- [2026-12-20 09:12 AM Johnny Chu - Chu Hoàng Anh] SCG-8 — CREATE: ranh giới đơn vị công nợ nội bộ (S048-18, #2140) và phần chốt Q1–Q6; bản nháp hồi cứu -->
+
+<!-- [2026-12-20 12:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: thêm R08, phía công ty của tiền QR -->
 
 # Silk — Ranh giới đơn vị công nợ nội bộ
 
@@ -42,6 +44,7 @@ related: [inventory.stock-transfer, cash.internal-transfer, accounting.debt-reco
 | R05 | invariant | Cửa nạp và giá vốn tháng dùng chung một bộ phân loại. Căn cứ được lưu cùng sự việc; khai báo đổi làm kết quả khác đi thì báo `INTERNAL_UNIT_DECISION_DRIFT` và chặn khoá kỳ tới khi định khoản lại | `packages/kernel/src/modules/posting/internal-unit.ts#classifyInternalPairs` · `packages/kernel/src/modules/inventory/inventory.diagnostics.ts` |
 | R06 | decision | Đơn vị công nợ là chi nhánh phụ thuộc có kế toán, gồm cửa hàng và kho của nó; trụ sở là một đơn vị. Vùng, tỉnh chỉ là địa lý (Q1, chốt 20/12/2026) | `docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md` |
 | R07 | decision | Số dư cũ ở lại đơn vị cũ tới khi trả xong, giao dịch mới theo đơn vị mới (Q6). Trụ sở giao thẳng shop là chuyển kho theo giá vốn, không doanh thu (Q3) | `docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/22-P0-NGHIA-VU-VA-MA-TRAN.md` |
+| R08 | decision | Khi `mapping`, tiền khách trả QR / thẻ vào tài khoản công ty được ghi hai phía theo từng bill: cửa hàng Nợ 13681 (nơi nhận) / Có 1311, nơi nhận Nợ 11319 / Có 33681 (cửa hàng); hoàn tiền ngược lại. Nơi nhận = Đối tượng nhận hộ `CN-<chi nhánh>` ở DM05; chưa rõ thì phiếu chờ, không ghi một phía (Q4a) | `packages/kernel/src/modules/posting/company-receipt.ts#loadMoneyHolders` |
 
 ## Luồng
 
@@ -52,11 +55,11 @@ related: [inventory.stock-transfer, cash.internal-transfer, accounting.debt-reco
 
 ## Test
 
-`apps/api/test/document-framework-048-p0.test.ts` · `apps/api/test/document-framework-048-p0-doi-soat.test.ts`
+`apps/api/test/document-framework-048-p0.test.ts` · `apps/api/test/document-framework-048-p0-doi-soat.test.ts` · `apps/api/test/document-framework-048-s21.test.ts`
 
 ## Bằng chứng
 
-Chạy 20/12/2026 trên CSDL test mới, dữ liệu giả lập: 9/9 và 17/17, còn một ca để dành (T24: QR hoàn tiền, phí, giao dịch chờ). Chưa thử với mã số thuế và cơ cấu thật.
+Chạy 20/12/2026 trên CSDL test mới, dữ liệu giả lập: 9/9 và 17/17, T24 (tiền QR) ở tệp test s21, 9/9. Chưa thử với mã số thuế và cơ cấu thật.
 
 ## Mâu thuẫn chưa giải
 

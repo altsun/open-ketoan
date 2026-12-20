@@ -286,5 +286,5 @@ describe('P0 — đối soát theo nghĩa vụ', () => {
     } finally { await U.ctx.app.close(); }
   });
 
-  it.todo('T24: QR hoàn tiền, phí, giao dịch chờ — chờ duyệt Q4');
+  // T24 (tiền QR chờ, về, hoàn): document-framework-048-s21.test.ts
 });

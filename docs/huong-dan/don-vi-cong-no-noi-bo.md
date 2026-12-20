@@ -17,6 +17,17 @@ Khai mỗi chi nhánh, cửa hàng, kho thuộc **đơn vị công nợ** nào, 
 
 Xong khi **Chưa khai** và **Cần xem lại** đều bằng 0.
 
+## Trước khi bật: tiền QR, thẻ vào tài khoản công ty
+<!-- [2026-12-20 12:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: điều kiện DM05 trước khi bật -->
+
+Màn báo **hình thức thanh toán chưa rõ nơi nhận tiền** khi một hình thức QR / thẻ còn trỏ đối tượng chung như `NC600000`. Làm theo thứ tự:
+
+1. Phát hành bản chính sách kế toán mới, hiệu lực từ ngày bật. Bỏ bước này thì chứng từ cũ định khoản lại sẽ đổi đối tượng.
+2. Vào [Hình thức thanh toán (DM05)](hinh-thuc-thanh-toan.md), đổi Đối tượng nhận hộ sang `CN-<mã chi nhánh giữ tài khoản ngân hàng>`.
+3. Mở lại màn này, cảnh báo phải hết.
+
+Từ ngày bật, mỗi bill được ghi thêm ở nơi nhận tiền: Nợ 11319 / Có 33681 chi tiết cửa hàng. Khi ngân hàng báo có, nơi đó ghi Nợ 112 / Có 11319.
+
 ## Chọn đơn vị nào
 
 | Trường hợp | Chọn |

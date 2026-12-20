@@ -30,10 +30,21 @@ Nhân sổ tự dựng phía công ty từ chính phiếu đã nhận. Máy bán
 | Đối tượng nhận hộ | Nơi nhận |
 |---|---|
 | `CN-<mã>` hoặc `DV-<mã>` | Chi nhánh có mã đó |
-| Đối tượng nội bộ khác, như `NC600000` | Chi nhánh ở khoá cấu hình mới `bizcity.ke_toan.company_receipt_branch`, có ngày hiệu lực |
+| Đối tượng nội bộ khác, như `NC600000` | Chưa biết nơi nhận: phiếu chờ ở trạng thái lỗi, không ghi một phía. Sửa DM05 rồi định khoản lại |
 | Không phải đối tượng nội bộ | Không có phía công ty, ghi như cũ |
 
-Khi đã có nơi nhận, 13681 của cửa hàng gắn đối tượng `CN-<nơi nhận>`. Danh mục hình thức thanh toán giữ nguyên, nên chứng từ cũ không đổi. Chưa khai khoá thì phiếu ở trạng thái lỗi, khai xong định khoản lại được, không ghi một phía. Màn TI16 cảnh báo trước khi bật.
+<!-- [2026-12-20 12:11 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: dùng lại 11319 và đối tượng nhận hộ ở DM05, bỏ khoá mới; kết quả test -->
+
+Dùng lại hai thứ đã có, không thêm khoá cấu hình:
+
+- **Nơi nhận** khai ở ô Đối tượng nhận hộ của DM05. Ô này thuộc bản chính sách kế toán có ngày hiệu lực (ADR-0009).
+- **Tài khoản 113** là khoá `cash_in_transit` (11319), đang dùng cho tiền QR chờ về của các hình thức đuôi -CN. Đối tượng trên dòng là cửa hàng nên tách được với tiền chuyển giữa chi nhánh.
+
+Thứ tự khi bật, để chứng từ cũ không đổi:
+
+1. phát hành bản chính sách kế toán mới, hiệu lực từ ngày bật;
+2. sửa Đối tượng nhận hộ của các hình thức QR / thẻ ở DM05 sang `CN-<mã công ty>`;
+3. bật `mapping` từ cùng ngày.
 
 | Việc | Cửa hàng | Công ty |
 |---|---|---|
@@ -45,8 +56,6 @@ Khi đã có nơi nhận, 13681 của cửa hàng gắn đối tượng `CN-<nơ
 - Công ty tự bán và tự nhận tiền: Nợ 113 / Có 1311, không ghi nội bộ với chính mình.
 - Trước ngày bật: không đổi bút toán nào, kể cả khi định khoản lại. Lỗi gắn khách ở mục 1 cũng chỉ sửa từ ngày bật, để bút toán cũ giữ nguyên.
 - Kỳ của công ty đã khoá thì cả phiếu bị từ chối, như thu hộ hiện nay.
-
-**Tài khoản 113.** Khoá mới `bank_receipt_in_transit` (Tiền thu qua ngân hàng chờ về), phạm vi 113, gợi ý **11311**. Không dùng chung 11319 vì 11319 theo dõi tiền chuyển giữa chi nhánh, dùng chung thì số treo của hai việc lẫn nhau. Chưa khai khoá mới thì dùng `cash_in_transit`. Kế toán trưởng đổi được ở ACC41.
 
 ## 3. Phí, hoàn tiền, giao dịch chờ (T24)
 
@@ -66,7 +75,7 @@ Màn đối soát bill với sao kê là việc riêng **S048-23**: danh sách b
 | Phiếu thu QR, phiếu bán, phiếu trả lại khi `mapping` | Hai phía đúng bảng mục 2, mỗi chi nhánh tự cân |
 | Gửi lại, gửi đồng thời, huỷ | Một cặp bút toán; huỷ đảo đủ hai phía |
 | `cost_group` và ngày trước khi bật | Bút toán giống hệt trước khi sửa |
-| Đối tượng `NC600000`, đã khai và chưa khai khoá cấu hình | Đã khai: đủ hai phía. Chưa khai: lỗi `COMPANY_RECEIPT_BRANCH_MISSING`, khai xong định khoản lại đạt |
+| Đối tượng `NC600000` sau ngày bật | Phiếu ở trạng thái lỗi, câu báo chỉ tới DM05; sửa xong gửi lại thì đủ hai phía |
 | Đối tượng nhận hộ không phải nội bộ | Chỉ có phía cửa hàng, như cũ |
 | Đối soát cặp đơn vị | Phải thu = phải trả theo từng cặp |
 | T24: chờ, phí, hoàn | Theo mục 3 |

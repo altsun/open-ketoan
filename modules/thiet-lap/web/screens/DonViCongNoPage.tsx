@@ -77,6 +77,10 @@ export function DonViCongNoPage() {
             ? t('thiet-lap:dvcn.policy_on')
             : t('thiet-lap:dvcn.policy_off')}
         </p>
+        {!!q.data?.unresolvedMethods.length && (
+          <p role="status"><span className="badge badge-warn">{t('thiet-lap:dvcn.methods_n', { n: q.data.unresolvedMethods.length })}</span>{' '}
+            {t('thiet-lap:dvcn.methods_text', { list: q.data.unresolvedMethods.map((m) => `${m.code} (${m.partnerCode})`).join(', ') })}</p>
+        )}
         {xong && <p role="status"><span className="badge badge-ok">{xong}</span></p>}
       </div>
       <KpiCards items={[
