@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 37
+      "count": 36
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 458
+      "count": 459
     }
   ],
   "items": [
@@ -13290,15 +13290,9 @@
       "phase": "PHASE-048",
       "title": "Bên nhận hàng khác đơn vị ghi Có phải trả nội bộ (33681) từ ngày bật mapping; đọc nghĩa vụ theo tài khoản mới, bút toán cũ giữ nguyên (Q2, 22 §10)",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-s19-phai-tra-noi-bo",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-19 — bên nhận hàng khác đơn vị công nợ ghi Có phải trả nội bộ khi chính sách = map…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "kho"
       ],
@@ -13309,13 +13303,14 @@
     {
       "id": "S048-20",
       "phase": "PHASE-048",
-      "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts (Q4b)",
+      "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts, câu lỗi thiếu ánh xạ ở internal-un…",
       "priority": "P1",
       "status": "blocked",
       "column": "blocked",
       "claim": null,
       "modules": [
-        "tong-hop"
+        "chung-tu",
+        "kho"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",

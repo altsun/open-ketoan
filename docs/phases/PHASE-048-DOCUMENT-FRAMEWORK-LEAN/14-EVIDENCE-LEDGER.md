@@ -58,3 +58,5 @@ Mỗi dòng ghi: lúc chạy, commit, lệnh, kết quả. Không ghi dòng cho 
 | 2026-12-20 | `a49c8e6cc` | `vitest run` document-framework-048-s22, co-cau-to-chuc trên CSDL mới ở container riêng `okt-p048-pg`; test module `thiet-lap`; test chữ web | 10/10 · 4/4 · 14/14 · 18/18 ĐẠT |
 | 2026-12-20 | `a49c8e6cc` | xem trên trình duyệt, dữ liệu thử: mở TI16, điền đề xuất, lưu, đọc lại | đúng; không lỗi console |
 | 2026-12-20 | — | **Ghi chú nơi chạy.** Từ P0 (19/12 tối) tới S048-19, test ghi dữ liệu chạy trên CSDL tạm `ketoan_test_*` trong máy chủ dev cổng 5434, trái giới hạn đã đặt cho P0. CSDL `ketoan` không bị test ghi vào; CSDL tạm đã xoá. Từ S048-22 dùng container riêng | — |
+| 2026-12-20 | S048-19 (#2167) | `vitest run` s19, p0 · p0-doi-soat · w3, w4, w5, s10, cash-internal, lo-hang, kho01 · costing, inventory, quy tắc hạch toán | 15/15 · 17 đạt + 1 todo (T24) · 62/62 · 75/75; hồi quy theo ca của cổng: UNKNOWN, không tính là đạt |
+| 2026-12-20 | S048-22 | `vitest run` document-framework-048-p0; `tsc` web, api | 9/9; web sạch; api 2 lỗi có sẵn trên `main` (`nhan-su-b9`, `nhan-su-g22`) |
