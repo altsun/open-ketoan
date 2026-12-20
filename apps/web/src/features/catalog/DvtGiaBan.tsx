@@ -236,7 +236,10 @@ function TaoBangGiaCongTy({ lists, onDone }: { lists: PriceListLite[]; onDone: (
     } else {
       if (!pick) { setErr('Chọn một bảng giá.'); return; }
       // Lấy bản đầy đủ để giữ tên, ghi chú khi đổi thành bảng giá công ty (PUT ghi đè cả bản ghi).
-      const all = await api.get<{ code: string; name: string; note?: string }[]>('/api/v1/catalog/price-lists').catch(() => []);
+      // [2026-12-20 11:04 AM Võ Hoàng] PHASE-047 — R-LOG-2: tải danh sách lỗi thì báo và dừng, không PUT ghi đè ghi chú thành rỗng (đóng góp)
+      let all: { code: string; name: string; note?: string }[];
+      try { all = await api.get<{ code: string; name: string; note?: string }[]>('/api/v1/catalog/price-lists'); }
+      catch (e) { setErr(errorText(e)); return; }
       const cur = all.find((l) => l.code === pick);
       target = pick; body = { name: cur?.name ?? lists.find((l) => l.code === pick)?.name ?? pick, note: cur?.note ?? '' };
     }
