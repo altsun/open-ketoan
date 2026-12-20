@@ -5,9 +5,9 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 34 |
+| Đang làm | 35 |
 | Chờ merge | 0 |
-| Bị chặn | 37 |
+| Bị chặn | 36 |
 | Chưa ai nhận | 226 |
 | Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
@@ -20,17 +20,17 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 64 | 25 | 0 | 95 | 184 |
+| kho | 64 | 25 | 1 | 94 | 184 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 84 | 5 | 0 | 33 | 122 |
+| chung-tu | 84 | 5 | 1 | 32 | 122 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 58 | 19 | 33 | 42 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
 | *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
 
-## Đang làm (34)
+## Đang làm (35)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,12 +68,13 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
+| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | hoanganh8389 (phiên Claude) · `feat/phase-048-s8-phien-ban-nguon` |
 
 ## Chờ merge (0)
 
 —
 
-## Bị chặn (37)
+## Bị chặn (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -112,7 +113,6 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
-| [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
 | [S048-20](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L33) | PHASE-048 | chung-tu · kho | Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ … | P1 | — |
 
 ## Chưa ai nhận (226)
