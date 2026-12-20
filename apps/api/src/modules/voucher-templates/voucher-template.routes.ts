@@ -24,8 +24,11 @@ import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
+import { dangKyChiNhanhBanGhi, theoBang } from '../access/quyen-chi-nhanh.js';
 import { defineAction, itemMessage, mountActions, type AnyActionDef, sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 
+// [2026-12-20 11:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: sửa / xoá bút toán lặp tính chi nhánh của bản ghi, không theo header X-Chi-Nhanh
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/voucher-recurrences\/:id$/, tra: theoBang('voucher_recurrences') });
 const tags = ['Bút toán mẫu, bút toán lặp'];
 const STEP: Record<RecurrenceFrequency, number> = { monthly: 1, quarterly: 3, yearly: 12 };
 const pad = (n: number) => String(n).padStart(2, '0');

@@ -30,6 +30,10 @@ import { writeAudit } from '../../../core/audit.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — kế hoạch thu chi gác theo thao tác màn KH01; định mức chi phí (catalog:write) gác thêm qua lenh ở man-hinh-ke-toan.ts (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
+// [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: sửa / xoá dòng kế hoạch tính chi nhánh của dòng; dòng không theo chi nhánh (branch_id NULL) giữ như cũ
+import { dangKyChiNhanhBanGhi, motMa, soId } from '../../../modules/access/quyen-chi-nhanh.js';
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/cash-plans\/:id$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
+  SELECT b.code AS c FROM cash_plans x JOIN branches b ON b.id = x.branch_id WHERE x.tenant_id = ${t} AND x.id = ${id}`.execute(db)).rows) : []; } });
 import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
 
 const tags = ['Kế hoạch tài chính'];
