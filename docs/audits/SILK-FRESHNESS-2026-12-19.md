@@ -8,7 +8,7 @@ Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã s
 - Hai Silk kho dạy sai luật nhận thiếu. Đã sửa: "chuyển 100 nhận 60" nay trả về đúng luật D048-8.
 - Hết Silk lỗi thời (7 → 0), thêm hai Silk mới: chuyển tiền nội bộ, ranh giới đơn vị công nợ nội bộ.
 - Ba PR khai `NO-OP` trong khi luật nghiệp vụ đã đổi (#2050, #2053, #2062). Cổng có nhắc nhưng nhắc không có mã nên không ai đếm được; đã thêm mã ở bizcity-platform.
-- **Một lỗi sản phẩm còn mở (K08):** bật công tắc phạm vi chi nhánh thì người chi nhánh khác vẫn xác nhận nhận tiền thay bên nhận được. Chưa sửa, cần chủ dự án chốt cách xử lý lô.
+- **Lỗi sản phẩm K08 đã sửa (20/12, #2188):** bật công tắc phạm vi chi nhánh thì chỉ người có phạm vi ở chi nhánh nhận mới xác nhận hoặc bỏ xác nhận nhận tiền được; lô có phiếu ngoài phạm vi bị từ chối cả lô.
 - "Ghim còn mới" không chứng minh Silk đúng: quy tắc đối trừ công nợ sai dù cờ báo OK. Chỉ chạy lại test được dẫn mới lộ ra.
 
 ## 2. Bảng điểm
@@ -25,7 +25,7 @@ Người đọc: chủ dự án và người sửa Silk của open-ketoan. Mã s
 | Tra cứu K01 / K02 / K11 | sai / sai / không ra | đúng | mục 4 |
 | Trust: bỏ kiểm quyền trong lõi 0.9.7 | chưa đo trên 0.9.7 | cổng bắt được | 2/2 đạt, ca âm đỏ đúng |
 | Trust: H4 tự lập rồi tự duyệt | còn mở | còn mở | `it.fails`, chờ PHASE-028 P4 |
-| Trust: K08 phạm vi bên nhận tiền | chưa biết | còn mở | 4 ca `it.fails` |
+| Trust: K08 phạm vi bên nhận tiền | chưa biết | đã chặn | 7/7; trước khi sửa đỏ 5/7; mục 8 |
 | Ghi nhận native (Silk viết trước mã) | UNKNOWN | UNKNOWN | đợt này là hồi cứu |
 | Dùng Silk ở repo khác | UNKNOWN | 1 việc, chỉ để nghiệm thu | mục 7: đối chiếu open-pos đang chạy với `cash.internal-transfer`; chưa viết mã mới theo Silk |
 
@@ -73,7 +73,7 @@ Sáu Silk cuối có mã (trừ `catalog.combo-identity`) chỉ có căn cứ "m
 | K05 phiếu một đầu | Đạt | không định khoản, chặn khoá kỳ; test 2/2 |
 | K06 hai khoản ngược chiều chưa trả | Đạt từ 20/12 | ngày 19/12 hàm còn trả `matched_settled`; sau #2140 trả `matched_open` (ca T12) |
 | K07 ánh xạ đơn vị theo ngày | Đạt trên dữ liệu giả lập | ca T16, T20; chưa thử cơ cấu thật |
-| K08 xác nhận nhận tiền theo phía | **Chưa đạt** | `apps/api/test/chuyen-tien-pham-vi-theo-phia.test.ts` |
+| K08 xác nhận nhận tiền theo phía | Đạt từ 20/12 | ngày 19/12 bốn ca còn `it.fails`; sau #2188 đạt 7/7, `apps/api/test/chuyen-tien-pham-vi-theo-phia.test.ts` |
 | K09 PR đổi luật mà khai NO-OP | Đạt | nhắc `NOOP_TOUCHES_RULES`, không chặn |
 | K10 PR chỉ đổi cách viết | Đạt | NO-OP giữ nguyên `COVERED`; hàm không liên quan không bị nhắc |
 | K11 tra đúng ID, bản, quy tắc | Đạt | nhận thiếu → `inventory.short-receipt-return` 0.2.0 R01–R05; xác nhận nhận tiền → `cash.internal-transfer` 0.1.0 R04–R06 |
@@ -82,7 +82,7 @@ Sáu Silk cuối có mã (trừ `catalog.combo-identity`) chỉ có căn cứ "m
 
 | # | Phát hiện | Mức | Người nhận |
 |---|---|---|---|
-| 1 | Xác nhận / bỏ xác nhận nhận tiền không theo chi nhánh nhận khi bật công tắc phạm vi (công tắc mặc định tắt). Cần chốt: lô lẫn phiếu ngoài phạm vi thì từ chối cả lô hay từng phiếu | cao khi bật công tắc | PHASE-028 |
+| 1 | **Đã sửa ở #2188.** Xác nhận / bỏ xác nhận nhận tiền không theo chi nhánh nhận khi bật công tắc phạm vi (công tắc mặc định tắt). Chốt: từ chối cả lô (mục 8) | cao khi bật công tắc | PHASE-028 |
 | 2 | `apps/api/test/debt-items.test.ts` đỏ 5/7 trên `main`: test đòi chặn thu vượt, mã cho thu vượt từ 15/12 (`9cac856b3`) | trung bình | Nguyễn Văn Thủy |
 | 3 | Hai test đỏ khi chạy từ 0 đến 7 giờ sáng vì lấy ngày theo UTC: `apps/api/test/chinh-sach-ngoai-hop-dong.test.ts`, `apps/api/test/nt-dm-027-gia-ban-theo-gia-ncc.test.ts`. Đổi sang ngày Việt Nam thì đạt 4/4 và 5/5; bản gốc chạy lại lúc 9 giờ sáng cũng đạt | thấp | Nguyễn Văn Thủy; Võ Hoàng |
 | 4 | KHO13 bỏ sót phiếu nhận một phần ở hai danh sách. Số lượng cần chuyển không sai | thấp | Nguyễn Văn Thủy |
@@ -133,3 +133,16 @@ Chủ dự án chốt ngày 20/12/2026: **lô có phiếu ngoài phạm vi thì 
 - Dùng cơ chế `dangKyChiNhanhBanGhi` đang có; thêm khả năng tra theo danh sách mã trong thân lệnh. Không sửa Kernel, không thêm quyền, không migration.
 - Lỗi khác trong lô (phiếu đã xác nhận, đã huỷ…) vẫn theo từng phiếu như cũ.
 - Công tắc tắt, chủ đơn vị: không đổi.
+
+<!-- [2026-12-20 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 đã vào main ở #2188: đóng kết luận, bảng điểm và phát hiện 1 -->
+
+**Đã làm (PR #2188, 20/12/2026).** Kiểm trên bản gộp với `main` cùng ngày, dữ liệu giả:
+
+| Phép kiểm | Kết quả |
+|---|---|
+| `apps/api/test/chuyen-tien-pham-vi-theo-phia.test.ts` | 7/7; trước khi sửa đỏ 5/7 |
+| 25 tệp test có phạm vi chi nhánh hoặc xác nhận nhận tiền | 25/25 tệp đạt |
+| `selfcheck` | 3 kiểm đỏ, giống `main`; không thêm đỏ |
+| Bộ hồi quy đầy đủ của cổng đẩy | **chưa chạy xong**: quá giới hạn 30 phút, kết quả là chưa biết |
+
+Chưa thử trên đơn vị thật bật công tắc. `POST /api/v1/documents/post` (ghi sổ theo lô) cũng chưa đăng ký chi nhánh của bản ghi: mới thấy khi đọc mã, chưa dựng ca tái hiện.
