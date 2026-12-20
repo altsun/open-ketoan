@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 37
     },
     {
       "key": "todo",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 95
+      "count": 96
     },
     {
       "key": "paused",
@@ -13149,8 +13149,8 @@
       "phase": "PHASE-048",
       "title": "Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9)",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "chung-tu",

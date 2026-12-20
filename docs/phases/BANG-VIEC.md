@@ -7,9 +7,9 @@
 |---|---|
 | Đang làm | 36 |
 | Chờ merge | 0 |
-| Bị chặn | 38 |
+| Bị chặn | 37 |
 | Chưa ai nhận | 225 |
-| Chờ đủ tín hiệu | 95 |
+| Chờ đủ tín hiệu | 96 |
 | Hoãn | 5 |
 | Xong | 455 |
 | **Tổng** | **854** |
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 61 | 25 | 1 | 95 | 182 |
+| kho | 61 | 26 | 1 | 94 | 182 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 82 | 5 | 1 | 33 | 121 |
+| chung-tu | 82 | 6 | 1 | 32 | 121 |
 | cong-no | 0 | 1 | 33 | 3 | 37 |
 | tong-hop | 56 | 19 | 33 | 41 | 149 |
 | thue | 14 | 2 | 0 | 12 | 28 |
@@ -75,7 +75,7 @@
 
 —
 
-## Bị chặn (38)
+## Bị chặn (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -116,7 +116,6 @@
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
-| [S048-12b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | chung-tu · kho | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | P1 | — |
 
 ## Chưa ai nhận (225)
 
@@ -348,7 +347,7 @@
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (95)
+## Chờ đủ tín hiệu (96)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -447,6 +446,7 @@
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
+| [S048-12b](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L23) | PHASE-048 | chung-tu · kho | Cửa nạp: dòng có giá trị gửi kèm không mặc định cùng đơn vị (D048-9) | P1 | — |
 
 ## Hoãn (5)
 
