@@ -51,3 +51,13 @@
 - **Ngoại lệ (`vf-ngoai-le:`):** tờ khai 01/GTGT và hai phụ lục NQ 204 (mẫu tờ khai, R-VF-3); hai khối ký / tổng tiền của mẫu in phiếu mua; ma trận NCC × mặt hàng của Bảng giá mua (bấm từng ô chọn giá, cột dính trái — cùng loại với ma trận MH39); hai form khai điều khoản thanh toán / hạn mức (nhãn – ô nhập, không phải danh sách).
 - **Hộp thoại tự dựng:** cảnh báo "hoá đơn bị thay thế" ở `HoaDonModal` đổi sang `Modal small`.
 - **Còn lại, chưa đổi:** `DongDichVu` (`mh-lines`, bảng dòng chứng từ theo mẫu MH11) và `DuoiBang` (`db-tong`) — chờ `LineGrid` của lõi; `PhieuMuaForm`, `ChiPhiMuaHang`, `NhapExcel`, `GiaNccTheoMa`, `PhuLucHopDong`, `BangGiaMua`, `DangKyMaxPage` nằm ngoài phạm vi giữ chỗ lượt này.
+
+## 6. Trả nợ — lượt C (màn module, `BangDong` ở `@ketoan/ui-kit`)
+<!-- [2026-12-20 10:32 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: BangDong ở @ketoan/ui-kit (BIZCITY-EXTENSION 1.11.0-draft §3i), 5 màn module, chỗ còn lại (đóng góp) -->
+
+- **Vì sao cần thành phần mới:** màn module chỉ import `@ketoan/ui-kit`, ở đó chỉ có `DataGrid`. Bảng nhập dòng không dùng `DataGrid` được, vì lọc / sắp xếp làm lệch chỉ số dòng mà ô nhập dùng để sửa. Chữ chốt: BIZCITY-EXTENSION 1.11.0-draft §3i (#2152).
+- **Mặt tiền:** `BangDong` + kiểu `CotDong` / `BangDongProps` ở `packages/ui-kit/src/bang-dong.ts`; props là tập con của `BangDong` app, không có `loc`, `dongNhom`, `day`, `dinhCotCuoi`. Hàm chuyển ở `packages/ui-kit/src/index.tsx`; `apps/web/src/lib/uiKitHost.ts` cấp bản thật. Khung chưa cấp thì vẽ bảng lớp `grid` tối giản cùng chữ ký. Test: `apps/web/src/lib/uiKitHost.test.tsx` (có khung / không khung, chỉ số dòng, dòng cộng, cột ẩn).
+- **Màn đã đổi (7 bảng, 5 tệp):** đề nghị điều chuyển KHO04 (dòng hàng); xuất kho điều chỉnh (dòng hàng, cột giá chỉ hiện khi phiếu có giá); POS điều chuyển cho đơn tạm (bảng nguồn); POS hoá đơn chờ phát hành (dòng sửa); cấu hình thư viện (mức luật, gắn chứng từ, giá trị ghi đè). Bảng Lịch sử cấu hình chỉ để xem nên dùng `DataGrid` (lọc, Xuất Excel, giờ Việt Nam). Không đổi nghiệp vụ, không đổi dữ liệu gửi đi; `data-field` của ô lỗi chuyển vào khối trong ô, nên cuộn / tô ô lỗi vẫn đúng.
+- **Đa ngôn ngữ:** chữ riêng của module ở `modules/<key>/web/messages.ts`, khoá `tbl.*`, vùng = khoá module. Chữ chung lấy ở vùng `ketoan` (`item.*`, `stock.*`, `amount.*`, `action.*`). Nợ SC-UI-5 mới: 0; đã trả 22 mục ở các bảng này.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 95,1 → 96,1 (27 → 22 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
+- **Còn lại:** `modules/nhan-su/**`, `modules/thiet-lap/**` và `ChuongTrinhModal` (loyalty) đang có người giữ chỗ: người giữ chỗ đổi sang `BangDong` của ui-kit khi chạm tới.

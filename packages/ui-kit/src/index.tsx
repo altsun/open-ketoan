@@ -15,6 +15,7 @@
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
  *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Nhập Excel   NhapExcel — trình nhập 4 bước cho một ImportKind của module (1.10.0-draft, §3h; chữ ký ở src/nhap-excel.ts)
+ *   Bảng dòng    BangDong — bảng nhập dòng nhỏ trong form / hộp thoại, không lọc / sắp xếp (1.11.0-draft, §3i; chữ ký ở src/bang-dong.ts)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
  *
  * Mặt tiền mỏng: mỗi thành phần chuyển sang bản thật khung giao diện đăng ký bằng provideUiKit lúc khởi động — giao diện của
@@ -30,6 +31,8 @@ import type { DocSheetPanelProps, DocSheetProps, UiKitDocSheetImpl } from './doc
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: kiểu ô ngày / giờ / ngày giờ (đóng góp)
 import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
 import type { NhapExcelProps, UiKitNhapExcelImpl } from './nhap-excel';
+// [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: kiểu của bảng nhập dòng BangDong (đóng góp)
+import type { BangDongProps, UiKitBangDongImpl } from './bang-dong';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung (đóng góp)
 import type { ListToolbarProps, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
 
@@ -58,7 +61,8 @@ export interface MoneyProps { value: number | null | undefined; blankZero?: bool
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: bản thật phải cung cấp DocSheet / DocSheetPanel (đóng góp)
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
 // [2026-12-16 10:37 PM khanhtd] PHASE-044 — 1.10.0-draft §3h: ô tuỳ chọn NhapExcel (trình nhập Excel 4 bước) (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl, UiKitNhapExcelImpl {
+// [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: ô tuỳ chọn BangDong (bảng nhập dòng) (đóng góp)
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl, UiKitNhapExcelImpl, UiKitBangDongImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -173,6 +177,26 @@ export const NhapExcel = (p: NhapExcelProps): ReactElement => {
   return createElement(kit().Modal, { title: p.loai.title, onClose: p.onClose, children: createElement('div', { className: 'muted' }, 'Khung giao diện chưa hỗ trợ nhập Excel.') });
 };
 export type { ImportField, ImportKind, ImportMode, ImportResult, ImportRowResult, NhapExcelProps } from './nhap-excel';
+
+// [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: hàm chuyển tới bảng nhập dòng của khung; khung cũ → bảng tối giản cùng chữ ký, không vỡ màn (đóng góp)
+/** Bảng nhập dòng cho bảng nhỏ trong form / hộp thoại của module (§3i). Danh sách để xem / lọc / xuất dùng `DataGrid`. */
+export function BangDong<T>(p: BangDongProps<T>): ReactElement {
+  const C = kit().BangDong as unknown as ComponentType<BangDongProps<T>> | undefined;
+  if (C) return createElement(C, p);
+  const cot = p.cot.filter((c) => !c.an);
+  const lop = (...x: (string | undefined | false)[]) => x.filter(Boolean).join(' ') || undefined;
+  const dong: ReactElement[] = p.rows.length
+    ? p.rows.map((d, i) => createElement('tr', { key: p.rowKey(d, i), className: p.rowClass?.(d, i), title: p.rowTitle?.(d) },
+        cot.map((c) => createElement('td', { key: c.key, className: lop(c.so && 'num', c.oClass?.(d)), title: c.oTitle?.(d) }, c.o(d, i)))))
+    : [createElement('tr', { key: '_trong' }, createElement('td', { colSpan: cot.length, className: 'muted' }, p.trong ?? null))];
+  if (p.dongThem) dong.push(createElement('tr', { key: '_them' }, createElement('td', { colSpan: cot.length }, p.dongThem)));
+  const coCong = cot.some((c) => c.cong != null);
+  return createElement('table', { className: lop('grid', p.className) },
+    createElement('thead', null, createElement('tr', null, cot.map((c) => createElement('th', { key: c.key, title: c.title, className: lop(c.so && 'num') }, c.ten)))),
+    createElement('tbody', null, dong),
+    coCong ? createElement('tfoot', null, createElement('tr', null, cot.map((c, j) => createElement('td', { key: c.key, className: lop(c.so && 'num') }, c.cong ?? (j === 0 ? p.nhanCong ?? null : null))))) : null);
+}
+export type { BangDongProps, CotDong } from './bang-dong';
 
 /** Client API có phiên đăng nhập. Đường dẫn module: `/api/v1/m/<key>/…`. */
 export function useApi(): UiKitApi {
