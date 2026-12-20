@@ -7,7 +7,7 @@ keywords: [công nợ, đối trừ, đối chiếu, CN07, trả trước, thu v
 version: 0.2.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 08ce6714f7f9c00a0401006b814df609d9685fb7
+commit: ef3db9b93c5e39babbe57ace8a0fdfc3dc1adf21
 updated: 2026-12-20
 origin: retrospective
 spec: mixed
