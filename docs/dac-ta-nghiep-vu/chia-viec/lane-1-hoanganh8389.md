@@ -9,13 +9,15 @@
 
 **Phạm vi:** open-silk, `packages/**`, hợp đồng, migration, cửa nạp. Lane khác cần đổi những chỗ này thì ghi yêu cầu vào đây, không tự sửa.
 
-**Làm trước:** L1-01. Ba lane còn lại đang chờ phần phân quyền và giao việc.
+**L1-01 đã xong** ([ADR-0021](https://github.com/hoanganh8389/open-silk/blob/main/docs/adr/ADR-0021-phan-quyen-chuoi.md), open-silk #860; chủ đồng ý Q-21-1, Q-21-2). <!-- [2026-12-20 08:00 PM Johnny Chu - Chu Hoàng Anh] L1-01 — ADR-0021 đã merge -->
+
+**Làm trước:** L1-02. Ba lane còn lại đang chờ phần phân quyền và giao việc.
 
 ## A. Phân quyền nâng cao, SoD, uỷ quyền · 5%
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| L1-01 | ADR-0021: chốt thiết kế Δ1, Δ2, Δ3 vào `main` của open-silk (bản nháp đã có ở LANES §8) | — | — | ☐ |
+| L1-01 | ADR-0021: chốt thiết kế Δ1, Δ2, Δ3 vào `main` của open-silk (bản nháp đã có ở LANES §8) | — | — | ✅ |
 | L1-02 | Δ1 uỷ quyền hết đúng giờ phút; hiện mới làm tròn theo ngày | L1-01 | L1-C01 | ☐ |
 | L1-03 | Δ2 điều kiện "người duyệt khác người lập" ở bộ tính quyền | L1-01 | L1-C02 | ☐ |
 | L1-04 | Hạn mức duyệt theo từng phân công (Q-02 đã chốt) | L1-01 | L1-C03 | ☐ |

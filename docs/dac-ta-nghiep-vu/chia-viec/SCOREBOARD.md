@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **0,6** | 0 / 18 | 1 | 0 / 0 / 17 | L1-01, L1-06, L1-11, BL-03, L1-12, L1-13, L1-15 | Đang chạy |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **3,2** | 1 / 18 | 1 | 0 / 0 / 17 | L1-02, L1-03, L1-04, L1-05, L1-06, L1-11, BL-03, L1-12, L1-13, L1-15 | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **0** | 0 / 12 | 0 | 0 / 0 / 29 | BL-06, BL-19, BL-02 | Chưa bắt đầu |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-08 | Có ca đỏ: L4-C01 |
@@ -41,11 +41,11 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 0,1% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 0,4% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 0 | 0 / 6 | 0 / 5 |
+| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 6,7 | 1 / 6 | 0 / 5 |
 | B. Giao việc theo vai trò và phạm vi | 3% | 0 | 0 / 2 | 0 / 3 |
 | C. Vòng đời xử lý ngoại lệ | 2% | 0 | 0 / 1 | 0 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 4 | 0 / 5 | 0 / 5 |
@@ -54,11 +54,11 @@ Làm trước những việc ở đầu bảng.
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| L1-01 | ☐ | — | — |
-| L1-02 | ☐ | L1-01 | L1-C01 chưa chạy |
-| L1-03 | ☐ | L1-01 | L1-C02 chưa chạy |
-| L1-04 | ☐ | L1-01 | L1-C03 chưa chạy |
-| L1-05 | ☐ | L1-01 | L1-C04 chưa chạy |
+| L1-01 | ✅ | — | — |
+| L1-02 | ☐ | — | L1-C01 chưa chạy |
+| L1-03 | ☐ | — | L1-C02 chưa chạy |
+| L1-04 | ☐ | — | L1-C03 chưa chạy |
+| L1-05 | ☐ | — | L1-C04 chưa chạy |
 | L1-06 | ☐ | — | L1-C05 chưa chạy |
 | L1-07 | ☐ | L1-02 | L1-C06 chưa chạy, L1-C07 chưa chạy |
 | L1-08 | ☐ | L1-07 | L1-C08 chưa chạy |
@@ -156,3 +156,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-20 07:11 PM | 0,6 | 1 | 0 | 0 |
 | 2026-12-20 07:21 PM | 0,6 | 1,1 | 0 | 0 |
 | 2026-12-20 07:33 PM | 0,6 | 1,5 | 0 | 0 |
+| 2026-12-20 08:00 PM | 3,2 | 1,5 | 0 | 0 |
