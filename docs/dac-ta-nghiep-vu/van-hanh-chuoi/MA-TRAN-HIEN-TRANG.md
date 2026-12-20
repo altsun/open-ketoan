@@ -76,6 +76,6 @@ Theo bảng giữ chỗ và bảng việc trên `main` ngày 20/12/2026.
 - S048-21 (bút toán QR phía công ty): đã đóng, #2185, #2186.
 - K08 (xác nhận tiền theo chi nhánh nhận): đã vào `main`, #2188.
 - S028-32 (đăng ký chi nhánh của bản ghi cho lệnh theo mã): đã giữ chỗ, #2187.
-- S048-23 (ghép bill với tiền về): chưa ai nhận. Tài liệu này không nhận thay.
+- S048-23 (ghép bill với tiền về): đã giao H-Joyy theo [phân lane](../phan-lane/README.md), chưa giữ chỗ ở CLAIMS.
 - S048-8, S048-20: chờ open-silk #843, #849.
 - H4 (tự duyệt ở KHO01): còn mở, xếp ở P4 của PHASE-028 · 82.

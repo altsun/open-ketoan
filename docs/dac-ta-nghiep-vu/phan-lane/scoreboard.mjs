@@ -1,0 +1,72 @@
+// Sinh SCOREBOARD.md (bốn lane) từ lane-*.md và kết quả test. Cách chấm theo R-FLOW-11: 40% bước + 60% ca nghiệm thu.
+//   node scoreboard.mjs                                in tóm tắt, không ghi
+//   node scoreboard.mjs --report r.json --write        nạp báo cáo `vitest run --reporter=json --outputFile=r.json` rồi ghi
+//   node scoreboard.mjs --check                        thoát 1 khi checklist sai hoặc SCOREBOARD.md cũ hơn dữ liệu
+// Test được nhận theo mã ca trong tên, vd it('UAT34 nguồn trả 403…'). Mọi test mang mã đó phải đạt. Ca còn lỗi viết it.fails thì thêm "[lỗ còn]" vào tên: tính là ĐỎ.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gio } from '../../../tests/conformance/checks/flow/scoreboard.lib.mjs';
+const DAY = path.dirname(fileURLToPath(import.meta.url)), PH = path.join(DAY, '../../phases');
+const co = (k) => process.argv.includes(k), arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const doc = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), sach = (s) => s.replace(/<!--[\s\S]*?-->/g, '').trim(), loi = [];
+const phase = (ma) => path.join(PH, fs.readdirSync(PH).find((d) => d.startsWith(ma + '-')) ?? loi.push('không thấy ' + ma));
+const o = (d) => d.split('|').slice(1, -1).map(sach);
+
+// 63 ca UAT lấy chữ từ ghi-chu.js của hai bộ tài liệu, không chép lại ở đây
+await import('../van-hanh-chuoi/prototype/js/ghi-chu.js'); await import('../khong-gian-lam-viec/prototype/js/ghi-chu.js');
+const CA = {}; for (const g of Object.values({ ...globalThis.GC, ...globalThis.GCW })) for (const b of g.ba) CA[b[3].replace('FR', 'UAT')] = { ten: b[2], nguon: 'test' };
+
+const ttPhase = (ma, viec) => { const d = doc(path.join(phase(ma), '40-MASTER-CHECKLIST.md')).split('\n').find((x) => new RegExp(`^\\| ${viec} \\|`).test(x)); if (!d) { loi.push(`${ma} không có ${viec}`); return '☐'; } return /[✅🟡⛔⏸☐]/u.exec(o(d).at(-1))?.[0] ?? '☐'; };
+const LANE = fs.readdirSync(DAY).filter((f) => /^lane-\d-.*\.md$/.test(f)).sort().map((tep) => {
+  const l = { tep, so: +tep[5], ten: '', nhom: [] }; let bang = '';
+  for (const d of doc(path.join(DAY, tep)).split('\n')) {
+    if (d.startsWith('# ')) l.ten = d.slice(2);
+    if (d.startsWith('## ')) { bang = d.slice(3); if (/^[A-Z]\. /.test(bang)) { const [ten, ts = ''] = bang.split(' · '); l.nhom.push({ ten, ts: /^\d+%$/.test(ts) ? parseInt(ts) : null, ghi: ts, viec: [] }); } }
+    const c = o(d); if (!/^\|/.test(d) || /^(Mã|Ca|-+)$/.test(c[0])) continue;
+    if (bang.startsWith('Ca nghiệm thu')) { CA[c[0]] = { ten: c[1], nguon: c[2] }; continue; }
+    if (c.length !== 5) { loi.push(`${tep}: dòng ${c[0]} phải có 5 cột`); continue; }
+    const t = /^theo (PHASE-\d+)(?: · (\S+))?$/.exec(c[4]), tt = t ? ttPhase(t[1], t[2] ?? c[0]) : c[4];
+    if (!['☐', '🟡', '✅', '⛔', '⏸'].includes(tt)) loi.push(`${c[0]}: trạng thái "${tt}" không hợp lệ`);
+    l.nhom.at(-1).viec.push({ ma: c[0], ten: c[1], cho: c[2], ca: c[3] === '—' ? [] : c[3].split(/, */), tt });
+  }
+  return l;
+});
+const VIEC = LANE.flatMap((l) => l.nhom.flatMap((n) => n.viec.map((v) => Object.assign(v, { lane: l.so })))), tim = new Map(VIEC.map((v) => [v.ma, v]));
+const trung = (a) => a.filter((x, i) => a.indexOf(x) !== i), moiCa = VIEC.flatMap((v) => v.ca);
+for (const x of trung(VIEC.map((v) => v.ma))) loi.push('việc có hai chỗ: ' + x); for (const x of trung(moiCa)) loi.push('ca có hai chỗ: ' + x);
+for (const x of moiCa) if (!CA[x]) loi.push('ca không có nội dung: ' + x); for (const x of Object.keys(CA)) if (!moiCa.includes(x)) loi.push('ca chưa giao cho việc nào: ' + x);
+for (const m of new Set(doc(path.join(DAY, '../van-hanh-chuoi/BACKLOG.md')).match(/^\| BL-\d+(?= \|)/gm).map((x) => x.slice(2)))) if (!tim.has(m)) loi.push('việc trong BACKLOG chưa có lane: ' + m);
+const MA = /^(BL-\d+|S\d{3}-\w+|L\d-\d+)$/;
+for (const v of VIEC) { const p = v.cho === '—' ? [] : v.cho.split(/, */); for (const x of p) if (MA.test(x) && !tim.has(x)) loi.push(`${v.ma} chờ ${x} không có trong lane nào`); v.con = p.filter((x) => !MA.test(x) || tim.get(x)?.tt !== '✅'); }
+const di = (v, duong = []) => { if (duong.includes(v.ma)) { loi.push('chờ vòng tròn: ' + [...duong, v.ma].join(' → ')); return; } v.cho.split(/, */).forEach((x) => tim.has(x) && di(tim.get(x), [...duong, v.ma])); }; VIEC.forEach((v) => di(v));
+if (loi.length) { console.error([...new Set(loi)].join('\n')); process.exit(1); }
+
+// kết quả ca: báo cáo mới > kết quả lần trước > nguồn ở phase; chưa từng có là CHƯA CHẠY
+const LS = path.join(DAY, 'scoreboard-lich-su.jsonl'), ls = fs.existsSync(LS) ? doc(LS).split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [], KQ = { ...(ls.at(-1)?.ket_qua ?? {}) };
+for (const [k, c] of Object.entries(CA)) { const m = /^(PHASE-\d+) · (\S+)$/.exec(c.nguon); if (m) { const r = JSON.parse(doc(path.join(phase(m[1]), 'scoreboard-lich-su.jsonl')).trim().split('\n').at(-1)).ket_qua[m[2]]; if (r && r.kq !== 'CHUA') KQ[k] = { kq: r.kq, bc: c.nguon, luc: r.luc }; } }
+if (arg('--report')) {
+  const r = JSON.parse(doc(arg('--report'))), luc = gio(new Date(r.startTime)), ts = r.testResults.flatMap((f) => f.assertionResults.map((a) => ({ ten: a.fullName ?? a.title, ok: a.status === 'passed', chay: ['passed', 'failed'].includes(a.status), tep: path.basename(f.name) })));
+  for (const k of Object.keys(CA)) { const t = ts.filter((x) => new RegExp(`(^|[^\\w-])${k}(?![\\w-])`).test(x.ten)), chay = t.filter((x) => x.chay); if (chay.length) KQ[k] = { kq: chay.length === t.length && t.every((x) => x.ok && !x.ten.includes('[lỗ còn]')) ? 'DAT' : 'DO', bc: [...new Set(t.map((x) => x.tep))].join(', '), luc }; }
+}
+const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => KQ[c]?.kq ?? 'CHUA';
+const cham = (vs) => { const b = vs.filter((v) => v.tt !== '⏸'), c = b.flatMap((v) => v.ca), fb = b.length ? b.reduce((s, v) => s + D[v.tt], 0) / b.length : 0; return { diem: 100 * (c.length ? 0.4 * fb + 0.6 * dem(c, (x) => kq(x) === 'DAT') / c.length : fb), b, c }; };
+const tron = (x) => String(Math.round(x * 10) / 10).replace('.', ','), sanSang = (v) => v.tt === '☐' && !v.con.length;
+const L = ['# Scoreboard bốn lane', '', '<!-- Tệp SINH TỰ ĐỘNG: node docs/dac-ta-nghiep-vu/phan-lane/scoreboard.mjs --write. Không sửa tay: sửa lane-*.md hoặc nạp báo cáo test rồi chạy lại. -->', '', 'Điểm = 40% bước (✅ 1 · 🟡 0,5 · ☐ ⛔ 0 · ⏸ không tính) + 60% ca nghiệm thu. Ca chưa chạy tính 0. Cách dùng: [README](README.md).', '', '## Tổng quan', '', '| Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |', '|---|---:|---:|---:|---:|---|---|'], ghi = {}, chi = [];
+for (const l of LANE) {
+  const vs = l.nhom.flatMap((n) => n.viec), t = cham(vs), W = l.nhom.filter((n) => n.ts), w = W.reduce((s, n) => s + n.ts, 0);
+  const diem = w ? W.reduce((s, n) => s + n.ts * cham(n.viec).diem, 0) / w : t.diem, do_ = t.c.filter((c) => kq(c) === 'DO'), xong = t.b.every((v) => v.tt === '✅') && t.c.every((c) => kq(c) === 'DAT');
+  const ngay = vs.filter(sanSang).map((v) => v.ma), lam = dem(t.b, (v) => v.tt === '🟡'), lech = t.b.filter((v) => v.tt === '✅' && v.ca.some((c) => kq(c) !== 'DAT')).map((v) => v.ma);
+  const dg = xong ? 'Hoàn tất' : lech.length ? `Ghi xong nhưng ca chưa đạt: ${lech.join(', ')}` : do_.length ? `Có ca đỏ: ${do_.join(', ')}` : lam ? 'Đang chạy' : ngay.length ? 'Chưa bắt đầu' : 'Bị chặn';
+  ghi[l.so] = +tron(diem).replace(',', '.');
+  L.push(`| [${l.ten.replace(/^Lane (\d) · /, '$1 · ').split(':')[0]}](${l.tep}) | **${tron(diem)}** | ${dem(t.b, (v) => v.tt === '✅')} / ${t.b.length} | ${lam} | ${dem(t.c, (c) => kq(c) === 'DAT')} / ${do_.length} / ${dem(t.c, (c) => kq(c) === 'CHUA')} | ${ngay.join(', ') || '—'} | ${dg} |`);
+  chi.push(`## ${l.ten}`, '', ...(w ? [`Điểm lane tính theo tỷ trọng đã giao (${w}% dự án); đóng góp hiện tại ${tron(diem * w / 100)}% dự án. Nhóm chưa có tỷ trọng không vào điểm.`, ''] : []), '| Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |', '|---|---|---:|---:|---:|', ...l.nhom.map((n) => { const c = cham(n.viec); return `| ${n.ten} | ${n.ghi || 'chưa giao'} | ${tron(c.diem)} | ${dem(c.b, (v) => v.tt === '✅')} / ${c.b.length} | ${dem(c.c, (x) => kq(x) === 'DAT')} / ${c.c.length} |`; }), '', '| Việc | Trạng thái | Còn chờ | Ca nghiệm thu |', '|---|---|---|---|', ...vs.map((v) => `| ${v.ma} | ${v.tt} | ${v.con.map((x) => tim.has(x) && tim.get(x).lane !== l.so ? `**${x}** (lane ${tim.get(x).lane})` : x).join(', ') || '—'} | ${v.ca.map((c) => `${c} ${{ DAT: 'đạt', DO: '**đỏ**', CHUA: 'chưa chạy' }[kq(c)]}`).join(', ') || '—'} |`), '');
+}
+const cho = VIEC.map((v) => ({ v, n: VIEC.filter((x) => x.lane !== v.lane && x.con.includes(v.ma)) })).filter((x) => x.n.length).sort((a, b) => b.n.length - a.n.length);
+L.push('', '## Việc đang chặn lane khác', '', 'Làm trước những việc ở đầu bảng.', '', '| Việc | Của lane | Đang chặn |', '|---|---:|---|', ...cho.map(({ v, n }) => `| ${v.ma} | ${v.lane} | ${n.map((x) => `${x.ma} (lane ${x.lane})`).join(', ')} |`), '', ...chi);
+const chay = Object.entries(KQ).filter(([k]) => CA[k]); L.push('## Ca đã có kết quả', '', ...(chay.length ? ['| Ca | Kết quả | Bằng chứng | Lúc chạy |', '|---|---|---|---|', ...chay.map(([k, r]) => `| ${k} | ${r.kq === 'DAT' ? 'ĐẠT' : '**ĐỎ**'} | ${r.bc} | ${r.luc} |`)] : ['Chưa có ca nào.']), '');
+const ban = { diem: ghi, ket_qua: KQ }, khac = JSON.stringify(ban) !== JSON.stringify({ diem: ls.at(-1)?.diem, ket_qua: ls.at(-1)?.ket_qua }); if (khac) ls.push({ luc: gio(new Date()), ...ban });
+const MD = path.join(DAY, 'SCOREBOARD.md'), than = L.join('\n'), md = `${than}\n## Lịch sử\n\n| Lúc | ${LANE.map((l) => 'Lane ' + l.so).join(' | ')} |\n|---|${LANE.map(() => '---:|').join('')}\n${ls.slice(-10).map((x) => `| ${x.luc} | ${LANE.map((l) => tron(x.diem[l.so] ?? 0)).join(' | ')} |`).join('\n')}\n`;
+console.log(LANE.map((l) => `lane ${l.so}: ${ghi[l.so]}`).join(' · '), `· ${VIEC.length} việc · ${moiCa.length} ca`);
+if (co('--write')) { fs.writeFileSync(MD, md); fs.writeFileSync(LS, ls.map((x) => JSON.stringify(x)).join('\n') + '\n'); }
+if (co('--check') && (!fs.existsSync(MD) || doc(MD).split('\n## Lịch sử')[0] !== than)) { console.error('SCOREBOARD.md cũ hơn dữ liệu: chạy lại với --write'); process.exit(1); }

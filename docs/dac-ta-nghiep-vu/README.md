@@ -10,6 +10,8 @@ Bốn tài liệu nghiệp vụ, viết từ yêu cầu của người dùng. M�
 | Vận hành chuỗi cửa hàng: 12 màn, prototype bấm thử, hiện trạng, backlog <!-- [2026-12-20 01:52 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — thêm bộ mockup vận hành chuỗi --> | [PDF](van-hanh-chuoi/van-hanh-chuoi.pdf), [cách mở](van-hanh-chuoi/README.md) | [Markdown](van-hanh-chuoi/van-hanh-chuoi.md) | Bổ sung bốn Silk; đề xuất hai ứng viên |
 | Không gian làm việc: ghế, thẻ, phiếu làm dở, bàn giao; 6 màn, prototype bấm thử <!-- [2026-12-20 04:37 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — thêm bộ không gian làm việc --> | [PDF](khong-gian-lam-viec/khong-gian-lam-viec.pdf), [cách mở](khong-gian-lam-viec/README.md) | [Markdown](khong-gian-lam-viec/khong-gian-lam-viec.md) | Bổ sung một Silk; đề xuất một ứng viên |
 
+Ai làm việc nào và tới đâu: [phân lane](phan-lane/README.md), [scoreboard](phan-lane/SCOREBOARD.md).
+
 Cả bốn là **bản nháp** và chưa có mã; riêng mockup vận hành chuỗi (12 màn) và không gian làm việc (6 màn) đã được chủ dự án duyệt. Tên và số liệu là dữ liệu mẫu. Nghiệp vụ được giữ chỗ làm thì phiếu ở [docs/nghiem-thu](../nghiem-thu/README.md) là bản chốt, không phải tài liệu ở đây.
 
 Sửa tệp Markdown rồi xuất lại bằng `node skills/business-specification/xuat-pdf.mjs <tệp>.md`, đừng sửa riêng từng bản. <!-- [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->

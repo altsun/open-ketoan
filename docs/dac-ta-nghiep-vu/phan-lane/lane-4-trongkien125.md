@@ -1,0 +1,35 @@
+# Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
+<!-- [2026-12-20 07:12 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chia 29 việc thành bốn lane, scoreboard cho từng lane -->
+
+**Phạm vi:** `modules/tra-cuu/**`, `modules/phan-quyen/**`, cơ cấu tổ chức, hàng việc, khoá kỳ, báo cáo tổng hợp. Đổi bộ tính quyền của lõi thì chuyển lane 1.
+
+**Làm trước:** BL-17. Không chờ ai, và bàn làm việc của lane 2 cần nó.
+
+## A. Kiểm soát và xử lý ngoại lệ
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | L1-07, L1-09 | UAT35, UAT36, UAT37 | ☐ |
+| BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ☐ |
+
+## B. Tổ chức, phân quyền, công việc
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-17 | Việc đúng ghế, đúng phía; thêm nguồn chuyển kho, nộp tiền. Phần hạn làm sau L1-07 | — | UAT30, UAT33 | ☐ |
+| BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | Thuy2k trả chỗ DM16 ở CLAIMS | UAT25, UAT26, UAT27 | ☐ |
+| BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | ☐ |
+| BL-16 | Giải thích quyền, hạn mức theo người, uỷ quyền theo giờ, quyền lúc ký, trên HT12 | L1-02, L1-04, L1-05 | UAT28, UAT29, UAT31, UAT32 | ☐ |
+
+## C. Khoá kỳ và BCTC tổng hợp
+
+| Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
+|---|---|---|---|---|
+| BL-11 | Đơn vị nào khoá được kỳ, đơn vị nào còn vướng | BL-02, BL-08 | UAT56 | ☐ |
+| BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 | ☐ |
+
+## Ca nghiệm thu riêng của lane
+
+| Ca | Kết quả mong đợi | Nguồn kết quả |
+|---|---|---|
+| L4-C01 | Người lập phiếu chuyển kho không tự duyệt xuất được | PHASE-028 · BL-H4 |
