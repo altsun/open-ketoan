@@ -24,7 +24,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-17 | Việc đúng ghế, đúng phía; thêm nguồn chuyển kho, nộp tiền. Phần hạn làm sau L1-07 | — | UAT30, UAT33 | ☐ |
-| BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | Thuy2k trả chỗ DM16 ở CLAIMS | UAT25, UAT26, UAT27 | ☐ |
+| BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | — <!-- [2026-12-21 12:02 AM Nguyễn Văn Thủy] BL-15 — DM16 đã trả chỗ ở CLAIMS ngày 20/12 (dòng KHO13 + DM16), bỏ điều kiện chờ --> | UAT25, UAT26, UAT27 | ☐ |
 | BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | ☐ |
 | BL-16 | Giải thích quyền, hạn mức theo người, uỷ quyền theo giờ, quyền lúc ký, trên HT12 | L1-02, L1-04, L1-05 | UAT28, UAT29, UAT31, UAT32 | ☐ |
 
