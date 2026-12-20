@@ -490,12 +490,13 @@ export async function createTransfer(trx: Db, auth: AuthContext, input: Transfer
   const draft = d.mode === 'draft';
   if (!draft) chuaTachZ(d.reasonCode, d.lines);
   const receive = !draft && (d.receiveNow ?? sameBranch);
+  // [2026-12-20 09:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: *_actor giữ mã người (auth.actor), *_by vẫn là tên hiển thị; chưa có luật nào đọc, P4 dùng để tách người lập và người duyệt
   const id = (await sql<{ id: string }>`
     INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, from_warehouse, to_branch_code, to_warehouse, reason_code, note, status, lines,
-                                     received_date, received_by, out_doc_key, in_doc_key, created_by, updated_by)
+                                     received_date, received_by, out_doc_key, in_doc_key, created_by, updated_by, created_actor, edited_actor, shipped_actor)
     VALUES (${auth.tenantId}, ${docNo}, ${d.docDate}::date, ${d.fromBranchCode}, ${fromWh}, ${d.toBranchCode}, ${toWh}, ${d.reasonCode ?? null}, ${d.note},
             ${draft ? 'draft' : receive ? 'received' : 'shipped'}, ${JSON.stringify(d.lines)}::jsonb, ${receive ? d.docDate : null}::date, ${receive ? auth.actorName || auth.actor : null},
-            '', '', ${auth.actorName || auth.actor}, ${auth.actorName || auth.actor})
+            '', '', ${auth.actorName || auth.actor}, ${auth.actorName || auth.actor}, ${auth.actor}, ${auth.actor}, ${draft ? null : auth.actor})
     RETURNING id::text`.execute(trx)).rows[0]!.id;
   await sql`UPDATE stock_transfer_docs SET out_doc_key = ${`erp:ck:${id}:out`}, in_doc_key = ${`erp:ck:${id}:in`} WHERE id = ${id}::bigint`.execute(trx);
   const r = await load(trx, auth.tenantId, id);
@@ -519,12 +520,12 @@ export async function tachZTransfer(trx: Db, auth: AuthContext, id: string) {
   if (!khongXuat.length) throw Errors.validation('Phiếu không có dòng nào bỏ tích Xuất VAT');
   const soZ = `${cur.doc_no}Z`;
   if (!coXuat.length) {
-    await touch(trx, auth, id, { doc_no: soZ, reason_code: 'KHONG-HD', lines: dongTheoLyDo('KHONG-HD', khongXuat) });
+    await touch(trx, auth, id, { doc_no: soZ, reason_code: 'KHONG-HD', lines: dongTheoLyDo('KHONG-HD', khongXuat), edited_actor: auth.actor });
     return { main: null, z: await getTransfer(trx, auth.tenantId, id) };
   }
   const z = await createTransfer(trx, auth, { docNo: soZ, docDate: cur.doc_date, fromBranchCode: cur.from_branch_code, fromWarehouse: cur.from_warehouse, toBranchCode: cur.to_branch_code,
     toWarehouse: cur.to_warehouse, reasonCode: 'KHONG-HD', note: [`Hàng không xuất VAT tách từ ${cur.doc_no}`, cur.note].filter(Boolean).join(' — '), lines: khongXuat, mode: 'draft' });
-  await touch(trx, auth, id, { lines: coXuat });
+  await touch(trx, auth, id, { lines: coXuat, edited_actor: auth.actor });
   await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.transfer:${z.id}`}, ${`kho.transfer:${id}`}, 'source', ${auth.actor})`.execute(trx);
   return { main: await getTransfer(trx, auth.tenantId, id), z };
 }
@@ -541,7 +542,7 @@ export async function shipTransfer(trx: Db, auth: AuthContext, id: string, recei
   if (cur.status !== 'draft') throw Errors.conflict('Chỉ duyệt xuất phiếu nháp');
   chuaTachZ(cur.reason_code, cur.lines);
   const receive = receiveNow ?? cur.from_branch_code === cur.to_branch_code;
-  await touch(trx, auth, id, receive ? { status: 'received', received_date: cur.doc_date, received_by: auth.actorName || auth.actor } : { status: 'shipped' });
+  await touch(trx, auth, id, receive ? { status: 'received', received_date: cur.doc_date, received_by: auth.actorName || auth.actor, shipped_actor: auth.actor } : { status: 'shipped', shipped_actor: auth.actor });
   const r = await load(trx, auth.tenantId, id);
   await postOut(trx, auth, r);
   if (receive) await postIn(trx, auth, r);
@@ -578,7 +579,7 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   });
   await touch(trx, auth, id, {
     doc_no: docNo, doc_date: d.docDate, from_branch_code: d.fromBranchCode, from_warehouse: fromWh, to_branch_code: d.toBranchCode, to_warehouse: toWh,
-    reason_code: lyDo, note: d.note, lines,
+    reason_code: lyDo, note: d.note, lines, edited_actor: auth.actor,
   });
   if (cur.status === 'received' && cur.received_date && cur.received_date < d.docDate) await touch(trx, auth, id, { received_date: d.docDate });
   if (cur.status === 'draft' && d.mode === 'ship') return shipTransfer(trx, auth, id, d.receiveNow);

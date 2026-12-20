@@ -10,7 +10,7 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Điểm | **87 / 100** |
-| Bước | 17 ✅ · 11 🟡 · 2 chưa / 30 |
+| Bước | 18 ✅ · 11 🟡 · 2 chưa / 31 |
 | Ca nghiệm thu | 17 đạt · 1 đỏ · 0 chưa chạy / 18 |
 | Lỗ đã chứng minh, chưa vá | BL-H4 |
 | Ca nền hồi quy | không |
@@ -49,7 +49,8 @@
 | S028-27 | P3 phân quyền chuỗi, phương án A ([82 §5](82-B-LITE-CHUOI-PHAN-QUYEN.md)): 4 quyền KHO01 mới (`duyet-xuat`,… | ✅ |
 | S028-28 | Lệnh `settle` (PHASE-048 W4b) theo phía bên nhận: thêm vào `LENH_BEN_NHAN`, ca H9 trong `kho01-pham-vi-theo… | ✅ |
 | S028-29 | Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được ([82 §4](82-B-LITE-CHUOI-PH… | ✅ |
-| S028-30 | Δ5: phiếu chuyển kho giữ mã người ổn định `created_actor`, `edited_actor`, `shipped_actor` (0261, [82 §3](8… | ☐ |
+| S028-30 | Δ5: phiếu chuyển kho giữ mã người ổn định `created_actor`, `edited_actor`, `shipped_actor` (0261, [82 §3](8… | ✅ |
+| S028-31 | Đăng ký chi nhánh của bản ghi (`dangKyChiNhanhBanGhi`) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng | ☐ |
 
 ## Ca nghiệm thu
 
@@ -83,3 +84,5 @@
 | 2026-12-19 09:18 PM | 2026-12-19 09:07 PM | 84 | 12 / 1 / 0 |
 | 2026-12-20 12:06 AM | 2026-12-19 11:21 PM | 85 | 16 / 1 / 0 |
 | 2026-12-20 08:57 AM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
+| 2026-12-20 11:58 AM | 2026-12-20 12:43 AM | 88 | 17 / 1 / 0 |
+| 2026-12-20 12:10 PM | 2026-12-20 12:43 AM | 87 | 17 / 1 / 0 |
