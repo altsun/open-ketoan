@@ -4,7 +4,7 @@
 > **Việc lộ trình:** — (dòng ở [phases/README](../README.md))
 > **Checklist công bố:** —
 > **Phân hệ:** chung-tu · kho
-> **Trạng thái:** 🟡 còn ba việc: S048-8 (chờ open-silk 0.9.8), S048-12b (cửa nạp), S048-18 (P0, Q1–Q6 đã chốt, chờ 0259 vào `main`); các đợt khác xong, S048-16 / S048-17 chuyển sang PHASE-032 <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau W5 --> <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau khi chốt D048-8 / D048-9 -->
+> **Trạng thái:** 🟡 P0 xong (#2140); còn S048-8 (chờ open-silk 0.9.8) và S048-19..22 (sau P0) <!-- [2026-12-20 08:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 xong -->; các đợt khác xong, S048-16 / S048-17 chuyển sang PHASE-032 <!-- [2026-12-20 12:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau W5 --> <!-- [2026-12-19 03:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — trạng thái sau khi chốt D048-8 / D048-9 -->
 > **Nền:** open-ketoan `origin/main` `c1b8f205` · `@bizcity/*` 0.9.4
 > **Quyết định:** [ADR-0040](../../adr/ADR-0040-document-framework-lean.md) (D048-1..7 chấp nhận 2026-12-18; D048-8 = A1, D048-9 = phương án c, D048-10 = A chốt 2026-12-19)
 > **Liên quan:** [PHASE-029](../PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) (lịch sử chứng từ) · [PHASE-040](../PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/README.md) (trụ cột X) · [PHASE-032](../PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) (Inventory Engine)
