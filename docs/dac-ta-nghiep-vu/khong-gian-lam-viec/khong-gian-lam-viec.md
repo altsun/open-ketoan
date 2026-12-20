@@ -1,8 +1,9 @@
 <!-- [2026-12-20 04:37 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bộ mockup, nghiệp vụ, hiện trạng không gian làm việc -->
+<!-- [2026-12-20 07:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — chủ dự án duyệt mockup sáu màn, chốt Q-11, Q-12, Q-13 -->
 
 # Không gian làm việc: ghế, thẻ, phiếu làm dở và bàn giao
 
-Ngày 20/12/2026 · Phiên bản 0.1 · **Bản nháp, chờ chủ dự án duyệt** · Dữ liệu trong tài liệu là dữ liệu giả lập
+Ngày 20/12/2026 · Phiên bản 0.2 · **Chủ dự án đã duyệt mockup 6 màn ngày 20/12/2026; chưa nghiệm thu trên phần mềm thật** · Dữ liệu trong tài liệu là dữ liệu giả lập
 
 > Yêu cầu: bổ sung mockup, nghiệp vụ và tài liệu cho không gian làm việc (workspace), nối tiếp bộ 12 màn vận hành chuỗi đã duyệt ngày 20/12/2026.
 
@@ -324,7 +325,7 @@ Vùng khoanh đỏ có số là phần đề xuất bổ sung. Ảnh cỡ lớn 
 
 | Mã | Quy tắc | Trạng thái |
 |---|---|---|
-| R13 | Mọi thao tác ghi làm với đúng một ghế. Việc thì đếm ở mọi ghế đang giữ | Đề xuất, Q-11 |
+| R13 | Mọi thao tác ghi làm với đúng một ghế. Việc thì đếm ở mọi ghế đang giữ | Đã chốt (Q-11) |
 | R14 | Đổi ghế không đổi đơn vị, kho, kỳ của phiếu đang dở | Đề xuất |
 | R15 | Ghế hết hạn hoặc bị thu hồi thì rời ngay và nói lý do. Không chờ người dùng tải lại trang | Đề xuất |
 | R16 | Phiếu dở thuộc về người, không thuộc về máy | Đề xuất |
@@ -391,7 +392,7 @@ Mã tiếp theo FR21–FR62 của tài liệu vận hành chuỗi.
 | Bộ lọc dùng chung | Chưa có | Tên, điều kiện lọc, vai được dùng. Không lưu kết quả |
 | Nhật ký ghế và máy | Nhật ký thao tác có người thực hiện | Ghế, máy, mã phiếu dở gốc |
 
-Phiếu làm dở có thể chứa số tiền và tên đối tác, nên lưu trên máy chủ phải tách theo bộ sổ và theo người, có hạn giữ (Q-12). Không lưu phiếu dở vào bảng chứng từ hay bảng sổ.
+Phiếu làm dở có thể chứa số tiền và tên đối tác, nên lưu trên máy chủ phải tách theo bộ sổ và theo người, giữ 30 ngày kể từ lần lưu cuối và nhắc trước 7 ngày (Q-12 đã chốt). Không lưu phiếu dở vào bảng chứng từ hay bảng sổ.
 
 ## 13. Ảnh hưởng kế toán
 
@@ -477,12 +478,12 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 | Quy tắc và ví dụ | 15 | Đã đặc tả | 10,5 | R13–R22, mục 10 |
 | Yêu cầu chức năng | 10 | Đã đặc tả | 7 | 21 yêu cầu, yêu cầu nào cũng có ca nghiệm thu |
 | Kế toán và toàn vẹn dữ liệu | 10 | Đã đặc tả | 7 | Mục 13; không chạm luật ghi sổ |
-| Ngoại lệ và phân quyền | 10 | Một phần | 4 | Q-11, Q-12, Q-13 chưa chốt |
+| Ngoại lệ và phân quyền | 10 | Đã đặc tả | 7 | Q-11, Q-12, Q-13 đã chốt |
 | Nghiệm thu | 10 | Đã đặc tả | 7 | 21 ca, chưa chạy trên phần mềm thật |
 | Truy vết và Silk | 5 | Đã đặc tả | 3,5 | Mục 4, 20 |
-| **Cộng** | **100** | | **67** | |
+| **Cộng** | **100** | | **70** | |
 
-**Chưa sẵn sàng triển khai cả bộ:** BL-23 chờ Q-11; BL-24 chờ Q-12, Q-13. Riêng BL-20 và BL-21 là sửa lỗi, không phụ thuộc câu hỏi nào nên làm được ngay.
+**Không còn câu hỏi nghiệp vụ nào chặn.** Từng việc vẫn phải giữ chỗ và chờ các phụ thuộc ghi ở backlog. BL-20 và BL-21 là sửa lỗi, làm được ngay.
 
 ## 18. Bảng điểm Silk
 
@@ -494,16 +495,18 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 | Delta | 10 quy tắc mới đề xuất |
 | Traceability | 21 / 21 yêu cầu có nguồn và ca nghiệm thu |
 | Continuity | EVOLVE một Silk; một ứng viên mới |
-| Handoff Readiness | Đủ khối bàn giao; 3 câu hỏi chặn một phần |
+| Handoff Readiness | Đủ khối bàn giao; còn 3 câu hỏi mở, không câu nào chặn |
 | Rediscovery Cost Saved | Chưa đo |
 
 ## 19. Điều cần quyết
 
+**Chủ dự án chốt ngày 20/12/2026:** Q-11, Q-12, Q-13 theo cột Đề xuất. Q-14, Q-15, Q-16 chưa chốt và không chặn.
+
 | Mã | Câu hỏi | Đề xuất | Ai quyết | Chặn |
 |---|---|---|---|---|
-| Q-11 | Người giữ nhiều ghế thì dùng quyền của một ghế hay cộng mọi ghế? | Đếm việc ở mọi ghế; thao tác ghi dùng đúng một ghế | Chủ dự án | BL-23 |
-| Q-12 | Giữ phiếu dở bao lâu? | 30 ngày kể từ lần lưu cuối, nhắc trước 7 ngày | Kế toán trưởng | BL-24 |
-| Q-13 | Người nghỉ đột xuất thì ai mở phiếu dở của họ? | Quản lý chỉ thấy loại phiếu và giờ lưu; kế toán trưởng mở được, phải ghi lý do | Chủ dự án | BL-24 |
+| Q-11 | Người giữ nhiều ghế thì dùng quyền của một ghế hay cộng mọi ghế? | Đếm việc ở mọi ghế; thao tác ghi dùng đúng một ghế | Chủ dự án | Đã chốt |
+| Q-12 | Giữ phiếu dở bao lâu? | 30 ngày kể từ lần lưu cuối, nhắc trước 7 ngày | Kế toán trưởng | Đã chốt |
+| Q-13 | Người nghỉ đột xuất thì ai mở phiếu dở của họ? | Quản lý chỉ thấy loại phiếu và giờ lưu; kế toán trưởng mở được, phải ghi lý do | Chủ dự án | Đã chốt |
 | Q-14 | Bao lâu thì tự khoá màn? | 10 phút ở cửa hàng và kho, 30 phút ở văn phòng | Kế toán trưởng | Không |
 | Q-15 | Ai được sửa mẫu bàn của từng vai? | Kế toán trưởng | Chủ dự án | Không |
 | Q-16 | Trang đầu gọi là gì? | "Bàn làm việc", thay Tổng quan; không thêm mục menu | Chủ dự án | Không |
@@ -526,9 +529,9 @@ silk_handoff:
   exceptions: [EX09, EX10, EX11, EX12, EX13, EX14, EX15, EX16]
   requirements: [FR63, FR64, FR65, FR66, FR67, FR68, FR69, FR70, FR71, FR72, FR73, FR74, FR75, FR76, FR77, FR78, FR79, FR80, FR81, FR82, FR83]
   uat: [UAT63, UAT64, UAT65, UAT66, UAT67, UAT68, UAT69, UAT70, UAT71, UAT72, UAT73, UAT74, UAT75, UAT76, UAT77, UAT78, UAT79, UAT80, UAT81, UAT82, UAT83]
-  confirmed: []
-  open_decisions: [Q-11, Q-12, Q-13, Q-14, Q-15, Q-16]
-  blocking: [Q-11, Q-12, Q-13]
+  confirmed: [R13, Q-11, Q-12, Q-13]
+  open_decisions: [Q-14, Q-15, Q-16]
+  blocking: []
   sources:
     - docs/phases/PHASE-047-VIEW-FRAMEWORK/00-CHUAN-VIEW-FRAMEWORK-v0.9.md
     - docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/82-B-LITE-CHUOI-PHAN-QUYEN.md

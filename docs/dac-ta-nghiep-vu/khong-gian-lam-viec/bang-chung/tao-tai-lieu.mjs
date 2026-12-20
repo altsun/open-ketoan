@@ -29,4 +29,4 @@ const hinh = (ghi) => {
     + mt('M142 70H248', 'Lưu dở', 195, 62) + mt('M410 70H558', 'Mở lại', 484, 62) + mt('M750 70H898', 'Còn đúng', 824, 62) + mt('M300 100V208', 'Bàn giao', 268, 158) + mt('M360 208V102', 'Nhận hoặc trả', 408, 158) + mt('M655 100V208', 'Đã khác', 688, 158) + mt('M750 240H898', 'Bỏ', 824, 232) + mt('M558 240H412', 'Giao', 485, 232)
     + chu(12, 306, 'Chỉ bước "Ghi chính thức" mới sinh số chứng từ, đổi tồn kho và đổi sổ.', 'fill="#556" font-size="12"')));
 };
-await taoTaiLieu({ GOC: path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), GC: globalThis.GCW, CANH, TEN, CHU, BL, tep: 'khong-gian-lam-viec', ten: 'Không gian làm việc', ngan: 'Không gian làm việc', soMan: 6, font: '../van-hanh-chuoi/prototype/font', duyet: 'Bản nháp, chờ chủ dự án duyệt', hinh });
+await taoTaiLieu({ GOC: path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), GC: globalThis.GCW, CANH, TEN, CHU, BL, tep: 'khong-gian-lam-viec', ten: 'Không gian làm việc', ngan: 'Không gian làm việc', soMan: 6, font: '../van-hanh-chuoi/prototype/font', duyet: 'Chủ dự án đã duyệt mockup, chưa nghiệm thu trên phần mềm thật', hinh });

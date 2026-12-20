@@ -1,7 +1,7 @@
 # Không gian làm việc: mockup, hiện trạng và nghiệp vụ
 <!-- [2026-12-20 04:37 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bộ mockup, nghiệp vụ, hiện trạng không gian làm việc -->
 
-Sáu màn về ghế đang ngồi, thẻ, phiếu làm dở, khung chứng từ, mẫu bàn theo vai và máy dùng chung. Nối tiếp [bộ 12 màn vận hành chuỗi](../van-hanh-chuoi/README.md). **Bản nháp, chờ chủ dự án duyệt. Mọi số liệu và tên là giả lập. Prototype không phải chức năng đã triển khai.**
+Sáu màn về ghế đang ngồi, thẻ, phiếu làm dở, khung chứng từ, mẫu bàn theo vai và máy dùng chung. Nối tiếp [bộ 12 màn vận hành chuỗi](../van-hanh-chuoi/README.md). **Mọi số liệu và tên là giả lập. Prototype không phải chức năng đã triển khai.** Chủ dự án đã duyệt mockup ngày 20/12/2026; chưa nghiệm thu trên phần mềm thật.
 
 ## Mở ở đâu
 
