@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/mua-hang
+// [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: sự việc mang sourceRef.version = số bản của phiếu nguồn
 /**
  * DUYỆT chứng từ mua hàng = GHI SỔ THẬT qua lõi có sẵn (không có sổ riêng):
  *   nhập mua, chi phí mua hàng    → chứng từ "purchase" qua cổng chứng từ (bút toán, sổ hoá đơn mua vào, công nợ, kho, lô)
@@ -115,6 +116,12 @@ async function ingest(trx: Db, auth: AuthContext, raw: Record<string, unknown>, 
   if (policyRefs.length) raw = { ...raw, policyRefs };
   // Phân kho của phiếu mua → từng dòng hàng (dòng chưa ghi kho riêng).
   if (warehouseCode && Array.isArray(raw.lines)) raw = { ...raw, lines: (raw.lines as Record<string, unknown>[]).map((l) => (l.warehouseCode ? l : { ...l, warehouseCode })) };
+  // Số bản của phiếu mua tại lúc dựng sự việc (PHASE-048 S048-8, D048-10): bản nháp đang được duyệt là nội dung sinh ra bút toán.
+  const src = raw.sourceRef as { type?: string; id?: string } | undefined;
+  if (src?.type === 'purchase_document') {
+    const b = (await sql<{ version: number }>`SELECT version FROM business_documents WHERE tenant_id = ${auth.tenantId} AND doc_ref = ${`mua-hang.document:${src.id}`}`.execute(trx)).rows[0];
+    if (b) raw = { ...raw, sourceRef: { ...src, version: Number(b.version) } };
+  }
   const parsed = ingestDocumentSchema.safeParse(raw);
   if (!parsed.success) throw Errors.validation('Chứng từ kế toán dựng từ phiếu mua không đúng khuôn', zodIssueTexts(parsed.error));
   const doc = parsed.data as IngestDocument;
