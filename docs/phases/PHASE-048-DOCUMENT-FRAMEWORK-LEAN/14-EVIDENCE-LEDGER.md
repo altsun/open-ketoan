@@ -52,3 +52,5 @@ Mỗi dòng ghi: lúc chạy, commit, lệnh, kết quả. Không ghi dòng cho 
 | 2026-12-19 | `04529bf9` | xem trên trình duyệt, dữ liệu thử | HT18, TC02 hai tab, hộp chứng từ hiện đúng, không lỗi console. HH01 mới xem ở kỳ rỗng; thứ tự cột và nhãn đầu xuất / nhận sửa sau lần chụp cuối chưa xem lại |
 <!-- [2026-12-20 12:54 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — bằng chứng P0 sau khi gộp 0259 và W5 -->
 | 2026-12-20 | `09f72dc63` (P0 + 0259 + W5), chạy lại `p0` ở `22153c21a` | `vitest run` từ `apps/api`, CSDL mới mỗi nhóm: p0-doi-soat, s10, w5 · w3, w4, cash-internal, kho01-tach-quyen, lo-hang · costing, inventory, s045-4, gates | 31 đạt + 1 todo (T24) · 48/48 · 59/59. Tệp `p0`: lượt đầu tiến trình test chết đột ngột ("Worker exited unexpectedly"), chạy lại riêng 9/9 |
+<!-- [2026-12-20 08:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — bằng chứng #2140 -->
+| 2026-12-20 | `85251ed32` | `npm run typecheck`; `selfcheck`; cổng trước khi đẩy | typecheck 1 lỗi có sẵn `nhan-su-b9.test.ts(209)`; selfcheck 3 đỏ giống `main`, đỏ mới 0; hồi quy theo ca UNKNOWN (hết trần 30 phút), không tính là đạt |

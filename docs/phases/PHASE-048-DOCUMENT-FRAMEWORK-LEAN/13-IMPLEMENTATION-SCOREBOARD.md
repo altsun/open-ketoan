@@ -69,3 +69,6 @@ Blocker P0 còn lại, điểm cao không bù được:
 3. QR / POS về tài khoản công ty chỉ có bút toán phía shop.
 4. Bán nội bộ (XCN) chỉ có bút toán bên bán.
 5. Chưa đối chiếu với HTsoft trên dữ liệu thật.
+
+<!-- [2026-12-20 08:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0 vào main -->
+**Sau #2140:** cột "Nhánh P0" (63) nay là điểm của `main`.
