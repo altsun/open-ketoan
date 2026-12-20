@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 37
+      "count": 36
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 459
+      "count": 460
     }
   ],
   "items": [
@@ -6217,15 +6217,9 @@
       "phase": "PHASE-028",
       "title": "Δ5: phiếu chuyển kho giữ mã người ổn định createdactor, editedactor, shippedactor (0261, 82 §3); chưa đổi quyền, dữ liệu cho P4",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "feat/s028-30-ma-nguoi-kho01",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-028 · S028-30 — Δ5: mã người ổn định trên phiếu chuyển kho (82 §3)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
