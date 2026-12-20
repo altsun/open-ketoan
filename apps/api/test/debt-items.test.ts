@@ -2,18 +2,19 @@
  * Khoản công nợ theo chứng từ và đối trừ (kế hoạch Đợt 3, hạng mục 3.1, 3.4).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { db } from '../src/db/client.js';
 import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 const voucher = (docType: string, docDate: string, description: string, lines: Record<string, unknown>[], extra: Record<string, unknown> = {}) =>
   call(ctx, 'POST', '/api/v1/vouchers', { docType, branchCode: 'CN01', docDate, description, partnerCode: 'KH-N', lines, ...extra });
-const items = async (q = '&status=all') => (await call(ctx, 'GET', `/api/v1/debt-items?partnerCode=KH-N${q}`)).body;
+const items = async (q = '&status=all', partner = 'KH-N') => (await call(ctx, 'GET', `/api/v1/debt-items?partnerCode=${partner}${q}`)).body;
 const brief = (rows: { docNo: string; side: string; amount: number; remaining: number }[]) => rows.map((r) => `${r.side} ${r.amount} còn ${r.remaining}`);
 
 let inv1 = '', inv2 = '', pay = '';
 beforeAll(async () => {
   ctx = await setupTenant();
-  await call(ctx, 'PUT', '/api/v1/partners/KH-N', { name: 'Khách nợ', kind: 'customer', paymentTermDays: 30 });
+  for (const code of ['KH-N', 'KH-V', 'KH-O', 'KH-D']) await call(ctx, 'PUT', `/api/v1/partners/${code}`, { name: 'Khách nợ', kind: 'customer', paymentTermDays: 30 });
 });
 afterAll(async () => {
   await ctx.app.close();
@@ -43,8 +44,18 @@ describe('Khoản công nợ theo chứng từ', () => {
     pay = all.data.find((x: { side: string }) => x.side === 'credit').id;
     const used = await call(ctx, 'GET', `/api/v1/debt-items/${inv2}/allocations`);
     expect(used.body.data).toEqual([expect.objectContaining({ amount: 2000000, isAuto: false, docDate: '2026-10-05' })]);
-    const tooMuch = await voucher('receipt', '2026-10-06', 'Thu quá', [{ debitAccount: '1111', creditAccount: '1311', amount: 100000 }], { settle: [{ debtItemId: inv2, amount: 100000 }] });
-    expect(tooMuch.status).toBe(400);
+  });
+
+  // [2026-12-20 09:34 AM Johnny Chu - Chu Hoàng Anh] Silk accounting.debt-reconciliation R03 — từ 9cac856b3 (Nguyễn Văn Thủy) thu / trả vượt không bị chặn; ca cũ còn đòi 400 làm đỏ cả năm ca sau
+  it('thu vượt: không chặn, chỉ trừ tới hết nợ của chứng từ, phần dư nằm lại trên phiếu thành trả trước', async () => {
+    const who = { partnerCode: 'KH-V' };
+    expect((await voucher('manual', '2026-09-01', 'Bán nợ', [{ debitAccount: '1311', creditAccount: '51111', amount: 1000000 }], who)).status).toBe(201);
+    const inv = (await items('&status=all', 'KH-V')).data[0].id;
+    const over = await voucher('receipt', '2026-10-06', 'Thu vượt', [{ debitAccount: '1111', creditAccount: '1311', amount: 1500000 }], { ...who, settle: [{ debtItemId: inv, amount: 1500000 }] });
+    expect(over.status, JSON.stringify(over.body)).toBe(201);
+    const all = await items('&status=all', 'KH-V');
+    expect(brief(all.data).sort()).toEqual(['credit 1500000 còn 500000', 'debit 1000000 còn 0']);
+    expect((await call(ctx, 'GET', `/api/v1/debt-items/${inv}/allocations`)).body.data).toEqual([expect.objectContaining({ amount: 1000000 })]);
   });
 
   it('tự đối trừ theo hạn cũ trước; gỡ được', async () => {
@@ -57,6 +68,18 @@ describe('Khoản công nợ theo chứng từ', () => {
     expect((await items('&status=open')).meta).toMatchObject({ debitRemaining: 3000000, creditRemaining: 500000 });
   });
 
+  // [2026-12-20 09:34 AM Johnny Chu - Chu Hoàng Anh] Silk accounting.debt-reconciliation R04 — hai khoản mở, khoản lập SAU lại đến hạn TRƯỚC: xếp theo ngày chứng từ sẽ chọn nhầm khoản
+  it('tự đối trừ: khoản đến hạn trước được trừ trước, không theo ngày chứng từ', async () => {
+    const who = { partnerCode: 'KH-O' };
+    const sell = (date: string, dueDate: string, amount: number) => voucher('manual', date, 'Bán nợ', [{ debitAccount: '1311', creditAccount: '51111', amount }], { ...who, dueDate });
+    expect((await sell('2026-09-01', '2026-12-31', 1000000)).status).toBe(201);
+    expect((await sell('2026-09-20', '2026-10-15', 700000)).status).toBe(201);
+    expect((await voucher('receipt', '2026-10-05', 'Thu chưa chỉ định', [{ debitAccount: '1111', creditAccount: '1311', amount: 800000 }], who)).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/debt-allocations/auto', { partnerCode: 'KH-O' })).body.data.count).toBe(2);
+    const debits = (await items('&status=all', 'KH-O')).data.filter((x: { side: string }) => x.side === 'debit');
+    expect(debits.map((x: { dueDate: string; remaining: number }) => [x.dueDate, x.remaining]).sort()).toEqual([['2026-10-15', 0], ['2026-12-31', 900000]]);
+  });
+
   it('đối trừ tay: phải cùng tài khoản, không vượt phần còn lại', async () => {
     const over = await call(ctx, 'POST', '/api/v1/debt-allocations', { pairs: [{ debitItemId: inv1, creditItemId: pay, amount: 600000 }] });
     expect(over.status).toBe(400);
@@ -64,6 +87,22 @@ describe('Khoản công nợ theo chứng từ', () => {
     expect(same.status).toBe(400);
     expect((await call(ctx, 'POST', '/api/v1/debt-allocations', { pairs: [{ debitItemId: inv1, creditItemId: pay, amount: 500000 }] })).status).toBe(201);
     expect((await items('&status=open')).meta).toMatchObject({ debitRemaining: 2500000, creditRemaining: 0 });
+  });
+
+  // [2026-12-20 09:34 AM Johnny Chu - Chu Hoàng Anh] Silk accounting.debt-reconciliation R02 — khoản nợ dẫn xuất từ sổ: số bị hỏng không sống qua lần định khoản sau
+  it('khoản nợ dựng lại từ sổ: số bị sửa sai (giả lập hỏng dữ liệu) được thay bằng số trên sổ khi chứng từ định khoản lại', async () => {
+    const buy = (version: number, amount: number) => call(ctx, 'POST', '/api/v1/documents', {
+      docType: 'purchase', docKey: 'NO-DUNG-LAI', docNo: 'NO-DUNG-LAI', version, branchCode: 'CN01', docDate: '2026-09-01', partner: { code: 'KH-D', name: 'Bên bán nợ' },
+      lines: [{ lineKey: 'l1', sku: 'SUA01', name: 'Sữa bột 900g', unit: 'Hộp', qty: 20, amountBeforeTax: amount, taxCode: 'V08', taxAmount: 0 }], totals: { beforeTax: amount, tax: 0, total: amount },
+    });
+    const bought = await buy(1, 1200000);
+    expect(bought.body.data?.status, JSON.stringify(bought.body)).toBe('posted');
+    const id = (await items('&status=all', 'KH-D')).data[0].id as string;
+    await db.updateTable('debt_items').set({ amount: 1 }).where('id', '=', id).execute();
+    expect(brief((await items('&status=all', 'KH-D')).data)).toEqual(['credit 1 còn 1']);
+    const again = await buy(2, 1300000);
+    expect(again.body.data?.status, JSON.stringify(again.body)).toBe('posted');
+    expect(brief((await items('&status=all', 'KH-D')).data)).toEqual(['credit 1300000 còn 1300000']);
   });
 
   it('tổng còn lại của khoản mở bằng số dư tài khoản công nợ; quá hạn tính theo hạn thanh toán', async () => {

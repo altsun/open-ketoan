@@ -1,7 +1,8 @@
 # PHASE-025 — Accounting Continuity: liên tục kế toán, lineage giá vốn, kiểm chuẩn vòng đời (Gate C)
 <!-- [2026-11-03 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — mở phase theo chỉ đạo chủ dự án: Accounting Continuity là trụ cột Core; lineage mua → kho → bán → giá vốn → lãi lỗ; conformance theo vòng đời -->
 
-> **Trạng thái:** 🟡 W0 tài liệu + bản mẫu 2026-11-03 · chờ chủ duyệt D025-1..8 · **Code:** chưa
+<!-- [2026-12-20 01:07 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — trạng thái khớp checklist S025-3, S025-4 và bảng phase (W1 đã chạy từ 03/11, quyết định duyệt 05/11) -->
+> **Trạng thái:** 🟡 W0 tài liệu + bản mẫu 2026-11-03 · D025-1..8 chủ duyệt 2026-11-05 · **Code:** một phần — W1 truy vết chỉ đọc đã chạy (API lineage, màn ACC95); chưa có lớp giá vốn (W2–W3), chưa có Gate C (W4)
 > **Mức Kernel:** K0 cho W0; W1 K1 (lineage chỉ đọc trên dữ liệu có sẵn); W2–W3 **K2** (bảng lớp / phân bổ, engine tính giá chung); W4 K2 (Gate C, khoá kỳ)
 > **Mục tiêu:** Mọi con số trên sổ đi ngược được về nghiệp vụ kinh tế đã sinh ra nó, qua mọi lần đổi mã, đổi phần mềm, đổi kỳ, đổi chế độ; Core tự kiểm chuỗi đó và cho người dùng **thấy** nó.
 > **Việc lộ trình:** — (đề xuất thêm vào PHASES khi chủ duyệt D025-1)

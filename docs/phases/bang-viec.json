@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 35
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 459
+      "count": 463
     }
   ],
   "items": [
@@ -6217,21 +6217,51 @@
       "phase": "PHASE-028",
       "title": "Δ5: phiếu chuyển kho giữ mã người ổn định createdactor, editedactor, shippedactor (0261, 82 §3); chưa đổi quyền, dữ liệu cho P4",
       "priority": "P1",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "feat/s028-30-ma-nguoi-kho01",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-028 · S028-30 — Δ5: mã người ổn định trên phiếu chuyển kho (82 §3)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
       "line": 39
+    },
+    {
+      "id": "S028-31",
+      "phase": "PHASE-028",
+      "title": "Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho các lệnh theo mã còn lại của Quỹ, Kế toán, Mua hàng",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 40
+    },
+    {
+      "id": "S028-32",
+      "phase": "PHASE-028",
+      "title": "Đăng ký chi nhánh của bản ghi (dangKyChiNhanhBanGhi) cho lệnh theo mã của Tài sản, Chứng từ nguồn, Tài khoản ngân hàng, Giá mua, Tệp đính kèm",
+      "priority": "P1",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
+        "branch": "fix/s028-32-chi-nhanh-ban-ghi-2",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-028 · S028-32 — đăng ký chi nhánh của bản ghi cho lệnh theo mã (đợt 2)"
+      },
+      "modules": [
+        "he-thong"
+      ],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/40-MASTER-CHECKLIST.md",
+      "line": 41
     },
     {
       "id": "S029-1",
@@ -13336,8 +13366,8 @@
       "phase": "PHASE-048",
       "title": "Thu QR về tài khoản công ty: bút toán phía công ty theo từng bill, Nợ 113, sang 112 khi đối soát thấy tiền về; phí, hoàn tiền (T24, Q4a)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "tong-hop"
@@ -13351,21 +13381,30 @@
       "phase": "PHASE-048",
       "title": "Màn khai đơn vị công nợ nội bộ có ngày hiệu lực (TI16), xem trước phát hiện của hàm kiểm kê",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
-        "branch": "feat/phase-048-s22-don-vi-cong-no",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-048 · S048-22 — màn khai đơn vị công nợ nội bộ (TI16) + API đọc / ghi ánh xạ internalunit có …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "tong-hop"
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
       "line": 35
+    },
+    {
+      "id": "S048-23",
+      "phase": "PHASE-048",
+      "title": "Đối soát bill QR còn treo ở 113 với tiền về: chọn nhiều bill cho một lần tiền về, sinh phiếu chuyển tiền, giữ liên kết (26 §3)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md",
+      "line": 36
     }
   ]
 }

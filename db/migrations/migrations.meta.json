@@ -1584,6 +1584,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "b1dcaabb75b77e01767ff229c22d1c9f1e21a3051b2a354c49bb803bc8ba1cef"
+    },
+    {
+      "file": "0261_kho01_ma_nguoi.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "16dc2d80f789f7c0271b0beb70d14c186ce1e2345a079892e23694ec49d58819"
     }
   ]
 }
