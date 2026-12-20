@@ -5,7 +5,8 @@
  */
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-20 10:25 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hoá đơn chờ dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
+import { BangDong, DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, M, kyThang, useLocThanh, usePage, useRange, vnToday, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
@@ -143,6 +144,7 @@ function NutTre({ late, days, onPick }: { late: number; days: LateDay[]; onPick:
 type Draft = { lineKey?: string; sku: string; unitName: string; unitQty: number; unitPrice: number; isGift: boolean; name?: string };
 
 function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: () => void; onSaved: (m: string) => void }) {
+  const { t } = useT();
   const api = useApi();
   const d = useQuery({ queryKey: ['pos-einvoice-hold', orderId], queryFn: () => api.get<Detail>(`${M}/einvoice-holds/${orderId}`) });
   const [mode, setMode] = useState<'view' | 'edit'>('view');
@@ -190,26 +192,23 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
     )}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
         {h.blocked && <div className="muted">{h.blocked}</div>}
-        <table className="table">
-          <thead><tr>
-            <th title="Mã hàng (gõ tìm)">Mặt hàng</th><th title="Đơn vị tính theo bảng giá cửa hàng">ĐVT</th><th title="Số lượng">SL</th>
-            <th title="Đơn giá gồm thuế (sau giảm)">Đơn giá</th><th title="Hàng tặng: 0đ, giá vốn vào chi phí khuyến mại">Quà</th><th title="Đơn giá × SL (quà = 0)">Thành tiền</th>{edit && <th />}
-          </tr></thead>
-          <tbody>
-            {work.map((l, i) => (
-              <tr key={l.lineKey ?? `n${i}`}>
-                <td style={{ minWidth: 220 }}>{edit ? <ItemPicker value={l.sku} onChange={(v) => set(i, { sku: v, name: '' })} /> : `${l.sku} · ${l.name ?? ''}`}</td>
-                <td>{edit ? <input className="input" style={{ width: 70 }} value={l.unitName} onChange={(e) => set(i, { unitName: e.target.value })} /> : l.unitName}</td>
-                <td>{edit ? <input className="input" type="number" min={0.001} step="any" style={{ width: 70 }} value={l.unitQty} onChange={(e) => set(i, { unitQty: Math.max(0, Number(e.target.value)) })} /> : l.unitQty}</td>
-                <td>{edit ? <input className="input" type="number" min={0} style={{ width: 110 }} value={l.unitPrice} disabled={l.isGift} onChange={(e) => set(i, { unitPrice: Math.max(0, Number(e.target.value)) })} /> : vnd(l.unitPrice)}</td>
-                <td>{edit ? <input type="checkbox" checked={l.isGift} onChange={(e) => set(i, { isGift: e.target.checked, ...(e.target.checked ? { unitPrice: 0 } : {}) })} /> : (l.isGift ? 'Quà' : '')}</td>
-                <td style={{ textAlign: 'right' }}>{vnd(l.isGift ? 0 : l.unitPrice * l.unitQty)}</td>
-                {edit && <td><button type="button" className="btn btn-sm" title="Bỏ dòng" onClick={() => setLines(work.filter((_, j) => j !== i))}>✕</button></td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {edit && <div><button type="button" className="btn btn-sm" onClick={() => setLines([...work, { sku: '', unitName: work[0]?.unitName ?? '', unitQty: 1, unitPrice: 0, isGift: false }])}>+ Thêm dòng</button></div>}
+        <BangDong<Draft> rows={work} rowKey={(l, i) => l.lineKey ?? `n${i}`} rongToiThieu={760}
+          cot={[
+            { key: 'sku', ten: t('ketoan:item'), title: t('pos:tbl.item_search'), rong: 220, o: (l, i) => (edit ? <ItemPicker value={l.sku} onChange={(v) => set(i, { sku: v, name: '' })} /> : `${l.sku} · ${l.name ?? ''}`) },
+            { key: 'unit', ten: t('ketoan:item.unit_short'), title: t('pos:tbl.unit_store'), o: (l, i) => (edit ? <input className="input" style={{ width: 70 }} value={l.unitName} title={t('ketoan:item.unit_short')} onChange={(e) => set(i, { unitName: e.target.value })} /> : l.unitName) },
+            { key: 'qty', ten: t('ketoan:item.quantity_short'), title: t('ketoan:item.quantity'), so: true, o: (l, i) => (edit ? <input className="input num" type="number" min={0.001} step="any" style={{ width: 70 }} value={l.unitQty} title={t('ketoan:item.quantity')} onChange={(e) => set(i, { unitQty: Math.max(0, Number(e.target.value)) })} /> : l.unitQty) },
+            { key: 'price', ten: t('ketoan:amount.unit_price'), title: t('pos:tbl.price_incl'), so: true, o: (l, i) => (edit
+              ? <input className="input num" type="number" min={0} style={{ width: 110 }} value={l.unitPrice} disabled={l.isGift} title={l.isGift ? t('pos:tbl.gift_zero') : t('pos:tbl.price_incl')} onChange={(e) => set(i, { unitPrice: Math.max(0, Number(e.target.value)) })} />
+              : vnd(l.unitPrice)) },
+            { key: 'gift', ten: t('ketoan:trade.gift'), title: t('pos:tbl.gift_tip'), o: (l, i) => (edit
+              ? <input type="checkbox" checked={l.isGift} title={t('pos:tbl.gift_tip')} aria-label={t('ketoan:trade.gift')} onChange={(e) => set(i, { isGift: e.target.checked, ...(e.target.checked ? { unitPrice: 0 } : {}) })} />
+              : (l.isGift ? t('ketoan:trade.gift') : '')) },
+            { key: 'amount', ten: t('ketoan:amount.line'), title: t('pos:tbl.amount_tip'), so: true, o: (l) => vnd(l.isGift ? 0 : l.unitPrice * l.unitQty) },
+            { key: 'bo', ten: '', title: t('ketoan:action.remove_line'), an: !edit, rong: 36, o: (_l, i) => (
+              <button type="button" className="btn btn-sm" title={t('ketoan:action.remove_line')} onClick={() => setLines(work.filter((_, j) => j !== i))}>✕</button>
+            ) },
+          ]} />
+        {edit && <div><button type="button" className="btn btn-sm" title={t('pos:tbl.add_item_line')} onClick={() => setLines([...work, { sku: '', unitName: work[0]?.unitName ?? '', unitQty: 1, unitPrice: 0, isGift: false }])}>+ {t('ketoan:action.add_line')}</button></div>}
         <div title="Tổng gồm thuế; chênh lệch so với tổng hiện tại của đơn">
           Tổng: <b>{vnd(total)}</b>{diff !== 0 && <> · chênh <b style={{ color: diff > 0 ? 'var(--ok)' : 'var(--bad)' }}>{diff > 0 ? '+' : ''}{vnd(diff)}</b> ({diff > 0 ? 'thu thêm của khách' : 'trả lại khách'})</>}
         </div>
