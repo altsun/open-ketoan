@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 38
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 229
+      "count": 227
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 457
+      "count": 458
     }
   ],
   "items": [
@@ -6202,15 +6202,9 @@
       "phase": "PHASE-028",
       "title": "Đọc phiếu KHO01 theo mã: làm việc ở một trong hai phía (xuất, nhận) là đọc được (82 §4); ca H10",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, erp-auth-b-lite)",
-        "branch": "fix/s028-29-ben-nhan-doc-phieu",
-        "state": "đang làm",
-        "since": "2026-12-20",
-        "dot": "PHASE-028 · S028-29 — KHO01 đọc phiếu theo mã: một trong hai phía (82 §4)"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -13291,8 +13285,14 @@
       "title": "Bên nhận hàng khác đơn vị ghi Có phải trả nội bộ (33681) từ ngày bật mapping; đọc nghĩa vụ theo tài khoản mới, bút toán cũ giữ nguyên (Q2, 22 §10)",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, document-framework-048)",
+        "branch": "feat/phase-048-s19-phai-tra-noi-bo",
+        "state": "đang làm",
+        "since": "2026-12-20",
+        "dot": "PHASE-048 · S048-19 — bên nhận hàng khác đơn vị công nợ ghi Có phải trả nội bộ khi chính sách = map…"
+      },
       "modules": [
         "kho"
       ],
@@ -13305,8 +13305,8 @@
       "phase": "PHASE-048",
       "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts (Q4b)",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "blocked",
+      "column": "blocked",
       "claim": null,
       "modules": [
         "tong-hop"
