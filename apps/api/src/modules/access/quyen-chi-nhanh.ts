@@ -133,12 +133,14 @@ function maTrongThan(body: unknown): string[] {
  * bản ghi có chi nhánh thì PHẢI đăng ký ở index.ts của mình — không đăng ký thì người bị giới hạn chi nhánh có thể chạm bản ghi của chi
  * nhánh khác bằng cách đổi chi nhánh trong thân / header:
  *   dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: (tenantId, p) => …SELECT branch_code … WHERE id = p.id… });
+ * Lệnh theo LÔ (mã nằm trong thân): `tra` đọc tham số thứ ba; trả chi nhánh của MỌI bản ghi ⇒ một bản ghi ngoài phạm vi là chặn cả lô.
  * `url` khớp đường dẫn MẪU của Fastify (req.routeOptions.url); `p` là tham số đường dẫn (`:id`, `:code`…) dạng chuỗi — tự kiểm dạng
  * (vd `soId(p.id)`) trước khi đưa vào SQL. Trả mã chi nhánh (hoặc nhiều mã); không thấy bản ghi → rỗng (lệnh tự báo không có).
  */
 // [2026-11-17 04:10 PM khanhtd] NT-HT-003 — GĐ3: hook nhận mọi tham số đường dẫn (tài sản theo :code), không chỉ :id dạng số
 // [2026-12-19 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: `docMotPhia` — bản ghi của nhiều phía (chuyển kho: xuất, nhận): lệnh GET đọc được khi làm việc ở MỘT phía; lệnh ghi vẫn theo `tra`
-type TraChiNhanh = (tenantId: string, thamSo: Readonly<Record<string, string>>) => Promise<string | string[] | undefined>;
+// [2026-12-20 11:23 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08: tra nhận thêm thân yêu cầu (đã qua schema) cho lệnh theo LÔ không có mã trên đường dẫn
+type TraChiNhanh = (tenantId: string, thamSo: Readonly<Record<string, string>>, than?: unknown) => Promise<string | string[] | undefined>;
 export interface ChiNhanhBanGhi { url: RegExp; tra: TraChiNhanh; docMotPhia?: TraChiNhanh }
 const soBanGhi: ChiNhanhBanGhi[] = [];
 export function dangKyChiNhanhBanGhi(def: ChiNhanhBanGhi): void { soBanGhi.push(def); }
@@ -169,6 +171,20 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBa
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/vouchers\/:id(\/.*)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM accounting_events e JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t} AND e.id = ${id}`.execute(db)).rows) : []; } });
 
+// [2026-12-20 11:23 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 (chủ dự án chốt 20/12): xác nhận / bỏ xác nhận đã nhận tiền là việc của bên NHẬN; lô có một phiếu ngoài phạm vi thì 403 cả lô
+/** Chi nhánh nhận của các phiếu chuyển tiền theo mã sự việc. Mã lạ hay không phải phiếu chuyển tiền → không có dòng, lệnh tự báo lỗi. */
+const chiNhanhNhanTien = async (t: string, ids: unknown[]) => {
+  const ma = ids.map((x) => soId(String(x))).filter((x): x is string => !!x);
+  return ma.length ? motMa((await sql<{ c: string | null }>`
+    SELECT DISTINCT payload->>'toBranchCode' AS c FROM accounting_events
+     WHERE tenant_id = ${t} AND id = ANY(${ma}::bigint[]) AND doc_type = 'cash_transfer'`.execute(db)).rows) : [];
+};
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/documents\/:id\/confirm-receipt$/, tra: (t, p) => chiNhanhNhanTien(t, [p.id]) });
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/documents\/confirm-receipts$/, tra: (t, _p, than) => {
+  const ids = (than as { ids?: unknown } | null | undefined)?.ids;
+  return chiNhanhNhanTien(t, Array.isArray(ids) ? ids : []);
+} });
+
 /** docKey của yêu cầu: thân (docKey, documents[].docKey) và tham số :docKey — chứng từ đã có trong sổ thì lấy chi nhánh của nó. */
 function docKeysCuaYeuCau(req: FastifyRequest): string[] {
   const out = new Set<string>();
@@ -197,15 +213,13 @@ async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string, phamVi: rea
   const url = req.routeOptions?.url ?? '';
   const raw = (req.params ?? {}) as Record<string, unknown>;
   const thamSo = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
-  if (Object.keys(thamSo).length) {
-    for (const r of soBanGhi) {
-      if (!r.url.test(url)) continue;
-      const motPhia = req.method === 'GET' && phamVi ? r.docMotPhia : undefined;
-      const c = await (motPhia ?? r.tra)(tenantId, thamSo);
-      const ds = Array.isArray(c) ? c : c ? [c] : [];
-      const trong = motPhia && phamVi ? ds.filter((x) => phamVi.includes(x)) : [];
-      for (const x of trong.length ? trong : ds) out.add(x);
-    }
+  for (const r of soBanGhi) {
+    if (!r.url.test(url)) continue;
+    const motPhia = req.method === 'GET' && phamVi ? r.docMotPhia : undefined;
+    const c = await (motPhia ?? r.tra)(tenantId, thamSo, req.body);
+    const ds = Array.isArray(c) ? c : c ? [c] : [];
+    const trong = motPhia && phamVi ? ds.filter((x) => phamVi.includes(x)) : [];
+    for (const x of trong.length ? trong : ds) out.add(x);
   }
   return [...out];
 }

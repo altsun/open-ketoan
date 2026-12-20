@@ -1,8 +1,8 @@
 // [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08: giữ bằng chứng phạm vi chi nhánh của xác nhận nhận tiền; ca đang sai viết it.fails
+// [2026-12-20 11:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 đã vá: bốn ca it.fails thành it; thêm ca từ chối cả lô, lô của mình, đổi header
 /**
  * Phiếu chuyển tiền giữa chi nhánh — PHẠM VI THEO PHÍA khi công tắc `bizcity.authz.branch_scope` bật. Xác nhận / bỏ xác nhận "đã nhận tiền" là
- * việc của bên NHẬN (bút toán sinh ra nằm ở chi nhánh nhận). Hiện các lệnh confirm-receipt(s) chưa đăng ký `dangKyChiNhanhBanGhi` nên phạm vi
- * rơi về header X-Chi-Nhanh: người chi nhánh khác xác nhận thay được. Các ca đó viết `it.fails`: khi vá, ca tự đỏ và buộc đổi sang `it`.
+ * việc của bên NHẬN (bút toán sinh ra nằm ở chi nhánh nhận). Lô có phiếu ngoài phạm vi: từ chối cả lô (chủ dự án chốt 20/12/2026).
  * PT = bên gửi, SD = bên nhận, XX = chi nhánh không liên quan. Dữ liệu giả.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -57,27 +57,42 @@ describe('Chuyển tiền — phạm vi chi nhánh theo phía của phiếu (cô
     expect(await daXacNhan(id)).toBe(false);
   });
 
-  // Chờ vá (PHASE-028, câu hỏi chờ chủ dự án): đăng ký chi nhánh NHẬN của phiếu cho confirm-receipt / confirm-receipts.
-  it.fails('K08a: bên gửi xác nhận thay bên nhận → 403, không ghi', async () => {
+  it('K08a: bên gửi xác nhận thay bên nhận → 403, không ghi', async () => {
     const id = await phieu('PV-CT-2');
     const r = await as('gui', 'PT', 'POST', `/api/v1/documents/${id}/confirm-receipt`, {});
     expect([r.status, await daXacNhan(id)]).toEqual([403, false]);
   });
 
-  it.fails('K08b: chi nhánh không liên quan xác nhận → 403, không ghi', async () => {
+  it('K08b: chi nhánh không liên quan xác nhận → 403, không ghi', async () => {
     const id = await phieu('PV-CT-3');
     const r = await as('khac', 'XX', 'POST', `/api/v1/documents/${id}/confirm-receipt`, {});
     expect([r.status, await daXacNhan(id)]).toEqual([403, false]);
   });
 
-  it.fails('K08c: lô có phiếu của chi nhánh khác → phiếu đó không được xác nhận', async () => {
+  it('K08c: lô có phiếu của chi nhánh khác → 403 cả lô, không phiếu nào được ghi', async () => {
     const cuaMinh = await phieu('PV-CT-4', 'XX');
     const cuaNguoi = await phieu('PV-CT-5');
-    await as('khac', 'XX', 'POST', '/api/v1/documents/confirm-receipts', { ids: [cuaMinh, cuaNguoi] });
-    expect(await daXacNhan(cuaNguoi)).toBe(false);
+    const r = await as('khac', 'XX', 'POST', '/api/v1/documents/confirm-receipts', { ids: [cuaMinh, cuaNguoi] });
+    expect([r.status, await daXacNhan(cuaMinh), await daXacNhan(cuaNguoi)]).toEqual([403, false, false]);
+    expect(JSON.stringify(r.body)).toContain('BRANCH_OUT_OF_SCOPE');
   });
 
-  it.fails('K08d: chi nhánh không liên quan bỏ xác nhận của bên nhận → 403, giữ xác nhận', async () => {
+  it('lô chỉ có phiếu của mình → xác nhận được; lỗi khác vẫn báo theo từng phiếu', async () => {
+    const a = await phieu('PV-CT-7', 'XX');
+    const b = await phieu('PV-CT-8', 'XX');
+    ok(await as('khac', 'XX', 'POST', `/api/v1/documents/${a}/confirm-receipt`, {}));
+    const r = ok(await as('khac', 'XX', 'POST', '/api/v1/documents/confirm-receipts', { ids: [a, b] })) as { confirmed: number; errors: { id: string }[] };
+    expect([r.confirmed, r.errors.map((e) => e.id), await daXacNhan(b)]).toEqual([1, [a], true]);
+  });
+
+  it('khai chi nhánh nhận trong header hay trong thân cũng không qua được', async () => {
+    const id = await phieu('PV-CT-9');
+    const le = await as('khac', 'SD', 'POST', `/api/v1/documents/${id}/confirm-receipt`, {});
+    const lo = await as('khac', 'XX', 'POST', '/api/v1/documents/confirm-receipts', { ids: [id], branchCode: 'XX' });
+    expect([le.status, lo.status, await daXacNhan(id)]).toEqual([403, 403, false]);
+  });
+
+  it('K08d: chi nhánh không liên quan bỏ xác nhận của bên nhận → 403, giữ xác nhận', async () => {
     const id = await phieu('PV-CT-6');
     ok(await call(ctx, 'POST', `/api/v1/documents/${id}/confirm-receipt`, {}));
     const r = await as('khac', 'XX', 'DELETE', `/api/v1/documents/${id}/confirm-receipt`);
