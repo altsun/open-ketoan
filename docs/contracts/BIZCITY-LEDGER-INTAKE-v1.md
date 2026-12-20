@@ -55,7 +55,7 @@ Xác thực: `X-Api-Key` có phạm vi `documents:write`. Header tuỳ chọn `X
 | `invoice` | `{ no, serial, form, date, status, … }` | | Hoá đơn đã phát hành; `status`: `valid` · `replaced` · `adjusted` · `cancelled` |
 | `dueDate` | ngày | | Hạn thanh toán của khoản công nợ phát sinh |
 | `sourceSystem` | chuỗi ≤ 32 | | Mặc định `external`; nên đặt mã kết nối |
-| `sourceRef` | `{ type, id, label?, url? }` | | Phiếu gốc ở nguồn (tra cứu, lọc, mở phiếu) — không dùng định khoản |
+| `sourceRef` | `{ type, id, version?, label?, url? }` | | Phiếu gốc ở nguồn (tra cứu, lọc, mở phiếu) — không dùng định khoản. `version` (1.9.0): số bản của phiếu tại lúc dựng sự việc, chỉ để truy vết; phiếu có thể lên bản mới ngay sau khi ghi sổ (lưu kết quả ghi sổ) |
 | `extra` | object | | Dữ liệu riêng của nguồn, lưu nguyên |
 
 ### 3.1 Tham chiếu chính sách (1.6.0-draft)
@@ -145,6 +145,7 @@ Bảo đảm:
 
 ## 8. Changelog
 
+- **1.9.0 (2026-12-20):** <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8, D048-10 = A --> `sourceRef.version` (số nguyên ≥ 1, tuỳ chọn; gói lõi `@bizcity/contracts` 0.9.8). Phiếu chuyển kho và chứng từ mua hàng đã gửi; nguồn không gửi vẫn hợp lệ.
 - **1.8.0 (2026-12-11):** <!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4 (đóng góp, chờ Nhóm Lõi duyệt) --> `payroll`: `lines[].otherDeductions[].partnerCode` (tuỳ chọn) — dòng Có của khoản trừ khác (3382 đoàn phí, 1388 thu hồi…) mang đối tượng nhận; trước đây dòng Có không có đối tượng nên tài khoản theo dõi đối tượng bị sổ từ chối. Không phá khuôn cũ.
 - **1.7.0 (2026-12-09):** <!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 --> thêm `docType` `payroll` (§4.1): bảng lương một chi nhánh × một kỳ, khuôn đóng, kiểm thực lĩnh (`IN-SUM-007`) và tổng (`IN-SUM-001`), một bảng sống mỗi chi nhánh × kỳ (`CONFLICT`). Loại cũ không đổi.
 - **1.6.0 (2026-12-06):** <!-- [2026-12-06 02:33 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3 --> module nộp / đọc / huỷ chứng từ qua cổng sổ `ctx.port(LEDGER)` (`@ketoan/ledger-port`) — lõi open-silk 0.8.0-beta.5 xoá `ctx.ledger`. Kiểu `LedgerQuery`, `ledgerQuerySchema` nay ở `@ketoan/ledger-port`; `IngestResult` ở `@ketoan/contracts`. Khuôn chứng từ, kết quả và luật (`docKey` `<module>:…`, chỉ action ghi được nộp) không đổi.

@@ -55,6 +55,7 @@
           "properties": {
             "type": { "type": "string", "maxLength": 64 },
             "id": { "type": "string", "maxLength": 64 },
+            "version": { "type": "integer", "minimum": 1, "description": "1.9.0: số bản của phiếu nguồn tại lúc dựng sự việc (truy vết)" },
             "label": { "type": "string", "maxLength": 120 },
             "url": { "type": "string", "maxLength": 500 }
           }
