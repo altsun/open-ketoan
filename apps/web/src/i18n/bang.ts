@@ -229,6 +229,15 @@ export const CHU_BANG = {
     'ghe.cot_tinh_trang': 'Tình trạng',
     'ghe.cot_vi_sao': 'Vì sao',
     'ghe.chu_may_chu': 'Báo trước theo quyền đang có; máy chủ vẫn kiểm quyền ở từng lần ghi theo chi nhánh của phiếu.',
+    // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá khi đổi ghế: nhãn, lý do, mở từ ghế, nút Đổi ghế và mở / Đóng thẻ (đóng góp)
+    'ghe.vi_sao.ngoai_pham_vi': 'Chi nhánh, kho: {cn} ngoài phạm vi ghế {ghe}',
+    'ghe.khoa_nhan': 'Khoá',
+    'ghe.khoa_title': 'Thẻ này đang khoá theo ghế bạn đang ngồi',
+    'ghe.mo_tu': 'Thẻ mở từ ghế {ghe} · chi nhánh {cn}',
+    'ghe.khoa_khong_tai': 'Nội dung thẻ không được tải. Phiếu đang nhập dở (nếu có) vẫn giữ ở thanh dưới.',
+    'ghe.doi_va_mo': 'Đổi sang ghế {ghe} và mở',
+    'ghe.dong_the': 'Đóng thẻ',
+    'ghe.dang_xet': 'Đang xét quyền của thẻ theo ghế đang ngồi…',
   },
   en: {
     'chon': 'Select {ten}',
@@ -452,5 +461,14 @@ export const CHU_BANG = {
     'ghe.cot_tinh_trang': 'Status',
     'ghe.cot_vi_sao': 'Why',
     'ghe.chu_may_chu': 'Preview based on current permissions; the server still checks each write against the document branch.',
+    // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá khi đổi ghế: nhãn, lý do, mở từ ghế, nút Đổi ghế và mở / Đóng thẻ (đóng góp)
+    'ghe.vi_sao.ngoai_pham_vi': 'Branch, warehouse: {cn} is outside the scope of seat {ghe}',
+    'ghe.khoa_nhan': 'Locked',
+    'ghe.khoa_title': 'This tab is locked for the seat you are sitting in',
+    'ghe.mo_tu': 'Tab opened from seat {ghe} · branch {cn}',
+    'ghe.khoa_khong_tai': 'Tab content is not loaded. Any draft in progress stays in the bottom bar.',
+    'ghe.doi_va_mo': 'Switch to seat {ghe} and open',
+    'ghe.dong_the': 'Close tab',
+    'ghe.dang_xet': 'Checking tab permissions for your current seat…',
   },
 } as const;
