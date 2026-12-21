@@ -9,7 +9,7 @@
  * Nhập lại cả tệp: mặt hàng đã có được cập nhật, cân tồn chỉ ghi phần chênh — không sinh thêm mặt hàng hay chênh lệch.
  */
 import { useMemo, useState } from 'react';
-import { BangDong, DataGrid, ErrorBox, Field, KpiCards, Modal, NgayInput, NhapExcel, PageHeader, errorText, useApi, useQuery, useQueryClient, useT, type CotDong, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
+import { BangDong, DataGrid, ErrorBox, Field, KpiCards, Modal, NgayInput, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useQuery, useQueryClient, useT, type CotDong, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { COT_TEP, TEN_TOI_DA, theoLo, chuanHoa, docDong, dungCay, khoaNhom, kyGiaVon, lapKeHoach, loiDong, timCapGop, type CapGop, type DongNhap, type DongTep, type Dich, type HangGhi } from '../lib/nhap-ton';
 
 interface Kho { code: string; name: string; branchCode: string; isActive: boolean }
@@ -190,8 +190,10 @@ export function NhapTonPage() {
   const ten = (k: string) => k.split(':')[0]!;
   return (
     <div className="page">
-      <PageHeader title={T('title')} code="TI17" subtitle={T('subtitle')} helpKey="nhap-ton-khoi-dau"
-        actions={<button className="btn btn-primary" onClick={() => setDoc(true)} disabled={Boolean(dang)}>{T('doc.button')}</button>} />
+      <PageHeader title={T('title')} code="TI17" subtitle={T('subtitle')} helpKey="nhap-ton-khoi-dau" />
+      {/* [2026-12-21 09:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: nút đọc tệp nằm trên thanh danh sách khuôn MH11 — thanh đầu trang bị ẩn khi thẻ khác có thanh thay đầu trang (khung.css) (đóng góp) */}
+      <ThanhDanhSach huongDan="nhap-ton-khoi-dau" nhapExcel={dang ? undefined : () => setDoc(true)}
+        lamMoi={() => { void khoQ.refetch(); void giaQ.refetch(); void dvtQ.refetch(); void nhomQ.refetch(); void quyTac.refetch(); }} />
       {quyTac.data?.rule === 'segmented' && <div className="alert alert-warn">{T('quy_tac.segmented')} <a href="/he-thong/cau-hinh">{T('quy_tac.link')}</a></div>}
       {doc && <NhapExcel loai={loaiTep} onClose={() => setDoc(false)} />}
       {!dongs.length ? <div className="card muted">{T('trong')}</div> : (

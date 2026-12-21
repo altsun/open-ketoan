@@ -30,9 +30,10 @@ export function DieuChuyenDonTamPage() {
   const [branch, setBranch] = useState('');
   const [onlyShort, setOnlyShort] = useState(true);
   const [cur, setCur] = useState<Row | null>(null);
+  // [2026-12-21 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-135: gửi `branchCodes` (tên tham số lõi nhận) để tài khoản bị giới hạn chi nhánh mở được BH28 (đóng góp)
   const q = useQuery({
     queryKey: ['pos-transfer-suggest', hours, coverDays, branch],
-    queryFn: () => api.get<Data>(`${M}/transfer-suggest?hours=${hours}${coverDays === null ? '' : `&coverDays=${coverDays}`}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`),
+    queryFn: () => api.get<Data>(`${M}/transfer-suggest?hours=${hours}${coverDays === null ? '' : `&coverDays=${coverDays}`}${branch ? `&branchCodes=${encodeURIComponent(branch)}` : ''}`),
   });
   const d = q.data;
   const rows = (d?.rows ?? []).filter((r) => !onlyShort || r.short > 0);

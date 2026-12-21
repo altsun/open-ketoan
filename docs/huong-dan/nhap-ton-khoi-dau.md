@@ -28,7 +28,7 @@ Sheet tổng hợp có 8 cột, mỗi dòng một mã hàng:
 
 ## Các bước
 
-1. Bấm **Đọc tệp tồn**, chọn tệp và sheet tổng hợp.
+1. Bấm nút **Nhập Excel** trên thanh công cụ, chọn tệp và sheet tổng hợp.
    - Trình nhập tự ghép 8 cột rồi báo dòng lỗi: thiếu mã, mã có khoảng trắng, trùng mã, tồn không phải số.
    - Bấm *Ghi* ở bước cuối của trình nhập chỉ đưa các dòng đúng vào màn này. **Chưa ghi gì** vào danh mục hay sổ.
 2. Chọn các thông tin dùng chung:

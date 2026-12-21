@@ -16,6 +16,8 @@
  *   GET /api/v1/reports/debt-by-employee  Công nợ theo nhân viên
  *   GET /api/v1/reports/debt-by-item      Công nợ theo mặt hàng
  *   GET /api/v1/reports/internal-pairs    Đối soát nội bộ theo cặp đơn vị hạch toán
+ *   GET /api/v1/reports/chain-control     Trung tâm kiểm soát chuỗi: tám chỉ số, cây đơn vị (BL-14)
+ *   GET /api/v1/reports/chain-control/docs  Danh sách chứng từ của một chỉ số (BL-14)
  *   GET /api/v1/reports/document-checks   Kiểm tra chứng từ, hoá đơn
  *   GET /api/v1/reports/journal           Sổ nhật ký chung
  *   GET /api/v1/reports/partner-balances  Tổng hợp công nợ theo đối tượng
@@ -33,7 +35,9 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '../../../core/auth.js';
 import { ok, pageMeta, pageQuerySchema, queryBool } from '../../../core/http.js';
-import { reportService } from './report.service.js';
+import { reportService, resolveScope } from './report.service.js';
+import { Errors } from '../../../core/errors.js';
+import { KPIS, chainControl, chainControlDocs, type KpiKey } from './kiem-soat-chuoi.js'; // [2026-12-21 09:45 PM kiennt] BL-14 — trung tâm kiểm soát chuỗi (đóng góp)
 import { internalPairDetail, internalPairs } from './internal-pairs.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
@@ -335,6 +339,34 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     preHandler: pre,
     schema: { tags, summary: 'Chi tiết một cặp đơn vị công nợ nội bộ theo từng chiều, từng chứng từ', querystring: z.object({ to: date, unit: z.string().trim().min(1).max(64), counter: z.string().trim().min(1).max(64) }) },
     handler: async (req) => ok(await internalPairDetail(authOf(req).tenantId, req.query.to, req.query.unit, req.query.counter)),
+  });
+
+  // [2026-12-21 09:45 PM kiennt] BL-14 — trung tâm kiểm soát chuỗi (M01): tám chỉ số từ sổ, cây đơn vị cộng dồn; danh sách chứng từ của một chỉ số (đóng góp)
+  //   Giá trị hàng (giá vốn) chỉ trả cho người có quyền xem giá vốn (ke-toan:gia-von-xem); thiếu quyền nhận null, không phải 0.
+  const chainQuery = z.object({ from: date, to: date, branchCodes, unit: z.string().trim().min(1).max(64).optional().describe('Mã đơn vị: chỉ lấy đơn vị đó và các cấp con') });
+  const chainArgs = async (req: Parameters<typeof authOf>[0], q: { from: string; to: string; branchCodes?: string[]; unit?: string }) => {
+    const auth = authOf(req);
+    const { branchIds } = await resolveScope(auth, q.branchCodes);
+    return { tenantId: auth.tenantId, from: q.from, to: q.to, branchIds, unit: q.unit, canSeeCost: auth.permissions.has('ke-toan:gia-von-xem' as never) };
+  };
+  r.get('/api/v1/reports/chain-control', {
+    preHandler: pre,
+    schema: { tags, summary: 'Trung tâm kiểm soát chuỗi: tám chỉ số đọc từ sổ và số theo cây đơn vị (phần ghi tại đơn vị, cộng cả cấp con)', querystring: chainQuery },
+    handler: async (req) => ok(await chainControl(await chainArgs(req, req.query))),
+  });
+  r.get('/api/v1/reports/chain-control/docs', {
+    preHandler: pre,
+    schema: {
+      tags, summary: 'Danh sách chứng từ của một chỉ số ở trung tâm kiểm soát chuỗi: số dư đầu kỳ + từng chứng từ trong kỳ = số của chỉ số',
+      querystring: chainQuery.merge(pageQuerySchema).extend({
+        kpi: z.enum(KPIS.map((k) => k.key) as [KpiKey, ...KpiKey[]]),
+      }),
+    },
+    handler: async (req) => {
+      if (req.query.kpi === 'noiBo') throw Errors.validation('Công nợ nội bộ xem theo từng chiều, từng chứng từ ở thẻ B (đối soát cặp đơn vị)');
+      const data = await chainControlDocs({ ...(await chainArgs(req, req.query)), kpi: req.query.kpi, page: req.query.page, pageSize: req.query.pageSize });
+      return ok(data, pageMeta(req.query, data.total));
+    },
   });
 
   r.get('/api/v1/reports/document-checks', {
