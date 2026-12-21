@@ -15,6 +15,7 @@ import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, 
 import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02FormRow, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
 import { C12Form } from './C12Form';
 import { NopBhForm } from './NopBhForm';
+import { TraThayDoiChieu } from './TraThayDoiChieu';
 import { TraThayForm } from './TraThayForm';
 import { ViecCanLam } from './ViecCanLam';
 
@@ -227,6 +228,7 @@ export function NopBhPage() {
       {tab === 'tra-thay' && <div className="muted" style={{ marginTop: 8 }}>
         Trợ cấp trả cùng bảng lương tháng của kỳ trả: ghi sổ bảng thì mỗi dòng một phiếu Nợ 3383 / Có 334 (lý do khai ở NSU09), số còn phải chi của người đó cộng thêm. Tiền BHXH chuyển về lập phiếu thu ở Quỹ như thường.
       </div>}
+      {tab === 'tra-thay' && <TraThayDoiChieu key={period} period={period} />}
       {tab === 'phai-nop' && (due.data?.unassigned.length ?? 0) > 0 && <div className="alert alert-warn" role="note" style={{ marginTop: 12 }}>
         Chi nhánh chưa thuộc đơn vị BHXH nào nhưng còn BH phải nộp: {due.data!.unassigned.map((u) => `${u.branchCode} (${money(u.due)} đ)`).join(', ')} — khai vào đơn vị ở NSU09, hoặc nộp lẻ theo bảng ở NSU05.
       </div>}

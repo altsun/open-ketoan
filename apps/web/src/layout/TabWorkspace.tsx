@@ -12,7 +12,7 @@
  * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: mở thêm thì HỎI đóng thẻ nào, không tự đóng (BL-21).
  */
 import { KhungBangChinh } from '@/components/khung/BangChinh';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { X } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
@@ -81,6 +81,20 @@ export function luuThe(tabs: { pathname: string; search: string }[]) {
   const k = khoaTheoNguoi(STORE_KEY);
   if (!k) return; // chưa đăng nhập: không nhớ thẻ không chủ
   try { const j = JSON.stringify(tabs.map(({ pathname, search }) => ({ pathname, search }))); sessionStorage.setItem(k, j); localStorage.setItem(k, j); } catch { /* nuot-loi: chế độ riêng tư chặn bộ nhớ — thẻ vẫn chạy, chỉ không nhớ */ }
+}
+
+// [2026-12-21 02:57 PM Võ Hoàng] BL-23 — danh sách thẻ đang mở (đường dẫn + tên) cho hộp Đổi nơi làm việc báo trước từng thẻ (UAT67) (đóng góp)
+type TheMo = { pathname: string; label: string };
+let theMo: TheMo[] = [];
+const ngheTheMo = new Set<() => void>();
+function datTheMo(ds: TheMo[]) {
+  if (ds.length === theMo.length && ds.every((x, i) => x.pathname === theMo[i]!.pathname && x.label === theMo[i]!.label)) return;
+  theMo = ds;
+  ngheTheMo.forEach((f) => f());
+}
+/** Thẻ đang mở trong vùng làm việc, theo thứ tự trên thanh thẻ. */
+export function useTheDangMo(): TheMo[] {
+  return useSyncExternalStore((f) => { ngheTheMo.add(f); return () => { ngheTheMo.delete(f); }; }, () => theMo, () => theMo);
 }
 
 export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactNode }) {
@@ -181,6 +195,8 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     const parent = titles.get(pathname) ? undefined : [...titles.keys()].filter((k) => k !== '/' && pathname.startsWith(`${k}/`)).sort((x, y) => y.length - x.length)[0];
     return titles.get(pathname) ?? (parent ? { label: `${titles.get(parent)!.label} · ${decodeURIComponent(pathname.slice(parent.length + 1))}`, code: titles.get(parent)!.code } : undefined);
   };
+
+  useEffect(() => { datTheMo(tabs.map((x) => ({ pathname: x.pathname, label: tenThe(x.pathname)?.label ?? x.pathname }))); }); // so sánh trong datTheMo: không đổi thì không báo
 
   const open = (t: Tab) => navigate(t.pathname + t.search, { state: { tab: true } });
   const closeTabs = (keep: (t: Tab) => boolean) => {
