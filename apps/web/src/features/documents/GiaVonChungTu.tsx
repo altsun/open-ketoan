@@ -1,4 +1,4 @@
-// [2026-12-21 Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: xem / sửa / ước tính dòng giá vốn (đóng góp)
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: xem / sửa / ước tính dòng giá vốn (đóng góp)
 /**
  * Thẻ "Giá vốn" của chứng từ: dòng giá vốn nằm ngay trên phiếu (bút toán giá vốn gắn số phiếu), lần tính giá vốn cuối
  * và lịch sử ghi đè (tính giá vốn / sửa tay). Sửa = ghi đè số tiền, không đảo bút toán; lần tính giá vốn sau sẽ ghi đè lại.
@@ -10,6 +10,7 @@ import { dateTime } from '@/lib/format';
 import { ErrorBox, Loading, NumInput, Hoi } from '@/components/ui';
 import { BangNho } from '@/components/khung';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface CogsLine { entryId: string; pairNo: number; branchCode: string; sku: string | null; name: string; debitAccount: string; creditAccount: string; amount: number; qty: number | null; unitCost: number | null }
 interface CogsHist { runId: string | null; mode: string; before: number; after: number; actor: string; note: string; at: string; branchCode: string }
@@ -17,6 +18,7 @@ interface CogsHist { runId: string | null; mode: string; before: number; after: 
 const MODE: Record<string, string> = { post: 'Ghi lần đầu', fill: 'Tính giá vốn (ghi đè)', repost: 'Tính giá vốn (lập lại)', manual: 'Sửa tay' };
 
 export function GiaVonChungTu({ eventId }: { eventId: string }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const canEdit = useAuth().can('periods:lock');
   const q = useQuery({ queryKey: ['document-cogs', eventId], queryFn: () => api.get<{ lines: CogsLine[]; history: CogsHist[] }>(`/api/v1/inventory/document-cogs/${eventId}`) });
@@ -64,7 +66,7 @@ export function GiaVonChungTu({ eventId }: { eventId: string }) {
       {sua && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
           <input className="input" style={{ flex: 1 }} placeholder="Lý do sửa" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="btn btn-primary" disabled={!changed || save.isPending} onClick={() => save.mutate()}>Ghi</button>
+          <button className="btn btn-primary" disabled={!changed || save.isPending} title={!changed ? t('ketoan:cogs.save_blocked') : undefined} onClick={() => save.mutate()}>Ghi</button>
           <button className="btn" onClick={() => { setSua(null); save.reset(); }}>Huỷ</button>
         </div>
       )}

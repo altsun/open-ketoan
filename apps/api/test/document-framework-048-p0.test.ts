@@ -208,7 +208,7 @@ describe('PHASE-048 P0 — đơn vị công nợ nội bộ', () => {
     expect(await cogsLines(M)).toEqual(once);
     const n = await sql<{ n: number }>`SELECT count(*)::int AS n FROM ledger_entries WHERE tenant_id = ${M.id}::bigint AND doc_type = 'cogs' AND status = 'posted' AND NOT is_reversal`.execute(db);
     const br = await sql<{ n: number }>`SELECT count(DISTINCT (event_id, branch_id))::int AS n FROM ledger_entries WHERE tenant_id = ${M.id}::bigint AND doc_type = 'cogs' AND status = 'posted' AND NOT is_reversal`.execute(db);
-    expect(n.rows[0]!.n).toBe(br.rows[0]!.n); // [2026-12-21 Nguyễn Văn Thủy] giá vốn trên từng phiếu: một bút toán giá vốn còn hiệu lực mỗi (phiếu, chi nhánh) (đóng góp)
+    expect(n.rows[0]!.n).toBe(br.rows[0]!.n); // [2026-12-21 10:00 AM Nguyễn Văn Thủy] giá vốn trên từng phiếu: một bút toán giá vốn còn hiệu lực mỗi (phiếu, chi nhánh) (đóng góp)
   });
 
   it('ánh xạ + T04 (trùng hiệu lực) + T09 (khác tenant): thừa kế theo cha tại ngày, vòng lặp, chặn khác tenant, chặn lùi ngày, kiểm kê chỉ đọc', async () => {
