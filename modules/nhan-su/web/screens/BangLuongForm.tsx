@@ -9,6 +9,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): khối Truy lĩnh / truy thu (kỳ gốc, số tiền, lý do, lương đóng BH), tô đúng ô theo lines[k].adjustments.{j} (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
@@ -305,7 +306,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         </div>}
         {run && <div style={{ minWidth: 0 }}>
           <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<Line> rows={run.lines ?? []} rowKey={(l) => String(l.id)} cot={cotLuong} trong="Chưa có nhân viên"
-            rowClass={(l, k) => (!hidden(l, k) && lineErrs(k).length ? 'row-warn' : undefined)}
+            rowClass={(l, k) => (!hidden(l, k) && lineErrs(k).length ? 'ct-loi' : undefined)}
             rowTitle={(l) => {
               const k = (run.lines ?? []).indexOf(l);
               return hidden(l, k) ? 'Nhóm lương bảo mật — cần quyền xem lương bảo mật' : [...lineErrs(k), ...l.warnings.map((w) => w.title)].join('\n') || undefined;
