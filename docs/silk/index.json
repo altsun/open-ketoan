@@ -473,7 +473,7 @@
         "khấu trừ 10%",
         "contractor payment"
       ],
-      "version": "0.2.0",
+      "version": "0.3.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -482,7 +482,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "a1cad47f1f474ca2252c4fd41fc93f8aef86e23b",
+      "commit": "e67ad85fba9336aec87d3032f881b0b10615543f",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
