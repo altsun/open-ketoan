@@ -34,7 +34,7 @@ export type DependentRegStatus = 'none' | 'submitted' | 'registered';
 export const DEP_REG: Record<DependentRegStatus, string> = { none: 'Chưa đăng ký', submitted: 'Đã nộp', registered: 'Đã đăng ký' };
 export type Dependent = {
   fullName: string; relation: string; idNumber: string | null; taxCode: string | null; fromMonth: string; toMonth: string | null;
-  regStatus?: DependentRegStatus; regSubmittedOn?: string | null;
+  regStatus?: DependentRegStatus; regSubmittedOn?: string | null; birthDate?: string | null;
 };
 export type EmpStatus = 'probation' | 'official' | 'left';
 export type Employee = {
@@ -43,6 +43,8 @@ export type Employee = {
   isActive: boolean; note: string; version: number; dependents?: Dependent[]; contracts?: Contract[]; unionMember?: boolean; taxResident?: boolean;
   costGroup?: CostGroup; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null; annualLeaveBase?: 12 | 14 | 16;
   bankChangedOn?: string | null;
+  /** [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: in ở D02-LT cột (2), (3) (đóng góp). */
+  birthDate?: string | null; jobTitle?: string | null;
   /** [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: loại hồ sơ — staff = có HĐLĐ, contractor = cộng tác viên / thuê ngoài (không HĐLĐ, chi qua NSU19). */
   kind?: EmpKind;
   /** Mục danh mục vùng lương (NSU09) đang gắn; null = chọn vùng I–IV trực tiếp. */
@@ -229,6 +231,12 @@ export type InsRemit = {
 export type D02Row = {
   employeeId: string; employeeCode: string; employeeName: string; socialInsuranceNo: string | null; branchCode: string;
   kind: 'tang' | 'giam' | 'dieu-chinh'; reason: string; from: string; oldWage: number | null; newWage: number | null; contractNo: string;
+};
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04 / NT-NS-001: dòng theo cột mẫu D02-LT (đóng góp)
+export type D02FormRow = {
+  stt: number; employeeId: string; employeeCode: string; kind: D02Row['kind']; name: string; insNo: string; birthDate: string | null; jobTitle: string;
+  wage: number | null; allowance: number | null; indefinite: boolean; fixedTerm: boolean; otherContract: boolean; effectiveOn: string | null;
+  fromMonth: string; toMonth: string; note: string;
 };
 export const D02_KIND: Record<D02Row['kind'], string> = { tang: 'Tăng', giam: 'Giảm', 'dieu-chinh': 'Điều chỉnh mức đóng' };
 export const DEADLINE: Record<DeadlineState, { label: string; style: { background: string; color: string } }> = {
@@ -473,7 +481,12 @@ export type PitDeclView = {
   history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
   opening?: PitOpening | null; openings?: PitOpening[]; khbs?: { key: PitFigureKey; label: string; declared: number; now: number; diff: number }[];
   // [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: chỉ tiêu [14] và phụ lục 05-1/PBT-KK-TNCN (đóng góp)
-  hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean };
+  hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean; form?: PbtRow[] };
+};
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G09 / NT-NS-015: dòng phụ lục 05-1/PBT-KK-TNCN đủ cột (đóng góp)
+export type PbtRow = {
+  stt: number; hq: boolean; branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string;
+  c10: number; c11: number; c12: number; c13: number; c14: number;
 };
 export type PitAllocationRow = { branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string; pit: number };
 // [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, đối chiếu 3335 (đóng góp)
@@ -520,6 +533,21 @@ export const PIT_ROWS: { no: string; label: string; res: PitFigureKey | null; no
 // [2026-12-18 09:03 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (ánh xạ đề xuất, chờ kế toán xác nhận) (đóng góp)
 export type QttKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21' | 'c22' | 'c23' | 'c24' | 'c25' | 'c26' | 'c27' | 'c28' | 'c29' | 'c30' | 'c31' | 'c32'
   | 'c33' | 'c34' | 'c35' | 'c36' | 'c37' | 'c38' | 'c39' | 'c40' | 'c41' | 'c42' | 'c43' | 'c44' | 'c45';
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G18 / NT-NS-012: phụ lục 05-1, 05-2, 05-3/BK-QTT-TNCN; `cNN` = chỉ tiêu [NN] của phụ lục, null = lương bảo mật bị che (đóng góp)
+type AnnexHead = { employeeId: string; stt: number; code: string; c07: string; c08: string; c09: string; masked?: boolean };
+export type Annex1Row = AnnexHead & {
+  c10: boolean; c12: number | null; c15: number; c16: number | null; c18: number | null; c20: number | null; c21: number | null;
+  c22: number | null; c23: number | null; c24: number | null; small: boolean;
+};
+export type Annex2Row = AnnexHead & { c10: boolean; c11: number | null; c15: number | null; c20: number | null };
+export type Annex3Row = {
+  employeeId: string; stt: number; c07: string; c08: string; c09: string; c10: string | null; c11: string; c12: string; c13: string; c14: string; c15: string; c16: string;
+};
+export type ExemptRow = AnnexHead & { c57: number | null };
+export type QttAnnexes = {
+  year: number; a1: Annex1Row[]; a2: Annex2Row[]; a3: Annex3Row[]; exempt: ExemptRow[]; findings: Finding[];
+  checks: { key: string; label: string; left: number; right: number; ok: boolean }[];
+};
 export type QttView = {
   year: number; period: string; from: string; to: string; figures: Record<QttKey, number>; findings: Finding[];
   quarters: { period: string; declared: number | null; now: number }[]; small: { people: number; amount: number };
