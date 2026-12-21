@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
-import { ErrorBox, Loading, Money, NumInput, Hoi } from '@/components/ui';
+import { ErrorBox, Loading, NumInput, Hoi } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 import { useAuth } from '@/lib/auth';
 
 interface CogsLine { entryId: string; pairNo: number; branchCode: string; sku: string | null; name: string; debitAccount: string; creditAccount: string; amount: number; qty: number | null; unitCost: number | null }
@@ -43,23 +44,22 @@ export function GiaVonChungTu({ eventId }: { eventId: string }) {
         <span>Lần tính giá vốn cuối: <b>{last ? `#${last.runId} · ${dateTime(last.at)}` : 'chưa tính (giá vốn ước tính lúc ghi)'}</b></span>
         <Hoi text="Giá vốn ghi ngay trên phiếu: lúc ghi lấy đơn giá lần tính gần nhất (chưa có thì 0). Tính giá vốn (ACC49) ghi đè số tiền, không đảo bút toán." />
         <span style={{ flex: 1 }} />
-        {canEdit && lines.length > 0 && !sua && <button className="btn-link" onClick={() => setSua(Object.fromEntries(lines.map((l) => [key(l), l.amount])))}>Sửa giá vốn</button>}
+        {canEdit && lines.length > 0 && !sua && <button className="btn btn-sm" onClick={() => setSua(Object.fromEntries(lines.map((l) => [key(l), l.amount])))}>Sửa giá vốn</button>}
       </div>
       {lines.length === 0 ? <div className="muted">Phiếu không có dòng giá vốn.</div> : (
-        <table className="table">
-          <thead><tr><th>Chi nhánh</th><th>Mã hàng</th><th>Tên hàng</th><th>TK Nợ</th><th>TK Có</th><th className="num">SL</th><th className="num">Đơn giá vốn</th><th className="num">Giá vốn</th></tr></thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={key(l)}>
-                <td>{l.branchCode}</td><td>{l.sku}</td><td>{l.name}</td><td>{l.debitAccount}</td><td>{l.creditAccount}</td>
-                <td className="num">{l.qty ?? ''}</td>
-                <td className="num"><Money value={sua && l.qty ? (sua[key(l)] ?? l.amount) / l.qty : l.unitCost} /></td>
-                <td className="num">{sua ? <NumInput value={sua[key(l)] ?? l.amount} decimals={0} blankZero={false} onChange={(v) => setSua({ ...sua, [key(l)]: Number(v) || 0 })} /> : <Money value={l.amount} blankZero={false} />}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot><tr><td colSpan={7}><b>Cộng</b></td><td className="num"><Money value={total} bold blankZero={false} /></td></tr></tfoot>
-        </table>
+        <BangNho<CogsLine> rows={lines} rowKey={key} footerLabel="Cộng" columns={[
+          { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
+          { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
+          { key: 'name', header: 'Tên hàng', width: 220 },
+          { key: 'debitAccount', header: 'TK Nợ', type: 'code', width: 70 },
+          { key: 'creditAccount', header: 'TK Có', type: 'code', width: 70 },
+          { key: 'qty', header: 'Số lượng', type: 'qty', width: 80 },
+          { key: 'unitCost', header: 'Đơn giá vốn', type: 'money', width: 120, title: 'Giá vốn / số lượng',
+            value: (l) => (sua && l.qty ? (sua[key(l)] ?? l.amount) / l.qty : l.unitCost ?? 0) },
+          { key: 'amount', header: 'Giá vốn', type: 'money', width: 140, title: 'Số đang ghi trên bút toán giá vốn của phiếu', footerValue: () => total,
+            value: (l) => (sua ? sua[key(l)] ?? l.amount : l.amount),
+            render: sua ? (l) => <NumInput value={sua[key(l)] ?? l.amount} decimals={0} blankZero={false} onChange={(v) => setSua({ ...sua, [key(l)]: Number(v) || 0 })} /> : undefined },
+        ]} />
       )}
       {sua && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
@@ -69,17 +69,18 @@ export function GiaVonChungTu({ eventId }: { eventId: string }) {
         </div>
       )}
       {save.error && <ErrorBox error={errorText(save.error)} />}
-      <div style={{ marginTop: 12, fontWeight: 600 }}>Lịch sử giá vốn</div>
+      <div style={{ marginTop: 14, marginBottom: 4, fontWeight: 600 }}>Lịch sử giá vốn</div>
       {hist.length === 0 ? <div className="muted">Chưa có lần ghi đè nào.</div> : (
-        <table className="table">
-          <thead><tr><th>Lúc</th><th>Chi nhánh</th><th>Lần tính</th><th>Cách ghi</th><th className="num">Trước</th><th className="num">Sau</th><th>Người</th><th>Lý do</th></tr></thead>
-          <tbody>
-            {hist.map((h, i) => (
-              <tr key={i}><td>{dateTime(h.at)}</td><td>{h.branchCode}</td><td>{h.runId ? `#${h.runId}` : ''}</td><td>{MODE[h.mode] ?? h.mode}</td>
-                <td className="num"><Money value={h.before} blankZero={false} /></td><td className="num"><Money value={h.after} blankZero={false} /></td><td>{h.actor}</td><td>{h.note}</td></tr>
-            ))}
-          </tbody>
-        </table>
+        <BangNho<CogsHist> rows={hist} rowKey={(h, i) => String(i)} footerLabel={false} columns={[
+          { key: 'at', header: 'Lúc', width: 140, value: (h) => dateTime(h.at) },
+          { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
+          { key: 'runId', header: 'Lần tính', width: 80, value: (h) => (h.runId ? `#${h.runId}` : '') },
+          { key: 'mode', header: 'Cách ghi', width: 160, value: (h) => MODE[h.mode] ?? h.mode },
+          { key: 'before', header: 'Trước', type: 'money', width: 120 },
+          { key: 'after', header: 'Sau', type: 'money', width: 120 },
+          { key: 'actor', header: 'Người', width: 120 },
+          { key: 'note', header: 'Lý do', width: 220 },
+        ]} />
       )}
     </div>
   );

@@ -452,17 +452,19 @@ function ChungTuMaHang({ run, sku, name, onClose }: { run: CostRun; sku: string;
   return (
     <Modal wide title={`Chứng từ của ${sku} · ${name} · tháng ${run.period.slice(5)}/${run.period.slice(0, 4)} · ${run.centerCode || 'Chưa gắn cơ cấu'}`} onClose={onClose}
       footer={<button className="btn" onClick={onClose}>Đóng</button>}>
-      <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {q.isLoading ? <Loading /> : (
-        <>
-          <BangNho rows={byKind} rowKey={(x) => x.kind} columns={[
+      <div className="full"><ErrorBox error={q.error ? errorText(q.error) : null} /></div>
+      {q.isLoading ? <div className="full"><Loading /></div> : (
+        <div className="full" style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+          <div style={{ maxWidth: 640 }}><BangNho rows={byKind} rowKey={(x) => x.kind} columns={[
             { key: 'kind', header: 'Loại chứng từ', render: (x) => KIND_GV[x.kind] ?? x.kind },
             { key: 'docs', header: 'Số phiếu', type: 'qty' },
             { key: 'qty', header: 'Số lượng', type: 'qty', title: 'Nhập dương, xuất âm' },
             { key: 'cogs', header: 'Giá vốn trên phiếu', type: 'money', title: 'Tổng giá vốn đang ghi trên bút toán giá vốn của các phiếu (dòng 632 / 156, 1579…)' },
-          ]} />
+          ]} /></div>
+          <div style={{ width: '100%', minWidth: 0 }}>
           <DataGrid
             storageKey="acc49-chung-tu"
+            maxHeight="52vh"
             rows={rows}
             rowKey={(r) => `${r.eventId}|${r.branchCode}|${r.kind}`}
             onRowClick={(r) => setDocId(r.eventId)}
@@ -481,7 +483,8 @@ function ChungTuMaHang({ run, sku, name, onClose }: { run: CostRun; sku: string;
               { key: 'lastAt', header: 'Lúc', width: 140, value: (r) => (r.lastAt ? new Date(r.lastAt).toLocaleString('vi-VN') : '') },
             ]}
           />
-        </>
+          </div>
+        </div>
       )}
       {docId && <DocumentDetail id={docId} onClose={() => setDocId(null)} />}
     </Modal>
