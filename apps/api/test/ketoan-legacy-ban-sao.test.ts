@@ -64,7 +64,9 @@ describe('hook migration kế toán (bản sao migrate-hooks.ts)', () => {
 
   it('mọi migration lõi của bản đang cài có đúng MỘT quyết định cho CSDL kế toán (đã có / hoãn / chạy)', () => {
     const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
-    expect(core, 'lõi thêm migration ⇒ quyết định nó có chạy trên CSDL kế toán không (PHASE-001 R-4)').toEqual(Object.keys(CORE_COVERED_BY_KETOAN).sort());
+    expect(core, 'lõi thêm migration ⇒ quyết định nó có chạy trên CSDL kế toán không (PHASE-001 R-4)').toEqual(Object.keys(CORE_COVERED_BY_KETOAN).sort().filter((f) => f <= core.at(-1)!));
+    // [2026-12-21 08:21 PM Johnny Chu - Chu Hoàng Anh] L1-17 — được khai TRƯỚC cho lõi sắp phát hành (số lớn hơn lõi đang cài): cổng L-203 của open-silk chạy migration ứng viên trên app này trước khi phát hành
+    expect(Object.keys(CORE_COVERED_BY_KETOAN).filter((f) => f > core.at(-1)! && !/^(chạy|chờ|không chạy) /.test(CORE_COVERED_BY_KETOAN[f]!)), 'khai trước phải nói rõ chạy / chờ').toEqual([]);
     for (const f of core) {
       const chay = CORE_COVERED_BY_KETOAN[f]!.startsWith('chạy');
       expect([Boolean(ketoanLegacyHooks.coveredBy!(f, 'platform')), Boolean(ketoanLegacyHooks.deferred!(f, 'platform')), chay].filter(Boolean).length, f).toBe(1);
@@ -118,7 +120,7 @@ describe('hook migration kế toán trên CSDL tạm', () => {
     expect((await c.query("SELECT to_regclass('event_inbox')::text AS t")).rows[0].t, '0023 hoãn, 0013 hoãn').toBeNull();
     expect((await c.query(EVENT_COLS)).rows[0].n).toBe(3);
     const names = new Set((await c.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
-    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) expect(names.has(f), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`).toBe(!why.startsWith('chờ'));
+    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN).filter(([f]) => existsSync(path.join(PLATFORM_MIGRATIONS_DIR, f)))) expect(names.has(f), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`).toBe(!why.startsWith('chờ'));
     expect(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql')).toBe(true);
     expect(await pendingMigrations(c, opts)).toEqual([]);
     expect(await runMigrations(() => {}, opts)).toEqual([]);
