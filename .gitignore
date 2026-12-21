@@ -41,3 +41,5 @@ tests/conformance/output/
 # [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — sổ bằng chứng + JUnit của bước hồi quy ở hook (bizcity-evidence gate): không vào git; cây sạch thì lượt nền mới dùng lại được
 .bizcity/evidence/
 .bizcity/junit/
+# [2026-12-21 03:00 PM Võ Hoàng] DATA — tệp tồn kho thật của đơn vị (dữ liệu khách, R-SEC-10): không vào git (đóng góp)
+/ton-kho-*.xlsx
