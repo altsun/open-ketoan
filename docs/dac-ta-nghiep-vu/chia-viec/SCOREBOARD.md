@@ -8,10 +8,10 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **37,5** | 12 / 19 | 2 | 0 / 0 / 17 | BL-03, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-12, L1-14 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **37,5** | 12 / 19 | 2 | 0 / 0 / 26 | BL-03, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-12, L1-14 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **41,9** | 5 / 13 | 1 | 5 / 0 / 7 | S047-46, S047-50, BL-22, L2-01, BL-24 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **22** | 3 / 11 | 1 | 4 / 1 / 21 | BL-05, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **30,7** | 4 / 11 | 0 | 7 / 1 / 18 | BL-05, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -23,7 +23,6 @@ Làm trước những việc ở đầu bảng.
 | BL-03 | 1 | BL-18 (lane 3) |
 | S047-49 | 2 | BL-27 (lane 3) |
 | BL-24 | 2 | BL-29 (lane 4) |
-| BL-14 | 4 | BL-25 (lane 3) |
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
@@ -36,7 +35,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 40 | 1 / 1 | 0 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 24 | 2 / 5 | 0 / 5 |
 | E. Trust Framework bổ sung | 1% | 40 | 1 / 1 | 0 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 4 | 0 / 2 |
+| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 4 | 0 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -55,7 +54,7 @@ Làm trước những việc ở đầu bảng.
 | L1-12 | ✅ | — | L1-C13 chưa chạy |
 | L1-13 | 🟡 | — | L1-C14 chưa chạy |
 | L1-14 | ✅ | — | L1-C15 chưa chạy |
-| BL-30 | ☐ | BL-03 | — |
+| BL-30 | ☐ | BL-03 | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 chưa chạy, L1-C24 chưa chạy, L1-C25 chưa chạy, L1-C26 chưa chạy |
 | L1-15 | ☐ | — | — |
 | L1-16 | ☐ | — | L1-C16 chưa chạy |
 | L1-17 | ☐ | L1-16 | L1-C17 chưa chạy |
@@ -104,14 +103,14 @@ Làm trước những việc ở đầu bảng.
 | BL-10 | ☐ | S048-20 | UAT53 chưa chạy, UAT54 chưa chạy, UAT55 chưa chạy |
 | BL-07 | ☐ | **L1-13** (lane 1) | UAT41 chưa chạy, UAT42 chưa chạy |
 | BL-18 | ✅ | **L1-13** (lane 1), **BL-03** (lane 1) | UAT43 chưa chạy, UAT44 chưa chạy, UAT45 chưa chạy |
-| BL-25 | ☐ | **BL-14** (lane 4) | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
+| BL-25 | ☐ | — | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
 ## Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 10 | 0 / 2 | 0 / 6 |
+| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 50 | 1 / 2 | 3 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 22 | 1 / 4 | 2 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 0 | 0 / 2 | 0 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
@@ -119,7 +118,7 @@ Làm trước những việc ở đầu bảng.
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | BL-05 | ☐ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
-| BL-14 | 🟡 | — | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
+| BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
 | BL-04 | ☐ | — | L4-C01 **đỏ** |
@@ -143,19 +142,21 @@ Làm trước những việc ở đầu bảng.
 | UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-20 11:03 PM |
 | UAT30 | ĐẠT | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT33 | ĐẠT | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
-| UAT21 | ĐẠT | bl-08-do-du-du-lieu.test.ts | 2026-12-21 10:14 AM |
+| UAT21 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT34 | ĐẠT | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
 | UAT81 | ĐẠT | bl-20-tach-phieu-do.test.ts | 2026-12-21 12:10 PM |
 | UAT72 | ĐẠT | bl-21-gioi-han-the.test.ts | 2026-12-21 01:51 PM |
 | UAT66 | ĐẠT | bl-23-ghe.test.ts, bl-23-ghe-cua-toi.test.ts | 2026-12-21 03:06 PM |
 | UAT67 | ĐẠT | bl-23-ghe.test.ts | 2026-12-21 03:06 PM |
 | UAT69 | ĐẠT | bl-26-xet-quyen-the.test.ts | 2026-12-21 04:16 PM |
+| UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
+| UAT23 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
+| UAT24 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-21 11:49 AM | 36,3 | 3,1 | 22 | 20,1 |
 | 2026-12-21 12:11 PM | 36,3 | 9,6 | 22 | 20,1 |
 | 2026-12-21 01:42 PM | 36,3 | 11,2 | 22 | 20,1 |
 | 2026-12-21 01:52 PM | 36,3 | 17,7 | 22 | 20,1 |
@@ -164,4 +165,5 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-21 03:58 PM | 36,3 | 32,3 | 22 | 20,1 |
 | 2026-12-21 04:17 PM | 36,3 | 38,8 | 22 | 20,1 |
 | 2026-12-21 06:46 PM | 36,3 | 41,9 | 22 | 22 |
-| 2026-12-21 06:58 PM | 37,5 | 41,9 | 22 | 22 |
+| 2026-12-21 07:19 PM | 36,3 | 41,9 | 22 | 30,7 |
+| 2026-12-21 07:24 PM | 37,5 | 41,9 | 22 | 30,7 |
