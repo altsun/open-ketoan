@@ -102,3 +102,15 @@ Ghi ở tài liệu này vì cùng chương trình trả nợ view (SC-UI-1 là 
 - **11 màn:** phiếu kế toán chung (VoucherForm), bổ sung thông tin thuế, tờ khai GTGT, thuyết minh / phân loại dài hạn / tờ khai bổ sung, công thức giá vốn và báo cáo kho, kỳ kế toán, kết chuyển cuối kỳ, kế hoạch / định mức, đối tượng / nhóm đối tượng, lịch thanh toán hợp đồng, khởi đầu mua hàng. Lý do viết theo đúng điều kiện khoá (nhiều điều kiện thì nói điều kiện đang chặn); không đổi điều kiện khoá, không đổi nghiệp vụ.
 - **Cách làm:** `t` lấy bằng `useT()` ở đầu component bao quanh (đã kiểm từng hàm là component dùng dạng `<Tên />`, không gọi như hàm thường). Thử hiển thị 14 màn trên bản chạy thật: không màn nào vỡ, lý do hiện khi rê chuột.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 91,3 → 92,6 (287 → 213 mục nợ). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, và chỉ ở tệp trong phạm vi giữ chỗ (bộ lọc dừng nếu bớt ngoài phạm vi).
+
+## 11. SC-UI-1 đợt H — lý do khoá ở các tệp còn lại
+<!-- [2026-12-21 10:07 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: 93 ô / nút bị khoá ở 57 tệp có lý do qua t(); ChonKho nhận title; thêm 35 câu khoa.* (đóng góp) -->
+
+Tiếp đợt G, trả hết nợ SC-UI-1 ở các tệp không có dòng giữ chỗ khác.
+
+- **57 tệp:** báo cáo kế toán, công nợ, quỹ, kho, bán hàng (nút In / Xuất khoá khi chưa có số liệu); danh mục kho, ngân hàng, đơn vị tính, nhóm hàng, đơn vị cha – con, phương thức thanh toán; khoá API, đổi mật khẩu, người dùng; cài đặt mua hàng, chính sách, thưởng, hạn mức, tồn max, công thức, biến thể, đối chiếu hoá đơn, nạp dữ liệu; thuế (người nộp thuế, hoá đơn cơ quan thuế, quyết toán TNDN, hoá đơn rủi ro); sửa đầu bút toán; bộ chọn kho / nhiều kho / nhiều chi nhánh.
+- **ChonKho nhận `title`** và chuyển xuống `ListPicker`; màn cha truyền lý do khi khoá ô (phiếu chuyển kho: `khoa.view_only`). Ô chưa chọn chi nhánh nói "Chọn chi nhánh trước".
+- **35 câu `bang:khoa.*` mới** (vi + en): cây mở sẵn khi tìm, không có đơn vị con, chưa chọn mục nào, không có dòng / ngày hợp lệ, đổi mật khẩu (mật khẩu hiện tại, ít nhất 8 ký tự, nhập lại chưa khớp), nhập mã và tên, mẫu và tháng bắt đầu, tài khoản theo ngân hàng, tên đơn vị đã dùng, nhóm cha tạo vòng, trang đầu / trang cuối, tích "Tất cả" / So sánh / ô bật điều kiện, chưa có thay đổi để lưu, ngày nghỉ đã có, chọn nhà cung cấp, số tiền ngoài khoảng phân bổ, nhà cung cấp theo phiếu, đã thêm hết mã, phiếu thưởng kỳ này đã có, chưa có hoá đơn nhập từ cổng, MST ít nhất 10 số, đang tải. Có sẵn câu riêng của màn thì dùng lại (`bad` của đơn vị tính, `why` của ô cộng dồn chính sách).
+- **Không làm:** `AnhMatHang.tsx` chỉ chuyển tiếp `disabled` của màn cha, không có lý do riêng; để lại cho màn cha khi màn đó được trả nợ.
+- **Thử:** typecheck, build, kiem-chuan ĐẠT; vitest web chỉ đỏ hai ca có sẵn trên dev (`o-ngay-goc`, `VungChuan` quá giờ 5 s, đỏ y hệt trên dev sạch). Chụp 27 màn trên bản chạy thật: không màn vỡ, lý do mới hiện đúng.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 92,6 → 98,4 (213 → 119 mục nợ; còn lại nằm trong các dòng giữ chỗ khác). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, chỉ ở tệp trong phạm vi giữ chỗ.
