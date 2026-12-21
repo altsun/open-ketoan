@@ -4,10 +4,10 @@ id: inventory.opening-stock-import
 title: Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn
 intent: Đơn vị mới chuyển từ phần mềm bán hàng khác đưa một tệp tồn (nhóm, mã, mã vạch, tên, giá bán, giá vốn, tồn) vào sổ trong một lần: tạo cây nhóm, mặt hàng, giá bán, phiếu cân tồn và giá vốn đầu kỳ, không cấp lại mã
 keywords: [nhập tồn, tồn đầu kỳ, dữ liệu khởi đầu, mã nguồn, opening stock, import, cân tồn, giá vốn đầu kỳ, KiotViet]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
-commit: 28d403b2fe3f608ce4985c9f990887ee87da8f25
+commit: c7742c256e71c0878a15f5f4caf090f03f77ad14
 updated: 2026-12-21
 origin: native
 spec: proposed
@@ -31,7 +31,7 @@ contributors: [gh:H-Joyy]
 
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| R01 | Giữ nguyên mã nguồn khi đơn vị chọn bizcity.item.code_rule = free; mặc định segmented giữ luật mã 9 số; màn nhập không tự bật | `docs/adr/ADR-0041-quy-tac-ma-hang-theo-don-vi.md` |
+| R01 | Giữ nguyên mã nguồn khi đơn vị chọn bizcity.item.code_rule = free; mặc định segmented giữ luật mã 9 số; màn nhập không tự bật | `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/nt-kho-018-thiet-ke.md` |
 | R02 | Cột Loại hàng thành nhóm cấp 1, Nhóm hàng thành nhóm cấp 2 trong cây DM11; không ghi Loại hàng DM20 | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
 | R03 | ĐVT, kho, ngày cân tồn, bảng giá do người nhập chọn trên màn; không đoán ngày từ tên tệp; chưa chọn ĐVT thì không ghi | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
 | R04 | Tồn âm ghi 0 kèm cảnh báo kiểm kê; giá vốn 0 thì để trống giá vốn đầu kỳ (không ghi 0) và cảnh báo; nhóm dòng giả Chạy Pot bỏ | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
@@ -48,11 +48,11 @@ Chưa có mã. Màn sẽ ở module mới nhap-ton-khoi-dau (thư mục modules)
 - Q1: ngưỡng đưa "nhóm ghi là tài sản" sang CCDC: theo ngưỡng TSCĐ 30 triệu hay luôn hỏi (đề xuất: theo ngưỡng, đổi được).
 - Q2: tỉ lệ quy đổi lon / thùng bắt buộc người nhập xác nhận (đề xuất) hay cho ghi theo gợi ý.
 - Q3: giá vốn lẻ thập phân giữ 2 chữ số (đề xuất) hay làm tròn đồng.
-- Q041-1, Q041-2: câu hỏi của ADR-0041 cho chủ dự án (bịt lỗ hổng cùng PR; tên giá trị của khoá).
+- Q-MA-1, Q-MA-2: câu hỏi của bản thiết kế quy tắc mã cho chủ dự án (bịt lỗ hổng cùng PR; tên giá trị của khoá).
 
 ## Mâu thuẫn chưa giải
 
-- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị: chờ duyệt ADR-0041 (R01 chưa có hiệu lực trước khi duyệt).
+- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị: chờ chủ dự án duyệt bản thiết kế quy tắc mã và nâng thành ADR (R01 chưa có hiệu lực trước khi duyệt).
 
 ## Ghi công
 
@@ -60,5 +60,5 @@ Chưa có mã. Màn sẽ ở module mới nhap-ton-khoi-dau (thư mục modules)
 
 ## Nguồn
 
-- `docs/adr/ADR-0041-quy-tac-ma-hang-theo-don-vi.md`
+- `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/nt-kho-018-thiet-ke.md`
 - `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md`
