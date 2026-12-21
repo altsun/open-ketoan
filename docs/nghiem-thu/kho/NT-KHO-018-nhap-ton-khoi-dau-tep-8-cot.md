@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| Phân hệ | kho (module mới `modules/nhap-ton-khoi-dau/`, ADR-0024) |
+| Phân hệ | kho (module mới nhap-ton-khoi-dau ở thư mục modules — đề xuất, chưa tạo; ADR-0024) |
 | Màn hình | Nhập tồn khởi đầu từ tệp (mã màn cấp khi dựng module) |
 | Bộ phận yêu cầu | Triển khai UAT, đơn vị bán lẻ rau củ quả (không phải đơn vị theo luật mã 9 số) |
 | Ngày tạo | 21/12/2026 |
