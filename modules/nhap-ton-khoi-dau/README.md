@@ -8,7 +8,7 @@
 |---|---|
 | Luật mã của đơn vị (báo khi còn mã 9 số) | `GET /api/v1/catalog/code-rule` |
 | Kho, bảng giá, ĐVT, nhóm hàng đang có | `GET /api/v1/warehouses`, `/api/v1/catalog/price-lists`, `/api/v1/unit-names`, `/api/v1/item-classes/group` |
-| Tạo nhóm cấp 1 / cấp 2 | `PUT /api/v1/item-classes/group/:code?new=1` (`core.item-class.upsert`) |
+| Tạo nhóm cấp 1 / cấp 2 | `PUT /api/v1/item-classes/:kind/:code` với `kind = group`, `?new=1` (`core.item-class.upsert`) |
 | Mặt hàng, ĐVT, giá bán (lô 100) | `POST /api/v1/catalog/import` (`core.catalog.import`) |
 | Phiếu cân tồn (mỗi kho một phiếu, ghi sổ ngay) | `POST /api/v1/stock/init/reconcile/import` (`mua-hang.stock.init-reconcile-import`, `zeroMissing: false`) |
 | Giá vốn đầu kỳ tháng kế tiếp | `POST /api/v1/inventory/costing` (`core.inventory.costing-run`, `imported`; quyền khoá kỳ) |

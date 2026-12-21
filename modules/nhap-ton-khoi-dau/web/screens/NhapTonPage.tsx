@@ -2,7 +2,7 @@
 /**
  * TI17 — NHẬP TỒN KHỞI ĐẦU từ tệp tồn bán lẻ 8 cột, một lần, giữ mã nguồn (phiếu NT-KHO-018).
  * Bước: đọc tệp → chọn ngày cân tồn, kho, bảng giá, ĐVT theo nhóm / từng dòng, quyết cặp trùng tên → xác nhận → ghi:
- *   1. nhóm hàng (PUT /api/v1/item-classes/group/:code?new=1)
+ *   1. nhóm hàng (PUT /api/v1/item-classes/:kind/:code, kind = group, ?new=1)
  *   2. mặt hàng + giá bán (POST /api/v1/catalog/import, lô 100; lô lỗi thì thử từng mặt hàng để chỉ ra mã lỗi)
  *   3. phiếu cân tồn (POST /api/v1/stock/init/reconcile/import, không cân mã ngoài tệp về 0)
  *   4. (nút riêng, quyền khoá kỳ) giá vốn đầu kỳ tháng kế tiếp (POST /api/v1/inventory/costing, imported).
