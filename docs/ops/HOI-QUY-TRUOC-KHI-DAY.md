@@ -52,7 +52,7 @@ chonTestHoiQuy(root, names, { max = 20 } = {}) => {
 Cách chọn, với mỗi tệp đổi `F` thuộc `apps/api`, `packages`, `modules` (giống `tepMaDoi` hiện nay):
 
 1. `F` là tệp test của `apps/api/test` ⇒ chọn chính nó.
-2. Dựng đồ thị import tĩnh (regex trên `import … from`, `export … from`, `import('…')`, `import '…'`; giải đường tương đối và tên gói workspace về thư mục nguồn). Đi ngược từ `F` lên mọi tệp import nó, **dừng ở hai điểm hub** `apps/api/src/app.ts` và `apps/api/test/helpers.ts`. Tệp test gặp trên đường đi ⇒ chọn.
+2. Dựng đồ thị import tĩnh (regex trên `import … from`, `export … from`, `import('…')`, `import '…'`; giải đường tương đối và tên gói workspace về thư mục nguồn). Đi ngược từ `F` lên mọi tệp import nó, **dừng ở hub**: `apps/api/src/app.ts`, `apps/api/test/helpers.ts`, và mọi tệp nguồn import từ 30 tệp trở lên (tệp gom như `apps/api/src/phan-he/loi.ts`, index của gói / module) <!-- [2026-12-21 11:59 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — thêm hub tự nhận theo số import (đo thật: không có luật này, đổi một service bán hàng kéo theo 152 tệp test qua phan-he/loi.ts; có luật: 15) -->. Tệp test gặp trên đường đi ⇒ chọn.
 3. Tiền tố route: gom chuỗi `/api/v1/…` trong `F` và trong các tệp import trực tiếp `F` (vd `routes.ts` gọi service), cắt về tiền tố (`/api/v1/<nhóm>`, riêng `/api/v1/m/<key>` và `/api/v1/addins/<id>` giữ hai đoạn). `F` nằm trong `modules/<key>/` ⇒ thêm `/api/v1/m/<key>`. Tệp test trong `apps/api/test` có chứa tiền tố đó ⇒ chọn.
 4. `F` chạm hub hay hạ tầng chung (`app.ts`, `test/helpers.ts`, `test/setup.ts`, `test/global-setup.ts`, `vitest.config.ts`) hoặc nằm trong `packages/kernel/` ⇒ ghi vào `rong`: phần chọn được không phủ hết ảnh hưởng.
 
