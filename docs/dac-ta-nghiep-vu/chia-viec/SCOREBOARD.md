@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **22,5** | 8 / 19 | 2 | 0 / 0 / 17 | L1-08, L1-09, BL-03, L1-12, L1-14, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **14,2** | 2 / 11 | 0 | 3 / 1 / 22 | BL-14, BL-15, BL-04, BL-16, BL-11, BL-01 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **16** | 2 / 11 | 1 | 3 / 1 / 22 | BL-14, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -118,7 +118,7 @@ Làm trước những việc ở đầu bảng.
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 0 | 0 / 2 | 0 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 22 | 1 / 4 | 2 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 0 | 0 / 2 | 0 / 7 |
-| D. Trạng thái dữ liệu và nhật ký | chưa giao | 33,3 | 1 / 3 | 1 / 3 |
+| D. Trạng thái dữ liệu và nhật ký | chưa giao | 40 | 1 / 3 | 1 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -131,7 +131,7 @@ Làm trước những việc ở đầu bảng.
 | BL-11 | ☐ | — | UAT56 chưa chạy |
 | BL-12 | ☐ | BL-11 | UAT57 chưa chạy, UAT58 chưa chạy, UAT59 chưa chạy, UAT60 chưa chạy, UAT61 chưa chạy, UAT62 chưa chạy |
 | BL-08 | ✅ | — | UAT21 đạt |
-| BL-01 | ☐ | — | UAT34 chưa chạy |
+| BL-01 | 🟡 | — | UAT34 chưa chạy |
 | BL-29 | ☐ | **BL-24** (lane 2) | UAT83 chưa chạy |
 
 ## Ca đã có kết quả
@@ -153,7 +153,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-20 09:06 PM | 7 | 1,5 | 7,5 | 0 |
 | 2026-12-20 10:06 PM | 7 | 1,5 | 14,9 | 0 |
 | 2026-12-20 10:16 PM | 7 | 1,5 | 18,3 | 0 |
 | 2026-12-20 11:04 PM | 7 | 1,5 | 22 | 0 |
@@ -163,3 +162,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-21 09:50 AM | 22,5 | 1,5 | 22 | 8,3 |
 | 2026-12-21 10:03 AM | 22,5 | 1,5 | 22 | 10,1 |
 | 2026-12-21 10:14 AM | 22,5 | 1,5 | 22 | 14,2 |
+| 2026-12-21 11:18 AM | 22,5 | 1,5 | 22 | 16 |
