@@ -145,7 +145,7 @@ export function ChiLuongPage() {
           <label>Đối chiếu với sổ, tài khoản <input className="input" style={{ width: 110 }} value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, ''))}
             placeholder="33411" title="Tài khoản phải trả người lao động của đơn vị" /></label>
           <button type="button" className="btn btn-sm" onClick={doiChieu} title="So số còn phải chi từng người với số dư sổ theo chiều nhân viên">Đối chiếu 334</button>
-          {recon && <span className={recon.matched ? 'muted' : 'field-error'}>{recon.matched ? 'Khớp sổ' : 'Lệch sổ — xem dòng tô màu (tạm ứng nhập tay không đi qua module cũng làm lệch)'}</span>}
+          {recon && <span className={recon.matched ? 'muted' : 'o-loi-chu'}>{recon.matched ? 'Khớp sổ' : 'Lệch sổ — xem dòng tô màu (tạm ứng nhập tay không đi qua module cũng làm lệch)'}</span>}
         </div>
         <ThanhDanhSach thayDauTrang={false} inDs={false} bang={nbPay}
           chon={{ so: chPay.so, boChon: chPay.boChon, thaoTac: <>
