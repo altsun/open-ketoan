@@ -9,7 +9,7 @@
  *
  * Thao tác: bấm thẻ để chuyển; × hoặc bấm chuột giữa để đóng; chuột phải để đóng thẻ khác / đóng tất cả;
  * kéo thả thẻ sang vị trí khác để sắp xếp (vạch xanh báo chỗ thả; màn trong thẻ không dựng lại).
- * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: quá thì đóng thẻ cũ nhất.
+ * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: mở thêm thì HỎI đóng thẻ nào, không tự đóng (BL-21).
  */
 import { KhungBangChinh } from '@/components/khung/BangChinh';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -20,7 +20,8 @@ import { pageRoutes } from '../pages';
 import { LoiManHinh } from '../components/LoiManHinh'; // [2026-11-22 05:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: khung lỗi theo màn
 import { inFrame, khoaTheoNguoi } from '@/lib/auth';
 import { CORE_MENU, MODULES } from './menu';
-import { baoDongThe } from './WindowDock';
+import { baoDongThe, coPhieuDo, DockScope } from './WindowDock';
+import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
 import { useT } from '@bizcity/web-shell/i18n';
 import { dichMenu, tenMucDich } from './dichMenu';
@@ -64,6 +65,17 @@ export function loadTabs(): Tab[] {
   }
 }
 
+// [2026-12-21 01:45 PM Võ Hoàng] BL-21 — quá 20 thẻ thì hỏi đóng thẻ nào, không tự đóng thẻ cũ nhất (trước đây bỏ thẻ mà không báo thanh phiếu dở ⇒ mất phiếu dở) (UAT72, FR72) (đóng góp)
+/** Thêm thẻ mới vào cuối danh sách. Đã đủ `max` thẻ ⇒ null: phải hỏi người dùng đóng thẻ nào, danh sách giữ nguyên. */
+export function moTheMoi<T extends { pathname: string }>(list: T[], moi: T, max = MAX_TABS): T[] | null {
+  return list.length >= max ? null : [...list, moi];
+}
+
+/** Người dùng đã chọn thẻ để đóng: bỏ đúng thẻ đó (thẻ khác giữ thứ tự), mở thẻ mới ở cuối. */
+export function dongDeMo<T extends { pathname: string }>(list: T[], dong: string, moi: T): T[] {
+  return [...list.filter((t) => t.pathname !== dong), moi];
+}
+
 /** Nhớ danh sách thẻ (đường dẫn + tham số) để tải lại trang vẫn còn. */
 export function luuThe(tabs: { pathname: string; search: string }[]) {
   const k = khoaTheoNguoi(STORE_KEY);
@@ -76,6 +88,12 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const navType = useNavigationType();
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<Tab[]>(loadTabs);
+  const tabsRef = useRef(tabs); tabsRef.current = tabs;
+  // BL-21: màn đang chờ mở khi đã đủ MAX_TABS thẻ (hộp hỏi đóng thẻ nào); thẻ đang xem gần nhất để Huỷ quay về.
+  const [hoiThe, setHoiThe] = useState<{ pathname: string; search: string } | null>(null);
+  const [theDong, setTheDong] = useState('');
+  const theGanNhat = useRef(location.pathname);
+  if (tabs.some((t) => t.pathname === location.pathname)) theGanNhat.current = location.pathname;
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; pathname: string } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   // Kéo thả sắp xếp thẻ: thẻ đang kéo và chỗ thả (trước / sau thẻ nào).
@@ -114,6 +132,13 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     // Gõ / bấm tới đường dẫn không có màn: về Tổng quan, không mở thẻ (thẻ lạ nhớ lại sẽ kéo ứng dụng về "/" mỗi lần tải lại).
     if (!coMan(pathname)) { navigate('/', { replace: true }); return; }
     const aliased = Boolean((location.state as { alias?: boolean } | null)?.alias);
+    if (tabsRef.current.some((t) => t.pathname === pathname)) setHoiThe(null);
+    else if (tabsRef.current.length >= MAX_TABS) {
+      // Đủ thẻ: hỏi đóng thẻ nào (gợi ý thẻ cũ nhất không có phiếu dở), chưa trả lời thì 20 thẻ và mọi phiếu dở còn nguyên.
+      setHoiThe({ pathname, search });
+      setTheDong(tabsRef.current.find((t) => t.pathname !== theGanNhat.current && !coPhieuDo(t.pathname))?.pathname ?? '');
+      return;
+    }
     setTabs((list) => {
       const found = list.find((t) => t.pathname === pathname);
       if (found) {
@@ -129,9 +154,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
         if (navType === 'REPLACE' && found.search !== search) return list.map((t) => (t === found ? { ...t, search } : t));
         return found.search === search && !relink ? list : list.map((t) => (t === found ? { ...t, search, key: ++seq } : t));
       }
-      let next = [...list, { pathname, search, key: ++seq }];
-      if (next.length > MAX_TABS) next = next.filter((t, i) => i !== next.findIndex((x) => x.pathname !== pathname));
-      return next;
+      return moTheMoi(list, { pathname, search, key: ++seq }) ?? list;
     });
   }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -153,6 +176,12 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     return () => { window.removeEventListener('click', close); window.removeEventListener('scroll', close, true); };
   }, [menuAt]);
 
+  /** Tên thẻ. Trang con (vd hồ sơ NCC /mua-hang/nha-cung-cap/NC100227): tên mục menu cha gần nhất + phần đuôi. */
+  const tenThe = (pathname: string): { label: string; code?: string } | undefined => {
+    const parent = titles.get(pathname) ? undefined : [...titles.keys()].filter((k) => k !== '/' && pathname.startsWith(`${k}/`)).sort((x, y) => y.length - x.length)[0];
+    return titles.get(pathname) ?? (parent ? { label: `${titles.get(parent)!.label} · ${decodeURIComponent(pathname.slice(parent.length + 1))}`, code: titles.get(parent)!.code } : undefined);
+  };
+
   const open = (t: Tab) => navigate(t.pathname + t.search, { state: { tab: true } });
   const closeTabs = (keep: (t: Tab) => boolean) => {
     const rest = tabs.filter(keep);
@@ -166,6 +195,19 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     }
   };
   const close = (pathname: string) => closeTabs((t) => t.pathname !== pathname);
+  /** Hộp hỏi: đóng thẻ đã chọn như đóng tay (phiếu dở trong đó vẫn giữ ở thanh dưới) rồi mở màn đang chờ. */
+  const dongVaMo = () => {
+    if (!hoiThe || !theDong) return;
+    baoDongThe([theDong]);
+    setTabs((list) => dongDeMo(list, theDong, { ...hoiThe, key: ++seq }));
+    setHoiThe(null);
+  };
+  /** Hộp hỏi: không đóng thẻ nào, quay về thẻ đang xem trước đó. */
+  const huyMo = () => {
+    setHoiThe(null);
+    const ve = tabs.find((t) => t.pathname === theGanNhat.current) ?? tabs[tabs.length - 1];
+    navigate(ve ? ve.pathname + ve.search : '/', { replace: true, state: { tab: true } });
+  };
   // [2026-11-16 Nguyễn Văn Thủy] nơi khác (vd nút Thiết lập ở thanh trên) xin đóng một thẻ (đóng góp)
   const closeRef = useRef(close); closeRef.current = close;
   useEffect(() => {
@@ -178,9 +220,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     <div className="workspace">
       <div className="ws-tabs" ref={barRef} role="tablist">
         {tabs.map((t) => {
-          // Trang con (vd hồ sơ NCC /mua-hang/nha-cung-cap/NC100227): tên mục menu cha gần nhất + phần đuôi.
-          const parent = titles.get(t.pathname) ? undefined : [...titles.keys()].filter((k) => k !== '/' && t.pathname.startsWith(`${k}/`)).sort((x, y) => y.length - x.length)[0];
-          const info = titles.get(t.pathname) ?? (parent ? { label: `${titles.get(parent)!.label} · ${decodeURIComponent(t.pathname.slice(parent.length + 1))}`, code: titles.get(parent)!.code } : undefined);
+          const info = tenThe(t.pathname);
           const active = t.pathname === location.pathname;
           return (
             <div
@@ -229,6 +269,31 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
           </LoiManHinh>
         </div>
       ))}
+      {hoiThe && (
+        <DockScope>
+          <HopThoaiChung hep title={t('bang:the.full_title', { n: MAX_TABS })} onClose={huyMo}
+            chanPhai={<>
+              <button type="button" className="btn btn-primary" disabled={!theDong} title={!theDong ? t('bang:the.pick_first') : undefined} onClick={dongVaMo}>{t('bang:the.close_open')}</button>
+              <button type="button" className="btn" onClick={huyMo}>{t('bang:the.stay')}</button>
+            </>}>
+            <p style={{ margin: '0 0 10px' }}>{t('bang:the.full_hint', { ten: tenThe(hoiThe.pathname)?.label ?? hoiThe.pathname })}</p>
+            <div role="radiogroup" style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '50vh', overflowY: 'auto' }} aria-label={t('bang:the.pick_label')}>
+              {tabs.map((x) => {
+                const info = tenThe(x.pathname), do_ = coPhieuDo(x.pathname);
+                return (
+                  <label key={x.pathname} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px', borderRadius: 4, cursor: 'pointer', background: theDong === x.pathname ? 'var(--brand-50, #eef3fc)' : undefined }}>
+                    <input type="radio" name="ws-day-the" checked={theDong === x.pathname} onChange={() => setTheDong(x.pathname)} />
+                    <span>{info?.label ?? x.pathname}</span>
+                    {info?.code && <span className="ws-tab-code">{info.code}</span>}
+                    {x.pathname === theGanNhat.current && <span className="badge badge-gray">{t('bang:the.current')}</span>}
+                    {do_ && <span className="badge badge-warn" title={t('bang:the.draft_kept')}>{t('bang:the.has_draft')}</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </HopThoaiChung>
+        </DockScope>
+      )}
       {menuAt && (
         <div className="ws-menu" style={{ left: menuAt.x, top: menuAt.y }} onClick={(e) => e.stopPropagation()}>
           <button onClick={() => { close(menuAt.pathname); setMenuAt(null); }}>Đóng thẻ này</button>
