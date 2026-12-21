@@ -4,7 +4,7 @@
  * của phần đã nhận — để người xem biết số tổng chưa đủ. Đủ cả thì chỉ một dòng nhỏ "Đã nhận đủ N/N cửa hàng". Dùng ở BH15 (và M01 sau này).
  */
 import { useState } from 'react';
-import { useApi, useQuery } from '@ketoan/ui-kit';
+import { DataGrid, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, vnd } from '../lib';
 
 export type DoDu = {
@@ -12,6 +12,15 @@ export type DoDu = {
   missing: { code: string; name: string }[];
   stores: { code: string; name: string; status: 'sent' | 'missing'; closedShifts: number; openShifts: number; revenue: number | null; lastReceivedAt: string | null }[];
 };
+
+type Store = DoDu['stores'][number];
+const cols: GridColumn<Store>[] = [
+  { key: 'code', header: 'Cửa hàng', width: 220, value: (s) => `${s.code} · ${s.name}` },
+  { key: 'status', header: 'Trạng thái', width: 100, render: (s) => (s.status === 'sent' ? <span className="badge badge-ok">Đã gửi</span> : <span className="badge badge-warn">Chưa gửi</span>) },
+  { key: 'closedShifts', header: 'Ca đã chốt', type: 'number', width: 90 },
+  { key: 'openShifts', header: 'Ca đang mở', type: 'number', width: 90 },
+  { key: 'revenue', header: 'Doanh thu', type: 'money', width: 120, render: (s) => (s.revenue === null ? <span className="muted">Chưa nhận</span> : vnd(s.revenue)) },
+];
 
 const dd = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
@@ -31,20 +40,7 @@ export function DoDuDuLieu({ date, branches }: { date: string; branches: string 
       {' '}Đã nhận {d.sent}/{d.expected} cửa hàng · doanh thu đã nhận {vnd(d.revenue)}.
       {' '}<button type="button" className="btn btn-sm btn-link" onClick={() => setMo(!mo)}>{mo ? 'Ẩn' : 'Xem cửa hàng'}</button>
       {mo && (
-        <table className="tbl" style={{ marginTop: 6 }}>
-          <thead><tr><th>Cửa hàng</th><th>Trạng thái</th><th>Ca đã chốt</th><th>Ca đang mở</th><th>Doanh thu</th></tr></thead>
-          <tbody>
-            {d.stores.map((s) => (
-              <tr key={s.code}>
-                <td>{s.code} · {s.name}</td>
-                <td>{s.status === 'sent' ? <span className="badge badge-ok">Đã gửi</span> : <span className="badge badge-warn">Chưa gửi</span>}</td>
-                <td>{s.closedShifts}</td>
-                <td>{s.openShifts}</td>
-                <td>{s.revenue === null ? <span className="muted">Chưa nhận</span> : vnd(s.revenue)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataGrid gon rows={d.stores} columns={cols} rowKey={(s) => s.code} storageKey="pos.do-du-du-lieu" maxHeight="30vh" />
       )}
     </div>
   );
