@@ -500,7 +500,7 @@ export type PitOpening = {
 export type BenefitReconMonth = { month: string; received: number; paid: number; diff: number; running: number };
 export type BenefitReceipt = { entryId: string; docNo: string; postingDate: string; partnerName: string; account: string; description: string; amount: number };
 export type BenefitRecon = {
-  from: string; to: string; account: string; months: BenefitReconMonth[]; receipts: BenefitReceipt[]; received: number; paid: number; pending: number; diff: number;
+  from: string; to: string; account: string | null; months: BenefitReconMonth[]; receipts: BenefitReceipt[]; received: number | null; paid: number; pending: number; diff: number | null;
 };
 export type Pit3335Check = { key: string; label: string; left: number; right: number | null; state: 'match' | 'mismatch' | 'na' };
 export type Pit3335 = {

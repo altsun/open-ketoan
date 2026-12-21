@@ -52,22 +52,25 @@ export async function dsTraThay(ctx: ActionContext, i: { period?: string; branch
 
 // [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: đối chiếu tiền BHXH chuyển về (đóng góp)
 const MAX_MONTHS = 36;
-/** Tiền BHXH chuyển về ↔ trợ cấp đã ghi sổ trả, theo tháng và cộng dồn (chỉ xem). Tài khoản do người xem nhập: module không viết số tài khoản. */
-export async function doiChieuTraThay(ctx: ActionContext, i: { from: string; to: string; account: string }) {
+/** Tiền BHXH chuyển về ↔ trợ cấp đã ghi sổ trả, theo tháng và cộng dồn (chỉ xem). Tài khoản do người xem nhập: module không viết số
+ * tài khoản; chưa nhập thì chỉ trả số đã trả / chờ ghi sổ. Khoảng mặc định: từ đầu năm tới tháng này. */
+export async function doiChieuTraThay(ctx: ActionContext, q: { from?: string; to?: string; account?: string }) {
   if (ctx.branchScope) throw Errors.forbidden('Tiền BHXH chuyển về ghi chung cho cả đơn vị — cần quyền với mọi chi nhánh');
+  const to = q.to ?? vnToday().slice(0, 7);
+  const i = { from: q.from ?? `${to.slice(0, 4)}-01`, to };
+  const account = q.account ?? null;
   if (i.from > i.to) throw oneBlock('from', 'VALIDATION_ERROR', 'Từ tháng phải trước hoặc bằng đến tháng');
   if (addMonths(i.from, MAX_MONTHS) <= i.to) throw oneBlock('from', 'VALIDATION_ERROR', `Chỉ xem tối đa ${MAX_MONTHS} tháng một lần`);
   return ctx.data.module(async (tx) => {
     const totals = await benefitTotals(tx, i.from, i.to);
-    const receipts = await receiptsOn(tx, i.account, `${i.from}-01`, lastDayOf(i.to));
+    const paid = roundMoney(totals.reduce((a, t) => a + t.posted, 0));
+    const pending = roundMoney(totals.reduce((a, t) => a + t.pending, 0));
+    if (!account) return { ...i, account, months: [], receipts: [], received: null, paid, pending, diff: null };
+    const receipts = await receiptsOn(tx, account, `${i.from}-01`, lastDayOf(i.to));
     const received = new Map<string, number>();
     for (const r of receipts) received.set(r.postingDate.slice(0, 7), (received.get(r.postingDate.slice(0, 7)) ?? 0) + r.amount);
     const months = benefitRecon(i.from, i.to, received, new Map(totals.map((t) => [t.month, t.posted])));
-    const sum = (f: (m: (typeof months)[number]) => number) => roundMoney(months.reduce((a, m) => a + f(m), 0));
-    return {
-      from: i.from, to: i.to, account: i.account, months, receipts, received: sum((m) => m.received), paid: sum((m) => m.paid),
-      pending: roundMoney(totals.reduce((a, t) => a + t.pending, 0)), diff: months.at(-1)!.running,
-    };
+    return { ...i, account, months, receipts, received: roundMoney(months.reduce((a, m) => a + m.received, 0)), paid, pending, diff: months.at(-1)!.running };
   });
 }
 

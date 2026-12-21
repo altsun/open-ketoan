@@ -9,7 +9,7 @@ const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Tháng phải có d�
 export default defineAction({
   id: 'nhan-su.tra-thay.doi-chieu', title: 'Đối chiếu tiền BHXH chuyển về với trợ cấp đã trả', tags: ['Nhân sự'],
   permission: P.chiXem, effect: 'read', idempotency: 'none', errors: ['FORBIDDEN', 'VALIDATION_ERROR'],
-  input: z.object({ from: month, to: month, account: z.string().regex(/^\d{3,10}$/, 'Số tài khoản gồm 3 đến 10 chữ số') }),
+  input: z.object({ from: month.optional(), to: month.optional(), account: z.string().regex(/^\d{3,10}$/, 'Số tài khoản gồm 3 đến 10 chữ số').optional() }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/tra-thay/doi-chieu' }, mcp: false, ai: 'deny' },
   handler: async (ctx, i) => doiChieuTraThay(ctx, i),

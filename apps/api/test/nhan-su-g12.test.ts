@@ -221,9 +221,11 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     expect(ok(await req(kt, 'GET', url('from=2026-11&to=2026-12&account=3383'))).received).toBe(21_000_000); // tài khoản cha gồm tài khoản con
     expect((await call(ctx, 'POST', `/api/v1/vouchers/${dec.id}/cancel`, { reason: 'Thu nhầm' })).status).toBe(200);
     expect((await view()).received).toBe(15_000_000);
-    for (const bad of ['from=2026-12&to=2026-11&account=3383', 'from=2020-01&to=2026-11&account=3383', 'from=2026-11&to=2026-11&account=33a', 'from=2026-11&to=2026-11']) {
+    for (const bad of ['from=2026-12&to=2026-11&account=3383', 'from=2020-01&to=2026-11&account=3383', 'from=2026-11&to=2026-11&account=33a']) {
       expect((await req(kt, 'GET', url(bad))).statusCode, bad).toBe(400);
     }
+    const noAccount = ok(await req(kt, 'GET', url('to=2026-11'))); // chưa nhập tài khoản: không suy ra số chuyển về
+    expect([noAccount.from, noAccount.paid, noAccount.received, noAccount.diff]).toEqual(['2026-01', 20_000_000, null, null]);
     expect((await req(xem, 'GET', url('from=2026-11&to=2026-12&account=3383'))).statusCode).toBe(403);
   });
 });

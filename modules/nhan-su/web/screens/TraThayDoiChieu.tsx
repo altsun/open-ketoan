@@ -27,7 +27,7 @@ export function TraThayDoiChieu({ period }: { period: string }) {
         <button type="button" className="btn btn-sm" disabled={!ready} onClick={() => setShown({ from, to, account })} title="So phiếu thu trong sổ với trợ cấp đã ghi sổ trả, mọi chi nhánh">Đối chiếu</button>
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {v && <>
+      {v && v.received !== null && v.diff !== null && <>
         <div className={`alert ${v.diff === 0 ? 'alert-ok' : 'alert-warn'}`} role="status">
           BHXH chuyển về {money(v.received)} đ · đã ghi sổ trả {money(v.paid)} đ · {v.diff === 0 ? 'khớp' : v.diff > 0 ? `chuyển về nhiều hơn ${money(v.diff)} đ` : `doanh nghiệp đang ứng trước ${money(-v.diff)} đ`}
           {v.pending > 0 && <> · còn {money(v.pending)} đ trợ cấp chờ ghi sổ bảng lương, chưa tính vào số đã trả</>}
