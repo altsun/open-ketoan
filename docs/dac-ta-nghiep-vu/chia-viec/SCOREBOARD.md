@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **22,5** | 8 / 19 | 2 | 0 / 0 / 17 | L1-08, L1-09, BL-03, L1-12, L1-14, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-11 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **0** | 0 / 11 | 0 | 0 / 1 / 25 | BL-17, BL-15, BL-04, BL-16, BL-08 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **1,8** | 0 / 11 | 1 | 0 / 1 / 25 | BL-15, BL-04, BL-16, BL-08 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -118,7 +118,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 0 | 0 / 2 | 0 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 0 | 0 / 4 | 0 / 10 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 5 | 0 / 4 | 0 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 0 | 0 / 2 | 0 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 0 | 0 / 3 | 0 / 3 |
 
@@ -126,7 +126,7 @@ Làm trước những việc ở đầu bảng.
 |---|---|---|---|
 | BL-05 | ☐ | **L1-09** (lane 1) | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
 | BL-14 | ☐ | BL-08 | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
-| BL-17 | ☐ | — | UAT30 chưa chạy, UAT33 chưa chạy |
+| BL-17 | 🟡 | — | UAT30 chưa chạy, UAT33 chưa chạy |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
 | BL-04 | ☐ | — | L4-C01 **đỏ** |
 | BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
@@ -152,7 +152,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-20 07:21 PM | 0,6 | 1,1 | 0 | 0 |
 | 2026-12-20 07:33 PM | 0,6 | 1,5 | 0 | 0 |
 | 2026-12-20 08:00 PM | 3,2 | 1,5 | 0 | 0 |
 | 2026-12-20 08:59 PM | 7 | 1,5 | 0 | 0 |
@@ -162,3 +161,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-20 11:04 PM | 7 | 1,5 | 22 | 0 |
 | 2026-12-20 11:20 PM | 15,3 | 1,5 | 22 | 0 |
 | 2026-12-21 09:03 AM | 22,5 | 1,5 | 22 | 0 |
+| 2026-12-21 09:18 AM | 22,5 | 1,5 | 22 | 1,8 |
