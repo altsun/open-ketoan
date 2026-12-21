@@ -7,6 +7,7 @@
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): form lập / sửa lệnh chi lương theo mockup (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Order, type OrderSuggest, type PayMethod } from '../lib';
@@ -162,7 +163,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
         <div data-field="lines">
           <DataGrid<Row> rows={rows} rowKey={(r) => r.employeeId} storageKey="nhan-su-lenh-chi-lap" exportName="bang-ke-lenh-chi" gon
             emptyText={sug.isLoading ? 'Đang tải…' : 'Không còn ai phải chi.'}
-            rowClassName={(r) => (rowErr(r.employeeId) ? 'row-warn' : '')}
+            rowClassName={(r) => (rowErr(r.employeeId) ? 'ct-loi' : '')}
             columns={[
               { key: 'on', header: 'Chọn', type: 'check', noFilter: true, noSort: true, width: 50, value: (r) => !!picks[r.employeeId]?.on,
                 render: (r) => <input type="checkbox" checked={!!picks[r.employeeId]?.on} disabled={!!r.bankCheck && picks[r.employeeId]?.method === 'bank'}

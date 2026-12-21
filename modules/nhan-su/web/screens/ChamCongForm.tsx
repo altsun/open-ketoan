@@ -6,6 +6,7 @@
 // [2026-12-12 02:00 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, chấm, chốt / mở lại / huỷ bảng công (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -309,7 +310,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             rows={ts.employees ?? []}
             rowKey={(e) => e.employeeId}
             storageKey="nhan-su.cham-cong.luoi"
-            rowClassName={(e) => (!e.inStaff ? 'row-warn' : '')}
+            rowClassName={(e) => (!e.inStaff ? 'ct-cho' : '')}
             footerLabel={false}
             exportName={`bang-cong-${ts.period}`}
             columns={[
