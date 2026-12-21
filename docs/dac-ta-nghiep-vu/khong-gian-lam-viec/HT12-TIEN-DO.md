@@ -54,7 +54,7 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 
 | Việc | Trạng thái | Ghi chú |
 |---|---|---|
-| P1-1 Ảnh 01 thẻ Tài khoản: lọc nhóm / nơi / trạng thái, chọn nhiều, thanh thao tác | ⬜ | |
+| P1-1 Ảnh 01 thẻ Tài khoản: lọc nhóm / nơi / trạng thái, chọn nhiều, thanh thao tác | ✅ | bảng + lọc + chọn nhiều; Giao nhóm quyền, Điều chuyển, Giao làm thay (có hạn), Kết thúc phân công dùng API gán / thu hồi có sẵn; API mới `GET /api/v1/quyen-chi-nhanh/phan-cong` test 2/2; chụp 1920. Chưa: cột Mã nhân viên (tài khoản chưa nối hồ sơ nhân sự), Nhập Excel tài khoản |
 | P1-2 Ảnh 03 Phân công: nhóm trái, cây nơi phải, "Gồm shop mới" / "Chọn lẻ" / loại trừ / khôi phục / thời hạn | ⬜ | cần kiểm `user_role_assignments` lưu được quy tắc nút cha + loại trừ |
 | P1-3 Ảnh 04 Ma trận so sánh nhóm / nhân viên, nguồn quyền từng ô | ✅ | `SoSanhTab.tsx` + `lib/so-sanh.ts`: Nhóm quyền / Nhân viên, Chỉ hiện khác nhau, đếm khác biệt, nguồn ô, Xuất (CSV); test 5/5, chụp 1920. Chưa: lọc theo chi nhánh + ngày (ảnh có "Shop 106", "Hôm nay") — cần API quyền hiệu lực theo chi nhánh |
 | P1-4 Nhật ký thay đổi quyền tách nhật ký truy cập | ✅ | `NhatKyTab.tsx` đọc `/api/v1/roles/history` |

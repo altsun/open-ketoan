@@ -465,9 +465,34 @@ async function vaiTroThem(tenantId: string): Promise<Record<string, { ma: string
   return out;
 }
 
+// [2026-12-22 10:20 AM Nguyễn Văn Thủy] HT12-CHUAN — P1-1: phân công còn hiệu lực của mọi người (nhóm quyền + nơi làm việc) cho bảng Tài khoản ảnh 01 — một câu truy vấn, không gọi từng người (đóng góp)
+export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
+async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCong[]>> {
+  const { rows } = await sql<{ id: string; user_id: string; role: string | null; tenant_role_id: string | null; label: string | null; scope_type: string; scope_id: string | null; noi: string | null; valid_to: string | null }>`
+    SELECT a.id::text, a.user_id::text AS user_id, a.role, a.tenant_role_id::text AS tenant_role_id, r.label, a.scope_type, a.scope_id::text AS scope_id,
+           CASE a.scope_type WHEN 'warehouse' THEN (SELECT w.code || ' · ' || w.name FROM warehouses w WHERE w.tenant_id = a.tenant_id AND w.id::text = a.scope_id::text)
+                             WHEN 'tenant' THEN NULL
+                             ELSE (SELECT b.code || ' · ' || b.name FROM branches b WHERE b.tenant_id = a.tenant_id AND b.id::text = a.scope_id::text) END AS noi,
+           a.valid_to::text AS valid_to
+      FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
+     WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL
+       AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN}) AND (a.tenant_role_id IS NULL OR r.is_active)
+     ORDER BY a.user_id, a.id`.execute(db);
+  const out: Record<string, PhanCong[]> = {};
+  for (const x of rows) {
+    (out[x.user_id] ??= []).push({ id: x.id, ma: x.role, ten: x.label ?? x.role ?? '', tenantRoleId: x.tenant_role_id, scopeType: x.scope_type, scopeId: x.scope_id, noi: x.noi, den: x.valid_to });
+  }
+  return out;
+}
+
 export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
   app.addHook('preHandler', moc);
   await manHinhRoutes(app);
+  app.get('/api/v1/quyen-chi-nhanh/phan-cong', {
+    preHandler: requirePermission('users:write'),
+    schema: { tags: ['Phân quyền'], summary: 'Phân công còn hiệu lực của mọi người dùng: nhóm quyền gán thêm + nơi (cả đơn vị / chi nhánh / kho / vùng) — bảng Tài khoản HT12' },
+    handler: async (req) => ok(await phanCongHienTai(req.auth!.tenantId)),
+  });
   app.get('/api/v1/quyen-chi-nhanh/vai-tro-them', {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Vai trò gán thêm toàn đơn vị còn hiệu lực của từng người dùng (HT12 hiện cạnh vai trò chính)' },
