@@ -5,6 +5,7 @@
  * Phụ lục 05-1/2/3 và XML chờ mẫu — chưa có nút.
  */
 // [2026-12-18 09:04 PM khanhtd] PHASE-044 — G18 / NT-NS-012: thẻ tờ khai 05/QTT-TNCN ở NSU11 (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DEADLINE, M, P, QTT_ROWS, money, type PitDeclaration, type QttView } from '../lib';
@@ -89,7 +90,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
         boLoc={bl.boLoc(
           <label>Năm <input className="input" type="number" min={2000} max={2100} value={bl.nhap.year} onChange={(e) => bl.dat('year', Number(e.target.value))} title="Năm quyết toán" style={{ width: 90 }} /></label>,
         )} />
-      {q.error && <div className="alert alert-error" role="alert">{errorText(q.error)}</div>}
+      {q.error && <div className="alert alert-bad" role="alert">{errorText(q.error)}</div>}
       {v && <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
         <div>[01] Kỳ tính thuế: <b>năm {v.year}</b></div>
         <div>[02] / [03]: <b>{latest ? `đã nộp ${latest.seq ? `bổ sung lần ${latest.seq}` : 'lần đầu'}` : 'chưa nộp'}</b> · lần tới: {lan}</div>
@@ -116,7 +117,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
       {v && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Đối chiếu [42] bốn quý</b>
         <DataGrid gon maxHeight="none" rows={v.quarters} rowKey={(r) => r.period} storageKey="nhan-su-to-khai-qtt-quy" exportName={`doi-chieu-quy-${year}`}
-          rowClassName={(r) => (r.declared === null ? (r.now ? 'row-warn' : '') : r.declared !== r.now ? 'row-warn' : '')}
+          rowClassName={(r) => (r.declared === null ? (r.now ? 'ct-cho' : '') : r.declared !== r.now ? 'ct-cho' : '')}
           columns={[
             { key: 'period', header: 'Quý', type: 'code', width: 100 },
             { key: 'declared', header: '[42] đã khai', type: 'money', width: 150, value: (r) => r.declared ?? '', render: (r) => (r.declared === null ? 'chưa nộp' : money(r.declared)) },

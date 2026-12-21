@@ -59,7 +59,7 @@ beforeAll(async () => {
 afterAll(async () => { await ctx.app.close(); });
 
 describe('BL-17 — việc đúng ghế, đúng phía', () => {
-  it('UAT30a: PT chưa có thủ kho → "Duyệt xuất" phiếu nháp ở PT nằm trong việc không ai làm được; việc bên nhận SD thì không', async () => {
+  it('UAT30 (a): PT chưa có thủ kho → "Duyệt xuất" phiếu nháp ở PT nằm trong việc không ai làm được; việc bên nhận SD thì không', async () => {
     const ds = await unassigned();
     const duyet = ds.find((x) => x.key === `stock_transfer:${nhap.id}:ship`);
     expect(duyet, JSON.stringify(ds)).toMatchObject({ branchCode: 'PT', source: 'stock_transfer', action: 'Duyệt xuất', path: '/kho/chuyen-kho' });
@@ -68,7 +68,7 @@ describe('BL-17 — việc đúng ghế, đúng phía', () => {
     expect(ds.some((x) => x.source === 'cash_transfer')).toBe(false);
   });
 
-  it('UAT30b: Lan (chỉ SD) thấy đúng phía nhận: nhận hàng, xác nhận đã nhận tiền; không thấy duyệt xuất ở PT', async () => {
+  it('UAT30 (b): Lan (chỉ SD) thấy đúng phía nhận: nhận hàng, xác nhận đã nhận tiền; không thấy duyệt xuất ở PT', async () => {
     const m = await mine('lan');
     expect(keys(m.tasks.todo)).toContain(`stock_transfer:${daXuat.id}:receive`);
     expect(m.tasks.todo.some((x) => x.source === 'cash_transfer' && x.branchCode === 'SD' && x.path === '/quy/phieu-chuyen-tien')).toBe(true);
@@ -76,7 +76,7 @@ describe('BL-17 — việc đúng ghế, đúng phía', () => {
     expect(keys(all)).not.toContain(`stock_transfer:${nhap.id}:ship`);
   });
 
-  it('UAT30c: thêm thủ kho tại PT → việc rời danh sách không ai làm được, vào "Chờ duyệt" của người mới', async () => {
+  it('UAT30 (c): thêm thủ kho tại PT → việc rời danh sách không ai làm được, vào "Chờ duyệt" của người mới', async () => {
     await nguoi('binh', 'PT');
     expect(keys(await unassigned())).not.toContain(`stock_transfer:${nhap.id}:ship`);
     const m = await mine('binh');
