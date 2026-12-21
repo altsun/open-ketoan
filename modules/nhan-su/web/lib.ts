@@ -148,6 +148,8 @@ export type Run = {
   costSplits?: { employeeCode: string; employeeName: string; toBranch: string; hours: number; totalHours: number; cost: number; amount: number }[];
   /** G19: nhân viên có giờ hỗ trợ cửa hàng khác nhưng không chia chi phí (câu của máy chủ). */
   costSplitWarnings?: string[];
+  /** G12: trợ cấp BHXH trả thay trả kèm bảng (in trên phiếu lương). */
+  benefits?: { employeeId: string; kind: Benefit['kind']; decisionNo: string; amount: number }[];
   kind?: 'salary' | 'bonus' | 'termination' | 'contractor'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number>; otExempt?: 'premium' | 'library' };
@@ -474,7 +476,7 @@ export type PitFigureKey = 'c15' | 'c16' | 'c17' | 'c18' | 'c19' | 'c20' | 'c21'
 export type PitFigures = Record<PitFigureKey, number>;
 export type PitDeclaration = {
   id: string; period: string; seq: number; figures: PitFigures; submittedDate: string; note: string; status: 'submitted' | 'cancelled';
-  cancelledReason: string | null; createdBy: string; createdAt: string; updatedBy: string; rowVersion: number;
+  cancelledReason: string | null; createdBy: string; createdAt: string; updatedBy: string; rowVersion: number; hasAnnexes?: boolean;
 };
 export type PitDeclView = {
   period: string; from: string; to: string; figures: PitFigures; paid: number; findings: Finding[]; deadline: string; daysLeft: number; state: DeadlineState;
@@ -493,6 +495,12 @@ export type PitAllocationRow = { branchCode: string; name: string; taxCode: stri
 export type PitOpening = {
   id: string; period: string; declarationId: string; reason: string; status: 'open' | 'filed' | 'closed'; filedDeclarationId: string | null;
   closedReason: string | null; openedBy: string; openedAt: string; closedBy: string | null; closedAt: string | null; rowVersion: number;
+};
+// [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: đối chiếu tiền BHXH chuyển về (đóng góp)
+export type BenefitReconMonth = { month: string; received: number; paid: number; diff: number; running: number };
+export type BenefitReceipt = { entryId: string; docNo: string; postingDate: string; partnerName: string; account: string; description: string; amount: number };
+export type BenefitRecon = {
+  from: string; to: string; account: string | null; months: BenefitReconMonth[]; receipts: BenefitReceipt[]; received: number | null; paid: number; pending: number; diff: number | null;
 };
 export type Pit3335Check = { key: string; label: string; left: number; right: number | null; state: 'match' | 'mismatch' | 'na' };
 export type Pit3335 = {
@@ -545,7 +553,7 @@ export type Annex3Row = {
 };
 export type ExemptRow = AnnexHead & { c57: number | null };
 export type QttAnnexes = {
-  year: number; a1: Annex1Row[]; a2: Annex2Row[]; a3: Annex3Row[]; exempt: ExemptRow[]; findings: Finding[];
+  year: number; filed: { id: string; seq: number; submittedDate: string; status: 'submitted' | 'cancelled' } | null; a1: Annex1Row[]; a2: Annex2Row[]; a3: Annex3Row[]; exempt: ExemptRow[]; findings: Finding[];
   checks: { key: string; label: string; left: number; right: number; ok: boolean }[];
 };
 export type QttView = {

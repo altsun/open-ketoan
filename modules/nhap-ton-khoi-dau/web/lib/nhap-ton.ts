@@ -1,0 +1,276 @@
+// [2026-12-21 07:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: logic thuần của màn nhập tồn khởi đầu từ tệp tồn bán lẻ 8 cột (đọc số, dòng bỏ, tồn âm, giá vốn 0, CCDC theo ngưỡng, gộp ĐVT, cây nhóm, lô ghi) (đóng góp)
+/**
+ * Màn Nhập tồn khởi đầu (TI17) — logic thuần, không gọi API, không React: test ở `test/nhap-ton.test.ts`.
+ *
+ * Tệp vào (sheet tổng hợp, 8 cột): Loại hàng · Nhóm hàng · Mã hàng · Mã vạch · Tên hàng · Giá bán · Giá vốn · Tồn kho.
+ * Luật (phiếu NT-KHO-018, sợi `inventory.opening-stock-import`):
+ *   R02 Loại hàng = nhóm cấp 1, Nhóm hàng = nhóm cấp 2 (cây DM11).
+ *   R04 Tồn âm ghi 0 kèm cảnh báo; giá vốn 0 / trống thì không ghi giá vốn đầu kỳ, cảnh báo; nhóm dòng giả "Chạy Pot" bỏ.
+ *   R05 Trùng tên → gợi ý gộp một mặt hàng hai ĐVT (tỉ lệ từ giá bán), người nhập PHẢI xác nhận; tồn, giá vốn quy về ĐVT nhỏ.
+ *   R06 Vật tư tiêu hao, hàng ghi là tài sản có giá vốn dưới ngưỡng TSCĐ (30 triệu) → nhóm CCDC; đổi được từng dòng.
+ * Giá vốn giữ 2 chữ số thập phân (Q3).
+ */
+
+/** Ngưỡng nguyên giá TSCĐ (Q1, NT-KHO-018): dưới ngưỡng thì vào CCDC. */
+export const NGUONG_TSCD = 30_000_000;
+/** Tên hàng tối đa (ITEM-BLOCK-004 của danh mục). */
+export const TEN_TOI_DA = 50;
+/** Số mặt hàng mỗi lần gọi core.catalog.import. */
+export const LO_GHI = 100;
+
+/** Các cột của tệp, theo thứ tự; `aliases` là tên khác hay gặp (không dấu, không phân biệt hoa thường). */
+export const COT_TEP = [
+  { key: 'loai', header: 'Loại hàng', aliases: ['loai hang', 'loai'] },
+  { key: 'nhom', header: 'Nhóm hàng', aliases: ['nhom hang(3 cap)', 'nhom hang (3 cap)', 'nhom hang', 'nhom'] },
+  { key: 'ma', header: 'Mã hàng', aliases: ['ma hang', 'ma sp', 'ma'] },
+  { key: 'maVach', header: 'Mã vạch', aliases: ['ma vach', 'barcode'] },
+  { key: 'ten', header: 'Tên hàng', aliases: ['ten hang', 'ten'] },
+  { key: 'giaBan', header: 'Giá bán', aliases: ['gia ban'] },
+  { key: 'giaVon', header: 'Giá vốn', aliases: ['gia von'] },
+  { key: 'ton', header: 'Tồn kho', aliases: ['ton kho', 'ton', 'so luong ton'] },
+] as const;
+export type KhoaCot = (typeof COT_TEP)[number]['key'];
+
+/** Bỏ dấu, gộp khoảng trắng, chữ thường — để so tên nhóm / tên hàng. */
+export const chuanTen = (s: string | null | undefined): string =>
+  (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Đọc số từ ô Excel đã định dạng ("13,000", "53,448.27", "0.25", "-8") hoặc gõ tay kiểu Việt ("13.000", "0,25").
+ * Trống / không phải số → null.
+ */
+export function docSo(v: string | number | null | undefined): number | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  let s = v.replace(/\s/g, '').replace(/^\((.*)\)$/, '-$1');
+  if (!s) return null;
+  const phay = s.lastIndexOf(','); const cham = s.lastIndexOf('.');
+  if (phay >= 0 && cham >= 0) s = phay > cham ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (phay >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  else if (cham >= 0 && /^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Làm tròn 2 chữ số (giá vốn — Q3). */
+export const tron2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** Một dòng đọc từ tệp. `row` = số dòng Excel thật. */
+export interface DongTep { row: number; loai: string; nhom: string; ma: string; maVach: string; ten: string; giaBan: number | null; giaVon: number | null; ton: number | null }
+
+/** Mã cảnh báo của một dòng (màn dịch qua `canh_bao.<mã>`). */
+export type CanhBao = 'ton_am' | 'gia_von_0' | 'ten_dai' | 'ton_le' | 'trung_ten' | 'tscd_lon';
+/** Nơi một dòng đi vào: hàng hoá (kho hàng), CCDC (kho vật tư), hoặc không nhập (khai ở phân hệ tài sản). */
+export type Dich = 'hang' | 'ccdc' | 'khong';
+
+export interface DongNhap extends DongTep {
+  /** Tên sẽ ghi (≤ 50 ký tự; người nhập sửa được). */
+  tenGhi: string;
+  /** Tồn sẽ ghi (tồn âm → 0). */
+  tonGhi: number;
+  /** Giá vốn đầu kỳ sẽ ghi; null = không ghi (giá vốn 0 / trống). */
+  giaVonGhi: number | null;
+  dich: Dich;
+  canhBao: CanhBao[];
+  /** ĐVT nhỏ nhất của mặt hàng; trống = chưa chọn (không ghi được). */
+  dvt: string;
+}
+
+/** Dòng phải bỏ ngay từ đầu (R04): nhóm dòng giả bán chạy chương trình. */
+export const laDongBo = (d: Pick<DongTep, 'nhom'>): boolean => chuanTen(d.nhom) === 'chay pot';
+const laVatTu = (nhom: string) => chuanTen(nhom).includes('vat tu');
+const laTaiSan = (nhom: string) => /^tai san/.test(chuanTen(nhom));
+
+/** Đọc một dòng đã ghép cột (giá trị chuỗi như trình nhập Excel trả). Dòng trống trả null. */
+export function docDong(raw: Partial<Record<KhoaCot, string>>, row: number): DongTep | null {
+  const s = (k: KhoaCot) => (raw[k] ?? '').toString().trim();
+  if (!s('ma') && !s('ten')) return null;
+  return { row, loai: s('loai'), nhom: s('nhom'), ma: s('ma'), maVach: s('maVach'), ten: s('ten').replace(/\s+/g, ' '), giaBan: docSo(s('giaBan')), giaVon: docSo(s('giaVon')), ton: docSo(s('ton')) };
+}
+
+/** Kiểm lỗi chặn của dòng tệp (thiếu mã, mã có khoảng trắng / dài, thiếu tên, thiếu nhóm, tồn không phải số). */
+export function loiDong(d: DongTep): string[] {
+  const e: string[] = [];
+  if (!d.ma) e.push('thieu_ma');
+  else if (/\s/.test(d.ma)) e.push('ma_khoang_trang');
+  else if (d.ma.length > 64) e.push('ma_dai');
+  if (!d.ten) e.push('thieu_ten');
+  if (!d.loai || !d.nhom) e.push('thieu_nhom');
+  if (d.ton === null) e.push('ton_khong_so');
+  return e;
+}
+
+/** Chuẩn hoá các dòng đã đọc theo R04 / R06; dòng bỏ (Chạy Pot) không có trong kết quả. */
+export function chuanHoa(dongs: DongTep[], nguong = NGUONG_TSCD): DongNhap[] {
+  const out: DongNhap[] = [];
+  const demTen = new Map<string, number>();
+  for (const d of dongs) if (!laDongBo(d)) demTen.set(chuanTen(d.ten), (demTen.get(chuanTen(d.ten)) ?? 0) + 1);
+  for (const d of dongs) {
+    if (laDongBo(d)) continue;
+    const cb: CanhBao[] = [];
+    const ton = d.ton ?? 0;
+    if (ton < 0) cb.push('ton_am');
+    if (ton > 0 && !(d.giaVon && d.giaVon > 0)) cb.push('gia_von_0');
+    if (!Number.isInteger(ton)) cb.push('ton_le');
+    if (d.ten.length > TEN_TOI_DA) cb.push('ten_dai');
+    if ((demTen.get(chuanTen(d.ten)) ?? 0) > 1) cb.push('trung_ten');
+    let dich: Dich = 'hang';
+    if (laVatTu(d.nhom)) dich = 'ccdc';
+    else if (laTaiSan(d.nhom)) {
+      if ((d.giaVon ?? 0) < nguong) dich = 'ccdc';
+      else { dich = 'khong'; cb.push('tscd_lon'); }
+    }
+    out.push({ ...d, tenGhi: d.ten.slice(0, TEN_TOI_DA).trim(), tonGhi: Math.max(0, ton), giaVonGhi: d.giaVon && d.giaVon > 0 ? tron2(d.giaVon) : null, dich, canhBao: cb, dvt: '' });
+  }
+  return out;
+}
+
+/** Cặp trùng tên đề xuất gộp: `nho` = ĐVT nhỏ (giá bán thấp), `lon` = ĐVT lớn. Trạng thái do người nhập chọn (Q2: bắt buộc xác nhận). */
+export interface CapGop { khoa: string; nho: string; lon: string; tiLeGoiY: number | null; tiLe: number | null; trangThai: 'cho' | 'gop' | 'tach'; dvtLon: string }
+
+/** Tìm cặp trùng tên (đúng 2 dòng cùng tên); nhóm 3 dòng trở lên không gợi ý, để người nhập sửa tên. Mã của dòng (`ma`) làm khoá. */
+export function timCapGop(dongs: DongNhap[]): CapGop[] {
+  const theoTen = new Map<string, DongNhap[]>();
+  for (const d of dongs) { const k = chuanTen(d.ten); theoTen.set(k, [...(theoTen.get(k) ?? []), d]); }
+  const out: CapGop[] = [];
+  for (const [k, ds] of theoTen) {
+    if (ds.length !== 2) continue;
+    const [a, b] = [...ds].sort((x, y) => (x.giaBan ?? 0) - (y.giaBan ?? 0)) as [DongNhap, DongNhap];
+    const tl = a.giaBan && b.giaBan && b.giaBan > a.giaBan ? Math.round(b.giaBan / a.giaBan) : null;
+    out.push({ khoa: k, nho: a.ma, lon: b.ma, tiLeGoiY: tl && tl > 1 ? tl : null, tiLe: null, trangThai: 'cho', dvtLon: '' });
+  }
+  return out;
+}
+
+/** Nhóm hàng đang có (GET /api/v1/item-classes/group). */
+export interface NhomCo { code: string; name: string; parentCode: string | null; skuCode?: string | null; role?: string | null; isActive?: boolean }
+/** Nhóm cần tạo, theo thứ tự (cha trước con). */
+export interface NhomMoi { code: string; name: string; parentCode: string | null; skuCode?: string }
+export interface KetQuaCay { tao: NhomMoi[]; /** "loai|nhom" (đã chuẩn) hoặc "ccdc|nhom" → mã nhóm. */ maNhom: Map<string, string>; loi: string[] }
+
+/** Mã nhóm mới: tiền tố TK (tồn khởi đầu) + tên không dấu. */
+export function maNhomTuTen(ten: string, daCo: Set<string>): string {
+  const goc = `TK-${chuanTen(ten).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`.slice(0, 40) || 'TK-NHOM';
+  let ma = goc; let i = 2;
+  while (daCo.has(ma)) ma = `${goc}-${i++}`;
+  daCo.add(ma);
+  return ma;
+}
+
+/**
+ * Dựng cây nhóm 2 cấp (R02) trên cây đang có: tìm theo TÊN ở đúng cấp, không có thì tạo.
+ * Mã ngắn (skuCode) theo luật nhóm của danh mục: cấp 1 = 2 chữ số không bắt đầu bằng 0, cấp 2 = 3 ký tự, chọn số còn trống.
+ * Dòng CCDC đi dưới nhóm cố định vai trò `tool` (mã linh động, nhóm con không mang mã ngắn).
+ */
+export function dungCay(dongs: DongNhap[], co: NhomCo[]): KetQuaCay {
+  const tao: NhomMoi[] = [];
+  const maNhom = new Map<string, string>();
+  const loi: string[] = [];
+  const daCo = new Set(co.map((c) => c.code));
+  const tat = [...co.map((c) => ({ code: c.code, name: c.name, parentCode: c.parentCode ?? null, skuCode: c.skuCode ?? '' }))];
+  const con = (cha: string | null) => tat.filter((c) => (c.parentCode ?? null) === cha);
+  const timTen = (cha: string | null, ten: string) => con(cha).find((c) => chuanTen(c.name) === chuanTen(ten));
+  const maNganTrong = (cha: string | null): string => {
+    const dung = new Set(con(cha).map((c) => (c.skuCode ?? '').toUpperCase()));
+    if (!cha) { for (let n = 10; n <= 99; n++) if (!dung.has(String(n))) return String(n); return ''; }
+    for (let n = 1; n <= 999; n++) { const s = String(n).padStart(3, '0'); if (!dung.has(s)) return s; }
+    return '';
+  };
+  const lay = (cha: string | null, ten: string, coMaNgan: boolean): string | null => {
+    const c = timTen(cha, ten);
+    if (c) return c.code;
+    const skuCode = coMaNgan ? maNganTrong(cha) : '';
+    if (coMaNgan && !skuCode) { loi.push(`het_ma_ngan:${ten}`); return null; }
+    const moi = { code: maNhomTuTen(ten, daCo), name: ten, parentCode: cha, ...(coMaNgan ? { skuCode } : {}) };
+    tao.push(moi); tat.push({ ...moi, skuCode });
+    return moi.code;
+  };
+  const ccdc = co.find((c) => c.role === 'tool' && !c.parentCode);
+  for (const d of dongs) {
+    if (d.dich === 'khong') continue;
+    if (d.dich === 'ccdc') {
+      const k = `ccdc|${chuanTen(d.nhom)}`;
+      if (maNhom.has(k)) continue;
+      if (!ccdc) { if (!loi.includes('thieu_nhom_ccdc')) loi.push('thieu_nhom_ccdc'); continue; }
+      const m = lay(ccdc.code, d.nhom, false);
+      if (m) maNhom.set(k, m);
+      continue;
+    }
+    const k = `${chuanTen(d.loai)}|${chuanTen(d.nhom)}`;
+    if (maNhom.has(k)) continue;
+    const cap1 = lay(null, d.loai, true);
+    const cap2 = cap1 ? lay(cap1, d.nhom, true) : null;
+    if (cap2) maNhom.set(k, cap2);
+  }
+  return { tao, maNhom, loi };
+}
+
+export const khoaNhom = (d: DongNhap): string => (d.dich === 'ccdc' ? `ccdc|${chuanTen(d.nhom)}` : `${chuanTen(d.loai)}|${chuanTen(d.nhom)}`);
+
+/** Một mặt hàng gửi core.catalog.import. */
+export interface HangGhi { sku: string; name: string; unit: string; groupCode: string; barcode?: string; description?: string; note?: string; units: { unit: string; ratio: number; isDefault?: boolean; isPurchaseDefault?: boolean }[] }
+/** Kế hoạch ghi: mặt hàng, giá bán, dòng cân tồn, giá vốn đầu kỳ, và lý do chưa ghi được. */
+export interface KeHoach {
+  hang: HangGhi[];
+  gia: { sku: string; unit: string; price: number }[];
+  ton: { row: number; kho: string; sku: string; name: string; qty: number }[];
+  giaVon: { sku: string; unitCost: number }[];
+  chan: string[];
+  tongGiaTri: number;
+}
+
+/**
+ * Dựng kế hoạch ghi từ các dòng đã chuẩn hoá, cặp gộp đã quyết, cây nhóm, kho hàng / kho vật tư.
+ * Chặn khi: còn cặp trùng tên chưa quyết (Q2), dòng chưa chọn ĐVT, cặp gộp thiếu ĐVT lớn / tỉ lệ, nhóm chưa dựng được.
+ */
+export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCay, 'maNhom'>, kho: { hang: string; ccdc: string }): KeHoach {
+  const kh: KeHoach = { hang: [], gia: [], ton: [], giaVon: [], chan: [], tongGiaTri: 0 };
+  const theoMa = new Map(dongs.map((d) => [d.ma, d]));
+  const capCua = new Map<string, CapGop>();
+  for (const c of caps) { capCua.set(c.nho, c); capCua.set(c.lon, c); if (c.trangThai === 'cho') kh.chan.push(`cap_cho:${c.nho}`); }
+  for (const d of dongs) {
+    if (d.dich === 'khong') continue;
+    const cap = capCua.get(d.ma);
+    if (cap?.trangThai === 'gop' && cap.lon === d.ma) continue; // dòng ĐVT lớn đã gộp vào dòng ĐVT nhỏ
+    const groupCode = cay.maNhom.get(khoaNhom(d));
+    if (!groupCode) { kh.chan.push(`thieu_nhom:${d.ma}`); continue; }
+    if (!d.dvt) { kh.chan.push(`thieu_dvt:${d.ma}`); continue; }
+    const units: HangGhi['units'] = [{ unit: d.dvt, ratio: 1, isDefault: true, isPurchaseDefault: true }];
+    let ton = d.tonGhi; let giaVon = d.giaVonGhi; let ten = d.tenGhi;
+    let note: string | undefined;
+    if (cap?.trangThai === 'gop') {
+      const lon = theoMa.get(cap.lon)!;
+      if (!cap.dvtLon || !cap.tiLe || cap.tiLe <= 1 || cap.dvtLon.toLowerCase() === d.dvt.toLowerCase()) { kh.chan.push(`cap_thieu:${d.ma}`); continue; }
+      units.push({ unit: cap.dvtLon, ratio: cap.tiLe });
+      const tonLon = lon.tonGhi * cap.tiLe;
+      // Giá vốn quy về ĐVT nhỏ: bình quân theo số lượng của hai dòng; dòng thiếu giá vốn không kéo giá về 0.
+      const phan = [[d.tonGhi, d.giaVonGhi], [tonLon, lon.giaVonGhi === null ? null : lon.giaVonGhi / cap.tiLe]] as const;
+      const coGia = phan.filter(([q, g]) => g !== null && q > 0);
+      const sl = coGia.reduce((s, [q]) => s + q, 0);
+      giaVon = sl > 0 ? tron2(coGia.reduce((s, [q, g]) => s + q * g!, 0) / sl) : (d.giaVonGhi ?? (lon.giaVonGhi === null ? null : tron2(lon.giaVonGhi / cap.tiLe)));
+      ton = d.tonGhi + tonLon;
+      note = `Mã cũ ĐVT ${cap.dvtLon}: ${lon.ma}${lon.maVach ? ` (mã vạch ${lon.maVach})` : ''}`;
+      if (lon.giaBan) kh.gia.push({ sku: d.ma, unit: cap.dvtLon, price: lon.giaBan });
+    } else if (cap?.trangThai === 'tach' && cap.lon === d.ma) {
+      ten = `${d.tenGhi.slice(0, TEN_TOI_DA - 3 - (cap.dvtLon || 'lớn').length)} (${cap.dvtLon || 'lớn'})`;
+    }
+    kh.hang.push({ sku: d.ma, name: ten, unit: d.dvt, groupCode, units, ...(d.maVach ? { barcode: d.maVach } : {}), ...(d.ten.length > TEN_TOI_DA ? { description: d.ten } : {}), ...(note ? { note } : {}) });
+    if (d.giaBan) kh.gia.push({ sku: d.ma, unit: d.dvt, price: d.giaBan });
+    if (ton > 0) kh.ton.push({ row: d.row, kho: d.dich === 'ccdc' ? kho.ccdc : kho.hang, sku: d.ma, name: ten, qty: ton });
+    if (giaVon !== null && ton > 0) { kh.giaVon.push({ sku: d.ma, unitCost: giaVon }); if (d.dich === 'hang') kh.tongGiaTri += ton * giaVon; }
+  }
+  kh.tongGiaTri = tron2(kh.tongGiaTri);
+  if (!kho.hang) kh.chan.push('thieu_kho');
+  if (!kho.ccdc && dongs.some((d) => d.dich === 'ccdc')) kh.chan.push('thieu_kho_ccdc');
+  return kh;
+}
+
+/** Cắt danh sách thành từng lô (để gọi API theo lô; không phải chia tiền). */
+export const theoLo = <T>(xs: T[], n = LO_GHI): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+
+/** Kỳ giá vốn đầu kỳ: tháng ngay sau ngày cân tồn ("2026-10-31" → "2026-11"). */
+export function kyGiaVon(ngay: string): string {
+  const [y, m] = ngay.split('-').map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
