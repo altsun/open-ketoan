@@ -23,6 +23,8 @@ import { CanhBaoPage } from './screens/CanhBaoPage';
 import { HoaDonChoPage } from './screens/HoaDonChoPage';
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — quyền pos:report; API báo tắt khi công tắc Đơn online tắt (đóng góp)
 import { DieuChuyenDonTamPage } from './screens/DieuChuyenDonTamPage';
+// [2026-12-21 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn Đơn online ở kế toán (BH30) — quyền pos:report, chỉ xem; API báo tắt khi công tắc Đơn online tắt (đóng góp)
+import { DonOnlinePage } from './screens/DonOnlinePage';
 
 const P = 'pos:report';
 // [2026-11-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: Chương trình khuyến mại là chính sách bán chung (máy bán + phiếu bán nhập tay), không phải
@@ -49,6 +51,7 @@ export default defineWebModule({
     { key: 'pos-canh-bao', label: 'Cảnh báo cửa hàng', labelKey: 'pos:menu.canh_bao', path: '/app/pos/canh-bao', code: 'BH26', permission: P },
     { key: 'pos-hoa-don-cho', label: 'Hoá đơn chờ phát hành', labelKey: 'pos:menu.hoa_don_cho', path: '/app/pos/hoa-don-cho', code: 'BH27', permission: 'pos:einvoice-issue' },
     { key: 'pos-dieu-chuyen-don-tam', label: 'Điều chuyển cho đơn tạm', labelKey: 'pos:menu.dieu_chuyen_don_tam', path: '/app/pos/dieu-chuyen-don-tam', code: 'BH28', permission: P },
+    { key: 'pos-don-online', label: 'Đơn online', labelKey: 'pos:menu.don_online', path: '/app/pos/don-online', code: 'BH30', permission: P },
   ],
   routes: [
     { path: '/app/pos/don-ban', component: DonBanPage, permission: P },
@@ -66,6 +69,7 @@ export default defineWebModule({
     { path: '/app/pos/canh-bao', component: CanhBaoPage, permission: P },
     { path: '/app/pos/hoa-don-cho', component: HoaDonChoPage, permission: 'pos:einvoice-issue' },
     { path: '/app/pos/dieu-chuyen-don-tam', component: DieuChuyenDonTamPage, permission: P },
+    { path: '/app/pos/don-online', component: DonOnlinePage, permission: P },
   ],
   slots: [{ slot: 'partner.detail.tab', component: LichSuMuaTab, permission: P, label: 'Lịch sử mua' }],
 });
