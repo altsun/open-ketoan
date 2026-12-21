@@ -5,7 +5,10 @@
 import { useState, type ReactNode } from 'react';
 import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
-import { RoleEditor } from './RoleEditor';
+import { RoleEditor, taiTep } from './RoleEditor';
+import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON, nhân bản nhóm quyền (đóng góp)
+import { SCHEMA_QUYEN, tenTep, xuatJson, type QuyenJson } from '../lib/json-quyen';
+import type { ManHinhDef } from '../lib/man-hinh-grid';
 import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 
@@ -36,6 +39,26 @@ export function RolesTab() {
   /** Đang sửa quyền của vai trò (id dạng tenant:<id>) — màn "Sửa vai trò" thay cho danh sách. */
   const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
+  /** Nhập JSON / nhân bản: hộp xem trước dùng chung (preset = tệp dựng sẵn khi nhân bản). */
+  const [nhap, setNhap] = useState<{ preset?: QuyenJson; title: string; existing: ReturnType<typeof fromCoreRole>[] } | null>(null);
+  const chiTiet = async () => Promise.all((roles.data ?? []).map(async (r) => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(r.code)))));
+  const xuatTatCa = async () => {
+    const screens = await api.get<ManHinhDef[]>('/api/v1/man-hinh').catch(() => [] as ManHinhDef[]);
+    taiTep(tenTep(), JSON.stringify(xuatJson(await chiTiet(), screens), null, 2));
+  };
+  const moNhap = async () => setNhap({ title: 'Nhập nhóm quyền từ JSON', existing: await chiTiet() });
+  const nhanBan = async (code: string, label: string, kind: string, baseRole: string | null, system: boolean) => {
+    const existing = await chiTiet();
+    const src = system ? null : existing.find((r) => r.code === code);
+    const ten = `${label} (bản sao)`;
+    let ma = toTenantKey(`${system ? code.replace(/_/g, '-') : code.replace(/^r-/, '')}-ban-sao`);
+    for (let i = 2; existing.some((r) => r.code === ma); i++) ma = toTenantKey(`${ma.replace(/-\d+$/, '')}-${i}`);
+    const preset: QuyenJson = { schema: SCHEMA_QUYEN, xuat_luc: new Date().toISOString(), nguon: 'open-ketoan', nhom: [{
+      ma, ten, loai: system ? 'job' : kind, vai_nen: system ? code : baseRole,
+      cho: (src?.rules ?? []).filter((r) => r.effect === 'allow').map((r) => r.permission), cam: (src?.rules ?? []).filter((r) => r.effect === 'deny').map((r) => r.permission),
+    }] };
+    setNhap({ preset, title: `Nhân bản nhóm ${label}`, existing });
+  };
 
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
@@ -60,6 +83,8 @@ export function RolesTab() {
     <div>
       <div className="card card-body row" style={{ gap: 12, alignItems: 'center' }}>
         <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'create' })}>Tạo vai trò</button>
+        <button type="button" className="btn" onClick={() => void xuatTatCa()} title="Tải mọi nhóm quyền của đơn vị + danh mục chức năng (JSON bizcity_quyen@1)">Xuất JSON</button>
+        <button type="button" className="btn" onClick={() => void moNhap()} title="Nạp nhóm quyền từ tệp JSON — xem trước rồi mới ghi">Nhập JSON</button>
         <button type="button" className="btn" onClick={() => setDialog({ kind: 'template' })} title="Dựng vai trò từ thư viện vai trò mẫu (28 nhóm TGS): xem trước quyền rồi mới tạo">Dùng mẫu</button>
         <span className="muted">Vai trò của đơn vị = vai trò nền + luật Cho / Cấm riêng. Cấp quyền của module cho một nhóm người: Cho quyền đó ở đây rồi gán vai trò.</span>
       </div>
@@ -82,8 +107,12 @@ export function RolesTab() {
             { key: 'act', header: '', noSort: true, noFilter: true, render: (x) => (x.kind === 'tenant' ? <span style={{ whiteSpace: 'nowrap' }}>
               <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(idOf(x))}>Sửa quyền</button>{' '}
               <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(x.role.label); setDialog({ kind: 'rename', role: x.role }); }}>Đổi tên</button>{' '}
+              <button type="button" className="btn btn-xs" onClick={() => void nhanBan(x.role.code, x.role.label, x.role.kind, x.role.baseRole, false)}>Nhân bản</button>{' '}
               <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: x.role })}>{x.role.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
-            </span> : x.kind === 'system' ? <button type="button" className="btn btn-xs" onClick={() => setEditing(idOf(x))}>Xem quyền</button> : null) },
+            </span> : x.kind === 'system' ? <span style={{ whiteSpace: 'nowrap' }}>
+              <button type="button" className="btn btn-xs" onClick={() => setEditing(idOf(x))}>Xem quyền</button>{' '}
+              {x.role.code !== 'owner' ? <button type="button" className="btn btn-xs" onClick={() => void nhanBan(x.role.code, roleLabel(x.role), 'job', null, true)}>Nhân bản</button> : null}
+            </span> : null) },
           ]} />
         </div>
       )}
@@ -113,6 +142,7 @@ export function RolesTab() {
         </WriteDialog>
       ) : null}
 
+      {nhap && matrix.data ? <NhapJsonDialog title={nhap.title} preset={nhap.preset} existing={nhap.existing} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
       {dialog?.kind === 'template' ? <TemplateDialog roles={roles.data ?? []} onClose={close} onDone={refresh} /> : null}
 
       {dialog?.kind === 'rename' ? (

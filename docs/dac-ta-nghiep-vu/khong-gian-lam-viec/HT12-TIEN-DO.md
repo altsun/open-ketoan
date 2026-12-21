@@ -1,0 +1,75 @@
+# HT12 · Chuẩn hoá khai báo quyền — bảng theo dõi tiến độ
+
+[2026-12-21 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — mở bảng theo dõi nhiệm vụ chuẩn hoá phân quyền, khai báo chức năng, HT12 kiểu bảng (đóng góp)
+
+Nhánh: `feat/ht12-chuan-quyen` (từ `origin/main`). Đầu vào: gói HT12-KhoiDong (BAT-DAU.md, Workspace.md, KhaoSat64.md = tài liệu 64, 5 ảnh), khảo sát Taxnet (tài liệu 65).
+Đọc tệp này đầu tiên khi tiếp tục sau khi làm mới ngữ cảnh.
+
+## 1. Quyết định kiến trúc (đã chốt khi làm)
+
+| # | Quyết định | Lý do |
+|---|---|---|
+| K1 | **Không dựng hệ quyền mới.** Nguồn quyết định vẫn là lõi `@bizcity/platform` (Cho / Cấm, vai trò nền, `user_role_assignments`, `quyen-chi-nhanh.ts`). | BAT-DAU 01, ADR-0027 |
+| K2 | **Một định dạng khai báo chức năng**: mục `extensions.screens[]` trong `bizcity.module.json` (đã là chuẩn H13 của module mới). Mở rộng thêm trường `kind` (chứng từ / báo cáo / danh mục / tiện ích / thiết lập), `parent` (cây báo cáo), `inherit` (kéo theo quyền Core để không ai mất quyền). Phân hệ cũ `phan-he/` khai **tại chỗ** trong manifest của nó (không chuyển phân hệ — ADR-0024). | khai một lần, xuất JSON được, cùng một dạng cho Kế toán, Nhân sự, Lương… |
+| K3 | `dangKyManHinh` (TS) giữ chạy cho màn cũ đã đăng ký; mọi chức năng **mới** khai bằng JSON. Lõi nạp cả hai vào cùng sổ màn → `GET /api/v1/man-hinh`. | tương thích, không phá route đang gác |
+| K4 | **Cột thao tác chuẩn** (dùng chung HT12, ma trận, nút): Xem · Thêm · Sửa · Xoá/Huỷ · Duyệt · In · Nhập · Xuất. Thao tác ngoài cột = **quyền riêng**, hiện ngay dưới dòng (như Taxnet "Phát hành", "Gửi mail"). Ô chức năng không có thao tác đó để trống. | ảnh 02, Taxnet |
+| K5 | Cây HT12 = cây menu (`/erp-menu.json`) ghép sổ màn theo đường dẫn; màn của module mới không có trên menu lõi xếp theo module. | một nơi đặt tên, menu và HT12 không lệch |
+| K6 | Xuất / nhập **JSON** `bizcity_quyen@1`: nhóm quyền (mã, tên, loại, vai nền, luật Cho/Cấm) + danh mục chức năng. Nhập luôn **xem trước** rồi mới ghi qua API vai trò có sẵn (lý do, mật khẩu khi quyền rủi ro cao). | yêu cầu chủ nhiệm vụ 21/12 |
+| K7 | Kiểm tự động: mục menu có đường dẫn mà không có khai báo → test đỏ (trừ danh sách ngoại lệ có lý do). | BAT-DAU 07 |
+
+## 2. Kiểm kê ban đầu (đo 21/12 trên `origin/main` d195f26a6)
+
+Lệnh tái tạo: `node scripts/kiem-ke-quyen.mjs` (ghi `docs/standard/phan-quyen/kiem-ke.json`).
+
+| Chỉ số | Trước |
+|---|---|
+| Mục menu có đường dẫn | 273 (236 đường dẫn khác nhau) |
+| Mục menu khai `permission` trực tiếp | 29 |
+| Màn đăng ký bằng `dangKyManHinh` (phân hệ cũ) | 74 màn · 221 thao tác |
+| Màn khai ở `extensions.screens[]` (module mới) | 23 màn · 86 thao tác |
+| Quyền khai ở manifest | 290 (bizcity.authz.json) |
+| Action của module mới (tệp) | 369 |
+| Đường dẫn menu **chưa có khai báo quyền** | **144** → sau: **0** (209 khai báo, 21 quyền menu, 6 ngoại lệ) · 237 chức năng · 612 thao tác |
+
+## 3. Bảng việc
+
+Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng) · ⛔ chờ quyết định
+
+### P0 — Chuẩn khai báo và HT12
+
+| Việc | Trạng thái | Bằng chứng / ghi chú |
+|---|---|---|
+| P0-1 Mở rộng hợp đồng màn: `kind`, `parent`, `inherit`, cột chuẩn của thao tác | ✅ | schema BIZCITY-MODULE-v1, `access/man-hinh.ts` (`LoaiChucNang`, `cha`, `module`) |
+| P0-2 Lõi nạp `extensions.screens[]` của phân hệ cũ | ✅ | `app.ts` gọi `dangKyManHinhModule`; trùng khoá khác chủ → lỗi; authz-manifest 2/2 |
+| P0-3 Khai báo bổ sung 144 chức năng menu còn thiếu | ✅ | 138 màn vào 8 manifest; 6 trang công khai ở `ngoai-le.json` → 0 thiếu |
+| P0-4 Công cụ kiểm kê + test CI "menu thiếu khai báo" | ✅ | `scripts/kiem-ke-quyen.mjs --ghi/--kiem`; test phan-quyen-khai-bao-chuc-nang 2/2 |
+| P0-5 HT12 thẻ Phân quyền kiểu bảng (ảnh 02, Taxnet) | ✅ | `RoleEditor.tsx` + `lib/bang-quyen.ts`; chụp màn 1366×768 |
+| P0-6 Xuất / nhập JSON nhóm quyền + danh mục chức năng | ✅ | `lib/json-quyen.ts`, `NhapJsonDialog.tsx`, Nhân bản; module 41/41 |
+| P0-7 Tài liệu chuẩn một tệp cho đội: `docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md` | ✅ | §1–§10 |
+| P0-8 Phạm vi 4 trạng thái (toàn bộ rõ / tập / rỗng / không xác định) ở `quyen-chi-nhanh.ts` | ⬜ | Workspace §3.1 — đổi mặc định cần mô phỏng dữ liệu cũ |
+| P0-9 Thống nhất hai nhánh đếm `queue/mine` | ⬜ | Workspace §3.2 |
+| P0-10 Gắn `lenh` cho báo cáo mới khai để máy chủ chặn khi bị Cấm | ⬜ | hiện chỉ kéo theo `reports:read` |
+
+### P1 — Phân công theo cây, bàn làm việc
+
+| Việc | Trạng thái | Ghi chú |
+|---|---|---|
+| P1-1 Ảnh 01 thẻ Tài khoản: lọc nhóm / nơi / trạng thái, chọn nhiều, thanh thao tác | ⬜ | |
+| P1-2 Ảnh 03 Phân công: nhóm trái, cây nơi phải, "Gồm shop mới" / "Chọn lẻ" / loại trừ / khôi phục / thời hạn | ⬜ | cần kiểm `user_role_assignments` lưu được quy tắc nút cha + loại trừ |
+| P1-3 Ảnh 04 Ma trận so sánh nhóm / nhân viên, nguồn quyền từng ô | ⬜ | MatrixTab hiện so sánh vai trò |
+| P1-4 Nhật ký thay đổi quyền tách nhật ký truy cập | ✅ | `NhatKyTab.tsx` đọc `/api/v1/roles/history` |
+| P1-5 Luồng H.O mở shop 6 bước, W01 theo trách nhiệm | ⬜ | Workspace §4–5 |
+
+### P2 — Chốt bán hàng và kho · P3 — Nghiệm thu 15 ca + đo tải
+
+Chưa bắt đầu. Danh sách ca: Workspace.md §7, BAT-DAU.md §07.
+
+## 4. Câu hỏi chờ chủ nghiệp vụ
+
+- Q1. Báo cáo: tách quyền **In** và **Xuất Excel** riêng từng báo cáo (như Taxnet) hay chỉ **Xem** + **Xuất** chung? Đang làm: Xem · In · Xuất riêng, kéo theo `reports:read` nên không ai mất quyền.
+
+## 5. Nhật ký phiên
+
+- 21/12 tối: đọc gói HT12-KhoiDong, khảo sát mã, đo kiểm kê, mở nhánh, ghi quyết định K1–K7.
+- 21/12 đêm: xong P0-1..P0-7, P1-4 (commit 02862e6d2). Test: api phan-quyen*/authz* 193/194 (1 đỏ có sẵn: `phan-quyen-ke-toan.test.ts:69` chờ chữ "Phiếu kế toán", màn đổi tên 16/12); module phan-quyen 41/41; tsc sạch. Màn chụp qua API docker cũ nên chưa thấy 138 màn mới.
+- Tiếp theo: P0-10 (gắn `lenh` báo cáo) → P1-1, P1-2, P1-3 → P0-8/P0-9 (cần mô phỏng dữ liệu cũ).
