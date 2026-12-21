@@ -371,3 +371,16 @@ Trong lúc chờ open-silk #789 (tuỳ chọn `sortTrigger="button"`, mục 1 �
 | Kiểm (LOCAL_ONLY) | web vitest 253/256 (3 đỏ có sẵn trên `dev`: `o-ngay-goc`, `i18n/chu` cogs.*, `khung.test` S047-31 hết giờ) · `DataGrid.test` + `bang-luoi` + `colResize` 20/20 · web tsc · vite build · `kiem-chuan.sh` ĐẠT · selfcheck 0 đỏ mới · i18n mới 3543 → 3542 so với `dev` · hook pre-push ĐẠT |
 
 S047-45 xong cả bốn đợt. Việc lấy ý từ đây: sửa giao diện lưới thì sửa thẳng `luoi-loi.css` theo lớp `bz-grid-*`; luật cho `table.grid` ở CSS của màn không còn tự áp sang lưới lõi.
+
+### 4.15 S047-48 đợt 1 — Modal: Q008-7 ở app, đề xuất lõi (21/12)
+<!-- [2026-12-21 05:26 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1: so Modal lõi với Modal app, sửa Q008-7, gửi VFER (đóng góp) -->
+
+| Mục | Đợt 1 (#2348, vào `dev`; mã chưa lên `main`) |
+|---|---|
+| So Modal lõi 0.9.7 với Modal app | lõi có Ctrl + S, xem trước rồi Sửa, "Ghi và thoát", nhắc bấm Sửa, chỗ cắm thu nhỏ / Hướng dẫn / `onBlockedSave`. Thiếu: (1) `Modal` không gọi `closeDecision` — Esc / nền đóng cả form sửa dở; (2) không gắn được thuộc tính vào thân / chân cho báo lỗi tại ô (`useKiemLoi`); (3) lớp `bz-modal*` / `bz-btn` cố định, tiêu đề cắt một dòng — 13 tệp CSS app bám `.modal*`; (4) ngăn xếp hộp dò `.bz-modal-mask`, mã app dò `.modal-mask` ⇒ trộn hai loại thì Esc ở hộp con có thể đóng form cha |
+| Quyết định | người dùng chọn đề xuất lõi trước, không vá DOM của lõi. Gửi [VFER-026](https://github.com/hoanganh8389/open-silk/issues/882), [VFER-027](https://github.com/hoanganh8389/open-silk/issues/883), [VFER-028](https://github.com/hoanganh8389/open-silk/issues/884) |
+| Q008-7 ở app | `Modal` dò "sửa dở" (ô nhập của chính hộp; bỏ ô tìm, ô lọc bảng, phễu, `data-khong-sua-do`, hộp con); Esc / bấm nền xin đóng qua `closeDecision` của lõi — sửa dở thì không đóng, nhắc ở chân; ✕ / Thoát đóng như cũ |
+| Thử thật (LOCAL_ONLY) | DM nhà cung cấp → Thêm: chưa gõ Esc đóng; đã gõ Esc / bấm nền **không đóng** + câu nhắc; ✕ đóng; chỉ gõ ô tìm Esc đóng. Đối chứng mã cũ: đã gõ Esc / bấm nền đều đóng mất form |
+| Kiểm (LOCAL_ONLY) | `ui-modal.test.tsx` 7/7 · web vitest 260/263 (3 đỏ có sẵn trên `dev`) · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · hook pre-push ĐẠT |
+
+Còn của S047-48: đợt 2 chuyển `Modal` sang lõi (sau khi lõi phát hành VFER-027/028), `Field` / `NumInput` / `Money` / `NgayInput` (lõi đã có `form-kit`, `DateInput`), `hoiNhap(toiThieu)` khi có VFER-026.
