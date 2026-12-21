@@ -1,5 +1,5 @@
 /**
- * NSU16 — Ghi ngân hàng trả về (PHASE-044 G13, NT-NS-004): chọn người bị trả về (mặc định cả lệnh). Trả cả lệnh thì huỷ lệnh; trả một phần thì tách:
+ * NSU16 — Ghi ngân hàng trả về (PHASE-044 G13, NT-NS-004): chọn người bị trả về (lệnh nhiều người thì chưa chọn sẵn ai). Trả cả lệnh thì huỷ lệnh; trả một phần thì tách:
  * lệnh gốc giữ người đã nhận tiền, lệnh mới gồm người bị trả về. Phiếu chi của người bị trả về đảo bút toán, số còn phải chi trở lại, bảng lương về
  * "đã ghi sổ" và hiện ở "Lương treo" tới khi có lệnh chi mới chuyển đủ.
  * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE, báo trước khi bấm); lý do bắt buộc. Quyền nhan-su:chi-luong-huy.
@@ -27,9 +27,9 @@ export function LenhChiTraVeForm({ order, onClose, onDone }: { order: Order; onC
   const [reason, setReason] = useState('');
   const { t } = useT();
   const lines = order.lines ?? [];
-  const [back, setBack] = useState<string[]>(() => lines.map((l) => l.employeeId));
+  const [back, setBack] = useState<string[]>(() => (lines.length > 1 ? [] : lines.map((l) => l.employeeId))); // nhiều người: để trống, tránh huỷ nhầm cả lệnh
   const picked = lines.filter((l) => back.includes(l.employeeId));
-  const all = picked.length === lines.length;
+  const all = picked.length === lines.length; // lệnh không có bảng kê (lines rỗng) cũng là cả lệnh
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});

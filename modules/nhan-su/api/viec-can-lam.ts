@@ -174,7 +174,7 @@ export async function collectTodo(tx: Tx, o: CollectOpts): Promise<TodoItem[]> {
       out.push({
         key: `treo:${b.id}`, kind: 'luong', level: 'qua-han', due: b.bounced_on!, daysLeft: -days, permission: P.chiXem, link: '/app/nhan-su/lenh-chi',
         title: `Lương bị ngân hàng trả về — lệnh ${b.doc_no}`,
-        detail: `Kỳ ${vnMonth(b.period)}, chi nhánh ${b.branch_code}: ${b.line_count} người, treo ${days} ngày từ ${vnDate(b.bounced_on!)}; lập lệnh chi mới để chi lại`,
+        detail: `Kỳ ${vnMonth(b.period)}, chi nhánh ${b.branch_code}: ${b.line_count} người, treo ${days} ngày từ ${vnDate(b.bounced_on!)}; bấm Chi lại ở lệnh này`,
       });
     }
   }
