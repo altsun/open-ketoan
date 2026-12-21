@@ -117,6 +117,29 @@ describe.skipIf(!HAS)('PHASE-044 G18 — tờ khai quyết toán năm 05/QTT-TNC
     expect([v.deadline, v.next, v.history]).toEqual(['2028-03-31', { seq: 0, kind: 'lan-dau' }, []]);
   });
 
+  // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G18: phụ lục 05-1 / 05-2 / 05-3, che lương bảo mật (đóng góp)
+  it('phụ lục năm: hai người ở 05-1, người phụ thuộc ở 05-3 cắt tháng trong năm, đối chiếu khớp; lương bảo mật che số khi thiếu quyền, đối chiếu không đổi', async () => {
+    const annex = async (who = kt) => ok(await req(who, 'GET', `${M}/thue-tncn/quyet-toan-qtt/phu-luc?year=${Y}`));
+    const e = ok(await req(ctx, 'GET', `${M}/nhan-vien?q=NV181`)).items[0];
+    const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`));
+    const saved = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, confidential: true, birthDate: '1995-08-15', jobTitle: 'Trưởng cửa hàng',
+      dependents: [{ fullName: 'Con thử', relation: 'Con', fromMonth: '2026-06', birthDate: '2018-05-20' }] })).employee;
+    expect([saved.birthDate, saved.jobTitle, saved.dependents[0].birthDate]).toEqual(['1995-08-15', 'Trưởng cửa hàng', '2018-05-20']);
+    // Không gửi hai ô mới → giữ giá trị; danh sách không trả ngày sinh
+    const { birthDate: _b, jobTitle: _j, ...old } = saved;
+    const again = ok(await req(ctx, 'POST', `${M}/nhan-vien`, old)).employee;
+    expect([again.birthDate, again.jobTitle]).toEqual(['1995-08-15', 'Trưởng cửa hàng']);
+    expect(ok(await req(ctx, 'GET', `${M}/nhan-vien?q=NV181`)).items[0].birthDate).toBeNull();
+
+    const v = await annex(ctx);
+    expect(v.a1.map((r: any) => [r.code, r.c10, r.c15, r.c21])).toEqual([['NV181', false, 1, pitOf('jan') + pitOf('apr')], ['NV182', false, 0, 0]]);
+    expect([v.a2, v.a3.map((r: any) => [r.c09, r.c10, r.c15, r.c16])]).toEqual([[], [['Con thử', '2018-05-20', '01/2027', '12/2027']]]);
+    expect(v.checks.map((c: any) => c.ok)).toEqual([true, true, true, true]);
+    const hidden = await annex(kt);
+    expect(hidden.a1.map((r: any) => [r.code, r.masked ?? false, r.c12 === null, r.c21 === null])).toEqual([['NV181', true, true, true], ['NV182', false, false, false]]);
+    expect(hidden.checks).toEqual(v.checks);
+  });
+
   it('ghi nhận nộp năm: kế toán 403; ngày trong năm → NS_TK_DATE; lần đầu lưu bản chụp; bảng của năm bị khoá (NS_TK_DA_NOP)', async () => {
     expect((await nopQtt('2028-02-10', kt)).statusCode).toBe(403);
     expect(findings(await nopQtt('2027-12-31'))).toEqual(['NS_TK_DATE']);
