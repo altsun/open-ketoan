@@ -4,10 +4,10 @@ id: inventory.opening-stock-import
 title: Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn
 intent: Đơn vị mới chuyển từ phần mềm bán hàng khác đưa một tệp tồn (nhóm, mã, mã vạch, tên, giá bán, giá vốn, tồn) vào sổ trong một lần: tạo cây nhóm, mặt hàng, giá bán, phiếu cân tồn và giá vốn đầu kỳ, không cấp lại mã
 keywords: [nhập tồn, tồn đầu kỳ, dữ liệu khởi đầu, mã nguồn, opening stock, import, cân tồn, giá vốn đầu kỳ, KiotViet]
-version: 0.1.1
+version: 0.2.0
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
-commit: c7742c256e71c0878a15f5f4caf090f03f77ad14
+commit: 823c96d6b39486ea0453b43783c41312143e1ca8
 updated: 2026-12-21
 origin: native
 spec: proposed
@@ -43,16 +43,21 @@ contributors: [gh:H-Joyy]
 
 Chưa có mã. Màn sẽ ở module mới nhap-ton-khoi-dau (thư mục modules) theo các bước ở phiếu NT-KHO-018 §4.
 
+## Quyết định
+
+- Q1 (21/12/2026): hàng ghi là tài sản có giá vốn dưới ngưỡng TSCĐ 30 triệu vào CCDC; người nhập đổi được từng dòng.
+- Q2 (21/12/2026): tỉ lệ quy đổi lon / thùng bắt buộc người nhập xác nhận; chưa xác nhận thì không gộp.
+- Q3 (21/12/2026): giá vốn lẻ giữ 2 chữ số thập phân.
+- Q-MA-1 (21/12/2026): bịt lỗ hổng mã tiền tố trong cùng PR mã.
+- Q-MA-2 (21/12/2026): khoá bizcity.item.code_rule nhận segmented | free, mặc định segmented.
+
 ## Chưa quyết
 
-- Q1: ngưỡng đưa "nhóm ghi là tài sản" sang CCDC: theo ngưỡng TSCĐ 30 triệu hay luôn hỏi (đề xuất: theo ngưỡng, đổi được).
-- Q2: tỉ lệ quy đổi lon / thùng bắt buộc người nhập xác nhận (đề xuất) hay cho ghi theo gợi ý.
-- Q3: giá vốn lẻ thập phân giữ 2 chữ số (đề xuất) hay làm tròn đồng.
-- Q-MA-1, Q-MA-2: câu hỏi của bản thiết kế quy tắc mã cho chủ dự án (bịt lỗ hổng cùng PR; tên giá trị của khoá).
+- Không còn câu nghiệp vụ mở.
 
 ## Mâu thuẫn chưa giải
 
-- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị: chờ chủ dự án duyệt bản thiết kế quy tắc mã và nâng thành ADR (R01 chưa có hiệu lực trước khi duyệt).
+- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị: Võ Hoàng báo hướng chế độ mã free đã được duyệt; bản thiết kế chờ chủ dự án nâng thành ADR.
 
 ## Ghi công
 
