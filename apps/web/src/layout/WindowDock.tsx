@@ -59,6 +59,12 @@ export function datGiu(r: GiuHopThoai) { ghiGiu([...docGiu().filter((x) => x.key
 export function boGiu(key: string) { if (docGiu().some((x) => x.key === key)) ghiGiu(docGiu().filter((x) => x.key !== key)); }
 /** Các hộp thoại đã giữ của một loại, thuộc một màn (đường dẫn) — màn chủ gọi lúc dựng để mở lại. */
 export function layGiu(kind: string, pathname: string): GiuHopThoai[] { return docGiu().filter((x) => x.kind === kind && x.tab.split('?')[0] === pathname); }
+// [2026-12-21 01:45 PM Võ Hoàng] BL-21 — hộp hỏi khi đủ 20 thẻ đánh dấu thẻ đang có phiếu dở (UAT72) (đóng góp)
+/** Màn (đường dẫn) có phiếu dở: bản giữ của người đang đăng nhập, hoặc hộp thoại đang mở có thay đổi chưa lưu. */
+export function coPhieuDo(pathname: string): boolean {
+  const cung = (tab: string) => tab.split('?')[0] === pathname;
+  return docGiu().some((x) => cung(x.tab)) || wins.some((w) => w.dirty && cung(w.tab));
+}
 /** Thẻ đang đóng (TabWorkspace báo trước khi gỡ): hộp thoại trong thẻ đó gỡ ra nhưng KHÔNG mất bản giữ. */
 const dongThe = new Set<string>();
 export function baoDongThe(pathnames: string[]) { pathnames.forEach((p) => dongThe.add(p)); setTimeout(() => pathnames.forEach((p) => dongThe.delete(p)), 1500); }
