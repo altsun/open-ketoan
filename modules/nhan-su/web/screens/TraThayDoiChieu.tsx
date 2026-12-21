@@ -4,8 +4,8 @@
  */
 // [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: đối chiếu tiền BHXH chuyển về (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, errorText, useApi, useQuery, useT } from '@ketoan/ui-kit';
-import { M, money, type BenefitReceipt, type BenefitRecon, type BenefitReconMonth } from '../lib';
+import { DataGrid, ErrorBox, Money, errorText, useApi, useQuery, useT } from '@ketoan/ui-kit';
+import { M, type BenefitReceipt, type BenefitRecon, type BenefitReconMonth } from '../lib';
 
 export function TraThayDoiChieu({ period }: { period: string }) {
   const api = useApi();
@@ -30,8 +30,9 @@ export function TraThayDoiChieu({ period }: { period: string }) {
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {v && v.received !== null && v.diff !== null && <>
         <div className={`alert ${v.diff === 0 ? 'alert-ok' : 'alert-warn'}`} role="status">
-          {t('nhan-su:bhxh_recon.summary', { received: money(v.received), paid: money(v.paid) })} · {v.diff === 0 ? t('nhan-su:bhxh_recon.matched') : v.diff > 0 ? t('nhan-su:bhxh_recon.over', { amount: money(v.diff) }) : t('nhan-su:bhxh_recon.advance', { amount: money(-v.diff) })}
-          {v.pending > 0 && <> · {t('nhan-su:bhxh_recon.pending', { amount: money(v.pending) })}</>}
+          {t('nhan-su:bhxh_recon.received')}: <Money value={v.received} blankZero={false} /> đ · {t('nhan-su:bhxh_recon.paid')}: <Money value={v.paid} blankZero={false} /> đ · {v.diff === 0 ? t('nhan-su:bhxh_recon.matched')
+            : <>{v.diff > 0 ? t('nhan-su:bhxh_recon.over') : t('nhan-su:bhxh_recon.advance')}: <Money value={Math.abs(v.diff)} bold /> đ</>}
+          {v.pending > 0 && <> · {t('nhan-su:bhxh_recon.pending')}: <Money value={v.pending} /> đ</>}
         </div>
         <DataGrid<BenefitReconMonth> gon maxHeight="none" rows={v.months} rowKey={(r) => r.month} storageKey="nhan-su-tra-thay-doi-chieu" exportName={`doi-chieu-tro-cap-bhxh-${v.from}-${v.to}`}
           columns={[
