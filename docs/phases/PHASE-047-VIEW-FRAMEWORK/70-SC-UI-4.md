@@ -80,3 +80,13 @@
 - **Không ghi `vf-ngoai-le`** cho chỗ nào trong lượt này.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,5 → 96,9 (20 → 18 mục nợ). SC-UI-1 giữ 288. SC-UI-5: 0 mục nợ mới, trả 5. Baseline chỉ bớt.
 - **Còn lại (18 mục):** `DongDichVu` (lưới dòng `mh-lines` cùng kiểu lưới phiếu nhập — chờ `LineGrid` của lõi); các tệp khác đều đang có người giữ chỗ. Hai dòng NT-DM-021 và NT-MH-032 (kiennt) đã có commit trả chỗ trên nhánh `docs/tra-cho-nt-*` nhưng chưa vào `main`: vào rồi thì `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua` trống chỗ.
+
+## 9. Trả nợ — lượt F (xem trước nhập Excel của mua hàng)
+<!-- [2026-12-21 09:20 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt F: bảng xem trước NhapExcel (mua hàng) sang BangDong; màu dòng lỗi / mã chưa có cho BangDong ở mua-hang.css (đóng góp) -->
+
+- **Nhập đơn đặt / phiếu nhập từ Excel** (`phan-he/mua-hang/chung-tu/NhapExcel.tsx`, mở từ MH11): bảng xem trước các dòng đọc từ tệp sang `BangDong`. Tệp này trống chỗ sau khi NT-DM-021 trả chỗ (#2244).
+- **Tiêu đề cột dùng lại khoá có sẵn** của vùng `ketoan` (`field.line`, `partner.supplier_code`, `item.*`, `amount.*`, `invoice.number_short`, `stock.*`, `org.branch`, `action.check`), không thêm khoá mới. "CK %" thành "Chiết khấu %"; "Tên (theo danh mục)" thành "Tên hàng".
+- **Màu dòng:** dòng lỗi (đỏ nhạt) và dòng mã chưa có trong danh mục (vàng nhạt) giữ lớp `mh-row-bad` / `mh-row-warn`, thêm quy tắc cho `BangDong` ở `mua-hang.css`. Bản trước, nền dòng của khung đè mất hai màu này; nay hiện đúng.
+- **Thử:** thả một tệp CSV giả (3 dòng: dòng đúng, mã chưa có, số lượng sai) vào hộp nhập, chỉ xem trước, không bấm Tạo. So ảnh với bản cũ.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,9 → 97,1 (18 → 17 mục nợ). SC-UI-1 giữ 288. SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt.
+- **Lưu ý khi lấy giao baseline:** `output/latest/selfcheck.json` nay ghi `"fp": "…"` (có dấu cách sau dấu hai chấm); biểu thức đọc mã phải chấp nhận khoảng trắng, và dừng lại nếu đọc được quá ít mã, kẻo xoá nhầm cả mục nợ của người khác.

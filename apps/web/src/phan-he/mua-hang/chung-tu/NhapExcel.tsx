@@ -13,6 +13,8 @@ import { FileUp } from 'lucide-react';
 import { TAX_RATE, docsFromImport, importRows, type ImportResult, type PDoc } from '@bizcity/mua-hang-domain';
 import { roundPrice } from '@/lib/format';
 import { Modal } from '@/components/ui';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 import { BranchPicker } from '@/components/filters';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
@@ -41,6 +43,7 @@ const COLS: GuideColumn[] = [
 type Cat = Map<string, { name: string; unit: string; taxInCode: string | null }>;
 
 export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: MhData; partnerCode?: string; onClose: () => void; onDone: (n: number) => void }) {
+  const { t } = useT();
   const [kind, setKind] = useState<'order' | 'receipt'>('order');
   const [partner, setPartner] = useState(partnerCode);
   const [branch, setBranch] = useState('');
@@ -130,22 +133,28 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
           <span className="muted">→ sẽ tạo <b>{docs.length}</b> {kind === 'order' ? 'đơn đặt' : 'phiếu nhập'}: {docs.map((d) => `${d.partnerCode} · ${d.branchCode} · kho ${d.warehouseCode || d.deliveryWarehouse || defKho(d.branchCode) || 'mặc định'}${d.invoice ? ` HĐ ${d.invoice.no}` : ''} (${d.lines.length} dòng)`).join(' · ')}</span>
         </div>
         <div className="full" style={{ maxHeight: 360, overflow: 'auto' }}>
-          <table className="mh-mini">
-            <thead><tr><th>Dòng</th><th>Mã nhà cung cấp</th><th>Mã hàng</th><th>Tên (theo danh mục)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">CK %</th><th>Số HĐ</th><th>Lô</th><th>Hạn dùng</th><th>Chi nhánh</th><th title="Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh">Phân kho</th><th>Kiểm tra</th></tr></thead>
-            <tbody>
-              {rows.map((r) => {
-                const c = cat.get(r.sku);
-                return (
-                  <tr key={r.row} className={r.error ? 'mh-row-bad' : !c ? 'mh-row-warn' : ''}>
-                    <td>{r.row}</td><td className="mono">{r.partnerCode || partner}{(r.partnerCode || partner) ? <> <NccInfo code={r.partnerCode || partner} showName={false} /></> : null}</td><td className="mono">{r.sku}</td><td>{c?.name ?? r.name ?? ''}</td><td>{c?.unit ?? r.unit}</td>
-                    <td className="num">{r.qty.toLocaleString('vi-VN')}</td><td className="num">{r.price ? vnd(r.price) : <span className="badge badge-ok">tặng</span>}</td><td className="num">{r.discountPct ?? ''}</td>
-                    <td className="mono">{r.invoiceNo}</td><td className="mono">{r.lotNo}</td><td>{r.expDate?.split('-').reverse().join('/')}</td><td>{r.branchCode || branch}</td><td className="mono">{r.warehouseCode || <span className="muted">{defKho(r.branchCode || branch) || 'mặc định'}</span>}</td>
-                    <td>{r.error ? <span className="mh-bad">{r.error}</span> : !c ? <span className="mh-warn">mã chưa có trong danh mục</span> : '✓'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {/* [2026-12-21 09:11 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt F: bảng xem trước sang BangDong; tiêu đề cột dùng khoá có sẵn của vùng ketoan; màu dòng lỗi / mã chưa có giữ ở mua-hang.css (đóng góp) */}
+          <BangDong
+            className="nhap-excel-mh"
+            rows={rows}
+            rowKey={(r) => String(r.row)}
+            rowClass={(r) => (r.error ? 'mh-row-bad' : !cat.get(r.sku) ? 'mh-row-warn' : undefined)}
+            cot={[
+              { key: 'row', ten: t('ketoan:field.line'), o: (r) => r.row },
+              { key: 'partner', ten: t('ketoan:partner.supplier_code'), oClass: () => 'mono', o: (r) => <>{r.partnerCode || partner}{(r.partnerCode || partner) ? <> <NccInfo code={r.partnerCode || partner} showName={false} /></> : null}</> },
+              { key: 'sku', ten: t('ketoan:item.code'), oClass: () => 'mono', o: (r) => r.sku },
+              { key: 'name', ten: t('ketoan:item.name'), o: (r) => cat.get(r.sku)?.name ?? r.name ?? '' },
+              { key: 'unit', ten: t('ketoan:item.unit_short'), o: (r) => cat.get(r.sku)?.unit ?? r.unit },
+              { key: 'qty', ten: t('ketoan:item.quantity_short'), so: true, o: (r) => r.qty.toLocaleString('vi-VN') },
+              { key: 'price', ten: t('ketoan:amount.unit_price'), so: true, o: (r) => (r.price ? vnd(r.price) : <span className="badge badge-ok">tặng</span>) },
+              { key: 'ck', ten: `${t('ketoan:amount.discount')} %`, so: true, o: (r) => r.discountPct ?? '' },
+              { key: 'inv', ten: t('ketoan:invoice.number_short'), oClass: () => 'mono', o: (r) => r.invoiceNo },
+              { key: 'lot', ten: t('ketoan:stock.lot'), oClass: () => 'mono', o: (r) => r.lotNo },
+              { key: 'exp', ten: t('ketoan:stock.expiry'), o: (r) => r.expDate?.split('-').reverse().join('/') },
+              { key: 'branch', ten: t('ketoan:org.branch'), o: (r) => r.branchCode || branch },
+              { key: 'wh', ten: t('ketoan:stock.bin'), title: "Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh", oClass: () => 'mono', o: (r) => r.warehouseCode || <span className="muted">{defKho(r.branchCode || branch) || 'mặc định'}</span> },
+              { key: 'check', ten: t('ketoan:action.check'), o: (r) => (r.error ? <span className="mh-bad">{r.error}</span> : !cat.get(r.sku) ? <span className="mh-warn">mã chưa có trong danh mục</span> : '✓') },
+            ]} />
         </div>
       </>}
     </Modal>
