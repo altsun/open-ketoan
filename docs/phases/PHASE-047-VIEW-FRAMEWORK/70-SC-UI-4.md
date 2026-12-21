@@ -71,3 +71,12 @@
 - **Đa ngôn ngữ:** tiêu đề cột mới qua `t()` vùng `bang` (`voucher.amount_pre_tax`, `dvt.*`). Nợ SC-UI-5 mới: 0; đã trả 4 mục.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,1 → 96,5 (22 → 20 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
 - **Còn lại (20 mục):** đều nằm trong tệp đang có người giữ chỗ (`CashVoucherForm`, `ManualVoucherForm`, `PhieuMuaForm`, `ChiPhiMuaHang`, `BienBanKiemKe`, `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua`, `DangKyMaxPage`, `PaymentRequestsPage`, `AssetPages`, `PhuLucHopDong`, `modules/nhan-su/**`, `modules/thiet-lap/**`, `ChuongTrinhModal`). Người giữ chỗ đổi sang `BangDong` (có `dongPhu` cho dòng phụ) khi chạm tới.
+
+## 8. Trả nợ — lượt E (Thiết lập nhanh, khối tổng chứng từ mua)
+<!-- [2026-12-21 08:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt E: hai bảng TI15 sang BangDong của ui-kit; khối tổng DuoiBang sang <dl> (đóng góp) -->
+
+- **Thiết lập nhanh (TI15, `modules/thiet-lap`):** bảng "Nạp gì" và bảng "Đang nạp" sang `BangDong` của `@ketoan/ui-kit` (§3i). Dòng "Danh mục chuẩn" (luôn có, không chọn được) đặt ở `dongThem`. Bảng tiến độ có thêm dòng tiêu đề cột (Bước · Trạng thái · Lỗi); câu lỗi dài có `title` để đọc đủ. Tiêu đề cột qua `t()`, khoá `thiet-lap:tbl.*`. Đơn vị đã có dữ liệu thì màn không vào bước 2–3, nên đã thử bằng phản hồi API giả **chỉ trong trình duyệt** (không ghi dữ liệu), so ảnh với bản cũ.
+- **Khối tổng dưới bảng hàng của chứng từ mua (`DuoiBang`):** đây là các cặp nhãn – số (tiền hàng, chiết khấu, thuế, thanh toán…), không phải bảng dữ liệu, nên dùng danh sách mô tả `<dl>` (`dt` / `dd`) thay `<table>`, không dùng `BangDong`. Cỡ chữ, khoảng cách, dòng đậm giữ như cũ; ảnh trước / sau trùng khớp. Quy tắc `.uxc .db-tong th/td` ở `chuan.css` không còn phần tử nào dùng, dọn khi chạm tệp đó (đang thuộc dòng giữ chỗ s047-45).
+- **Không ghi `vf-ngoai-le`** cho chỗ nào trong lượt này.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,5 → 96,9 (20 → 18 mục nợ). SC-UI-1 giữ 288. SC-UI-5: 0 mục nợ mới, trả 5. Baseline chỉ bớt.
+- **Còn lại (18 mục):** `DongDichVu` (lưới dòng `mh-lines` cùng kiểu lưới phiếu nhập — chờ `LineGrid` của lõi); các tệp khác đều đang có người giữ chỗ. Hai dòng NT-DM-021 và NT-MH-032 (kiennt) đã có commit trả chỗ trên nhánh `docs/tra-cho-nt-*` nhưng chưa vào `main`: vào rồi thì `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua` trống chỗ.
