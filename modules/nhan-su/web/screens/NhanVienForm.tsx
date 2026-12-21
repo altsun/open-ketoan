@@ -14,7 +14,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-// [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay <table> tự viết (đóng góp)
+// [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
 import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
 import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
