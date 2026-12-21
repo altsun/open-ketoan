@@ -11185,7 +11185,7 @@
     {
       "id": "S044-17",
       "phase": "PHASE-044",
-      "title": "G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔)",
+      "title": "G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (kèm mẫu D02-LT QĐ 366)",
       "priority": "P1",
       "status": "partial",
       "column": "doing",
