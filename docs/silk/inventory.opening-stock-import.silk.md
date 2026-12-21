@@ -7,7 +7,7 @@ keywords: [nhập tồn, tồn đầu kỳ, dữ liệu khởi đầu, mã ngu�
 version: 0.2.0
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
-commit: c7742c256e71c0878a15f5f4caf090f03f77ad14
+commit: 823c96d6b39486ea0453b43783c41312143e1ca8
 updated: 2026-12-21
 origin: native
 spec: proposed
