@@ -1067,7 +1067,7 @@ export async function hanhTrinhTransfer(trx: Db, tenantId: string, id: string): 
       for (const b of moc) if (thangCua(b.ngay) === thangCua(g.doc_date) && (b.loai === 'xuat' ? g.code === r.from_branch_code : g.code === r.to_branch_code))
         noi.push({ tu: b.key, den: g.doc_key, quanHe: 'cung_giao_dich', viSao: 'Giá xuất / nhận lấy từ lần tính giá vốn tháng này; tính lại giá không sinh ra phiếu mới' });
     }
-    // [2026-12-21 Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy từ vết ghi đè (cogs_fill_trace) trên chính phiếu xuất / nhận / điều chỉnh;
+    // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy từ vết ghi đè (cogs_fill_trace) trên chính phiếu xuất / nhận / điều chỉnh;
     // một bước mỗi (chi nhánh, tháng), số lần = số lượt tính đã ghi lên các phiếu đó (đóng góp)
     const keys = moc.map((b) => b.docKey).filter((k): k is string => Boolean(k));
     const vet = keys.length ? (await sql<{ doc_key: string; code: string; ym: string; runs: string; last_id: string; last_at: string }>`

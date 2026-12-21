@@ -1,3 +1,4 @@
+-- [2026-12-21 02:30 PM Johnny Chu - Chu Hoàng Anh] HT — duyệt migration 0263 vết giá vốn trên từng phiếu (giao quyền: Nguyễn Văn Thủy)
 -- [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — vết giá vốn trên từng phiếu: mỗi lần tính ghi / ghi đè bút toán giá vốn của phiếu nào, số trước, số sau (đóng góp)
 -- =============================================================================
 -- 0263 chỉ THÊM BẢNG cogs_fill_trace. Giá vốn nay nằm trên từng phiếu: bút toán doc_type 'cogs' gắn event_id = phiếu, dòng cost_fill;
@@ -26,6 +27,18 @@ CREATE TABLE IF NOT EXISTS cogs_fill_trace (
 CREATE INDEX IF NOT EXISTS cogs_fill_trace_event ON cogs_fill_trace (tenant_id, event_id, run_id DESC);
 CREATE INDEX IF NOT EXISTS cogs_fill_trace_run ON cogs_fill_trace (run_id);
 COMMENT ON TABLE cogs_fill_trace IS 'Vết giá vốn trên phiếu theo lần tính (0263): lần tính nào ghi / ghi đè bút toán giá vốn của phiếu nào, số trước / sau.';
+COMMENT ON COLUMN cogs_fill_trace.id IS 'Khoá dòng vết';
+COMMENT ON COLUMN cogs_fill_trace.tenant_id IS 'Bản cài (tenant) sở hữu dòng vết';
+COMMENT ON COLUMN cogs_fill_trace.run_id IS 'Lần tính giá vốn (costing_runs) đã ghi / ghi đè; NULL khi người dùng sửa tay';
+COMMENT ON COLUMN cogs_fill_trace.branch_id IS 'Chi nhánh của bút toán giá vốn';
+COMMENT ON COLUMN cogs_fill_trace.event_id IS 'Phiếu (sự kiện chứng từ) mang bút toán giá vốn';
+COMMENT ON COLUMN cogs_fill_trace.entry_id IS 'Bút toán giá vốn (ledger_entries, doc_type cogs) bị ghi / ghi đè';
+COMMENT ON COLUMN cogs_fill_trace.mode IS 'Cách ghi: post lần đầu, fill ghi đè số tiền, repost đảo và ghi lại vì đổi cấu trúc dòng, manual sửa tay';
+COMMENT ON COLUMN cogs_fill_trace.amount_before IS 'Tổng giá vốn của bút toán trước lần ghi này';
+COMMENT ON COLUMN cogs_fill_trace.amount_after IS 'Tổng giá vốn của bút toán sau lần ghi này';
+COMMENT ON COLUMN cogs_fill_trace.note IS 'Ghi chú (lý do sửa tay hoặc ghi chú lần tính)';
+COMMENT ON COLUMN cogs_fill_trace.actor IS 'Người thực hiện (mã người dùng hoặc hệ thống)';
+COMMENT ON COLUMN cogs_fill_trace.created_at IS 'Thời điểm ghi vết';
 
 ALTER TABLE cogs_fill_trace ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cogs_fill_trace FORCE ROW LEVEL SECURITY;

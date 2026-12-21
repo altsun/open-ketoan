@@ -19,7 +19,7 @@ const TRANSIT_STALE_KEY = 'bizcity.kho.transit_stale_days';
 const branchCond = (s: DiagScope, t: string) => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 const ymRange = (s: DiagScope, col: string) => sql`${s.from ? sql`AND ${sql.ref(col)} >= to_char(${s.from}::date, 'YYYY-MM')` : sql``} ${s.to ? sql`AND ${sql.ref(col)} <= to_char(${s.to}::date, 'YYYY-MM')` : sql``}`;
 
-// [2026-12-21 Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy theo vết ghi đè của lượt tính (cogs_fill_trace + costing_runs), vẫn nhận phiếu giá vốn tháng cũ (đóng góp)
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy theo vết ghi đè của lượt tính (cogs_fill_trace + costing_runs), vẫn nhận phiếu giá vốn tháng cũ (đóng góp)
 /** Lần tính giá vốn theo (chi nhánh, tháng): lúc mới nhất — lượt tính ghi giá vốn lên phiếu của chi nhánh, hoặc bút toán phiếu giá vốn tháng (cách cũ). */
 const cogsRuns = (s: DiagScope) => sql`
   SELECT branch_id, ym, max(at) AS at FROM (
