@@ -27,7 +27,7 @@ describe('L1-17 — phiếu làm dở trên máy chủ open-ketoan', () => {
     expect(s.status, JSON.stringify(s.body)).toBe(200);
     id = s.body.data.id;
     const g = await call(ctx, 'GET', `${D}/${id}`);
-    expect(g.body.data.payload).toEqual({ lines: [{ item: 'A', qty: 2 }] });
+    expect(g.body.data.draft.payload).toEqual({ lines: [{ item: 'A', qty: 2 }] });
     expect(await n()).toBe(before);
   });
   it('L1-17 người khác cùng đơn vị và đơn vị khác: 404, danh sách rỗng', async () => {
