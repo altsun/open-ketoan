@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 223
+      "count": 222
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 99
+      "count": 100
     },
     {
       "key": "paused",
@@ -12931,8 +12931,8 @@
       "phase": "PHASE-047",
       "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
