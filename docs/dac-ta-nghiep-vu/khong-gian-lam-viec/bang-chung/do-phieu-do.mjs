@@ -1,6 +1,7 @@
 // Đo hành vi THẬT của vùng thẻ (TabWorkspace) và thanh phiếu dở (WindowDock) trong apps/web. Không ghi tệp nào vào apps/web, không gọi API.
 // Hai thành phần trên là mã thật; chỉ các màn nghiệp vụ (../pages) được thay bằng 25 màn thử, màn /thu-0 mở một phiếu đang nhập dở.
 // node do-phieu-do.mjs <node_modules có playwright>     (cần npm install ở gốc repo)
+// [2026-12-21 01:48 PM Võ Hoàng] BL-21 — sau BL-20 thẻ và phiếu dở theo người đăng nhập: phần đo thẻ đặt người đăng nhập (datChuMay), đọc khoá theo người; thẻ thứ 21 ghi có hỏi không, rồi chọn đóng một thẻ và đo lại (đóng góp)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,21 +13,24 @@ const MAN = `import { Route } from 'react-router-dom'; import { useDockWindow } 
 function Phieu() { const { headRef } = useDockWindow(() => {}, true, 'mh:x', { kind: 'mh', draft: () => ({ tien: 1 }) }); return <div ref={headRef as never}>Phiếu đang nhập dở</div>; }
 export const pageRoutes = <>{Array.from({ length: 25 }, (_, i) => <Route key={i} path={'/thu-' + i} element={i ? <p>màn {i}</p> : <Phieu />} />)}<Route path="/" element={<p>tổng quan</p>} /><Route path="*" element={<p>không có</p>} /></>;`;
 const DO = `import { createRoot } from 'react-dom/client'; import { MemoryRouter, useNavigate } from 'react-router-dom';
-import { WindowDock } from '@/layout/WindowDock'; import { TabWorkspace } from '@/layout/TabWorkspace';
-const cho = (ms: number) => new Promise((ok) => setTimeout(ok, ms)), K = 'ketoan.hop-thoai.v1', g = window as never as Record<string, unknown>;
-const con = () => (JSON.parse(localStorage.getItem(K) ?? '[]') as { key: string }[]).filter((x) => x.key === 'mh:x').length;
-const the = () => (JSON.parse(localStorage.getItem('ketoan.tabs') ?? '[]') as { pathname: string }[]).map((t) => t.pathname);
+import { WindowDock } from '@/layout/WindowDock'; import { TabWorkspace } from '@/layout/TabWorkspace'; import { datChuMay } from '@/lib/auth';
+const cho = (ms: number) => new Promise((ok) => setTimeout(ok, ms)), K = 'ketoan.hop-thoai.v1', CHU = 't-do:u-do', g = window as never as Record<string, unknown>;
+const con = () => (JSON.parse(localStorage.getItem(K + ':' + CHU) ?? '[]') as { key: string }[]).filter((x) => x.key === 'mh:x').length;
+const the = () => (JSON.parse(localStorage.getItem('ketoan.tabs:' + CHU) ?? '[]') as { pathname: string }[]).map((t) => t.pathname);
 let di: (p: string) => void; function Di() { di = useNavigate(); return null; }
 void (async () => {
   const kq: Record<string, unknown> = {}, a = document.getElementById('a')!;
   localStorage.setItem(K, JSON.stringify([{ key: 'mh:1', kind: 'mh', tab: '/thu-1', label: 'Phiếu của người A', dirty: true, minimized: true, draft: { tien: 1 }, at: 1 }]));
   let r = createRoot(a); r.render(<MemoryRouter><WindowDock /></MemoryRouter>); await cho(500);
   kq.nguoiSauThayPhieuNguoiTruoc = a.textContent!.includes('Phiếu của người A'); r.unmount(); localStorage.clear(); sessionStorage.clear();
-  r = createRoot(a); r.render(<MemoryRouter initialEntries={['/thu-0']}><Di /><TabWorkspace menu={[]} /><WindowDock /></MemoryRouter>); await cho(900);
+  datChuMay(CHU); r = createRoot(a); r.render(<MemoryRouter initialEntries={['/thu-0']}><Di /><TabWorkspace menu={[]} /><WindowDock /></MemoryRouter>); await cho(900);
   for (let i = 1; i < 20; i++) { di('/thu-' + i); await cho(60); } await cho(600);
   kq.du20The = { soThe: the().length, conTheDau: the().includes('/thu-0'), phieuDoCon: con() };
   di('/thu-20'); await cho(900);
-  kq.moThe21 = { soThe: the().length, conTheDau: the().includes('/thu-0'), phieuDoCon: con() };
+  kq.moThe21 = { hoi: Boolean(document.querySelector('[role=radiogroup]')), soThe: the().length, conTheDau: the().includes('/thu-0'), phieuDoCon: con() };
+  const chon = [...document.querySelectorAll<HTMLInputElement>('[role=radiogroup] input')][1]; chon?.click(); await cho(200);
+  (document.querySelector('.modal .btn-primary') as HTMLButtonElement | null)?.click(); await cho(900);
+  kq.chonDongThe2 = { soThe: the().length, conTheDau: the().includes('/thu-0'), coThe21: the().includes('/thu-20'), phieuDoCon: con() };
   g.KQ = kq;
 })();`;
 const AO = { '/src/zz-man.tsx': MAN, '/src/zz-do.tsx': DO }, R = (p) => path.join(WEB, p).replace(/\\/g, '/');
