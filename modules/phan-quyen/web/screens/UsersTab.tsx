@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS, groupPermissions, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
+import { PhanCongCay } from './PhanCongCay';
 import { GioiHanChiNhanh } from './GioiHanChiNhanh'; // [2026-11-14 11:00 PM kiennt] NT-HT-003 — công tắc + bảng rà (đóng góp)
 import { ViecKhongAiLam } from './ViecKhongAiLam'; // [2026-12-21 10:30 AM kiennt] BL-17 — việc đang mở không ai làm được (đóng góp)
 
@@ -197,6 +198,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
       <div>
         {!userId ? <div className="card card-body" style={{ fontSize: FS.body }}><Empty text="Bấm Phân công ở một dòng để xem quyền hiệu lực, lịch sử và gán nhóm quyền cho người đó." /></div> : (
           <>
+            <PhanCongCay key={userId} userId={userId} ten={picked?.fullName ?? userId} />
             <div className="card card-body">
               <h3 style={{ marginTop: 0, fontSize: FS.group, fontWeight: 600 }}>Xem như: {picked?.fullName ?? userId}</h3>
               {effective.isLoading ? <Loading /> : effective.error ? <ErrorBox error={errorText(effective.error)} /> : effective.data ? <EffectiveView e={effective.data} labels={labels} /> : null}
