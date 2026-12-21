@@ -68,7 +68,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 { "key": "nhan-su.bc-quy-luong", "code": "NS40", "group": "Nhân sự", "label": "Tổng hợp quỹ lương theo chi nhánh",
   "path": "/app/nhan-su/bao-cao/quy-luong", "kind": "bao-cao", "parent": "Báo cáo lương",
   "operations": {
-    "xem":  { "permission": "nhan-su:bc-quy-luong-xem",  "label": "Xem",        "kind": "xuat" },
+    "xem":  { "permission": "nhan-su:bc-quy-luong-xem",  "label": "Xem",        "kind": "xuat", "routes": ["GET /api/v1/nhan-su/bao-cao/quy-luong"] },
     "in":   { "permission": "nhan-su:bc-quy-luong-in",   "label": "In",         "kind": "xuat" },
     "xuat": { "permission": "nhan-su:bc-quy-luong-xuat", "label": "Xuất Excel", "kind": "xuat" } } }
 ```
@@ -87,6 +87,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 | Tên quyền | `<module>:<chức-năng>-<việc>`, việc ∈ `xem · lap · sua · xoa · huy · duyet · bo-duyet · in · nhap · xuat` hoặc động từ riêng. Tiền tố phải là `key` của manifest. |
 | `risk` | `high` cho: duyệt chi tiền, huỷ chứng từ đã ghi sổ, xoá, xuất dữ liệu nhạy cảm (lương, giá vốn), khoá sổ. Quyền `high` **không** được chọn nhanh ở HT12 và Cho phải nhập lại mật khẩu. |
 | `roles` | Vai trò mặc định có quyền. **Mới thì để hẹp** (mặc định cấm). Không thêm `staff` trừ khi nhân viên cửa hàng thật sự cần. |
+| `routes` (của thao tác) | Lệnh API **riêng** của thao tác, dạng `"GET /api/v1/reports/quy-luong"`. Bị Cấm thao tác → máy chủ trả 403 ở lệnh đó; có quyền thao tác → được mượn quyền gốc rủi ro thấp trong đúng lệnh. **Chỉ khai lệnh dùng riêng cho chức năng này** — lệnh dùng chung nhiều báo cáo mà khai vào một báo cáo sẽ chặn oan báo cáo khác. |
 | `inherit` | Chỉ dùng khi khai bổ sung cho chức năng **đang chạy** của phân hệ cũ: `true` = quyền Core kéo theo để không ai mất quyền (xem ← `documents:read`, ghi / huỷ ← `documents:write`, xuất ← `reports:read`). Chức năng mới: **không** đặt. |
 
 ## 5. Ba nơi phải nối (khai xong chưa đủ)

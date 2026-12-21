@@ -11,12 +11,18 @@
  * Màn hiện ở GET /api/v1/man-hinh và lưới HT12. Action của module vẫn gác bằng `permission` của chính nó.
  * Trả cảnh báo cho action GHI không thuộc thao tác màn nào (nút có trên màn mà HT12 không phân quyền được) — NT-HT-003 §16 câu 5.
  */
-import { danhSachManHinh, dangKyManHinh, type LoaiChucNang, type LoaiThaoTac } from './man-hinh.js';
+import { danhSachManHinh, dangKyManHinh, type LenhGac, type LoaiChucNang, type LoaiThaoTac } from './man-hinh.js';
+
+// [2026-12-22 08:30 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-10: thao tác khai `routes` → lệnh máy chủ gác (bị Cấm → 403) (đóng góp)
+const lenhCua = (r: string): LenhGac => {
+  const [method, url] = r.split(' ') as [LenhGac['method'], string];
+  return { method, url };
+};
 
 export interface ScreenLike {
   key: string; code?: string; group?: string; label: string; path?: string;
   kind?: LoaiChucNang; parent?: string; inherit?: boolean;
-  operations: Record<string, { permission: string; label: string; kind: LoaiThaoTac }>;
+  operations: Record<string, { permission: string; label: string; kind: LoaiThaoTac; routes?: string[] }>;
 }
 interface ActionLike { id: string; permission: string; effect: string }
 
@@ -33,7 +39,7 @@ export function dangKyManHinhModule(key: string, label: string, manifest: object
     dangKyManHinh({
       key: s.key, ma: s.code ?? s.key, nhom: s.group ?? label, nhan: s.label, duongDan: s.path ?? `/app/${key}`, khongKeoTheo: !s.inherit,
       ...(s.kind ? { loai: s.kind } : {}), ...(s.parent ? { cha: s.parent } : {}), module: key,
-      thaoTac: Object.fromEntries(Object.entries(s.operations).map(([k, o]) => [k, { quyen: o.permission, nhan: o.label, loai: o.kind }])),
+      thaoTac: Object.fromEntries(Object.entries(s.operations).map(([k, o]) => [k, { quyen: o.permission, nhan: o.label, loai: o.kind, ...(o.routes?.length ? { lenh: o.routes.map(lenhCua) } : {}) }])),
     });
   }
   if (!screens.length) return [];

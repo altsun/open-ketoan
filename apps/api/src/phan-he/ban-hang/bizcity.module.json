@@ -392,7 +392,10 @@
           "xem": {
             "permission": "ban-hang:cn-bao-cao-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/sales-detail"
+            ]
           },
           "in": {
             "permission": "ban-hang:cn-bao-cao-in",
@@ -419,7 +422,10 @@
           "xem": {
             "permission": "ban-hang:cn-tong-hop-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/sales-summary"
+            ]
           },
           "in": {
             "permission": "ban-hang:cn-tong-hop-in",
@@ -446,7 +452,10 @@
           "xem": {
             "permission": "ban-hang:cn-thu-tien-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/sales-payments"
+            ]
           },
           "in": {
             "permission": "ban-hang:cn-thu-tien-in",
@@ -473,7 +482,10 @@
           "xem": {
             "permission": "ban-hang:cn-thu-tien-ban-hang-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/sales-receipts"
+            ]
           },
           "in": {
             "permission": "ban-hang:cn-thu-tien-ban-hang-in",

@@ -2671,7 +2671,10 @@
           "xem": {
             "permission": "ke-toan:cn-bao-cao-can-doi-ke-toan-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/balance-sheet"
+            ]
           },
           "in": {
             "permission": "ke-toan:cn-bao-cao-can-doi-ke-toan-in",
@@ -2752,7 +2755,10 @@
           "xem": {
             "permission": "ke-toan:cn-bao-cao-thuyet-minh-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/notes"
+            ]
           },
           "in": {
             "permission": "ke-toan:cn-bao-cao-thuyet-minh-in",
@@ -2914,7 +2920,10 @@
           "xem": {
             "permission": "ke-toan:cn-bao-cao-nhat-ky-chung-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/journal"
+            ]
           },
           "in": {
             "permission": "ke-toan:cn-bao-cao-nhat-ky-chung-in",
@@ -3647,7 +3656,10 @@
           "xem": {
             "permission": "ke-toan:cn-bao-cao-cong-no-theo-han-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/debt-by-term"
+            ]
           },
           "in": {
             "permission": "ke-toan:cn-bao-cao-cong-no-theo-han-in",

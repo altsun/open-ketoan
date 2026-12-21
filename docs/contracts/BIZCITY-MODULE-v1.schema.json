@@ -153,7 +153,8 @@
                   "properties": {
                     "permission": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$" },
                     "label": { "type": "string", "minLength": 1 },
-                    "kind": { "enum": ["xem", "ghi", "huy", "xuat"] }
+                    "kind": { "enum": ["xem", "ghi", "huy", "xuat"] },
+                    "routes": { "description": "HT12-CHUAN P0-10: lệnh API riêng của thao tác (\"GET /api/v1/...\") — bị Cấm thao tác thì máy chủ trả 403 ở lệnh này. Chỉ khai lệnh dùng riêng cho chức năng.", "type": "array", "items": { "type": "string", "pattern": "^(GET|POST|PUT|PATCH|DELETE) /api/" } }
                   },
                   "additionalProperties": false
                 }

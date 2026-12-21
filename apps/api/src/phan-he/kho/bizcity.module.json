@@ -665,7 +665,10 @@
           "xem": {
             "permission": "kho:cn-ton-theo-hoa-don-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/kho/ton-theo-hoa-don"
+            ]
           },
           "in": {
             "permission": "kho:cn-ton-theo-hoa-don-in",

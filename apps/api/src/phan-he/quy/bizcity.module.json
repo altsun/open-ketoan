@@ -1054,7 +1054,10 @@
           "xem": {
             "permission": "quy:cn-dong-tien-xem",
             "label": "Xem",
-            "kind": "xuat"
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/reports/cash-items"
+            ]
           },
           "in": {
             "permission": "quy:cn-dong-tien-in",

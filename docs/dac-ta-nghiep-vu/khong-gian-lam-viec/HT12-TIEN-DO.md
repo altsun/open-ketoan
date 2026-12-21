@@ -48,7 +48,7 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 | P0-7 Tài liệu chuẩn một tệp cho đội: `docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md` | ✅ | §1–§10 |
 | P0-8 Phạm vi 4 trạng thái (toàn bộ rõ / tập / rỗng / không xác định) ở `quyen-chi-nhanh.ts` | ⬜ | Workspace §3.1 — đổi mặc định cần mô phỏng dữ liệu cũ |
 | P0-9 Thống nhất hai nhánh đếm `queue/mine` | ⬜ | Workspace §3.2 |
-| P0-10 Gắn `lenh` cho báo cáo mới khai để máy chủ chặn khi bị Cấm | ⬜ | hiện chỉ kéo theo `reports:read` |
+| P0-10 Gắn `lenh` cho báo cáo mới khai để máy chủ chặn khi bị Cấm | ✅ | trường `routes` của thao tác → lệnh gác; gắn 10 báo cáo có API riêng; test phan-quyen-bao-cao-lenh 3/3. 72 báo cáo còn lại dùng API chung nhiều báo cáo → cần tách API hoặc lọc theo tham số (chưa làm) |
 
 ### P1 — Phân công theo cây, bàn làm việc
 
