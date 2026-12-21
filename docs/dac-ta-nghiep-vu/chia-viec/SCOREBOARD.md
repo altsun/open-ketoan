@@ -9,9 +9,9 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **36,3** | 11 / 19 | 2 | 0 / 0 / 17 | BL-03, L1-12, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-14 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **38,8** | 4 / 13 | 1 | 5 / 0 / 7 | S047-50, L2-01 | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **41,9** | 5 / 13 | 1 | 5 / 0 / 7 | S047-46, S047-50, L2-01 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **20,1** | 3 / 11 | 0 | 4 / 1 / 21 | BL-05, BL-14, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **22** | 3 / 11 | 1 | 4 / 1 / 21 | BL-05, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -65,14 +65,14 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. VFER, UIF/View | chưa giao | 10 | 0 / 5 | 0 / 0 |
+| A. VFER, UIF/View | chưa giao | 30 | 1 / 5 | 0 / 0 |
 | B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 45 | 4 / 8 | 5 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| S047-45 | 🟡 | — | — |
-| S047-46 | ☐ | S047-45 | — |
-| S047-48 | ☐ | S047-45 | — |
+| S047-45 | ✅ | — | — |
+| S047-46 | ☐ | — | — |
+| S047-48 | 🟡 | — | — |
 | S047-49 | ☐ | S047-48 | — |
 | S047-50 | ☐ | — | — |
 | BL-20 | ✅ | — | UAT81 đạt |
@@ -112,7 +112,7 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 0 | 0 / 2 | 0 / 6 |
+| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 10 | 0 / 2 | 0 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 22 | 1 / 4 | 2 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 0 | 0 / 2 | 0 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
@@ -120,7 +120,7 @@ Làm trước những việc ở đầu bảng.
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | BL-05 | ☐ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
-| BL-14 | ☐ | — | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
+| BL-14 | 🟡 | — | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
 | BL-04 | ☐ | — | L4-C01 **đỏ** |
@@ -156,7 +156,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-21 11:42 AM | 36,3 | 1,5 | 22 | 16 |
 | 2026-12-21 11:45 AM | 36,3 | 3,1 | 22 | 16 |
 | 2026-12-21 11:49 AM | 36,3 | 3,1 | 22 | 20,1 |
 | 2026-12-21 12:11 PM | 36,3 | 9,6 | 22 | 20,1 |
@@ -166,3 +165,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-21 03:09 PM | 36,3 | 30,8 | 22 | 20,1 |
 | 2026-12-21 03:58 PM | 36,3 | 32,3 | 22 | 20,1 |
 | 2026-12-21 04:17 PM | 36,3 | 38,8 | 22 | 20,1 |
+| 2026-12-21 06:46 PM | 36,3 | 41,9 | 22 | 22 |
