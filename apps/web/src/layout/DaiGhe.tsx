@@ -6,26 +6,18 @@
  * Chuyển = nhớ ghế đã chọn + đặt chi nhánh làm việc; quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu.
  */
 import { useMemo, useState } from 'react';
-import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
 import { date } from '@/lib/format';
 import { useManHinh } from '@/lib/manHinh';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
-import { gheChonDuoc, gheDangNgoi, idGheDaChon, nhoGheDaChon, tinhTrangThe, useGheCuaToi, type GheDto, type TinhTrangThe } from '@/lib/ghe';
+import { gheChonDuoc, gheDangNgoi, nhanGhe, nhoGheDaChon, phamViGhe, tenGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, type GheDto, type TinhTrangThe } from '@/lib/ghe';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { ChonChiNhanh, useMyBranches } from '@/components/ChiNhanhLamViec';
 import { DockScope } from './WindowDock';
 import { useTheDangMo } from './TabWorkspace';
 
-type T = ReturnType<typeof useT>['t'];
-const tenGhe = (g: GheDto) => g.ten ?? (g.vaiTro ? ROLE_LABELS[g.vaiTro as Role] ?? g.vaiTro : '');
-function phamViGhe(g: GheDto, t: T): string {
-  if (g.phamVi.kieu === 'tenant') return t('bang:ghe.pham_vi_ca_don_vi');
-  const ten = [g.phamVi.ma, g.phamVi.ten].filter(Boolean).join(' ');
-  return g.phamVi.kieu === 'org_unit' ? t('bang:ghe.pham_vi_vung', { ten, n: g.phamVi.chiNhanh?.length ?? 0 }) : ten;
-}
-const nhanGhe = (g: GheDto, t: T) => `${tenGhe(g)} @ ${phamViGhe(g, t)}`;
+// [2026-12-21 04:03 PM Võ Hoàng] BL-26 — tên ghế chuyển sang lib/ghe.ts (TabWorkspace dùng chung); ghế đã chọn đọc bằng useGheDaChon để đổi ghế giữ chi nhánh cũng vẽ lại (đóng góp)
 const BADGE: Record<TinhTrangThe, string> = { 'dung-tiep': 'badge-ok', 'chi-xem': 'badge-warn', 'can-ghe-khac': 'badge-info', khoa: 'badge-bad' };
 
 /** Dải ghế: ghế đang ngồi, ghế khác còn hiệu lực, nút mở hộp Đổi nơi làm việc. */
@@ -33,8 +25,9 @@ export function DaiGhe({ onDoi }: { onDoi: () => void }) {
   const { t } = useT();
   const q = useGheCuaToi();
   const cn = useWorkBranch();
+  const daChon = useGheDaChon();
   const ds = q.data?.ghe ?? [];
-  const ngoi = gheDangNgoi(ds, cn, idGheDaChon());
+  const ngoi = gheDangNgoi(ds, cn, daChon);
   if (!ngoi) return null;
   const khac = ds.filter((g) => g.id !== ngoi.id && g.id !== 'chinh' && gheChonDuoc(g).duoc);
   return (
@@ -56,8 +49,9 @@ export function HopDoiNoiLamViec({ onClose }: { onClose: () => void }) {
   const the = useTheDangMo();
   const mine = useMyBranches();
   const cnHienTai = useWorkBranch();
+  const daChon = useGheDaChon();
   const ds = q.data?.ghe ?? [];
-  const ngoi = gheDangNgoi(ds, cnHienTai, idGheDaChon());
+  const ngoi = gheDangNgoi(ds, cnHienTai, daChon);
   const [chon, setChon] = useState<string>('');
   const ghe = ds.find((g) => g.id === (chon || ngoi?.id)) ?? ngoi;
   // Chi nhánh đích: ghế một chi nhánh ⇒ chi nhánh đó; ghế nhiều chi nhánh / cả đơn vị ⇒ người dùng chọn trong phạm vi (mặc định: chi nhánh đang làm nếu thuộc phạm vi).

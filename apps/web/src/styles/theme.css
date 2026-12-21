@@ -2455,3 +2455,11 @@ html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color:
 .doi-ghe-chu { font-size: 12px; margin: 8px 0 0; }
 @media (max-width: 900px) { .doi-ghe { grid-template-columns: 1fr; } }
 .doi-ghe-bang th { text-align: left; }
+
+/* [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá theo ghế: nhãn trên thẻ, khung thay nội dung (không dựng màn) (đóng góp) */
+.ws-tab .ws-tab-khoa { margin-left: 4px; font-size: 10.5px; padding: 0 5px; }
+.the-khoa { max-width: 720px; margin: 24px auto; padding: 18px 20px; border: 1px solid #fecaca; border-radius: 10px; background: #fff7f7; font-size: 13px; }
+.the-khoa h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 15px; color: #b91c1c; }
+.the-khoa p { margin: 4px 0; }
+.the-khoa-nut { display: flex; gap: 8px; margin-top: 12px; }
+.the-khoa.muted { border-color: var(--line); background: transparent; }
