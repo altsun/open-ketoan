@@ -7,10 +7,21 @@
  *   - `core.views.shared.list`: đọc bộ lọc của đơn vị / chi nhánh của mình — cùng lý do, `catalog:read`. Lưu / xoá giữ `settings:write` của lõi.
  * Dữ liệu: `user_meta_values` (lõi 0017, nay "chạy" trong migrate-hooks) và `setting_values` (khoá `bizcity.list.shared_views`).
  * Giao diện vẫn dùng bộ chuyển ở trình duyệt (BoLocCuaToi.tsx) tới khi lane 2 làm BL-22 (đổi sang gọi máy chủ).
+ * BL-22: giao diện đã gọi máy chủ; khoá thẻ / ghim khai ở `KHOA_GIAO_DIEN` dưới đây.
  */
 import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
+import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
+
+// [2026-12-21 11:53 PM Võ Hoàng] BL-22 — khoá tuỳ chọn của giao diện open-ketoan: thẻ đang mở và mục ghim đi theo tài khoản (đăng nhập máy khác vẫn thấy);
+//   "Bộ lọc của tôi" dùng khoá lõi `bizcity.list.saved_views` đã có. Chủ đồng ý lane 2 tự đăng ký (2026-12-21) (đóng góp)
+/** Thẻ đang mở: `[{ pathname, search, moTu? }]` — chỉ đường dẫn, không có phiếu dở (BL-24). Mục ghim: mảng mã mục menu. */
+export const KHOA_GIAO_DIEN = [
+  { key: 'ketoan.ui.tabs', label: 'Thẻ đang mở', type: 'json' },
+  { key: 'ketoan.ui.pins', label: 'Mục ghim lên thanh trên cùng', type: 'json' },
+] as const;
+registerUserMetaKeys('ketoan', KHOA_GIAO_DIEN);
 
 const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list']);
 
