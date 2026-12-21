@@ -4,15 +4,15 @@ id: inventory.opening-stock-import
 title: Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn
 intent: Đơn vị mới chuyển từ phần mềm bán hàng khác đưa một tệp tồn (nhóm, mã, mã vạch, tên, giá bán, giá vốn, tồn) vào sổ trong một lần: tạo cây nhóm, mặt hàng, giá bán, phiếu cân tồn và giá vốn đầu kỳ, không cấp lại mã
 keywords: [nhập tồn, tồn đầu kỳ, dữ liệu khởi đầu, mã nguồn, opening stock, import, cân tồn, giá vốn đầu kỳ, KiotViet]
-version: 0.2.0
+version: 0.3.0
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
-commit: 823c96d6b39486ea0453b43783c41312143e1ca8
+commit: d5c558c147cf3011ffd82014852075e60052f5fe
 updated: 2026-12-21
 origin: native
 spec: proposed
-implementation: spec-only
-verification: none
+implementation: implemented
+verification: reported
 acceptance: not-recorded
 sharing: repo
 related: [catalog.item-identity, catalog.combo-identity]
@@ -41,7 +41,9 @@ contributors: [gh:H-Joyy]
 
 ## Màn và mockup
 
-Chưa có mã. Màn sẽ ở module mới nhap-ton-khoi-dau (thư mục modules) theo các bước ở phiếu NT-KHO-018 §4.
+- Màn TI17 Nhập tồn khởi đầu: module nhap-ton-khoi-dau (modules/nhap-ton-khoi-dau/web/screens/NhapTonPage.tsx), logic thuần ở web/lib/nhap-ton.ts. Đã có mã: đọc tệp 8 cột, ngày / kho / bảng giá / ĐVT, quyết cặp trùng tên, ghi nhóm → mặt hàng → cân tồn, nút giá vốn đầu kỳ.
+- Quy tắc mã theo đơn vị (R01): apps/api/src/modules/catalog/sku-rule.ts (codeRuleOf), GET /api/v1/catalog/code-rule, form mặt hàng.
+- Test: modules/nhap-ton-khoi-dau/test/nhap-ton.test.ts (R02–R06), apps/api/test/nt-kho-018-quy-tac-ma.test.ts (R01), apps/api/test/nt-kho-018-nhap-ton-khoi-dau.test.ts (R07).
 
 ## Quyết định
 
