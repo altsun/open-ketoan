@@ -71,7 +71,8 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   const hCols: GridColumn<PitDeclaration>[] = [
     ch.cot,
     { key: 'seq', header: 'Lần khai', width: 110, value: (d) => (d.seq ? `Bổ sung lần ${d.seq}` : 'Lần đầu') },
-    { key: 'submittedDate', header: 'Ngày nộp', type: 'code', width: 100 },
+    // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+    { key: 'submittedDate', header: 'Ngày nộp', type: 'date', width: 100 },
     { key: 'c42', header: 'Thuế đã khấu trừ [42]', type: 'money', width: 150, value: (d) => d.figures.c42 },
     { key: 'c15', header: 'Số người [15]', width: 90, value: (d) => String(d.figures.c15) },
     { key: 'status', header: 'Trạng thái', width: 110, value: (d) => (d.status === 'submitted' ? 'Đã nộp' : 'Đã huỷ') },
