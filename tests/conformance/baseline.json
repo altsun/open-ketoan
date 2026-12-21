@@ -2449,11 +2449,6 @@
           "message": "<button disabled={!chosen.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/NhapExcel.tsx|busy || !docs.length || noPartner || noBranch#1",
-          "file": "apps/web/src/phan-he/mua-hang/chung-tu/NhapExcel.tsx",
-          "message": "<button disabled={busy || !docs.length || noPartner || noBranch}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx|readOnly#1",
           "file": "apps/web/src/phan-he/mua-hang/chung-tu/PhieuMuaForm.tsx",
           "message": "<fieldset disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"

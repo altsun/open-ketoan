@@ -88,5 +88,6 @@
 - **Tiêu đề cột dùng lại khoá có sẵn** của vùng `ketoan` (`field.line`, `partner.supplier_code`, `item.*`, `amount.*`, `invoice.number_short`, `stock.*`, `org.branch`, `action.check`), không thêm khoá mới. "CK %" thành "Chiết khấu %"; "Tên (theo danh mục)" thành "Tên hàng".
 - **Màu dòng:** dòng lỗi (đỏ nhạt) và dòng mã chưa có trong danh mục (vàng nhạt) giữ lớp `mh-row-bad` / `mh-row-warn`, thêm quy tắc cho `BangDong` ở `mua-hang.css`. Bản trước, nền dòng của khung đè mất hai màu này; nay hiện đúng.
 - **Thử:** thả một tệp CSV giả (3 dòng: dòng đúng, mã chưa có, số lượng sai) vào hộp nhập, chỉ xem trước, không bấm Tạo. So ảnh với bản cũ.
-- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,9 → 97,1 (18 → 17 mục nợ). SC-UI-1 giữ 288. SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt.
+- **Nút Tạo … nháp bị khoá nói lý do** (đang xử lý, thiếu NCC, thiếu chi nhánh, không có dòng hợp lệ) qua khoá có sẵn của vùng `bang`.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,9 → 97,1 (18 → 17 mục nợ). SC-UI-1 288 → 287. SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt.
 - **Lưu ý khi lấy giao baseline:** `output/latest/selfcheck.json` nay ghi `"fp": "…"` (có dấu cách sau dấu hai chấm); biểu thức đọc mã phải chấp nhận khoảng trắng, và dừng lại nếu đọc được quá ít mã, kẻo xoá nhầm cả mục nợ của người khác.

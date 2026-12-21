@@ -103,10 +103,12 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   const gifts = rows.filter((r) => !r.error && r.price === 0).length;
+  // [2026-12-21 09:21 AM Võ Hoàng] PHASE-047 — SC-UI-1: nút Tạo bị khoá thì nói vì sao (khoá chữ có sẵn của vùng bang) (đóng góp)
+  const lyDoKhoa = busy ? t('bang:busy') : noPartner ? t('bang:voucher.need_partner') : noBranch ? t('bang:need.branch') : !docs.length ? t('bang:need.line') : undefined;
 
   return (
     <Modal wide title="Nhập đơn đặt / phiếu nhập từ Excel" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={busy || !docs.length || noPartner || noBranch} onClick={() => void create()}>Tạo {docs.length || ''} {kind === 'order' ? 'đơn đặt' : 'phiếu nhập'} nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={busy || !docs.length || noPartner || noBranch} title={lyDoKhoa} onClick={() => void create()}>Tạo {docs.length || ''} {kind === 'order' ? 'đơn đặt' : 'phiếu nhập'} nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full mh-head" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
         <div className="field"><label>Tạo thành</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value as 'order')}><option value="order">Đơn đặt hàng</option><option value="receipt">Phiếu nhập kho (gom theo số HĐ)</option></select></div>
         <div className="field"><label>Đơn giá trong tệp là</label><select className="select input" value={incVat ? '1' : '0'} onChange={(e) => setIncVat(e.target.value === '1')}><option value="0">Giá chưa thuế</option><option value="1">Giá đã gồm thuế (tự quy ra chưa thuế khi tạo phiếu)</option></select></div>
