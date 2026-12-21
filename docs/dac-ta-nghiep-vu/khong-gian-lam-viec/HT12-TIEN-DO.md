@@ -73,3 +73,4 @@ Chưa bắt đầu. Danh sách ca: Workspace.md §7, BAT-DAU.md §07.
 - 21/12 tối: đọc gói HT12-KhoiDong, khảo sát mã, đo kiểm kê, mở nhánh, ghi quyết định K1–K7.
 - 21/12 đêm: xong P0-1..P0-7, P1-4 (commit 02862e6d2). Test: api phan-quyen*/authz* 193/194 (1 đỏ có sẵn: `phan-quyen-ke-toan.test.ts:69` chờ chữ "Phiếu kế toán", màn đổi tên 16/12); module phan-quyen 41/41; tsc sạch. Màn chụp qua API docker cũ nên chưa thấy 138 màn mới.
 - Tiếp theo: P0-10 (gắn `lenh` báo cáo) → P1-1, P1-2, P1-3 → P0-8/P0-9 (cần mô phỏng dữ liệu cũ).
+- 22/12: P0-10 (routes → máy chủ chặn, 10 báo cáo), P1-3 So sánh quyền, P1-1 bảng Tài khoản + thao tác hàng loạt, P1-2 Phân công theo cây; AGENTS.md + DANG-KY-QUYEN.md trỏ chuẩn mới. Test: api phan-quyen*/authz 119/120 (1 đỏ cũ), module 52/52, kiểm kê 0 thiếu. Còn: P0-8, P0-9, P1-5, P2, P3; loại trừ thật (migration); so sánh theo chi nhánh/ngày; khai màn POS vào extensions.screens[]; 72 báo cáo dùng API chung chưa chặn riêng.
