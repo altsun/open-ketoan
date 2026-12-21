@@ -1,5 +1,5 @@
 # NT-KHO-018 · Nhập tồn khởi đầu từ tệp tồn bán lẻ 8 cột (một lần, giữ mã nguồn)
-<!-- [2026-12-21 03:50 PM Võ Hoàng] NGHIEM-THU — tạo phiếu (Nháp); người dùng chốt 21/12/2026 qua lựa chọn: màn nhập một lần ở modules/, giữ mã nguồn (ADR-0041), cây 2 cấp Loại → Nhóm, ĐVT tự chọn, ngày chọn tay, bảng giá chọn trên màn, riêng khuôn tệp này (đóng góp) -->
+<!-- [2026-12-21 03:50 PM Võ Hoàng] NGHIEM-THU — tạo phiếu (Nháp); người dùng chốt 21/12/2026 qua lựa chọn: màn nhập một lần ở modules/, giữ mã nguồn (đề xuất ADR), cây 2 cấp Loại → Nhóm, ĐVT tự chọn, ngày chọn tay, bảng giá chọn trên màn, riêng khuôn tệp này (đóng góp) -->
 
 | | |
 |---|---|
@@ -9,11 +9,11 @@
 | Ngày tạo | 21/12/2026 |
 | Trạng thái | Nháp |
 | Trụ cột / tiêu chí | không |
-| Phụ thuộc | [ADR-0041](../../adr/ADR-0041-quy-tac-ma-hang-theo-don-vi.md) (khoá `bizcity.item.code_rule = free`), chờ chủ dự án duyệt |
+| Phụ thuộc | [Bản thiết kế quy tắc mã hàng theo đơn vị](../../dac-ta-nghiep-vu/khong-gian-lam-viec/nt-kho-018-thiet-ke.md) (khoá `bizcity.item.code_rule = free`), đề xuất ADR chờ chủ dự án duyệt |
 
 ## 1. Mục đích quản trị
 
-Đơn vị bán lẻ mới chuyển từ phần mềm bán hàng khác sang chỉ có **một tệp tồn kho xuất từ phần mềm cũ**. Hiện muốn đưa tệp này vào phải tách thành 4 tệp mẫu (nhóm hàng, mặt hàng, tồn số lượng, giá vốn), điền thêm ĐVT, kho, ngày, rồi nhập 4 lần. Ngoài ra luật mã 9 số chặn mã nguồn của họ (ADR-0041).
+Đơn vị bán lẻ mới chuyển từ phần mềm bán hàng khác sang chỉ có **một tệp tồn kho xuất từ phần mềm cũ**. Hiện muốn đưa tệp này vào phải tách thành 4 tệp mẫu (nhóm hàng, mặt hàng, tồn số lượng, giá vốn), điền thêm ĐVT, kho, ngày, rồi nhập 4 lần. Ngoài ra luật mã 9 số chặn mã nguồn của họ (bản thiết kế quy tắc mã).
 
 Màn này nhận **nguyên tệp**, cho người nhập chọn những gì tệp không có (ĐVT, kho, ngày, bảng giá), rồi lần lượt tạo cây nhóm, mặt hàng, giá bán, phiếu cân tồn và giá vốn bình quân đầu kỳ. Mọi bước ghi sổ đi qua các action đang có:
 - `core.catalog.import`;
@@ -24,7 +24,7 @@ Module không ghi bảng nhân, không viết số tài khoản.
 
 ## 2. Khai báo trước
 
-1. Đơn vị bật **Quy tắc mã hàng = Giữ mã nguồn** ở Cài đặt hệ thống (ADR-0041). Chưa bật thì màn báo và dẫn tới chỗ bật, không tự bật.
+1. Đơn vị bật **Quy tắc mã hàng = Giữ mã nguồn** ở Cài đặt hệ thống (bản thiết kế quy tắc mã). Chưa bật thì màn báo và dẫn tới chỗ bật, không tự bật.
 2. Có sẵn chi nhánh, kho hàng bán, kho vật tư / CCDC (nếu dùng), bảng giá bán, danh mục ĐVT.
 
 ## 3. Khuôn tệp nhận
@@ -97,6 +97,6 @@ Thiếu cột hoặc sai tên tiêu đề → báo ngay, không đọc tiếp. T
 
 ## 8. Mâu thuẫn với thứ đang chạy
 
-- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị → giải bằng ADR-0041 (khoá theo đơn vị, mặc định không đổi).
-- Mã dạng `XX` + 6 số dưới nhóm thường đang lọt qua luật mã (lỗ hổng mã linh động) → ADR-0041 D041-3.
+- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị → giải bằng bản thiết kế quy tắc mã (khoá theo đơn vị, mặc định không đổi).
+- Mã dạng `XX` + 6 số dưới nhóm thường đang lọt qua luật mã (lỗ hổng mã linh động) → bản thiết kế quy tắc mã, D-MA-3.
 - "Loại hàng" (DM20) đã ngừng dùng từ 0222. Phiếu này **không** ghi DM20; cột Loại hàng của tệp chỉ thành nhóm cấp 1 trong cây DM11.
