@@ -496,6 +496,12 @@ export type PitOpening = {
   id: string; period: string; declarationId: string; reason: string; status: 'open' | 'filed' | 'closed'; filedDeclarationId: string | null;
   closedReason: string | null; openedBy: string; openedAt: string; closedBy: string | null; closedAt: string | null; rowVersion: number;
 };
+// [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: đối chiếu tiền BHXH chuyển về (đóng góp)
+export type BenefitReconMonth = { month: string; received: number; paid: number; diff: number; running: number };
+export type BenefitReceipt = { entryId: string; docNo: string; postingDate: string; partnerName: string; account: string; description: string; amount: number };
+export type BenefitRecon = {
+  from: string; to: string; account: string; months: BenefitReconMonth[]; receipts: BenefitReceipt[]; received: number; paid: number; pending: number; diff: number;
+};
 export type Pit3335Check = { key: string; label: string; left: number; right: number | null; state: 'match' | 'mismatch' | 'na' };
 export type Pit3335 = {
   period: string; from: string; to: string; withheld: number; declared: number | null; declaredSeq: number | null; paid: number;
