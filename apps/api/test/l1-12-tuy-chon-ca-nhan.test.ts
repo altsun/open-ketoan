@@ -6,7 +6,7 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, staff: TestCtx, other: TestCtx;
 const KEY = 'bizcity.list.saved_views';
-const VIEWS = { 'kh-list': { views: [{ name: 'Nợ quá hạn', search: 'f.no.gt=0' }] } };
+const VIEWS = { 'ketoan.khach-hang': { views: [{ name: 'Nợ quá hạn', search: 'f.no.gt=0' }] } };
 
 async function login(base: TestCtx, email: string, role: string): Promise<TestCtx> {
   expect((await call(base, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' })).status).toBe(201);
@@ -55,14 +55,14 @@ describe('L1-12 — tuỳ chọn cá nhân và bộ lọc dùng chung của lõi
   });
 
   it('L1-12 bộ lọc dùng chung: quản trị lưu, staff đọc được nhưng không lưu được; đơn vị khác không thấy', async () => {
-    const save = await call(ctx, 'POST', '/api/v1/views/shared/kh-list', { name: 'Khách nợ', search: 'f.no.gt=0' }, { 'idempotency-key': 'l1-12-shared-1' });
+    const save = await call(ctx, 'POST', '/api/v1/views/shared/ketoan.khach-hang', { name: 'Khách nợ', search: 'f.no.gt=0' }, { 'idempotency-key': 'l1-12-shared-1' });
     expect(save.status, JSON.stringify(save.body)).toBe(200);
-    const seen = await call(staff, 'GET', '/api/v1/views/shared/kh-list');
+    const seen = await call(staff, 'GET', '/api/v1/views/shared/ketoan.khach-hang');
     expect(seen.status).toBe(200);
     expect(seen.body.data.items.map((v: { name: string }) => v.name)).toEqual(['Khách nợ']);
     expect(seen.body.data.canWrite).toBe(false);
-    expect((await call(staff, 'POST', '/api/v1/views/shared/kh-list', { name: 'Của staff', search: 'q=a' }, { 'idempotency-key': 'l1-12-shared-2' })).status).toBe(403);
-    const far = await call(other, 'GET', '/api/v1/views/shared/kh-list');
+    expect((await call(staff, 'POST', '/api/v1/views/shared/ketoan.khach-hang', { name: 'Của staff', search: 'q=a' }, { 'idempotency-key': 'l1-12-shared-2' })).status).toBe(403);
+    const far = await call(other, 'GET', '/api/v1/views/shared/ketoan.khach-hang');
     expect(far.status).toBe(200);
     expect(far.body.data.items).toEqual([]);
   });
