@@ -68,7 +68,8 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   const hCols: GridColumn<PitDeclaration>[] = [
     ch.cot,
     { key: 'seq', header: 'Lần khai', width: 110, value: (d) => (d.seq ? `Bổ sung lần ${d.seq}` : 'Lần đầu') },
-    { key: 'submittedDate', header: 'Ngày nộp', type: 'code', width: 100 },
+    // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+    { key: 'submittedDate', header: 'Ngày nộp', type: 'date', width: 100 },
     { key: 'c33', header: 'Thuế đã khấu trừ [33]', type: 'money', width: 150, value: (d) => (d.figures as unknown as Record<string, number>).c33 ?? 0 },
     { key: 'c44', header: 'Còn phải nộp [44]', type: 'money', width: 140, value: (d) => (d.figures as unknown as Record<string, number>).c44 ?? 0 },
     { key: 'status', header: 'Trạng thái', width: 110, value: (d) => (d.status === 'submitted' ? 'Đã nộp' : 'Đã huỷ') },
