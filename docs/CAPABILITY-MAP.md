@@ -183,6 +183,7 @@ Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL
 | 2026-12-21, G12 đối chiếu tiền BHXH chuyển về (`edc2718f9` gộp main), lõi **0.9.8**: module <!-- [2026-12-21 01:59 PM khanhtd] bằng chứng (đóng góp) --> | PASS 251 / 251 (LOCAL_ONLY) | `20261221T065524356Z-ebf23a64edc49415` |
 | 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092` | PASS 256 / 256 (LOCAL_ONLY) | `20261221T065524396Z-d7d75c4dc9afa18e`, `20261221T065524449Z-b5480b3f5316ec41`, `20261221T065524543Z-21cd39eb472868d5` |
 | 2026-12-21, G12, đột biến bỏ lọc `doc_type = 'receipt'` | test đỏ 1 ca: phần trích của bảng lương lọt vào tiền chuyển về | — |
+| 2026-12-21, bộ chữ VI / EN của module (`useT`, `labelKey`, `web/messages.ts`: REUSE bộ dịch lõi 0.9.8): module ở `0dceab419`; API chia 3 phần ở `3f468c684` (sau đó chỉ đổi web) <!-- [2026-12-21 02:18 PM khanhtd] bằng chứng (đóng góp) --> | PASS 251 / 251 và 256 / 256 (LOCAL_ONLY) | `20261221T071824469Z-604461e6280a77ff`, `20261221T071401453Z-c1876a71dd86fd4f`, `20261221T071401430Z-976bd7c7e6cc16cc`, `20261221T071401560Z-5971e71d07e3e739` |
 
 ## Thêm bằng chứng
 
