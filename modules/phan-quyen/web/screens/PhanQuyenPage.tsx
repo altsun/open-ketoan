@@ -2,7 +2,7 @@
 // [2026-12-21 11:30 PM Nguyễn Văn Thủy] HT12-CHUAN — đổi tên / thứ tự thẻ theo ảnh 01–04, thêm thẻ Nhật ký thay đổi quyền (đóng góp)
 import { useState } from 'react';
 import { PageHeader } from '@ketoan/ui-kit';
-import { MatrixTab } from './MatrixTab';
+import { SoSanhTab } from './SoSanhTab';
 import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';
 import { NhatKyTab } from './NhatKyTab';
@@ -28,7 +28,7 @@ export function PhanQuyenPage() {
           <button key={t.key} type="button" className={`tab${tab === t.key ? ' active' : ''}`} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
-      {tab === 'ma-tran' ? <MatrixTab /> : tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
+      {tab === 'ma-tran' ? <SoSanhTab /> : tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
     </div>
   );
 }

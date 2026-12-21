@@ -56,7 +56,7 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 |---|---|---|
 | P1-1 Ảnh 01 thẻ Tài khoản: lọc nhóm / nơi / trạng thái, chọn nhiều, thanh thao tác | ⬜ | |
 | P1-2 Ảnh 03 Phân công: nhóm trái, cây nơi phải, "Gồm shop mới" / "Chọn lẻ" / loại trừ / khôi phục / thời hạn | ⬜ | cần kiểm `user_role_assignments` lưu được quy tắc nút cha + loại trừ |
-| P1-3 Ảnh 04 Ma trận so sánh nhóm / nhân viên, nguồn quyền từng ô | ⬜ | MatrixTab hiện so sánh vai trò |
+| P1-3 Ảnh 04 Ma trận so sánh nhóm / nhân viên, nguồn quyền từng ô | ✅ | `SoSanhTab.tsx` + `lib/so-sanh.ts`: Nhóm quyền / Nhân viên, Chỉ hiện khác nhau, đếm khác biệt, nguồn ô, Xuất (CSV); test 5/5, chụp 1920. Chưa: lọc theo chi nhánh + ngày (ảnh có "Shop 106", "Hôm nay") — cần API quyền hiệu lực theo chi nhánh |
 | P1-4 Nhật ký thay đổi quyền tách nhật ký truy cập | ✅ | `NhatKyTab.tsx` đọc `/api/v1/roles/history` |
 | P1-5 Luồng H.O mở shop 6 bước, W01 theo trách nhiệm | ⬜ | Workspace §4–5 |
 
