@@ -22,6 +22,7 @@
 | 6 | Duyệt | **Không cần duyệt.** |
 | 7 | Ngày hiệu lực | **Không có.** Hạng và trọng số là giá trị hiện hành. Mỗi lần đổi vẫn ghi nhật ký: ai đổi, lúc nào, từ giá trị nào sang giá trị nào. Khi chạy phân bổ (phiếu sau), lần chạy sẽ chụp lại hạng và trọng số đã dùng, nên đổi về sau không làm sai số kỳ đã chạy. |
 | 8 | Shop nào nhận phân bổ | Đơn vị đang dùng có **Tên gọi cấp "Cửa hàng"** (cũng nhận "Shop", "Điểm bán"). Có ô **"Không nhận phân bổ chi phí chung"** cho bộ phận online đang khai là Cửa hàng. Kho tổng, chi nhánh, HO tự loại vì khác loại. |
+| 9 | Dòng "Không hạng" ở thẻ Hạng và trọng số | Dòng cuối bảng, **không lưu CSDL**, chỉ đếm cửa hàng đang hoạt động chưa khai hạng (trọng số 1). Không hiện mã hạng, không tính vào Tổng số. Cột Chức năng có nút **Khai hạng**: mở thẻ Hạng của shop lọc sẵn "Không hạng" để chọn shop rồi Đổi hạng. |
 
 ## 1. Mục đích quản trị
 Trọng số của shop là **dữ liệu gốc** để chia chi phí chung của HO và chi nhánh xuống shop:
@@ -163,3 +164,4 @@ Không tính BAC-08 thì ra đúng ví dụ trong tài liệu: Bắc 9, Nam 8,5,
 | 11/12/2026 | Theo kiennt: hạng tự do khai, trọng số tự khai; chọn hạng khi khai shop ở Cơ cấu tổ chức; không chọn = trọng số 1; không tạo sẵn hạng |
 | 11/12/2026 | Theo kiennt: chỉ kế toán trưởng; không duyệt; bỏ ngày hiệu lực (giữ nhật ký đổi) |
 | 11/12/2026 | Đã làm: mã màn DM21; đổi hạng nhiều cửa hàng ở thẻ Hạng của shop (DM21) |
+| 21/12/2026 | Theo kiennt: thêm dòng "Không hạng" (thống kê, không lưu) và nút Khai hạng ở thẻ Hạng và trọng số |
