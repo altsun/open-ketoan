@@ -10,10 +10,12 @@
  */
 import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
+// [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở trên máy chủ (core.draft.*, lõi 0.9.9, ADR-0023); giữ quyền gác documents:read của lõi
+import { DRAFT_ACTIONS } from '@bizcity/platform/core/draft-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
 
 const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list']);
 
 const forApp = (a: AnyActionDef): AnyActionDef => (MOI_VAI.has(a.id) ? ({ ...a, permission: 'catalog:read' } as AnyActionDef) : a);
 
-export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS].map(forApp);
+export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS, ...DRAFT_ACTIONS].map(forApp);
