@@ -86,7 +86,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0015_platform_xu_ly_so_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0012 / 0013 (ADR-0003)',
   // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — cột lời đề nghị chuyển chủ trên data_authority: đi cùng 0007, chờ R-FLOW
   // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân: kế toán chưa dùng; nhận khi lên lõi qua R-FLOW
-  '0017_platform_tuy_chon_ca_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng tuỳ chọn cá nhân của lõi',
+  // [2026-12-21 06:52 PM Johnny Chu - Chu Hoàng Anh] L1-12 — app gắn core.me.meta.* ⇒ cần user_meta_values. Bảng MỚI (CSDL kế toán chưa có), RLS bằng bizcity_tenant_visible(bigint) của app 0041 ⇒ "chạy" (áp sau dãy app, như 0025).
+  '0017_platform_tuy_chon_ca_nhan.sql': 'chạy — tuỳ chọn cá nhân của lõi (user_meta_values, chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041 (L1-12)',
   // [2026-12-03 12:14 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — nhật ký thay đổi phía chủ: kế toán chưa phục vụ feed qua lõi; nhận khi lên lõi qua R-FLOW
   // [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-3 — chỉ mục nhật ký thay đổi: đi cùng 0018, chờ R-FLOW
   '0019_platform_chi_muc_nhat_ky.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0018',
@@ -101,7 +102,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0022_platform_ma_mot_lan_bo_ham.sql': 'chạy — mã một lần + bộ hãm đăng nhập của lõi (bảng mới); đi cùng 0021 (S046-5d)',
   // [2026-12-05 07:38 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 12 (T02 · LEAN-3) — chỉ mục cho khoá ngoại của lõi; chỉ thêm chỉ mục, nhận khi lên lõi qua R-FLOW
   // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1 (Q046-12 = a, DOT-2 §5d): 0023 vẫn hoãn — cần event_inbox (lõi 0013, đợt 4) và user_meta_values (lõi 0017) mà CSDL kế toán chưa có.
-  '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ lõi 0013 (event_inbox, đợt 4) + 0017 (user_meta_values) — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3)',
+  // [2026-12-21 06:52 PM Johnny Chu - Chu Hoàng Anh] L1-12 — 0017 nay đã chạy; 0023 còn chờ lõi 0013 (event_inbox).
+  '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ lõi 0013 (event_inbox, đợt 4) — 0017 (user_meta_values) đã chạy từ L1-12 — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3)',
   // [2026-12-08 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 / Q046-7: bốn bảng help_cards, help_places, print_profiles, print_template_settings
   //   lõi nhận chủ (open-silk #516, 0.8.0-beta.12) — CSDL kế toán ĐÃ CÓ từ 0028 / 0103 / 0113 (RLS bằng bizcity_tenant_visible(bigint) của 0041).
   //   Chạy 0024 trên CSDL kế toán: cài mới thì lỗi (hàm của 0041 chưa có lúc lõi chạy trước), cài cũ thì trùng bảng ⇒ ghi sổ "đã có", không chạy.
