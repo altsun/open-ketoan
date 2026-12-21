@@ -8,10 +8,10 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **22,5** | 8 / 19 | 2 | 0 / 0 / 17 | L1-08, L1-09, BL-03, L1-12, L1-14, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-11 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **36,3** | 11 / 19 | 2 | 0 / 0 / 17 | BL-03, L1-12, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-14 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **1,5** | 0 / 13 | 1 | 0 / 0 / 12 | BL-20, BL-21, BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **16** | 2 / 11 | 1 | 3 / 1 / 22 | BL-14, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **16** | 2 / 11 | 1 | 3 / 1 / 22 | BL-05, BL-14, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -21,7 +21,6 @@ Làm trước những việc ở đầu bảng.
 |---|---:|---|
 | L1-12 | 1 | BL-22 (lane 2), BL-24 (lane 2) |
 | L1-13 | 1 | BL-07 (lane 3), BL-18 (lane 3) |
-| L1-09 | 1 | BL-05 (lane 4) |
 | BL-03 | 1 | BL-18 (lane 3) |
 | S047-49 | 2 | BL-27 (lane 3) |
 | BL-23 | 2 | BL-25 (lane 3) |
@@ -31,15 +30,15 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 2,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 4,7% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 40 | 6 / 6 | 0 / 5 |
-| B. Giao việc theo vai trò và phạm vi | 3% | 20 | 1 / 2 | 0 / 3 |
-| C. Vòng đời xử lý ngoại lệ | 2% | 0 | 0 / 1 | 0 / 1 |
+| B. Giao việc theo vai trò và phạm vi | 3% | 40 | 2 / 2 | 0 / 3 |
+| C. Vòng đời xử lý ngoại lệ | 2% | 40 | 1 / 1 | 0 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 16 | 1 / 5 | 0 / 5 |
-| E. Trust Framework bổ sung | 1% | 0 | 0 / 1 | 0 / 1 |
+| E. Trust Framework bổ sung | 1% | 40 | 1 / 1 | 0 / 1 |
 | F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 0 | 0 / 4 | 0 / 2 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
@@ -51,14 +50,14 @@ Làm trước những việc ở đầu bảng.
 | L1-05 | ✅ | — | L1-C04 chưa chạy |
 | L1-06 | ✅ | — | L1-C05 chưa chạy |
 | L1-07 | ✅ | — | L1-C06 chưa chạy, L1-C07 chưa chạy |
-| L1-08 | ☐ | — | L1-C08 chưa chạy |
-| L1-09 | ☐ | — | L1-C09 chưa chạy |
+| L1-08 | ✅ | — | L1-C08 chưa chạy |
+| L1-09 | ✅ | — | L1-C09 chưa chạy |
 | L1-10 | 🟡 | — | L1-C10 chưa chạy |
 | L1-11 | ✅ | — | L1-C11 chưa chạy |
 | BL-03 | ☐ | — | L1-C12 chưa chạy |
 | L1-12 | ☐ | — | L1-C13 chưa chạy |
 | L1-13 | 🟡 | — | L1-C14 chưa chạy |
-| L1-14 | ☐ | — | L1-C15 chưa chạy |
+| L1-14 | ✅ | — | L1-C15 chưa chạy |
 | BL-30 | ☐ | BL-03 | — |
 | L1-15 | ☐ | — | — |
 | L1-16 | ☐ | — | L1-C16 chưa chạy |
@@ -122,7 +121,7 @@ Làm trước những việc ở đầu bảng.
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| BL-05 | ☐ | **L1-09** (lane 1) | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
+| BL-05 | ☐ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
 | BL-14 | ☐ | — | UAT22 chưa chạy, UAT23 chưa chạy, UAT24 chưa chạy |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
@@ -153,7 +152,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-20 10:06 PM | 7 | 1,5 | 14,9 | 0 |
 | 2026-12-20 10:16 PM | 7 | 1,5 | 18,3 | 0 |
 | 2026-12-20 11:04 PM | 7 | 1,5 | 22 | 0 |
 | 2026-12-20 11:20 PM | 15,3 | 1,5 | 22 | 0 |
@@ -163,3 +161,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-21 10:03 AM | 22,5 | 1,5 | 22 | 10,1 |
 | 2026-12-21 10:14 AM | 22,5 | 1,5 | 22 | 14,2 |
 | 2026-12-21 11:18 AM | 22,5 | 1,5 | 22 | 16 |
+| 2026-12-21 11:42 AM | 36,3 | 1,5 | 22 | 16 |
