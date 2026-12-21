@@ -180,6 +180,9 @@ Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL
 | 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092`: `cd apps/api && npx vitest run --no-file-parallelism --shard=k/3 nhan-su- payroll-kernel sdk-modules.contract phan-quyen-dang-ky` | PASS 255 / 255 (LOCAL_ONLY) | `20261221T034001500Z-1e8f68be021a0431`, `20261221T034001500Z-2ec82fbaa10153f6`, `20261221T034001512Z-92cc3f1a9a61a8c7` |
 | 2026-12-21, G18 phụ lục lưu lúc nộp, G12 phiếu lương, sửa thứ tự theo id (`93fa21867` gộp main), lõi **0.9.8**: module <!-- [2026-12-21 11:25 AM khanhtd] bằng chứng (đóng góp) --> | PASS 249 / 249 (LOCAL_ONLY) | `20261221T042117236Z-01f8cc04ce0e6bdd` |
 | 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092` | PASS 255 / 255 (LOCAL_ONLY). Chạy với bản vá tạm không commit: mã action `pos.data-completeness` trên main thiếu một phần nên API không khởi động được với lõi 0.9.8 | `20261221T042117273Z-94dc238340e6d54d`, `20261221T042117284Z-92d97586acf59e17`, `20261221T042117426Z-ecfb048172e9b347` |
+| 2026-12-21, G12 đối chiếu tiền BHXH chuyển về (`edc2718f9` gộp main), lõi **0.9.8**: module <!-- [2026-12-21 01:59 PM khanhtd] bằng chứng (đóng góp) --> | PASS 251 / 251 (LOCAL_ONLY) | `20261221T065524356Z-ebf23a64edc49415` |
+| 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092` | PASS 256 / 256 (LOCAL_ONLY) | `20261221T065524396Z-d7d75c4dc9afa18e`, `20261221T065524449Z-b5480b3f5316ec41`, `20261221T065524543Z-21cd39eb472868d5` |
+| 2026-12-21, G12, đột biến bỏ lọc `doc_type = 'receipt'` | test đỏ 1 ca: phần trích của bảng lương lọt vào tiền chuyển về | — |
 
 ## Thêm bằng chứng
 
