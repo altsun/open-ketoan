@@ -154,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await api.post<{ accessToken?: string; token?: string }>('/api/v1/auth/login', { tenantCode, email, password, ...theoPhienLoi() });
     const ve = veTu(res);
     if (ve) tokenStore.set(ve);
-    try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }
+    try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — chỉ mất phần điền sẵn mã đơn vị lần sau */ }
     await loadMe();
   }, [loadMe]);
 
