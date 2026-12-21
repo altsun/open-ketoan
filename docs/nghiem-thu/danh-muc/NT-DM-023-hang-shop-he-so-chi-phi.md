@@ -153,6 +153,15 @@ Không tính BAC-08 thì ra đúng ví dụ trong tài liệu: Bắc 9, Nam 8,5,
 | Bộ test API đầy đủ | — | 3737 đạt / 14 hỏng | — | 9 tệp lỗi môi trường đã biết; 3 tệp (don-nhieu-chi-nhanh, s045-4, nt-bh-005) lệch do phần cờ hoá đơn / bill Z / webhook trên dev, không đụng phần này |
 | selfcheck --strict | Đạt | Còn SC-SIG-1 | — | Migration 0248 (đổi từ 0235 vì dev đã dùng số này) chờ chủ dự án đóng dấu duyệt |
 
+**Lần chạy 21/12/2026 — dòng "Không hạng" (mục 0.9)**, nhánh `feat/nt-dm-023-dong-khong-hang`, nền main `a3836c3fa`. Chỉ sửa `apps/web/src/features/catalog/hang-shop/HangShopPage.tsx` (LOCAL_ONLY).
+
+| Lệnh | Kết quả | So với main |
+|---|---|---|
+| `node tests/conformance/selfcheck.mjs` | KHÔNG ĐẠT: SC-DOC-4, SC-SEC-1, SC-SIG-1, SC-UI-5 | main không đạt đúng 4 mục này. SC-UI-5: tệp HangShopPage chưa có trong sổ nợ `tools/i18n/no.json` từ trước; phần này thêm 2 chữ ("Khai hạng", "Không hạng" ở dòng ảo) cùng kiểu chữ có sẵn của tệp |
+| `bash scripts/kiem-chuan.sh` | ĐẠT | |
+| `npm run typecheck` | 24 lỗi | giống hệt main (24 lỗi, không lỗi mới) |
+| `npm test` | 4517 đạt / 27 hỏng (18 tệp) | toàn tệp API có sẵn trên main (authz-manifest, voucher, closing, site-backup…); `nt-dm-023-hang-shop`, `nt-kt-001`, `nt-dm-029` đạt |
+
 ## 10. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
 |---|---|---|---|

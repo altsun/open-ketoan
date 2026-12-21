@@ -68,7 +68,7 @@ function TheHang({ sua, onKhaiHang }: { sua: boolean; onKhaiHang: () => void }) 
   const rows = useMemo<DongHang[]>(() => {
     const ds: DongHang[] = q.data ?? [];
     if (!ds.length && !soKhongHang) return ds;
-    return [...ds, { ao: true, code: '', name: 'Không hạng', weight: 1, sortOrder: Number.MAX_SAFE_INTEGER, isActive: true, note: 'Cửa hàng chưa khai hạng — trọng số mặc định 1', soShop: soKhongHang, updatedBy: '', updatedAt: null }];
+    return [...ds, { ao: true, code: '', name: 'Không hạng', weight: 1, sortOrder: Number.MAX_SAFE_INTEGER, isActive: true, note: '', soShop: soKhongHang, updatedBy: '', updatedAt: null }];
   }, [q.data, soKhongHang]);
   const nb = useNutBang();
   const lamMoi = useLamMoiHang();
