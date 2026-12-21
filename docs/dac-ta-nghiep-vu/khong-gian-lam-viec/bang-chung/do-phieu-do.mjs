@@ -1,6 +1,7 @@
 // Đo hành vi THẬT của vùng thẻ (TabWorkspace) và thanh phiếu dở (WindowDock) trong apps/web. Không ghi tệp nào vào apps/web, không gọi API.
 // Hai thành phần trên là mã thật; chỉ các màn nghiệp vụ (../pages) được thay bằng 25 màn thử, màn /thu-0 mở một phiếu đang nhập dở.
 // node do-phieu-do.mjs <node_modules có playwright>     (cần npm install ở gốc repo)
+// [2026-12-21 04:07 PM Võ Hoàng] BL-26 — vùng thẻ hỏi ghế đang ngồi (react-query + người đăng nhập): phần đo thẻ dựng QueryClientProvider + AuthProvider như ứng dụng; fetch giả ngay trong trang — /auth/me trả đúng người đo, API khác 404 (không khoá thẻ nào), vẫn không gọi máy chủ (đóng góp)
 // [2026-12-21 01:48 PM Võ Hoàng] BL-21 — sau BL-20 thẻ và phiếu dở theo người đăng nhập: phần đo thẻ đặt người đăng nhập (datChuMay), đọc khoá theo người; thẻ thứ 21 ghi có hỏi không, rồi chọn đóng một thẻ và đo lại (đóng góp)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -13,7 +14,7 @@ const MAN = `import { Route } from 'react-router-dom'; import { useDockWindow } 
 function Phieu() { const { headRef } = useDockWindow(() => {}, true, 'mh:x', { kind: 'mh', draft: () => ({ tien: 1 }) }); return <div ref={headRef as never}>Phiếu đang nhập dở</div>; }
 export const pageRoutes = <>{Array.from({ length: 25 }, (_, i) => <Route key={i} path={'/thu-' + i} element={i ? <p>màn {i}</p> : <Phieu />} />)}<Route path="/" element={<p>tổng quan</p>} /><Route path="*" element={<p>không có</p>} /></>;`;
 const DO = `import { createRoot } from 'react-dom/client'; import { MemoryRouter, useNavigate } from 'react-router-dom';
-import { WindowDock } from '@/layout/WindowDock'; import { TabWorkspace } from '@/layout/TabWorkspace'; import { datChuMay } from '@/lib/auth';
+import { WindowDock } from '@/layout/WindowDock'; import { TabWorkspace } from '@/layout/TabWorkspace'; import { AuthProvider, datChuMay } from '@/lib/auth'; import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const cho = (ms: number) => new Promise((ok) => setTimeout(ok, ms)), K = 'ketoan.hop-thoai.v1', CHU = 't-do:u-do', g = window as never as Record<string, unknown>;
 const con = () => (JSON.parse(localStorage.getItem(K + ':' + CHU) ?? '[]') as { key: string }[]).filter((x) => x.key === 'mh:x').length;
 const the = () => (JSON.parse(localStorage.getItem('ketoan.tabs:' + CHU) ?? '[]') as { pathname: string }[]).map((t) => t.pathname);
@@ -23,7 +24,10 @@ void (async () => {
   localStorage.setItem(K, JSON.stringify([{ key: 'mh:1', kind: 'mh', tab: '/thu-1', label: 'Phiếu của người A', dirty: true, minimized: true, draft: { tien: 1 }, at: 1 }]));
   let r = createRoot(a); r.render(<MemoryRouter><WindowDock /></MemoryRouter>); await cho(500);
   kq.nguoiSauThayPhieuNguoiTruoc = a.textContent!.includes('Phiếu của người A'); r.unmount(); localStorage.clear(); sessionStorage.clear();
-  datChuMay(CHU); r = createRoot(a); r.render(<MemoryRouter initialEntries={['/thu-0']}><Di /><TabWorkspace menu={[]} /><WindowDock /></MemoryRouter>); await cho(900);
+  const traVe = (ok: boolean, data: unknown) => new Response(JSON.stringify(ok ? { ok: true, data } : { ok: false, error: { code: 'NOT_FOUND', message: 'đo' } }), { status: ok ? 200 : 404, headers: { 'content-type': 'application/json' } });
+  window.fetch = async (u: RequestInfo | URL) => (String(u).includes('/api/v1/auth/me') ? traVe(true, { id: 'u-do', email: 'do@may.local', fullName: 'Người đo', role: 'viewer', tenant: { id: 't-do', code: 'DO', name: 'Đo' }, permissions: [] }) : traVe(false, null));
+  localStorage.setItem('ketoan.token', 'do');
+  datChuMay(CHU); r = createRoot(a); r.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AuthProvider><MemoryRouter initialEntries={['/thu-0']}><Di /><TabWorkspace menu={[]} /><WindowDock /></MemoryRouter></AuthProvider></QueryClientProvider>); await cho(900);
   for (let i = 1; i < 20; i++) { di('/thu-' + i); await cho(60); } await cho(600);
   kq.du20The = { soThe: the().length, conTheDau: the().includes('/thu-0'), phieuDoCon: con() };
   di('/thu-20'); await cho(900);
