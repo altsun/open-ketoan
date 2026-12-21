@@ -265,6 +265,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
     : !readOnly && branchCode && h.description.trim() && filled.length > 0 && subtotal > 0 && (!cash || h.moneyAccount);
   // [2026-12-20 02:06 AM Võ Hoàng] PHASE-047 — SC-UI-1: lý do khoá ô / nút Ghi của phiếu (đóng góp)
   const xem = readOnly ? t('bang:voucher.view_only') : undefined;
+  // [2026-12-21 09:34 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: ô chọn chi nhánh / đối tượng / tài khoản bị khoá khi chỉ xem nói lý do qua title={xem} (Picker nhận title) (đóng góp)
   const lyDoGhi = save.isPending ? t('bang:busy') : canSave ? undefined
     : template && !(tpl.code.trim() && tpl.name.trim()) ? t('bang:need.template_name')
     : !template && !branchCode ? t('bang:need.branch')
@@ -276,7 +277,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
   const dimInput = (i: number, l: LineDraft, field: 'costItem' | 'department' | 'contract' | 'employee' | 'case' | 'project' | 'capitalSource', label: string, list: Dimension[], listId: string, required: boolean) => (
     <label className="sub-field">
       <span>{label}{required ? ' *' : ''}</span>
-      <ListPicker items={list.filter((d) => d.isActive || d.code === l[field])} value={l[field]} disabled={readOnly} onChange={(v) => setLine(i, { [field]: v })} placeholder={list.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} />
+      <ListPicker items={list.filter((d) => d.isActive || d.code === l[field])} value={l[field]} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { [field]: v })} placeholder={list.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} />
     </label>
   );
 
@@ -307,7 +308,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
         </>
       )}
       <Field label="Chi nhánh lập chứng từ">
-        <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
+        <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} title={xem} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
       </Field>
       {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} title={xem} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
       <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} title={xem} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
@@ -318,7 +319,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
         <input className="input" value={h.description} disabled={readOnly} title={xem} onChange={(e) => set({ description: e.target.value })} placeholder="Nội dung thu / chi / hạch toán" />
       </div>
       <Field label={`Đối tượng công nợ${needsPartner ? ' (bắt buộc)' : ''}`} hint={partnerName ?? (h.partnerCode ? 'Gõ mã hoặc tên rồi chọn trong danh sách' : undefined)}>
-        <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
+        <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} title={xem} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
       </Field>
       {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} title={xem} onChange={(e) => setDueDate(e.target.value)} /></Field>}
 
@@ -352,7 +353,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                 key: side, ten: cash ? meta.counterLabel : t(side === 'debit' ? 'ketoan:account.debit' : 'ketoan:account.credit'), rong: cash ? 190 : 170,
                 o: (l: LineDraft, i: number) => (
                   <>
-                    <AccountPicker postingOnly hideName className="input mono" value={l[side]} disabled={readOnly} onChange={(v) => setLine(i, { [side]: v })} placeholder="Bấm để chọn" />
+                    <AccountPicker postingOnly hideName className="input mono" value={l[side]} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { [side]: v })} placeholder="Bấm để chọn" />
                     <div className="acc-name">{accName(l[side])}</div>
                   </>
                 ),
@@ -367,7 +368,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                           {l.creditPartner && (
                             <label className="sub-field wide" title="Đối tượng riêng của bên Có (cấn trừ, chuyển nợ giữa hai đối tượng)">
                               <span>Đối tượng bên Có</span>
-                              <PartnerPicker value={l.creditPartner} disabled={readOnly} onChange={(v) => setLine(i, { creditPartner: v })} placeholder="Gõ mã, tên" />
+                              <PartnerPicker value={l.creditPartner} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { creditPartner: v })} placeholder="Gõ mã, tên" />
                             </label>
                           )}
                           {dimsVisible && (

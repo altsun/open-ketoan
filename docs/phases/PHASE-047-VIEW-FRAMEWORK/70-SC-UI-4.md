@@ -91,3 +91,14 @@
 - **Nút Tạo … nháp bị khoá nói lý do** (đang xử lý, thiếu NCC, thiếu chi nhánh, không có dòng hợp lệ) qua khoá có sẵn của vùng `bang`.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,9 → 97,1 (18 → 17 mục nợ). SC-UI-1 288 → 287. SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt.
 - **Lưu ý khi lấy giao baseline:** `output/latest/selfcheck.json` nay ghi `"fp": "…"` (có dấu cách sau dấu hai chấm); biểu thức đọc mã phải chấp nhận khoảng trắng, và dừng lại nếu đọc được quá ít mã, kẻo xoá nhầm cả mục nợ của người khác.
+
+## 10. SC-UI-1 đợt G — ô / nút bị khoá nói lý do
+<!-- [2026-12-21 09:38 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: Picker nhận title; 74 ô / nút bị khoá ở 11 màn có lý do qua t(); bộ câu khoa.* trong vùng bang (đóng góp) -->
+
+Ghi ở tài liệu này vì cùng chương trình trả nợ view (SC-UI-1 là kiểm bạn đồng hành của SC-UI-4: bảng chung, ô khoá nói lý do).
+
+- **Picker nhận `title`:** `BaseProps` của `components/pickers.tsx` thêm `title?`; `AccountPicker`, `PartnerPicker`, `ListPicker`, `ProductPicker` đều `{...p}` xuống `CodePicker` nên nhận luôn; `BranchPicker` (`components/filters.tsx`) thêm prop và chuyển xuống. Không truyền `title` thì như cũ (mã — tên đang chọn). Mở đường trả các nợ "ô chọn bị khoá" ở màn khác.
+- **Bộ câu lý do dùng chung** `bang:khoa.*` (vi + en): chỉ xem / không có quyền, ô chỉ hiển thị, mã đã lưu không đổi, chưa có số liệu, chưa có dòng, chưa có thay đổi, lý do tối thiểu {n} ký tự, giải trình cảnh báo trước khi khoá kỳ, chọn kỳ / chi nhánh, tờ khai đã chốt, chỉ tiêu tự tính, công thức giá vốn, khởi đầu mua hàng (chọn tệp, phân tích, không có dòng mới, chọn kho)… Đang xử lý dùng `bang:busy` có sẵn. Màn khác cần lý do giống vậy thì dùng lại, không viết câu mới.
+- **11 màn:** phiếu kế toán chung (VoucherForm), bổ sung thông tin thuế, tờ khai GTGT, thuyết minh / phân loại dài hạn / tờ khai bổ sung, công thức giá vốn và báo cáo kho, kỳ kế toán, kết chuyển cuối kỳ, kế hoạch / định mức, đối tượng / nhóm đối tượng, lịch thanh toán hợp đồng, khởi đầu mua hàng. Lý do viết theo đúng điều kiện khoá (nhiều điều kiện thì nói điều kiện đang chặn); không đổi điều kiện khoá, không đổi nghiệp vụ.
+- **Cách làm:** `t` lấy bằng `useT()` ở đầu component bao quanh (đã kiểm từng hàm là component dùng dạng `<Tên />`, không gọi như hàm thường). Thử hiển thị 14 màn trên bản chạy thật: không màn nào vỡ, lý do hiện khi rê chuột.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 91,3 → 92,6 (287 → 213 mục nợ). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, và chỉ ở tệp trong phạm vi giữ chỗ (bộ lọc dừng nếu bớt ngoài phạm vi).
