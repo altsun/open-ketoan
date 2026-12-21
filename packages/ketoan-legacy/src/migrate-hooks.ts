@@ -112,6 +112,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-11 07:11 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — open-silk 0.8.0-beta.20 (SSO-CORE-1 #639): lõi 0026 thêm cột user_sessions.granted_perms. Trên CSDL kế toán
   //   user_sessions do lõi 0021 tạo ở nhóm áp sau ("chạy") ⇒ 0026 theo số thì hỏng (cổng L-203 đo: relation "user_sessions" does not exist); "chạy" ⇒ runLast, theo số tệp nên sau 0021.
   '0026_platform_phien_quyen_cap_ngoai.sql': 'chạy — quyền SSO lưu theo phiên (user_sessions.granted_perms, chỉ thêm cột); áp sau 0021 vì user_sessions do 0021 tạo ở nhóm áp sau (SSO-CORE-1)',
+  // [2026-12-21 07:40 PM Johnny Chu - Chu Hoàng Anh] L1-10 — lõi 0.9.8 thêm 0027 (hàm bizcity_refresh_stats, ADR-0020) mà chưa khai quyết định: chạy theo số được, khai "chạy" cho rõ; không bảng, không đổi dữ liệu.
+  '0027_platform_lam_moi_thong_ke.sql': 'chạy — hàm ANALYZE của lõi sau lần nhập lớn (ADR-0020); chỉ thêm hàm, không phụ thuộc bảng nào',
   // [2026-12-21 07:23 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0028 thêm hai cột giờ phút vào user_role_assignments (L1-02, ADR-0021 D1). Bảng này do migration app 0073 tạo,
   //   nên chạy theo số thì hỏng (cổng L-203 đo: relation "user_role_assignments" does not exist) ⇒ "chạy" ⇒ runLast, áp sau dãy app.
   '0028_platform_lan_gan_theo_gio.sql': 'chạy — hạn lần gán vai theo giờ phút (user_role_assignments.valid_from_at / valid_until, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo (L1-02)',
@@ -120,6 +122,10 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-21 08:09 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0030 + 0031 chỉ thêm cột vào entity_tasks (bảng của lõi 0010); 0010 đang "chờ" nên bảng chưa có trên CSDL kế toán ⇒ hai tệp này chờ cùng 0010.
   '0030_platform_viec_cho_ngoi.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
   '0031_platform_viec_leo_thang.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
+  // [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở của lõi 0.9.9 (ADR-0023)
+  '0032_platform_phieu_lam_do.sql': 'chạy — phiếu làm dở trên máy chủ (document_drafts, chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041',
+  // [2026-12-21 09:32 PM Johnny Chu - Chu Hoàng Anh] L1-17 — lõi 0.9.9 có thêm Workspace Framework (ADR-0024): 0033 thêm cột vào entity_tasks của 0010
+  '0033_platform_ban_lam_viec.sql': 'chờ lõi 0010 (entity_tasks) — bàn làm việc, nghĩa vụ, chốt ngày của lõi; nhận cùng 0010, 0030, 0031 khi kế toán dùng việc có hạn của lõi',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
