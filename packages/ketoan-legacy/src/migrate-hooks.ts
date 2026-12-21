@@ -114,6 +114,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-11 07:11 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — open-silk 0.8.0-beta.20 (SSO-CORE-1 #639): lõi 0026 thêm cột user_sessions.granted_perms. Trên CSDL kế toán
   //   user_sessions do lõi 0021 tạo ở nhóm áp sau ("chạy") ⇒ 0026 theo số thì hỏng (cổng L-203 đo: relation "user_sessions" does not exist); "chạy" ⇒ runLast, theo số tệp nên sau 0021.
   '0026_platform_phien_quyen_cap_ngoai.sql': 'chạy — quyền SSO lưu theo phiên (user_sessions.granted_perms, chỉ thêm cột); áp sau 0021 vì user_sessions do 0021 tạo ở nhóm áp sau (SSO-CORE-1)',
+  // [2026-12-21 07:40 PM Johnny Chu - Chu Hoàng Anh] L1-10 — lõi 0.9.8 thêm 0027 (hàm bizcity_refresh_stats, ADR-0020) mà chưa khai quyết định: chạy theo số được, khai "chạy" cho rõ; không bảng, không đổi dữ liệu.
+  '0027_platform_lam_moi_thong_ke.sql': 'chạy — hàm ANALYZE của lõi sau lần nhập lớn (ADR-0020); chỉ thêm hàm, không phụ thuộc bảng nào',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
