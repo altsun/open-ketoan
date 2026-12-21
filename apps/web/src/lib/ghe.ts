@@ -7,7 +7,9 @@
  *   tinhTrangThe({ the, manHinh, nguoi, chiNhanhDich, gheKhac })   // báo trước từng thẻ: dùng tiếp / chỉ xem / cần ghế khác / khoá
  * Quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu; "một ghế cho mỗi thao tác ghi" (Q-11) chờ lane 1 (YC-L1-BL23-1).
  */
+import { useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { api } from './api';
 import { chuMay, useAuth } from './auth';
 import type { ManHinhDto } from './manHinh';
@@ -50,11 +52,30 @@ export function idGheDaChon(): string {
   const chu = chuMay();
   try { return (chu && localStorage.getItem(`${KHOA_GHE}:${chu}`)) || ''; } catch { return ''; } // nuot-loi: trình duyệt chặn bộ nhớ — về ghế mặc định
 }
+// [2026-12-21 04:03 PM Võ Hoàng] BL-26 — ghế đã chọn có người nghe (đổi ghế giữ chi nhánh cũng vẽ lại); tên ghế dùng chung cho dải ghế và thẻ khoá (đóng góp)
+const ngheGhe = new Set<() => void>();
 export function nhoGheDaChon(id: string): void {
   const chu = chuMay();
   if (!chu) return;
   try { localStorage.setItem(`${KHOA_GHE}:${chu}`, id); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — chỉ mất phần nhớ ghế đã chọn */ }
+  ngheGhe.forEach((f) => f()); // BL-26: đổi ghế mà giữ chi nhánh cũng vẽ lại dải ghế và thẻ
 }
+/** Ghế đã chọn, tự cập nhật khi đổi ghế (BL-26). */
+export function useGheDaChon(): string {
+  return useSyncExternalStore((f) => { ngheGhe.add(f); return () => { ngheGhe.delete(f); }; }, idGheDaChon, () => '');
+}
+
+type Dich = (key: string, args?: Record<string, string | number>) => string;
+/** Tên ghế: tên vai trò của đơn vị, không thì tên vai trò hệ thống. */
+export const tenGhe = (g: GheDto) => g.ten ?? (g.vaiTro ? ROLE_LABELS[g.vaiTro as Role] ?? g.vaiTro : '');
+/** Phạm vi ghế: cả đơn vị / mã + tên chi nhánh, kho / vùng (số chi nhánh). */
+export function phamViGhe(g: GheDto, t: Dich): string {
+  if (g.phamVi.kieu === 'tenant') return t('bang:ghe.pham_vi_ca_don_vi');
+  const ten = [g.phamVi.ma, g.phamVi.ten].filter(Boolean).join(' ');
+  return g.phamVi.kieu === 'org_unit' ? t('bang:ghe.pham_vi_vung', { ten, n: g.phamVi.chiNhanh?.length ?? 0 }) : ten;
+}
+/** "<tên ghế> @ <phạm vi>". */
+export const nhanGhe = (g: GheDto, t: Dich) => `${tenGhe(g)} @ ${phamViGhe(g, t)}`;
 
 /** Quyền dùng để tính trước: quyền toàn đơn vị, quyền thêm và luật Cấm theo chi nhánh (khuôn SessionUser). */
 export interface NguoiQuyen { permissions: string[]; theoChiNhanh?: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }
@@ -67,7 +88,11 @@ export function quyenTai(n: NguoiQuyen, cn: string): (p: string) => boolean {
 }
 
 export type TinhTrangThe = 'dung-tiep' | 'chi-xem' | 'can-ghe-khac' | 'khoa';
-export interface DongTinhTrang { pathname: string; label: string; tinhTrang: TinhTrangThe; viSao: Chu }
+export interface DongTinhTrang {
+  pathname: string; label: string; tinhTrang: TinhTrangThe; viSao: Chu;
+  /** "Cần ghế khác": ghế còn hiệu lực xem được thẻ và chi nhánh để làm việc với ghế đó ('' = giữ chi nhánh đang làm) — BL-26 "Đổi ghế và mở". */
+  gheMo?: { ghe: GheDto; nhan: string; chiNhanh: string };
+}
 
 /** Màn đăng ký khớp thẻ: đúng đường dẫn, không thì màn có đường dẫn dài nhất là tiền tố (trang con, vd hồ sơ NCC). */
 function manCuaThe(ds: readonly ManHinhDto[], pathname: string): ManHinhDto | undefined {
@@ -86,14 +111,48 @@ export function tinhTrangThe(o: { the: readonly { pathname: string; label: strin
     const m = manCuaThe(o.manHinh, pathname);
     if (!m?.thaoTac.xem) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.chua_dang_ky' } };
     if (!co(m.thaoTac.xem.quyen)) {
-      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.thaoTac.xem!.quyen)));
+      let cnKhac = '';
+      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.thaoTac.xem!.quyen) && ((cnKhac = cn), true)));
       return khac
-        ? { pathname, label, tinhTrang: 'can-ghe-khac', viSao: { key: 'bang:ghe.vi_sao.can_ghe_khac', args: { ghe: khac.nhan } } }
+        ? { pathname, label, tinhTrang: 'can-ghe-khac', viSao: { key: 'bang:ghe.vi_sao.can_ghe_khac', args: { ghe: khac.nhan } }, gheMo: { ...khac, chiNhanh: cnKhac } }
         : { pathname, label, tinhTrang: 'khoa', viSao: { key: 'bang:ghe.vi_sao.khoa' } };
     }
     const ghi = Object.entries(m.thaoTac).filter(([, a]) => a.loai !== 'xem');
     const mat = ghi.filter(([, a]) => !co(a.quyen)).map(([k, a]) => a.nhan || k); // tên thao tác của màn (Lập, Sửa…)
     if (!mat.length) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.du_quyen' } };
     return { pathname, label, tinhTrang: mat.length === ghi.length ? 'chi-xem' : 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.mat_ghi', args: { thao_tac: mat.join(', ') } } };
+  });
+}
+
+// [2026-12-21 04:02 PM Võ Hoàng] BL-26 — thẻ xét lại quyền theo ghế đang ngồi; thẻ khoá thì không dựng màn (UAT69, FR69; mockup W03 vùng 1) (đóng góp)
+/** Thẻ nhớ mình được mở từ ghế nào (ghế, nhãn lúc mở, chi nhánh làm việc lúc mở). Thẻ nhớ từ trước BL-26 không có. */
+export interface MoTuGhe { ghe: string; nhan: string; chiNhanh: string }
+
+/** Thẻ khoá (khoá hẳn hoặc phải đổi ghế mới xem được): thân thẻ không dựng màn, không tải số liệu. */
+export const theBiKhoa = (d: Pick<DongTinhTrang, 'tinhTrang'>): boolean => d.tinhTrang === 'khoa' || d.tinhTrang === 'can-ghe-khac';
+
+/**
+ * Xét lại từng thẻ đang mở theo ghế đang ngồi `gheNgoi` ở chi nhánh `chiNhanh` (UAT69):
+ *   1. thẻ mở ở một chi nhánh mà ghế đang ngồi không phủ ⇒ khoá, lý do "<chi nhánh> ngoài phạm vi ghế <ghế>"; còn ghế khác
+ *      hiệu lực phủ chi nhánh đó (và xem được màn) ⇒ "cần ghế khác", kèm ghế để "Đổi ghế và mở";
+ *   2. còn lại xét theo quyền màn ở chi nhánh đang làm, như hộp Đổi nơi làm việc báo trước (tinhTrangThe).
+ * Ghế cả đơn vị (phạm vi null) phủ mọi chi nhánh; thẻ chưa nhớ ghế mở chỉ xét bước 2 (không khoá oan thẻ cũ).
+ */
+export function xetTheTheoGhe(o: {
+  the: readonly { pathname: string; label: string; moTu?: MoTuGhe }[]; manHinh: readonly ManHinhDto[]; nguoi: NguoiQuyen;
+  gheNgoi: GheDto; nhanGheNgoi: string; chiNhanh: string; gheKhac: readonly { ghe: GheDto; nhan: string }[];
+}): DongTinhTrang[] {
+  const phu = (g: GheDto, cn: string) => g.phamVi.chiNhanh === null || g.phamVi.chiNhanh.includes(cn);
+  return o.the.map((x): DongTinhTrang => {
+    const cn = x.moTu?.chiNhanh;
+    if (cn && !phu(o.gheNgoi, cn)) {
+      const xem = manCuaThe(o.manHinh, x.pathname)?.thaoTac.xem?.quyen;
+      const khac = o.gheKhac.find(({ ghe }) => gheChonDuoc(ghe).duoc && phu(ghe, cn) && (!xem || quyenTai(o.nguoi, cn)(xem)));
+      const viSao: Chu = { key: 'bang:ghe.vi_sao.ngoai_pham_vi', args: { cn, ghe: o.nhanGheNgoi } };
+      return khac
+        ? { pathname: x.pathname, label: x.label, tinhTrang: 'can-ghe-khac', viSao, gheMo: { ...khac, chiNhanh: cn } }
+        : { pathname: x.pathname, label: x.label, tinhTrang: 'khoa', viSao };
+    }
+    return tinhTrangThe({ the: [x], manHinh: o.manHinh, nguoi: o.nguoi, chiNhanhDich: o.chiNhanh, gheKhac: o.gheKhac.filter(({ ghe }) => gheChonDuoc(ghe).duoc) })[0]!;
   });
 }
