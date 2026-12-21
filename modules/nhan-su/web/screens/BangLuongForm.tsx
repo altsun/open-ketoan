@@ -305,6 +305,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
               <tfoot><tr><td colSpan={5}><b>Cộng (các dòng nhìn thấy)</b></td><td className="num">{money(run.costSplits!.reduce((a, c) => a + c.amount, 0))}</td></tr></tfoot>
             </table>
           </div>}
+          {(run.costSplitWarnings ?? []).map((w) => <div key={w} className="muted">⚠ {w}</div>)}
           {editable && <div className="muted">Đổi số rồi bấm <b>Tính lại</b>: máy chủ tính lại cả bảng. Lương, phụ cấp, đóng bảo hiểm lấy từ hợp đồng; đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ.</div>}
         </div>}
         {run && (editable || rows.some((r) => r?.adj.length)) && <div data-field="adjustments" style={{ display: 'grid', gap: 6, minWidth: 0 }}>
