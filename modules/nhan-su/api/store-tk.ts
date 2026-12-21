@@ -21,7 +21,7 @@ export const toDeclaration = (r: DeclRowDb) => ({
 });
 
 export async function listDeclarations(tx: Tx, period: string): Promise<DeclRowDb[]> {
-  return (await sql<DeclRowDb>`SELECT ${COLS} FROM mod_nhan_su.pit_declarations WHERE period = ${period} ORDER BY seq DESC, id DESC`.execute(tx)).rows;
+  return (await sql<DeclRowDb>`SELECT ${COLS} FROM mod_nhan_su.pit_declarations WHERE period = ${period} ORDER BY seq DESC, pit_declarations.id DESC`.execute(tx)).rows;
 }
 
 export async function getDeclaration(tx: Tx, id: string, lock = false): Promise<DeclRowDb | null> {
@@ -94,7 +94,7 @@ export async function openingFor(tx: Tx, period: string, lock = false): Promise<
 }
 
 export async function listOpenings(tx: Tx, period: string): Promise<OpeningRow[]> {
-  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} ORDER BY id DESC`.execute(tx)).rows;
+  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} ORDER BY pit_declaration_openings.id DESC`.execute(tx)).rows;
 }
 
 export async function insertOpening(tx: Tx, tenantId: string, v: { period: string; declarationId: string; reason: string }, actor: string): Promise<void> {

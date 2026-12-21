@@ -48,6 +48,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 ## Nhật ký
 
+- 2026-12-21 — Sửa lỗi có từ trước: 7 câu đọc xếp "mới nhất" theo id dạng chữ (9 đứng trên 10), ảnh hưởng thứ tự bảng công, bảng lương, lần khai, lần mở khai bổ sung và chọn hợp đồng khi nghỉ việc lúc hai hợp đồng cùng ngày bắt đầu; thêm test chặn. <!-- [2026-12-21 11:20 AM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Ghi nhận nộp 05/QTT lưu kèm ba phụ lục, xem lại đúng bản đã nộp (NSU11). Phiếu lương in khoản trợ cấp BHXH trả thay và tổng được nhận (NSU04). Đối chiếu tiền BHXH chuyển về: chờ lõi, cổng đọc sổ chưa lọc được theo tài khoản đối ứng. <!-- [2026-12-21 11:15 AM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Đã có mẫu gốc D02-LT (QĐ 366) và bản chụp TT 89/2026: [15]–[45] của 05/KK, 05/QTT khớp. Làm mẫu D02-LT (NSU17), phụ lục 05-1 / 05-2 / 05-3 (NSU11), 05-1/PBT đủ cột có dòng trụ sở chính; hồ sơ thêm ngày sinh, chức danh, ngày sinh người phụ thuộc. Sửa: nhập Excel cập nhật hồ sơ cộng tác viên không còn đổi thành nhân viên. <!-- [2026-12-21 10:43 AM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Dòng cần chú ý nay hiện màu ở 7 màn / form: chữ đỏ = sai, lệch (bảng lương, lệnh chi, chi lương lệch sổ, đối chiếu tờ khai); chữ cam = sắp hạn, cần xem (hợp đồng sắp hết hạn, bảng công, chỉ tiêu tờ khai đã đổi). Thử trọn nhập một hợp đồng Net từ Excel trên trình duyệt: nhập được, mở lại đúng số. <!-- [2026-12-21 09:27 AM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
