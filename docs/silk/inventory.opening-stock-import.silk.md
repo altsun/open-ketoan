@@ -11,7 +11,7 @@ commit: 28d403b2fe3f608ce4985c9f990887ee87da8f25
 updated: 2026-12-21
 origin: native
 spec: proposed
-implementation: partial
+implementation: spec-only
 verification: none
 acceptance: not-recorded
 sharing: repo
@@ -38,6 +38,21 @@ contributors: [gh:H-Joyy]
 | R05 | Hàng trùng tên lon / thùng gộp thành một mặt hàng nhiều ĐVT, tỉ lệ gợi ý từ giá bán và người nhập xác nhận; tồn, giá vốn quy về ĐVT nhỏ nhất | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
 | R06 | Vật tư tiêu hao và hàng ghi là tài sản dưới ngưỡng TSCĐ vào nhóm cố định CCDC / vật tư và kho vật tư, không tính vào tổng hàng hoá | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
 | R07 | Ghi qua action có sẵn: core.catalog.import → cân tồn postDocumentIn (mỗi kho một phiếu điều chỉnh) → giá vốn đầu kỳ tháng kế tiếp; nhập lại cả tệp không sinh thêm mặt hàng hay chênh lệch; module không ghi bảng nhân, không viết tài khoản | `docs/nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md` |
+
+## Màn và mockup
+
+Chưa có mã. Màn sẽ ở module mới nhap-ton-khoi-dau (thư mục modules) theo các bước ở phiếu NT-KHO-018 §4.
+
+## Chưa quyết
+
+- Q1: ngưỡng đưa "nhóm ghi là tài sản" sang CCDC: theo ngưỡng TSCĐ 30 triệu hay luôn hỏi (đề xuất: theo ngưỡng, đổi được).
+- Q2: tỉ lệ quy đổi lon / thùng bắt buộc người nhập xác nhận (đề xuất) hay cho ghi theo gợi ý.
+- Q3: giá vốn lẻ thập phân giữ 2 chữ số (đề xuất) hay làm tròn đồng.
+- Q041-1, Q041-2: câu hỏi của ADR-0041 cho chủ dự án (bịt lỗ hổng cùng PR; tên giá trị của khoá).
+
+## Mâu thuẫn chưa giải
+
+- Luật mã 9 số và nhóm cấp 3 đang áp cho mọi đơn vị: chờ duyệt ADR-0041 (R01 chưa có hiệu lực trước khi duyệt).
 
 ## Ghi công
 
