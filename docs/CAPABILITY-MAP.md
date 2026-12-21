@@ -178,6 +178,8 @@ Chạy cục bộ (`LOCAL_ONLY` — CI chưa chạy nhánh này), máy dev, CSDL
 | Đột biến: đặt `sod: false` ở `bang-luong.workflow.yaml` và `don-tu.workflow.yaml` | Ca `NS_BL_SOD` (B4–B5) và `NS_DT_SOD` (B6) chuyển đỏ ⇒ tách nhiệm đang do lõi chặn thật | ghi trong mô tả PR |
 | 2026-12-21, G04 / G09 / G18 mẫu in (nhánh `feat/phase-044-b4-b11`, `f709887ad`), lõi **0.9.8**: `cd modules/nhan-su && npx vitest run` <!-- [2026-12-21 10:43 AM khanhtd] mẫu D02-LT, phụ lục 05/QTT, 05-1/PBT (đóng góp) --> | PASS 246 / 246 (LOCAL_ONLY) | `20261221T034001505Z-96d9762e03b6ba4a` |
 | 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092`: `cd apps/api && npx vitest run --no-file-parallelism --shard=k/3 nhan-su- payroll-kernel sdk-modules.contract phan-quyen-dang-ky` | PASS 255 / 255 (LOCAL_ONLY) | `20261221T034001500Z-1e8f68be021a0431`, `20261221T034001500Z-2ec82fbaa10153f6`, `20261221T034001512Z-92cc3f1a9a61a8c7` |
+| 2026-12-21, G18 phụ lục lưu lúc nộp, G12 phiếu lương, sửa thứ tự theo id (`93fa21867` gộp main), lõi **0.9.8**: module <!-- [2026-12-21 11:25 AM khanhtd] bằng chứng (đóng góp) --> | PASS 249 / 249 (LOCAL_ONLY) | `20261221T042117236Z-01f8cc04ce0e6bdd` |
+| 2026-12-21, như trên, API chia 3 phần, CSDL `ketoan_test_nl090` / `091` / `092` | PASS 255 / 255 (LOCAL_ONLY). Chạy với bản vá tạm không commit: mã action `pos.data-completeness` trên main thiếu một phần nên API không khởi động được với lõi 0.9.8 | `20261221T042117273Z-94dc238340e6d54d`, `20261221T042117284Z-92d97586acf59e17`, `20261221T042117426Z-ecfb048172e9b347` |
 
 ## Thêm bằng chứng
 
