@@ -19,6 +19,8 @@ const MA = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const BO_QUA_THU_MUC = new Set(['node_modules', 'dist', 'coverage', '.bizcity', '.bizcity-tmp', '.git', 'web']);
 /** Điểm hub: gần như mọi test đi qua; đồ thị dừng ở đây, phần ảnh hưởng qua hub do tiền tố route bắt. */
 export const HUB = ['apps/api/src/app.ts', 'apps/api/test/helpers.ts'];
+/** Tệp nguồn import từ chừng này tệp trở lên cũng là hub (tệp gom: phan-he/loi.ts, index của gói / module). */
+export const HUB_FANOUT = 30;
 /** Tệp đổi có ảnh hưởng rộng hơn phần chọn được. */
 const RONG = [/^apps\/api\/src\/app\.ts$/, /^apps\/api\/test\/(helpers|setup|global-setup)\.ts$/, /^apps\/api\/vitest\.config\.ts$/, /^packages\/kernel\//];
 /** Số tệp test tối đa hook chạy (tuần tự ~20–30 giây / tệp); đặt HOI_QUY_MAX_TEP_TEST để đổi. */
@@ -81,7 +83,10 @@ export function dungDoThi(root) {
       nguoc.get(t).add(f);
     }
   }
-  return { files, nguoc, noiDung };
+  const fan = new Map();
+  for (const ps of nguoc.values()) for (const p of ps) fan.set(p, (fan.get(p) ?? 0) + 1);
+  const hubTuDong = new Set([...fan].filter(([p, n]) => n >= HUB_FANOUT && !API_TEST.test(p)).map(([p]) => p));
+  return { files, nguoc, noiDung, hubTuDong };
 }
 
 const ROUTE = /['"`]\/api\/v1\/([a-z0-9][a-z0-9-]*)(?:\/([a-z0-9][a-z0-9-]*))?/g;
@@ -111,7 +116,8 @@ function khoaModule(root, f) {
  */
 export function chonTestHoiQuy(root, names, { max = CHON_MAX, doThi } = {}) {
   const g = doThi ?? dungDoThi(root);
-  const hub = new Set(HUB);
+  const hub = new Set([...HUB, ...(g.hubTuDong ?? [])]);
+  const hubCoDinh = new Set(HUB);
   const testApi = g.files.filter((f) => API_TEST.test(f));
   const lyDo = new Map();
   const hang = new Map(); // test ⇒ khoảng cách nhỏ nhất
@@ -136,7 +142,7 @@ export function chonTestHoiQuy(root, names, { max = CHON_MAX, doThi } = {}) {
     }
     // tiền tố route của tệp đổi và tệp import nó trực tiếp (vd routes.ts gọi service); module: /api/v1/m/<key>
     const tien = new Set();
-    for (const [f, d] of kc) if (d <= 1 && !API_TEST.test(f) && !hub.has(f)) for (const t of tienToRoute(g.noiDung.get(f))) tien.add(t);
+    for (const [f, d] of kc) if (d <= 1 && !API_TEST.test(f) && !hubCoDinh.has(f)) for (const t of tienToRoute(g.noiDung.get(f))) tien.add(t);
     const k = khoaModule(root, raw);
     if (k) tien.add(`/api/v1/m/${k}`);
     if (tien.size) for (const t of testApi) if ([...tien].some((x) => goiTien(g.noiDung.get(t), x))) them(t, raw, 1);
