@@ -9,7 +9,7 @@
  * - Đoạn hội thoại khách ↔ page (chữ + ảnh) bot gửi kèm làm căn cứ; ảnh giữ bản sao (link Facebook hết hạn).
  * Đơn online không phải chứng từ: không ghi sổ, không giữ tồn (bot đặt quá tồn vẫn nhận — thu ngân xử lý lúc Hoàn tất).
  */
-// [2026-12-21 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: xuất SELECT / toOnline / Row cho màn BH30 xem đơn online mọi cửa hàng (đóng góp)
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: xuất SELECT / toOnline / Row cho màn BH30 xem đơn online mọi cửa hàng (đóng góp)
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): dịch vụ đơn online — vòng đời, nhật ký, hội thoại, khiếu nại, yêu cầu (đóng góp)
 import { createHash } from 'node:crypto';
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';

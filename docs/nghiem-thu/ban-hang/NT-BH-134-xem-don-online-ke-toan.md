@@ -1,5 +1,5 @@
 # NT-BH-134 · Màn Đơn online ở kế toán (BH30), chỉ xem, mọi cửa hàng
-<!-- [2026-12-21 06:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: phiếu theo chốt 21/12 (đồng ý cả 7 câu C1–C7), code + test trên máy local (đóng góp) -->
+<!-- [2026-12-21 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: phiếu theo chốt 21/12 (đồng ý cả 7 câu C1–C7), code + test trên máy local (đóng góp) -->
 
 | | |
 |---|---|

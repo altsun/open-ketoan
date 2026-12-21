@@ -1,5 +1,5 @@
 # Đơn online (BH30)
-<!-- [2026-12-21 06:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: hướng dẫn màn Đơn online ở kế toán (đóng góp) -->
+<!-- [2026-12-21 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: hướng dẫn màn Đơn online ở kế toán (đóng góp) -->
 
 Màn này chỉ có số khi **BH17 Cài đặt bán hàng → Tính năng máy bán → "Đơn online"** đang bật. Màn **chỉ để xem**: đổi trạng thái, huỷ, hoàn tất đơn vẫn làm ở tab Đơn online của máy bán.
 

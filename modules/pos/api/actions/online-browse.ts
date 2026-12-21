@@ -5,7 +5,7 @@
  * - POST /online-orders/reconcile { refs } — đối chiếu tối đa 500 mã OL / mã bên bot với đơn trong kế toán (POST chỉ vì danh sách dài);
  * - GET  /online-orders/browse/:id?branchCodes — chi tiết một đơn (dòng hàng, nhật ký, hội thoại, khiếu nại, yêu cầu); đơn ngoài phạm vi → 403.
  */
-// [2026-12-21 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: action đọc màn BH30 Đơn online ở kế toán (đóng góp)
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: action đọc màn BH30 Đơn online ở kế toán (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { BROWSE_MAX_SIZE, RECONCILE_MAX, browseOnline, checkBrowseRange, reconcileOnline, scopeOf, splitCodes, viewOnline } from '../online-browse.js';
 import { ONLINE_STATUSES } from '../online-orders.js';

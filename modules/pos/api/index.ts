@@ -7,7 +7,7 @@ import adminReturns from './actions/admin-returns.js';
 import adminSettings from './actions/admin-settings.js';
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
-import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
+import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
 import catalogBarcode from './actions/catalog-barcode.js';
 import catalogSearch from './actions/catalog-search.js';
@@ -124,7 +124,7 @@ import { requireOnlineOrders } from './settings.js';
 import einvoiceHold from './actions/einvoice-hold.js';
 // [2026-12-11 11:44 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — cùng cổng công tắc Đơn online (đóng góp)
 import transferSuggest from './actions/transfer-suggest.js';
-// [2026-12-21 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán — chỉ đọc, cùng cổng công tắc Đơn online (đóng góp)
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán — chỉ đọc, cùng cổng công tắc Đơn online (đóng góp)
 import onlineBrowse from './actions/online-browse.js';
 
 /** NT-BH-109: mọi action đơn online chạy khi BH17 bật "Đơn online" (open-ketoan một nhánh cho mọi đơn vị — đơn vị không dùng thì tắt). */

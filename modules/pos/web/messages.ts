@@ -19,7 +19,7 @@ export const messages = {
     'menu.canh_bao': 'Cảnh báo cửa hàng',
     'menu.hoa_don_cho': 'Hoá đơn chờ phát hành',
     'menu.dieu_chuyen_don_tam': 'Điều chuyển cho đơn tạm',
-    // [2026-12-21 05:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: chữ màn BH30 Đơn online ở kế toán (đóng góp)
+    // [2026-12-21 05:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: chữ màn BH30 Đơn online ở kế toán (đóng góp)
     'menu.don_online': 'Đơn online',
     'ol.subtitle': 'Đơn bot và đơn lập tay của mọi cửa hàng, chỉ xem. Đổi trạng thái, huỷ, hoàn tất vẫn làm ở máy bán.',
     'ol.st_any': 'Tất cả',
@@ -137,7 +137,7 @@ export const messages = {
     'menu.canh_bao': 'Store alerts',
     'menu.hoa_don_cho': 'Invoices pending issue',
     'menu.dieu_chuyen_don_tam': 'Transfers for draft orders',
-    // [2026-12-21 05:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: chữ màn BH30 Đơn online ở kế toán (đóng góp)
+    // [2026-12-21 05:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: chữ màn BH30 Đơn online ở kế toán (đóng góp)
     'menu.don_online': 'Online orders',
     'ol.subtitle': 'Bot and manual orders of every store, view only. Status changes, cancel and completion stay on the POS.',
     'ol.st_any': 'All',

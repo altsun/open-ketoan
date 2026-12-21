@@ -4,7 +4,7 @@
  * Phạm vi: quyền pos:report; người bị giới hạn chi nhánh (ctx.branchScope) chỉ thấy cửa hàng trong phạm vi — lõi ép tham số `branchCodes`
  * (apps/api/src/modules/access/quyen-chi-nhanh.ts, THAM_SO_CHI_NHANH); ở đây chỉ lọc thêm khi không gửi tham số và kiểm đơn mở theo mã.
  */
-// [2026-12-21 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: dịch vụ đọc danh sách đơn online mọi cửa hàng + đối chiếu mã bot (đóng góp)
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: dịch vụ đọc danh sách đơn online mọi cửa hàng + đối chiếu mã bot (đóng góp)
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import { ONLINE_STATUSES, SELECT, STATUS_LABEL, getOnline, onlineDetail, toOnline, type OnlineOrder, type OnlineStatus, type Row } from './online-orders.js';
 

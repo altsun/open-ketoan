@@ -1,4 +1,4 @@
-// [2026-12-21 05:40 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-134 màn BH30 Đơn online ở kế toán (đóng góp)
+// [2026-12-21 05:00 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-134 màn BH30 Đơn online ở kế toán (đóng góp)
 /**
  * NT-BH-134 — BH30 Đơn online ở kế toán (Hoàng chốt 21/12):
  * - xem đơn online MỌI cửa hàng (máy bán chỉ thấy cửa hàng mình), lọc ngày / cửa hàng / trạng thái / nguồn / tìm; đếm theo trạng thái và cửa hàng;

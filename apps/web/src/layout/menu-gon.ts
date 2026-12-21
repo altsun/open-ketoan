@@ -105,7 +105,7 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-26 12:50 PM Nguyễn Văn Thủy] HT — dọn mục "Khác" của Thiết lập: xếp màn về đúng nhóm, màn lập phiếu đã mở từ danh sách thì không liệt kê lại (đóng góp)
       { paths: ['/app/phieu-ban/don-dat-hang', '/ban-hang/phieu-ban', '/ban-hang/tra-lai', '/ban-hang/thu-tien'], soon: ['Giảm giá hàng bán'] },
       // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 Tổng quan bán lẻ thành thẻ "Bán lẻ tại quầy" của BH29 — bỏ mục menu riêng (đóng góp)
-      // [2026-12-21 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: BH30 Đơn online (mọi cửa hàng, chỉ xem) cạnh đơn bán máy POS (đóng góp)
+      // [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: BH30 Đơn online (mọi cửa hàng, chỉ xem) cạnh đơn bán máy POS (đóng góp)
       { label: 'Bán lẻ máy POS', paths: ['/app/pos/don-ban', '/app/pos/don-online', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/kenh-ban'] },
       // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: Khuyến mại hết mờ, mở BH18 (đóng góp)
       { label: 'Chính sách bán', paths: ['/app/pos/khuyen-mai', '/app/pos/chi-phi-km', '/danh-muc/bang-gia', '/app/voucher', '/app/loyalty/diem'], soon: ['Hạn mức nợ khách'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: BH24 Chi phí khuyến mại cạnh BH18 (đóng góp)

@@ -23,7 +23,7 @@ import { CanhBaoPage } from './screens/CanhBaoPage';
 import { HoaDonChoPage } from './screens/HoaDonChoPage';
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — quyền pos:report; API báo tắt khi công tắc Đơn online tắt (đóng góp)
 import { DieuChuyenDonTamPage } from './screens/DieuChuyenDonTamPage';
-// [2026-12-21 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn Đơn online ở kế toán (BH30) — quyền pos:report, chỉ xem; API báo tắt khi công tắc Đơn online tắt (đóng góp)
+// [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn Đơn online ở kế toán (BH30) — quyền pos:report, chỉ xem; API báo tắt khi công tắc Đơn online tắt (đóng góp)
 import { DonOnlinePage } from './screens/DonOnlinePage';
 
 const P = 'pos:report';

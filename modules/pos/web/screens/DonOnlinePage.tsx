@@ -3,7 +3,7 @@
  * trạng thái, mở chi tiết, đối chiếu danh sách mã bên bot gửi về. Chỉ xem: đổi trạng thái / huỷ / hoàn tất vẫn ở máy bán.
  * API: GET /online-orders/browse (branchCodes do lõi ép theo phạm vi chi nhánh), GET /online-orders/browse/:id, POST /online-orders/reconcile.
  */
-// [2026-12-21 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán (đóng góp)
+// [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán (đóng góp)
 import { useState } from 'react';
 import {
   DataGrid, ErrorBox, Field, Loading, Modal, Money, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, useT, type GridColumn,
