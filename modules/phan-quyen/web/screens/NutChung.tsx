@@ -1,31 +1,9 @@
 // [2026-12-22 08:10 PM Nguyễn Văn Thủy] HT12-CHUAN — nút Thêm ▾ (lớp CSS chung nut-tao / vf-split-menu) và cột Chức năng hàng biểu tượng ghim phải như mẫu tham khảo (đóng góp)
 /** Nút dùng chung của HT12: Thêm ▾ (việc phụ vào mũi tên) và cột Chức năng (hàng biểu tượng), ghim mép phải bảng. */
-import type { ReactNode, MouseEvent } from 'react';
+import type { ReactNode } from 'react';
 import type { GridColumn } from '@ketoan/ui-kit';
 
 export interface Viec { nhan: string; onClick: () => void; an?: boolean }
-const dong = (e: MouseEvent) => { const d = (e.currentTarget as HTMLElement).closest('details'); if (d) d.open = false; };
-// [2026-12-22 11:30 PM Nguyễn Văn Thủy] HT12-CHUAN — nút Thêm nằm sát mép phải ⇒ menu canh phải, không tràn ra ngoài khung (đóng góp)
-const Menu = ({ ds }: { ds: Viec[] }) => (
-  <div style={{ left: 'auto', right: 0 }}>
-    {ds.filter((v) => !v.an).map((v) => <button key={v.nhan} type="button" onClick={(e) => { dong(e); v.onClick(); }}>{v.nhan}</button>)}
-  </div>
-);
-
-/** + Thêm ▾ — bấm chữ để thêm, mũi tên mở việc phụ (Dùng mẫu…). */
-export function NutThem({ onClick, viec }: { onClick: () => void; viec: Viec[] }) {
-  const cls = 'btn btn-sm btn-primary nut-tao';
-  return (
-    <span className="nut-tao-nhom">
-      <button type="button" className={`${cls} nut-tao-trai`} onClick={onClick}>+ Thêm</button>
-      <details className="vf-split-menu nut-tao-menu">
-        <summary className={`${cls} nut-tao-phai`} aria-label="Việc khác" title="Việc khác">▾</summary>
-        <Menu ds={viec} />
-      </details>
-    </span>
-  );
-}
-
 /** Biểu tượng nét mảnh (kiểu lucide) cho cột Chức năng — chữ hiện khi rê chuột, đỡ rối mắt. */
 const NET: Record<'xem' | 'sua' | 'chep' | 'tat', ReactNode> = {
   xem: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,

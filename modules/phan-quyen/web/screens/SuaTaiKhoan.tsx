@@ -205,7 +205,9 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     setSua(chonTuGan(k.cua.filter((p) => !(p.ma && laRieng(p.ma))).map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }))));
     setToan(toanDonVi.includes(String(k.u.id)));
   };
-  const dsVai = [...new Set([...daCo.filter((x) => x !== 'owner'), ...VAI_HE_THONG, ...(roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code)])];
+  // [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — danh sách vai trò chia hai khu: của đơn vị / mặc định, dải tiêu đề nhạt (đóng góp)
+  const vaiDv = (roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code);
+  const vaiMd = [...new Set([...daCo.filter((x) => x !== 'owner' && !vaiDv.includes(x)), ...VAI_HE_THONG])];
   const soRieng = rieng && matrix.data ? matrix.data.cells[`tenant:${rieng.id}`]?.allow.length ?? 0 : 0;
 
   /** Quyền riêng mới tạo: gán cùng nơi làm việc của tài khoản (Toàn đơn vị / chưa giao ⇒ cả đơn vị). */
@@ -270,10 +272,16 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
                     <button type="button" className="btn btn-xs" title="Xem các quyền" onClick={() => setHop('owner')}>Xem</button>)}
                 </div>
               ) : null}
-              {dsVai.filter((x) => !timV || boDau(tenVai(x)).includes(timV)).map((x) => dongVai(x,
-                <>{tenVai(x)} <span className="muted">· {coVai(x).length} quyền</span></>,
-                <input type="checkbox" checked={chonVai.has(x)} onChange={() => bat(x)} />,
-                <button type="button" className="btn btn-xs" title="Xem các quyền của vai trò này" onClick={() => setHop(x)}>Xem</button>))}
+              {([['Vai trò của đơn vị', vaiDv], ['Vai trò mặc định', vaiMd]] as const).map(([tieuDe, ds]) => {
+                const loc = ds.filter((x) => !timV || boDau(tenVai(x)).includes(timV));
+                return loc.length ? [
+                  <div key={tieuDe} style={{ padding: '3px 8px', fontSize: 12, fontWeight: 600, color: '#64748b', background: '#f1f5f9', borderBottom: `1px solid ${VIEN}` }}>{tieuDe}</div>,
+                  ...loc.map((x) => dongVai(x,
+                    <>{tenVai(x)} <span className="muted">· {coVai(x).length} quyền</span></>,
+                    <input type="checkbox" checked={chonVai.has(x)} onChange={() => bat(x)} />,
+                    <button type="button" className="btn btn-xs" title="Xem các quyền của vai trò này" onClick={() => setHop(x)}>Xem</button>)),
+                ] : null;
+              })}
             </div>
             {/* Quyền riêng: ngoại lệ ngoài vai trò — tô vàng, viền đứt để nhìn là biết không phải cách làm thường ngày. Tài khoản mới: thêm sau khi tạo. */}
             {moi ? null : <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, padding: '6px 10px', background: '#fff8e1', border: '1px dashed #f0b429', borderRadius: 6 }}>

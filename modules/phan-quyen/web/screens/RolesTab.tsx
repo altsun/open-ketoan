@@ -8,17 +8,13 @@ import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { MOI, RoleEditor, XemQuyen, type TickSan } from './RoleEditor';
-import { NutCaiDat, NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
+import { NutCaiDat, NutLamMoi, OChucNang, cotChucNang } from './NutChung';
 import { CaiDatPhanQuyen } from './CaiDatPhanQuyen';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 // [2026-12-22 11:55 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: bỏ hẳn Nhập / Xuất JSON (đóng góp)
 import { columnSummary, roleLabel, toTenantKey, type MatrixData, type MatrixRole } from '../lib/matrix';
-import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 import { laRieng } from '../lib/luu-quyen';
 import { docLichSu, gio, KHOA_LICH_SU, lanDoi, tenNguoi } from '../lib/nhat-ky';
-
-/** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
-const TEMPLATE_LIBRARY = 'authz.tgs-nhom';
 
 interface RoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; baseRole: string | null; isActive: boolean; version: number; rules: number; holders: number; createdAt?: string }
 
@@ -30,11 +26,6 @@ export function RolesTab() {
   const qc = useQueryClient();
   const roles = useQuery({ queryKey: ['phan-quyen', 'roles'], queryFn: () => api.get<RoleRow[]>('/api/v1/roles') });
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
-  const mau = useQuery({
-    queryKey: ['phan-quyen', 'templates', TEMPLATE_LIBRARY],
-    queryFn: () => api.get<{ rows: { item: Record<string, unknown> }[] }>(`/api/v1/libraries/${TEMPLATE_LIBRARY}/items?limit=200`),
-  });
-  const templates = (mau.data?.rows ?? []).map(templateOf).filter((t): t is TemplateItem => !!t);
   const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<{ id: string; fullName: string }[]>('/api/v1/users') });
   const lichSu = useQuery({ queryKey: KHOA_LICH_SU, queryFn: () => docLichSu(api), retry: false });
   const doi = lanDoi(lichSu.data ?? []);
@@ -43,8 +34,6 @@ export function RolesTab() {
   /** Trang đang mở thay cho danh sách: Sửa / Xem một nhóm, hoặc Thêm (có thể điền sẵn khi Nhân bản / Dùng mẫu). */
   const [editing, setEditing] = useState<{ id: string; san?: TickSan } | null>(null);
   const [maTran, setMaTran] = useState(false);
-  /** Chọn Dùng mẫu ở mũi tên Thêm ▾ thì mới hiện ô chọn mẫu. */
-  const [chonMau, setChonMau] = useState(false);
   /** Nhóm mặc định: Xem mở hộp xem nhanh (dùng chung với hộp tài khoản). */
   const [xem, setXem] = useState<{ id: string; ten: string } | null>(null);
   const [tat, setTat] = useState<RoleRow | null>(null);
@@ -55,13 +44,6 @@ export function RolesTab() {
   const coCua = (id: string) => matrix.data?.cells[id]?.allow ?? [];
   const nhanBan = (id: string, code: string, label: string) =>
     setEditing({ id: MOI, san: { ma: toTenantKey(`${code.replace(/_/g, '-')}-ban-sao`), ten: `${label} (bản sao)`, co: coCua(id) } });
-  const dungMau = (code: string) => {
-    const t = templates.find((x) => x.code === code);
-    if (!t || !matrix.data) return;
-    const known = new Map(matrix.data.permissions.map((p) => [p.key, p.risk] as const));
-    setEditing({ id: MOI, san: { ma: toTenantKey(t.code), ten: t.name, co: [...new Set([...coCua(t.baseRole), ...planTemplate(t, known).add])] } });
-  };
-
   const tenantRoles = (roles.data ?? []).filter((r) => !laRieng(r.code));
   const rows: Row[] = [
     { kind: 'group', key: 'tenant', label: 'Vai trò của đơn vị' },
@@ -81,18 +63,11 @@ export function RolesTab() {
       <style>{'tr.pq-chi-xem td { background: #f3f4f6 !important; color: #6b7280; } tr.pq-chi-xem td a { color: #4b5563; }'}</style>
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách vai trò</h3>
-        {chonMau ? (
-          <select className="select" style={{ width: 'auto' }} value="" autoFocus onBlur={() => setChonMau(false)} onChange={(e) => { setChonMau(false); dungMau(e.target.value); }}>
-            <option value="">— chọn mẫu —</option>
-            {templates.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
-          </select>
-        ) : null}
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
         <NutCaiDat onClick={() => setCaiDat(true)} />
         <NutLamMoi onClick={() => void refresh()} />
-        <NutThem onClick={() => setEditing({ id: MOI })} viec={[
-          { nhan: 'Dùng mẫu có sẵn…', onClick: () => setChonMau(true), an: !templates.length },
-        ]} />
+        {/* [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ Dùng mẫu có sẵn (đã có vai trò mặc định để Nhân bản) (đóng góp) */}
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({ id: MOI })}>+ Thêm</button>
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-phan-quyen"
