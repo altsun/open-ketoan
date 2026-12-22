@@ -26,7 +26,7 @@ describe('S047-19 lát A — chính sách mua', () => {
   });
 
   it('ChinhSachPage: menu ▾ của dòng giống hệt cách lọc theo nhãn cũ ở mọi tổ hợp quyền', () => {
-    const cu = (chinh: { label: string }, them: { label: string }[]) => them.filter((x) => x.label !== chinh.label && !(chinh.label === 'Xem' && x.label === 'Xem chi tiết'));
+    const cu = <T extends { label: string }>(chinh: { label: string }, them: T[]) => them.filter((x) => x.label !== chinh.label && !(chinh.label === 'Xem' && x.label === 'Xem chi tiết'));
     for (const datDuoc of [true, false]) for (const suaDuoc of [true, false]) for (const them0 of [true, false]) {
       const chinh = datDuoc ? { id: 'dat', label: 'Đặt hàng' } : suaDuoc ? { id: 'sua', label: 'Sửa' } : { id: 'xem', label: 'Xem' };
       const them = [{ id: 'xem', label: 'Xem chi tiết' }, ...(suaDuoc ? [{ id: 'sua', label: 'Sửa' }] : []), ...(them0 ? [{ id: 'nhan-ban', label: 'Nhân bản' }] : []), { id: 'theo-doi', label: 'Theo dõi thực hiện' }];
