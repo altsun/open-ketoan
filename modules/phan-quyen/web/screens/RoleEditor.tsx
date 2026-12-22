@@ -77,11 +77,9 @@ function NutMoHet({ mo, nhan, onClick, khung }: { mo: boolean; nhan: string; onC
   return (
     <button type="button" className={khung ? 'btn btn-sm' : undefined} title={nhan} aria-label={nhan}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      style={khung ? { lineHeight: 0, padding: '5px 8px' } : { border: 0, background: 'none', padding: 2, marginLeft: 8, cursor: 'pointer', color: MAU, lineHeight: 0, verticalAlign: 'middle' }}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {/* [2026-12-23 12:05 AM Nguyễn Văn Thủy] HT12-CHUAN — ô vuông +/− (⊞ mở hết, ⊟ thu hết) khớp dấu +/− từng dòng, dễ hiểu hơn mũi tên kép (đóng góp) */}
-        <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 12h8" />{mo ? null : <path d="M12 8v8" />}
-      </svg>
+      style={khung ? undefined : { border: 0, background: 'none', padding: 2, marginLeft: 8, cursor: 'pointer', color: MAU, fontSize: 12.5 }}>
+      {/* [2026-12-23 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ icon, ghi chữ Mở rộng / Thu gọn cho dễ hiểu (đóng góp) */}
+      {mo ? 'Thu gọn' : 'Mở rộng'}
     </button>
   );
 }
