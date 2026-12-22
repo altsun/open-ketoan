@@ -9,6 +9,7 @@
 // [2026-12-21 10:55 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-5: làm lại theo bảng kiểu Taxnet (khối phân hệ, cột chuẩn, quyền riêng dưới dòng, cây báo cáo, chọn nhanh trừ quyền nhạy cảm, xuất JSON) (đóng góp)
 // [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — khối quyền mặc định thu gọn như mẫu tham khảo, bấm mới mở (đóng góp)
 // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm phân quyền ngay trên bảng (Mã, Tên, không vai trò nền), Lưu ghi thẳng không hộp hỏi; nhóm báo cáo bấm +/− được, nút Mở rộng toàn bộ (đóng góp)
+// [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Sửa / Xem cùng một khuôn (Mã, Tên ở đầu, sửa tên tại chỗ), tick sẵn khi Nhân bản / Dùng mẫu, ghi theo lô; XemQuyen cho quyền thực tế của một người (đóng góp)
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { cellOf, FS, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
@@ -16,6 +17,7 @@ import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
 import { tenTep, xuatJson } from '../lib/json-quyen';
+import { suaNhom, taoNhom } from '../lib/luu-quyen';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
@@ -36,6 +38,8 @@ interface Ctx {
   /** Khối / nhóm báo cáo đang mở (mặc định thu gọn) và bấm để mở / thu. */
   mo: (key: string) => boolean;
   bat: (key: string) => void;
+  /** Ô chỉ xem quyền thực tế: quyền đến từ nhóm nào (hiện khi rê chuột). */
+  nguon?: (k: string) => string;
 }
 
 export function taiTep(name: string, text: string): void {
@@ -45,10 +49,23 @@ export function taiTep(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** `roleId === MOI`: thêm nhóm quyền mới — Mã, Tên + bảng quyền trống, Lưu tạo luôn (không vai trò nền; muốn có sẵn thì Nhân bản). */
+/** `roleId === MOI`: thêm nhóm quyền — Mã, Tên + bảng quyền (trống, hoặc tick sẵn khi Nhân bản / Dùng mẫu). Không vai trò nền. */
 export const MOI = 'moi';
+/** Điền sẵn trang Thêm (Nhân bản, Dùng mẫu, Quyền riêng); coDinh = khoá Mã. */
+export interface TickSan { ma?: string; ten: string; co: readonly string[]; coDinh?: boolean }
 
-export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () => void }) {
+/** Mở / thu khối và nhóm báo cáo: mặc định thu gọn, tìm kiếm thì mở hết, nút Mở rộng / Thu gọn toàn bộ. */
+function useMoKhoi(q: string) {
+  const [mo, setMo] = useState<Set<string>>(new Set());
+  const [moHet, setMoHet] = useState(false);
+  return {
+    mo: (key: string) => moHet || !!q.trim() || mo.has(key),
+    bat: (key: string) => setMo((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }),
+    nut: <button type="button" className="btn btn-sm" onClick={() => { setMoHet(!moHet); setMo(new Set()); }}>{moHet ? 'Thu gọn toàn bộ' : 'Mở rộng toàn bộ'}</button>,
+  };
+}
+
+export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; onClose: () => void; san?: TickSan; onTao?: (code: string) => Promise<unknown> }) {
   const api = useApi();
   const qc = useQueryClient();
   const moi = roleId === MOI;
@@ -56,15 +73,14 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
   const role = moi ? { id: MOI, code: '', label: '', kind: 'job', isActive: true, baseRole: null, system: false } : matrix.data?.roles.find((r) => r.id === roleId);
   const detail = useQuery({ queryKey: ['phan-quyen', 'role', roleId], queryFn: async () => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(role!.code))), enabled: !!role && !role.system && !moi });
-  const [ma, setMa] = useState('');
-  const [ten, setTen] = useState('');
+  const [ma, setMa] = useState(san?.ma ?? '');
+  const [ten, setTen] = useState<string | null>(san?.ten ?? null);
   const [q, setQ] = useState('');
   const [chiCo, setChiCo] = useState(false);
-  const [want, setWant] = useState<Map<string, boolean>>(new Map());
+  const [want, setWant] = useState<Map<string, boolean>>(() => new Map((san?.co ?? []).map((k) => [k, true])));
   const [saving, setSaving] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const [mo, setMo] = useState<Set<string>>(new Set()); // khối / nhóm báo cáo đang mở — mặc định thu gọn
-  const [moHet, setMoHet] = useState(false);
+  const mk = useMoKhoi(q);
 
   const m = matrix.data;
   const cam = role?.kind === 'restriction';
@@ -79,6 +95,7 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
   if (!m || !role) return <ErrorBox error="Không tìm thấy nhóm quyền" />;
   const readOnly = role.system || !role.isActive;
+  const tenHien = ten ?? roleLabel(role);
   const setPairs = (pairs: [string, boolean][]) => setWant((prev) => {
     const next = new Map(prev);
     for (const [k, v] of pairs) { if (base(k) === v) next.delete(k); else next.set(k, v); }
@@ -87,14 +104,14 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   const ctx: Ctx = {
     readOnly, cam, now,
     set: (keys, v) => setPairs(keys.map((k) => [k, v])),
-    changed: (k) => want.has(k),
+    changed: (k) => !moi && want.has(k),
     denied: (k) => !moi && !cam && !want.has(k) && cellOf(m, role.id, k) === 'deny',
     source: (k) => (moi || cam || want.has(k) ? null : sourceOf(m, role, detail.data, k)),
-    mo: (key) => moHet || !!q.trim() || mo.has(key),
-    bat: (key) => setMo((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }),
+    mo: mk.mo, bat: mk.bat,
   };
   const plan = moi ? null : cam ? planRestriction(detail.data, want) : planGrid(m, role, detail.data, want);
-  const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(ma)) && ten.trim().length > 0 : !!plan?.ops.length;
+  const doiTen = !moi && ten !== null && ten.trim() !== role.label && ten.trim().length > 0;
+  const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(ma)) && tenHien.trim().length > 0 : !!plan?.ops.length || doiTen;
   const xuat = () => {
     const d = detail.data ?? { id: role.id, code: role.code, label: role.label, kind: role.kind, baseRole: role.baseRole, isActive: role.isActive, version: 0, rules: [] };
     taiTep(`${role.code}-${tenTep()}`, JSON.stringify(xuatJson([d]), null, 2));
@@ -103,13 +120,15 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
     setSaving(true); setLoi(null);
     try {
       if (moi) {
-        const rules = [...want].filter(([, v]) => v).map(([permission]) => ({ permission, effect: 'allow' as const }));
-        await api.post('/api/v1/roles', { code: toTenantKey(ma), label: ten.trim(), kind: 'job', rules, reason: 'Thêm nhóm quyền' });
+        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm nhóm quyền' });
+        await onTao?.(toTenantKey(ma));
       } else if (plan) {
-        const reason = `Sửa quyền nhóm ${role.label}`;
-        const removeRules = plan.ops.flatMap((op) => (op.kind === 'remove' ? [{ ruleId: op.rule.id, reason }] : []));
-        const addRules = plan.ops.flatMap((op) => (op.kind === 'remove' ? [] : [{ permission: op.permission, effect: op.kind }]));
-        await api.patch(rolePath(role.code), { ...(addRules.length ? { addRules } : {}), ...(removeRules.length ? { removeRules } : {}), reason });
+        await suaNhom(api, role.code, {
+          ...(doiTen ? { label: ten!.trim() } : {}),
+          them: plan.ops.flatMap((op) => (op.kind === 'remove' ? [] : [{ permission: op.permission, effect: op.kind }])),
+          go: plan.ops.flatMap((op) => (op.kind === 'remove' ? [op.rule.id] : [])),
+          reason: `Sửa nhóm quyền ${role.label}`,
+        });
       }
       setWant(new Map());
       await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
@@ -125,26 +144,23 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
     <div className="card card-body" style={{ paddingBottom: 0 }}>
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách nhóm quyền">←</button>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{moi ? 'Thêm phân quyền' : roleLabel(role)}</h2>
-        {!role.isActive ? <span className="badge">Ngừng dùng</span> : null}
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{moi ? 'Thêm phân quyền' : readOnly ? 'Xem phân quyền' : 'Sửa phân quyền'}</h2>
         <input className="input" style={{ maxWidth: 260, marginLeft: 'auto' }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className="btn btn-sm" onClick={() => { setMoHet(!moHet); setMo(new Set()); }}>{moHet ? 'Thu gọn toàn bộ' : 'Mở rộng toàn bộ'}</button>
+        {mk.nut}
         {!moi ? <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: FS.body, cursor: 'pointer' }}>
           <input type="checkbox" checked={chiCo} onChange={(e) => setChiCo(e.target.checked)} /> Chỉ hiện quyền đã cấp
         </label> : null}
         {!moi ? <button type="button" className="btn btn-sm" onClick={xuat} title="Tải nhóm quyền này dạng JSON">Xuất JSON</button> : null}
         {!readOnly ? <button type="button" className="btn btn-primary btn-sm" disabled={!duocLuu || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button> : null}
       </div>
-      {moi ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginTop: 12 }}>
-          <label>Mã <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={ma} onChange={(e) => setMa(e.target.value)} /></label>
-          <label>Tên <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={ten} onChange={(e) => setTen(e.target.value)} /></label>
-        </div>
-      ) : null}
-      {readOnly ? <p className="muted" style={{ marginTop: 8, fontSize: FS.body }}>{role.system ? 'Vai trò mặc định: chỉ xem. Nhân bản để sửa.' : 'Nhóm đang ngừng dùng: bật lại ở danh sách trước khi sửa.'}</p> : null}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginTop: 12 }}>
+        <label>Mã <span style={{ color: '#c62828' }}>*</span>
+          <input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={moi ? ma : role.code} readOnly={!moi || !!san?.coDinh} onChange={(e) => setMa(e.target.value)} /></label>
+        <label>Tên <span style={{ color: '#c62828' }}>*</span>
+          <input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} readOnly={readOnly} onChange={(e) => setTen(e.target.value)} /></label>
+      </div>
       {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Nhóm <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
       {loi ? <ErrorBox error={loi} /> : null}
-
       <div style={{ marginTop: 14, paddingBottom: 14 }}>
         {!bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />)}
       </div>
@@ -152,6 +168,29 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   );
 }
 
+/** Bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
+export function XemQuyen({ tieuDe, co, nguon, onClose }: { tieuDe: string; co: ReadonlySet<string>; nguon: (k: string) => string; onClose: () => void }) {
+  const api = useApi();
+  const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
+  const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
+  const [q, setQ] = useState('');
+  const mk = useMoKhoi(q);
+  const has = (k: string) => co.has(k);
+  const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data ?? [], matrix.data.permissions, { q, chiCo: has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (matrix.isLoading || screens.isLoading) return <Loading />;
+  const ctx: Ctx = { readOnly: true, cam: false, now: has, set: () => undefined, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat };
+  return (
+    <div className="card card-body">
+      <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-sm" onClick={onClose}>←</button>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{tieuDe}</h2>
+        <input className="input" style={{ maxWidth: 260, marginLeft: 'auto' }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
+        {mk.nut}
+      </div>
+      <div style={{ marginTop: 14 }}>{bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />)}</div>
+    </div>
+  );
+}
 
 /** Ô tích có trạng thái "một phần" (indeterminate). */
 function Tick({ state, disabled, onChange, title, red }: { state: 'het' | 'mot-phan' | 'khong'; disabled?: boolean; onChange: (v: boolean) => void; title?: string; red?: boolean }) {
@@ -235,7 +274,7 @@ function O({ p, ctx, nhan }: { p: MatrixPermission; ctx: Ctx; nhan?: string }) {
   const bg = ctx.denied(p.key) ? CAM_BG : ctx.cam && on ? CAM_BG : src === 'rieng' ? OK_BG : src === 'san' ? SAN_BG : undefined;
   const why = ctx.cam ? (on ? ' — đang CẤM' : '') : ctx.denied(p.key) ? ' — đang bị CẤM' : src === 'rieng' ? ' — Cho riêng của nhóm' : src === 'san' ? ' — có sẵn từ vai trò nền / kéo theo (bỏ tick = thêm Cấm)' : '';
   return (
-    <label title={`${p.label}${why}${p.risk === 'high' ? ' — quyền nhạy cảm: Cho cần nhập lại mật khẩu' : ''}`}
+    <label title={`${p.label}${ctx.nguon && on ? ` — có từ: ${ctx.nguon(p.key)}` : ""}${why}${p.risk === 'high' ? ' — quyền nhạy cảm: Cho cần nhập lại mật khẩu' : ''}`}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 6px', borderRadius: 4, background: bg,
         outline: ctx.changed(p.key) ? '2px solid #f9a825' : undefined, outlineOffset: 1, cursor: ctx.readOnly ? 'default' : 'pointer' }}>
       <Tick state={on ? 'het' : 'khong'} disabled={ctx.readOnly} onChange={(v) => ctx.set([p.key], v)} red={ctx.cam} />
