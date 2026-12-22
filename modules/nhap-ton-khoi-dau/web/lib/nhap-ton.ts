@@ -139,10 +139,23 @@ export function timCapGop(dongs: DongNhap[]): CapGop[] {
   for (const [k, ds] of theoTen) {
     if (ds.length !== 2) continue;
     const [a, b] = [...ds].sort((x, y) => (x.giaBan ?? 0) - (y.giaBan ?? 0)) as [DongNhap, DongNhap];
-    const tl = a.giaBan && b.giaBan && b.giaBan > a.giaBan ? Math.round(b.giaBan / a.giaBan) : null;
+    // Gợi ý tỉ lệ: ưu tiên từ tồn (tệp ghi cùng lượng tồn ở hai ĐVT: 1656 lon / 69 thùng = 24), không ra số nguyên khớp thì từ giá bán.
+    const tlTon = a.tonGhi > 0 && b.tonGhi > 0 ? Math.round(a.tonGhi / b.tonGhi) : 0;
+    const tl = tlTon > 1 && Math.floor(a.tonGhi / tlTon + 1e-9) === Math.floor(b.tonGhi + 1e-9) ? tlTon
+      : a.giaBan && b.giaBan && b.giaBan > a.giaBan ? Math.round(b.giaBan / a.giaBan) : null;
     out.push({ khoa: k, nho: a.ma, lon: b.ma, tiLeGoiY: tl && tl > 1 ? tl : null, tiLe: null, trangThai: 'cho', dvtLon: b.dvt && b.dvt.toLowerCase() !== a.dvt.toLowerCase() ? b.dvt : '' });
   }
   return out;
+}
+
+// [2026-12-22 11:30 AM Võ Hoàng] NGHIEM-THU — NT-KHO-018: tệp bán lẻ ghi CÙNG một lượng tồn ở mọi ĐVT (69 thùng = 1656 lon); gộp lấy tồn dòng ĐVT nhỏ, không cộng dòng lớn (đóng góp)
+/**
+ * Tồn hai dòng của cặp gộp có khớp nhau không: tệp bán lẻ ghi cùng một lượng tồn ở mọi ĐVT, dòng ĐVT lớn là phần nguyên
+ * của tồn ĐVT nhỏ chia tỉ lệ (1657 lon → 69 thùng). Không khớp thì vẫn lấy tồn ĐVT nhỏ, màn cảnh báo để người nhập xem lại.
+ */
+export function tonCapKhop(nho: Pick<DongNhap, 'tonGhi'>, lon: Pick<DongNhap, 'tonGhi'>, tiLe: number | null): boolean {
+  if (!tiLe || tiLe <= 1) return true;
+  return Math.floor(nho.tonGhi / tiLe + 1e-9) === Math.floor(lon.tonGhi + 1e-9);
 }
 
 /** Nhóm hàng đang có (GET /api/v1/item-classes/group). */
@@ -219,6 +232,8 @@ export interface KeHoach {
   ton: { row: number; kho: string; sku: string; name: string; qty: number }[];
   giaVon: { sku: string; unitCost: number }[];
   chan: string[];
+  /** Cặp gộp có tồn dòng ĐVT lớn không khớp tồn dòng ĐVT nhỏ (mã dòng nhỏ) — chỉ cảnh báo, không chặn. */
+  lech: string[];
   tongGiaTri: number;
 }
 
@@ -227,7 +242,7 @@ export interface KeHoach {
  * Chặn khi: còn cặp trùng tên chưa quyết (Q2), dòng chưa chọn ĐVT, cặp gộp thiếu ĐVT lớn / tỉ lệ, nhóm chưa dựng được.
  */
 export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCay, 'maNhom'>, kho: { hang: string; ccdc: string }): KeHoach {
-  const kh: KeHoach = { hang: [], gia: [], ton: [], giaVon: [], chan: [], tongGiaTri: 0 };
+  const kh: KeHoach = { hang: [], gia: [], ton: [], giaVon: [], chan: [], lech: [], tongGiaTri: 0 };
   const theoMa = new Map(dongs.map((d) => [d.ma, d]));
   const capCua = new Map<string, CapGop>();
   for (const c of caps) { capCua.set(c.nho, c); capCua.set(c.lon, c); if (c.trangThai === 'cho') kh.chan.push(`cap_cho:${c.nho}`); }
@@ -245,13 +260,10 @@ export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCa
       const lon = theoMa.get(cap.lon)!;
       if (!cap.dvtLon || !cap.tiLe || cap.tiLe <= 1 || cap.dvtLon.toLowerCase() === d.dvt.toLowerCase()) { kh.chan.push(`cap_thieu:${d.ma}`); continue; }
       units.push({ unit: cap.dvtLon, ratio: cap.tiLe });
-      const tonLon = lon.tonGhi * cap.tiLe;
-      // Giá vốn quy về ĐVT nhỏ: bình quân theo số lượng của hai dòng; dòng thiếu giá vốn không kéo giá về 0.
-      const phan = [[d.tonGhi, d.giaVonGhi], [tonLon, lon.giaVonGhi === null ? null : lon.giaVonGhi / cap.tiLe]] as const;
-      const coGia = phan.filter(([q, g]) => g !== null && q > 0);
-      const sl = coGia.reduce((s, [q]) => s + q, 0);
-      giaVon = sl > 0 ? tron2(coGia.reduce((s, [q, g]) => s + q * g!, 0) / sl) : (d.giaVonGhi ?? (lon.giaVonGhi === null ? null : tron2(lon.giaVonGhi / cap.tiLe)));
-      ton = d.tonGhi + tonLon;
+      // Hai dòng là CÙNG một lượng tồn ghi theo hai ĐVT: lấy tồn và giá vốn của dòng ĐVT nhỏ; dòng nhỏ thiếu giá vốn thì quy từ dòng lớn.
+      ton = d.tonGhi;
+      giaVon = d.giaVonGhi ?? (lon.giaVonGhi === null ? null : tron2(lon.giaVonGhi / cap.tiLe));
+      if (!tonCapKhop(d, lon, cap.tiLe)) kh.lech.push(d.ma);
       note = `Mã cũ ĐVT ${cap.dvtLon}: ${lon.ma}${lon.maVach ? ` (mã vạch ${lon.maVach})` : ''}`;
       if (lon.giaBan) kh.gia.push({ sku: d.ma, unit: cap.dvtLon, price: lon.giaBan });
     } else if (cap?.trangThai === 'tach' && cap.lon === d.ma) {
