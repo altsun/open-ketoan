@@ -8,6 +8,9 @@
 
 **Đọc thêm:** [Nghiệp vụ không gian làm việc](../khong-gian-lam-viec/khong-gian-lam-viec.md), [hiện trạng và hai lỗi cần sửa trước](../khong-gian-lam-viec/HIEN-TRANG.md), [mockup W01 tới W06](../khong-gian-lam-viec/man-hinh-ban-ba.pdf), [View Framework](../../phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md).
 
+**Lưu ý Store Day:** việc chạm thẻ ngày kinh doanh, quyền, phiếu dở, bộ lọc theo vai, lưới / hộp xác nhận / khung phiếu dùng chung thì đọc [Store Day và quyền chuyển sổ POS](store-day-lane-2.md) (bổ sung 22/12, đề xuất; hợp đồng mục 4 chờ lane 1 xác nhận).
+<!-- [2026-12-22 12:37 PM Võ Hoàng] LANE-2 — thêm store-day-lane-2.md: lưu ý Store Day và quyền chuyển sổ POS cho các việc lane 2 (đóng góp) -->
+
 **Phạm vi:** `apps/web/src/layout/**` (trừ `layout/rail/**` của lane 4), `apps/web/src/components/**`. Không sửa `TongQuanPage.tsx`: lane 3 giữ. Phần VFER nằm trong open-silk thì hoanganh8389 duyệt và phát hành (L1-15).
 
 **Làm trước:** BL-20, BL-21. Hai việc nhỏ, không chờ ai, đang làm lộ hoặc mất phiếu nhập dở. Rồi BL-23.
