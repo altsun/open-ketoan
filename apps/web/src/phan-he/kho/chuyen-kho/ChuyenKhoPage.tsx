@@ -10,7 +10,10 @@
 //   bảng gọn, thao tác theo phiếu (Nhận hàng, Bỏ nhận, Từ chối, Huỷ, In) ở cột Chức năng ▾; hỏi bằng hoiXacNhan / hoiNhap; bỏ khung lọc trái, ô tìm chung,
 //   lối tắt HH01, bảng chi tiết dưới (mở phiếu để xem dòng) (đóng góp)
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+// [2026-12-22 11:38 AM Võ Hoàng] BL-24 — UAT71: hộp nhận hàng lưu dở vào thanh phiếu dở (đi theo người qua máy chủ), mở lại đúng phiếu, ghi xong bỏ phiếu dở (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { boGiu, datGiu, layGiu, useMoLaiHopThoai, type GiuHopThoai } from '@/layout/WindowDock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { today } from '@/lib/format';
@@ -30,7 +33,7 @@ import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
 import { ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
-import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type CkDoc, type CkInput, type CkViec } from './api';
+import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type CkDoc, type CkInput, type CkViec, type NhanHangDo } from './api';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { PhieuChuyenKhoForm } from './PhieuChuyenKhoForm';
 import { NhanHangModal } from './NhanHangModal';
@@ -127,6 +130,10 @@ export function ChuyenKhoPage() {
   const [editing, setEditing] = useState<CkDoc | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [receiving, setReceiving] = useState<CkDoc | null>(null);
+  const [phieuDo, setPhieuDo] = useState<NhanHangDo | undefined>(undefined); // BL-24: hộp nhận đang mở từ phiếu dở
+  const { t } = useT();
+  const duong = useLocation().pathname;
+  const khoaDo = (id: string) => `ck-nhan:${id}`;
   // [2026-11-11 Nguyễn Văn Thủy] tích nhiều phiếu → Nhận đủ hàng loạt; nửa dưới hiện dòng hàng phiếu đang chọn (đóng góp)
   // [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: ô tích dùng useChonDong (khai sau `rows`), Trạng thái là trường của ngăn Bộ lọc (đóng góp)
   const bl = useBoLoc({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
@@ -200,6 +207,7 @@ export function ChuyenKhoPage() {
       // [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu → báo phiếu trả nháp vừa lập (đóng góp)
       const moi = (d.returns ?? []).filter((x) => !(receiving?.returns ?? []).some((y) => y.id === x.id));
       if (moi.length) setBao(`Phiếu ${d.docNo}: nhận thiếu — đã lập phiếu chuyển trả nháp ${moi.map((x) => x.docNo).join(', ')} (${d.toBranchCode} → ${d.fromBranchCode}). Mở phiếu trả để duyệt xuất.`);
+      boGiu(khoaDo(d.id)); setPhieuDo(undefined); // BL-24: ghi xong thì phiếu dở hết việc
       after(d); setReceiving(null); if (editing?.id === d.id) { setEditing(d); setFormKey((k) => k + 1); }
     },
   });
@@ -237,7 +245,30 @@ export function ChuyenKhoPage() {
     setBao(`Đã nhận đủ ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa nhận được — ${loi.slice(0, 5).join('; ')}` : ''}`);
   };
   const open = async (row: CkDoc, edit = false) => { if (edit) openNextInEdit(); setEditing(await ckApi.get(row.id)); setFormKey((k) => k + 1); };
-  const openReceive = async (row: CkDoc) => { receive.reset(); setReceiving(await ckApi.get(row.id)); };
+  /** Mở hộp nhận; có phiếu dở của phiếu này (trên máy / kéo từ máy chủ) thì mở từ phiếu dở — luôn đọc phiếu mới nhất để so gốc (UAT71). */
+  const openReceive = async (row: Pick<CkDoc, 'id'>, pd?: NhanHangDo) => {
+    receive.reset();
+    const d = await ckApi.get(row.id);
+    setPhieuDo(pd ?? (layGiu('ck-nhan', duong).find((x) => (x.draft as NhanHangDo | null)?.docId === row.id)?.draft as NhanHangDo | undefined));
+    setReceiving(d);
+  };
+  /** Lưu dở hộp nhận: chưa cộng tồn, chưa vào sổ; nơi của phiếu = chi nhánh / kho nhận (giữ nguyên dù đổi ghế, FR68). */
+  const luuDoNhan = async (doc: CkDoc, pd: NhanHangDo) => {
+    // nuot-loi: không đọc được danh sách chi nhánh thì phiếu dở chỉ thiếu mã chi nhánh (máy chủ coi như phiếu không có nơi)
+    const cn = await qc.fetchQuery({ queryKey: ['branches'], queryFn: () => api.get<{ id?: string | number; code: string }[]>('/api/v1/branches'), staleTime: 60_000 }).catch(() => []);
+    const branchId = cn.find((b) => b.code === doc.toBranchCode)?.id;
+    const ban: GiuHopThoai = { key: khoaDo(doc.id), kind: 'ck-nhan', tab: duong, label: `${t('phieudo.nhan.nhan_hang')} ${doc.docNo}`, dirty: true, minimized: true, draft: pd, at: Date.now(),
+      baseRev: pd.baseRev, docRef: `ck:${doc.id}`, noi: { branchCode: doc.toBranchCode, warehouse: doc.toWarehouse, ...(branchId !== undefined ? { branchId: String(branchId) } : {}) } };
+    datGiu(ban);
+    setReceiving(null); setPhieuDo(undefined);
+  };
+  useMoLaiHopThoai('ck-nhan', duong, (list) => { const g = list[list.length - 1]?.draft as NhanHangDo | undefined; if (g?.docId) void openReceive({ id: g.docId }, g); });
+  useEffect(() => {
+    // Bấm ô phiếu dở ở thanh dưới khi đang ở màn này: mở lại hộp nhận của phiếu đó.
+    const mo = (e: Event) => { const g = (e as CustomEvent<GiuHopThoai>).detail; const pd = g?.kind === 'ck-nhan' ? (g.draft as NhanHangDo | null) : null; if (pd?.docId) void openReceive({ id: pd.docId }, pd); };
+    window.addEventListener('ketoan:mo-phieu-do', mo);
+    return () => window.removeEventListener('ketoan:mo-phieu-do', mo);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const boNhan = async (r: CkDoc) => { if (await hoiXacNhan({ tieuDe: `Bỏ nhận ${r.docNo}`, noiDung: r.receipts?.[r.receipts.length - 1]?.kind === 'settle' ? `Bỏ biên bản chênh lệch (lần ${r.receipts.length}): phần đó trở lại hàng đang chuyển, chứng từ của biên bản bị huỷ.` : r.receipts && r.receipts.length > 1 ? `Bỏ lần nhận cuối (lần ${r.receipts.length}): tồn bên nhận trừ lại phần của lần đó.` : 'Tồn bên nhận sẽ trừ lại, phiếu về chờ nhận.', dongY: 'Bỏ nhận', nguyHiem: true })) act.mutate({ kind: 'unreceive', id: r.id }); };
   const tuChoi = async (r: CkDoc) => { const l = await hoiNhap({ tieuDe: `Từ chối nhận ${r.docNo}`, noiDung: 'Huỷ phần xuất, tồn bên chuyển được trả lại.', nhan: 'Lý do', toiThieu: 1, dongY: 'Từ chối', nguyHiem: true }); if (l !== null) act.mutate({ kind: 'reject', id: r.id, reason: l }); };
   const huy = async (r: CkDoc) => { const l = await hoiNhap({ tieuDe: `Huỷ phiếu chuyển kho ${r.docNo}`, noiDung: 'Tồn hai bên trả lại như trước khi chuyển (đảo bút toán), phiếu giữ để tra cứu.', nhan: 'Lý do huỷ', dongY: 'Huỷ phiếu', nguyHiem: true }); if (l !== null) act.mutate({ kind: 'cancel', id: r.id, reason: l }); };
@@ -330,7 +361,8 @@ export function ChuyenKhoPage() {
         else if (x.ma === 'tinh_gia') void (async () => { if (await hoiXacNhan({ tieuDe: x.ten, noiDung: 'Tính lại giá vốn cả tháng của phiếu (mọi mặt hàng). Giá xuất của phiếu đổi theo, không sinh phiếu mới.', dongY: 'Tính lại' })) { await api.post('/api/v1/inventory/costing', { period: r.docDate.slice(0, 7) }); setBao(`Đã tính lại giá vốn tháng ${r.docDate.slice(5, 7)}/${r.docDate.slice(0, 4)}.`); void refresh(); } })();
       }} />}
       {bienBan && <BienBanModal doc={bienBan} saving={settle.isPending} error={settle.error} onOk={(b) => settle.mutate(b)} onClose={() => setBienBan(null)} />}
-      {receiving && <NhanHangModal doc={receiving} saving={receive.isPending} error={receive.error} onOk={(b) => receive.mutate(b)} onClose={() => setReceiving(null)} />}
+      {receiving && <NhanHangModal key={`${receiving.id}:${receiving.rev ?? ''}:${phieuDo?.baseRev ?? ''}`} doc={receiving} phieuDo={phieuDo} saving={receive.isPending} error={receive.error} onOk={(b) => receive.mutate(b)}
+        onLuuDo={(pd) => void luuDoNhan(receiving, pd)} onClose={() => { setReceiving(null); setPhieuDo(undefined); }} />}
     </>
   );
 }
