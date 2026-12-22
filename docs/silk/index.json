@@ -481,9 +481,15 @@
         "05-2/BK-QTT",
         "05-3/BK-QTT",
         "05-1/PBT-KK-TNCN",
-        "statutory form"
+        "statutory form",
+        "chức vụ",
+        "phân quyền theo chức vụ",
+        "nơi làm việc",
+        "tài khoản đăng nhập",
+        "position",
+        "role assignment"
       ],
-      "version": "0.6.0",
+      "version": "0.7.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -492,7 +498,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "8ca7aa66e5f6a3d323bd93a1b77a6f13e33bcc49",
+      "commit": "87e87ad9aa22ed07970b189ed5631bce1b8e470f",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
