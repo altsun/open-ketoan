@@ -71,6 +71,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Đợt trả lương** (tối đa 4): tên đợt, ngày trả (1–31; tháng không đủ ngày thì lấy ngày cuối tháng), tháng trả (cùng tháng của kỳ / tháng sau), loại đợt (tạm ứng qua NSU15 / chi lương còn lại qua lệnh chi NSU16). Ví dụ trả 2 lần: đợt 1 ngày 30 cùng tháng, tạm ứng lương cứng; đợt 2 ngày 15 tháng sau, chi lương và thưởng còn lại. Đợt chỉ để nhắc, không tự chi; chưa khai đợt nào thì không nhắc trả lương. Bấm **Lưu đợt trả lương** (lưu cả danh sách).
    - **Danh mục vùng lương**: bấm **+ Thêm vùng**, đặt mã (vd `HN-NT`, không đổi sau khi lập), tên nơi làm việc (vd "Nội thành Hà Nội") và chọn vùng pháp lý I–IV. Mức tiền từng vùng vẫn lấy ở thư viện tham số pháp lý. Sửa vùng pháp lý của một mục → mọi hồ sơ đang gắn mục đổi theo (màn báo số hồ sơ đổi); bảng lương đã tính giữ số cũ. Không xoá, bỏ tích **Còn dùng** để ngừng.
    Hai khối đợt trả lương và vùng lương cần quyền `nhan-su:cai-dat-sua` (chủ đơn vị, kế toán trưởng) và quyền mọi chi nhánh.
+   - **Chức vụ** <!-- [2026-12-22 10:32 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp) -->: chức vụ lấy từ vai trò loại *vị trí công việc* ở màn phân quyền (Người dùng → Vai trò). Lập / sửa quyền của vai ở đó, rồi bấm **Đồng bộ từ vai trò** (cần quyền phân quyền). Với mỗi chức vụ bấm sửa để chọn **cấp đơn vị** (các tên cấp đang có ở Cơ cấu tổ chức, hoặc *Mọi cấp*) và **cách chọn**: một đơn vị (vd bán hàng → một cửa hàng), nhiều đơn vị (leader → nhiều cửa hàng), một đơn vị gồm cả cây con (giám đốc → một vùng). Bỏ tích **Còn dùng** để không chọn mới cho hồ sơ.
 4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Đặt khoá **phải trả người lao động = 33411** và **KPCĐ = 3382** theo chốt của kế toán trưởng. Các khoá khác chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
@@ -98,6 +99,12 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Hồ sơ**: mã đã có hồ sơ thì chỉ ô có giá trị được ghi đè, ô trống giữ nguyên (người phụ thuộc giữ nguyên); mã chưa có thì thêm hồ sơ. Chọn chế độ Thêm mới / Cập nhật / Cả hai. Mã chưa có ở DM04 được thêm vào DM04 khi bạn có quyền danh mục; không có quyền thì dòng đó báo lỗi. Sửa số tài khoản qua Excel cũng thành yêu cầu chờ duyệt (NSU14).
    - **Người phụ thuộc**: **Thêm ▾ → Người phụ thuộc từ Excel**. Mỗi dòng một người của một nhân viên đã có hồ sơ; trùng CCCD (hoặc MST, không có giấy tờ thì trùng họ tên) với người đã khai thì thay thông tin, không thì thêm.
    - Ngày ghi dd/mm/yyyy, tháng mm/yyyy; Có / Không ghi "Có", "Không" hoặc "x"; vùng ghi I–IV hoặc 1–4.
+8. **Chức vụ và tài khoản đăng nhập** <!-- [2026-12-22 10:32 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp) -->:
+   - Chọn **Chức vụ** (mỗi người một chức vụ), rồi chọn **Nơi làm việc**: danh sách chỉ hiện đơn vị đúng cấp của chức vụ, có ô tìm và đường dẫn trong cây (vd *Công ty / Vùng Bắc*). Chức vụ nhiều đơn vị thì tích nhiều cửa hàng.
+   - Nhập **Email đăng nhập** để lập tài khoản. Người lưu không có quyền phân quyền: tài khoản ở trạng thái **Chờ cấp** (nháp), chưa vào danh sách Người dùng.
+   - Người có quyền phân quyền lưu hồ sơ (nhập mật khẩu của mình để xác nhận): phần mềm tạo người dùng và gán quyền của chức vụ tại đúng nơi làm việc, trạng thái thành **Đã cấp**. Mật khẩu tạm hiện **một lần**, bấm **Chép** để gửi nhân viên; nhân viên đổi mật khẩu ở lần đăng nhập đầu. Không cấp được vai có quyền cao hơn quyền của chính người cấp.
+   - Đổi chức vụ hoặc nơi làm việc: tài khoản về **Chờ cấp**; người có quyền lưu lại thì quyền cũ tự thu hồi, quyền mới được gán. Quyền cấp tay ở màn Vai trò không bị đụng.
+   - Đã có tài khoản thì đổi email ở **Người dùng (HT01)**, không đổi ở hồ sơ.
 
 ## 3. Hợp đồng lao động (NSU03)
 
@@ -387,6 +394,7 @@ Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung
    - **Còn lệch thì không nộp được.** Thường do người tăng / giảm chưa báo D02-LT, sai mức đóng, hoặc truy đóng: sửa ở hồ sơ / hợp đồng / bảng lương kỳ sau, rồi nhập lại số C12. Lệch có lý do (vd C12 đã tính người tăng tháng sau) thì **kế toán trưởng / chủ đơn vị** ghi **Lý do chấp nhận lệch** → nộp được theo số trên bảng lương. Sửa số C12 sau khi chấp nhận thì phải chấp nhận lại.
    - Chưa nhập C12 của kỳ thì vẫn nộp được (cột ghi "Chưa nhập C12").
    - Ô **Số dư sổ — tài khoản** (vd `33831,3384,3386`) → **Xem số dư**: số dư Có tới cuối kỳ của các chi nhánh trong đơn vị, đặt cạnh số *Còn phải nộp cuối kỳ* trên C12 để tham khảo; không chặn.
+   - **Nhập Excel C12-TS** <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) --> (thẻ Phải nộp, nút Nhập Excel, cần quyền lập chi lương): tải tệp mẫu, máy điền sẵn các đơn vị đang dùng của kỳ đang xem. Mỗi dòng một đơn vị BHXH × kỳ: mã đơn vị (khai ở NSU09), kỳ `mm/yyyy`, số BHXH, BHYT, BHTN, số còn phải nộp cuối kỳ (không bắt buộc), ghi chú. Chép số từ bản C12-TS vào tệp. Kỳ đã có số thì ghi đè như sửa ở Đối chiếu C12 (lý do chấp nhận lệch cũ bị bỏ). Bấm **Kiểm tra** để xem dòng sai trước khi ghi.
 4. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
 5. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
 6. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung).
@@ -396,6 +404,7 @@ Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung
    - Ghi sổ bảng lương tháng của kỳ trả thì máy gửi kèm phiếu Nợ 3383 / Có 334 cho từng dòng (bước 4), số còn phải chi của người đó cộng thêm — lệnh chi (bước 5) trả luôn. Khoản này không vào chi phí, không tính thuế TNCN, không tính BH.
    - Bảng của kỳ trả đã ghi sổ thì không thêm / sửa / huỷ được dòng của kỳ đó: bỏ ghi sổ bảng lương trước, hoặc chọn kỳ trả sau.
    - Tiền BHXH chuyển về tài khoản doanh nghiệp: lập **phiếu thu ở Quỹ** như thường (Nợ 1121 / Có 3383, đối tượng cơ quan BHXH). Module không ghi khoản thu này.
+   - **Nhập Excel danh sách C70a-HD** <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) --> (thẻ Trả thay lương, nút Nhập Excel): mỗi dòng một người theo một quyết định: mã nhân viên, loại (*Ốm đau*, *Thai sản*, *Dưỡng sức phục hồi sức khoẻ*), số và ngày quyết định, số ngày (không bắt buộc), số tiền, kỳ trả `mm/yyyy`. Chỉ thêm dòng mới: cùng người, cùng loại, cùng số quyết định đã có thì báo trùng, sửa ở màn.
 
 Chi nhánh chưa thuộc đơn vị BHXH nào thì vẫn nộp BH lẻ theo bảng ở NSU05 (bước 7); NSU17 nêu các chi nhánh đó dưới bảng.
 
@@ -598,6 +607,17 @@ Cột **Cần xử lý** báo người đang giảm trừ mà **chưa có MST**,
 
 <!-- [2026-12-18 09:50 AM khanhtd] PHASE-044 — G22: danh sách cần đăng ký người phụ thuộc, thẻ Chưa có MST (đóng góp) -->
 Cột **Đăng ký thuế** và **Ngày nộp** lấy từ hồ sơ. Người đang giảm trừ hoặc sắp hết hạn mà chưa ở trạng thái *Đã đăng ký* được đánh dấu **Cần đăng ký** ở cột Cần xử lý. Lọc **Cần đăng ký** để có danh sách gửi cơ quan thuế; lọc *Chưa đăng ký* / *Đã nộp* để theo dõi từng bước. Dòng tổng đếm số người chưa đăng ký và số người đã nộp chờ kết quả. Cơ quan thuế cấp xong thì sửa hồ sơ sang *Đã đăng ký*. Xuất tệp theo mẫu của cổng thuế chưa làm, chờ mẫu tệp (NT-NS-009).
+
+### Bảng kê người phụ thuộc mẫu 20-ĐKT-TH (NSU18) <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->
+
+Thẻ **Mẫu 20-ĐKT-TH** (cần quyền lập tờ khai thuế TNCN, vì có số định danh) liệt kê người phụ thuộc đang giảm trừ hoặc sắp hết hạn tại tháng xem mà còn *Chưa đăng ký* (đã nộp, chờ kết quả thì không kê lại). Chọn mục ở Bộ lọc:
+
+- **Mục 3.1**: người chưa có MST, đăng ký lần đầu. Cột theo mẫu: họ tên, ngày sinh, quốc tịch, số định danh, hộ chiếu, địa chỉ, quan hệ, tên và MST của nhân viên, thời gian giảm trừ.
+- **Mục 3.2**: người đã có MST. Cột thêm MST người phụ thuộc; ngày sinh, số định danh để trống theo ghi chú của mẫu (chỉ ghi khi thay đổi).
+- Cột **Cần bổ sung** nêu ô hồ sơ còn thiếu (số định danh, ngày sinh, MST nhân viên): sửa ở NSU02 trước khi kê.
+- Quốc tịch, hộ chiếu, địa chỉ, cột (14)–(17) hồ sơ chưa lưu nên để trống; người lập tự điền.
+
+Bấm **Xuất Excel**, chép từng dòng sang bảng kê tải trên cổng thuế để cổng tạo tệp XML. Nộp xong, đổi trạng thái người phụ thuộc ở NSU02 sang *Đã nộp* để người đó rời bảng kê.
 
 ### Chi phí nhân sự / doanh thu (NSU18)
 

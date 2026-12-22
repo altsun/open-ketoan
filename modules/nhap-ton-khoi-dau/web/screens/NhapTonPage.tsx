@@ -10,7 +10,7 @@
  */
 import { useMemo, useState } from 'react';
 import { ChungTuKeToan, DataGrid, Empty, ErrorBox, Field, FormGrid, KpiCards, Modal, NgayInput, NhapExcel, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
-import { COT_TEP, TEN_TOI_DA, theoLo, chuanHoa, chuanTen, docDong, dungCay, khoaNhom, dvtTheoDanhMuc, kyGiaVon, lapKeHoach, loiDong, timCapGop, tonNhapTay, ghiChuCanTon, docKhoaPhieu, type CapGop, type DongNhap, type DongTep, type Dich, type HangGhi } from '../lib/nhap-ton';
+import { COT_TEP, TEN_TOI_DA, theoLo, chuanHoa, chuanTen, docDong, dungCay, khoaNhom, dvtTheoDanhMuc, kyGiaVon, lapKeHoach, loiDong, timCapGop, tonCapKhop, tonNhapTay, ghiChuCanTon, docKhoaPhieu, type CapGop, type DongNhap, type DongTep, type Dich, type HangGhi } from '../lib/nhap-ton';
 
 interface Kho { code: string; name: string; branchCode: string; isActive: boolean }
 interface BangGia { code: string; name: string; isAuto?: boolean; isActive?: boolean }
@@ -201,6 +201,15 @@ export function NhapTonPage() {
     { key: 'ten', header: T('cap.col.ten'), width: 240, value: (c) => dongCua(c.nho)?.ten ?? '' },
     { key: 'nho', header: T('cap.col.nho'), width: 170, value: (c) => `${c.nho} · ${dongCua(c.nho)?.giaBan ?? '—'}` },
     { key: 'lon', header: T('cap.col.lon'), width: 170, value: (c) => `${c.lon} · ${dongCua(c.lon)?.giaBan ?? '—'}` },
+    // [2026-12-22 11:30 AM Võ Hoàng] NGHIEM-THU — NT-KHO-018: cột tồn hai dòng của cặp, báo lệch khi dòng ĐVT lớn không khớp tồn ĐVT nhỏ (đóng góp)
+    { key: 'ton', header: T('cap.col.ton'), width: 200, noFilter: true,
+      value: (c) => `${dongCua(c.nho)?.tonGhi ?? 0} · ${dongCua(c.lon)?.tonGhi ?? 0}`,
+      render: (c) => {
+        const nho = dongCua(c.nho); const lon = dongCua(c.lon);
+        if (!nho || !lon) return null;
+        const khop = tonCapKhop(nho, lon, c.tiLe);
+        return <span style={khop ? undefined : { color: 'var(--danger, #c0392b)', fontWeight: 600 }} title={khop ? T('cap.ton_khop') : T('cap.ton_lech')}>{nho.tonGhi.toLocaleString('vi-VN')} · {lon.tonGhi.toLocaleString('vi-VN')}{khop ? '' : ' ⚠'}</span>;
+      } },
     { key: 'tiLe', header: T('cap.col.ti_le'), width: 100, noFilter: true, value: (c) => String(c.tiLe ?? ''),
       render: (c) => <input className="input" type="number" min={2} step={1} aria-label={T('cap.ti_le_of', { ma: c.nho })} placeholder={c.tiLeGoiY ? String(c.tiLeGoiY) : ''} value={c.tiLe ?? ''} onChange={(e) => suaCap(c.nho, { tiLe: e.target.value ? Number(e.target.value) : null })} style={{ ...O, textAlign: 'right' }} /> },
     { key: 'dvtLon', header: T('cap.col.dvt_lon'), width: 130, noFilter: true, render: (c) => chonDvt(c.dvtLon, (v) => suaCap(c.nho, { dvtLon: v }), T('cap.dvt_of', { ma: c.nho })) },
@@ -298,6 +307,7 @@ export function NhapTonPage() {
                   </Field>
                 </FormGrid>
                 {chan.length > 0 && <div className="alert alert-warn">{T('chan.title')}: {[...new Set(chan.map(ten))].map((k) => T(`chan.${k}`, { n: chan.filter((x) => ten(x) === k).length })).join('; ')}</div>}
+                {kh.lech.length > 0 && <div className="alert alert-warn">{T('cap.lech_ghi', { n: kh.lech.length, ma: kh.lech.slice(0, 5).join(', ') })}</div>}
                 {dang && <p className="muted">{dang}</p>}
                 <div className="row" style={{ gap: 8 }}>
                   <button type="button" className="btn btn-primary" disabled={chan.length > 0 || Boolean(dang)} onClick={() => setHoi(true)}>{T('ghi.button')}</button>

@@ -11,8 +11,9 @@
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: cột C12-TS ở Phải nộp, nút Đối chiếu C12 (đóng góp)
 // [2026-12-17 03:07 PM khanhtd] PHASE-044 — G12 / NT-NS-006: thẻ Trả thay lương — thêm / sửa / huỷ trợ cấp BHXH trả thay (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02FormRow, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
+import { nhapC12, nhapTraThay } from '../nhap-excel';
 import { C12Form } from './C12Form';
 import { NopBhForm } from './NopBhForm';
 import { TraThayDoiChieu } from './TraThayDoiChieu';
@@ -59,6 +60,7 @@ export function NopBhPage() {
   const [unitId, setUnitId] = useState('');
   const [paying, setPaying] = useState<UnitDue | null>(null);
   const [c12, setC12] = useState<UnitDue | null>(null);
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
   const [benefit, setBenefit] = useState<Benefit | 'new' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,6 +135,10 @@ export function NopBhPage() {
           ['tra-thay', <span title="Trợ cấp ốm đau, thai sản BHXH duyệt, trả cùng bảng lương tháng của kỳ trả">Trả thay lương</span>],
         ]} />
         <ThanhDanhSach lamMoi={() => void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] })} bang={nb}
+          // [2026-12-22 09:45 AM khanhtd] PHASE-044 — G11 / G12: nút Nhập Excel số C12-TS (thẻ Phải nộp), trợ cấp C70a-HD (thẻ Trả thay lương) (đóng góp)
+          nhapExcel={!can(P.chiLap) ? undefined
+            : tab === 'phai-nop' ? () => { setNotice(null); setNhap(nhapC12(api, units.data?.items ?? [], period, '/app/nhan-su/nop-bh')); }
+              : tab === 'tra-thay' ? () => { setNotice(null); setNhap(nhapTraThay(api, period, '/app/nhan-su/nop-bh')); } : undefined}
           them={tab === 'tra-thay' && can(P.chiLap) ? { chinh: { key: 'tra-thay', label: 'Thêm trợ cấp', onClick: () => { setNotice(null); setBenefit('new'); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Kỳ lương" /></label>
@@ -251,6 +257,7 @@ export function NopBhPage() {
           ]} />
       </div>}
       {benefit && <TraThayForm item={benefit === 'new' ? null : benefit} period={period} onClose={() => setBenefit(null)} onDone={(m) => { setNotice(m); setBenefit(null); chBen.boChon(); }} />}
+      {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] }); }} />}
       {c12 && <C12Form unitId={c12.unit.id} unitCode={c12.unit.code} period={c12.period} onClose={() => setC12(null)} onDone={(m) => setNotice(m)} />}
       {paying && <NopBhForm due={paying} onClose={() => setPaying(null)} onDone={(m, id) => { setNotice(m); chDue.boChon(); setTab('phieu'); setOpen(id); }} />}
     </div>
