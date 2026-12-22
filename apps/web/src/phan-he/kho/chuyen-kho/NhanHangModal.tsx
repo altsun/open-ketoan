@@ -15,7 +15,8 @@ import { NumInput } from '@/components/ui';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { KhungThongTin, NhomThongTin, PhanPhieu } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
-import { conCho, daXuLy, qtyText, soSanhNhanHang, viDate, type CkDoc, type NhanHangDo } from './api';
+import { conCho, daXuLy, qtyText, soSanhNhanHang, viDate, type CkDoc, type DongGocDoi, type NhanHangDo } from './api';
+import { BangNho } from '@/components/khung/BangNho';
 import { NgayInput } from '@/components/NgayInput';
 import { useT } from '@bizcity/web-shell/i18n';
 
@@ -62,10 +63,12 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
       {gocDoi.doi && (
         <div className="alert alert-bad bl24-goc-doi" role="alert">
           <div>{t('phieudo.nhan.goc_doi')}</div>
-          <table className="bl24-so-sanh" style={{ margin: '6px 0', borderCollapse: 'collapse', fontSize: 12.5 }} cellPadding={4}>
-            <thead><tr><th>{t('phieudo.nhan.cot_ma')}</th><th>{t('phieudo.nhan.cot_cho_luc_luu')}</th><th>{t('phieudo.nhan.cot_cho_nay')}</th><th>{t('phieudo.nhan.cot_nhap_do')}</th></tr></thead>
-            <tbody>{gocDoi.dong.map((d) => <tr key={d.lineKey}><td className="mono">{d.sku}</td><td>{qtyText(d.choLucLuu)}</td><td><b>{qtyText(d.choBayGio)}</b></td><td>{qtyText(d.nhapDo)}</td></tr>)}</tbody>
-          </table>
+          <BangNho<DongGocDoi> rows={gocDoi.dong} rowKey={(d) => d.lineKey} columns={[
+            { key: 'sku', header: t('phieudo.nhan.cot_ma'), render: (d) => <span className="mono">{d.sku}</span> },
+            { key: 'choLucLuu', header: t('phieudo.nhan.cot_cho_luc_luu'), type: 'number', render: (d) => qtyText(d.choLucLuu) },
+            { key: 'choBayGio', header: t('phieudo.nhan.cot_cho_nay'), type: 'number', render: (d) => <b>{qtyText(d.choBayGio)}</b> },
+            { key: 'nhapDo', header: t('phieudo.nhan.cot_nhap_do'), type: 'number', render: (d) => qtyText(d.nhapDo) },
+          ]} />
           <button type="button" className="btn btn-sm" onClick={dungSoMoi}>{t('phieudo.nhan.dung_so_moi')}</button>
         </div>
       )}

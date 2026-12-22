@@ -38,7 +38,7 @@ function DongCuaToi({ r, nguoi, giaoDuoc }: { r: GiuHopThoai; nguoi: { id: strin
               {nguoi.map((n) => <option key={n.id} value={n.id}>{n.fullName}</option>)}
             </select>
             : <input className="input" aria-label={t('phieudo.ma_nguoi')} placeholder={t('phieudo.ma_nguoi')} value={to} onChange={(e) => setTo(e.target.value)} />}
-          <button type="button" className="btn btn-sm" disabled={dang || !/^\d{1,18}$/.test(to.trim())} onClick={() => void giao()}>{t('phieudo.giao')}</button>
+          <button type="button" className="btn btn-sm" disabled={dang || !/^\d{1,18}$/.test(to.trim())} title={dang ? t('phieudo.dang_giao') : !/^\d{1,18}$/.test(to.trim()) ? t('phieudo.giao_tip') : undefined} onClick={() => void giao()}>{t('phieudo.giao')}</button>
         </span>
       )}
       {loi && <div className="text-bad" role="alert">{loi}</div>}
