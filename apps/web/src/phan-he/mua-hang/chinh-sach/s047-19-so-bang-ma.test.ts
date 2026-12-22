@@ -10,6 +10,8 @@ import { datOLoc, type OLocBc } from './BaoCaoThe';
 import { boMucTrung } from './ChinhSachPage';
 import { gonTien, phuDaHachToan } from './TongQuanCs';
 import { RuleEditor } from './quyTac';
+import { lopBadgeHd, tinhTrangHd } from '../du-lieu';
+import { boCanhBao } from '../hoa-don/NhapHoaDon';
 
 describe('S047-19 lát A — chính sách mua', () => {
   it('BaoCaoThe: ô lọc ghi vào đúng trường như cách đọc nhãn cũ, nhãn đổi (tiếng Anh) vẫn đúng', () => {
@@ -53,5 +55,34 @@ describe('S047-19 lát A — chính sách mua', () => {
     expect(ve('en', 'trade_support', { cs: 'CS09', amount: 900_000 })).toContain(', excl. VAT');
     const ck = ve('vi', 'trade_discount', { amount: 100_000 });
     expect(ck).not.toMatch(/<span class="muted">đ<\/span>/);
+  });
+});
+
+describe('S047-19 lát B — màn dùng mã máy chủ gửi', () => {
+  type Hd = { status: 'draft' | 'pending' | 'active' | 'liquidated' | 'cancelled'; endDate: string | null };
+  const hom = '2026-12-22';
+  const chuCu = (c: Hd) => (c.status === 'draft' ? 'Nháp' : c.status === 'pending' ? 'Chờ duyệt' : c.status === 'cancelled' ? 'Đã huỷ' : c.status === 'liquidated' ? 'Đã thanh lý' : c.endDate && c.endDate < hom ? 'Hết hiệu lực' : 'Đang hiệu lực');
+  const MAU: Hd[] = (['draft', 'pending', 'active', 'liquidated', 'cancelled'] as const).flatMap((status) => [null, '2026-12-21', hom, '2027-01-01'].map((endDate) => ({ status, endDate })));
+  it('HopDongPage / PhieuMuaForm: màu nhãn, dòng hết hiệu lực, cảnh báo hợp đồng giống hệt cách so chữ cũ', () => {
+    for (const c of MAU) {
+      const statusText = chuCu(c);
+      const badgeCu = statusText === 'Đang hiệu lực' ? 'badge-ok' : statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray';
+      // có mã từ máy chủ (statusKey) và bản cũ thiếu mã: cùng kết quả
+      for (const statusKey of [undefined, tinhTrangHd(c, hom)]) {
+        const k = tinhTrangHd({ ...c, statusKey }, hom);
+        expect(lopBadgeHd(k), JSON.stringify(c)).toBe(badgeCu);
+        expect(k === 'expired', JSON.stringify(c)).toBe(statusText === 'Hết hiệu lực');
+        expect(k !== 'active', JSON.stringify(c)).toBe(statusText !== 'Đang hiệu lực');
+      }
+    }
+  });
+  it('NhapHoaDon: nhập ngày thì bỏ đúng cảnh báo thiếu ngày theo mã, chữ đã dịch vẫn bỏ được', () => {
+    const x = { warnings: ['Thiếu số hoá đơn', 'Thiếu ngày hoá đơn', 'Cộng dòng 1 khác'], warningCodes: ['thieu-so', 'thieu-ngay', 'lech-tien-hang'] };
+    const cu = x.warnings.filter((w) => w !== 'Thiếu ngày hoá đơn');
+    expect(boCanhBao(x, 'thieu-ngay')).toEqual({ warnings: cu, warningCodes: ['thieu-so', 'lech-tien-hang'] });
+    const en = { ...x, warnings: ['Missing invoice number', 'Missing invoice date', 'Line total differs'] };
+    expect(boCanhBao(en, 'thieu-ngay').warnings).toEqual(['Missing invoice number', 'Line total differs']);
+    // máy chủ cũ chưa gửi mã: giữ nguyên, không đoán theo chữ
+    expect(boCanhBao({ warnings: x.warnings }, 'thieu-ngay').warnings).toEqual(x.warnings);
   });
 });
