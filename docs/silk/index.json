@@ -487,9 +487,12 @@
         "nơi làm việc",
         "tài khoản đăng nhập",
         "position",
-        "role assignment"
+        "role assignment",
+        "nghỉ việc khoá tài khoản",
+        "thu hồi quyền",
+        "revoke access on termination"
       ],
-      "version": "0.7.0",
+      "version": "0.8.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -498,7 +501,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "87e87ad9aa22ed07970b189ed5631bce1b8e470f",
+      "commit": "8c334c9db94530b4637c70b7f9078c07d36ce54c",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
