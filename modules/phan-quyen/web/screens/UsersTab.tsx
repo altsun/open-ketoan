@@ -7,10 +7,10 @@
  * Thẻ DANH SÁCH TÀI KHOẢN: tên, email, nhóm quyền, chi nhánh làm việc, trạng thái. Sửa = hộp Tài khoản; Nhân bản = Thêm tài khoản chép phân quyền + chi nhánh.
  * Ngày sửa / Người sửa = lần đổi quyền gần nhất của tài khoản theo nhật ký.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DataGrid, Empty, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ROLE_TEXT } from '../lib/matrix';
-import { cotChucNang, NutLamMoi, OChucNang } from './NutChung';
+import { cotChucNang, NutCot, NutLamMoi, OChucNang } from './NutChung';
 import { SuaTaiKhoan, ThemTaiKhoan, type MauTaiKhoan, type PhanCong, type TaiKhoan } from './SuaTaiKhoan';
 import { laRieng } from '../lib/luu-quyen';
 import { docLichSu, gio, KHOA_LICH_SU, lanDoi, tenNguoi } from '../lib/nhat-ky';
@@ -21,6 +21,7 @@ const CHUA_GIAO = 'Chưa giao';
 export function UsersTab({ initialUserId = null }: { initialUserId?: string | null } = {}) {
   const api = useApi();
   const qc = useQueryClient();
+  const cotRef = useRef<(() => void) | null>(null);
   const [q, setQ] = useState('');
   const [loc, setLoc] = useState('');
   const [them, setThem] = useState<{ mau?: MauTaiKhoan } | null>(null);
@@ -59,10 +60,11 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
         </select>
         <input className="input" style={{ maxWidth: 240 }} placeholder="Tìm kiếm" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="button" className="btn btn-primary btn-sm" onClick={() => setThem({})}>+ Thêm</button>
+        <NutCot cot={cotRef} />
         <NutLamMoi onClick={() => void qc.invalidateQueries({ queryKey: ['phan-quyen'] })} />
       </div>
       {users.isLoading ? <Loading /> : users.error ? <ErrorBox error={errorText(users.error)} /> : !list.length ? <Empty /> : (
-        <DataGrid rows={list} rowKey={(u) => String(u.id)} footerLabel={false} maxHeight="none" storageKey="ht12-tai-khoan"
+        <DataGrid rows={list} rowKey={(u) => String(u.id)} footerLabel={false} maxHeight="none" columnsRef={cotRef} storageKey="ht12-tai-khoan"
           rowClassName={(u) => (u.isActive ? '' : 'muted')} columns={[
           { key: 'fullName', header: 'Tên tài khoản', render: (u) => <a href="#" onClick={(e) => { e.preventDefault(); setSua(u.id); }}>{u.fullName}</a> },
           { key: 'email', header: 'Email' },
@@ -80,7 +82,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
           ]} />),
         ]} />
       )}
-      {them ? <ThemTaiKhoan mau={them.mau} onClose={() => setThem(null)} /> : null}
+      {them ? <ThemTaiKhoan mau={them.mau} toanDonVi={toanDonVi} onClose={() => setThem(null)} /> : null}
       {dangSua ? <SuaTaiKhoan key={dangSua.id} u={dangSua} cua={pcCua(dangSua.id)} toanDonVi={toanDonVi} onClose={() => setSua(null)} /> : null}
     </div>
   );

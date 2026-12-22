@@ -53,7 +53,11 @@ function useGhi() {
   return { chay, ban, o };
 }
 
-export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[]; onClose: () => void }) {
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Nhân bản dùng chung hộp này (cùng bố cục vai trò + chi nhánh), `moi` = tài khoản chưa có (đóng góp)
+/** Thêm mới: `moi` khai Toàn đơn vị ban đầu và tên tài khoản mẫu (Nhân bản); `u` / `cua` là khởi điểm để tick sẵn. */
+interface MoiTaiKhoan { toan: boolean; tu?: string }
+
+export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[]; onClose: () => void; moi?: MoiTaiKhoan }) {
   const api = useApi();
   const qc = useQueryClient();
   const ghi = useGhi();
@@ -69,13 +73,17 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
   /** Nhóm đang giữ (đã lưu): nhóm chính trên tài khoản + nhóm được gán (Quyền riêng hiện riêng). */
   const daCo = [...new Set([...(chu || u.role === 'staff' ? [] : [u.role]), ...cua.map(maVai).filter((x): x is string => !!x && !laRieng(x))])];
   const [ten, setTen] = useState(u.fullName);
+  const [email, setEmail] = useState(u.email);
+  const [matKhau, setMatKhau] = useState('');
+  /** Vai trò chính ghi trên tài khoản: tài khoản mới tạo là Nhân viên, các vai trò tick được gán theo Chi nhánh làm việc. */
+  const chinh = moi ? 'staff' : u.role;
   const [vai, setVai] = useState<Set<string> | null>(null);
   const chonVai = vai ?? new Set(daCo);
   const ganCuaVai = (ma: string) => cua.filter((p) => maVai(p) === ma).map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }));
   const goc = useMemo(() => chonTuGan(cua.map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }))), [cua]);
   const [sua, setSua] = useState<BoChon | null>(null);
   const chon: BoChon = sua ?? goc;
-  const laToanGoc = toanDonVi.includes(String(u.id));
+  const laToanGoc = moi ? moi.toan : toanDonVi.includes(String(u.id));
   const [toan, setToan] = useState(laToanGoc);
   const [q, setQ] = useState('');
   const [mo, setMo] = useState<Record<string, boolean>>({});
@@ -91,7 +99,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
   const thucTe = useMemo(() => {
     const m = matrix.data;
     if (!m) return null;
-    const nhom = chu ? ['owner'] : [...new Set([...chonVai, ...(u.role !== 'staff' && !chonVai.has(u.role) ? ['staff'] : []), ...(rieng ? [rieng.code] : [])])];
+    const nhom = chu ? ['owner'] : [...new Set([...chonVai, ...(!chonVai.has(chinh) ? ['staff'] : []), ...(rieng ? [rieng.code] : [])])];
     const tu = new Map<string, string[]>();
     const cam = new Set<string>();
     for (const ma of nhom) {
@@ -127,41 +135,51 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
     ];
   };
   const doiVai = vai !== null && (vai.size !== daCo.length || daCo.some((x) => !vai.has(x)));
-  const doi = ten.trim() !== u.fullName || doiVai || sua !== null || toan !== laToanGoc;
+  const doi = moi ? /^\S+@\S+\.\S+$/.test(email) && ten.trim().length > 0 && (phienLoi() || matKhau.length >= 8)
+    : ten.trim() !== u.fullName || doiVai || sua !== null || toan !== laToanGoc;
 
   /**
    * Lưu: nhóm chính trên tài khoản giữ nguyên nếu còn tick (bỏ tick ⇒ về Nhân viên). Mỗi nhóm khác đang tick (kể cả Quyền riêng) được gán
    * theo Chi nhánh làm việc: Toàn đơn vị ⇒ một dòng cả đơn vị; chọn cây ⇒ từng vùng / chi nhánh. Nhóm bỏ tick ⇒ thu hồi mọi dòng.
    */
+  /** Thêm mới: mật khẩu tạm lõi cấp, hiện sau khi ghi xong mọi phân quyền. */
+  let tamMoi: string | null = null;
   const luu = () => ghi.chay(async (xn) => {
-    if (ten.trim() !== u.fullName) await api.patch(`/api/v1/users/${u.id}`, { fullName: ten.trim() });
-    if (!chu && u.role !== 'staff' && !chonVai.has(u.role)) await api.patch(`/api/v1/users/${u.id}`, { role: 'staff' });
-    const reason = 'Phân quyền tài khoản';
-    const gan = new Set([...chonVai].filter((x) => x !== u.role));
-    if (rieng) gan.add(rieng.code);
-    const cacMa = new Set([...gan, ...cua.map(maVai).filter((x): x is string => !!x)]);
+    let uid = u.id;
+    if (moi) {
+      const r = await api.post<{ temporaryPassword?: string; id?: string; user?: { id: string } }>('/api/v1/users', { email, fullName: ten.trim(), role: chinh, ...(phienLoi() ? xn : { password: matKhau }) });
+      uid = String(r?.id ?? r?.user?.id ?? '');
+      tamMoi = r?.temporaryPassword ?? null;
+    } else {
+      if (ten.trim() !== u.fullName) await api.patch(`/api/v1/users/${uid}`, { fullName: ten.trim() });
+      if (!chu && chinh !== 'staff' && !chonVai.has(chinh)) await api.patch(`/api/v1/users/${uid}`, { role: 'staff' });
+    }
+    const reason = moi?.tu ? `Nhân bản từ ${moi.tu}` : 'Phân quyền tài khoản';
+    const gan = new Set([...chonVai].filter((x) => x !== chinh));
+    if (rieng && !moi) gan.add(rieng.code);
+    const cacMa = new Set([...gan, ...(moi ? [] : cua.map(maVai).filter((x): x is string => !!x))]);
     for (const ma of cacMa) {
-      const hienCo = ganCuaVai(ma);
+      const hienCo = moi ? [] : ganCuaVai(ma);
       const dongCa = hienCo.filter((p) => p.scopeType === 'tenant');
       if (!gan.has(ma)) {
-        for (const p of hienCo) await api.post(`/api/v1/users/${u.id}/roles/${p.id}/revoke`, { reason });
+        for (const p of hienCo) await api.post(`/api/v1/users/${uid}/roles/${p.id}/revoke`, { reason });
         continue;
       }
       if (toan) {
-        for (const p of hienCo.filter((x) => x.scopeType !== 'tenant')) await api.post(`/api/v1/users/${u.id}/roles/${p.id}/revoke`, { reason });
-        if (!dongCa.length) await api.post(`/api/v1/users/${u.id}/roles`, { role: ma, scope: { type: 'tenant' }, reason, ...xn });
+        for (const p of hienCo.filter((x) => x.scopeType !== 'tenant')) await api.post(`/api/v1/users/${uid}/roles/${p.id}/revoke`, { reason });
+        if (!dongCa.length) await api.post(`/api/v1/users/${uid}/roles`, { role: ma, scope: { type: 'tenant' }, reason, ...xn });
       } else {
         const k = keHoach(hienCo, chon);
-        for (const id of [...k.thuHoi, ...dongCa.map((p) => p.id)]) await api.post(`/api/v1/users/${u.id}/roles/${id}/revoke`, { reason });
-        for (const g of k.gan) await api.post(`/api/v1/users/${u.id}/roles`, { role: ma, scope: g, reason, ...xn });
+        for (const id of [...k.thuHoi, ...dongCa.map((p) => p.id)]) await api.post(`/api/v1/users/${uid}/roles/${id}/revoke`, { reason });
+        for (const g of k.gan) await api.post(`/api/v1/users/${uid}/roles`, { role: ma, scope: g, reason, ...xn });
       }
     }
-    if (toan !== laToanGoc) {
-      const moi = toan ? [...toanDonVi, String(u.id)] : toanDonVi.filter((x) => x !== String(u.id));
-      await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: moi, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
+    if (moi ? toan : toan !== laToanGoc) {
+      const ds = toan ? [...toanDonVi, uid] : toanDonVi.filter((x) => x !== uid);
+      await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: ds, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
     }
     await xong();
-  }).then((ok) => ok && onClose());
+  }).then((ok) => { if (ok && tamMoi) setTam(tamMoi); else if (ok) onClose(); });
   const khoa = () => ghi.chay(async (xn) => {
     if (phienLoi()) await api.post(`/api/v1/users/${u.id}/${u.isActive ? 'lock' : 'unlock'}`, { reason: u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản', ...(u.isActive ? xn : {}) });
     else await api.patch(`/api/v1/users/${u.id}`, { isActive: !u.isActive });
@@ -195,15 +213,17 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
     </div>
   );
   return (
-    <Modal wide title={`Tài khoản ${u.fullName}`} onClose={onClose} footer={<>
-      <button type="button" className="btn" disabled={ghi.ban || chu} onClick={() => void khoa()}>{u.isActive ? 'Khoá tài khoản' : 'Mở khoá'}</button>
-      {phienLoi() ? <button type="button" className="btn" disabled={ghi.ban} onClick={datLai}>Đặt lại mật khẩu</button> : null}
+    <Modal wide title={moi ? (moi.tu ? `Nhân bản tài khoản ${moi.tu}` : 'Thêm tài khoản') : `Tài khoản ${u.fullName}`} onClose={onClose} footer={<>
+      {moi ? null : <button type="button" className="btn" disabled={ghi.ban || chu} onClick={() => void khoa()}>{u.isActive ? 'Khoá tài khoản' : 'Mở khoá'}</button>}
+      {!moi && phienLoi() ? <button type="button" className="btn" disabled={ghi.ban} onClick={datLai}>Đặt lại mật khẩu</button> : null}
       <button type="button" className="btn btn-primary" disabled={!doi || ghi.ban} onClick={() => void luu()}>{ghi.ban ? 'Đang lưu…' : 'Lưu'}</button>
     </>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 2fr 1fr', gap: 12 }}>
         <Field label="Tên tài khoản"><input className="input" value={ten} onChange={(e) => setTen(e.target.value)} /></Field>
-        <Field label="Email"><input className="input" value={u.email} readOnly /></Field>
-        <Field label="Trạng thái"><input className="input" value={u.isActive ? 'Hoạt động' : 'Đã khoá'} readOnly /></Field>
+        {moi ? <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} /></Field>
+          : <Field label="Email"><input className="input" value={u.email} readOnly /></Field>}
+        {moi ? (phienLoi() ? <span /> : <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự"><input className="input" type="text" autoComplete="off" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} /></Field>)
+          : <Field label="Trạng thái"><input className="input" value={u.isActive ? 'Hoạt động' : 'Đã khoá'} readOnly /></Field>}
       </div>
       {chu ? <div style={{ gridColumn: '1 / -1' }}><Field label="Vai trò"><input className="input" value="Chủ đơn vị — mọi quyền, toàn đơn vị" readOnly /></Field></div> : (
         <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 4 }}>
@@ -219,11 +239,11 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
                 <input type="checkbox" checked={chonVai.has(x)} onChange={() => bat(x)} />,
                 <button type="button" className="btn btn-xs" title="Xem các quyền của vai trò này" onClick={() => setHop(x)}>Xem</button>))}
             </div>
-            {/* Quyền riêng: ngoại lệ ngoài vai trò — tô vàng, viền đứt để nhìn là biết không phải cách làm thường ngày. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, padding: '6px 10px', background: '#fff8e1', border: '1px dashed #f0b429', borderRadius: 6 }}>
+            {/* Quyền riêng: ngoại lệ ngoài vai trò — tô vàng, viền đứt để nhìn là biết không phải cách làm thường ngày. Tài khoản mới: thêm sau khi tạo. */}
+            {moi ? null : <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, padding: '6px 10px', background: '#fff8e1', border: '1px dashed #f0b429', borderRadius: 6 }}>
               <span style={{ flex: 1 }}><b>Quyền riêng</b> <span className="muted">· {rieng ? `${soRieng} quyền` : 'chưa có'} · chỉ dùng khi cần ngoại lệ ngoài vai trò</span></span>
               <button type="button" className="btn btn-xs" onClick={() => setHop('rieng')}>{rieng ? 'Sửa' : '+ Thêm'}</button>
-            </div>
+            </div>}
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
@@ -254,47 +274,11 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
 /** Tài khoản mẫu khi Nhân bản: chép nhóm chính, các nhóm được gán (cùng nơi làm việc) và Toàn đơn vị — trừ Quyền riêng. */
 export interface MauTaiKhoan { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[] }
 
-/** Thêm tài khoản (thay màn HT01) / Nhân bản: lõi cấp mật khẩu tạm, hiện một lần; http nội bộ thì quản trị đặt mật khẩu. */
-export function ThemTaiKhoan({ onClose, mau }: { onClose: () => void; mau?: MauTaiKhoan }) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const ghi = useGhi();
-  const [email, setEmail] = useState('');
-  const [ten, setTen] = useState('');
-  const [vai, setVai] = useState(mau?.u.role ?? 'accountant');
-  const roles = useQuery({ queryKey: ['phan-quyen', 'roles'], queryFn: () => api.get<TenantRole[]>('/api/v1/roles'), enabled: !!mau });
-  const [matKhau, setMatKhau] = useState('');
-  const [tam, setTam] = useState<string | null>(null);
-  const loi = phienLoi();
-  const duoc = /^\S+@\S+\.\S+$/.test(email) && ten.trim().length > 0 && (loi || matKhau.length >= 8);
-  const them = () => ghi.chay(async (xn) => {
-    const r = await api.post<{ temporaryPassword?: string; id?: string; user?: { id: string } }>('/api/v1/users', { email, fullName: ten.trim(), role: vai, ...(loi ? xn : { password: matKhau }) });
-    const id = r?.id ?? r?.user?.id;
-    if (mau && id) {
-      const reason = `Nhân bản từ ${mau.u.fullName}`;
-      for (const p of mau.cua) {
-        const ma = p.ma ?? roles.data?.find((x) => String(x.id) === String(p.tenantRoleId))?.code;
-        if (!ma || laRieng(ma)) continue;
-        await api.post(`/api/v1/users/${id}/roles`, { role: ma, scope: p.scopeType === 'tenant' ? { type: 'tenant' } : { type: p.scopeType, id: String(p.scopeId) }, reason, ...xn });
-      }
-      if (mau.toanDonVi.includes(String(mau.u.id))) await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: [...mau.toanDonVi, String(id)], reason });
-    }
-    await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
-    if (r?.temporaryPassword) setTam(r.temporaryPassword); else onClose();
-  });
-  if (tam) return <MatKhauTam tam={tam} onClose={onClose} />;
-  return (
-    <Modal title={mau ? `Nhân bản tài khoản ${mau.u.fullName}` : 'Thêm tài khoản'} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={!duoc || ghi.ban} onClick={() => void them()}>{ghi.ban ? 'Đang lưu…' : 'Lưu'}</button>}>
-      <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} /></Field>
-      <Field label="Tên tài khoản"><input className="input" value={ten} onChange={(e) => setTen(e.target.value)} /></Field>
-      <Field label="Vai trò">
-        <select className="select" value={vai} onChange={(e) => setVai(e.target.value)}>{Object.entries(ROLE_TEXT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-      </Field>
-      {!loi ? <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự"><input className="input" type="text" autoComplete="off" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} /></Field> : null}
-      {mau ? <p className="muted" style={{ gridColumn: '1 / -1', margin: 0 }}>Chép phân quyền và chi nhánh làm việc của {mau.u.fullName}.</p> : null}
-      {ghi.o}
-    </Modal>
-  );
+/** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
+export function ThemTaiKhoan({ onClose, mau, toanDonVi }: { onClose: () => void; mau?: MauTaiKhoan; toanDonVi: string[] }) {
+  const u: TaiKhoan = { id: '', email: '', fullName: '', role: mau && mau.u.role !== 'owner' ? mau.u.role : 'staff', isActive: true };
+  const cua = (mau?.cua ?? []).filter((p) => p.ma !== 'owner' && !(p.ma && laRieng(p.ma)));
+  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: !!mau?.toanDonVi.includes(String(mau.u.id)), tu: mau?.u.fullName }} />;
 }
 
 function MatKhauTam({ tam, onClose }: { tam: string; onClose: () => void }) {

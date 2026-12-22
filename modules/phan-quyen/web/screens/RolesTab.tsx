@@ -4,11 +4,11 @@
  * Thẻ PHÂN QUYỀN: danh sách nhóm quyền của đơn vị + nhóm mặc định. Thêm / Nhân bản / Dùng mẫu cùng mở trang Thêm (Mã, Tên, bảng chức năng);
  * nhóm Quyền riêng của từng tài khoản (r-rieng-*) không hiện ở đây — sửa ở thẻ Danh sách tài khoản.
  */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { MOI, RoleEditor, taiTep, XemQuyen, type TickSan } from './RoleEditor';
-import { NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
+import { NutCot, NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON (đóng góp)
 import { tenTep, xuatJson } from '../lib/json-quyen';
@@ -29,6 +29,7 @@ type Row = { kind: 'group'; key: string; label: ReactNode } | { kind: 'tenant'; 
 export function RolesTab() {
   const api = useApi();
   const qc = useQueryClient();
+  const cotRef = useRef<(() => void) | null>(null);
   const roles = useQuery({ queryKey: ['phan-quyen', 'roles'], queryFn: () => api.get<RoleRow[]>('/api/v1/roles') });
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
   const mau = useQuery({
@@ -93,6 +94,7 @@ export function RolesTab() {
           </select>
         ) : null}
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
+        <NutCot cot={cotRef} />
         <NutLamMoi onClick={() => void refresh()} />
         <NutThem onClick={() => setEditing({ id: MOI })} viec={[
           { nhan: 'Dùng mẫu có sẵn…', onClick: () => setChonMau(true), an: !templates.length },
@@ -101,7 +103,7 @@ export function RolesTab() {
         ]} />
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
-        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" storageKey="ht12-phan-quyen"
+        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" columnsRef={cotRef} storageKey="ht12-phan-quyen"
           rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}
           rowClassName={(x) => (x.kind === 'system' ? 'pq-chi-xem' : x.kind === 'tenant' && !x.role.isActive ? 'muted' : '')} columns={[
           { key: 'label', header: 'Tên', width: 220, value: (x) => (x.kind === 'group' ? '' : tenOf(x)), render: (x) => (x.kind === 'group' ? null : <>

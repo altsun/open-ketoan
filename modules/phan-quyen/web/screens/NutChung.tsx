@@ -54,6 +54,18 @@ export function cotChucNang<T>(render: (row: T) => ReactNode): GridColumn<T> {
 }
 
 /** Nút làm mới (biểu tượng mũi tên vòng) — mọi thẻ của HT12 cùng một kiểu. */
+// [2026-12-22 10:40 PM Nguyễn Văn Thủy] HT12-CHUAN — nút bánh răng mở "Thiết lập cột" của bảng (ẩn / hiện cột), nối qua columnsRef như các màn khác (đóng góp)
+/** Nút Thiết lập cột: `const cot = useRef<(() => void) | null>(null)` → `<DataGrid columnsRef={cot} />` + `<NutCot cot={cot} />`. */
+export function NutCot({ cot }: { cot: { current: (() => void) | null } }) {
+  return (
+    <button type="button" className="btn btn-sm" title="Ẩn / hiện cột" aria-label="Ẩn / hiện cột" onClick={() => cot.current?.()} style={{ lineHeight: 0, padding: '5px 8px' }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+      </svg>
+    </button>
+  );
+}
+
 export function NutLamMoi({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="btn btn-sm" title="Làm mới" aria-label="Làm mới" onClick={onClick} style={{ lineHeight: 0, padding: '5px 8px' }}>
