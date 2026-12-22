@@ -12,6 +12,49 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.7.0-rc.1] - 2026-12-22
+<!-- [2026-12-22 01:57 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — bản thử đầu của 0.7.0 -->
+
+Bản thử đầu của 0.7.0; nội dung ở mục [0.7.0] ngay dưới. Chưa dùng cho sổ thật.
+
+## [0.7.0] - chưa phát hành
+<!-- [2026-12-22 01:57 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — tóm tắt sáu mục; ngày gắn khi phát hành stable -->
+
+Bản minor đầu tiên sau 0.6.1. Sáu mục dưới đây tóm tắt từ các dòng đã ghi trong CHANGELOG; chi tiết từng thay đổi ở phần "Chi tiết" phía sau. Một số việc đã vào `main` nhưng chưa ghi dòng CHANGELOG riêng.
+
+### Thêm
+- Lõi open-silk **0.9.9** (đã ký): phiếu làm dở trên máy chủ (`core.draft.*`), tuỳ chọn cá nhân (`core.me.meta.*`), bộ lọc dùng chung (`core.views.shared.*`). Màn hình chưa đổi theo các khả năng này.
+- Kho: KHO13 Phân tích chuyển kho và lịch chuyển kho theo cửa hàng.
+- Bán hàng: khối Kết nối bot ở BH17 (khoá API cho bot đơn online).
+- Nhân sự – lương: lệnh chi lương duyệt hai cấp, đổi số tài khoản nhận lương có duyệt, tạm ứng nhiều người, nộp BH theo đơn vị BHXH (NSU17), in 02-LĐTL và phiếu lương, tờ khai 05/KK-TNCN theo quý.
+- Cửa nạp: loại chứng từ `payroll` (bảng lương) và 11 khoá tài khoản `payroll_*`.
+- Danh mục: Hạng shop và trọng số phân bổ chi phí chung (DM21).
+- Bộ kiểm: SC-UI-4, SC-UI-5; OpenSilk Lint chỉ báo ở hook trước khi đẩy.
+
+### Đổi
+- Giao diện: Mua hàng, Bán hàng, Kho, Danh mục và các module dùng chung bố cục và bảng chung (PHASE-047).
+- Duyệt chính sách mua hàng (MH04) chỉ theo quyền *Duyệt*: vai riêng chỉ có `documents:write` nay bị từ chối (403).
+- Nhân sự: duyệt / ghi sổ bảng lương, bảng công, đơn từ đi qua Workflow của lõi; bỏ action chi lương trực tiếp `nhan-su.chi-luong.chi` (lương chỉ chi qua lệnh chi); miễn thuế tiền làm thêm chỉ phần chênh (mặc định `premium`).
+- Hệ thống tài khoản mẫu bật theo dõi nhân viên cho 334 / 3341 / 33411 (đơn vị mới).
+
+### Sửa
+- BH15: cửa hàng im lặng quá 30 ngày vẫn được báo chưa gửi (BL-08).
+- Yêu cầu thanh toán (CN05) thao tác được ngay, không phải bấm Sửa trước.
+- SC-MOD-1 không còn báo nhầm `@ketoan/ui-kit`, `@ketoan/ledger-port`.
+
+### Thay đổi định khoản
+- K2: loại chứng từ mới `payroll` (bảng lương); các loại chứng từ cũ không đổi.
+
+### Nâng cấp cần làm
+- Sao lưu, rồi nâng bằng `scripts/nang-len.sh v0.7.0-rc.1` (bản cài từ mã nguồn) hoặc `./nang-cap.sh` (bản cài từ gói). Migration chạy tự động: lõi 0243–0263; module nhan-su 0012–0014, phieu-ban 0005–0006, pos 0026; migration của lõi 0.9.9 (bảng `document_drafts`, `user_meta_values`, ba cột ở `user_role_assignments`).
+- Vai trò đã tuỳ biến: gán quyền duyệt lệnh chi lương cấp 2 cho chủ đơn vị; gán `mua-hang:chinh-sach-duyet` cho vai cần duyệt chính sách mua.
+- Đơn vị tạm ứng lương qua phần mềm phải lập bảng công kỳ đó (NSU06). Muốn số dư 334 theo nhân viên thì bật "theo dõi nhân viên" cho 334x.
+
+### Bảo mật
+- Lõi 0.9.8: quên mật khẩu và tự đăng ký trả lời trước khi xử lý tài khoản xong (L-221, L-223).
+
+### Chi tiết
+
 - **Hạ tầng:** <!-- [2026-12-21 11:22 PM Johnny Chu - Chu Hoàng Anh] L1-17 — nâng lõi open-silk 0.9.9 --> lõi open-silk **0.9.9** (thay cho 0.9.8, đã ký) và **phiếu làm dở trên máy chủ** (`core.draft.*`): mỗi người lưu, đọc, xoá phiếu đang nhập dở của mình, không vào sổ. Màn hình chưa đổi; bàn làm việc của lõi chưa bật. Không đổi định khoản. **Nâng cấp cần làm:** sao lưu, `npm install`, chạy migration như thường lệ rồi khởi động lại. Migration lõi thêm bảng `document_drafts` và ba cột vào `user_role_assignments` (hạn gán vai theo giờ phút, hạn mức duyệt); không đổi dữ liệu cũ.
 - **Thêm:** <!-- [2026-12-21 07:50 PM Johnny Chu - Chu Hoàng Anh] L1-12 --> máy chủ có **tuỳ chọn cá nhân** (`core.me.meta.*`) và **bộ lọc dùng chung** (`core.views.shared.*`) của lõi. Mọi vai đọc và lưu tuỳ chọn của chính mình; lưu bộ lọc dùng chung cần quyền sửa cài đặt. Màn hình chưa đổi. **Nâng cấp cần làm:** chạy migration như thường lệ; thêm một bảng `user_meta_values` (lõi 0017), không đổi dữ liệu cũ.
 - **Hạ tầng:** <!-- [2026-12-21 10:17 PM Johnny Chu - Chu Hoàng Anh] TEST-NHANH --> test API trên Windows gộp gói tin tới Postgres trong Docker: mỗi truy vấn có tham số từ khoảng 44 ms còn khoảng 1 ms. Tự bật khi chạy vitest trên Windows, tắt bằng `TEST_GOP_GOI=0`. Không ảnh hưởng bản chạy thật.
