@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **37,5** | 12 / 19 | 2 | 0 / 0 / 26 | BL-03, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-12, L1-14 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **51,5** | 6 / 13 | 2 | 6 / 0 / 6 | S047-50 | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **50** | 6 / 13 | 1 | 6 / 0 / 6 | S047-50 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
@@ -64,7 +64,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 30 | 1 / 5 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 57,5 | 5 / 8 | 6 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 55 | 5 / 8 | 6 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Làm trước những việc ở đầu bảng.
 | BL-22 | ✅ | — | L2-C02 đạt |
 | BL-23 | ✅ | — | UAT66 đạt, UAT67 đạt |
 | L2-01 | ⛔ | — | UAT63 chưa chạy |
-| BL-24 | 🟡 | — | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
+| BL-24 | ⛔ | — | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
 | BL-26 | ✅ | — | UAT69 đạt |
 | BL-28 | ⛔ | — | UAT80 chưa chạy |
 
@@ -165,7 +165,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 08:26 AM | 37,5 | 50 | 22 | 36,6 |
 | 2026-12-22 08:39 AM | 37,5 | 50 | 22 | 38,5 |
 | 2026-12-22 08:45 AM | 37,5 | 51,5 | 22 | 38,5 |
 | 2026-12-22 09:04 AM | 37,5 | 51,5 | 22 | 54,1 |
@@ -175,3 +174,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-22 11:21 AM | 37,5 | 54,6 | 22 | 54,1 |
 | 2026-12-22 11:55 AM | 37,5 | 53,1 | 22 | 54,1 |
 | 2026-12-22 12:07 PM | 37,5 | 51,5 | 22 | 54,1 |
+| 2026-12-22 12:09 PM | 37,5 | 50 | 22 | 54,1 |
