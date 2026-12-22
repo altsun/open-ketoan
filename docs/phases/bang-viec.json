@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 221
+      "count": 220
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 101
     },
     {
       "key": "paused",
@@ -12957,8 +12957,8 @@
       "phase": "PHASE-047",
       "title": "SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/ui-kit + uiKitHost chỉ còn adapter; lõi xét G9 (gi…",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
