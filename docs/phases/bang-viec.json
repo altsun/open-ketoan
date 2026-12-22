@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 36
+      "count": 37
     },
     {
       "key": "todo",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 100
     },
     {
       "key": "paused",
@@ -12905,8 +12905,8 @@
       "phase": "PHASE-047",
       "title": "SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi thêm G3 nút Thêm ▾ theo loại + chip trạng thái có s…",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "blocked",
+      "column": "blocked",
       "claim": null,
       "modules": [],
       "facet": "F1",
