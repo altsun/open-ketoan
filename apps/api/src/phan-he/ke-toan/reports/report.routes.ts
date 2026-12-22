@@ -38,6 +38,8 @@ import { ok, pageMeta, pageQuerySchema, queryBool } from '../../../core/http.js'
 import { reportService, resolveScope } from './report.service.js';
 import { Errors } from '../../../core/errors.js';
 import { KPIS, chainControl, chainControlDocs, type KpiKey } from './kiem-soat-chuoi.js'; // [2026-12-21 09:45 PM kiennt] BL-14 — trung tâm kiểm soát chuỗi (đóng góp)
+import { listActions, runAction } from '@bizcity/platform/core/actions';
+import { periodReadiness, viecChanCua } from './san-sang-khoa-ky.js'; // [2026-12-22 10:20 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (đóng góp)
 import { internalPairDetail, internalPairs } from './internal-pairs.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
@@ -81,6 +83,34 @@ const bctcWriteActions = [
     expose: { http: { method: 'DELETE', path: '/api/v1/financial-statements/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'financial_statement', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => lapBctcService.remove(ctx.legacyAuth, input.id),
+  }),
+] as AnyActionDef[];
+
+// [2026-12-22 12:10 PM kiennt] BL-11 — khoá kỳ một đơn vị khi hết việc chặn (Q-06, UAT56): tính lại việc chặn của đúng đơn vị; còn việc chặn ⇒ 409 nêu từng việc;
+//   không còn ⇒ chạy action khoá kỳ của lõi (core.period.lock: tự chẩn đoán, nhật ký khoá, sự kiện giữ nguyên), khoá mọi loại chứng từ của đơn vị (đóng góp)
+const khoaDonViActions = [
+  defineAction({
+    id: 'ke-toan.period.lock-unit', title: 'Khoá kỳ một đơn vị khi không còn việc chặn', tags,
+    permission: 'periods:lock' as never, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: z.object({
+      year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12), branchCode: z.string().trim().min(1).max(64),
+      acceptDiagnostics: z.string().trim().max(500).optional().describe('Lý do chấp nhận lỗi chẩn đoán khi sổ có lỗi toàn vẹn (≥ 10 ký tự)'),
+    }),
+    output: z.object({ locked: z.literal(true) }),
+    expose: { http: { method: 'POST', path: '/api/v1/periods/unit-locks' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'period', objectId: (i) => `${i.year}-${String(i.month).padStart(2, '0')}:${i.branchCode}` },
+    handler: async (ctx, b) => {
+      const u = await viecChanCua(ctx.legacyAuth, b.year, b.month, b.branchCode);
+      if (!u) throw Errors.notFound(`đơn vị ${b.branchCode}`);
+      if (u.status === 'bi_chan') {
+        throw Errors.conflict(`Chưa khoá được kỳ ${String(b.month).padStart(2, '0')}/${b.year} của ${u.name}: ${u.blockers.map((x) => `${x.label} (${x.detail})`).join('; ')}`, { blockers: u.blockers });
+      }
+      const def = listActions().find((a) => a.id === 'core.period.lock');
+      if (!def) throw Errors.notReady('Chưa đăng ký action core.period.lock');
+      await runAction(def, { year: b.year, month: b.month, branchCode: b.branchCode, docType: '*', ...(b.acceptDiagnostics ? { acceptDiagnostics: b.acceptDiagnostics } : {}) },
+        { auth: ctx.legacyAuth, requestId: ctx.requestId });
+      return { locked: true as const };
+    },
   }),
 ] as AnyActionDef[];
 
@@ -421,4 +451,14 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Số liệu tổng quan', querystring: z.object({ from: date, to: date }) },
     handler: async (req) => ok(await reportService.dashboard(authOf(req), req.query)),
   });
+
+  // [2026-12-22 10:20 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (M12, FR56, UAT56): ma trận ACC2; khoá một đơn vị khi hết việc chặn (đóng góp)
+  //   Khoá: action ke-toan.period.lock-unit (khai ở đầu tệp).
+  const kyQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12) });
+  r.get('/api/v1/reports/period-readiness', {
+    preHandler: requirePermission('ledger:read'),
+    schema: { tags, summary: 'Sẵn sàng khoá kỳ theo đơn vị: khoá được / bị chặn / đã khoá, việc chặn, cảnh báo', querystring: kyQuery.extend({ branchCodes }) },
+    handler: async (req) => ok(await periodReadiness(authOf(req), req.query.year, req.query.month, req.query.branchCodes ?? null)),
+  });
+  mountActions(app, khoaDonViActions);
 }

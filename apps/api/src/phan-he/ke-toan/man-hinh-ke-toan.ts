@@ -60,9 +60,9 @@ dangKyManHinh({
 dangKyManHinh({
   key: 'ke-toan.ky-ke-toan', ma: 'ACC2', nhom, nhan: 'Đóng / mở kỳ kế toán', duongDan: '/cau-hinh/ky-ke-toan',
   thaoTac: {
-    xem: T('ky-ke-toan-xem', 'Xem', 'xem', [L('GET', '/api/v1/periods/lock-events')]), // [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — Xem gác lệnh đọc riêng của màn (đóng góp)
+    xem: T('ky-ke-toan-xem', 'Xem', 'xem', [L('GET', '/api/v1/periods/lock-events'), L('GET', '/api/v1/reports/period-readiness')]), // [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — Xem gác lệnh đọc riêng của màn (đóng góp)
     khaiKy: T('ky-ke-toan-khai', 'Khai kỳ (năm)', 'ghi', [L('POST', '/api/v1/periods')], 'periods:lock'),
-    khoa: T('ky-ke-toan-khoa', 'Khoá kỳ', 'ghi', [L('POST', '/api/v1/periods/locks'), L('PUT', '/api/v1/periods/locks')], 'periods:lock'),
+    khoa: T('ky-ke-toan-khoa', 'Khoá kỳ', 'ghi', [L('POST', '/api/v1/periods/locks'), L('PUT', '/api/v1/periods/locks'), L('POST', '/api/v1/periods/unit-locks')], 'periods:lock'), // [2026-12-22 10:35 AM kiennt] BL-11 — xem ma trận sẵn sàng, khoá từng đơn vị (đóng góp)
     moKhoa: T('ky-ke-toan-mo-khoa', 'Mở khoá kỳ', 'huy', [L('DELETE', '/api/v1/periods/locks/:id'), L('PUT', '/api/v1/periods/locks')], 'periods:lock'),
   },
 });
