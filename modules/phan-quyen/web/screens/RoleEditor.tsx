@@ -10,8 +10,8 @@
 // [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — khối quyền mặc định thu gọn như mẫu tham khảo, bấm mới mở (đóng góp)
 // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm phân quyền ngay trên bảng (Mã, Tên, không vai trò nền), Lưu ghi thẳng không hộp hỏi; nhóm báo cáo bấm +/− được, nút Mở rộng toàn bộ (đóng góp)
 // [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Sửa / Xem cùng một khuôn (Mã, Tên ở đầu, sửa tên tại chỗ), tick sẵn khi Nhân bản / Dùng mẫu, ghi theo lô; XemQuyen cho quyền thực tế của một người (đóng góp)
-import { useMemo, useState, type CSSProperties } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { cellOf, FS, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
@@ -21,6 +21,8 @@ import { suaNhom, taoNhom } from '../lib/luu-quyen';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
+/** Chiều cao thanh tiêu đề khối (cố định để hàng tên cột dính ngay bên dưới). */
+const THANH_KHOI = 44;
 const OK_BG = '#e8f5e9';
 const SAN_BG = 'rgba(100,116,139,.12)';
 const CAM_BG = '#fee2e2';
@@ -38,6 +40,10 @@ interface Ctx {
   /** Khối / nhóm báo cáo đang mở (mặc định thu gọn) và bấm để mở / thu. */
   mo: (key: string) => boolean;
   bat: (key: string) => void;
+  /** Mở / thu một loạt nhóm cùng lúc (nút mở nhanh phần con của một nhóm). */
+  datMo: (keys: readonly string[], v: boolean) => void;
+  /** Chiều cao thanh trên cùng đang dính ⇒ tiêu đề khối dính ngay bên dưới. */
+  dinh: number;
   /** Ô chỉ xem quyền thực tế: quyền đến từ nhóm nào (hiện khi rê chuột). */
   nguon?: (k: string) => string;
 }
@@ -54,18 +60,50 @@ export const MOI = 'moi';
 /** Điền sẵn trang Thêm (Nhân bản, Dùng mẫu, Quyền riêng); coDinh = khoá Mã. */
 export interface TickSan { ma?: string; ten: string; co: readonly string[]; coDinh?: boolean }
 
-/** Mở / thu khối và nhóm báo cáo: mặc định thu gọn, tìm kiếm thì mở hết, nút Mở rộng / Thu gọn toàn bộ. */
+/** Mở / thu khối và nhóm báo cáo: mặc định thu gọn (tìm kiếm thì mở hết); nút Mở rộng / Thu gọn toàn bộ; từng khối / nhóm vẫn mở thu riêng. */
 function useMoKhoi(q: string) {
-  const [mo, setMo] = useState<Set<string>>(new Set());
+  const [rieng, setRieng] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [moHet, setMoHet] = useState(false);
+  const mo = (key: string) => rieng.get(key) ?? (moHet || !!q.trim());
+  const datMo = (keys: readonly string[], v: boolean) => setRieng((m) => { const n = new Map(m); for (const k of keys) n.set(k, v); return n; });
   return {
-    mo: (key: string) => moHet || !!q.trim() || mo.has(key),
-    bat: (key: string) => setMo((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }),
-    nut: <button type="button" className="btn btn-sm" onClick={() => { setMoHet(!moHet); setMo(new Set()); }}>{moHet ? 'Thu gọn toàn bộ' : 'Mở rộng toàn bộ'}</button>,
+    mo, datMo,
+    bat: (key: string) => datMo([key], !mo(key)),
+    nut: <NutMoHet mo={moHet} nhan={moHet ? 'Thu gọn toàn bộ' : 'Mở rộng toàn bộ'} khung onClick={() => { setMoHet(!moHet); setRieng(new Map()); }} />,
   };
 }
 
-export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; onClose: () => void; san?: TickSan; onTao?: (code: string) => Promise<unknown> }) {
+/** Nút biểu tượng mũi tên kép: mở hết (⇊) / thu gọn (⇈); chữ chỉ hiện khi rê chuột. */
+function NutMoHet({ mo, nhan, onClick, khung }: { mo: boolean; nhan: string; onClick: () => void; khung?: boolean }) {
+  return (
+    <button type="button" className={khung ? 'btn btn-sm' : undefined} title={nhan} aria-label={nhan}
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      style={khung ? { lineHeight: 0, padding: '5px 8px' } : { border: 0, background: 'none', padding: 2, marginLeft: 8, cursor: 'pointer', color: MAU, lineHeight: 0, verticalAlign: 'middle' }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {mo ? <><path d="m7 11 5-5 5 5" /><path d="m7 18 5-5 5 5" /></> : <><path d="m7 6 5 5 5-5" /><path d="m7 13 5 5 5-5" /></>}
+      </svg>
+    </button>
+  );
+}
+
+/** Khoảng đệm trên của thân hộp / thẻ mà thanh dính phải phủ. */
+const PHU = 20;
+/** Thanh dính trên cùng khi lăn chuột; báo chiều cao để tiêu đề khối dính ngay bên dưới. */
+function ThanhDinh({ children, onCao }: { children: ReactNode; onCao: (h: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => onCao(el.offsetHeight - PHU));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [onCao]);
+  // Phủ cả khoảng đệm trên của thân hộp / thẻ (top âm + đệm bù) để chữ cuộn qua không lọt khe.
+  return <div ref={ref} style={{ position: 'sticky', top: -PHU, marginTop: -PHU, paddingTop: PHU, zIndex: 6, background: '#fff', paddingBottom: 10, boxShadow: '0 1px 0 #e2e8f0' }}>{children}</div>;
+}
+
+/** `hop` = mở thành hộp chọn quyền (tiêu đề là chữ truyền vào), ẩn Mã / Tên — dùng cho Quyền riêng của một tài khoản. */
+export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: string; onClose: () => void; san?: TickSan; onTao?: (code: string) => Promise<unknown>; hop?: string }) {
   const api = useApi();
   const qc = useQueryClient();
   const moi = roleId === MOI;
@@ -81,6 +119,7 @@ export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; on
   const [saving, setSaving] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const mk = useMoKhoi(q);
+  const [dinh, setDinh] = useState(0);
 
   const m = matrix.data;
   const cam = role?.kind === 'restriction';
@@ -107,7 +146,7 @@ export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; on
     changed: (k) => !moi && want.has(k),
     denied: (k) => !moi && !cam && !want.has(k) && cellOf(m, role.id, k) === 'deny',
     source: (k) => (moi || cam || want.has(k) ? null : sourceOf(m, role, detail.data, k)),
-    mo: mk.mo, bat: mk.bat,
+    mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh,
   };
   const plan = moi ? null : cam ? planRestriction(detail.data, want) : planGrid(m, role, detail.data, want);
   const doiTen = !moi && ten !== null && ten.trim() !== role.label && ten.trim().length > 0;
@@ -132,7 +171,7 @@ export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; on
       }
       setWant(new Map());
       await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
-      if (moi) onClose();
+      if (moi || hop) onClose();
     } catch (e) {
       setLoi(errorText(e));
     } finally {
@@ -140,8 +179,33 @@ export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; on
     }
   };
 
+  const bangNode = !bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />);
+  if (hop) {
+    return (
+      <Modal wide title={hop} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={!(moi ? (san?.coDinh ? want.size > 0 : duocLuu) : plan?.ops.length) || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button>}>
+        {/* Thân hộp chia lưới nhiều cột ⇒ bọc một khối chiếm cả chiều ngang */}
+        <div style={{ gridColumn: '1 / -1' }}>
+          <ThanhDinh onCao={setDinh}>
+          {moi && !san?.coDinh ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, marginBottom: 10 }}>
+              <label>Mã <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={ma} onChange={(e) => setMa(e.target.value)} /></label>
+              <label>Tên <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} onChange={(e) => setTen(e.target.value)} /></label>
+            </div>
+          ) : null}
+          <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+            <input className="input" style={{ flex: 1 }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
+            {mk.nut}
+          </div>
+          </ThanhDinh>
+          {loi ? <ErrorBox error={loi} /> : null}
+          {bangNode}
+        </div>
+      </Modal>
+    );
+  }
   return (
     <div className="card card-body" style={{ paddingBottom: 0 }}>
+      <ThanhDinh onCao={setDinh}>
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách nhóm quyền">←</button>
         <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{moi ? 'Thêm phân quyền' : readOnly ? 'Xem phân quyền' : 'Sửa phân quyền'}</h2>
@@ -159,36 +223,40 @@ export function RoleEditor({ roleId, onClose, san, onTao }: { roleId: string; on
         <label>Tên <span style={{ color: '#c62828' }}>*</span>
           <input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} readOnly={readOnly} onChange={(e) => setTen(e.target.value)} /></label>
       </div>
+      </ThanhDinh>
       {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Nhóm <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
       {loi ? <ErrorBox error={loi} /> : null}
       <div style={{ marginTop: 14, paddingBottom: 14 }}>
-        {!bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />)}
+        {bangNode}
       </div>
     </div>
   );
 }
 
-/** Bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
+/** Hộp bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
 export function XemQuyen({ tieuDe, co, nguon, onClose }: { tieuDe: string; co: ReadonlySet<string>; nguon: (k: string) => string; onClose: () => void }) {
   const api = useApi();
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
   const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
   const [q, setQ] = useState('');
   const mk = useMoKhoi(q);
+  const [dinh, setDinh] = useState(0);
   const has = (k: string) => co.has(k);
   const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data ?? [], matrix.data.permissions, { q, chiCo: has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
   if (matrix.isLoading || screens.isLoading) return <Loading />;
-  const ctx: Ctx = { readOnly: true, cam: false, now: has, set: () => undefined, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat };
+  const ctx: Ctx = { readOnly: true, cam: false, now: has, set: () => undefined, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh };
   return (
-    <div className="card card-body">
-      <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-sm" onClick={onClose}>←</button>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{tieuDe}</h2>
-        <input className="input" style={{ maxWidth: 260, marginLeft: 'auto' }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {mk.nut}
+    <Modal wide title={tieuDe} onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+      <div style={{ gridColumn: '1 / -1' }}>
+        <ThanhDinh onCao={setDinh}>
+          <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+            <input className="input" style={{ flex: 1 }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
+            {mk.nut}
+          </div>
+        </ThanhDinh>
+        {bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />)}
       </div>
-      <div style={{ marginTop: 14 }}>{bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />)}</div>
-    </div>
+    </Modal>
   );
 }
 
@@ -228,19 +296,23 @@ function KhoiQuyen({ k, ctx }: { k: Khoi; ctx: Ctx }) {
   const tat = khoaKhoi(k);
   const nhanh = khoaKhoi(k, true);
   const daCap = tat.filter(ctx.now).length;
-  const TH: CSSProperties = { padding: '9px 8px', fontWeight: 600, fontSize: FS.body, textAlign: 'center', whiteSpace: 'nowrap', background: '#f5f8f9', position: 'sticky', top: 0, zIndex: 1 };
+  // Tiêu đề khối dính dưới thanh trên cùng, hàng tên cột dính dưới tiêu đề khối ⇒ lăn tới đâu vẫn biết đang ở khối nào, cột nào.
+  const TH: CSSProperties = { padding: '9px 8px', fontWeight: 600, fontSize: FS.body, textAlign: 'center', whiteSpace: 'nowrap', background: '#f5f8f9', position: 'sticky', top: ctx.dinh + THANH_KHOI, zIndex: 4 };
+  const nhomCon = k.dong.filter((d) => d.laNhom).map((d) => `${k.key}/${d.key}`);
+  const moHetCon = nhomCon.length > 0 && nhomCon.every(ctx.mo);
   return (
-    <section style={{ border: BORDER, borderRadius: 8, marginBottom: 12, overflow: 'hidden' }}>
-      <div className="row" style={{ alignItems: 'center', gap: 12, padding: '10px 14px', background: HEAD_BG, cursor: 'pointer' }} onClick={onToggle}>
+    <section style={{ border: BORDER, borderRadius: 8, marginBottom: 12, overflow: 'clip' }}>
+      <div className="row" style={{ alignItems: 'center', gap: 12, padding: '0 14px', height: THANH_KHOI, boxSizing: 'border-box', background: HEAD_BG, cursor: 'pointer', position: 'sticky', top: ctx.dinh, zIndex: 5 }} onClick={onToggle}>
         <span style={{ color: MAU, fontWeight: 700, width: 14 }}>{mo ? '−' : '+'}</span>
         <strong style={{ fontSize: FS.group, color: MAU }}>{k.nhan}</strong>
+        {nhomCon.length ? <NutMoHet mo={mo && moHetCon} nhan={mo && moHetCon ? 'Thu gọn mọi nhóm con' : 'Mở hết mọi nhóm con'} onClick={() => ctx.datMo([k.key, ...nhomCon], !(mo && moHetCon))} /> : null}
         <span className="muted" style={{ fontSize: FS.small, marginLeft: 'auto' }}>{daCap ? `${daCap} quyền đã cấp` : ''}</span>
         <span onClick={(e) => e.stopPropagation()}>
           <Switch label={ctx.cam ? 'Cấm cả phân hệ' : 'Toàn quyền'} on={nhanh.length > 0 && nhanh.every(ctx.now)} disabled={ctx.readOnly} onChange={(v) => ctx.set(v ? nhanh : tat, v)} />
         </span>
       </div>
       {mo ? (
-        <div style={{ overflowX: 'auto' }}>
+        <div>
           {/* vf-ngoai-le: bảng sửa quyền chức năng × thao tác — mỗi ô là ô tích; bảng chung chưa có lưới sửa được (VFER-005) — [2026-12-21 10:55 PM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp) */}
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS.body }}>
             <thead>
@@ -260,7 +332,7 @@ function KhoiQuyen({ k, ctx }: { k: Khoi; ctx: Ctx }) {
                 <th style={{ ...TH, width: 70 }}>Tất cả</th>
               </tr>
             </thead>
-            <tbody>{hien.map((d) => <DongQuyen key={d.key} d={d} khoi={k.key} cot={k.cot.map((c) => c.key)} ctx={ctx} />)}</tbody>
+            <tbody>{hien.map((d) => <DongQuyen key={d.key} d={d} khoi={k.key} cot={k.cot.map((c) => c.key)} ctx={ctx} con={d.laNhom ? conCua(k.dong, d).map((x) => `${k.key}/${x}`) : []} />)}</tbody>
           </table>
         </div>
       ) : null}
@@ -284,12 +356,23 @@ function O({ p, ctx, nhan }: { p: MatrixPermission; ctx: Ctx; nhan?: string }) {
   );
 }
 
-function DongQuyen({ d, khoi, cot, ctx }: { d: Dong; khoi: string; cot: string[]; ctx: Ctx }) {
+/** Khoá các nhóm con (mọi cấp) nằm dưới một nhóm báo cáo. */
+function conCua(ds: readonly Dong[], cha: Dong): string[] {
+  const i = ds.indexOf(cha);
+  const ra: string[] = [];
+  for (let j = i + 1; j < ds.length && ds[j]!.cap > cha.cap; j++) if (ds[j]!.laNhom) ra.push(ds[j]!.key);
+  return ra;
+}
+
+function DongQuyen({ d, khoi, cot, ctx, con }: { d: Dong; khoi: string; cot: string[]; ctx: Ctx; con: string[] }) {
   if (d.laNhom) {
+    const ma = `${khoi}/${d.key}`;
+    const het = ctx.mo(ma) && con.every(ctx.mo);
     return (
       <tr style={{ borderTop: BORDER }}>
         <td colSpan={cot.length + 2} style={{ padding: '8px 16px', paddingLeft: 16 + d.cap * 20, fontWeight: 600, cursor: 'pointer' }} onClick={() => ctx.bat(`${khoi}/${d.key}`)}>
-          <span style={{ color: MAU, display: 'inline-block', width: 14 }}>{ctx.mo(`${khoi}/${d.key}`) ? '−' : '+'}</span> {d.nhan}
+          <span style={{ color: MAU, display: 'inline-block', width: 14 }}>{ctx.mo(ma) ? '−' : '+'}</span> {d.nhan}
+          {con.length ? <NutMoHet mo={het} nhan={het ? 'Thu gọn phần con' : 'Mở hết phần con'} onClick={() => ctx.datMo([ma, ...con], !het)} /> : null}
         </td>
       </tr>
     );

@@ -1,53 +1,96 @@
 /**
- * NHẬT KÝ THAY ĐỔI QUYỀN (HT12, ảnh 01–04 thẻ "Nhật ký") — chỉ đọc. Nguồn: `core.roles.history` của lõi (GET /api/v1/roles/history)
- * hợp nhất gán / thu hồi phân công, thêm / gỡ luật Cho-Cấm, tạo / sửa / ngừng nhóm. Tách khỏi nhật ký truy cập (đăng nhập).
+ * NHẬT KÝ THAY ĐỔI QUYỀN (HT12) — chỉ đọc. Nguồn: `core.roles.history` của lõi (GET /api/v1/roles/history).
+ * Mỗi dòng là một câu dễ đọc: ai · làm gì · với ai / nhóm nào. Thêm / gỡ nhiều quyền cùng lúc gộp thành một dòng, bấm "Xem" mới hiện danh sách quyền.
  * Không sửa, không xoá dòng lịch sử.
  */
-// [2026-12-21 11:25 PM Nguyễn Văn Thủy] HT12-CHUAN — P1-4: thẻ Nhật ký thay đổi quyền (ai, khi nào, trước / sau, phạm vi, thời hạn, lý do) (đóng góp)
-import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
-import { ROLE_TEXT } from '../lib/matrix';
+// [2026-12-21 11:25 PM Nguyễn Văn Thủy] HT12-CHUAN — P1-4: thẻ Nhật ký thay đổi quyền (đóng góp)
+// [2026-12-22 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — viết lại dễ đọc: câu thay cột mã, tên người / nhóm / chi nhánh thay số, gộp luật cùng lúc (đóng góp)
+import { Fragment, useMemo, useState } from 'react';
+import { ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
+import { ROLE_TEXT, type MatrixData } from '../lib/matrix';
+import { boDau } from '../lib/bang-quyen';
+import { laRieng } from '../lib/luu-quyen';
+import { NutLamMoi } from './NutChung';
+import { docLichSu, gio, KHOA_LICH_SU, tenNguoi, type LichSuDong as Item } from '../lib/nhat-ky';
 
-interface Item {
-  at: string; hid: string; kind: string; actor: string | { id?: string; name?: string; displayName?: string; email?: string } | null; user_id: string | null; role: string | null; prev_role: string | null;
-  scope_type: string | null; scope_id: string | null; purpose: string | null; valid_from: string | null; valid_to: string | null;
-  permission: string | null; effect: string | null; reason: string | null; receipt: string | null;
-}
-const KIND: Record<string, string> = {
-  assigned: 'Giao nhóm quyền', revoked: 'Kết thúc phân công', rule_added: 'Thêm luật', rule_removed: 'Gỡ luật',
-  role_created: 'Tạo nhóm', role_updated: 'Sửa nhóm', role_archived: 'Ngừng nhóm', primary_role_changed: 'Đổi vai chính',
-};
-const SCOPE: Record<string, string> = { tenant: 'Toàn đơn vị', branch: 'Chi nhánh', warehouse: 'Kho', org_unit: 'Đơn vị tổ chức' };
-const nguoi = (a: Item['actor']): string => (!a ? '' : typeof a === 'string' ? a : a.displayName ?? a.name ?? a.email ?? a.id ?? '');
-const gio = (s: string) => new Date(s).toLocaleString('vi-VN', { hour12: false });
-
+/** Một dòng hiển thị: một việc, hoặc nhiều luật cùng nhóm, cùng người, cùng giây gộp lại. */
+interface Dong { key: string; at: string; ai: string; cau: string; quyen: string[] }
+const LOAI = [{ v: '', l: 'Mọi thay đổi' }, { v: 'tk', l: 'Tài khoản' }, { v: 'nhom', l: 'Nhóm quyền' }];
+const VIEC_TK = new Set(['assigned', 'revoked', 'primary_role_changed']);
 export function NhatKyTab() {
   const api = useApi();
-  const [kind, setKind] = useState('');
-  const q = useQuery({
-    queryKey: ['phan-quyen', 'history', kind],
-    queryFn: () => api.get<{ data: Item[] } | Item[]>(`/api/v1/roles/history?limit=200${kind ? `&kind=${kind}` : ''}`),
-  });
-  const rows: Item[] = Array.isArray(q.data) ? q.data : q.data?.data ?? [];
+  const [loai, setLoai] = useState('');
+  const [tim, setTim] = useState('');
+  const [mo, setMo] = useState<string | null>(null);
+  const q = useQuery({ queryKey: KHOA_LICH_SU, queryFn: () => docLichSu(api) });
+  const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<{ id: string; fullName: string }[]>('/api/v1/users') });
+  const roles = useQuery({ queryKey: ['phan-quyen', 'roles'], queryFn: () => api.get<{ code: string; label: string }[]>('/api/v1/roles') });
+  const branches = useQuery({ queryKey: ['phan-quyen', 'branches'], queryFn: () => api.get<{ id: string; name: string }[]>('/api/v1/branches') });
+  const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
+
+  const dong = useMemo((): Dong[] => {
+    const ds = q.data ?? [];
+    const tenNhom = (c: string | null) => (!c ? '' : laRieng(c) ? 'Quyền riêng' : ROLE_TEXT[c] ?? roles.data?.find((r) => r.code === c)?.label ?? c);
+    const tenTk = (id: string | null) => users.data?.find((u) => String(u.id) === String(id))?.fullName ?? (id ? `#${id}` : '?');
+    const noi = (x: Item) => (x.scope_type === 'tenant' || !x.scope_type ? 'toàn đơn vị' : branches.data?.find((b) => String(b.id) === String(x.scope_id))?.name ?? `${x.scope_type} #${x.scope_id}`);
+    const tenQuyen = (k: string) => matrix.data?.permissions.find((p) => p.key === k)?.label ?? k;
+    const ra: Dong[] = [];
+    for (const x of ds) {
+      if (loai === 'tk' && !VIEC_TK.has(x.kind)) continue;
+      if (loai === 'nhom' && VIEC_TK.has(x.kind)) continue;
+      const ai = tenNguoi(x.actor, users.data) || 'Hệ thống';
+      const luat = x.kind === 'rule_added' || x.kind === 'rule_removed';
+      const them = x.kind === 'rule_added';
+      const nhanLuat = `${x.effect === 'deny' ? 'Cấm: ' : ''}${tenQuyen(x.permission ?? '')}`;
+      const goc = `${x.kind}|${x.role}|${ai}|${x.at.slice(0, 19)}`;
+      const truoc = ra[ra.length - 1];
+      if (luat && truoc?.key.startsWith(goc)) {
+        truoc.quyen.push(nhanLuat);
+        truoc.cau = `${them ? 'Thêm' : 'Gỡ'} ${truoc.quyen.length} quyền ${them ? 'vào' : 'khỏi'} nhóm ${tenNhom(x.role)}`;
+        continue;
+      }
+      const cau = ({
+        assigned: `Giao nhóm ${tenNhom(x.role)} cho ${tenTk(x.user_id)} — ${noi(x)}`,
+        revoked: `Thu hồi nhóm ${tenNhom(x.role)} của ${tenTk(x.user_id)} — ${noi(x)}`,
+        primary_role_changed: `Đổi nhóm chính của ${tenTk(x.user_id)}: ${tenNhom(x.prev_role)} → ${tenNhom(x.role)}`,
+        rule_added: `Thêm quyền ${nhanLuat} vào nhóm ${tenNhom(x.role)}`,
+        rule_removed: `Gỡ quyền ${nhanLuat} khỏi nhóm ${tenNhom(x.role)}`,
+        role_created: `Tạo nhóm ${tenNhom(x.role)}`,
+        role_updated: `Sửa nhóm ${tenNhom(x.role)}`,
+        role_archived: `Ngừng dùng nhóm ${tenNhom(x.role)}`,
+      } as Record<string, string>)[x.kind] ?? `${x.kind} ${tenNhom(x.role)}`;
+      ra.push({ key: `${goc}|${x.hid}`, at: x.at, ai, cau, quyen: luat ? [nhanLuat] : [] });
+    }
+    const t = boDau(tim.trim());
+    return t ? ra.filter((d) => boDau(`${d.ai} ${d.cau} ${d.quyen.join(' ')}`).includes(t)) : ra;
+  }, [q.data, users.data, roles.data, branches.data, matrix.data, loai, tim]);
+
   return (
     <div className="card card-body">
-      <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 12 }}>
-        <h3 style={{ margin: 0 }}>Lịch sử thay đổi quyền</h3>
-        <select className="input" style={{ maxWidth: 220, marginLeft: 'auto' }} value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="">Mọi thay đổi</option>
-          {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 12 }}>
+        <h3 style={{ margin: 0, flex: 1 }}>Nhật ký thay đổi quyền</h3>
+        <input className="input" style={{ maxWidth: 260 }} placeholder="Tìm người, nhóm, quyền…" value={tim} onChange={(e) => setTim(e.target.value)} />
+        <select className="select" style={{ width: 'auto' }} value={loai} onChange={(e) => setLoai(e.target.value)}>
+          {LOAI.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}
         </select>
+        <NutLamMoi onClick={() => void q.refetch()} />
       </div>
-      {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid<Item> rows={rows} rowKey={(x) => x.hid} maxHeight="70vh" columns={[
-          { key: 'at', header: 'Lúc', width: 150, value: (x) => x.at, render: (x) => gio(x.at) },
-          { key: 'kind', header: 'Việc', width: 150, value: (x) => KIND[x.kind] ?? x.kind },
-          { key: 'role', header: 'Nhóm quyền', width: 170, value: (x) => (x.role ? ROLE_TEXT[x.role] ?? x.role : '') + (x.prev_role ? ` (trước: ${ROLE_TEXT[x.prev_role] ?? x.prev_role})` : '') },
-          { key: 'detail', header: 'Nội dung', value: (x) => [x.permission ? `${x.effect === 'deny' ? 'Cấm' : 'Cho'} ${x.permission}` : '', x.user_id ? `người #${x.user_id}` : '',
-            x.scope_type ? `${SCOPE[x.scope_type] ?? x.scope_type}${x.scope_id ? ` #${x.scope_id}` : ''}` : '', x.valid_from || x.valid_to ? `hiệu lực ${x.valid_from ?? '…'} → ${x.valid_to ?? 'không hạn'}` : ''].filter(Boolean).join(' · ') },
-          { key: 'reason', header: 'Lý do', width: 200, value: (x) => x.reason ?? '' },
-          { key: 'actor', header: 'Người làm', width: 140, value: (x) => nguoi(x.actor) },
-        ]} />
+      {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : !dong.length ? <p className="muted">Chưa có thay đổi nào.</p> : (
+        <div className="table-wrap"><table className="grid">
+          <thead><tr><th style={{ width: 150 }}>Thời gian</th><th style={{ width: 160 }}>Người làm</th><th>Nội dung</th></tr></thead>
+          <tbody>
+            {dong.map((d) => (
+              <Fragment key={d.key}>
+                <tr>
+                  <td className="muted">{gio(d.at)}</td>
+                  <td>{d.ai}</td>
+                  <td>{d.cau}{d.quyen.length > 1 ? <> <button type="button" className="btn btn-xs" onClick={() => setMo(mo === d.key ? null : d.key)}>{mo === d.key ? 'Ẩn' : 'Xem'}</button></> : null}</td>
+                </tr>
+                {mo === d.key ? <tr><td /><td /><td><ul style={{ margin: 0, paddingLeft: 18, columns: 2, fontSize: 13 }}>{d.quyen.map((x, i) => <li key={i}>{x}</li>)}</ul></td></tr> : null}
+              </Fragment>
+            ))}
+          </tbody>
+        </table></div>
       )}
     </div>
   );

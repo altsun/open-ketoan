@@ -1,6 +1,7 @@
 /** Phân quyền (HT12): ba thẻ như mẫu tham khảo — Danh sách tài khoản, Phân quyền (nhóm quyền), Nhật ký. API Core /api/v1/roles, /api/v1/users/:id/roles (ADR-0027). */
 // [2026-12-21 11:30 PM Nguyễn Văn Thủy] HT12-CHUAN — đổi tên / thứ tự thẻ theo ảnh 01–04, thêm thẻ Nhật ký thay đổi quyền (đóng góp)
 // [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — làm gọn: bỏ thẻ So sánh quyền, mở mặc định Danh sách tài khoản (đóng góp)
+// [2026-12-22 08:20 PM Nguyễn Văn Thủy] HT12-CHUAN — ba thẻ dạng nút rõ, thẻ đang mở tô màu (đóng góp)
 import { useState } from 'react';
 import { PageHeader } from '@ketoan/ui-kit';
 import { RolesTab } from './RolesTab';
@@ -22,9 +23,10 @@ export function PhanQuyenPage() {
   return (
     <div>
       <PageHeader title="Quản lý tài khoản và phân quyền" code="HT12" />
-      <div className="tabs">
+      {/* Ba thẻ dạng nút rõ (thẻ đang mở tô màu) — người dùng nhìn là thấy có ba việc. */}
+      <div style={{ display: 'flex', gap: 8, margin: '4px 0 12px' }}>
         {TABS.map((t) => (
-          <button key={t.key} type="button" className={`tab${tab === t.key ? ' active' : ''}`} onClick={() => setTab(t.key)}>{t.label}</button>
+          <button key={t.key} type="button" className={`btn${tab === t.key ? ' btn-primary' : ''}`} style={{ fontSize: 14.5, fontWeight: 600, padding: '7px 18px' }} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
       {tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}

@@ -7,7 +7,8 @@
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
-import { MOI, RoleEditor, taiTep, type TickSan } from './RoleEditor';
+import { MOI, RoleEditor, taiTep, XemQuyen, type TickSan } from './RoleEditor';
+import { NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON (đóng góp)
 import { tenTep, xuatJson } from '../lib/json-quyen';
@@ -15,11 +16,12 @@ import type { ManHinhDef } from '../lib/man-hinh-grid';
 import { columnSummary, fromCoreRole, roleLabel, rolePath, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 import { laRieng } from '../lib/luu-quyen';
+import { docLichSu, gio, KHOA_LICH_SU, lanDoi, tenNguoi } from '../lib/nhat-ky';
 
 /** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
 const TEMPLATE_LIBRARY = 'authz.tgs-nhom';
 
-interface RoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; baseRole: string | null; isActive: boolean; version: number; rules: number; holders: number }
+interface RoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; baseRole: string | null; isActive: boolean; version: number; rules: number; holders: number; createdAt?: string }
 
 /** Một dòng của bảng: tiêu đề nhóm, nhóm của đơn vị, hoặc nhóm mặc định (chỉ xem). */
 type Row = { kind: 'group'; key: string; label: ReactNode } | { kind: 'tenant'; role: RoleRow } | { kind: 'system'; role: MatrixRole };
@@ -34,10 +36,18 @@ export function RolesTab() {
     queryFn: () => api.get<{ rows: { item: Record<string, unknown> }[] }>(`/api/v1/libraries/${TEMPLATE_LIBRARY}/items?limit=200`),
   });
   const templates = (mau.data?.rows ?? []).map(templateOf).filter((t): t is TemplateItem => !!t);
+  const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<{ id: string; fullName: string }[]>('/api/v1/users') });
+  const lichSu = useQuery({ queryKey: KHOA_LICH_SU, queryFn: () => docLichSu(api), retry: false });
+  const doi = lanDoi(lichSu.data ?? []);
+  const nguoi = (a: Parameters<typeof tenNguoi>[0]) => tenNguoi(a, users.data);
   const permCount = (id: string): number | null => (matrix.data ? columnSummary(matrix.data, id).allow : null);
   /** Trang đang mở thay cho danh sách: Sửa / Xem một nhóm, hoặc Thêm (có thể điền sẵn khi Nhân bản / Dùng mẫu). */
   const [editing, setEditing] = useState<{ id: string; san?: TickSan } | null>(null);
   const [maTran, setMaTran] = useState(false);
+  /** Chọn Dùng mẫu ở mũi tên Thêm ▾ thì mới hiện ô chọn mẫu. */
+  const [chonMau, setChonMau] = useState(false);
+  /** Nhóm mặc định: Xem mở hộp xem nhanh (dùng chung với hộp tài khoản). */
+  const [xem, setXem] = useState<{ id: string; ten: string } | null>(null);
   const [nhap, setNhap] = useState<ReturnType<typeof fromCoreRole>[] | null>(null);
   const [tat, setTat] = useState<RoleRow | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
@@ -61,7 +71,7 @@ export function RolesTab() {
   const rows: Row[] = [
     { kind: 'group', key: 'tenant', label: 'Nhóm của đơn vị' },
     ...(tenantRoles.length ? tenantRoles.map((role): Row => ({ kind: 'tenant', role })) : [{ kind: 'group', key: 'tenant-empty', label: <span className="muted" style={{ fontWeight: 400 }}>Chưa có — bấm + Thêm.</span> } as Row]),
-    { kind: 'group', key: 'system', label: 'Nhóm mặc định' },
+    { kind: 'group', key: 'system', label: <>Nhóm mặc định <span className="muted" style={{ fontWeight: 400 }}>· chỉ xem, muốn sửa thì Nhân bản</span></> },
     ...(matrix.data?.roles ?? []).filter((r) => r.system).map((role): Row => ({ kind: 'system', role })),
   ];
   /** Mã nhóm ở bảng quyền: nhóm của đơn vị dạng tenant:<id>, nhóm mặc định giữ id gốc. */
@@ -72,38 +82,48 @@ export function RolesTab() {
   if (maTran) return <SoSanhTab onClose={() => setMaTran(false)} />;
   return (
     <div>
+      {/* Nhóm mặc định: nền chìm, chữ nhạt — nhìn là biết không sửa được. */}
+      <style>{'tr.pq-chi-xem td { background: #f3f4f6 !important; color: #6b7280; } tr.pq-chi-xem td a { color: #4b5563; }'}</style>
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách phân quyền</h3>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing({ id: MOI })}>+ Thêm</button>
-        {templates.length ? (
-          <select className="select" style={{ width: 'auto' }} value="" onChange={(e) => dungMau(e.target.value)} title="Thêm nhóm từ mẫu có sẵn">
-            <option value="">Dùng mẫu…</option>
+        {chonMau ? (
+          <select className="select" style={{ width: 'auto' }} value="" autoFocus onBlur={() => setChonMau(false)} onChange={(e) => { setChonMau(false); dungMau(e.target.value); }}>
+            <option value="">— chọn mẫu —</option>
             {templates.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
         ) : null}
-        <button type="button" className="btn" onClick={() => setMaTran(true)}>So sánh quyền</button>
-        <button type="button" className="btn" onClick={() => void xuatTatCa()}>Xuất JSON</button>
-        <button type="button" className="btn" onClick={() => void chiTiet().then(setNhap)}>Nhập JSON</button>
+        <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
+        <NutLamMoi onClick={() => void refresh()} />
+        <NutThem onClick={() => setEditing({ id: MOI })} viec={[
+          { nhan: 'Dùng mẫu có sẵn…', onClick: () => setChonMau(true), an: !templates.length },
+          { nhan: 'Nhập từ tệp JSON', onClick: () => void chiTiet().then(setNhap) },
+          { nhan: 'Xuất tất cả ra JSON', onClick: () => void xuatTatCa() },
+        ]} />
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
-        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none"
+        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" storageKey="ht12-phan-quyen"
           rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}
-          rowClassName={(x) => (x.kind === 'tenant' && !x.role.isActive ? 'muted' : '')} columns={[
+          rowClassName={(x) => (x.kind === 'system' ? 'pq-chi-xem' : x.kind === 'tenant' && !x.role.isActive ? 'muted' : '')} columns={[
           { key: 'label', header: 'Tên', width: 220, value: (x) => (x.kind === 'group' ? '' : tenOf(x)), render: (x) => (x.kind === 'group' ? null : <>
-            <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing({ id: idOf(x) }); }}>{tenOf(x)}</a>
+            <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); if (x.kind === 'tenant') setEditing({ id: idOf(x) }); else setXem({ id: idOf(x), ten: tenOf(x) }); }}>{tenOf(x)}</a>
             <div className="muted" style={{ fontSize: 12 }}><code>{x.role.code}</code></div>
           </>) },
           { key: 'perms', header: 'Số quyền', value: (x) => (x.kind === 'group' ? '' : permCount(idOf(x)) ?? ''), render: (x) => (x.kind === 'group' ? null : permCount(idOf(x)) ?? '…') },
           { key: 'holders', header: 'Người giữ', value: (x) => (x.kind === 'tenant' ? x.role.holders : ''), render: (x) => (x.kind === 'tenant' ? x.role.holders : x.kind === 'system' ? <span className="muted">—</span> : null) },
           { key: 'isActive', header: 'Trạng thái', value: (x) => (x.kind === 'group' ? '' : x.kind === 'system' || x.role.isActive ? 'Đang dùng' : 'Vô hiệu'), render: (x) => (x.kind === 'group' ? null : x.kind === 'system' || x.role.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>) },
-          { key: 'act', header: '', noSort: true, noFilter: true, render: (x) => (x.kind === 'group' ? null : <span style={{ whiteSpace: 'nowrap' }}>
-            <button type="button" className={`btn btn-xs${x.kind === 'tenant' ? ' btn-primary' : ''}`} onClick={() => setEditing({ id: idOf(x) })}>{x.kind === 'tenant' ? 'Sửa' : 'Xem'}</button>{' '}
-            {x.role.code !== 'owner' ? <button type="button" className="btn btn-xs" onClick={() => nhanBan(idOf(x), x.role.code, tenOf(x))}>Nhân bản</button> : null}{' '}
-            {x.kind === 'tenant' ? <button type="button" className="btn btn-xs" onClick={() => setTat(x.role)}>{x.role.isActive ? 'Vô hiệu' : 'Bật lại'}</button> : null}
-          </span>) },
+          { key: 'taoLuc', header: 'Ngày tạo', hidden: true, value: (x) => (x.kind === 'tenant' ? x.role.createdAt ?? '' : ''), render: (x) => (x.kind === 'tenant' ? gio(x.role.createdAt) : null) },
+          { key: 'taoBoi', header: 'Người tạo', hidden: true, value: (x) => (x.kind === 'tenant' ? nguoi(doi.taoNhom.get(x.role.code)?.ai) : '') },
+          { key: 'suaLuc', header: 'Ngày sửa', hidden: true, value: (x) => (x.kind === 'tenant' ? doi.suaNhom.get(x.role.code)?.luc ?? '' : ''), render: (x) => (x.kind === 'tenant' ? gio(doi.suaNhom.get(x.role.code)?.luc) : null) },
+          { key: 'suaBoi', header: 'Người sửa', hidden: true, value: (x) => (x.kind === 'tenant' ? nguoi(doi.suaNhom.get(x.role.code)?.ai) : '') },
+          cotChucNang<Row>((x) => (x.kind === 'group' ? null : <OChucNang ds={[
+            x.kind === 'tenant' ? { icon: 'sua', nhan: 'Sửa', onClick: () => setEditing({ id: idOf(x) }) } : { icon: 'xem', nhan: 'Xem quyền', onClick: () => setXem({ id: idOf(x), ten: tenOf(x) }) },
+            { icon: 'chep', nhan: 'Nhân bản', onClick: () => nhanBan(idOf(x), x.role.code, tenOf(x)), an: x.role.code === 'owner' },
+            { icon: 'tat', nhan: x.kind === 'tenant' && x.role.isActive ? 'Vô hiệu' : 'Bật lại', onClick: () => x.kind === 'tenant' && setTat(x.role), an: x.kind !== 'tenant' },
+          ]} />)),
         ]} />
       )}
 
+      {xem ? <XemQuyen tieuDe={`Quyền của nhóm ${xem.ten}`} co={new Set(coCua(xem.id))} nguon={() => xem.ten} onClose={() => setXem(null)} /> : null}
       {nhap && matrix.data ? <NhapJsonDialog title="Nhập nhóm quyền từ JSON" existing={nhap} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
 
       {tat ? (
