@@ -16,6 +16,8 @@
  * - GET /api/v1/quyen-chi-nhanh: phạm vi + quyền thêm theo từng chi nhánh — giao diện tính nút / menu theo chi nhánh đang làm việc.
  * - GET /api/v1/quyen-chi-nhanh/ghe-cua-toi: các GHẾ của chính người gọi (vai trò chính + từng lần gán: vai trò, phạm vi, từ / đến ngày,
  *   trạng thái hieu-luc | chua-toi | het-han | thu-hoi | vai-tro-ngung, lý do thu hồi) — dải ghế và hộp Đổi nơi làm việc (BL-23).
+ *   [2026-12-22 11:25 AM Võ Hoàng] L2-01 — thêm giờ bây giờ của máy chủ (`bayGio`) và giờ bắt đầu / giờ hết của từng ghế (`tuLuc` / `denLuc`) để trình duyệt
+ *   tự rời ghế đúng giờ (UAT63); lõi chưa có giờ phút (0028) thì giờ hết = 00:00 giờ Việt Nam ngày sau `denNgay` (đóng góp)
  *
  * [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vá lỗ rà soát 17/11 (docs/audits/REVIEW-2026-11-17-phan-quyen-chi-nhanh.md):
  * - CHI NHÁNH TỪ BẢN GHI (AUTHZ-11): lệnh chạm chứng từ đã có (docKey trong thân / tham số, /vouchers/:id, phiếu kho theo mã, và mọi
@@ -403,21 +405,40 @@ export interface GheDto {
   /** Phạm vi; chiNhanh = mã các chi nhánh ghế áp dụng (null = mọi chi nhánh). */
   phamVi: { kieu: string; ma: string | null; ten: string | null; chiNhanh: string[] | null };
   tuNgay: string | null; denNgay: string | null; trangThai: TrangThaiGhe; lyDo: string | null;
+  // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — giờ bắt đầu / giờ hết đúng thời điểm (ISO, nửa khoảng: tới giờ hết là đã hết); null = không đặt (đóng góp)
+  tuLuc: string | null; denLuc: string | null;
 }
+// [2026-12-22 11:25 AM Võ Hoàng] L2-01 — lõi 0.9.9 (migration 0028) thêm giờ phút cho lần gán; app còn ghim 0.9.8 thì cột chưa có ⇒ lùi về theo ngày (đóng góp)
+/** CSDL đã có `user_role_assignments.valid_from_at` / `valid_until` chưa — hỏi một lần mỗi tiến trình. */
+let coGioPhut: Promise<boolean> | null = null;
+const loiCoGioPhut = (): Promise<boolean> => (coGioPhut ??= sql<{ co: boolean }>`
+  SELECT count(*) = 2 AS co FROM pg_attribute
+   WHERE attrelid = to_regclass('user_role_assignments') AND attname IN ('valid_from_at', 'valid_until') AND NOT attisdropped`.execute(db)
+  .then((r) => Boolean(r.rows[0]?.co), (err: unknown) => { coGioPhut = null; throw new Error('Không đọc được cột giờ phút của lần gán vai trò', { cause: err }); }));
+/** Ngày (giờ Việt Nam) → thời điểm 00:00 của ngày đó. */
+const nuaDemVN = (ngay: ReturnType<typeof sql>) => sql`(${ngay})::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`;
+const isoMs = (ms: number | null): string | null => (ms === null ? null : new Date(Math.round(ms)).toISOString());
 /** Ghế đã hết hạn / thu hồi / vai trò ngừng chỉ trả trong ngần này ngày gần nhất (danh sách không dài theo lịch sử). */
 const GHE_CU_NGAY = 30;
 /** Ghế của chính người gọi: vai trò chính trước, rồi từng lần gán (cũ trước). Trạng thái tính theo ngày Việt Nam như lõi tính quyền. */
-async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: string; ghe: GheDto[] }> {
-  const homNay = (await sql<{ d: string }>`SELECT ${TODAY_VN}::text AS d`.execute(db)).rows[0]!.d;
+async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: string; bayGio: string; ghe: GheDto[] }> {
+  // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — giờ bây giờ của máy chủ: trình duyệt hẹn giờ rời ghế theo giờ này, không theo đồng hồ máy (đóng góp)
+  const nay = (await sql<{ d: string; ms: number }>`SELECT ${TODAY_VN}::text AS d, (extract(epoch FROM now()) * 1000)::float8 AS ms`.execute(db)).rows[0]!;
+  const homNay = nay.d;
+  const gioPhut = await loiCoGioPhut();
+  const tuLuc = gioPhut ? sql.ref('a.valid_from_at') : sql`NULL::timestamptz`;
+  const denLuc = gioPhut ? sql.ref('a.valid_until') : sql`NULL::timestamptz`;
   const chinh = (await sql<{ role: string }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(db)).rows[0];
   const { rows } = await sql<{
     id: string; role: string | null; tenant_role_id: string | null; label: string | null; kind: string | null; role_active: boolean | null;
     scope_type: string; scope_id: string | null; valid_from: string; valid_to: string | null; revoked: boolean; revoke_reason: string | null;
-    ma: string | null; ten: string | null; kho_cn: string | null;
+    ma: string | null; ten: string | null; kho_cn: string | null; tu_ms: number | null; den_ms: number | null;
   }>`
     SELECT a.id::text, a.role, a.tenant_role_id::text, r.label, r.kind, r.is_active AS role_active, a.scope_type, a.scope_id::text,
            a.valid_from::text, a.valid_to::text, a.revoked_at IS NOT NULL AS revoked, a.revoke_reason,
-           coalesce(b.code, w.code) AS ma, coalesce(b.name, w.name) AS ten, wb.code AS kho_cn
+           coalesce(b.code, w.code) AS ma, coalesce(b.name, w.name) AS ten, wb.code AS kho_cn,
+           (extract(epoch FROM greatest(${nuaDemVN(sql`a.valid_from`)}, ${tuLuc})) * 1000)::float8 AS tu_ms,
+           (extract(epoch FROM least(${nuaDemVN(sql`a.valid_to + 1`)}, ${denLuc})) * 1000)::float8 AS den_ms
       FROM user_role_assignments a
       LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
       LEFT JOIN branches b ON a.scope_type IN ('branch', 'org_unit') AND b.tenant_id = a.tenant_id AND b.id = a.scope_id
@@ -439,7 +460,8 @@ async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: st
     for (const d of ds) (la.get(d.nut) ?? la.set(d.nut, []).get(d.nut)!).push(d.code);
   }
   const trangThai = (x: (typeof rows)[number]): TrangThaiGhe =>
-    x.revoked ? 'thu-hoi' : x.role_active === false ? 'vai-tro-ngung' : x.valid_from > homNay ? 'chua-toi' : x.valid_to !== null && x.valid_to < homNay ? 'het-han' : 'hieu-luc';
+    // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — so theo thời điểm (nửa khoảng [tuLuc, denLuc)); không có giờ phút thì trùng hẳn cách so theo ngày cũ (đóng góp)
+    x.revoked ? 'thu-hoi' : x.role_active === false ? 'vai-tro-ngung' : x.tu_ms !== null && x.tu_ms > nay.ms ? 'chua-toi' : x.den_ms !== null && x.den_ms <= nay.ms ? 'het-han' : 'hieu-luc';
   const ghe: GheDto[] = rows.map((x) => ({
     id: x.id, vaiTro: x.role, vaiTroDonVi: x.tenant_role_id, ten: x.label, loai: x.kind === 'restriction' ? 'han-che' : 'vai-tro',
     phamVi: {
@@ -447,9 +469,10 @@ async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: st
       chiNhanh: x.scope_type === 'tenant' ? null : x.scope_type === 'branch' ? (x.ma ? [x.ma] : []) : x.scope_type === 'warehouse' ? (x.kho_cn ? [x.kho_cn] : []) : (la.get(x.scope_id ?? '') ?? []),
     },
     tuNgay: x.valid_from, denNgay: x.valid_to, trangThai: trangThai(x), lyDo: x.revoked ? x.revoke_reason : null,
+    tuLuc: isoMs(x.tu_ms), denLuc: isoMs(x.den_ms),
   }));
-  const gheChinh: GheDto[] = chinh ? [{ id: 'chinh', vaiTro: chinh.role, vaiTroDonVi: null, ten: null, loai: 'vai-tro', phamVi: { kieu: 'tenant', ma: null, ten: null, chiNhanh: null }, tuNgay: null, denNgay: null, trangThai: 'hieu-luc', lyDo: null }] : [];
-  return { homNay, ghe: [...gheChinh, ...ghe] };
+  const gheChinh: GheDto[] = chinh ? [{ id: 'chinh', vaiTro: chinh.role, vaiTroDonVi: null, ten: null, loai: 'vai-tro', phamVi: { kieu: 'tenant', ma: null, ten: null, chiNhanh: null }, tuNgay: null, denNgay: null, trangThai: 'hieu-luc', lyDo: null, tuLuc: null, denLuc: null }] : [];
+  return { homNay, bayGio: isoMs(nay.ms)!, ghe: [...gheChinh, ...ghe] };
 }
 
 /** userId → tên các vai trò gán thêm TOÀN ĐƠN VỊ còn hiệu lực (vai trò hệ thống theo mã, vai trò của đơn vị theo tên). */
