@@ -2,7 +2,8 @@
 /**
  * Bổ sung cho bl-08-do-du-du-lieu.test.ts (không sửa tệp của lane 4). Phân loại:
  *  - `it`       đối chứng: hành vi đúng đang có.
- *  - ca cuối từng là `it.fails` (lỗi còn mở); đã sửa nên là test chống tái diễn của open-silk L-229.
+ *  - ca cuối từng là `it.fails` (lỗi còn mở); đã sửa nên là test chống tái diễn của open-silk L-234.
+ * [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
  * Chưa chứng minh được ở lớp hàm thuần (cần test lớp CSDL / API của lane 4): nhận bù cùng một ca hai lần cộng đúng một lần (hàm này cộng mọi dòng được đưa vào,
  * nên tính duy nhất theo shiftId phải do lớp đọc bảo đảm); ca bị huỷ hợp lệ không báo thiếu (kiểu `CompletenessShift.status` chỉ có open | closed); xác nhận không bán.
  */
