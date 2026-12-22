@@ -82,7 +82,7 @@ export function DonOnlinePage() {
         <ThanhDanhSach huongDan="pos-don-online" lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from: ky.from, to: ky.to, onChange: (from, to) => setKy({ from, to }) }}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          nutRieng={<button type="button" className="btn btn-sm" title={t('pos:ol.reconcile_tip')} onClick={() => setDoiChieu(true)}>{t('pos:ol.reconcile')}</button>}
+          thaoTac={[{ id: 'doi-chieu', label: t('pos:ol.reconcile'), title: t('pos:ol.reconcile_tip'), run: () => setDoiChieu(true) }]}
           boLoc={bl.boLoc(<>
             <label className="rp-field"><span>{t('pos:ol.f_status')}</span>
               <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Filter)}>
