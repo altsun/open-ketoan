@@ -6,6 +6,6 @@ export default defineWebModule({
   key: 'phan-quyen',
   label: 'Phân quyền',
   // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
-  menu: [{ key: 'phan-quyen-editor', label: 'Phân quyền', labelKey: 'phan-quyen:menu.editor', path: '/app/phan-quyen/vai-tro', code: 'HT12', permission: 'users:write' }],
+  menu: [{ key: 'phan-quyen-editor', label: 'Quản lý người dùng', labelKey: 'phan-quyen:menu.editor', path: '/app/phan-quyen/vai-tro', code: 'HT12', permission: 'users:write' }],
   routes: [{ path: '/app/phan-quyen/vai-tro', component: PhanQuyenPage, permission: 'users:write' }],
 });

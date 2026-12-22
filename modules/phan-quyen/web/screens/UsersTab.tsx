@@ -1,5 +1,6 @@
 // [2026-12-22 10:30 AM Nguyễn Văn Thủy] HT12-CHUAN — P1-1: bảng Tài khoản ảnh 01 (đóng góp)
 // [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — làm gọn như mẫu tham khảo: một bảng tài khoản + cột Chi nhánh làm việc, bấm Sửa mở hộp Tài khoản; bỏ khung cảnh báo, thao tác hàng loạt (đóng góp)
+// [2026-12-22 04:00 PM Nguyễn Văn Thủy] HT12-CHUAN — nút + Thêm tài khoản (gộp HT01) (đóng góp)
 /**
  * Thẻ DANH SÁCH TÀI KHOẢN: tên, email, nhóm quyền, chi nhánh làm việc, trạng thái. Sửa = hộp Tài khoản (nhóm quyền + cây chi nhánh).
  * Lịch sử gán / thu hồi xem ở thẻ Nhật ký.
@@ -7,12 +8,13 @@
 import { useState } from 'react';
 import { DataGrid, Empty, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ROLE_TEXT } from '../lib/matrix';
-import { SuaTaiKhoan, type PhanCong, type TaiKhoan } from './SuaTaiKhoan';
+import { SuaTaiKhoan, ThemTaiKhoan, type PhanCong, type TaiKhoan } from './SuaTaiKhoan';
 
 export function UsersTab({ initialUserId = null }: { initialUserId?: string | null } = {}) {
   const api = useApi();
   const qc = useQueryClient();
   const [q, setQ] = useState('');
+  const [them, setThem] = useState(false);
   const [sua, setSua] = useState<string | null>(initialUserId && /^\d+$/.test(initialUserId) ? initialUserId : null);
   const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<TaiKhoan[]>('/api/v1/users') });
   const phanCong = useQuery({ queryKey: ['phan-quyen', 'phan-cong'], queryFn: () => api.get<Record<string, PhanCong[]>>('/api/v1/quyen-chi-nhanh/phan-cong'), retry: false });
@@ -34,6 +36,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 10 }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách tài khoản</h3>
         <input className="input" style={{ maxWidth: 280 }} placeholder="Tìm kiếm" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => setThem(true)}>+ Thêm</button>
         <button type="button" className="btn btn-sm" title="Tải lại" onClick={() => void qc.invalidateQueries({ queryKey: ['phan-quyen'] })}>↻</button>
       </div>
       {users.isLoading ? <Loading /> : users.error ? <ErrorBox error={errorText(users.error)} /> : !list.length ? <Empty /> : (
@@ -46,6 +49,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
           { key: 'act', header: '', noSort: true, noFilter: true, render: (u) => <button type="button" className="btn btn-xs" onClick={() => setSua(u.id)}>Sửa</button> },
         ]} />
       )}
+      {them ? <ThemTaiKhoan onClose={() => setThem(false)} /> : null}
       {dangSua ? <SuaTaiKhoan key={dangSua.id} u={dangSua} cua={pcCua(dangSua.id)} toanDonVi={toanDonVi} onClose={() => setSua(null)} /> : null}
     </div>
   );

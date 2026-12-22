@@ -6,11 +6,12 @@
 import { useState, type ReactNode } from 'react';
 import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
-import { RoleEditor, taiTep } from './RoleEditor';
+import { MOI, RoleEditor, taiTep } from './RoleEditor';
+import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON, nhân bản nhóm quyền (đóng góp)
 import { SCHEMA_QUYEN, tenTep, xuatJson, type QuyenJson } from '../lib/json-quyen';
 import type { ManHinhDef } from '../lib/man-hinh-grid';
-import { columnSummary, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
+import { columnSummary, fromCoreRole, roleLabel, rolePath, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 
 /** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
@@ -18,17 +19,12 @@ const TEMPLATE_LIBRARY = 'authz.tgs-nhom';
 
 interface RoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; baseRole: string | null; isActive: boolean; version: number; rules: number; holders: number }
 
-const KIND_TEXT: Record<RoleRow['kind'], string> = { job: 'Công việc', privilege: 'Đặc quyền', restriction: 'Hạn chế (chỉ Cấm)' };
-const BASE_ROLES: { value: string; label: string }[] = [
-  { value: 'chief_accountant', label: 'Kế toán trưởng' }, { value: 'accountant', label: 'Kế toán' }, { value: 'viewer', label: 'Người xem' },
-  { value: 'developer', label: 'Nhà phát triển' }, { value: 'auditor', label: 'Kiểm soát' }, { value: 'staff', label: 'Nhân viên (chỉ theo chi nhánh)' }, // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
-];
 // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): vai tạo mới theo lõi có mã r-<slug> (người nhập phần sau, màn tự thêm tiền tố)
 
 /** Một dòng của bảng vai trò: tiêu đề nhóm, vai trò của đơn vị, hoặc vai trò mặc định (chỉ xem). */
 type Row = { kind: 'group'; key: string; label: ReactNode } | { kind: 'tenant'; role: RoleRow } | { kind: 'system'; role: MatrixRole };
 
-type Dialog = { kind: 'create' } | { kind: 'rename'; role: RoleRow } | { kind: 'toggle'; role: RoleRow } | { kind: 'template' };
+type Dialog = { kind: 'rename'; role: RoleRow } | { kind: 'toggle'; role: RoleRow } | { kind: 'template' };
 
 export function RolesTab() {
   const api = useApi();
@@ -39,6 +35,7 @@ export function RolesTab() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   /** Đang sửa quyền của vai trò (id dạng tenant:<id>) — màn "Sửa vai trò" thay cho danh sách. */
   const [editing, setEditing] = useState<string | null>(null);
+  const [maTran, setMaTran] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
   /** Nhập JSON / nhân bản: hộp xem trước dùng chung (preset = tệp dựng sẵn khi nhân bản). */
   const [nhap, setNhap] = useState<{ preset?: QuyenJson; title: string; existing: ReturnType<typeof fromCoreRole>[] } | null>(null);
@@ -60,14 +57,9 @@ export function RolesTab() {
     }] };
     setNhap({ preset, title: `Nhân bản nhóm ${label}`, existing });
   };
-
-  const [code, setCode] = useState('');
-  const [label, setLabel] = useState('');
-  const [kind, setKind] = useState<RoleRow['kind']>('job');
-  const [baseRole, setBaseRole] = useState('viewer');
   const [newLabel, setNewLabel] = useState('');
 
-  const close = () => { setDialog(null); setCode(''); setLabel(''); setKind('job'); setBaseRole('viewer'); setNewLabel(''); };
+  const close = () => { setDialog(null); setNewLabel(''); };
 
   const tenantRoles = roles.data ?? [];
   const rows: Row[] = [
@@ -80,14 +72,16 @@ export function RolesTab() {
   const idOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? `tenant:${x.role.id}` : x.role.id);
 
   if (editing) return <RoleEditor roleId={editing} onClose={() => setEditing(null)} />;
+  if (maTran) return <SoSanhTab onClose={() => setMaTran(false)} />;
   return (
     <div>
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách phân quyền</h3>
-        <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'create' })}>+ Thêm</button>
+        <button type="button" className="btn btn-primary" onClick={() => setEditing(MOI)}>+ Thêm</button>
         <button type="button" className="btn" onClick={() => void xuatTatCa()} title="Tải mọi nhóm quyền của đơn vị + danh mục chức năng (JSON bizcity_quyen@1)">Xuất JSON</button>
         <button type="button" className="btn" onClick={() => void moNhap()} title="Nạp nhóm quyền từ tệp JSON — xem trước rồi mới ghi">Nhập JSON</button>
         <button type="button" className="btn" onClick={() => setDialog({ kind: 'template' })} title="Dựng vai trò từ thư viện vai trò mẫu (28 nhóm TGS): xem trước quyền rồi mới tạo">Dùng mẫu</button>
+        <button type="button" className="btn" onClick={() => setMaTran(true)} title="Đặt các nhóm quyền / nhân viên cạnh nhau để so sánh">So sánh quyền</button>
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <div>
@@ -115,31 +109,6 @@ export function RolesTab() {
           ]} />
         </div>
       )}
-
-      {dialog?.kind === 'create' ? (
-        <WriteDialog title="Tạo vai trò của đơn vị" confirmLabel="Tạo vai trò" valid={TENANT_KEY_RE.test(toTenantKey(code)) && label.trim().length > 0} onClose={close}
-          onSubmit={async (v) => {
-            await api.post('/api/v1/roles', { code: toTenantKey(code), label: label.trim(), kind, ...(kind === 'restriction' ? {} : { baseRole }), reason: v.reason });
-            await refresh();
-          }}>
-          <Field label="Mã" hint={`Chữ thường, số, gạch nối; mã lưu là ${toTenantKey(code || 'ten-vai')}; không đổi được sau khi tạo`}>
-            <input className="input" value={code} onChange={(e) => setCode(e.target.value)} />
-          </Field>
-          <Field label="Tên hiển thị"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
-          <Field label="Loại">
-            <select className="select" value={kind} onChange={(e) => setKind(e.target.value as RoleRow['kind'])}>
-              {(Object.keys(KIND_TEXT) as RoleRow['kind'][]).map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
-            </select>
-          </Field>
-          {kind !== 'restriction' ? (
-            <Field label="Vai trò nền" hint="Quyền của vai trò nền được kế thừa một cấp; không đổi được sau khi tạo">
-              <select className="select" value={baseRole} onChange={(e) => setBaseRole(e.target.value)}>
-                {BASE_ROLES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-              </select>
-            </Field>
-          ) : null}
-        </WriteDialog>
-      ) : null}
 
       {nhap && matrix.data ? <NhapJsonDialog title={nhap.title} preset={nhap.preset} existing={nhap.existing} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
       {dialog?.kind === 'template' ? <TemplateDialog roles={roles.data ?? []} onClose={close} onDone={refresh} /> : null}
@@ -207,7 +176,7 @@ function TemplateDialog({ roles, onClose, onDone }: { roles: RoleRow[]; onClose:
         await onDone();
       }}>
       {items.error ? <ErrorBox error={errorText(items.error)} /> : null}
-      <Field label="Mẫu" full hint="Thư viện vai trò mẫu (Kho thư viện HT14). Vai trò tạo ra là vai trò Công việc của đơn vị — sửa luật tiếp ở thẻ Ma trận quyền">
+      <Field label="Mẫu" full hint="Thư viện vai trò mẫu (Kho thư viện HT14). Vai trò tạo ra là vai trò Công việc của đơn vị — sửa luật tiếp ở thẻ Phân quyền">
         <select className="select" value={code} onChange={(e) => setCode(e.target.value)}>
           <option value="">— chọn —</option>
           {templates.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.code})</option>)}
