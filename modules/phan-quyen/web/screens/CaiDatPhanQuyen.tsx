@@ -3,9 +3,7 @@
 import { useState } from 'react';
 import { Modal, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import type { MatrixData } from '../lib/matrix';
-import { KHOA_NHAY_CAM, useNhayCam, XemQuyen } from './RoleEditor';
-
-const KHOA_MK = '/api/v1/settings/values/bizcity.authz.bat_mat_khau';
+import { KHOA_BAT_MK as KHOA_MK, KHOA_NHAY_CAM, useNhayCam, XemQuyen } from './RoleEditor';
 
 export function CaiDatPhanQuyen({ onClose }: { onClose: () => void }) {
   const api = useApi();
@@ -34,7 +32,7 @@ export function CaiDatPhanQuyen({ onClose }: { onClose: () => void }) {
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid var(--line, #e2e8f0)', borderRadius: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={batMk.data?.value === 'on'} disabled={batMk.isLoading} onChange={(e) => void doiMk(e.target.checked)} />
-          <span><b>Bắt nhập mật khẩu</b> <span className="muted">· khi giao vai trò có quyền nhạy cảm cho tài khoản</span></span>
+          <span><b>Bắt nhập mật khẩu</b> <span className="muted">· khi tích quyền nhạy cảm hoặc giao vai trò có quyền đó</span></span>
         </label>
       </div>
     </Modal>

@@ -24,7 +24,7 @@ import { rolesArchiveAction, rolesCreateAction, rolesGetAction, rolesHistoryActi
 import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
-import { xacNhanSuaVai } from './xac-nhan-tam.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
+import { xacNhanMatKhau, xacNhanSuaVai } from './xac-nhan-tam.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -41,6 +41,11 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.get('/api/v1/roles/catalog', {
     preHandler: requireAuthenticated(), schema: { tags, summary: 'Danh mục quyền (khoá, tên, phân hệ) — không kèm vai trò' },
     handler: async () => ok({ permissions: tenantRoleService.catalog() }),
+  });
+  // [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: xác nhận mật khẩu ngay lúc tích quyền nhạy cảm (đóng góp)
+  r.post('/api/v1/roles/xac-nhan-mat-khau', {
+    preHandler: requireAuthenticated(), schema: { tags, summary: 'Xác nhận mật khẩu của chính mình trước khi cấp quyền nhạy cảm (phiên được coi là vừa xác nhận 10 phút)', body: z.object({ matKhau: z.string().min(1).max(200) }) },
+    handler: async (req) => { await xacNhanMatKhau(req, req.body.matKhau); return ok({ ok: true }); },
   });
   // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): :id là số ⇒ chi tiết của app (ngừng dùng); là mã ⇒ core.roles.get
   const laSo = (x: string) => /^\d+$/.test(x);

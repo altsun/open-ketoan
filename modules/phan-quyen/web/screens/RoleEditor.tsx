@@ -87,6 +87,34 @@ function NutMoHet({ mo, nhan, onClick, khung }: { mo: boolean; nhan: string; onC
 // [2026-12-23 01:40 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền nhạy cảm do đơn vị đánh dấu (Cài đặt); trống ⇒ theo quyền rủi ro cao của lõi (đóng góp)
 export const KHOA_NHAY_CAM = '/api/v1/settings/values/bizcity.authz.quyen_nhay_cam';
 /** Danh sách quyền nhạy cảm đơn vị đã đánh dấu (trống = chưa cấu hình). */
+export const KHOA_BAT_MK = '/api/v1/settings/values/bizcity.authz.bat_mat_khau';
+/** Đơn vị có bật Bắt nhập mật khẩu khi cấp quyền nhạy cảm không. */
+export function useBatMk(): boolean {
+  const api = useApi();
+  const q = useQuery({ queryKey: ['phan-quyen', 'bat-mat-khau'], queryFn: () => api.get<{ value: unknown }>(KHOA_BAT_MK), retry: false });
+  return q.data?.value === 'on';
+}
+// [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — hộp nhập mật khẩu ngay lúc tích quyền nhạy cảm (đóng góp)
+/** Hỏi mật khẩu của chính mình; đúng ⇒ onXong(true), Huỷ ⇒ onXong(false). */
+function HoiMatKhau({ onXong }: { onXong: (dung: boolean) => void }) {
+  const api = useApi();
+  const [mk, setMk] = useState('');
+  const [loi, setLoi] = useState<string | null>(null);
+  const [ban, setBan] = useState(false);
+  const gui = async () => {
+    setBan(true); setLoi(null);
+    try { await api.post('/api/v1/roles/xac-nhan-mat-khau', { matKhau: mk }); onXong(true); } catch (e) { setLoi(errorText(e)); setMk(''); } finally { setBan(false); }
+  };
+  return (
+    <Modal title="Nhập mật khẩu của bạn" onClose={() => onXong(false)} footer={<><button type="button" className="btn" onClick={() => onXong(false)}>Huỷ</button><button type="button" className="btn btn-primary" disabled={!mk || ban} onClick={() => void gui()}>Xác nhận</button></>}>
+      <div style={{ gridColumn: '1 / -1' }}>
+        <input className="input" type="password" autoComplete="current-password" autoFocus style={{ width: '100%' }} placeholder="Mật khẩu đăng nhập của bạn" value={mk}
+          onChange={(e) => setMk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && mk) void gui(); }} />
+        {loi ? <div style={{ marginTop: 6, fontSize: 12.5, color: '#c62828' }}>{loi}</div> : null}
+      </div>
+    </Modal>
+  );
+}
 export function useNhayCam(): string[] {
   const api = useApi();
   const q = useQuery({ queryKey: ['phan-quyen', 'nhay-cam'], queryFn: () => api.get<{ value: unknown }>(KHOA_NHAY_CAM), retry: false });
@@ -132,6 +160,8 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const [loi, setLoi] = useState<string | null>(null);
   // [2026-12-23 02:45 AM Nguyễn Văn Thủy] HT12-CHUAN — máy chủ đòi mật khẩu (thêm quyền nhạy cảm khi đơn vị bật) ⇒ hiện ô mật khẩu cạnh nút Lưu (đóng góp)
   const [matKhau, setMatKhau] = useState('');
+  const batMk = useBatMk();
+  const [cho, setCho] = useState<{ tat: string[]; con: string[] } | null>(null);
   const [hoiMk, setHoiMk] = useState(false);
   const mk = useMoKhoi(q);
   const [dinh, setDinh] = useState(0);
@@ -164,17 +194,21 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   // [2026-12-23 12:20 AM Nguyễn Văn Thủy] HT12-CHUAN — tick quyền nhạy cảm chỉ hỏi một câu xác nhận, không đòi mật khẩu; Không ⇒ vẫn tick các quyền còn lại (đóng góp)
   /** Sắp Cho quyền nhạy cảm (rủi ro cao) chưa có ⇒ hỏi một lần; người dùng bấm Huỷ thì bỏ riêng các quyền đó ra. */
   const nhayCam = laNhayCam(dsNhay, m.permissions);
-  const hoiNhayCam = (keys: string[], v: boolean): string[] => {
+  /** Đơn vị bật Bắt nhập mật khẩu: đồng ý cấp xong thì hỏi mật khẩu ngay; null = đang chờ hộp mật khẩu. */
+  const hoiNhayCam = (keys: string[], v: boolean): string[] | null => {
     if (!v || cam) return keys;
     const nhay = keys.filter((k) => !now(k) && nhayCam(k));
     if (!nhay.length) return keys;
     const ten = nhay.slice(0, 8).map((k) => `• ${m.permissions.find((p) => p.key === k)?.label ?? k}`).join('\n');
     const them = nhay.length > 8 ? `\n… và ${nhay.length - 8} quyền khác` : '';
-    return window.confirm(`Quyền nhạy cảm:\n${ten}${them}\n\nBạn có muốn cấp không?`) ? keys : keys.filter((k) => !nhay.includes(k));
+    const con = keys.filter((k) => !nhay.includes(k));
+    if (!window.confirm(`Quyền nhạy cảm:\n${ten}${them}\n\nBạn có muốn cấp không?`)) return con;
+    if (batMk) { setCho({ tat: keys, con }); return null; }
+    return keys;
   };
   const ctx: Ctx = {
     readOnly, cam, now,
-    set: (keys, v) => setPairs(hoiNhayCam(keys, v).map((k) => [k, v])),
+    set: (keys, v) => { const r = hoiNhayCam(keys, v); if (r) setPairs(r.map((k) => [k, v])); },
     changed: (k) => !moi && want.has(k),
     denied: (k) => !moi && !cam && !want.has(k) && cellOf(m, role.id, k) === 'deny',
     source: (k) => (moi || cam || want.has(k) ? null : sourceOf(m, role, detail.data, k)),
@@ -208,12 +242,14 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
       setSaving(false); setMatKhau('');
     }
   };
+  const hopMk = cho ? <HoiMatKhau onXong={(dung) => { setPairs((dung ? cho.tat : cho.con).map((k) => [k, true])); setCho(null); }} /> : null;
   const oMk = hoiMk ? <input className="input" type="password" autoComplete="current-password" placeholder="Mật khẩu của bạn" style={{ width: 180 }} value={matKhau} onChange={(e) => setMatKhau(e.target.value)} /> : null;
 
   const bangNode = !bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />);
   if (hop) {
     return (
       <Modal wide title={hop} onClose={onClose} footer={<>{oMk}<button type="button" className="btn btn-primary" disabled={!(moi ? (san?.coDinh ? want.size > 0 : duocLuu) : plan?.ops.length) || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button></>}>
+        {hopMk}
         {/* Thân hộp chia lưới nhiều cột ⇒ bọc một khối chiếm cả chiều ngang */}
         <div style={{ gridColumn: '1 / -1' }}>
           <ThanhDinh onCao={setDinh}>
@@ -236,6 +272,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   }
   return (
     <div className="card card-body" style={{ paddingBottom: 0 }}>
+      {hopMk}
       <ThanhDinh onCao={setDinh}>
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách vai trò">←</button>

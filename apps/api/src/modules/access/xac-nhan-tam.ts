@@ -41,6 +41,17 @@ async function kiem(req: FastifyRequest, quyen: () => Promise<string[]>, confirm
   await danhDau();
 }
 
+// [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — tích quyền nhạy cảm (đơn vị bật) hỏi mật khẩu ngay lúc tích; đúng ⇒ phiên được coi là vừa xác nhận 10 phút (đóng góp)
+/** Kiểm mật khẩu của chính người đang đăng nhập; đúng thì đánh dấu phiên vừa xác nhận (lưu sau đó không hỏi lại). */
+export async function xacNhanMatKhau(req: FastifyRequest, matKhau: string): Promise<void> {
+  const a = authOf(req);
+  if (a.kind !== 'user' || !a.sessionId) throw Errors.validation('Chỉ người dùng đăng nhập mới xác nhận mật khẩu');
+  const uid = a.actor.slice('user:'.length);
+  const { rows: u } = await sql<{ password_hash: string }>`SELECT password_hash FROM users WHERE id = ${uid}`.execute(db);
+  if (!u[0] || !(await verifyPassword(matKhau, u[0].password_hash))) throw Errors.validation('Mật khẩu không đúng');
+  await db.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', a.sessionId).where('user_id', '=', uid).execute();
+}
+
 /** Trước core.roles.assign: quyền của vai được giao. */
 export const xacNhanTam = (req: FastifyRequest, body: { role?: unknown; confirmPassword?: unknown }) =>
   kiem(req, async () => (typeof body.role === 'string' ? quyenCuaVai(authOf(req).tenantId, body.role) : []), body.confirmPassword);
