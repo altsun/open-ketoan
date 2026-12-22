@@ -1,7 +1,7 @@
 /** Chức vụ – nơi làm việc – tài khoản (NT-NS-017) — hàm thuần: kiểm cấp đơn vị, trạng thái tài khoản, kế hoạch gán vai. */
 // [2026-12-22 10:24 AM khanhtd] PHASE-044 — NT-NS-017: test chức vụ theo cấp đơn vị, trạng thái tài khoản, kế hoạch gán / thu hồi vai (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { accountState, checkPosition, checkScope, grantPlan, grantsFor, jobRoles, sameLevel, type PositionIn } from '../api/domain/chuc-vu.js';
+import { accountState, checkPosition, checkScope, exitState, grantPlan, grantsFor, jobRoles, lockOverdue, nextDay, reopenState, sameLevel, type PositionIn } from '../api/domain/chuc-vu.js';
 import { levelsOf, unitsFor, type Unit } from '../web/tai-khoan.js';
 
 const pos = (o: Partial<PositionIn> = {}): PositionIn => ({ id: '1', roleKey: 'r-ban-hang', name: 'Bán hàng', scopeLevel: 'Cửa hàng', scopeMode: 'one', isActive: true, roleActive: true, ...o });
@@ -83,5 +83,30 @@ describe('cây đơn vị cho ô nơi làm việc', () => {
     expect(unitsFor(p, all).map((x) => [x.code, x.path])).toEqual([['C1', 'Công ty / Vùng Bắc'], ['C2', 'Công ty / Vùng Bắc']]);
     expect(unitsFor(p, all, ['C9']).map((x) => x.code)).toEqual(['C1', 'C2', 'C9']);
     expect(unitsFor(null, all)).toHaveLength(4);
+  });
+});
+
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: test nghỉ việc → chờ thu hồi, khoá tài khoản (đóng góp)
+describe('nghỉ việc / ngừng dùng hồ sơ: thu hồi quyền, khoá tài khoản', () => {
+  it('ngày phải khoá = ngày sau ngày làm việc cuối, qua tháng / năm / 29-02', () => {
+    expect([nextDay('2026-12-15'), nextDay('2026-12-31'), nextDay('2028-02-28'), nextDay('2026-02-28')]).toEqual(['2026-12-16', '2027-01-01', '2028-02-29', '2026-03-01']);
+  });
+  it('có người dùng → chờ thu hồi (kể cả đang chờ cấp dở); đã khoá giữ khoá; chưa có người dùng → không tài khoản', () => {
+    expect(exitState({ userId: '7', state: 'active' })).toBe('revoke');
+    expect(exitState({ userId: '7', state: 'pending' })).toBe('revoke');
+    expect(exitState({ userId: '7', state: 'locked' })).toBe('locked');
+    expect(exitState({ userId: null, state: 'pending' })).toBe('none');
+  });
+  it('dùng lại: đã khoá → chờ cấp; chưa kịp khoá → tính lại theo hồ sơ; trạng thái khác giữ', () => {
+    const base = { loginEmail: 'a@b.vn', userId: '7', roleKey: 'r-ban-hang', scopeCodes: ['CH01'], accountRole: 'r-ban-hang', accountScope: ['CH01'] };
+    expect(reopenState({ ...base, state: 'locked', accountRole: null, accountScope: [] })).toBe('pending');
+    expect(reopenState({ ...base, state: 'revoke' })).toBe('active');
+    expect(reopenState({ ...base, state: 'active' })).toBe('active');
+  });
+  it('Việc cần làm: chỉ chờ thu hồi và đã tới ngày phải khoá', () => {
+    expect(lockOverdue({ state: 'revoke', revokeFrom: '2026-12-16' }, '2026-12-16')).toBe(true);
+    expect(lockOverdue({ state: 'revoke', revokeFrom: '2026-12-16' }, '2026-12-15')).toBe(false);
+    expect(lockOverdue({ state: 'locked', revokeFrom: '2026-12-16' }, '2026-12-20')).toBe(false);
+    expect(lockOverdue({ state: 'revoke', revokeFrom: null }, '2026-12-20')).toBe(true);
   });
 });

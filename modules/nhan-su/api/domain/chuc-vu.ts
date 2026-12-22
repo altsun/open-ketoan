@@ -6,7 +6,7 @@
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: luật chọn nơi làm việc theo chức vụ, trạng thái tài khoản, kế hoạch gán / thu hồi (đóng góp)
 
 export type ScopeMode = 'one' | 'many' | 'subtree';
-export type AccountState = 'none' | 'pending' | 'active';
+export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
 export type Finding = { field: string; code: string; title: string; level: 'block' | 'warn' };
 
 export const SCOPE_MODE: Record<ScopeMode, string> = {
@@ -76,6 +76,38 @@ export function accountState(a: { loginEmail: string | null; userId: string | nu
   if (!a.userId) return 'pending';
   return (a.accountRole ?? null) === (a.roleKey ?? null) && sameSet(a.roleKey ? a.scopeCodes : [], a.accountScope) ? 'active' : 'pending';
 }
+
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng hồ sơ thì thu hồi vai, khoá người dùng; mã và user_id giữ để truy vết (đóng góp)
+/** Ngày sau một ngày ISO (YYYY-MM-DD), theo lịch, không theo múi giờ. */
+export function nextDay(d: string): string {
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + 1);
+  return t.toISOString().slice(0, 10);
+}
+
+/**
+ * Trạng thái tài khoản khi hồ sơ thôi làm (duyệt nghỉ việc, ngừng dùng hồ sơ).
+ * - Chưa có người dùng → none: email nháp không còn được cấp.
+ * - Đã khoá → giữ locked.
+ * - Còn lại → revoke: chờ người có quyền phân quyền thu hồi vai và khoá người dùng. Người dùng (user_id) không bao giờ bị gỡ khỏi hồ sơ.
+ */
+export function exitState(a: { userId: string | null; state: AccountState }): AccountState {
+  if (!a.userId) return 'none';
+  return a.state === 'locked' ? 'locked' : 'revoke';
+}
+
+/**
+ * Trạng thái khi dùng lại hồ sơ đã ngừng: đã khoá → pending (cấp lại: mở khoá người dùng cũ, gán vai theo chức vụ hiện tại);
+ * chưa kịp khoá → tính lại như sau khi lưu chức vụ; các trạng thái khác giữ nguyên.
+ */
+export function reopenState(a: { state: AccountState; loginEmail: string | null; userId: string | null; roleKey: string | null; scopeCodes: readonly string[]; accountRole: string | null; accountScope: readonly string[] }): AccountState {
+  if (a.state === 'locked') return 'pending';
+  if (a.state === 'revoke') return accountState(a);
+  return a.state;
+}
+
+/** Tài khoản chưa khoá mà đã tới ngày phải khoá (Việc cần làm). */
+export const lockOverdue = (a: { state: AccountState; revokeFrom: string | null }, today: string) => a.state === 'revoke' && (!a.revokeFrom || a.revokeFrom <= today);
 
 export type Grant = { role: string; scope: { type: 'branch' | 'org_unit'; code: string } };
 

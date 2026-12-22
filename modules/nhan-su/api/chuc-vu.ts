@@ -9,9 +9,9 @@
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { accountState, checkPosition, checkScope, jobRoles, type RoleIn, type ScopeMode } from './domain/chuc-vu.js';
 import { P, assertBranch, oneBlock, throwIfBlocked } from './service.js';
-import { getEmployee, toEmployee } from './store.js';
+import { getEmployee, toEmployee, type EmployeeRow } from './store.js';
 import {
-  emailTaken, listPositions, markMissingRoles, positionById, setAccess, setGrant, toPosition, unitCodes, updatePosition, upsertFromRole, userTaken,
+  emailTaken, listPositions, markMissingRoles, positionById, setAccess, setGrant, setLocked, toPosition, unitCodes, updatePosition, upsertFromRole, userTaken,
 } from './store-cv.js';
 
 /** Quyền phân quyền của lõi: tạo người dùng, gán / thu hồi vai. */
@@ -59,6 +59,7 @@ export async function luuQuyenNhanVien(ctx: ActionContext, i: AccessInput) {
     if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${i.id}`);
     assertBranch(ctx, cur.branch_code);
     if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+    leavingBlock(cur); // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: hồ sơ đã nghỉ việc / ngừng dùng không đổi chức vụ, tài khoản (đóng góp)
     const pos = i.positionId ? await positionById(tx, i.positionId) : null;
     if (i.positionId && !pos) throw oneBlock('positionId', 'NS_CV_UNKNOWN', `Không có chức vụ ${i.positionId}`);
     const p = pos && { id: pos.id, roleKey: pos.role_key, name: pos.name, scopeLevel: pos.scope_level, scopeMode: pos.scope_mode, isActive: pos.is_active, roleActive: pos.role_active };
@@ -94,6 +95,7 @@ export async function ghiCapTaiKhoan(ctx: ActionContext, i: GrantInput) {
     if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${i.id}`);
     assertBranch(ctx, cur.branch_code);
     if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+    leavingBlock(cur); // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: không cấp vai cho hồ sơ đã nghỉ việc / ngừng dùng (đóng góp)
     if (cur.user_id && cur.user_id !== i.userId) throw oneBlock('userId', 'NS_TK_USER_FIXED', `Hồ sơ ${cur.code} đã gắn người dùng ${cur.user_id}`);
     const dup = await userTaken(tx, i.userId, cur.id);
     if (dup) throw oneBlock('userId', 'NS_TK_USER_TAKEN', `Người dùng ${i.userId} đã gắn hồ sơ ${dup.code} (${dup.full_name})`);
@@ -102,6 +104,32 @@ export async function ghiCapTaiKhoan(ctx: ActionContext, i: GrantInput) {
     if (!(await setGrant(tx, cur.id, cur.row_version, { userId: i.userId, accountRole: i.accountRole, accountScope: i.accountRole ? scope : [], assignmentIds: [...new Set(i.assignmentIds)], state }, ctx.actor.id))) {
       throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
     }
+    return { employee: toEmployee((await getEmployee(tx, cur.id))!) };
+  });
+}
+
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng hồ sơ thì thu hồi vai và khoá người dùng; mã nhân viên, user_id giữ để truy vết (đóng góp)
+/** Hồ sơ đang chờ khoá / đã khoá tài khoản: không đổi chức vụ, nơi làm việc, email, không cấp vai. Dùng lại hồ sơ (NSU02 · Dùng lại) rồi mới cấp lại. */
+function leavingBlock(cur: EmployeeRow) {
+  if (cur.account_state === 'revoke' || cur.account_state === 'locked') {
+    throw oneBlock('positionId', 'NS_TK_LEAVING', `Hồ sơ ${cur.code} đã nghỉ việc / ngừng dùng — tài khoản ${cur.account_state === 'revoke' ? 'đang chờ thu hồi quyền và khoá' : 'đã khoá'}; dùng lại hồ sơ rồi mới đổi chức vụ, cấp lại tài khoản`);
+  }
+}
+
+/**
+ * Ghi kết quả thu hồi + khoá mà màn vừa làm ở lõi (thu hồi mọi lần gán vai đang hiệu lực, khoá người dùng). Chỉ người có users:write.
+ * Hồ sơ phải đang chờ khoá; người dùng phải đúng người đã gắn hồ sơ. Không gỡ user_id, không đổi mã nhân viên.
+ */
+export async function ghiKhoaTaiKhoan(ctx: ActionContext, i: { id: string; version: number; userId: string }) {
+  if (!ctx.can(USERS_WRITE)) throw Errors.forbidden('Thu hồi quyền, khoá tài khoản cần quyền phân quyền (users:write)');
+  return ctx.data.module(async (tx) => {
+    const cur = await getEmployee(tx, i.id, true);
+    if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${i.id}`);
+    assertBranch(ctx, cur.branch_code);
+    if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi làm tiếp`, { cause: 'version' });
+    if (cur.account_state !== 'revoke') throw Errors.conflict(`Hồ sơ ${cur.code} không ở trạng thái chờ khoá tài khoản`, { cause: 'state' });
+    if (cur.user_id !== i.userId) throw oneBlock('userId', 'NS_TK_USER_FIXED', `Hồ sơ ${cur.code} gắn người dùng ${cur.user_id}, không phải ${i.userId}`);
+    if (!(await setLocked(tx, cur.id, cur.row_version, ctx.actor.id))) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi làm tiếp`, { cause: 'version' });
     return { employee: toEmployee((await getEmployee(tx, cur.id))!) };
   });
 }

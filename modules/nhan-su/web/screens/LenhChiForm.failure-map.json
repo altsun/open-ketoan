@@ -223,7 +223,7 @@
       "when": "Lệnh chi lại có người không thuộc lệnh bị trả về (NS_LC_RETRY_ONLY)",
       "target": {
         "kind": "field",
-        "path": "lines[].employeeId"
+        "path": "lines.*.employeeId"
       },
       "catchAt": [
         "ui",

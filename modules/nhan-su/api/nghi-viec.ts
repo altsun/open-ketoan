@@ -20,7 +20,9 @@ import {
 import { balanceOf } from './domain/phep-nam.js';
 import { taxMethodOf } from './domain/thue-tncn.js';
 import { NO_PRIOR, applyMonthTax } from './domain/thuong.js';
+import { nextDay } from './domain/chuc-vu.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked, vnToday } from './service.js';
+import { khiThoiLam } from './thoi-lam.js';
 import { asEntry, entriesOf } from './store-pn.js';
 import { commitmentsOf } from './store-qt.js';
 import {
@@ -185,6 +187,8 @@ export async function duyetNghiViec(ctx: ActionContext, i: { id: string; version
       throw Errors.conflict(`Hợp đồng ${r.contract_no} vừa được người khác sửa — tải lại`, { cause: 'version' });
     }
     if (!(await patchTermination(tx, r.id, i.version, ['draft'], { status: 'approved', approved_by: ctx.actor.id }, ctx.actor.id))) throw stale(r);
+    // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: duyệt nghỉ việc → tài khoản chờ thu hồi quyền + khoá từ ngày sau ngày làm việc cuối (đóng góp)
+    await khiThoiLam(tx, r.employee_id, nextDay(r.last_day), ctx.actor.id);
   });
   return chiTietNghiViec(ctx, i.id);
 }
@@ -239,6 +243,7 @@ export async function dongNghiViec(ctx: ActionContext, i: { id: string; version:
     if (!(await patchTermination(tx, r.id, i.version, ['approved'], { status: 'closed', closed_by: ctx.actor.id }, ctx.actor.id))) throw stale(r);
     const e = await getEmployee(tx, r.employee_id, true);
     if (e && e.is_active && !(await runningContract(tx, e.id, '9999-12-31'))) await setActive(tx, e.id, e.row_version, false, ctx.actor.id);
+    await khiThoiLam(tx, r.employee_id, nextDay(r.last_day), ctx.actor.id); // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: hồ sơ duyệt trước khi có luật khoá vẫn vào hàng chờ khoá (đóng góp)
   });
   return chiTietNghiViec(ctx, i.id);
 }
