@@ -70,7 +70,7 @@ Một **khung chứng từ chung** ở app (`apps/web/src/components/chung-tu/Kh
 
 Lát 1–2 đã vào `dev` ở #2469 (22/12/2026). Mã chưa lên `main`.
 
-- **Khung**: `apps/web/src/components/chung-tu/KhungChungTu.tsx`. `KhungPhieu` thành lớp chuyển gọi khung này, chữ ký giữ nguyên.
+- **Khung**: `apps/web/src/components/chung-tu/KhungChungTu.tsx`. `KhungPhieu` thành lớp chuyển gọi khung này, chữ ký giữ nguyên. Tệp này mới ở `dev`, `main` chưa có.
 - **BH10 / BH11** theo mục 3: hàng tuỳ chọn, thẻ trên, đầu phiếu ba cột + tổng lớn, lưới, dưới lưới, chân `ChanChungTu`. Ô ở mục 4 chưa hiện.
 - **Cột TK Nợ / TK Có** chỉ để xem, lấy từ bút toán Kernel đã ghi; phiếu chưa ghi sổ hiện "—".
 - **Dữ liệu gửi đi không đổi**:
