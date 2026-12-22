@@ -42,6 +42,7 @@ import { listActions, runAction } from '@bizcity/platform/core/actions';
 import { periodReadiness, viecChanCua } from './san-sang-khoa-ky.js'; // [2026-12-22 10:20 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (đóng góp)
 import { internalPairDetail, internalPairs } from './internal-pairs.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
+import { bctcTongHopService } from './bctc-tong-hop.js'; // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp có loại trừ (đóng góp)
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
 import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
@@ -114,6 +115,49 @@ const khoaDonViActions = [
   }),
 ] as AnyActionDef[];
 
+// [2026-12-22 08:50 AM kiennt] BL-12 — lập / gửi / duyệt / trả lại bộ báo cáo tổng hợp: lập và gửi theo thao tác lapTongHop của ACC99,
+//   duyệt và trả lại đòi quyền khoá kỳ (kế toán trưởng); người lập không tự duyệt (409). Không ghi gì vào sổ (đóng góp)
+const kyTongHop = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12).optional() });
+const idTongHop = z.object({ id: z.coerce.number().int().positive() });
+const tongHopActions = [
+  defineAction({
+    id: 'ke-toan.combined-report.prepare', title: 'Lập bộ báo cáo tài chính tổng hợp (loại trừ ngoài sổ)', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: kyTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (_i, o) => String((o as { id?: unknown } | null)?.id ?? '') || undefined },
+    handler: async (ctx, input) => bctcTongHopService.lapBo(ctx.legacyAuth, input),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.submit', title: 'Gửi duyệt bộ báo cáo tổng hợp', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/submit' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.guiDuyetBo(ctx.legacyAuth, input.id),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.approve', title: 'Duyệt bộ báo cáo tổng hợp', tags,
+    permission: 'periods:lock',
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/approve' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.duyetBo(ctx.legacyAuth, input.id),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.return', title: 'Trả lại bộ báo cáo tổng hợp (ghi lý do)', tags,
+    permission: 'periods:lock',
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop.extend({ reason: z.string().trim().min(1, 'Ghi lý do trả lại') }), output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/return' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.traLaiBo(ctx.legacyAuth, input.id, input.reason),
+  }),
+] as AnyActionDef[];
+
 export async function reportRoutes(app: FastifyInstance): Promise<void> {
   // Công cụ đọc accounting.* cho trợ lý AI (MCP) — chỉ vào registry action, không thêm route HTTP.
   registerActions(reportActions);
@@ -138,6 +182,18 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await lapBctcService.get(authOf(req), req.params.id)),
   });
   mountActions(app, bctcWriteActions);
+  // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp: xem bộ theo sổ hiện tại + các lần đã lập (đóng góp)
+  r.get('/api/v1/combined-reports', {
+    preHandler: pre,
+    schema: { tags, summary: 'Bộ báo cáo tài chính tổng hợp của kỳ: số theo sổ hiện tại và các lần đã lập', querystring: kyTongHop },
+    handler: async (req) => ok(await bctcTongHopService.xem(authOf(req), req.query)),
+  });
+  r.get('/api/v1/combined-reports/:id', {
+    preHandler: pre,
+    schema: { tags, summary: 'Một lần lập bộ báo cáo tổng hợp (số đã chụp, lịch sử gửi / trả lại / duyệt)', params: idTongHop },
+    handler: async (req) => ok(await bctcTongHopService.mot(authOf(req), req.params.id)),
+  });
+  mountActions(app, tongHopActions);
 
   r.get('/api/v1/reports/trial-balance', {
     preHandler: pre,
