@@ -82,6 +82,7 @@
     "nhan-su.bang-luong.list",
     "nhan-su.bang-luong.tinh",
     "nhan-su.bang-luong.tra-lai",
+    "nhan-su.bao-cao.bang-ke-20",
     "nhan-su.bao-cao.bien-dong-luong",
     "nhan-su.bao-cao.chi-phi-nhan-su",
     "nhan-su.bao-cao.nguoi-phu-thuoc",
@@ -166,10 +167,12 @@
     "nhan-su.nhan-vien.list",
     "nhan-su.nhan-vien.ngung",
     "nhan-su.nhan-vien.save",
+    "nhan-su.nhap.c12",
     "nhan-su.nhap.hop-dong",
     "nhan-su.nhap.ngay-cong",
     "nhan-su.nhap.nguoi-phu-thuoc",
     "nhan-su.nhap.nhan-vien",
+    "nhan-su.nhap.tra-thay",
     "nhan-su.nop-bh.d02",
     "nhan-su.nop-bh.huy",
     "nhan-su.nop-bh.list",
@@ -296,7 +299,7 @@
           "xem": { "permission": "nhan-su:chi-luong-xem", "label": "Xem số phải nộp, hạn nộp, phiếu nộp", "kind": "xem" },
           "them": { "permission": "nhan-su:chi-luong-lap", "label": "Nộp BH gộp theo đơn vị", "kind": "ghi" },
           "huy": { "permission": "nhan-su:chi-luong-huy", "label": "Huỷ phiếu nộp", "kind": "huy" },
-          "c12": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập số C12-TS của cơ quan BHXH (G11)", "kind": "ghi" },
+          "c12": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập số C12-TS của cơ quan BHXH (G11), nhập Excel số C12-TS và trợ cấp C70a-HD", "kind": "ghi" },
           "c12-chap-nhan": { "permission": "nhan-su:chi-luong-huy", "label": "Chấp nhận lệch C12-TS để nộp BH", "kind": "ghi" },
           "tra-thay": { "permission": "nhan-su:chi-luong-lap", "label": "Nhập / huỷ trợ cấp BHXH trả thay lương (G12)", "kind": "ghi" },
           "d02": { "permission": "nhan-su:bang-luong-xem", "label": "Xem, xuất D02-LT", "kind": "xem" } } },
@@ -354,7 +357,8 @@
         "operations": {
           "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem bảng trích bảo hiểm", "kind": "xem" },
           "bao-mat": { "permission": "nhan-su:luong-bao-mat-xem", "label": "Xem số của nhóm lương bảo mật", "kind": "xem" },
-          "npt": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem danh sách người phụ thuộc", "kind": "xem" } } }
+          "npt": { "permission": "nhan-su:thue-tncn-xem", "label": "Xem danh sách người phụ thuộc", "kind": "xem" },
+          "mau-20": { "permission": "nhan-su:thue-tncn-lap", "label": "Bảng kê người phụ thuộc mẫu 20-ĐKT-TH (có số định danh)", "kind": "xem" } } }
     ]
   },
   "events": { "subscribes": [{ "type": "bizcity.clock.daily", "version": 1 }] },

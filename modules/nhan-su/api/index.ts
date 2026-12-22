@@ -9,6 +9,7 @@ import manifest from '../bizcity.module.json' with { type: 'json' };
 // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: action báo cáo chi phí nhân sự / doanh thu (đóng góp)
 import baoCaoChiPhiNhanSu from './actions/bao-cao-chi-phi-nhan-su.js';
 import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
+import baoCaoBangKe20 from './actions/bao-cao-bang-ke-20.js';
 import baoCaoBienDongLuong from './actions/bao-cao-bien-dong-luong.js';
 import baoCaoQuyLuong from './actions/bao-cao-quy-luong.js';
 import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
@@ -117,6 +118,8 @@ import nhanVienSave from './actions/nhan-vien-save.js';
 import nhapHopDong from './actions/nhap-hop-dong.js';
 import nhapNgayCong from './actions/nhap-ngay-cong.js';
 import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
+import nhapC12 from './actions/nhap-c12.js';
+import nhapTraThay from './actions/nhap-tra-thay.js';
 import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
 import phepNamGet from './actions/phep-nam-get.js';
@@ -189,7 +192,7 @@ export default defineModule({
   manifest,
   actions: [
     baoCaoChiPhiNhanSu,
-    baoCaoNguoiPhuThuoc,
+    baoCaoNguoiPhuThuoc, baoCaoBangKe20,
     baoCaoBienDongLuong,
     baoCaoQuyLuong,
     baoCaoTrichBh,
@@ -261,7 +264,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
-    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay,
     phepNamChot,
     phepNamGet,
     phepNamList,
