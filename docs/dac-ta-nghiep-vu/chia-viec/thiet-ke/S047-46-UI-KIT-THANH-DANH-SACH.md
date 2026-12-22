@@ -17,6 +17,9 @@ Việc: S047-46 (PHASE-047, lane 2) = open-silk PHASE-008 SUC-02, phần danh s�
 2. **Luật bỏ chọn (G4, khi app lên bản lõi có SUC-02):** `useChonDong` nhận tham số thứ ba tuỳ chọn `{ resetOn }` (giá trị bộ lọc, mã lần tải); một giá trị đổi thì xoá hết lựa chọn. Dòng rời khỏi `rows` vẫn tự rời khỏi lựa chọn như nay. Không truyền thì hành vi như cũ (K1).
 3. **Quyền trên nút Thêm ▾:** `LuaChonThem` thêm `quyen?: string`; `ListToolbarProps` thêm `can?: (quyen: string) => boolean`. Lựa chọn người dùng không có quyền thì không hiện. Không khai thì như cũ. Ẩn nút không thay chặn ở máy chủ (DANG-KY-QUYEN).
 
+4. **Việc của màn trên thanh: `thaoTac`** <!-- [2026-12-22 11:54 AM Võ Hoàng] S047-46 — bổ sung thiết kế: thaoTac thay nutRieng (đóng góp) -->. `ListToolbarProps` thêm `thaoTac?: ThaoTacThanh[]`, kiểu mới `ThaoTacThanh` cùng nghĩa trường với `ActionDef` của lõi (`id`, `label`, `run`, `title`, `icon`, `permission`, `keepWhenDenied`, `deniedReason`, `disabledReason`, `confirm`). Dùng cho việc của màn không phải lập phiếu và không phải việc trên dòng (vd Đối chiếu ở màn Đơn online POS), đứng chỗ `nutRieng` cũ (§3g vẫn cấm `nutRieng` / `nutChinh`). Khung vẽ bằng `resolveActions` + `useActionRunner` của lõi: quyền, khoá có lý do, không chạy hai lần; nhìn như nút riêng cũ.
+5. **Kiểu mới xuất ra:** `BoLocNhap`, `ChonDongKetQua`, `ChonDongTuyChon`, `ThaoTacThanh` (chỉ kiểu, không đổi tên cũ).
+
 ## 3. Phần lõi (open-silk, PR riêng)
 
 Thêm vào `@bizcity/web-shell/list-actions`, chỉ thêm tham số tuỳ chọn, mặc định giữ nguyên hành vi:
