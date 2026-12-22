@@ -71,6 +71,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Đợt trả lương** (tối đa 4): tên đợt, ngày trả (1–31; tháng không đủ ngày thì lấy ngày cuối tháng), tháng trả (cùng tháng của kỳ / tháng sau), loại đợt (tạm ứng qua NSU15 / chi lương còn lại qua lệnh chi NSU16). Ví dụ trả 2 lần: đợt 1 ngày 30 cùng tháng, tạm ứng lương cứng; đợt 2 ngày 15 tháng sau, chi lương và thưởng còn lại. Đợt chỉ để nhắc, không tự chi; chưa khai đợt nào thì không nhắc trả lương. Bấm **Lưu đợt trả lương** (lưu cả danh sách).
    - **Danh mục vùng lương**: bấm **+ Thêm vùng**, đặt mã (vd `HN-NT`, không đổi sau khi lập), tên nơi làm việc (vd "Nội thành Hà Nội") và chọn vùng pháp lý I–IV. Mức tiền từng vùng vẫn lấy ở thư viện tham số pháp lý. Sửa vùng pháp lý của một mục → mọi hồ sơ đang gắn mục đổi theo (màn báo số hồ sơ đổi); bảng lương đã tính giữ số cũ. Không xoá, bỏ tích **Còn dùng** để ngừng.
    Hai khối đợt trả lương và vùng lương cần quyền `nhan-su:cai-dat-sua` (chủ đơn vị, kế toán trưởng) và quyền mọi chi nhánh.
+   - **Chức vụ** <!-- [2026-12-22 10:32 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp) -->: chức vụ lấy từ vai trò loại *vị trí công việc* ở màn phân quyền (Người dùng → Vai trò). Lập / sửa quyền của vai ở đó, rồi bấm **Đồng bộ từ vai trò** (cần quyền phân quyền). Với mỗi chức vụ bấm sửa để chọn **cấp đơn vị** (các tên cấp đang có ở Cơ cấu tổ chức, hoặc *Mọi cấp*) và **cách chọn**: một đơn vị (vd bán hàng → một cửa hàng), nhiều đơn vị (leader → nhiều cửa hàng), một đơn vị gồm cả cây con (giám đốc → một vùng). Bỏ tích **Còn dùng** để không chọn mới cho hồ sơ.
 4. **Quy tắc hạch toán (ACC41)**: kiểm các khoá tài khoản bảng lương (`payroll_*`: phải trả người lao động, chi phí lương theo nhóm, BHXH, BHYT, BHTN, KPCĐ, thuế TNCN). Đặt khoá **phải trả người lao động = 33411** và **KPCĐ = 3382** theo chốt của kế toán trưởng. Các khoá khác chỉ đổi khi đơn vị dùng tài khoản khác.
 5. **Phân quyền**: chỉ chủ đơn vị có quyền xem lương nhóm bảo mật. Cấp thêm cho người khác ở màn phân quyền nếu cần.
 
@@ -98,6 +99,12 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - **Hồ sơ**: mã đã có hồ sơ thì chỉ ô có giá trị được ghi đè, ô trống giữ nguyên (người phụ thuộc giữ nguyên); mã chưa có thì thêm hồ sơ. Chọn chế độ Thêm mới / Cập nhật / Cả hai. Mã chưa có ở DM04 được thêm vào DM04 khi bạn có quyền danh mục; không có quyền thì dòng đó báo lỗi. Sửa số tài khoản qua Excel cũng thành yêu cầu chờ duyệt (NSU14).
    - **Người phụ thuộc**: **Thêm ▾ → Người phụ thuộc từ Excel**. Mỗi dòng một người của một nhân viên đã có hồ sơ; trùng CCCD (hoặc MST, không có giấy tờ thì trùng họ tên) với người đã khai thì thay thông tin, không thì thêm.
    - Ngày ghi dd/mm/yyyy, tháng mm/yyyy; Có / Không ghi "Có", "Không" hoặc "x"; vùng ghi I–IV hoặc 1–4.
+8. **Chức vụ và tài khoản đăng nhập** <!-- [2026-12-22 10:32 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp) -->:
+   - Chọn **Chức vụ** (mỗi người một chức vụ), rồi chọn **Nơi làm việc**: danh sách chỉ hiện đơn vị đúng cấp của chức vụ, có ô tìm và đường dẫn trong cây (vd *Công ty / Vùng Bắc*). Chức vụ nhiều đơn vị thì tích nhiều cửa hàng.
+   - Nhập **Email đăng nhập** để lập tài khoản. Người lưu không có quyền phân quyền: tài khoản ở trạng thái **Chờ cấp** (nháp), chưa vào danh sách Người dùng.
+   - Người có quyền phân quyền lưu hồ sơ (nhập mật khẩu của mình để xác nhận): phần mềm tạo người dùng và gán quyền của chức vụ tại đúng nơi làm việc, trạng thái thành **Đã cấp**. Mật khẩu tạm hiện **một lần**, bấm **Chép** để gửi nhân viên; nhân viên đổi mật khẩu ở lần đăng nhập đầu. Không cấp được vai có quyền cao hơn quyền của chính người cấp.
+   - Đổi chức vụ hoặc nơi làm việc: tài khoản về **Chờ cấp**; người có quyền lưu lại thì quyền cũ tự thu hồi, quyền mới được gán. Quyền cấp tay ở màn Vai trò không bị đụng.
+   - Đã có tài khoản thì đổi email ở **Người dùng (HT01)**, không đổi ở hồ sơ.
 
 ## 3. Hợp đồng lao động (NSU03)
 
