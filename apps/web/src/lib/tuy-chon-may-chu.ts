@@ -16,15 +16,30 @@ export const KHOA_BO_LOC = 'bizcity.list.saved_views';
 /** Máy chủ nhận tối đa 16 KB một giá trị; vượt thì không gửi (giữ bản ở máy). */
 export const TRAN_BYTE = 16_000;
 
-/** Cửa đọc / ghi tuỳ chọn của người đang đăng nhập (test thay bằng bản giả). */
+// [2026-12-22 09:07 AM Võ Hoàng] BL-28 — bộ lọc dùng chung của lõi (`core.views.shared.*`) đi máy chủ: đọc theo màn, lưu kèm vai được chọn, xoá; máy chủ lọc theo vai (UAT80) (đóng góp)
+/** Bộ lọc dùng chung của đơn vị qua máy chủ: `GET /api/v1/views/shared/:màn`, `POST …/:màn` (lưu), `POST …/:màn/delete` (xoá). */
+export interface BoLocChung {
+  ds(screen: string): Promise<unknown>;
+  luu(screen: string, body: Record<string, unknown>): Promise<unknown>;
+  xoa(screen: string, body: Record<string, unknown>): Promise<unknown>;
+}
+
+/** Cửa đọc / ghi tuỳ chọn của người đang đăng nhập (test thay bằng bản giả). Không có `chung` ⇒ không có bộ lọc dùng chung. */
 export interface TuyChonMayChu {
   doc(prefix: string): Promise<Record<string, unknown>>;
   ghi(key: string, value: unknown): Promise<void>;
+  chung?: BoLocChung;
 }
 
+const duongChung = (screen: string) => `/api/v1/views/shared/${encodeURIComponent(screen)}`;
 export const mayChu: TuyChonMayChu = {
   doc: (prefix) => api.getQuiet<{ values?: Record<string, unknown> }>('/api/v1/me/meta', { prefix }).then((r) => r.data?.values ?? {}),
   ghi: (key, value) => api.put(`/api/v1/me/meta/${encodeURIComponent(key)}`, { value }).then(() => undefined),
+  chung: {
+    ds: (screen) => api.getQuiet(duongChung(screen)).then((r) => r.data),
+    luu: (screen, body) => api.post(duongChung(screen), body),
+    xoa: (screen, body) => api.post(`${duongChung(screen)}/delete`, body),
+  },
 };
 
 /** Vừa trần của máy chủ. */
@@ -77,7 +92,7 @@ function boLocCu(kho: KhoMay | null, gocCu: string): Record<string, unknown> | u
 
 /**
  * Bộ chuyển `call` cho `SavedViews` của lõi: `core.me.meta.list` / `set` đi máy chủ (khoá `bizcity.list.saved_views`, bản đồ theo màn).
- * Máy chủ chưa có ⇒ gộp bộ lọc cũ của máy, đẩy lên, xoá bản cũ. Bộ lọc dùng chung ⇒ NOT_FOUND không status (lõi ẩn, chờ BL-28).
+ * Máy chủ chưa có ⇒ gộp bộ lọc cũ của máy, đẩy lên, xoá bản cũ. Bộ lọc dùng chung (BL-28) ⇒ `mc.chung`; cửa không có ⇒ NOT_FOUND không status (lõi ẩn phần đó).
  * Có `man` (mã màn): ghi chỉ thay phần của màn đó trên bản mới nhất của máy chủ — mọi thẻ cùng dựng, bản chụp cũ của màn khác không đè mất bộ lọc vừa lưu ở thẻ khác.
  */
 export function boLocMayChu(mc: TuyChonMayChu, kho: KhoMay | null, gocCu: string, man?: string): Call {
@@ -101,8 +116,19 @@ export function boLocMayChu(mc: TuyChonMayChu, kho: KhoMay | null, gocCu: string
       await mc.ghi(KHOA_BO_LOC, cua === undefined ? khac : { ...khac, [man]: cua });
       return {};
     }
-    return Promise.reject({ code: 'NOT_FOUND', message: `open-ketoan chưa mở ${id} ở màn này (BL-28)` });
+    const chung = mc.chung && boLocChung(mc.chung, id, input);
+    return chung ?? Promise.reject({ code: 'NOT_FOUND', message: `open-ketoan chưa mở ${id} ở màn này` });
   };
+}
+
+/** `core.views.shared.list` / `save` / `delete` ⇒ máy chủ (mã màn ở đường dẫn, phần còn lại ở thân); action khác ⇒ undefined. */
+function boLocChung(c: BoLocChung, id: string, input: Record<string, unknown>): Promise<unknown> | undefined {
+  const { screen, ...than } = input;
+  const man = String(screen ?? '');
+  if (id === 'core.views.shared.list') return c.ds(man);
+  if (id === 'core.views.shared.save') return c.luu(man, than);
+  if (id === 'core.views.shared.delete') return c.xoa(man, than);
+  return undefined;
 }
 
 /** Thẻ khôi phục ở máy mới: thẻ của máy chủ trước, thẻ vừa mở trên máy này ở cuối (không trùng); quá trần thì bớt thẻ của máy chủ. */
