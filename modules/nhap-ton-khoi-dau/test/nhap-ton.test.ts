@@ -1,7 +1,7 @@
 // [2026-12-21 07:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: test logic thuần màn nhập tồn khởi đầu — dữ liệu giả theo phiếu §3 (đóng góp)
 /** NT-KHO-018 — logic thuần của màn Nhập tồn khởi đầu (TI17). Dữ liệu giả, không lấy từ tệp của đơn vị. */
 import { describe, expect, it } from 'vitest';
-import { theoLo, chuanHoa, docDong, docSo, dungCay, kyGiaVon, lapKeHoach, laDongBo, loiDong, maNhomTuTen, timCapGop, type DongNhap, type DongTep, type NhomCo } from '../web/lib/nhap-ton';
+import { theoLo, chuanHoa, docDong, docKhoaPhieu, docSo, dungCay, dvtTheoDanhMuc, ghiChuCanTon, GHI_CHU_TOI_DA, tonNhapTay, kyGiaVon, lapKeHoach, laDongBo, loiDong, maNhomTuTen, timCapGop, type DongNhap, type DongTep, type NhomCo } from '../web/lib/nhap-ton';
 
 const dong = (x: Partial<DongTep> & { ma: string }): DongTep => ({ row: 2, loai: 'Hàng hóa', nhom: 'Rau , củ , quả', maVach: '', ten: `Hàng ${x.ma}`, giaBan: 10000, giaVon: 6000, ton: 5, ...x });
 const NHOM_CO: NhomCo[] = [{ code: 'CCDC', name: 'Công cụ dụng cụ', parentCode: null, skuCode: 'CCDC', role: 'tool' }, { code: '11', name: 'Sữa bột', parentCode: null, skuCode: '11' }];
@@ -25,7 +25,7 @@ describe('đọc dòng', () => {
   it('dòng trống bỏ; dòng có mã thì đủ 8 cột', () => {
     expect(docDong({}, 3)).toBeNull();
     expect(docDong({ loai: 'Hàng hóa', nhom: 'Hoa quả', ma: 'SP900001', ten: ' Nho  đỏ ', giaBan: '79,000', giaVon: '53,448.27', ton: '0.25' }, 2))
-      .toEqual({ row: 2, loai: 'Hàng hóa', nhom: 'Hoa quả', ma: 'SP900001', maVach: '', ten: 'Nho đỏ', giaBan: 79000, giaVon: 53448.27, ton: 0.25 });
+      .toEqual({ row: 2, loai: 'Hàng hóa', nhom: 'Hoa quả', ma: 'SP900001', maVach: '', ten: 'Nho đỏ', giaBan: 79000, giaVon: 53448.27, ton: 0.25, dvt: '' });
   });
   it('lỗi chặn: thiếu mã, mã có khoảng trắng, thiếu nhóm, tồn không phải số', () => {
     expect(loiDong(dong({ ma: '' }))).toContain('thieu_ma');
@@ -117,6 +117,53 @@ describe('kế hoạch ghi', () => {
     expect(kh.ton.map((t) => [t.sku, t.kho, t.qty])).toEqual([['A', 'K1', 2], ['V', 'K2', 10], ['G', 'K1', 3]]);
     expect(kh.giaVon.map((g) => g.sku)).toEqual(['A', 'V']);
     expect(kh.tongGiaTri).toBe(10000);
+  });
+});
+
+// [2026-12-21 11:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: cột ĐVT bán điền sẵn ĐVT; tồn ghi sửa tay (đóng góp)
+describe('ĐVT bán từ tệp, tồn sửa tay', () => {
+  it('cột ĐVT bán điền sẵn ĐVT của dòng; viết theo danh mục ĐVT; cặp gộp lấy ĐVT dòng lớn', () => {
+    expect(docDong({ ma: 'A', ten: 'Táo', loai: 'Hàng hóa', nhom: 'Hoa quả', ton: '2', dvt: ' kg ' }, 2)?.dvt).toBe('kg');
+    const [a] = chuanHoa([dong({ ma: 'A', dvt: 'Kg' })]);
+    expect(a!.dvt).toBe('Kg');
+    expect(dvtTheoDanhMuc('hộp', ['Gói', 'Hộp'])).toBe('Hộp');
+    expect(dvtTheoDanhMuc('Bịch', ['Gói', 'Hộp'])).toBe('Bịch');
+    const ds = chuanHoa([dong({ ma: 'LON', ten: 'Bia X', giaBan: 13000, dvt: 'Lon' }), dong({ ma: 'THUNG', ten: 'Bia X', giaBan: 299000, dvt: 'Thùng' })]);
+    expect(timCapGop(ds)[0]!.dvtLon).toBe('Thùng');
+    const cay = dungCay(ds.slice(0, 1), NHOM_CO);
+    expect(lapKeHoach(ds.slice(0, 1), [], cay, { hang: 'K1', ccdc: 'K1' }).chan).toEqual([]);
+  });
+  it('tồn ghi gõ lại: không âm, trống = 0, chữ thì giữ số cũ; tồn âm sửa thành số dương thì có dòng cân tồn', () => {
+    expect(tonNhapTay('12')).toBe(12);
+    expect(tonNhapTay('0,385')).toBe(0.385);
+    expect(tonNhapTay('-3')).toBe(0);
+    expect(tonNhapTay('')).toBe(0);
+    expect(tonNhapTay('abc')).toBeNull();
+    const [d] = chuanHoa([dong({ ma: 'A', ton: -8, dvt: 'Cái' })]);
+    const sua = { ...d!, tonGhi: 4 };
+    const kh = lapKeHoach([sua], [], dungCay([sua], NHOM_CO), { hang: 'K1', ccdc: 'K1' });
+    expect(kh.ton).toEqual([expect.objectContaining({ sku: 'A', qty: 4 })]);
+  });
+});
+
+// [2026-12-22 12:20 AM Võ Hoàng] NGHIEM-THU — NT-KHO-018: vết sửa tay trong diễn giải phiếu, đọc khoá phiếu cho lịch sử (đóng góp)
+describe('lịch sử nhập, vết sửa tay', () => {
+  const nhan = { dau: 'Nhập tồn khởi đầu, ngày {ngay}.', sua: (n: number) => `Sửa tay ${n} dòng:`, con: (n: number) => `… và ${n} dòng khác` };
+  it('chỉ dòng gõ lại tồn mới vào diễn giải; tồn âm để mặc định 0 không tính là sửa', () => {
+    const ds = chuanHoa([dong({ ma: 'A', ton: -8 }), dong({ ma: 'B', ton: 3 }), dong({ ma: 'C', ton: -2 })]);
+    expect(ghiChuCanTon(ds, '2026-10-31', nhan)).toBe('Nhập tồn khởi đầu, ngày 31/10/2026.');
+    const sua = ds.map((d) => (d.ma === 'A' ? { ...d, tonGhi: 5 } : d.ma === 'B' ? { ...d, tonGhi: 2 } : d));
+    expect(ghiChuCanTon(sua, '2026-10-31', nhan)).toBe('Nhập tồn khởi đầu, ngày 31/10/2026. Sửa tay 2 dòng: A: -8 → 5; B: 3 → 2');
+  });
+  it('dài quá 500 ký tự thì dừng, ghi số dòng còn lại', () => {
+    const ds = chuanHoa(Array.from({ length: 80 }, (_, i) => dong({ ma: `SP${String(i).padStart(6, '0')}`, ton: 1 }))).map((d) => ({ ...d, tonGhi: 2 }));
+    const g = ghiChuCanTon(ds, '2026-10-31', nhan);
+    expect(g.length).toBeLessThanOrEqual(GHI_CHU_TOI_DA);
+    expect(g).toMatch(/… và \d+ dòng khác$/);
+  });
+  it('đọc khoá phiếu cân tồn của màn; khoá khác trả null', () => {
+    expect(docKhoaPhieu('khoi-dau:can-ton:CN02:CN02-K1:261221163600:0')).toEqual({ branchCode: 'CN02', kho: 'CN02-K1', luc: '2026-12-21T16:36:00Z' });
+    expect(docKhoaPhieu('kho:nk:CN02:1')).toBeNull();
   });
 });
 
