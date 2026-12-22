@@ -52,3 +52,9 @@ Doanh nghiệp đã khấu trừ thuế TNCN trên bảng lương phải **cấp
 
 - Quy tắc 4 (ký hiệu, số 7 chữ số tăng liên tục) và 9 (quyền): làm theo đề xuất, chờ bộ phận nghiệp vụ xác nhận.
 - Quy tắc 10: ký số, gửi cơ quan thuế, gửi người lao động — BLOCKED.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B16:** quy tắc 4 và 9 — đồng ý.

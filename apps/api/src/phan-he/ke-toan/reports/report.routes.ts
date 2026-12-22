@@ -38,8 +38,11 @@ import { ok, pageMeta, pageQuerySchema, queryBool } from '../../../core/http.js'
 import { reportService, resolveScope } from './report.service.js';
 import { Errors } from '../../../core/errors.js';
 import { KPIS, chainControl, chainControlDocs, type KpiKey } from './kiem-soat-chuoi.js'; // [2026-12-21 09:45 PM kiennt] BL-14 — trung tâm kiểm soát chuỗi (đóng góp)
+import { listActions, runAction } from '@bizcity/platform/core/actions';
+import { periodReadiness, viecChanCua } from './san-sang-khoa-ky.js'; // [2026-12-22 10:20 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (đóng góp)
 import { internalPairDetail, internalPairs } from './internal-pairs.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
+import { bctcTongHopService } from './bctc-tong-hop.js'; // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp có loại trừ (đóng góp)
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
 import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
@@ -84,6 +87,77 @@ const bctcWriteActions = [
   }),
 ] as AnyActionDef[];
 
+// [2026-12-22 12:10 PM kiennt] BL-11 — khoá kỳ một đơn vị khi hết việc chặn (Q-06, UAT56): tính lại việc chặn của đúng đơn vị; còn việc chặn ⇒ 409 nêu từng việc;
+//   không còn ⇒ chạy action khoá kỳ của lõi (core.period.lock: tự chẩn đoán, nhật ký khoá, sự kiện giữ nguyên), khoá mọi loại chứng từ của đơn vị (đóng góp)
+const khoaDonViActions = [
+  defineAction({
+    id: 'ke-toan.period.lock-unit', title: 'Khoá kỳ một đơn vị khi không còn việc chặn', tags,
+    permission: 'periods:lock' as never, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: z.object({
+      year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12), branchCode: z.string().trim().min(1).max(64),
+      acceptDiagnostics: z.string().trim().max(500).optional().describe('Lý do chấp nhận lỗi chẩn đoán khi sổ có lỗi toàn vẹn (≥ 10 ký tự)'),
+    }),
+    output: z.object({ locked: z.literal(true) }),
+    expose: { http: { method: 'POST', path: '/api/v1/periods/unit-locks' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'period', objectId: (i) => `${i.year}-${String(i.month).padStart(2, '0')}:${i.branchCode}` },
+    handler: async (ctx, b) => {
+      const u = await viecChanCua(ctx.legacyAuth, b.year, b.month, b.branchCode);
+      if (!u) throw Errors.notFound(`đơn vị ${b.branchCode}`);
+      if (u.status === 'bi_chan') {
+        throw Errors.conflict(`Chưa khoá được kỳ ${String(b.month).padStart(2, '0')}/${b.year} của ${u.name}: ${u.blockers.map((x) => `${x.label} (${x.detail})`).join('; ')}`, { blockers: u.blockers });
+      }
+      const def = listActions().find((a) => a.id === 'core.period.lock');
+      if (!def) throw Errors.notReady('Chưa đăng ký action core.period.lock');
+      await runAction(def, { year: b.year, month: b.month, branchCode: b.branchCode, docType: '*', ...(b.acceptDiagnostics ? { acceptDiagnostics: b.acceptDiagnostics } : {}) },
+        { auth: ctx.legacyAuth, requestId: ctx.requestId });
+      return { locked: true as const };
+    },
+  }),
+] as AnyActionDef[];
+
+// [2026-12-22 08:50 AM kiennt] BL-12 — lập / gửi / duyệt / trả lại bộ báo cáo tổng hợp: lập và gửi theo thao tác lapTongHop của ACC99,
+//   duyệt và trả lại đòi quyền khoá kỳ (kế toán trưởng); người lập không tự duyệt (409). Không ghi gì vào sổ (đóng góp)
+const kyTongHop = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12).optional() });
+const idTongHop = z.object({ id: z.coerce.number().int().positive() });
+const tongHopActions = [
+  defineAction({
+    id: 'ke-toan.combined-report.prepare', title: 'Lập bộ báo cáo tài chính tổng hợp (loại trừ ngoài sổ)', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: kyTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (_i, o) => String((o as { id?: unknown } | null)?.id ?? '') || undefined },
+    handler: async (ctx, input) => bctcTongHopService.lapBo(ctx.legacyAuth, input),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.submit', title: 'Gửi duyệt bộ báo cáo tổng hợp', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/submit' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.guiDuyetBo(ctx.legacyAuth, input.id),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.approve', title: 'Duyệt bộ báo cáo tổng hợp', tags,
+    permission: 'periods:lock',
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/approve' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.duyetBo(ctx.legacyAuth, input.id),
+  }),
+  defineAction({
+    id: 'ke-toan.combined-report.return', title: 'Trả lại bộ báo cáo tổng hợp (ghi lý do)', tags,
+    permission: 'periods:lock',
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idTongHop.extend({ reason: z.string().trim().min(1, 'Ghi lý do trả lại') }), output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/return' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'combined_report', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => bctcTongHopService.traLaiBo(ctx.legacyAuth, input.id, input.reason),
+  }),
+] as AnyActionDef[];
+
 export async function reportRoutes(app: FastifyInstance): Promise<void> {
   // Công cụ đọc accounting.* cho trợ lý AI (MCP) — chỉ vào registry action, không thêm route HTTP.
   registerActions(reportActions);
@@ -108,6 +182,18 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await lapBctcService.get(authOf(req), req.params.id)),
   });
   mountActions(app, bctcWriteActions);
+  // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp: xem bộ theo sổ hiện tại + các lần đã lập (đóng góp)
+  r.get('/api/v1/combined-reports', {
+    preHandler: pre,
+    schema: { tags, summary: 'Bộ báo cáo tài chính tổng hợp của kỳ: số theo sổ hiện tại và các lần đã lập', querystring: kyTongHop },
+    handler: async (req) => ok(await bctcTongHopService.xem(authOf(req), req.query)),
+  });
+  r.get('/api/v1/combined-reports/:id', {
+    preHandler: pre,
+    schema: { tags, summary: 'Một lần lập bộ báo cáo tổng hợp (số đã chụp, lịch sử gửi / trả lại / duyệt)', params: idTongHop },
+    handler: async (req) => ok(await bctcTongHopService.mot(authOf(req), req.params.id)),
+  });
+  mountActions(app, tongHopActions);
 
   r.get('/api/v1/reports/trial-balance', {
     preHandler: pre,
@@ -421,4 +507,14 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Số liệu tổng quan', querystring: z.object({ from: date, to: date }) },
     handler: async (req) => ok(await reportService.dashboard(authOf(req), req.query)),
   });
+
+  // [2026-12-22 10:20 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (M12, FR56, UAT56): ma trận ACC2; khoá một đơn vị khi hết việc chặn (đóng góp)
+  //   Khoá: action ke-toan.period.lock-unit (khai ở đầu tệp).
+  const kyQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12) });
+  r.get('/api/v1/reports/period-readiness', {
+    preHandler: requirePermission('ledger:read'),
+    schema: { tags, summary: 'Sẵn sàng khoá kỳ theo đơn vị: khoá được / bị chặn / đã khoá, việc chặn, cảnh báo', querystring: kyQuery.extend({ branchCodes }) },
+    handler: async (req) => ok(await periodReadiness(authOf(req), req.query.year, req.query.month, req.query.branchCodes ?? null)),
+  });
+  mountActions(app, khoaDonViActions);
 }

@@ -29,6 +29,7 @@ import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { PeriodGateBox, usePeriodGate } from '@/components/PostingGate';
 import { NgayInput } from '@/components/NgayInput';
 import { useT } from '@bizcity/web-shell/i18n';
+import { SanSangKhoaKy } from './SanSangKhoaKy'; // [2026-12-22 11:20 AM kiennt] BL-11 (đóng góp)
 
 interface LockRow { id: string; branch: string | null; docType: string; lockedBy: string; lockedAt: string }
 interface Period { id: string; year: number; month: number; startDate: string; endDate: string; locks: LockRow[] }
@@ -162,6 +163,10 @@ function GridTab({ year, month }: { year: number; month: number }) {
         )}
       </div>
 
+      {/* [2026-12-22 11:20 AM kiennt] BL-11 — đơn vị nào khoá được kỳ, khoá từng đơn vị (UAT56) (đóng góp) */}
+      <SanSangKhoaKy year={year} month={month} coQuyen={can('periods:lock') && Boolean(tt.khoa)} gate={gate} laLoiChanDoan={isDiagBlock}
+        acceptSlot={(error, pending, onAccept) => <AcceptDiagnostics error={error} pending={pending} onAccept={onAccept} />} />
+
       <div style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '8px 12px', marginBottom: 10 }}>
         <b>Bảng kiểm trước khi khoá tháng {month}/{year}</b>
         {check.isLoading ? <Loading /> : check.error ? <ErrorBox error={errorText(check.error)} /> : !warnings.length ? (
@@ -180,7 +185,8 @@ function GridTab({ year, month }: { year: number; month: number }) {
         )}
       </div>
 
-      <PeriodGateBox gate={gate} locking={editable && locking} year={year} month={month} />
+      {/* [2026-12-22 12:40 PM kiennt] BL-11 — ô ghi lý do hiện cả khi khoá từ khối đơn vị (không tick lưới) (đóng góp) */}
+      <PeriodGateBox gate={gate} locking={(editable && locking) || (can('periods:lock') && Boolean(tt.khoa))} year={year} month={month} />
 
       {general.length > 0 && (
         <div className="alert" style={{ marginBottom: 10 }}>

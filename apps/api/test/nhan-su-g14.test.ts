@@ -171,4 +171,23 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     const e4 = ok(await req(ctx, 'GET', `${M}/nhan-vien/${emp.NV701!.id}`));
     expect(ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...e4, dependents: [] })).employee.wageZoneCode).toBe('HN-NT');
   });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G14 / NT-NS-002: chặn đổi vùng khi hợp đồng thấp hơn lương tối thiểu vùng mới (kế toán trả lời 21/12) (đóng góp)
+  it('đổi vùng khi còn hợp đồng thấp hơn lương tối thiểu vùng mới → NS_VUNG_BELOW_MIN ở hồ sơ và ở mục vùng; hợp đồng đủ mức thì đổi được', async () => {
+    expect((await req(ctx, 'PUT', '/api/v1/dimensions/employee/NV703', { name: 'Nhân viên NV703' })).statusCode).toBeLessThan(300);
+    const z = ok(await req(ctx, 'POST', `${M}/vung-luong`, { code: 'V4', name: 'Vùng IV thử', legalRegion: 4 }));
+    const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { code: 'NV703', fullName: 'Nhân viên NV703', branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 4, wageZoneCode: 'V4', status: 'official', dependents: [] })).employee;
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: 'HD-NV703', kind: 'indefinite', startDate: '2026-01-01', baseSalary: 4_200_000 })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    const block = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => [f.code, f.field]);
+    const up = await req(ctx, 'POST', `${M}/vung-luong`, { id: z.id, rowVersion: z.rowVersion, code: 'V4', name: 'Vùng IV thử', legalRegion: 1 });
+    expect([block(up), up.json().error?.message]).toEqual([[['NS_VUNG_BELOW_MIN', 'legalRegion']], expect.stringContaining('NV703 (HD-NV703')]);
+    expect(ok(await req(ctx, 'GET', `${M}/vung-luong`)).items.find((x: any) => x.code === 'V4').legalRegion).toBe(4); // không lưu nửa chừng
+    const cur = { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`)), dependents: [] };
+    expect(block(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, wageZoneCode: '', wageRegion: 1 }))).toEqual([['NS_VUNG_BELOW_MIN', 'wageRegion']]);
+    // NV702 lương 10.000.000: đổi vùng được
+    const rich = { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${emp.NV702!.id}`)), dependents: [] };
+    const to4 = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...rich, wageZoneCode: '', wageRegion: 4 })).employee;
+    expect(ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${to4.id}`)), dependents: [], wageZoneCode: '', wageRegion: 1 })).employee.wageRegion).toBe(1);
+  });
 });

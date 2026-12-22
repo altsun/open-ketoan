@@ -21,7 +21,7 @@ import { branches, deleteLinesExcept, getRun, insertRun, listRuns, runLines, toR
 const CTV_POLICY: PayPolicy = { unionFeePct: 0, unionFeeCapPctOfBaseRef: 0, noContribDays: 1, mealExemptMax: null, recoveryMaxPct: 100 };
 
 export type CtvLineIn = { employeeId: string; amount: number };
-type Head = { title: string; basis: string };
+type Head = { title: string; basis: string; reasonCode: string | null };
 
 /** Tính các dòng có số chi > 0. Lỗi chặn trỏ `lines[k]` với k = vị trí người trong danh sách cộng tác viên (thứ tự mã). */
 async function computeCtv(tx: Tx, staff: CtvStaff[], amounts: Map<string, number>, snap: ParamSnap, head: Head, period: string) {
@@ -90,7 +90,7 @@ export async function chiTietChiCtv(ctx: ActionContext, id: string) {
   });
 }
 
-export type LapCtvInput = { period: string; branchCode: string; title: string; basis: string; note?: string };
+export type LapCtvInput = { period: string; branchCode: string; title: string; basis: string; reasonCode?: string; note?: string };
 
 /** Lập bảng chi nháp (chưa có dòng; người lập nhập số chi rồi Tính). */
 export async function lapChiCtv(ctx: ActionContext, i: LapCtvInput) {
@@ -105,18 +105,19 @@ export async function lapChiCtv(ctx: ActionContext, i: LapCtvInput) {
     const totals = { count: 0, gross: 0, employeeIns: 0, employerIns: 0, unionFee: 0, pit: 0, net: 0, advance: 0, transfer: 0, employerCost: 0 };
     return { id: await insertRun(tx, ctx.tenant.id, {
       period: i.period, branchCode: i.branchCode, standardDays: 1, policy: CTV_POLICY, params: snap.snapshot, totals, note: (i.note ?? '').trim(),
-      contractor: { title: i.title.trim(), basis: i.basis.trim() },
+      contractor: { title: i.title.trim(), basis: i.basis.trim(), reasonCode: i.reasonCode?.trim() || null },
     }, ctx.actor.id) };
   });
   return chiTietChiCtv(ctx, id);
 }
 
-export type TinhCtvInput = { id: string; version: number; title: string; basis: string; note?: string; lines: CtvLineIn[] };
+export type TinhCtvInput = { id: string; version: number; title: string; basis: string; reasonCode?: string; note?: string; lines: CtvLineIn[] };
 
-/** Tính lại bảng chi nháp: số gửi lên thay số cũ (dòng không gửi giữ số cũ; số 0 = bỏ khỏi bảng). */
+/** Tính lại bảng chi nháp: số gửi lên thay số cũ (dòng không gửi giữ số cũ; số 0 = bỏ khỏi bảng). Không gửi `reasonCode` thì giữ lý do đã chọn, gửi chuỗi trống thì về theo cài đặt. */
+// [2026-12-21 08:05 PM khanhtd] PHASE-044 — G21 / NT-NS-011: người lập chọn lý do chi phí theo từng bảng (641, 642, 154 …) (đóng góp)
 export async function tinhChiCtv(ctx: ActionContext, i: TinhCtvInput) {
   const first = await ctx.data.module(async (tx) => ctvRun(ctx, tx, i.id));
-  const head = { title: i.title.trim(), basis: i.basis.trim() };
+  const head: Head = { title: i.title.trim(), basis: i.basis.trim(), reasonCode: i.reasonCode === undefined ? first.reason_code : i.reasonCode.trim() || null };
   throwIfBlocked('Bảng chi chưa đúng — xem các ô được đánh dấu', [...checkCtvHead({ ...head, period: first.period }), ...checkCtvLines(i.lines)]);
   const snap = await payParams(ctx, periodEnd(first.period));
   await ctx.data.module(async (tx) => {

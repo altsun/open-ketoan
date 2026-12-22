@@ -10,6 +10,7 @@
  * Thao tác: bấm thẻ để chuyển; × hoặc bấm chuột giữa để đóng; chuột phải để đóng thẻ khác / đóng tất cả;
  * kéo thả thẻ sang vị trí khác để sắp xếp (vạch xanh báo chỗ thả; màn trong thẻ không dựng lại).
  * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: mở thêm thì HỎI đóng thẻ nào, không tự đóng (BL-21).
+ * BL-22: danh sách thẻ (chỉ đường dẫn, không phiếu dở) còn lưu trên máy chủ theo tài khoản — đăng nhập máy khác mở lại đúng các thẻ đó.
  */
 import { KhungBangChinh } from '@/components/khung/BangChinh';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -19,6 +20,8 @@ import type { MenuItem } from '@ketoan/contracts';
 import { pageRoutes } from '../pages';
 import { LoiManHinh } from '../components/LoiManHinh'; // [2026-11-22 05:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: khung lỗi theo màn
 import { inFrame, khoaTheoNguoi, useAuth } from '@/lib/auth';
+// [2026-12-21 11:56 PM Võ Hoàng] BL-22 — thẻ đang mở lưu trên máy chủ (`ketoan.ui.tabs`); máy chưa có thẻ nhớ (máy mới / vừa đăng xuất) thì mở lại thẻ của máy chủ (L2-C02) (đóng góp)
+import { docMotLan, gopThe, KHOA_THE, mayChu, nhoDaGhi, vuaTran } from '@/lib/tuy-chon-may-chu';
 // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ nhớ mở từ ghế nào, xét lại quyền theo ghế đang ngồi; thẻ khoá không dựng màn, nêu lý do (UAT69) (đóng góp)
 import { gheDangNgoi, nhanGhe, nhoGheDaChon, theBiKhoa, useGheCuaToi, useGheDaChon, xetTheTheoGhe, type DongTinhTrang, type MoTuGhe } from '@/lib/ghe';
 import { useManHinh } from '@/lib/manHinh';
@@ -62,12 +65,27 @@ export function loadTabs(): Tab[] {
     // [2026-12-21 11:48 AM Võ Hoàng] BL-20 — thẻ nhớ theo bộ sổ và người dùng (`ketoan.tabs:<id đơn vị>:<id người dùng>`); chưa đăng nhập thì không có thẻ nhớ (UAT81) (đóng góp)
     const k = khoaTheoNguoi(STORE_KEY);
     if (!k) return [];
-    const v = JSON.parse(sessionStorage.getItem(k) ?? localStorage.getItem(k) ?? '[]') as { pathname: string; search: string; moTu?: MoTuGhe }[];
-    const moTu = (m: MoTuGhe | undefined) => (m && typeof m.ghe === 'string' && typeof m.chiNhanh === 'string' ? { ghe: m.ghe, nhan: String(m.nhan ?? ''), chiNhanh: m.chiNhanh } : undefined);
-    return Array.isArray(v) ? v.filter((t) => typeof t.pathname === 'string').map((t) => ({ pathname: ALIASES[t.pathname] ?? t.pathname, search: boLenhMo(t.search ?? ''), key: ++seq, moTu: moTu(t.moTu) })).filter((t, i, a) => coMan(t.pathname) && a.findIndex((x) => x.pathname === t.pathname) === i) : [];
+    return docThe(JSON.parse(sessionStorage.getItem(k) ?? localStorage.getItem(k) ?? '[]'));
   } catch {
     return [];
   }
+}
+
+/** Danh sách thẻ đã nhớ (máy hoặc máy chủ) ⇒ thẻ mở được: đổi đường dẫn cũ, bỏ lệnh mở phiếu, bỏ màn không còn, bỏ trùng. */
+export function docThe(raw: unknown): Tab[] {
+  if (!Array.isArray(raw)) return [];
+  const v = raw as { pathname?: unknown; search?: unknown; moTu?: MoTuGhe }[];
+  const moTu = (m: MoTuGhe | undefined) => (m && typeof m.ghe === 'string' && typeof m.chiNhanh === 'string' ? { ghe: m.ghe, nhan: String(m.nhan ?? ''), chiNhanh: m.chiNhanh } : undefined);
+  return v.filter((t): t is { pathname: string; search?: string; moTu?: MoTuGhe } => !!t && typeof t.pathname === 'string')
+    .map((t) => ({ pathname: ALIASES[t.pathname] ?? t.pathname, search: boLenhMo(typeof t.search === 'string' ? t.search : ''), key: ++seq, moTu: moTu(t.moTu) }))
+    .filter((t, i, a) => coMan(t.pathname) && a.findIndex((x) => x.pathname === t.pathname) === i);
+}
+
+/** Gửi danh sách thẻ lên máy chủ (BL-22). */
+function guiThe(tabs: { pathname: string; search: string; moTu?: MoTuGhe }[]) {
+  const ds = tabs.map(({ pathname, search, moTu }) => ({ pathname, search, moTu }));
+  if (!vuaTran(ds)) return;
+  void mayChu.ghi(KHOA_THE, ds).then(() => nhoDaGhi(KHOA_THE, ds), () => undefined); // nuot-loi: lỗi ghi đã vào khay Mã tra cứu (lib/api); thẻ vẫn nhớ ở máy, lần đổi thẻ sau ghi lại
 }
 
 // [2026-12-21 01:45 PM Võ Hoàng] BL-21 — quá 20 thẻ thì hỏi đóng thẻ nào, không tự đóng thẻ cũ nhất (trước đây bỏ thẻ mà không báo thanh phiếu dở ⇒ mất phiếu dở) (UAT72, FR72) (đóng góp)
@@ -108,6 +126,25 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<Tab[]>(loadTabs);
   const tabsRef = useRef(tabs); tabsRef.current = tabs;
+  // BL-22: máy đã có thẻ nhớ ⇒ dùng thẻ của máy, gửi lên máy chủ như thường. Máy chưa có (máy mới / vừa đăng xuất) ⇒ chờ đọc thẻ của máy chủ,
+  //   gộp với thẻ vừa mở rồi mới gửi lên — không để thẻ của trang đang xem đè mất danh sách trên máy chủ.
+  const [daKhoiPhuc, setDaKhoiPhuc] = useState(() => inFrame || tabs.length > 0);
+  useEffect(() => {
+    if (daKhoiPhuc) return;
+    let live = true;
+    void docMotLan(KHOA_THE).then((v) => {
+      if (!live) return;
+      const tuMayChu = docThe(v);
+      if (tuMayChu.length) setTabs((cur) => gopThe(tuMayChu, cur, MAX_TABS));
+      setDaKhoiPhuc(true);
+    }, () => undefined); // nuot-loi: không đọc được máy chủ thì không ghi đè thẻ trên máy chủ trong phiên này; lỗi đã vào khay Mã tra cứu (lib/api)
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!daKhoiPhuc || inFrame) return;
+    const x = window.setTimeout(() => guiThe(tabsRef.current), 1500);
+    return () => window.clearTimeout(x);
+  }, [tabs, daKhoiPhuc]);
   // BL-21: màn đang chờ mở khi đã đủ MAX_TABS thẻ (hộp hỏi đóng thẻ nào); thẻ đang xem gần nhất để Huỷ quay về.
   const [hoiThe, setHoiThe] = useState<{ pathname: string; search: string } | null>(null);
   const [theDong, setTheDong] = useState('');
@@ -155,16 +192,18 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const gheNgoi = dsGhe ? gheDangNgoi(dsGhe, cnLam, daChon) : undefined;
   const moTuRef = useRef<MoTuGhe | undefined>(undefined);
   moTuRef.current = gheNgoi ? { ghe: gheNgoi.id, nhan: nhanGhe(gheNgoi, t), chiNhanh: cnLam } : undefined;
-  const khoa = useMemo(() => {
-    if (!user || !dsGhe || !gheNgoi || !mh.data) return new Map<string, DongTinhTrang>();
-    const ds = xetTheTheoGhe({
+  // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — giữ cả kết quả xét để thẻ còn xem mà mất mọi quyền ghi hiện nhãn "Chỉ xem" (ghế uỷ quyền hết giờ, mockup W01) (đóng góp)
+  const xet = useMemo(() => {
+    if (!user || !dsGhe || !gheNgoi || !mh.data) return [] as DongTinhTrang[];
+    return xetTheTheoGhe({
       the: tabs.map((x) => ({ pathname: x.pathname, label: x.pathname, moTu: x.moTu })), manHinh: mh.data,
       nguoi: { permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh },
       gheNgoi, nhanGheNgoi: nhanGhe(gheNgoi, t), chiNhanh: cnLam,
       gheKhac: dsGhe.filter((g) => g.id !== gheNgoi.id).map((g) => ({ ghe: g, nhan: nhanGhe(g, t) })),
     });
-    return new Map(ds.filter(theBiKhoa).map((d) => [d.pathname, d]));
   }, [user, dsGhe, gheNgoi, mh.data, tabs, cnLam, t]);
+  const khoa = useMemo(() => new Map(xet.filter(theBiKhoa).map((d) => [d.pathname, d])), [xet]);
+  const chiXem = useMemo(() => new Map(xet.filter((d) => d.tinhTrang === 'chi-xem').map((d) => [d.pathname, d])), [xet]);
   // Chưa có ghế / danh mục màn (lần đầu tải): thẻ nhớ ghế chưa dựng màn, chờ xét xong; lỗi tải thì không khoá (máy chủ vẫn chặn).
   const chuaXet = Boolean(user) && (gq.isLoading || mh.isLoading);
   // Thẻ vừa bị khoá: báo thanh dưới như đóng thẻ — phiếu dở trong thẻ gỡ ra nhưng vẫn giữ.
@@ -304,6 +343,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
               <span className="ws-tab-label">{info?.label ?? t.pathname}</span>
               {info?.code && <span className="ws-tab-code">{info.code}</span>}
               {khoa.get(t.pathname) && <span className="badge badge-bad ws-tab-khoa" title={dich(khoa.get(t.pathname)!.viSao.key, khoa.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.khoa_nhan')}</span>}
+              {chiXem.get(t.pathname) && <span className="badge badge-info ws-tab-khoa ws-tab-chi-xem" title={dich(chiXem.get(t.pathname)!.viSao.key, chiXem.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.tinh_trang_chi_xem')}</span>}
               <button className="ws-tab-close" title="Đóng thẻ" onClick={(e) => { e.stopPropagation(); close(t.pathname); }}><X size={13} /></button>
             </div>
           );
