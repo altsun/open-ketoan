@@ -8,7 +8,9 @@
  * - `BoLocCuaToi` vẽ `SavedViews` của lõi (lưu / áp / xoá, trùng tên thì thay, trần 20 bộ lọc một màn).
  * - Lõi đọc / ghi qua action `core.me.meta.list` / `core.me.meta.set`. Từ BL-22 hai action này đi máy chủ (`boLocMayChu`, `lib/tuy-chon-may-chu.ts`):
  *   đăng nhập máy khác vẫn thấy bộ lọc của mình. `boLocCall` (bộ nhớ trình duyệt, trước BL-22) chỉ còn để đọc bản cũ khi chuyển lên máy chủ.
- *   Bộ lọc dùng chung của đơn vị (`core.views.shared.*`) để BL-28 ⇒ trả NOT_FOUND không kèm status, lõi tự ẩn phần đó.
+ *   Bộ lọc dùng chung của đơn vị (`core.views.shared.*`, BL-28) cũng đi máy chủ: ai cũng đọc, người có `settings:write` lưu / xoá; máy chủ lọc theo vai.
+ *   Chọn vai khi lưu (`SharedRolesProvider` của lõi) bật khi app lên bản lõi có open-silk #895.
+ * [2026-12-22 09:07 AM Võ Hoàng] BL-28 — nối bộ lọc dùng chung của lõi qua máy chủ (UAT80) (đóng góp)
  */
 import { useMemo } from 'react';
 import { SavedViews } from '@bizcity/web-shell/components';
