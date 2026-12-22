@@ -11,8 +11,6 @@
  */
 import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
-// [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở trên máy chủ (core.draft.*, lõi 0.9.9, ADR-0023); giữ quyền gác documents:read của lõi
-import { DRAFT_ACTIONS } from '@bizcity/platform/core/draft-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
 import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
 
@@ -34,6 +32,7 @@ const DUONG_DRAFT = '@bizcity/platform/core/draft-actions';
 // nuot-loi: lõi đang ghim chưa có draft-actions (ERR_PACKAGE_PATH_NOT_EXPORTED) — không gắn, như trước BL-24
 const DRAFT_ACTIONS: readonly AnyActionDef[] = await import(DUONG_DRAFT).then((m: { DRAFT_ACTIONS?: readonly AnyActionDef[] }) => m.DRAFT_ACTIONS ?? [], () => []);
 
+// [2026-12-22 02:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — bỏ import tĩnh DRAFT_ACTIONS của L1-17 (trùng tên với biến của BL-24 sau khi gộp, TS2440); phiếu dở chỉ gắn một lần qua nạp động ở trên
 const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list', ...DRAFT_IDS]);
 
 const forApp = (a: AnyActionDef): AnyActionDef => (MOI_VAI.has(a.id) ? ({ ...a, permission: 'catalog:read' } as AnyActionDef) : a);
