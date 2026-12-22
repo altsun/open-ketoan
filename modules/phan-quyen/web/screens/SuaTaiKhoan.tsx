@@ -96,8 +96,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   /** Hộp con đè lên: 'rieng' / 'xem' (quyền thực tế) / mã một vai trò (xem quyền của vai trò đó). */
   const [hop, setHop] = useState<string | null>(null);
   const [qVai, setQVai] = useState('');
-  const [qChep, setQChep] = useState('');
-  const nhanTk = (t: TaiKhoan) => `${t.fullName} · ${t.email}`;
   const xong = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
 
   /** Quyền của một vai trò (sau vai trò nền / Cấm) theo bảng quyền. */
@@ -192,23 +190,20 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     else await api.patch(`/api/v1/users/${u.id}`, { isActive: !u.isActive });
     await xong();
   }).then((ok) => ok && onClose());
-  const datLai = () => {
-    if (!window.confirm(`Cấp mật khẩu tạm mới cho ${u.email}? Mật khẩu cũ hết dùng.`)) return;
-    void ghi.chay(async (xn) => setTam((await api.post<{ temporaryPassword?: string }>(`/api/v1/users/${u.id}/reset-password`, { mode: 'temporary', ...xn })).temporaryPassword ?? null));
-  };
   // [2026-12-23 02:10 AM Nguyễn Văn Thủy] HT12-CHUAN — Toàn quyền (vai Chủ đơn vị) có cảnh báo riêng; Chép vai trò từ tài khoản khác (đóng góp)
   const hoiToanQuyen = () => window.confirm('TOÀN QUYỀN: tài khoản này làm được MỌI việc trên toàn đơn vị — kể cả phân quyền, khoá tài khoản người khác, sửa / huỷ chứng từ đã ghi sổ.\n\nChắc chắn cấp Toàn quyền?');
   const bat = (ma: string) => {
     if (ma === 'owner' && !chonVai.has(ma) && !hoiToanQuyen()) return;
     setVai(() => { const n = new Set(chonVai); if (n.has(ma)) n.delete(ma); else n.add(ma); return n; });
   };
-  /** Chép vai trò của tài khoản khác; có Toàn quyền mà bên này chưa có ⇒ cũng hỏi, Huỷ thì chép phần còn lại. */
-  const chepTu = (id: string) => {
-    const k = khac.find((x) => String(x.u.id) === id);
-    if (!k) return;
+  // [2026-12-23 03:30 PM Nguyễn Văn Thủy] HT12-CHUAN — Chép quyền thành nút nhỏ; chép y hệt vai trò + chi nhánh làm việc + Toàn đơn vị (đóng góp)
+  /** Chép y hệt tài khoản khác: vai trò, chi nhánh làm việc, Toàn đơn vị. Có Toàn quyền mà bên này chưa có ⇒ hỏi, Huỷ thì chép phần còn lại. */
+  const chepTu = (k: TaiKhoanKhac) => {
     const n = new Set(vaiCua(k.u, k.cua));
     if (n.has('owner') && !chonVai.has('owner') && !hoiToanQuyen()) n.delete('owner');
     setVai(n);
+    setSua(chonTuGan(k.cua.filter((p) => !(p.ma && laRieng(p.ma))).map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }))));
+    setToan(toanDonVi.includes(String(k.u.id)));
   };
   const dsVai = [...new Set([...daCo.filter((x) => x !== 'owner'), ...VAI_HE_THONG, ...(roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code)])];
   const soRieng = rieng && matrix.data ? matrix.data.cells[`tenant:${rieng.id}`]?.allow.length ?? 0 : 0;
@@ -220,6 +215,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   };
 
   if (tam) return <MatKhauTam tam={tam} onClose={onClose} />;
+  if (hop === 'chep') return <ChonTaiKhoan ds={khac} onClose={() => setHop(null)} onChon={(k) => { chepTu(k); setHop(null); }} />;
+  if (hop === 'mk') return <DatMatKhau u={u} onClose={() => setHop(null)} />;
   if (hop === 'moi') return <RoleEditor hop="Thêm vai trò" roleId={MOI} onClose={() => setHop(null)} onTao={async (code) => { setVai(new Set([...chonVai, code])); }} />;
   if (hop === 'rieng') return <RoleEditor hop={`Quyền riêng — ${u.fullName}`} roleId={rieng ? `tenant:${rieng.id}` : MOI} onClose={() => setHop(null)} onTao={ganRieng}
     san={rieng ? undefined : { ma: maRieng(u.id), ten: `Quyền riêng: ${u.fullName}`, co: [] }} />;
@@ -230,7 +227,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     const r = roles.data?.find((x) => x.code === hop.slice(4));
     if (r) return <RoleEditor hop={`Sửa vai trò ${r.label}`} roleId={`tenant:${r.id}`} onClose={() => setHop(r.code)} />;
   }
-  if (hop && hop !== 'xem' && hop !== 'rieng') return <XemQuyen tieuDe={`Quyền của vai trò ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)}
+  if (hop && !['xem', 'rieng', 'chep', 'mk'].includes(hop)) return <XemQuyen tieuDe={`Quyền của vai trò ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)}
     onSua={vaiDonVi ? () => setHop(`sua:${vaiDonVi.code}`) : undefined} />;
   const timV = boDau(qVai.trim());
   const dongVai = (ma: string, nhan: ReactNode, tick: ReactNode, nut: ReactNode) => (
@@ -242,7 +239,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   return (
     <Modal wide title={moi ? (moi.tu ? `Nhân bản tài khoản ${moi.tu}` : 'Thêm tài khoản') : `Tài khoản ${u.fullName}`} onClose={onClose} footer={<>
       {moi ? null : <button type="button" className="btn" disabled={ghi.ban || chu} onClick={() => void khoa()}>{u.isActive ? 'Khoá tài khoản' : 'Mở khoá'}</button>}
-      {!moi && phienLoi() ? <button type="button" className="btn" disabled={ghi.ban} onClick={datLai}>Đặt lại mật khẩu</button> : null}
+      {moi || chu ? null : <button type="button" className="btn" disabled={ghi.ban} onClick={() => setHop('mk')}>Đặt lại mật khẩu</button>}
       <button type="button" className="btn btn-primary" disabled={!doi || ghi.ban} onClick={() => void luu()}>{ghi.ban ? 'Đang lưu…' : 'Lưu'}</button>
     </>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 2fr 1fr', gap: 12 }}>
@@ -257,19 +254,13 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ fontWeight: 600 }}>Vai trò <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></span>
-              {khac.length ? (
-                <>
-                  {/* Gõ tên / email để tìm — nhiều tài khoản vẫn chọn nhanh; chọn xong ô tự xoá. */}
-                  <input className="input" list="ht12-chep-tu" style={{ marginLeft: 'auto', height: 26, fontSize: 12.5, width: 240 }} placeholder="Chép vai trò từ… (gõ tên, email)"
-                    title="Tích các vai trò giống một tài khoản khác (chi nhánh giữ nguyên)" value={qChep}
-                    onChange={(e) => { const k = khac.find((x) => nhanTk(x.u) === e.target.value); if (k) { chepTu(String(k.u.id)); setQChep(''); } else setQChep(e.target.value); }} />
-                  <datalist id="ht12-chep-tu">{khac.map((x) => <option key={x.u.id} value={nhanTk(x.u)} />)}</datalist>
-                </>
-              ) : null}
             </div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
               <input className="input" style={{ flex: 1 }} placeholder="Tìm vai trò…" value={qVai} onChange={(e) => setQVai(e.target.value)} />
               <button type="button" className="btn btn-sm" title="Thêm nhanh vai trò mới (tạo xong tự tick)" onClick={() => setHop('moi')}>+</button>
+              {khac.length ? <button type="button" className="btn btn-sm" title="Chép quyền từ tài khoản khác (vai trò + chi nhánh)" aria-label="Chép quyền từ tài khoản khác" onClick={() => setHop('chep')}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>
+              </button> : null}
             </div>
             <div style={{ height: HOP_CAO, overflow: 'auto', border: `1px solid ${VIEN}`, borderRadius: 6 }}>
               {!timV || boDau('toan quyen chu don vi').includes(timV) ? (
@@ -327,6 +318,54 @@ export function ThemTaiKhoan({ onClose, mau, toanDonVi, khac }: { onClose: () =>
   const u: TaiKhoan = { id: '', email: '', fullName: '', role: mau && mau.u.role !== 'owner' ? mau.u.role : 'staff', isActive: true };
   const cua = (mau?.cua ?? []).filter((p) => p.ma !== 'owner' && !(p.ma && laRieng(p.ma)));
   return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : true, tu: mau?.u.fullName }} khac={khac} />;
+}
+
+/** Chọn tài khoản để chép quyền: gõ tên / email lọc ngay, bấm một dòng là chép. */
+function ChonTaiKhoan({ ds, onClose, onChon }: { ds: TaiKhoanKhac[]; onClose: () => void; onChon: (k: TaiKhoanKhac) => void }) {
+  const [q, setQ] = useState('');
+  const t = boDau(q.trim());
+  const loc = ds.filter((x) => !t || boDau(`${x.u.fullName} ${x.u.email}`).includes(t));
+  return (
+    <Modal title="Chép quyền từ tài khoản" onClose={onClose}>
+      <div style={{ gridColumn: '1 / -1' }}>
+        <input className="input" autoFocus style={{ width: '100%', marginBottom: 6 }} placeholder="Tìm tên, email…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div style={{ maxHeight: 360, overflow: 'auto', border: `1px solid ${VIEN}`, borderRadius: 6 }}>
+          {loc.map((x) => (
+            <button key={x.u.id} type="button" onClick={() => onChon(x)}
+              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', borderBottom: `1px solid ${VIEN}`, background: 'none', cursor: 'pointer' }}>
+              {x.u.fullName} <span className="muted">· {x.u.email}</span>
+            </button>
+          ))}
+          {loc.length ? null : <div className="muted" style={{ padding: 10 }}>Không có tài khoản</div>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// [2026-12-23 03:30 PM Nguyễn Văn Thủy] HT12-CHUAN — Đặt lại mật khẩu: nhập mật khẩu mới + nhập lại, không mật khẩu tạm / lời mời (đóng góp)
+/** Đặt lại mật khẩu: quản trị gõ mật khẩu mới hai lần; mọi phiên của tài khoản đó bị đăng xuất. */
+function DatMatKhau({ u, onClose }: { u: TaiKhoan; onClose: () => void }) {
+  const api = useApi();
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [loi, setLoi] = useState<string | null>(null);
+  const [ban, setBan] = useState(false);
+  const ngan = a.length > 0 && a.length < 8;
+  const lech = b.length > 0 && a !== b;
+  const luu = async () => {
+    setBan(true); setLoi(null);
+    try { await api.patch(`/api/v1/users/${u.id}`, { password: a }); onClose(); } catch (e) { setLoi(errorText(e)); } finally { setBan(false); }
+  };
+  return (
+    <Modal title={`Đặt lại mật khẩu — ${u.fullName}`} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={ban || a.length < 8 || a !== b} onClick={() => void luu()}>{ban ? 'Đang lưu…' : 'Lưu'}</button>}>
+      <Field label="Mật khẩu mới" hint='Tối thiểu 8 ký tự'><input className="input" type="password" autoComplete="new-password" autoFocus value={a} onChange={(e) => setA(e.target.value)} /></Field>
+      <Field label="Nhập lại mật khẩu"><input className="input" type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></Field>
+      {ngan || lech ? <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#c62828' }}>{ngan ? 'Mật khẩu tối thiểu 8 ký tự' : 'Hai mật khẩu chưa khớp'}</div> : null}
+      <div className='muted' style={{ gridColumn: '1 / -1', fontSize: 12.5 }}>Không cần mật khẩu cũ. Lưu xong, tài khoản này bị đăng xuất ở mọi máy.</div>
+      {loi ? <ErrorBox error={loi} /> : null}
+    </Modal>
+  );
 }
 
 function MatKhauTam({ tam, onClose }: { tam: string; onClose: () => void }) {

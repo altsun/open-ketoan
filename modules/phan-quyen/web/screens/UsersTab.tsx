@@ -13,6 +13,7 @@ import { ROLE_TEXT } from '../lib/matrix';
 import { cotChucNang, NutLamMoi, OChucNang } from './NutChung';
 import { SuaTaiKhoan, ThemTaiKhoan, type MauTaiKhoan, type PhanCong, type TaiKhoan } from './SuaTaiKhoan';
 import { laRieng } from '../lib/luu-quyen';
+import { boDau } from '../lib/bang-quyen';
 import { docLichSu, gio, KHOA_LICH_SU, lanDoi, tenNguoi } from '../lib/nhat-ky';
 
 const TOAN = 'Toàn đơn vị';
@@ -45,7 +46,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   for (const u of tat) for (const n of noiDs(u)) demNoi.set(n, (demNoi.get(n) ?? 0) + 1);
   const cacNoi = [...demNoi.keys()].sort((a, b) => (a === TOAN ? -1 : b === TOAN ? 1 : a === CHUA_GIAO ? 1 : b === CHUA_GIAO ? -1 : a.localeCompare(b, 'vi')));
   const tuKhoa = q.trim().toLowerCase();
-  const list = tat.filter((u) => (!tuKhoa || `${u.fullName} ${u.email}`.toLowerCase().includes(tuKhoa)) && (!loc || noiDs(u).includes(loc)));
+  const list = tat.filter((u) => (!tuKhoa || `${u.fullName} ${u.email}`.toLowerCase().includes(tuKhoa)) && (!loc.trim() || noiDs(u).some((n) => boDau(n).includes(boDau(loc.trim())))));
   const dangSua = users.data?.find((u) => u.id === sua);
   const nguoi = (a: Parameters<typeof tenNguoi>[0]) => tenNguoi(a, tat);
 
@@ -53,10 +54,10 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
     <div className="card card-body">
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 10 }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách tài khoản</h3>
-        <select className="select" style={{ width: 'auto' }} value={loc} onChange={(e) => setLoc(e.target.value)} title="Lọc theo chi nhánh làm việc">
-          <option value="">Mọi chi nhánh ({tat.length})</option>
-          {cacNoi.map((n) => <option key={n} value={n}>{n} ({demNoi.get(n)})</option>)}
-        </select>
+        {/* [2026-12-23 03:40 PM Nguyễn Văn Thủy] HT12-CHUAN — lọc chi nhánh gõ để tìm (nhiều chi nhánh vẫn nhanh) (đóng góp) */}
+        <input className="input" list="ht12-loc-cn" style={{ maxWidth: 200 }} placeholder={`Mọi chi nhánh (${tat.length})`} title="Lọc theo chi nhánh làm việc — gõ để tìm, xoá trắng là mọi chi nhánh"
+          value={loc} onChange={(e) => setLoc(e.target.value.replace(/ \(\d+\)$/, ''))} />
+        <datalist id="ht12-loc-cn">{cacNoi.map((n) => <option key={n} value={`${n} (${demNoi.get(n)})`} />)}</datalist>
         <input className="input" style={{ maxWidth: 240 }} placeholder="Tìm kiếm" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="button" className="btn btn-primary btn-sm" onClick={() => setThem({})}>+ Thêm</button>
         <NutLamMoi onClick={() => void qc.invalidateQueries({ queryKey: ['phan-quyen'] })} />
