@@ -9,10 +9,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
-import { date } from '@/lib/format';
+import { date, dateTime } from '@/lib/format';
 import { useManHinh } from '@/lib/manHinh';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
-import { gheChonDuoc, gheDangNgoi, gioMayChu, nhanGhe, nhoGheDaChon, phamViGhe, roiGhe, tenGhe, thongBaoRoiGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, useTuRoiGheHetGio, type Chu, type GheDto, type TinhTrangThe } from '@/lib/ghe';
+import { denLucCoGio, gheChonDuoc, gheDangNgoi, gioMayChu, nhanGhe, nhoGheDaChon, phamViGhe, roiGhe, tenGhe, thongBaoRoiGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, useTuRoiGheHetGio, type Chu, type GheDto, type TinhTrangThe } from '@/lib/ghe';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { ChonChiNhanh, useMyBranches } from '@/components/ChiNhanhLamViec';
 import { DockScope } from './WindowDock';
@@ -58,7 +58,8 @@ export function DaiGhe({ onDoi }: { onDoi: () => void }) {
     <>
     {daiBao}
     <div className="dai-ghe">
-      <span>{t('bang:ghe.dai_nhan')}: <b>{nhanGhe(ngoi, t)}</b>{ngoi.denNgay && <> · {t('bang:ghe.den_ngay', { ngay: date(ngoi.denNgay) })}</>}</span>
+      {/* [2026-12-22 11:40 AM Võ Hoàng] L2-01 — giờ hết: máy chủ có giờ phút (lõi 0.9.9) thì nêu cả giờ, chỉ có ngày thì nêu ngày (UAT63) (đóng góp) */}
+      <span>{t('bang:ghe.dai_nhan')}: <b>{nhanGhe(ngoi, t)}</b>{(ngoi.denLuc || ngoi.denNgay) && <> · {t('bang:ghe.den_ngay', { ngay: denLucCoGio(ngoi) ? dateTime(ngoi.denLuc) : date(ngoi.denNgay ?? ngoi.denLuc) })}</>}</span>
       {cn && (ngoi.phamVi.chiNhanh?.length ?? 2) > 1 && <span className="muted">· {t('bang:ghe.chi_nhanh_dang_lam', { ma: cn })}</span>}
       {khac.length > 0 && <span className="muted">· {t('bang:ghe.ghe_khac', { ds: khac.map((g) => nhanGhe(g, t)).join('; ') })}</span>}
       <button type="button" className="btn btn-xs" title={t('bang:ghe.doi_title')} onClick={onDoi}>{t('bang:ghe.doi')}</button>

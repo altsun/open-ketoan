@@ -179,6 +179,13 @@ export function gioHetGhe(g: GheDto): number | null {
   return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]! + 1) - VN_MS : null;
 }
 
+/** Giờ hết có giờ phút thật (không phải 00:00 ngày sau `denNgay`) — dải ghế nêu cả giờ thay vì chỉ ngày. */
+export function denLucCoGio(g: GheDto): boolean {
+  if (!g.denLuc) return false;
+  const theoNgay = gioHetGhe({ ...g, denLuc: null });
+  return theoNgay === null || Date.parse(g.denLuc) !== theoNgay;
+}
+
 /** Giờ máy chủ lúc này ≈ giờ máy chủ lúc trả + thời gian đã trôi trên máy kể từ lúc nhận (đồng hồ máy sai bao nhiêu cũng không sao). */
 export function gioMayChu(bayGio: string | undefined, nhanLuc: number, nowMay = Date.now()): number {
   const t = bayGio ? Date.parse(bayGio) : NaN;

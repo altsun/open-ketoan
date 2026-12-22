@@ -1,7 +1,7 @@
 // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — test UAT63 + EX10: ghế uỷ quyền hết giờ thì tự rời về ghế kế toán chi nhánh, có thông báo; thẻ còn xem được thành "Chỉ xem" (đóng góp)
 import { describe, expect, it, vi } from 'vitest';
 import type { ManHinhDto } from './manHinh';
-import { apGioHet, coGheVuaHet, gheDangNgoi, gioHetGanNhat, gioHetGhe, gioMayChu, henGioHet, NGAY_MS, roiGhe, thongBaoRoiGhe, xetTheTheoGhe, type GheDto, type NguoiQuyen } from './ghe';
+import { apGioHet, coGheVuaHet, denLucCoGio, gheDangNgoi, gioHetGanNhat, gioHetGhe, gioMayChu, henGioHet, NGAY_MS, roiGhe, thongBaoRoiGhe, xetTheTheoGhe, type GheDto, type NguoiQuyen } from './ghe';
 
 const ghe = (p: Partial<GheDto> & Pick<GheDto, 'id'>): GheDto => ({
   vaiTro: 'accountant', vaiTroDonVi: null, ten: null, loai: 'vai-tro', phamVi: { kieu: 'branch', ma: 'CNPT', ten: 'CN Phú Thọ', chiNhanh: ['CNPT'] },
@@ -25,6 +25,12 @@ describe('L2-01 — giờ hết của ghế', () => {
 
   it('UAT63 máy chủ trả giờ phút (lõi 0.9.9, `denLuc`): dùng đúng giờ đó, không theo ngày', () => {
     expect(gioHetGhe({ ...QUAN_LY_UQ, denLuc: '2026-12-19T18:00:00+07:00' })).toBe(Date.parse('2026-12-19T18:00:00+07:00'));
+  });
+
+  it('UAT63 thanh trên nêu giờ hết: có giờ phút thật thì nêu giờ, chỉ có ngày thì nêu ngày', () => {
+    expect(denLucCoGio({ ...QUAN_LY_UQ, denLuc: '2026-12-19T18:00:00+07:00' })).toBe(true);
+    expect(denLucCoGio({ ...QUAN_LY_UQ, denLuc: new Date(NUA_DEM_20).toISOString() })).toBe(false); // máy chủ 0.9.8: 00:00 ngày sau
+    expect(denLucCoGio(QUAN_LY_UQ)).toBe(false);
   });
 
   it('UAT63 giờ bây giờ lấy theo máy chủ, không tin đồng hồ máy: chỉ cộng thời gian đã trôi trên máy kể từ lúc nhận', () => {
