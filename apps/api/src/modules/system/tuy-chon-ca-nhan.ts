@@ -11,6 +11,8 @@
  */
 import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
+// [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở trên máy chủ (core.draft.*, lõi 0.9.9, ADR-0023); giữ quyền gác documents:read của lõi
+import { DRAFT_ACTIONS } from '@bizcity/platform/core/draft-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
 import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
 
