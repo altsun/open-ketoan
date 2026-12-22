@@ -4,10 +4,10 @@ id: hr.payroll
 title: Tính, duyệt, chi lương và nộp các khoản trích theo lương
 intent: Trả đúng người, đúng số, đúng tài khoản; 33411 theo dõi từng nhân viên về 0 sau khi chi; số phải nộp BH, KPCĐ, thuế TNCN tách đúng nơi nhận.
 keywords: [lương, bảng lương, chi lương, tạm ứng lương, số tài khoản, ủy nhiệm chi, BHXH, TNCN, payroll, salary payment, salary advance, 02-LĐTL, phiếu lương, payslip, 05/KK-TNCN, tờ khai thuế, PIT return, danh mục nhân viên, DM04, employee master, nhập Excel, excel import, bảng trích bảo hiểm, insurance contribution report, người phụ thuộc, dependents report, nhắc hạn, deadline reminder, đợt trả lương, pay round, trả lương chậm, late salary, vùng lương, wage zone, truy lĩnh, truy thu, back pay, salary clawback, truy đóng BH, lương treo, bị trả về, bounced salary transfer, unpaid salary, C12-TS, ốm đau, thai sản, trợ cấp BHXH, sickness benefit, maternity benefit, khai bổ sung, 01/KHBS, supplementary PIT return, đối chiếu 3335, chứng từ khấu trừ thuế TNCN, PIT withholding certificate, đăng ký người phụ thuộc, dependent registration, cộng tác viên, contractor withholding, đoàn phí, union fee, chi phí nhân sự / doanh thu, 05/QTT-TNCN, đoàn phí, kinh phí công đoàn, union fee, chi phí nhân sự trên doanh thu, labor cost ratio, quỹ lương, payroll fund, biến động lương, pay variance, cộng tác viên, thuê ngoài, hợp đồng dịch vụ, khấu trừ 10%, contractor payment, D02-LT, QĐ 366, 05-1/BK-QTT, 05-2/BK-QTT, 05-3/BK-QTT, 05-1/PBT-KK-TNCN, statutory form, chức vụ, phân quyền theo chức vụ, nơi làm việc, tài khoản đăng nhập, position, role assignment, nghỉ việc khoá tài khoản, thu hồi quyền, revoke access on termination]
-version: 0.8.0
+version: 0.8.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 8c334c9db94530b4637c70b7f9078c07d36ce54c
+commit: 57ab3f7676909a82f0f470b11bb996e0aa60352b
 updated: 2026-12-22
 origin: native
 spec: mixed
@@ -44,6 +44,7 @@ requires: [accounting.posting-traceability]
 <!-- [2026-12-18 08:42 AM khanhtd] PHASE-044 — G16: chốt 18/12 (người × năm × khoảng tháng; tổ chức tạm ở cài đặt; bảng sửa thì đánh dấu lệch); ghim lại commit (đóng góp) -->
 <!-- [2026-12-18 08:55 AM khanhtd] PHASE-044 — G16 có mã: R21 chứng từ khấu trừ thuế TNCN; màn NSU11 thẻ Chứng từ khấu trừ, NSU09 nhóm cài đặt; ghim lại commit (đóng góp) -->
 <!-- [2026-12-18 10:23 PM khanhtd] PHASE-044 — G15 có mã: R29 quỹ lương, biến động lương (NSU18); chốt 18/12 G09 quy tắc 5–6, G18 [41], G15; phiên bản 0.2.0; ghim lại commit (đóng góp) -->
+<!-- [2026-12-22 02:54 PM khanhtd] PHASE-044 — rà hạch toán lương / BH trên đơn vị demo (DT-NS-001): thêm Q044-11 (thử việc vừa đóng BH vừa khấu trừ 10%), Q044-12 (BH doanh nghiệp đóng chung tài khoản chi phí lương — đề xuất lõi), diễn giải khoản trừ; ghim lại commit (đóng góp) -->
 
 # Silk — Tính, duyệt, chi lương và nộp các khoản trích theo lương
 
@@ -135,6 +136,8 @@ NSU02 hồ sơ nhân viên (sửa số tài khoản = gửi yêu cầu; đồng 
 - 18/12/2026 (G09 / G18 / G15, khanhtd): G09 quy tắc 5–6 giữ như đang làm (chặn thiếu tỉnh trụ sở / chi nhánh chưa gắn đơn vị BHXH, chỉ cảnh báo thiếu MST / cơ quan thuế). G18 [41] giữ chỉ báo, chưa tự miễn ≤ 50.000 đ. G15 quỹ lương nhóm chi nhánh × bộ phận × nhóm chi phí, cố định = lương cơ bản + phụ cấp tính đóng BHXH; biến động lương theo người, ngưỡng 10% (NT-NS-016). <!-- [2026-12-18 10:23 PM khanhtd] PHASE-044 — quyết định 18/12 tối (đóng góp) -->
 - 21/12/2026 (kế toán trả lời bản câu hỏi, khanhtd chuyển): xác nhận các điểm nháp của NT-NS-001…015 và đổi R04, R05, R17, R23–R26, R30, thêm R32. Không thoái thu BH khi giảm lương hồi tố; lãi chậm đóng kế toán tự tính và ghi sổ, không được trừ khi tính thuế TNDN; [24] không chia [25]–[28]; C12 lệch 1 đồng vẫn là lệch; giảm trừ doanh thu luôn qua tài khoản giảm trừ. Chi tiết ở mục "Kế toán trả lời 21/12/2026" của từng phiếu. <!-- [2026-12-21 08:45 PM khanhtd] PHASE-044 — quyết định 21/12 (đóng góp) -->
 ## Chưa quyết
+- Q044-11 (chặn, rà 22/12/2026 — `docs/nghiem-thu/nhan-su/dac-ta/DT-NS-001-luong-bao-hiem-luong-di.md`): hợp đồng thử việc đang vừa đóng BH (ô "Tham gia bảo hiểm" mặc định có) vừa khấu trừ 10% như HĐ dưới 3 tháng (`thue-tncn.ts#taxMethodOf`). Đề xuất R35: hợp đồng chọn "thử việc trong HĐLĐ" (BH + lũy tiến) hoặc "hợp đồng thử việc riêng" (không BH, 10%). Kế toán trưởng chốt.
+- Q044-12 (rà 22/12/2026): BH doanh nghiệp đóng và KPCĐ vào chung tài khoản chi phí lương (64111 / 64211) vì Kernel chỉ có vai `payroll_expense_<nhóm>`; đề xuất lõi vai riêng (R36). Diễn giải dòng khoản trừ ghi mã lý do thay tên (R37, đề xuất lõi).
 - R34: khoá cần người có `users:write` bấm một nút — máy chủ module chưa gọi được lệnh khoá người dùng / thu hồi vai của lõi (đề xuất lõi cổng cho module để khoá tự động khi duyệt nghỉ việc).
 - R33: máy chủ module chưa kiểm cấp đơn vị (bảng đọc chi nhánh chưa có tên cấp — đề xuất lõi); workspace riêng theo chức vụ chưa đặc tả.
 - G18 (NT-NS-012): thu nhập miễn thuế không vào [57], kế toán chưa chỉ ô đúng; XML chờ XSD.
@@ -164,4 +167,4 @@ khanhtd (tài liệu nghiệp vụ, chỉ đạo phiên).
 
 ## Nguồn
 
-`docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md` · `docs/huong-dan/nhan-su.md`
+`docs/phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md` · `docs/huong-dan/nhan-su.md` · `docs/nghiem-thu/nhan-su/dac-ta/DT-NS-001-luong-bao-hiem-luong-di.md`

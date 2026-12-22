@@ -492,7 +492,7 @@
         "thu hồi quyền",
         "revoke access on termination"
       ],
-      "version": "0.8.0",
+      "version": "0.8.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -501,7 +501,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "8c334c9db94530b4637c70b7f9078c07d36ce54c",
+      "commit": "57ab3f7676909a82f0f470b11bb996e0aa60352b",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -667,14 +667,14 @@
         "giá vốn đầu kỳ",
         "KiotViet"
       ],
-      "version": "0.4.0",
+      "version": "0.5.0",
       "spec": "proposed",
       "implementation": "implemented",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/bizcity-open-ketoan",
-      "commit": "fb577637743d9829c0f3b42a2ddc2dd8f5b4d304",
+      "commit": "46af592329138ff03fb66d12a23edcddeb0a1fc4",
       "path": "docs/silk/inventory.opening-stock-import.silk.md",
       "relations": {
         "requires": [],
