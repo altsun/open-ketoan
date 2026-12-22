@@ -80,8 +80,9 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
           ]} />),
         ]} />
       )}
-      {them ? <ThemTaiKhoan mau={them.mau} toanDonVi={toanDonVi} onClose={() => setThem(null)} /> : null}
-      {dangSua ? <SuaTaiKhoan key={dangSua.id} u={dangSua} cua={pcCua(dangSua.id)} toanDonVi={toanDonVi} onClose={() => setSua(null)} /> : null}
+      {them ? <ThemTaiKhoan mau={them.mau} toanDonVi={toanDonVi} onClose={() => setThem(null)} khac={(users.data ?? []).map((x) => ({ u: x, cua: pcCua(x.id) }))} /> : null}
+      {dangSua ? <SuaTaiKhoan key={dangSua.id} u={dangSua} cua={pcCua(dangSua.id)} toanDonVi={toanDonVi} onClose={() => setSua(null)}
+        khac={(users.data ?? []).filter((x) => x.id !== dangSua.id).map((x) => ({ u: x, cua: pcCua(x.id) }))} /> : null}
     </div>
   );
 }

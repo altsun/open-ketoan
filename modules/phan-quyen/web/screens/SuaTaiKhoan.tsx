@@ -57,7 +57,10 @@ function useGhi() {
 /** Thêm mới: `moi` khai Toàn đơn vị ban đầu và tên tài khoản mẫu (Nhân bản); `u` / `cua` là khởi điểm để tick sẵn. */
 interface MoiTaiKhoan { toan: boolean; tu?: string }
 
-export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[]; onClose: () => void; moi?: MoiTaiKhoan }) {
+/** Tài khoản khác để Chép vai trò từ (tài khoản + các lần gán của họ). */
+export interface TaiKhoanKhac { u: TaiKhoan; cua: PhanCong[] }
+
+export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[]; onClose: () => void; moi?: MoiTaiKhoan; khac?: TaiKhoanKhac[] }) {
   const api = useApi();
   const qc = useQueryClient();
   const ghi = useGhi();
@@ -71,7 +74,9 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
   const rieng = roles.data?.find((r) => r.code === maRieng(u.id));
   const chu = u.role === 'owner';
   /** Nhóm đang giữ (đã lưu): nhóm chính trên tài khoản + nhóm được gán (Quyền riêng hiện riêng). */
-  const daCo = [...new Set([...(chu || u.role === 'staff' ? [] : [u.role]), ...cua.map(maVai).filter((x): x is string => !!x && !laRieng(x))])];
+  /** Vai trò một tài khoản đang giữ: vai chính (trừ Nhân viên) + các vai được gán, trừ Quyền riêng. */
+  const vaiCua = (t: TaiKhoan, ds: PhanCong[]) => [...new Set([...(t.role === 'staff' ? [] : [t.role]), ...ds.map(maVai).filter((x): x is string => !!x && !laRieng(x))])];
+  const daCo = chu ? [] : vaiCua(u, cua);
   const [ten, setTen] = useState(u.fullName);
   const [email, setEmail] = useState(u.email);
   const [matKhau, setMatKhau] = useState('');
@@ -165,7 +170,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
         for (const p of hienCo) await api.post(`/api/v1/users/${uid}/roles/${p.id}/revoke`, { reason });
         continue;
       }
-      if (toan) {
+      if (toan || ma === 'owner') {
         for (const p of hienCo.filter((x) => x.scopeType !== 'tenant')) await api.post(`/api/v1/users/${uid}/roles/${p.id}/revoke`, { reason });
         if (!dongCa.length) await api.post(`/api/v1/users/${uid}/roles`, { role: ma, scope: { type: 'tenant' }, reason, ...xn });
       } else {
@@ -189,8 +194,21 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
     if (!window.confirm(`Cấp mật khẩu tạm mới cho ${u.email}? Mật khẩu cũ hết dùng.`)) return;
     void ghi.chay(async (xn) => setTam((await api.post<{ temporaryPassword?: string }>(`/api/v1/users/${u.id}/reset-password`, { mode: 'temporary', ...xn })).temporaryPassword ?? null));
   };
-  const bat = (ma: string) => setVai(() => { const n = new Set(chonVai); if (n.has(ma)) n.delete(ma); else n.add(ma); return n; });
-  const dsVai = [...new Set([...daCo, ...VAI_HE_THONG, ...(roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code)])];
+  // [2026-12-23 02:10 AM Nguyễn Văn Thủy] HT12-CHUAN — Toàn quyền (vai Chủ đơn vị) có cảnh báo riêng; Chép vai trò từ tài khoản khác (đóng góp)
+  const hoiToanQuyen = () => window.confirm('TOÀN QUYỀN: tài khoản này làm được MỌI việc trên toàn đơn vị — kể cả phân quyền, khoá tài khoản người khác, sửa / huỷ chứng từ đã ghi sổ.\n\nChắc chắn cấp Toàn quyền?');
+  const bat = (ma: string) => {
+    if (ma === 'owner' && !chonVai.has(ma) && !hoiToanQuyen()) return;
+    setVai(() => { const n = new Set(chonVai); if (n.has(ma)) n.delete(ma); else n.add(ma); return n; });
+  };
+  /** Chép vai trò của tài khoản khác; có Toàn quyền mà bên này chưa có ⇒ cũng hỏi, Huỷ thì chép phần còn lại. */
+  const chepTu = (id: string) => {
+    const k = khac.find((x) => String(x.u.id) === id);
+    if (!k) return;
+    const n = new Set(vaiCua(k.u, k.cua));
+    if (n.has('owner') && !chonVai.has('owner') && !hoiToanQuyen()) n.delete('owner');
+    setVai(n);
+  };
+  const dsVai = [...new Set([...daCo.filter((x) => x !== 'owner'), ...VAI_HE_THONG, ...(roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code)])];
   const soRieng = rieng && matrix.data ? matrix.data.cells[`tenant:${rieng.id}`]?.allow.length ?? 0 : 0;
 
   /** Quyền riêng mới tạo: gán cùng nơi làm việc của tài khoản (Toàn đơn vị / chưa giao ⇒ cả đơn vị). */
@@ -228,12 +246,27 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
       {chu ? <div style={{ gridColumn: '1 / -1' }}><Field label="Vai trò"><input className="input" value="Chủ đơn vị — mọi quyền, toàn đơn vị" readOnly /></Field></div> : (
         <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 4 }}>
           <div>
-            <div style={{ fontWeight: 600, marginBottom: 6 }}>Vai trò <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <span style={{ fontWeight: 600 }}>Vai trò <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></span>
+              {khac.length ? (
+                <select className="select" style={{ marginLeft: 'auto', height: 26, fontSize: 12.5, maxWidth: 220 }} value="" title="Tích các vai trò giống một tài khoản khác (chi nhánh giữ nguyên)" onChange={(e) => chepTu(e.target.value)}>
+                  <option value="">Chép vai trò từ…</option>
+                  {khac.map((x) => <option key={x.u.id} value={String(x.u.id)}>{x.u.fullName}</option>)}
+                </select>
+              ) : null}
+            </div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
               <input className="input" style={{ flex: 1 }} placeholder="Tìm vai trò…" value={qVai} onChange={(e) => setQVai(e.target.value)} />
               <button type="button" className="btn btn-sm" title="Thêm nhanh vai trò mới (tạo xong tự tick)" onClick={() => setHop('moi')}>+</button>
             </div>
             <div style={{ height: HOP_CAO, overflow: 'auto', border: `1px solid ${VIEN}`, borderRadius: 6 }}>
+              {!timV || boDau('toan quyen chu don vi').includes(timV) ? (
+                <div style={{ background: chonVai.has('owner') ? '#fdecea' : '#fff5f5' }}>
+                  {dongVai('owner', <><b style={{ color: '#c62828' }}>Toàn quyền</b> <span className="muted">· mọi quyền, toàn đơn vị</span></>,
+                    <input type="checkbox" checked={chonVai.has('owner')} onChange={() => bat('owner')} style={{ accentColor: '#c62828' }} />,
+                    <button type="button" className="btn btn-xs" title="Xem các quyền" onClick={() => setHop('owner')}>Xem</button>)}
+                </div>
+              ) : null}
               {dsVai.filter((x) => !timV || boDau(tenVai(x)).includes(timV)).map((x) => dongVai(x,
                 <>{tenVai(x)} <span className="muted">· {coVai(x).length} quyền</span></>,
                 <input type="checkbox" checked={chonVai.has(x)} onChange={() => bat(x)} />,
@@ -278,10 +311,10 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
 export interface MauTaiKhoan { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[] }
 
 /** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Thêm mới mặc định Toàn đơn vị (tích vai trò là có tác dụng ngay). Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
-export function ThemTaiKhoan({ onClose, mau, toanDonVi }: { onClose: () => void; mau?: MauTaiKhoan; toanDonVi: string[] }) {
+export function ThemTaiKhoan({ onClose, mau, toanDonVi, khac }: { onClose: () => void; mau?: MauTaiKhoan; toanDonVi: string[]; khac?: TaiKhoanKhac[] }) {
   const u: TaiKhoan = { id: '', email: '', fullName: '', role: mau && mau.u.role !== 'owner' ? mau.u.role : 'staff', isActive: true };
   const cua = (mau?.cua ?? []).filter((p) => p.ma !== 'owner' && !(p.ma && laRieng(p.ma)));
-  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : true, tu: mau?.u.fullName }} />;
+  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : true, tu: mau?.u.fullName }} khac={khac} />;
 }
 
 function MatKhauTam({ tam, onClose }: { tam: string; onClose: () => void }) {

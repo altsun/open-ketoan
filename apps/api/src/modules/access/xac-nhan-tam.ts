@@ -21,7 +21,7 @@ const HAN_GIAY = 600;
 async function quyenCuaVai(tenantId: string, ma: string): Promise<string[]> {
   const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenant_roles WHERE tenant_id = ${tenantId} AND code = ${ma}`.execute(db);
   if (rows[0]) return [...(await tenantRoleGrants(db as never, tenantId, rows[0].id)).grants];
-  return rolePermissions(ma as never) as string[];
+  return [...rolePermissions(ma as never)];
 }
 
 export async function xacNhanTam(req: FastifyRequest, body: { role?: unknown; confirmPassword?: unknown }): Promise<void> {
