@@ -19,7 +19,7 @@ Nhánh: `feat/ht12-chuan-quyen` (từ `origin/main`). Đầu vào: gói HT12-Kho
 
 ## 2. Kiểm kê ban đầu (đo 21/12 trên `origin/main` d195f26a6)
 
-Lệnh tái tạo: `node scripts/kiem-ke-quyen.mjs` (ghi `docs/standard/phan-quyen/kiem-ke.json`).
+Lệnh tái tạo: `node modules/phan-quyen/scripts/kiem-ke-quyen.mjs` (ghi `docs/standard/phan-quyen/kiem-ke.json`).
 
 | Chỉ số | Trước |
 |---|---|
@@ -42,10 +42,10 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 | P0-1 Mở rộng hợp đồng màn: `kind`, `parent`, `inherit`, cột chuẩn của thao tác | ✅ | schema BIZCITY-MODULE-v1, `access/man-hinh.ts` (`LoaiChucNang`, `cha`, `module`) |
 | P0-2 Lõi nạp `extensions.screens[]` của phân hệ cũ | ✅ | `app.ts` gọi `dangKyManHinhModule`; trùng khoá khác chủ → lỗi; authz-manifest 2/2 |
 | P0-3 Khai báo bổ sung 144 chức năng menu còn thiếu | ✅ | 138 màn vào 8 manifest; 6 trang công khai ở `ngoai-le.json` → 0 thiếu |
-| P0-4 Công cụ kiểm kê + test CI "menu thiếu khai báo" | ✅ | `scripts/kiem-ke-quyen.mjs --ghi/--kiem`; test phan-quyen-khai-bao-chuc-nang 2/2 |
+| P0-4 Công cụ kiểm kê + test CI "menu thiếu khai báo" | ✅ | `modules/phan-quyen/scripts/kiem-ke-quyen.mjs --ghi/--kiem`; test phan-quyen-khai-bao-chuc-nang 2/2 |
 | P0-5 HT12 thẻ Phân quyền kiểu bảng (ảnh 02, Taxnet) | ✅ | `RoleEditor.tsx` + `lib/bang-quyen.ts`; chụp màn 1366×768 |
 | P0-6 Xuất / nhập JSON nhóm quyền + danh mục chức năng | ✅ | `lib/json-quyen.ts`, `NhapJsonDialog.tsx`, Nhân bản; module 41/41 |
-| P0-7 Tài liệu chuẩn một tệp cho đội: `docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md` | ✅ | §1–§10 |
+| P0-7 Tài liệu chuẩn một tệp cho đội: `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md` | ✅ | §1–§10 |
 | P0-8 Phạm vi 4 trạng thái (toàn bộ rõ / tập / rỗng / không xác định) ở `quyen-chi-nhanh.ts` | ✅ | Chỉ đạo 22/12 "mỗi user gắn cấp branch được giao, dữ liệu luôn trong phạm vi". Công tắc thêm mức **chat**: toàn bộ rõ = Chủ đơn vị / danh sách `bizcity.authz.toan_don_vi`; tập = lần gán tại chi nhánh / vùng; rỗng = chưa giao nơi → 403 NO_WORKPLACE khi chạm chi nhánh, bỏ quyền đọc số liệu (mã giả RONG để lớp lọc sau không hiểu nhầm [] = tất cả); không xác định = lỗi tính phạm vi → yêu cầu hỏng (đóng). Mô phỏng: bảng rà trả `chuaGiao`. Mức on giữ nguyên (test cũ 136/136); test mới phan-quyen-gioi-han-chat 7/7; chụp 1920 |
 | P0-9 Thống nhất hai nhánh đếm `queue/mine` | ✅ | `entries` / `viec` gom thêm theo chi nhánh, cùng lọc `branchCodes`, quyền xét TẠI chi nhánh của dòng qua cùng ghế (`seatOf`) với `tasks` / `counts` — một tập dòng. Không thêm hàm mới (sửa `buildMine`). Test hàng việc + BL-17 35/35. Chưa: điều kiện kho (hai kho cùng chi nhánh, ca 03) — hàng việc chưa có mã kho |
 | P0-10 Gắn `lenh` cho báo cáo mới khai để máy chủ chặn khi bị Cấm | ✅ | trường `routes` của thao tác → lệnh gác; gắn 10 báo cáo có API riêng; test phan-quyen-bao-cao-lenh 3/3. 72 báo cáo còn lại dùng API chung nhiều báo cáo → cần tách API hoặc lọc theo tham số (chưa làm) |

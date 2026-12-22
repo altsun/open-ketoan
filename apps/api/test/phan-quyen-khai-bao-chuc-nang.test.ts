@@ -1,9 +1,9 @@
 /**
- * [2026-12-21 10:20 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-4 / K7: kiểm khai báo chức năng (docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md) (đóng góp)
+ * [2026-12-21 10:20 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-4 / K7: kiểm khai báo chức năng (docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md) (đóng góp)
  *
  * 1. Mỗi `extensions.screens[]` (phân hệ cũ + module mới) đúng chuẩn: khoá duy nhất toàn hệ thống, có `xem`, quyền khai ở `permissions[]`
  *    của CHÍNH manifest đó, đúng tiền tố module, `kind` thuộc danh sách, báo cáo chỉ có thao tác loại `xuat` (kéo theo reports:read).
- * 2. Mọi đường dẫn trên menu đều có khai báo (hoặc quyền ở menu, hoặc ngoại lệ có lý do) — chạy `scripts/kiem-ke-quyen.mjs --kiem`.
+ * 2. Mọi đường dẫn trên menu đều có khai báo (hoặc quyền ở menu, hoặc ngoại lệ có lý do) — chạy `modules/phan-quyen/scripts/kiem-ke-quyen.mjs --kiem`.
  *    Thêm màn mới mà quên khai báo → đỏ ngay ở đây.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -45,8 +45,8 @@ describe('Khai báo chức năng (extensions.screens[])', () => {
     expect(loi).toEqual([]);
   });
 
-  it('mọi đường dẫn menu đều đã khai báo quyền (scripts/kiem-ke-quyen.mjs --kiem)', () => {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/kiem-ke-quyen.mjs'), '--kiem'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+  it('mọi đường dẫn menu đều đã khai báo quyền (modules/phan-quyen/scripts/kiem-ke-quyen.mjs --kiem)', () => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'modules/phan-quyen/scripts/kiem-ke-quyen.mjs'), '--kiem'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
     expect(r.status, `${r.stdout?.slice(-3000)}\n${r.stderr?.slice(-2000)}`).toBe(0);
   }, 300_000);
 });

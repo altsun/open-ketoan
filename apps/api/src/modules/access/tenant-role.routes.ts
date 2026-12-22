@@ -24,7 +24,7 @@ import { rolesArchiveAction, rolesCreateAction, rolesGetAction, rolesHistoryActi
 import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
-import { xacNhanMatKhau, xacNhanSuaVai } from './xac-nhan-tam.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
+import { xacNhanMatKhau, xacNhanSuaVai } from './tenant-role.service.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -43,6 +43,7 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
     handler: async () => ok({ permissions: tenantRoleService.catalog() }),
   });
   // [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: xác nhận mật khẩu ngay lúc tích quyền nhạy cảm (đóng góp)
+  // @bizcity-route: chỉ kiểm mật khẩu của chính người đăng nhập và đánh dấu phiên vừa xác nhận — không ghi dữ liệu nghiệp vụ
   r.post('/api/v1/roles/xac-nhan-mat-khau', {
     preHandler: requireAuthenticated(), schema: { tags, summary: 'Xác nhận mật khẩu của chính mình trước khi cấp quyền nhạy cảm (phiên được coi là vừa xác nhận 10 phút)', body: z.object({ matKhau: z.string().min(1).max(200) }) },
     handler: async (req) => { await xacNhanMatKhau(req, req.body.matKhau); return ok({ ok: true }); },

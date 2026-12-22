@@ -4,7 +4,7 @@
 // [2026-12-21 09:45 PM Nguyễn Văn Thủy] HT12-CHUAN — K2: một định dạng khai báo chức năng cho mọi phân hệ (cả phan-he/ cũ): kind, parent, inherit; màn trùng khoá → dừng khởi động (đóng góp)
 /**
  * KHAI BÁO CHỨC NĂNG BẰNG MANIFEST (`extensions.screens[]` của `bizcity.module.json`) — chuẩn chung của mọi phân hệ / module
- * (docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md). Lúc nạp, Core gọi `dangKyManHinh` thay phân hệ:
+ * (docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md). Lúc nạp, Core gọi `dangKyManHinh` thay phân hệ:
  *   - module mới (`modules/<key>`): mặc định KHÔNG kéo theo quyền Core (ADR-0027 D-AUTH-03);
  *   - `inherit: true`: quyền Core của loại thao tác kéo theo (xem ← documents:read, ghi / huỷ ← documents:write, xuất ← reports:read) —
  *     dùng khi khai bổ sung chức năng ĐANG CHẠY của phân hệ cũ để không ai mất quyền.

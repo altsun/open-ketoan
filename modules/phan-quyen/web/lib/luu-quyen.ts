@@ -1,18 +1,18 @@
 // [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — một chỗ ghi nhóm quyền: tạo / sửa theo lô 200 luật (giới hạn của lõi), dùng chung cho Thêm, Nhân bản, Dùng mẫu, Quyền riêng (đóng góp)
-/** Ghi nhóm quyền qua API vai trò của lõi. Lõi nhận tối đa 200 luật mỗi lần gọi ⇒ chia lô. Lý do nhật ký do màn tự đặt. */
+/** Ghi nhóm quyền qua API vai trò của lõi. Lõi nhận tối đa 200 luật mỗi lần gọi ⇒ cắt lô. Lý do nhật ký do màn tự đặt. */
 import { rolePath } from './matrix';
 
 interface Api { post<T>(url: string, body: unknown): Promise<T>; patch<T>(url: string, body: unknown): Promise<T> }
 export interface LuatMoi { permission: string; effect: 'allow' | 'deny' }
 const LO = 200;
-const chia = <T>(ds: readonly T[]): T[][] => Array.from({ length: Math.ceil(ds.length / LO) }, (_, i) => ds.slice(i * LO, (i + 1) * LO));
+const catLo = <T>(ds: readonly T[]): T[][] => Array.from({ length: Math.ceil(ds.length / LO) }, (_, i) => ds.slice(i * LO, (i + 1) * LO));
 
 /** Thêm / gỡ luật (và đổi tên) của một nhóm có sẵn. */
 /** `xn`: mật khẩu khi máy chủ đòi (thêm quyền nhạy cảm lúc đơn vị bật Bắt nhập mật khẩu). */
 export interface XacNhan { confirmPassword?: string }
 export async function suaNhom(api: Api, code: string, x: { label?: string; them?: LuatMoi[]; go?: string[]; reason: string }, xn: XacNhan = {}): Promise<void> {
-  const them = chia(x.them ?? []);
-  const go = chia(x.go ?? []);
+  const them = catLo(x.them ?? []);
+  const go = catLo(x.go ?? []);
   const lan = Math.max(them.length, go.length, x.label ? 1 : 0);
   for (let i = 0; i < lan; i++) {
     await api.patch(rolePath(code), {

@@ -3,9 +3,9 @@
 /**
  * KIỂM KÊ KHAI BÁO CHỨC NĂNG — đối chiếu menu thật với sổ khai báo quyền.
  *
- *   node scripts/kiem-ke-quyen.mjs            in bảng tóm tắt theo phân hệ + danh sách chức năng chưa khai báo
- *   node scripts/kiem-ke-quyen.mjs --ghi      ghi thêm docs/standard/phan-quyen/kiem-ke.json (bảng đối chiếu đầy đủ)
- *   node scripts/kiem-ke-quyen.mjs --kiem     thoát mã 1 nếu còn chức năng chưa khai báo ngoài danh sách ngoại lệ
+ *   node modules/phan-quyen/scripts/kiem-ke-quyen.mjs            in bảng tóm tắt theo phân hệ + danh sách chức năng chưa khai báo
+ *   node modules/phan-quyen/scripts/kiem-ke-quyen.mjs --ghi      ghi thêm docs/standard/phan-quyen/kiem-ke.json (bảng đối chiếu đầy đủ)
+ *   node modules/phan-quyen/scripts/kiem-ke-quyen.mjs --kiem     thoát mã 1 nếu còn chức năng chưa khai báo ngoài danh sách ngoại lệ
  *
  * Nguồn:
  *   - menu: apps/web/src/layout/menu.ts (nạp bằng vite, đúng như bản dựng xuất erp-menu.json);
@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const args = new Set(process.argv.slice(2));
 
 function walk(dir, out = []) {

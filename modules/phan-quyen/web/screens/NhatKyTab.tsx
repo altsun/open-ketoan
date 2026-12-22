@@ -5,8 +5,8 @@
  */
 // [2026-12-21 11:25 PM Nguyễn Văn Thủy] HT12-CHUAN — P1-4: thẻ Nhật ký thay đổi quyền (đóng góp)
 // [2026-12-22 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — viết lại dễ đọc: câu thay cột mã, tên người / nhóm / chi nhánh thay số, gộp luật cùng lúc (đóng góp)
-import { Fragment, useMemo, useState } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
+import { useMemo, useState } from 'react';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import { ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { boDau } from '../lib/bang-quyen';
 import { laRieng } from '../lib/luu-quyen';
@@ -76,21 +76,15 @@ export function NhatKyTab() {
         <NutLamMoi onClick={() => void q.refetch()} />
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : !dong.length ? <p className="muted">Chưa có thay đổi nào.</p> : (
-        <div className="table-wrap"><table className="grid">
-          <thead><tr><th style={{ width: 150 }}>Thời gian</th><th style={{ width: 160 }}>Người làm</th><th>Nội dung</th></tr></thead>
-          <tbody>
-            {dong.map((d) => (
-              <Fragment key={d.key}>
-                <tr>
-                  <td className="muted">{gio(d.at)}</td>
-                  <td>{d.ai}</td>
-                  <td>{d.cau}{d.quyen.length > 1 ? <> <button type="button" className="btn btn-xs" onClick={() => setMo(mo === d.key ? null : d.key)}>{mo === d.key ? 'Ẩn' : 'Xem'}</button></> : null}</td>
-                </tr>
-                {mo === d.key ? <tr><td /><td /><td><ul style={{ margin: 0, paddingLeft: 18, columns: 2, fontSize: 13 }}>{d.quyen.map((x, i) => <li key={i}>{x}</li>)}</ul></td></tr> : null}
-              </Fragment>
-            ))}
-          </tbody>
-        </table></div>
+        // [2026-12-23 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — dùng DataGrid chung thay <table> thô; danh sách quyền mở ngay trong ô Nội dung (đóng góp)
+        <DataGrid rows={dong} rowKey={(d) => d.key} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-nhat-ky" columns={[
+          { key: 'at', header: 'Thời gian', width: 150, value: (d) => gio(d.at) },
+          { key: 'ai', header: 'Người làm', width: 160, value: (d) => d.ai },
+          { key: 'cau', header: 'Nội dung', value: (d) => d.cau, render: (d) => <>
+            {d.cau}{d.quyen.length > 1 ? <> <button type="button" className="btn btn-xs" onClick={() => setMo(mo === d.key ? null : d.key)}>{mo === d.key ? 'Ẩn' : 'Xem'}</button></> : null}
+            {mo === d.key ? <ul style={{ margin: '4px 0 0', paddingLeft: 18, columns: 2, fontSize: 13 }}>{d.quyen.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
+          </> },
+        ]} />
       )}
     </div>
   );

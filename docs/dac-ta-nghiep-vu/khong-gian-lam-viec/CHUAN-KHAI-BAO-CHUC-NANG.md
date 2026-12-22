@@ -4,7 +4,7 @@
 
 > **Đọc tệp này trước khi thêm bất kỳ màn, báo cáo, nút, nghiệp vụ nào** — ở Kế toán, Kho, Mua hàng, Bán hàng, Quỹ, Nhân sự, Lương hay phân hệ mới.
 > Đưa nguyên tệp này cho trợ lý AI kèm yêu cầu, AI tự khai đúng chuẩn.
-> Tài liệu chi tiết cũ (bảng hook H1–H14): [DANG-KY-QUYEN.md](DANG-KY-QUYEN.md). Bảng theo dõi: [HT12-TIEN-DO.md](../dac-ta-nghiep-vu/khong-gian-lam-viec/HT12-TIEN-DO.md).
+> Tài liệu chi tiết cũ (bảng hook H1–H14): [DANG-KY-QUYEN.md](../../standard/DANG-KY-QUYEN.md). Bảng theo dõi: [HT12-TIEN-DO.md](HT12-TIEN-DO.md).
 
 ## 1. Một câu
 
@@ -105,7 +105,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 2. Nối máy chủ, phạm vi, giao diện §5.
 3. Chạy:
    ```bash
-   node scripts/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
+   node modules/phan-quyen/scripts/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
    cd apps/api && npx vitest run test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
    UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts   # ghi lại bizcity.authz.json, commit cùng PR
    ```

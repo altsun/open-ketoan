@@ -104,6 +104,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
 
       {!cot.length ? <Empty text={cheDo === 'nhom' ? 'Chọn từ hai vai trò để so sánh' : 'Chọn từ hai người để so sánh'} /> : (
         <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 330px)', border: '1px solid #e2e8f0', borderRadius: 6 }}>
+          {/* vf-ngoai-le: bảng so sánh chức năng × nhiều vai trò / người — số cột theo lựa chọn, dòng nhóm gộp ô, tiêu đề dính khi cuộn (đóng góp) */}
           <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead style={{ position: 'sticky', top: 0, background: '#f1f5f9', zIndex: 1 }}>
               <tr>

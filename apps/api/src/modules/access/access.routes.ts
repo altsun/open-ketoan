@@ -29,7 +29,7 @@ import { accessService } from './access.service.js';
 import { accessRepository } from './access.repository.js';
 import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
-import { xacNhanTam } from './xac-nhan-tam.js'; // [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: mật khẩu khi giao quyền nhạy cảm theo cài đặt (đóng góp)
+import { xacNhanTam } from './tenant-role.service.js'; // [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: mật khẩu khi giao quyền nhạy cảm theo cài đặt (đóng góp)
 import { coreRoleActions, tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
 import { registerRoleScopeCheck, rolesAssignAction, rolesRevokeAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
