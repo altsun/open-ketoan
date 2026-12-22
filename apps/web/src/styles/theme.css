@@ -2390,3 +2390,10 @@ html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color:
 .the-khoa p { margin: 4px 0; }
 .the-khoa-nut { display: flex; gap: 8px; margin-top: 12px; }
 .the-khoa.muted { border-color: var(--line); background: transparent; }
+
+/* [2026-12-22 11:26 AM Võ Hoàng] L2-01 — dải vàng "ghế hết hiệu lực, đã về ghế …" dưới thanh thẻ, còn tới khi bấm đóng; nhãn "Chỉ xem" trên thẻ (mockup W01) (đóng góp) */
+.dai-roi-ghe { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12.5px; color: #78350f; background: #fef3c7; border-bottom: 1px solid #fde68a; }
+.dai-roi-ghe > span { flex: 1 1 auto; }
+.dai-roi-ghe-dong { display: inline-flex; padding: 2px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.dai-roi-ghe-dong:hover { background: #fde68a; }
+.ws-tab .ws-tab-chi-xem { background: #e0ecff; color: #1d4ed8; }

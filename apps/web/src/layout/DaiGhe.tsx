@@ -5,13 +5,14 @@
  * phải là "Nếu chuyển sang …": từng thẻ đang mở Dùng tiếp / Chỉ xem / Cần ghế khác / Khoá, tính bằng lib/ghe.ts.
  * Chuyển = nhớ ghế đã chọn + đặt chi nhánh làm việc; quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
-import { date } from '@/lib/format';
+import { date, dateTime } from '@/lib/format';
 import { useManHinh } from '@/lib/manHinh';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
-import { gheChonDuoc, gheDangNgoi, nhanGhe, nhoGheDaChon, phamViGhe, tenGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, type GheDto, type TinhTrangThe } from '@/lib/ghe';
+import { denLucCoGio, gheChonDuoc, gheDangNgoi, gioMayChu, nhanGhe, nhoGheDaChon, phamViGhe, roiGhe, tenGhe, thongBaoRoiGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, useTuRoiGheHetGio, type Chu, type GheDto, type TinhTrangThe } from '@/lib/ghe';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { ChonChiNhanh, useMyBranches } from '@/components/ChiNhanhLamViec';
 import { DockScope } from './WindowDock';
@@ -23,20 +24,47 @@ const BADGE: Record<TinhTrangThe, string> = { 'dung-tiep': 'badge-ok', 'chi-xem'
 /** Dải ghế: ghế đang ngồi, ghế khác còn hiệu lực, nút mở hộp Đổi nơi làm việc. */
 export function DaiGhe({ onDoi }: { onDoi: () => void }) {
   const { t } = useT();
+  const { user } = useAuth();
   const q = useGheCuaToi();
   const cn = useWorkBranch();
   const daChon = useGheDaChon();
   const ds = q.data?.ghe ?? [];
   const ngoi = gheDangNgoi(ds, cn, daChon);
-  if (!ngoi) return null;
+  // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — ghế hết giờ thì tự rời: hẹn giờ + xét lại khi mở lại cửa sổ; ghế đang ngồi vừa thôi hiệu lực ⇒ về ghế kế tiếp
+  //   (ghế theo chi nhánh, vd kế toán chi nhánh), báo bằng dải vàng dưới thanh thẻ tới khi người dùng đóng (UAT63, EX10; mockup W01) (đóng góp)
+  useTuRoiGheHetGio();
+  const [bao, setBao] = useState<Chu | null>(null);
+  const truoc = useRef<{ chu: string; ghe?: GheDto }>({ chu: '' });
+  const chu = `${user?.tenant.id ?? ''}:${user?.id ?? ''}`;
+  useEffect(() => {
+    if (!q.data) return;
+    if (truoc.current.chu !== chu) { truoc.current = { chu, ghe: ngoi }; setBao(null); return; } // người khác đăng nhập: không báo ghế của người trước
+    const r = roiGhe(truoc.current.ghe, ngoi, ds);
+    if (r) {
+      setBao(thongBaoRoiGhe(r, (g) => nhanGhe(g, t), gioMayChu(q.data.bayGio, q.dataUpdatedAt)));
+      if (daChon === r.cu.id) nhoGheDaChon(r.moi.id); // nhớ ghế mới: ghế cũ được gia hạn sau cũng không tự nhảy về
+    }
+    truoc.current = { chu, ghe: ngoi };
+  }, [q.data, ngoi?.id, chu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const daiBao = bao && (
+    <div className="dai-roi-ghe" role="alert">
+      <span>{t(bao.key, bao.args)}</span>
+      <button type="button" className="dai-roi-ghe-dong" title={t('ui.close')} aria-label={t('ui.close')} onClick={() => setBao(null)}><X size={14} /></button>
+    </div>
+  );
+  if (!ngoi) return daiBao || null;
   const khac = ds.filter((g) => g.id !== ngoi.id && g.id !== 'chinh' && gheChonDuoc(g).duoc);
   return (
+    <>
+    {daiBao}
     <div className="dai-ghe">
-      <span>{t('bang:ghe.dai_nhan')}: <b>{nhanGhe(ngoi, t)}</b>{ngoi.denNgay && <> · {t('bang:ghe.den_ngay', { ngay: date(ngoi.denNgay) })}</>}</span>
+      {/* [2026-12-22 11:40 AM Võ Hoàng] L2-01 — giờ hết: máy chủ có giờ phút (lõi 0.9.9) thì nêu cả giờ, chỉ có ngày thì nêu ngày (UAT63) (đóng góp) */}
+      <span>{t('bang:ghe.dai_nhan')}: <b>{nhanGhe(ngoi, t)}</b>{(ngoi.denLuc || ngoi.denNgay) && <> · {t('bang:ghe.den_ngay', { ngay: denLucCoGio(ngoi) ? dateTime(ngoi.denLuc) : date(ngoi.denNgay ?? ngoi.denLuc) })}</>}</span>
       {cn && (ngoi.phamVi.chiNhanh?.length ?? 2) > 1 && <span className="muted">· {t('bang:ghe.chi_nhanh_dang_lam', { ma: cn })}</span>}
       {khac.length > 0 && <span className="muted">· {t('bang:ghe.ghe_khac', { ds: khac.map((g) => nhanGhe(g, t)).join('; ') })}</span>}
       <button type="button" className="btn btn-xs" title={t('bang:ghe.doi_title')} onClick={onDoi}>{t('bang:ghe.doi')}</button>
     </div>
+    </>
   );
 }
 
