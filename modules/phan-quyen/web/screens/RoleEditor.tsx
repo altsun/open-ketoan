@@ -123,6 +123,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const role = moi ? { id: MOI, code: '', label: '', kind: 'job', isActive: true, baseRole: null, system: false } : matrix.data?.roles.find((r) => r.id === roleId);
   const detail = useQuery({ queryKey: ['phan-quyen', 'role', roleId], queryFn: async () => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(role!.code))), enabled: !!role && !role.system && !moi });
   const [ma, setMa] = useState(san?.ma ?? '');
+  const [suaMa, setSuaMa] = useState(!!san);
   const [ten, setTen] = useState<string | null>(san?.ten ?? null);
   const [q, setQ] = useState('');
   const [chiCo, setChiCo] = useState(false);
@@ -148,7 +149,13 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
   if (!m || !role) return <ErrorBox error="Không tìm thấy vai trò" />;
   const readOnly = role.system || !role.isActive;
-  const tenHien = ten ?? roleLabel(role);
+  // [2026-12-23 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm vai trò điền sẵn Tên (Vai trò mới N, không trùng) và Mã theo Tên; sửa Mã tay thì thôi tự theo (đóng góp)
+  const tenMacDinh = useMemo(() => {
+    const co = new Set((matrix.data?.roles ?? []).flatMap((r) => [r.label, r.code]));
+    for (let i = 1; ; i++) { const t = i === 1 ? 'Vai trò mới' : `Vai trò mới ${i}`; if (!co.has(t) && !co.has(toTenantKey(t))) return t; }
+  }, [matrix.data]);
+  const tenHien = ten ?? (moi && !san ? tenMacDinh : roleLabel(role));
+  const maHien = moi && !suaMa ? toTenantKey(tenHien) : ma;
   const setPairs = (pairs: [string, boolean][]) => setWant((prev) => {
     const next = new Map(prev);
     for (const [k, v] of pairs) { if (base(k) === v) next.delete(k); else next.set(k, v); }
@@ -175,14 +182,14 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   };
   const plan = moi ? null : cam ? planRestriction(detail.data, want) : planGrid(m, role, detail.data, want);
   const doiTen = !moi && ten !== null && ten.trim() !== role.label && ten.trim().length > 0;
-  const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(ma)) && tenHien.trim().length > 0 : !!plan?.ops.length || doiTen;
+  const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(maHien)) && tenHien.trim().length > 0 : !!plan?.ops.length || doiTen;
   const luu = async () => {
     setSaving(true); setLoi(null);
     const xn = hoiMk && matKhau ? { confirmPassword: matKhau } : {};
     try {
       if (moi) {
-        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm vai trò' }, xn);
-        await onTao?.(toTenantKey(ma));
+        await taoNhom(api, { code: toTenantKey(maHien), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm vai trò' }, xn);
+        await onTao?.(toTenantKey(maHien));
       } else if (plan) {
         await suaNhom(api, role.code, {
           ...(doiTen ? { label: ten!.trim() } : {}),
@@ -212,7 +219,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
           <ThanhDinh onCao={setDinh}>
           {moi && !san?.coDinh ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, marginBottom: 10 }}>
-              <label>Mã <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={ma} onChange={(e) => setMa(e.target.value)} /></label>
+              <label>Mã <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={maHien} onChange={(e) => { setSuaMa(true); setMa(e.target.value); }} /></label>
               <label>Tên <span style={{ color: '#c62828' }}>*</span><input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} onChange={(e) => setTen(e.target.value)} /></label>
             </div>
           ) : null}
@@ -243,7 +250,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginTop: 12 }}>
         <label>Mã <span style={{ color: '#c62828' }}>*</span>
-          <input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={moi ? ma : role.code} readOnly={!moi || !!san?.coDinh} onChange={(e) => setMa(e.target.value)} /></label>
+          <input className="input" style={{ width: '100%' }} placeholder="Nhập mã" value={moi ? maHien : role.code} readOnly={!moi || !!san?.coDinh} onChange={(e) => { setSuaMa(true); setMa(e.target.value); }} /></label>
         <label>Tên <span style={{ color: '#c62828' }}>*</span>
           <input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} readOnly={readOnly} onChange={(e) => setTen(e.target.value)} /></label>
       </div>
