@@ -119,6 +119,9 @@ export function NutChiNhanh({ moHop }: { moHop?: () => void } = {}) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [fixed, moHop]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-22 10:35 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-8: tài khoản chưa giao nơi làm việc (mức Chặt) → báo ngay trên thanh trên cùng (đóng góp)
+  const { user } = useAuth();
+  if (user?.chuaGiaoNoi) return <span className="cnlv-btn empty" style={{ color: "#b91c1c", cursor: "default" }} title="Đơn vị đang giới hạn theo chi nhánh mức Chặt — tài khoản này chưa được giao chi nhánh / vùng nên không thấy số liệu. Nhờ quản trị phân công ở HT12 › Tài khoản."><MapPin size={15} /> <span>Chưa giao nơi làm việc</span></span>;
   return (
     <>
       <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && mo()} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn để chuyển (Alt + B)'}`}>

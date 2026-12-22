@@ -670,14 +670,31 @@
         "tenant"
       ],
       "storage": "setting_values",
-      "valueType": "enum(on|off)",
+      "valueType": "enum(on|off|chat)",
       "default": "\"off\"",
       "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — mỗi yêu cầu của người dùng",
       "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — Trung tâm cấu hình",
       "permission": "settings:write",
       "audit": "settings.set",
       "affectsPosting": false,
-      "note": "NT-HT-003: on = người có lần gán vai trò tại chi nhánh / kho chỉ làm việc ở các chi nhánh đó, vai trò gán tại chi nhánh chỉ có hiệu lực ở đó, Hạn chế tại chi nhánh Cấm ở đó; off (mặc định) = như cũ (lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp). Trước khi bật xem bảng rà GET /api/v1/quyen-chi-nhanh/ra-soat (HT12)."
+      "note": "NT-HT-003: on = người có lần gán vai trò tại chi nhánh / kho chỉ làm việc ở các chi nhánh đó, vai trò gán tại chi nhánh chỉ có hiệu lực ở đó, Hạn chế tại chi nhánh Cấm ở đó; off (mặc định) = như cũ (lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp). Trước khi bật xem bảng rà GET /api/v1/quyen-chi-nhanh/ra-soat (HT12). HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): chat = như on, thêm: người KHÔNG có lần gán tại chi nhánh / kho / vùng không thấy số liệu nào (chưa giao nơi làm việc), trừ Chủ đơn vị và người có trong bizcity.authz.toan_don_vi."
+    },
+    {
+      "key": "bizcity.authz.toan_don_vi",
+      "class": "B",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — khi bizcity.authz.branch_scope = chat",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Tài khoản › Phân công (ô Toàn đơn vị)",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): mã người dùng (users.id) được xem / làm mọi chi nhánh khi giới hạn chi nhánh ở mức chat (kế toán trưởng, kiểm soát…). Chủ đơn vị luôn mọi chi nhánh, không cần khai."
     },
     {
       "key": "bizcity.kho.negative_stock",

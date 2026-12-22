@@ -1,3 +1,4 @@
+// [2026-12-22 10:10 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-8: ba mức Tắt / Bật / Chặt, danh sách người sẽ không thấy số liệu khi Chặt (mô phỏng trên dữ liệu hiện có) (đóng góp)
 // [2026-11-14 11:00 PM kiennt] NT-HT-003 — HT12: công tắc giới hạn theo chi nhánh + bảng rà trước khi bật (đóng góp)
 /**
  * GIỚI HẠN THEO CHI NHÁNH (thẻ Người dùng): trạng thái công tắc đơn vị `bizcity.authz.branch_scope` và bảng rà — ai có lần gán vai trò
@@ -10,34 +11,50 @@ import { FS } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 
 interface NguoiRa { userId: string; email: string; fullName: string; role: string; branches: string[] | null; ganTai: string[]; camTai: string[] }
-interface RaSoat { batGioiHan: boolean; nguoi: NguoiRa[] }
+interface ChuaGiao { userId: string; email: string; fullName: string; role: string }
+interface RaSoat { batGioiHan: boolean; cheDo?: CheDo; nguoi: NguoiRa[]; chuaGiao?: ChuaGiao[]; toanDonVi?: string[] }
+type CheDo = 'off' | 'on' | 'chat';
+const TEN_MUC: Record<CheDo, string> = { off: 'Tắt', on: 'Bật', chat: 'Chặt' };
+const GIAI_THICH: Record<CheDo, string> = {
+  off: 'Tắt: lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp chứng từ, mọi người làm việc mọi chi nhánh.',
+  on: 'Bật: người có lần gán tại chi nhánh / vùng chỉ làm việc ở đó; người chưa giao nơi vẫn xem toàn đơn vị.',
+  chat: 'Chặt: mỗi tài khoản chỉ thấy dữ liệu nơi được giao; chưa giao nơi thì không thấy số liệu. Chủ đơn vị và người đánh dấu Toàn đơn vị xem mọi chi nhánh.',
+};
 const KHOA = 'bizcity.authz.branch_scope';
 
 export function GioiHanChiNhanh() {
   const api = useApi();
   const qc = useQueryClient();
   const [mo, setMo] = useState(false);
-  const [doi, setDoi] = useState(false);
+  const [doi, setDoi] = useState<CheDo | null>(null);
   const ra = useQuery({ queryKey: ['phan-quyen', 'ra-soat-chi-nhanh'], queryFn: () => api.get<RaSoat>('/api/v1/quyen-chi-nhanh/ra-soat') });
   if (ra.error) return <ErrorBox error={errorText(ra.error)} />;
   if (!ra.data) return null;
-  const bat = ra.data.batGioiHan;
+  const che: CheDo = ra.data.cheDo ?? (ra.data.batGioiHan ? 'on' : 'off');
+  const bat = che !== 'off';
   const bi = ra.data.nguoi.filter((n) => n.branches);
+  const chua = ra.data.chuaGiao ?? [];
   return (
     <div className="card card-body" style={{ marginBottom: 16, fontSize: FS.body }}>
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <strong style={{ fontSize: FS.group }}>Giới hạn theo chi nhánh</strong>
-        <span className={`badge ${bat ? 'badge-ok' : 'badge-gray'}`}>{bat ? 'Đang bật' : 'Đang tắt'}</span>
-        <span className="muted" style={{ fontSize: FS.small }}>
-          {bat ? 'Người có lần gán vai trò tại chi nhánh / kho chỉ làm việc ở các chi nhánh đó; vai trò gán tại chi nhánh chỉ có hiệu lực ở đó.'
-            : 'Tắt: lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp chứng từ, mọi người làm việc mọi chi nhánh.'}
-        </span>
+        <span className={`badge ${che === 'chat' ? 'badge-ok' : bat ? 'badge-info' : 'badge-gray'}`}>{TEN_MUC[che]}</span>
+        <span className="muted" style={{ fontSize: FS.small }}>{GIAI_THICH[che]}</span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8 }}>
           <button type="button" className="btn btn-sm" onClick={() => setMo(!mo)}>{mo ? 'Ẩn bảng rà' : `Bảng rà (${ra.data.nguoi.length} người)`}</button>
-          <button type="button" className={`btn btn-sm ${bat ? '' : 'btn-primary'}`} onClick={() => setDoi(true)}
-            title="Cần quyền Cấu hình đơn vị (settings:write)">{bat ? 'Tắt giới hạn' : 'Bật giới hạn'}</button>
+          {(['off', 'on', 'chat'] as CheDo[]).filter((m) => m !== che).map((m) => (
+            <button key={m} type="button" className={`btn btn-sm${m === 'chat' ? ' btn-primary' : ''}`} onClick={() => setDoi(m)} title="Cần quyền Cấu hình đơn vị (settings:write)">
+              {m === 'off' ? 'Tắt giới hạn' : m === 'on' ? 'Mức Bật' : 'Mức Chặt'}</button>
+          ))}
         </span>
       </div>
+      {mo && chua.length ? (
+        <div style={{ marginTop: 12 }}>
+          <strong style={{ color: '#b45309' }}>{chua.length} người chưa giao nơi làm việc</strong>
+          <span className="muted"> — {che === 'chat' ? 'đang không thấy số liệu' : 'ở mức Chặt sẽ không thấy số liệu'}; phân công nơi hoặc đánh dấu Toàn đơn vị ở màn Phân công:</span>
+          <div style={{ fontSize: FS.small, marginTop: 4 }}>{chua.map((n) => `${n.fullName} (${n.email})`).join(' · ')}</div>
+        </div>
+      ) : null}
       {mo ? (
         ra.data.nguoi.length ? (
           <div style={{ marginTop: 12, fontSize: FS.body }}>
@@ -52,13 +69,15 @@ export function GioiHanChiNhanh() {
         ) : <p className="muted" style={{ marginTop: 8 }}>Chưa ai có lần gán tại chi nhánh / kho — bật không đổi gì.</p>
       ) : null}
       {doi ? (
-        <WriteDialog title={bat ? 'Tắt giới hạn theo chi nhánh' : 'Bật giới hạn theo chi nhánh'} confirmLabel={bat ? 'Tắt' : 'Bật'} onClose={() => setDoi(false)}
+        <WriteDialog title={`Giới hạn theo chi nhánh: ${TEN_MUC[doi]}`} confirmLabel={TEN_MUC[doi]} onClose={() => setDoi(null)}
           onSubmit={async (v) => {
-            await api.put(`/api/v1/settings/values/${KHOA}`, { value: bat ? 'off' : 'on', reason: v.reason });
+            await api.put(`/api/v1/settings/values/${KHOA}`, { value: doi, reason: v.reason });
             await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
           }}>
-          <p>{bat ? 'Mọi người trở lại làm việc ở mọi chi nhánh (lần tải trang sau).'
-            : `${bi.length} người sẽ chỉ làm việc ở chi nhánh được gán (xem Bảng rà). Người đang dùng thấy thay đổi ở lần tải trang sau.`}</p>
+          <p>{GIAI_THICH[doi]}</p>
+          {doi !== 'off' ? <p>{bi.length} người chỉ làm việc ở nơi được gán (xem Bảng rà).</p> : null}
+          {doi === 'chat' && chua.length ? <p style={{ color: '#b45309' }}><strong>{chua.length} người sẽ không thấy số liệu</strong> vì chưa giao nơi: {chua.slice(0, 8).map((n) => n.fullName).join(', ')}{chua.length > 8 ? '…' : ''}. Nên phân công trước khi chuyển mức.</p> : null}
+          <p className="muted">Người đang dùng thấy thay đổi ở lần tải trang sau.</p>
         </WriteDialog>
       ) : null}
     </div>

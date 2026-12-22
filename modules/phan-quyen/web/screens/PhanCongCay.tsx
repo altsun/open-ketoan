@@ -28,6 +28,10 @@ export function PhanCongCay({ userId, ten }: { userId: string; ten: string }) {
   const [mo, setMo] = useState<Record<string, boolean>>({});
   const [den, setDen] = useState('');
   const [luu, setLuu] = useState(false);
+  const [doiToan, setDoiToan] = useState(false);
+  const ra = useQuery({ queryKey: ['phan-quyen', 'ra-soat-chi-nhanh'], queryFn: () => api.get<{ cheDo?: string; toanDonVi?: string[] }>('/api/v1/quyen-chi-nhanh/ra-soat'), retry: false });
+  const dsToan = ra.data?.toanDonVi ?? [];
+  const laToan = dsToan.includes(String(userId));
 
   const cay = useMemo(() => dungCay((branches.data ?? []).filter((b) => b.isActive).map((b) => ({ ...b, id: String(b.id) }))), [branches.data]);
   const cua = phanCong.data?.[userId] ?? [];
@@ -103,6 +107,10 @@ export function PhanCongCay({ userId, ten }: { userId: string; ten: string }) {
             <option value="">+ Thêm công việc</option>
             {[...VAI_HE_THONG, ...(roles.data ?? []).filter((r) => r.isActive).map((r) => r.code)].filter((x) => !nhom.includes(x)).map((x) => <option key={x} value={x}>{tenVai(x)}</option>)}
           </select>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '20px 0 0' }}>
+            <input type="checkbox" checked={laToan} onChange={() => setDoiToan(true)} /> <strong>Toàn đơn vị</strong>
+          </label>
+          <div className="muted" style={{ fontSize: 12 }}>Xem / làm mọi chi nhánh khi giới hạn ở mức Chặt{ra.data?.cheDo === 'chat' ? '' : ' (đơn vị chưa ở mức Chặt — chưa có tác dụng)'}.</div>
           <div style={{ fontWeight: 600, margin: '20px 0 8px' }}>Thời hạn (nơi gán mới)</div>
           <input className="input" placeholder="Không thời hạn — hoặc YYYY-MM-DD" value={den} onChange={(e) => setDen(e.target.value)} />
         </div>
@@ -124,6 +132,17 @@ export function PhanCongCay({ userId, ten }: { userId: string; ten: string }) {
           )}
         </div>
       </div>
+
+      {doiToan ? (
+        <WriteDialog title={laToan ? `Bỏ Toàn đơn vị của ${ten}` : `Cho ${ten} xem toàn đơn vị`} confirmLabel={laToan ? 'Bỏ' : 'Cho xem toàn đơn vị'} onClose={() => setDoiToan(false)}
+          onSubmit={async (v) => {
+            const moi = laToan ? dsToan.filter((x) => x !== String(userId)) : [...dsToan, String(userId)];
+            await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: moi, reason: v.reason });
+            await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
+          }}>
+          <p>{laToan ? 'Người này sẽ chỉ thấy dữ liệu nơi được giao.' : 'Người này xem / làm được mọi chi nhánh (theo quyền của nhóm quyền), không cần giao từng nơi.'}</p>
+        </WriteDialog>
+      ) : null}
 
       {luu ? (
         <WriteDialog title={`Lưu phân công của ${ten}`} confirmLabel="Lưu phân công" valid={!den || /^\d{4}-\d{2}-\d{2}$/.test(den)} onClose={() => setLuu(false)}

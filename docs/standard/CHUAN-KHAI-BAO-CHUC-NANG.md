@@ -96,7 +96,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
    - module mới: `defineAction({ permission: 'nhan-su:bang-luong-duyet', … })` — mỗi action một quyền, đúng thao tác.
    - phân hệ cũ: `preHandler: requirePermission(quyenThaoTac('nhan-su.bang-luong', 'duyet'))`.
    - quy trình nhiều bước: mỗi bước một thao tác (`duyetXuat`, `xacNhanNhan`, `duyetNhan`), không suy quyền duyệt từ quyền sửa; tách người lập – người duyệt (`sod`) kiểm theo **danh tính**, không theo vai.
-2. **Phạm vi dữ liệu** — danh sách / báo cáo / xuất tệp lọc theo nơi được giao **trong câu truy vấn**, trước khi đếm, cộng tiền, phân trang (tham số `branchCodes`, `ctx.branchScope`). Bản ghi theo mã: khai `branchOf` / `dangKyChiNhanhBanGhi`. Chuyển kho: xét **đúng đầu** (bên xuất / bên nhận) theo từng bước.
+2. **Phạm vi dữ liệu** (mỗi tài khoản gắn nơi được giao — chi nhánh / vùng ở HT12 › Tài khoản › Phân công; đơn vị bật mức **Chặt** thì chưa giao nơi = không thấy số liệu, đóng mặc định; Chủ đơn vị và người đánh dấu *Toàn đơn vị* mọi nơi) — danh sách / báo cáo / xuất tệp lọc theo nơi được giao **trong câu truy vấn**, trước khi đếm, cộng tiền, phân trang (tham số `branchCodes`, `ctx.branchScope`). Bản ghi theo mã: khai `branchOf` / `dangKyChiNhanhBanGhi`. Chuyển kho: xét **đúng đầu** (bên xuất / bên nhận) theo từng bước.
 3. **Giao diện** — nút theo quyền: phân hệ cũ `const tt = useThaoTac('nhan-su.bang-luong'); {tt.duyet && <button>Duyệt</button>}`; module mới `permission` của mục menu / route. Ẩn nút **không thay** bước 1.
 
 ## 6. Quy trình thêm một chức năng (theo thứ tự)

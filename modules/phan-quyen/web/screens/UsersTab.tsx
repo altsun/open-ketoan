@@ -77,7 +77,14 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   const phanCong = useQuery({ queryKey: ['phan-quyen', 'phan-cong'], queryFn: () => api.get<Record<string, PhanCong[]>>('/api/v1/quyen-chi-nhanh/phan-cong'), retry: false });
   const pcCua = (id: string): PhanCong[] => phanCong.data?.[id] ?? [];
   const nhomCua = (u: UserRow): string[] => [ROLE_TEXT[u.role] ?? u.role, ...pcCua(u.id).map((p) => (p.ma ? ROLE_TEXT[p.ma] ?? p.ma : p.ten))];
-  const noiCua = (u: UserRow): string[] => { const n = [...new Set(pcCua(u.id).map((p) => p.noi).filter((x): x is string => !!x))]; return n.length ? n : ['Cả đơn vị']; };
+  const raSoat = useQuery({ queryKey: ['phan-quyen', 'ra-soat-chi-nhanh'], queryFn: () => api.get<{ cheDo?: string; toanDonVi?: string[] }>('/api/v1/quyen-chi-nhanh/ra-soat'), retry: false });
+  const cheDo = raSoat.data?.cheDo ?? 'off';
+  /** Nơi làm việc hiện ở bảng: nơi được gán; không có thì theo mức giới hạn (Chặt: Chưa giao / Toàn đơn vị). */
+  const noiCua = (u: UserRow): string[] => {
+    const n = [...new Set(pcCua(u.id).map((p) => p.noi).filter((x): x is string => !!x))];
+    if ((raSoat.data?.toanDonVi ?? []).includes(String(u.id)) || u.role === 'owner') return ['Toàn đơn vị', ...n];
+    return n.length ? n : [cheDo === 'chat' ? 'Chưa giao' : 'Cả đơn vị'];
+  };
   const tuKhoa = q.trim().toLowerCase();
   const list = (users.data ?? []).filter((u) => (!tuKhoa || `${u.fullName} ${u.email}`.toLowerCase().includes(tuKhoa))
     && (!locNhom || nhomCua(u).includes(locNhom)) && (!locNoi || noiCua(u).includes(locNoi))

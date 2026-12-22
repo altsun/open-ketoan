@@ -46,7 +46,7 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 | P0-5 HT12 thẻ Phân quyền kiểu bảng (ảnh 02, Taxnet) | ✅ | `RoleEditor.tsx` + `lib/bang-quyen.ts`; chụp màn 1366×768 |
 | P0-6 Xuất / nhập JSON nhóm quyền + danh mục chức năng | ✅ | `lib/json-quyen.ts`, `NhapJsonDialog.tsx`, Nhân bản; module 41/41 |
 | P0-7 Tài liệu chuẩn một tệp cho đội: `docs/standard/CHUAN-KHAI-BAO-CHUC-NANG.md` | ✅ | §1–§10 |
-| P0-8 Phạm vi 4 trạng thái (toàn bộ rõ / tập / rỗng / không xác định) ở `quyen-chi-nhanh.ts` | ⬜ | Workspace §3.1 — đổi mặc định cần mô phỏng dữ liệu cũ |
+| P0-8 Phạm vi 4 trạng thái (toàn bộ rõ / tập / rỗng / không xác định) ở `quyen-chi-nhanh.ts` | ✅ | Chỉ đạo 22/12 "mỗi user gắn cấp branch được giao, dữ liệu luôn trong phạm vi". Công tắc thêm mức **chat**: toàn bộ rõ = Chủ đơn vị / danh sách `bizcity.authz.toan_don_vi`; tập = lần gán tại chi nhánh / vùng; rỗng = chưa giao nơi → 403 NO_WORKPLACE khi chạm chi nhánh, bỏ quyền đọc số liệu (mã giả RONG để lớp lọc sau không hiểu nhầm [] = tất cả); không xác định = lỗi tính phạm vi → yêu cầu hỏng (đóng). Mô phỏng: bảng rà trả `chuaGiao`. Mức on giữ nguyên (test cũ 136/136); test mới phan-quyen-gioi-han-chat 7/7; chụp 1920 |
 | P0-9 Thống nhất hai nhánh đếm `queue/mine` | ⬜ | Workspace §3.2 |
 | P0-10 Gắn `lenh` cho báo cáo mới khai để máy chủ chặn khi bị Cấm | ✅ | trường `routes` của thao tác → lệnh gác; gắn 10 báo cáo có API riêng; test phan-quyen-bao-cao-lenh 3/3. 72 báo cáo còn lại dùng API chung nhiều báo cáo → cần tách API hoặc lọc theo tham số (chưa làm) |
 
@@ -74,3 +74,4 @@ Chưa bắt đầu. Danh sách ca: Workspace.md §7, BAT-DAU.md §07.
 - 21/12 đêm: xong P0-1..P0-7, P1-4 (commit 02862e6d2). Test: api phan-quyen*/authz* 193/194 (1 đỏ có sẵn: `phan-quyen-ke-toan.test.ts:69` chờ chữ "Phiếu kế toán", màn đổi tên 16/12); module phan-quyen 41/41; tsc sạch. Màn chụp qua API docker cũ nên chưa thấy 138 màn mới.
 - Tiếp theo: P0-10 (gắn `lenh` báo cáo) → P1-1, P1-2, P1-3 → P0-8/P0-9 (cần mô phỏng dữ liệu cũ).
 - 22/12: P0-10 (routes → máy chủ chặn, 10 báo cáo), P1-3 So sánh quyền, P1-1 bảng Tài khoản + thao tác hàng loạt, P1-2 Phân công theo cây; AGENTS.md + DANG-KY-QUYEN.md trỏ chuẩn mới. Test: api phan-quyen*/authz 119/120 (1 đỏ cũ), module 52/52, kiểm kê 0 thiếu. Còn: P0-8, P0-9, P1-5, P2, P3; loại trừ thật (migration); so sánh theo chi nhánh/ngày; khai màn POS vào extensions.screens[]; 72 báo cáo dùng API chung chưa chặn riêng.
+- 22/12 sáng: P0-8 theo chỉ đạo mới (mức Chặt, Toàn đơn vị, chưa giao nơi = rỗng, thanh trên cùng báo "Chưa giao nơi làm việc"). Test: 7/7 mới, phạm vi cũ 136/136, cấu hình 44/44. Chưa bật mức Chặt ở máy chủ nào (không cấp quyền thật trong nhiệm vụ này).
