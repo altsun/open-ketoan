@@ -92,6 +92,13 @@ export async function batMatKhau(tenantId: string): Promise<boolean> {
   return (await getSetting(db, tenantId, KHOA_BAT_MAT_KHAU)).value === 'on';
 }
 
+/** Quyền đơn vị đánh dấu nhạy cảm (HT12 › Danh sách vai trò › Quyền nhạy cảm). Trống ⇒ theo quy tắc của lõi. */
+export const KHOA_NHAY_CAM = 'bizcity.authz.quyen_nhay_cam';
+export async function dsNhayCam(tenantId: string): Promise<string[]> {
+  const v = (await getSetting(db, tenantId, KHOA_NHAY_CAM)).value;
+  return Array.isArray(v) ? v.map(String) : [];
+}
+
 // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị (chốt mục 8 câu 2), mặc định tắt (đóng góp)
 export const KHOA_CONG_TAC = 'bizcity.authz.branch_scope';
 /** Đơn vị đã bật giới hạn theo chi nhánh chưa (`bizcity.authz.branch_scope` = on). Tắt → mọi thứ như cũ. */

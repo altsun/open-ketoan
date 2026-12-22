@@ -8,7 +8,8 @@ import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { MOI, RoleEditor, XemQuyen, type TickSan } from './RoleEditor';
-import { NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
+import { NutCaiDat, NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
+import { CaiDatPhanQuyen } from './CaiDatPhanQuyen';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 // [2026-12-22 11:55 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: bỏ hẳn Nhập / Xuất JSON (đóng góp)
 import { columnSummary, roleLabel, toTenantKey, type MatrixData, type MatrixRole } from '../lib/matrix';
@@ -48,10 +49,8 @@ export function RolesTab() {
   const [xem, setXem] = useState<{ id: string; ten: string } | null>(null);
   const [tat, setTat] = useState<RoleRow | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
-  // [2026-12-23 12:55 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: công tắc bắt nhập mật khẩu khi cấp quyền nhạy cảm (mặc định tắt) (đóng góp)
-  const KHOA_MK = '/api/v1/settings/values/bizcity.authz.bat_mat_khau';
-  const batMk = useQuery({ queryKey: ['phan-quyen', 'bat-mat-khau'], queryFn: () => api.get<{ value: unknown }>(KHOA_MK), retry: false });
-  const doiMk = async (on: boolean) => { await api.put(KHOA_MK, { value: on ? 'on' : 'off', reason: on ? 'Bắt nhập mật khẩu khi cấp quyền nhạy cảm' : 'Không bắt nhập mật khẩu' }); await batMk.refetch(); };
+  /** Hộp Cài đặt (bánh răng): quyền nhạy cảm + bắt nhập mật khẩu. */
+  const [caiDat, setCaiDat] = useState(false);
   /** Quyền đang có (sau vai trò nền / Cấm) của một nhóm — làm sẵn cho trang Thêm. */
   const coCua = (id: string) => matrix.data?.cells[id]?.allow ?? [];
   const nhanBan = (id: string, code: string, label: string) =>
@@ -88,10 +87,8 @@ export function RolesTab() {
             {templates.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
         ) : null}
-        <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }} title="Bật: khi giao quyền nhạy cảm phải nhập lại mật khẩu của mình">
-          <input type="checkbox" checked={batMk.data?.value === 'on'} disabled={batMk.isLoading} onChange={(e) => void doiMk(e.target.checked)} /> Bắt nhập mật khẩu
-        </label>
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
+        <NutCaiDat onClick={() => setCaiDat(true)} />
         <NutLamMoi onClick={() => void refresh()} />
         <NutThem onClick={() => setEditing({ id: MOI })} viec={[
           { nhan: 'Dùng mẫu có sẵn…', onClick: () => setChonMau(true), an: !templates.length },
@@ -119,6 +116,8 @@ export function RolesTab() {
           ]} />)),
         ]} />
       )}
+
+      {caiDat ? <CaiDatPhanQuyen onClose={() => setCaiDat(false)} /> : null}
 
       {xem ? <XemQuyen tieuDe={`Quyền của vai trò ${xem.ten}`} co={new Set(coCua(xem.id))} nguon={() => xem.ten} onClose={() => setXem(null)} /> : null}
 

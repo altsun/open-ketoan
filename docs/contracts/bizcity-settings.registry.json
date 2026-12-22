@@ -714,6 +714,23 @@
       "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp) — TẠM: off (mặc định) = cấp / gán quyền rủi ro cao không hỏi lại mật khẩu (ứng dụng đánh dấu phiên đã xác nhận trước khi gọi core.roles.assign); on = như lõi (R-USER-29). Chờ lõi có công tắc riêng thì gỡ."
     },
     {
+      "key": "bizcity.authz.quyen_nhay_cam",
+      "class": "B",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "dsNhayCam() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai; HT12 Sửa vai trò (hỏi xác nhận khi tick)",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò › Quyền nhạy cảm",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp): khoá quyền đơn vị đánh dấu nhạy cảm — tick quyền này trên màn hiện hỏi xác nhận; khi bizcity.authz.bat_mat_khau = on, giao vai có quyền này phải nhập lại mật khẩu. Trống = theo quyền rủi ro cao của lõi."
+    },
+    {
       "key": "bizcity.kho.negative_stock",
       "class": "B",
       "owner": "kho",

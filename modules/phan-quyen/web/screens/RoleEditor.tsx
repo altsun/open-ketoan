@@ -86,6 +86,18 @@ function NutMoHet({ mo, nhan, onClick, khung }: { mo: boolean; nhan: string; onC
   );
 }
 
+// [2026-12-23 01:40 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền nhạy cảm do đơn vị đánh dấu (Cài đặt); trống ⇒ theo quyền rủi ro cao của lõi (đóng góp)
+export const KHOA_NHAY_CAM = '/api/v1/settings/values/bizcity.authz.quyen_nhay_cam';
+/** Danh sách quyền nhạy cảm đơn vị đã đánh dấu (trống = chưa cấu hình). */
+export function useNhayCam(): string[] {
+  const api = useApi();
+  const q = useQuery({ queryKey: ['phan-quyen', 'nhay-cam'], queryFn: () => api.get<{ value: unknown }>(KHOA_NHAY_CAM), retry: false });
+  return Array.isArray(q.data?.value) ? (q.data!.value as unknown[]).map(String) : [];
+}
+/** Hàm "quyền này có nhạy cảm không": theo danh sách của đơn vị, chưa cấu hình thì theo rủi ro cao. */
+export const laNhayCam = (ds: readonly string[], perms: readonly MatrixPermission[]) => (k: string): boolean =>
+  ds.length ? ds.includes(k) : perms.find((p) => p.key === k)?.risk === 'high';
+
 /** Khoảng đệm trên của thân hộp / thẻ mà thanh dính phải phủ. */
 const PHU = 20;
 /** Thanh dính trên cùng khi lăn chuột; báo chiều cao để tiêu đề khối dính ngay bên dưới. */
@@ -105,6 +117,7 @@ function ThanhDinh({ children, onCao }: { children: ReactNode; onCao: (h: number
 /** `hop` = mở thành hộp chọn quyền (tiêu đề là chữ truyền vào), ẩn Mã / Tên — dùng cho Quyền riêng của một tài khoản. */
 export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: string; onClose: () => void; san?: TickSan; onTao?: (code: string) => Promise<unknown>; hop?: string }) {
   const api = useApi();
+  const dsNhay = useNhayCam();
   const qc = useQueryClient();
   const moi = roleId === MOI;
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
@@ -142,9 +155,10 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   });
   // [2026-12-23 12:20 AM Nguyễn Văn Thủy] HT12-CHUAN — tick quyền nhạy cảm chỉ hỏi một câu xác nhận, không đòi mật khẩu; Không ⇒ vẫn tick các quyền còn lại (đóng góp)
   /** Sắp Cho quyền nhạy cảm (rủi ro cao) chưa có ⇒ hỏi một lần; người dùng bấm Huỷ thì bỏ riêng các quyền đó ra. */
+  const nhayCam = laNhayCam(dsNhay, m.permissions);
   const hoiNhayCam = (keys: string[], v: boolean): string[] => {
     if (!v || cam) return keys;
-    const nhay = keys.filter((k) => !now(k) && m.permissions.find((p) => p.key === k)?.risk === 'high');
+    const nhay = keys.filter((k) => !now(k) && nhayCam(k));
     if (!nhay.length) return keys;
     const ten = nhay.slice(0, 8).map((k) => `• ${m.permissions.find((p) => p.key === k)?.label ?? k}`).join('\n');
     const them = nhay.length > 8 ? `\n… và ${nhay.length - 8} quyền khác` : '';
@@ -239,7 +253,8 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
 }
 
 /** Hộp bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
-export function XemQuyen({ tieuDe, co, nguon, onClose }: { tieuDe: string; co: ReadonlySet<string>; nguon: (k: string) => string; onClose: () => void }) {
+// [2026-12-23 01:40 AM Nguyễn Văn Thủy] HT12-CHUAN — `onLuu`: cùng hộp dùng để tích chọn một tập quyền (Cài đặt › Quyền nhạy cảm) (đóng góp)
+export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu }: { tieuDe: string; co: ReadonlySet<string>; nguon?: (k: string) => string; onClose: () => void; onLuu?: (co: Set<string>) => Promise<void> }) {
   const api = useApi();
   // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ cần danh mục quyền ⇒ /roles/catalog, ai đăng nhập cũng xem được (Quyền của tôi) (đóng góp)
   const matrix = useQuery({ queryKey: ['phan-quyen', 'catalog'], queryFn: () => api.get<Pick<MatrixData, 'permissions'>>('/api/v1/roles/catalog') });
@@ -247,12 +262,18 @@ export function XemQuyen({ tieuDe, co, nguon, onClose }: { tieuDe: string; co: R
   const [q, setQ] = useState('');
   const mk = useMoKhoi(q);
   const [dinh, setDinh] = useState(0);
-  const has = (k: string) => co.has(k);
-  const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data ?? [], matrix.data.permissions, { q, chiCo: has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [chon, setChon] = useState(() => new Set(co));
+  const [ban, setBan] = useState(false);
+  const has = (k: string) => (onLuu ? chon : co).has(k);
+  const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data ?? [], matrix.data.permissions, { q, chiCo: onLuu ? undefined : has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
   if (matrix.isLoading || screens.isLoading) return <Loading />;
-  const ctx: Ctx = { readOnly: true, cam: false, now: has, set: () => undefined, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh };
+  const set = (keys: string[], v: boolean) => setChon((x) => { const n = new Set(x); for (const k of keys) { if (v) n.add(k); else n.delete(k); } return n; });
+  const ctx: Ctx = { readOnly: !onLuu, cam: false, now: has, set, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh };
+  const luu = async () => { setBan(true); try { await onLuu!(chon); onClose(); } finally { setBan(false); } };
   return (
-    <Modal wide title={tieuDe} onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+    <Modal wide title={onLuu ? `${tieuDe} · đã chọn ${chon.size}` : tieuDe} onClose={onClose} footer={onLuu
+      ? <button type="button" className="btn btn-primary" disabled={ban} onClick={() => void luu()}>{ban ? 'Đang lưu…' : 'Lưu'}</button>
+      : <button type="button" className="btn" onClick={onClose}>Đóng</button>}>
       <div style={{ gridColumn: '1 / -1' }}>
         <ThanhDinh onCao={setDinh}>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>

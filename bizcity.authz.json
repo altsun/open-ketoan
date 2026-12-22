@@ -6731,6 +6731,14 @@
       "permission": "settings:write"
     },
     {
+      "key": "bizcity.authz.quyen_nhay_cam",
+      "label": "bizcity.authz.quyen_nhay_cam",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
       "key": "bizcity.authz.toan_don_vi",
       "label": "bizcity.authz.toan_don_vi",
       "scopes": [
