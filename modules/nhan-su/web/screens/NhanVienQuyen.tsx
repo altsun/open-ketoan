@@ -4,6 +4,7 @@
  * phân quyền lưu hồ sơ (khi đó máy tạo tài khoản ở Người dùng HT01 và gán vai của chức vụ tại nơi làm việc).
  */
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chọn chức vụ, nơi làm việc theo cấp, email đăng nhập ở hồ sơ (đóng góp)
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng → khối chỉ đọc, nút Thu hồi quyền và khoá tài khoản (đóng góp)
 import { useMemo, useState } from 'react';
 import { ChonCuaHang, Field, useT } from '@ketoan/ui-kit';
 import type { AccountState, Employee, Position } from '../lib';
@@ -15,9 +16,13 @@ export function quyenBanDau(e: Employee | null): QuyenValue {
   return { positionId: e?.positionId ?? '', scopeCodes: e?.scopeCodes ?? [], loginEmail: e?.loginEmail ?? '' };
 }
 
-export function NhanVienQuyen({ value, onChange, employee, positions, units, editable, canGrant, confirmPassword, onConfirmPassword, errs }: {
+const vnDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const vnTime = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+
+export function NhanVienQuyen({ value, onChange, employee, positions, units, editable: canEdit, canGrant, confirmPassword, onConfirmPassword, errs, onLock, busy }: {
   value: QuyenValue; onChange: (v: QuyenValue) => void; employee: Employee | null; positions: Position[]; units: Unit[] | undefined;
   editable: boolean; canGrant: boolean; confirmPassword: string; onConfirmPassword: (s: string) => void; errs: Record<string, string>;
+  /** Thu hồi mọi vai + khoá người dùng (hồ sơ chờ khoá). */ onLock?: () => void; busy?: boolean;
 }) {
   const { t } = useT();
   const [q, setQ] = useState('');
@@ -27,6 +32,8 @@ export function NhanVienQuyen({ value, onChange, employee, positions, units, edi
   const key = q.trim().toLowerCase();
   const shown = list.filter((u) => !key || `${u.code} ${u.name} ${u.path}`.toLowerCase().includes(key) || value.scopeCodes.includes(u.code));
   const state: AccountState = employee?.accountState ?? 'none';
+  const leaving = state === 'revoke' || state === 'locked';
+  const editable = canEdit && !leaving;
   const set = (p: Partial<QuyenValue>) => onChange({ ...value, ...p });
   const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
   const bad = (f: string) => (errs[f] ? ' o-loi' : '');
@@ -74,11 +81,27 @@ export function NhanVienQuyen({ value, onChange, employee, positions, units, edi
         </Field>{msg('loginEmail')}</div>
         <div><Field label={t('nhan-su:nvq.state')}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span className={`badge ${state === 'active' ? 'badge-ok' : state === 'pending' ? 'badge-warn' : ''}`}>{t(`nhan-su:nvq.st_${state}`)}</span>
+            <span className={`badge ${state === 'active' ? 'badge-ok' : state === 'pending' || state === 'revoke' ? 'badge-warn' : ''}`}>{t(`nhan-su:nvq.st_${state}`)}</span>
             <a href="/cau-hinh/nguoi-dung" target="_blank" rel="noreferrer">{t('nhan-su:nvq.open_users')}</a>
           </div>
         </Field></div>
-        {canGrant
+        {leaving
+          ? <div style={{ gridColumn: 'span 2', display: 'grid', gap: 6 }} role="status">
+              <div className={state === 'revoke' ? 'alert alert-warn' : 'muted'}>
+                {state === 'revoke'
+                  ? t('nhan-su:nvq.leave_note', { from: employee?.accountRevokeFrom ? vnDate(employee.accountRevokeFrom) : '—' })
+                  : t('nhan-su:nvq.locked_note', { at: employee?.accountLockedAt ? vnTime(employee.accountLockedAt) : '—' })}
+              </div>
+              {state === 'revoke' && (canGrant
+                ? <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+                    <Field label={t('nhan-su:nvq.confirm')} hint={t('nhan-su:nvq.confirm_hint')}>
+                      <input className="input" type="password" autoComplete="current-password" value={confirmPassword} onChange={(e) => onConfirmPassword(e.target.value)} />
+                    </Field>
+                    <button type="button" className="btn btn-danger" disabled={busy || !onLock} onClick={onLock}>{t('nhan-su:nvq.lock')}</button>
+                  </div>
+                : <div className="muted">{t('nhan-su:nvq.lock_no_grant')}</div>)}
+            </div>
+          : canGrant
           ? <div><Field label={t('nhan-su:nvq.confirm')} hint={t('nhan-su:nvq.confirm_hint')}>
               <input className="input" type="password" autoComplete="current-password" value={confirmPassword} onChange={(e) => onConfirmPassword(e.target.value)} />
             </Field></div>

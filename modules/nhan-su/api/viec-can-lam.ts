@@ -24,6 +24,8 @@ import { quyLech3335 } from './to-khai.js';
 import { P, oneBlock, regionWages, scopeOf, vnToday } from './service.js';
 import { assertRegionWage } from './vung-luong.js';
 import type { Tx } from './store.js';
+import { lockOverdueList } from './store-cv.js';
+import { USERS_WRITE } from './chuc-vu.js';
 import { listUnits } from './store-bh.js';
 import { listDeclarations } from './store-tk.js';
 import {
@@ -90,7 +92,7 @@ export async function luuDotTra(ctx: ActionContext, i: { rounds: PayRound[] }) {
 
 // ── Việc cần làm ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type TodoKind = 'bh' | 'thue' | 'luong';
+export type TodoKind = 'bh' | 'thue' | 'luong' | 'tk';
 export type TodoItem = {
   key: string; kind: TodoKind; level: RemindLevel; title: string; detail: string; due: string; daysLeft: number; link: string; permission: string;
 };
@@ -178,6 +180,18 @@ export async function collectTodo(tx: Tx, o: CollectOpts): Promise<TodoItem[]> {
       });
     }
   }
+  // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: tài khoản của nhân viên đã nghỉ việc / ngừng dùng tới ngày phải khoá mà chưa khoá — luôn quá hạn (đóng góp)
+  if (o.kinds.includes('tk')) {
+    for (const e of await lockOverdueList(tx, o.today, o.branches)) {
+      const due = e.revoke_from ?? o.today;
+      out.push({
+        key: `tk:${e.id}`, kind: 'tk', level: 'qua-han', due, daysLeft: -Math.max(0, daysBetween(due, o.today)), permission: USERS_WRITE,
+        link: `/app/nhan-su/nhan-vien?id=${e.id}`,
+        title: `Tài khoản của ${e.code} ${e.full_name} chưa khoá`,
+        detail: `Đã nghỉ việc / ngừng dùng hồ sơ, phải khoá từ ${vnDate(due)}; mở hồ sơ, bấm Thu hồi quyền và khoá tài khoản`,
+      });
+    }
+  }
   return out.sort(byUrgency);
 }
 
@@ -198,12 +212,12 @@ async function pitTodo(ctx: ActionContext, today: string): Promise<TodoItem[]> {
   }));
 }
 
-const ALL_KINDS: readonly TodoKind[] = ['bh', 'thue', 'luong'];
+const ALL_KINDS: readonly TodoKind[] = ['bh', 'thue', 'luong', 'tk'];
 
 /** Việc cần làm cho người xem: BH, lương cần quyền xem chi lương; tờ khai cần quyền xem thuế và mọi chi nhánh. */
 export async function viecCanLam(ctx: ActionContext, i: { kinds?: string }) {
   const asked = i.kinds ? (i.kinds.split(',').map((k) => k.trim()).filter((k) => (ALL_KINDS as readonly string[]).includes(k)) as TodoKind[]) : [...ALL_KINDS];
-  const kinds = asked.filter((k) => (k === 'thue' ? ctx.can(P.tncnXem) && !ctx.branchScope : ctx.can(P.chiXem)));
+  const kinds = asked.filter((k) => (k === 'thue' ? ctx.can(P.tncnXem) && !ctx.branchScope : k === 'tk' ? ctx.can(USERS_WRITE) : ctx.can(P.chiXem)));
   const within = await remindDays(ctx);
   const today = vnToday();
   const items = kinds.length ? await ctx.data.module((tx) => collectTodo(tx, { today, within, branches: scopeOf(ctx, null), kinds })) : [];

@@ -15,11 +15,11 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, email đăng nhập; lưu thì cấp tài khoản + gán vai qua lệnh của lõi (đóng góp)
 import { checkScope } from '../../api/domain/chuc-vu';
-import { capTaiKhoan, loadUnits } from '../tai-khoan';
+import { capTaiKhoan, khoaTaiKhoan, loadUnits } from '../tai-khoan';
 import { NhanVienQuyen, quyenBanDau } from './NhanVienQuyen';
 import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone, type Position } from '../lib';
 
@@ -141,6 +141,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
 }) {
   const api = useApi();
+  const { t } = useT();
   const can = useCan();
   const qc = useQueryClient();
   const isNew = !employee;
@@ -258,6 +259,17 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
       return { emp: k.employee, msg: `${k.created ? ` · đã tạo tài khoản ${k.employee.loginEmail}` : ''}${k.assigned ? ` · đã gán vai tại ${k.assigned} nơi` : ''}${k.revoked ? ` · thu hồi ${k.revoked} lần gán cũ` : ''}`, pw: k.temporaryPassword };
     } catch (e) { return { emp, msg: ` · chưa cấp xong tài khoản (làm tiếp bằng cách lưu lại): ${errorText(e)}`, pw: null }; }
   }
+  // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng → người có quyền phân quyền thu hồi mọi vai, khoá người dùng (đóng góp)
+  async function lockAccount() {
+    if (!employee) return;
+    if (!window.confirm(t('nhan-su:nvq.lock_confirm', { code: employee.code }))) return;
+    setBusy(true); setError(null);
+    try {
+      const k = await khoaTaiKhoan(api, employee, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${employee.code} (NSU02)`);
+      await qc.invalidateQueries({ queryKey: ['nhan-su'] });
+      onSaved(k.employee, t(k.locked ? 'nhan-su:nvq.lock_ok' : 'nhan-su:nvq.lock_ok_revoked', { n: k.revoked, code: employee.code }));
+    } catch (e) { setError(t('nhan-su:nvq.lock_fail', { error: errorText(e) })); } finally { setBusy(false); }
+  }
   async function toggleActive() {
     if (!employee) return;
     const next = !employee.isActive;
@@ -357,7 +369,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           </Field></div>
         </div>
         <NhanVienQuyen value={quyen} onChange={setQuyen} employee={employee} positions={positions.data?.items ?? []} units={units.data}
-          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} />
+          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} />
         <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
           <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1200} cot={[

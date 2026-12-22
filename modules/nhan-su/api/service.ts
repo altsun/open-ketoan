@@ -21,6 +21,7 @@ import {
   updateEmployee, type EmployeeValues, type Tx,
 } from './store.js';
 import { requestBankChange } from './so-tai-khoan.js';
+import { khiDungLai, khiThoiLam } from './thoi-lam.js';
 import { setEmployeeZone } from './store-vh.js';
 import { assertRegionWage, resolveZone, type RegionWages } from './vung-luong.js';
 
@@ -242,6 +243,9 @@ export async function ngungNhanVien(ctx: ActionContext, i: { id: string; version
     if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${i.id}`);
     assertBranch(ctx, cur.branch_code);
     if (!(await setActive(tx, i.id, i.version, i.active, ctx.actor.id))) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại`, { cause: 'version' });
+    // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngừng dùng → chờ thu hồi quyền + khoá từ hôm nay; dùng lại → chờ cấp lại (đóng góp)
+    if (i.active) await khiDungLai(tx, i.id, ctx.actor.id);
+    else await khiThoiLam(tx, i.id, vnToday(), ctx.actor.id);
     return toEmployee((await getEmployee(tx, i.id))!);
   });
 }

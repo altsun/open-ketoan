@@ -105,6 +105,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
    - Người có quyền phân quyền lưu hồ sơ (nhập mật khẩu của mình để xác nhận): phần mềm tạo người dùng và gán quyền của chức vụ tại đúng nơi làm việc, trạng thái thành **Đã cấp**. Mật khẩu tạm hiện **một lần**, bấm **Chép** để gửi nhân viên; nhân viên đổi mật khẩu ở lần đăng nhập đầu. Không cấp được vai có quyền cao hơn quyền của chính người cấp.
    - Đổi chức vụ hoặc nơi làm việc: tài khoản về **Chờ cấp**; người có quyền lưu lại thì quyền cũ tự thu hồi, quyền mới được gán. Quyền cấp tay ở màn Vai trò không bị đụng.
    - Đã có tài khoản thì đổi email ở **Người dùng (HT01)**, không đổi ở hồ sơ.
+   - **Nghỉ việc** <!-- [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc thu hồi quyền, khoá tài khoản (đóng góp) -->: duyệt hồ sơ nghỉ việc thì tài khoản thành **Chờ thu hồi, khoá** từ ngày sau ngày làm việc cuối (ngừng dùng hồ sơ: từ hôm nay). Người có quyền phân quyền mở hồ sơ, nhập mật khẩu của mình, bấm **Thu hồi quyền và khoá tài khoản**: mọi quyền của người đó bị thu hồi (cả quyền cấp tay ở màn Vai trò), tài khoản bị khoá và đăng xuất ngay. Tới ngày mà chưa khoá thì hồ sơ hiện ở khối **Việc cần làm** trên màn này. Mã nhân viên và tài khoản vẫn gắn với hồ sơ để truy vết, không xoá.
+   - Hồ sơ đang chờ khoá / đã khoá không đổi được chức vụ, nơi làm việc, email. Nhận lại người cũ: **Dùng lại** hồ sơ rồi lưu bởi người có quyền phân quyền — tài khoản cũ được mở khoá, gán lại quyền theo chức vụ.
 
 ## 3. Hợp đồng lao động (NSU03)
 

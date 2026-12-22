@@ -2,6 +2,8 @@
  * Cấp tài khoản theo chức vụ cho hồ sơ nhân viên (NT-NS-017) — chạy ở màn bằng phiên người đang lập, gọi lệnh công khai của lõi:
  *   POST /api/v1/users (core.users.create: vai chính staff, lõi sinh mật khẩu tạm trả một lần), POST /api/v1/users/:id/roles (core.roles.assign: vai
  *   của chức vụ × chi nhánh / nút cơ cấu), POST /api/v1/users/:id/roles/:assignmentId/revoke (core.roles.revoke).
+ *   [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc — GET /api/v1/users/:id, GET /api/v1/users/:id/roles, POST /api/v1/users/:id/lock
+ *   (core.users.lock: khoá + thu hồi mọi phiên), POST /api/v1/users/:id/unlock khi cấp lại cho hồ sơ dùng lại (đóng góp).
  * Lõi chặn người không có users:write và người gán vai có quyền mình không có (AUTHZ_ROLE_EXCEEDS_GRANTOR) — module không tự cấp quyền.
  * Sau mỗi bước ghi kết quả về hồ sơ (nhan-su.nhan-vien.tai-khoan) để dừng giữa chừng thì lần sau làm tiếp đúng chỗ, không tạo người dùng hai lần.
  */
@@ -72,6 +74,11 @@ export async function capTaiKhoan(api: UiKitApi, e: Employee, p: Position | null
     emp = (await api.post<{ employee: Employee }>(`${M}/nhan-vien/${emp.id}/tai-khoan`, { id: emp.id, version: emp.version, ...v })).employee;
   };
   let userId = emp.userId ?? null;
+  // Hồ sơ dùng lại sau khi đã khoá: mở khoá đúng người dùng cũ (không tạo người dùng mới — mã nhân viên ↔ user_id giữ để truy vết).
+  if (userId && emp.accountLockedAt) {
+    const u = await api.get<{ user?: { isActive?: boolean }; isActive?: boolean }>(`/api/v1/users/${userId}`);
+    if ((u.user?.isActive ?? u.isActive) === false) await api.post(`/api/v1/users/${userId}/unlock`, { reason: `Dùng lại hồ sơ ${emp.code} (NSU02)` });
+  }
   if (!userId) {
     if (!emp.loginEmail) throw new Error('Hồ sơ chưa có email đăng nhập');
     const r = await api.post<{ id?: string; user?: { id: string }; temporaryPassword?: string }>('/api/v1/users', { email: emp.loginEmail, fullName: emp.fullName, role: MAIN_ROLE, ...xn });
@@ -108,6 +115,25 @@ export async function capTaiKhoan(api: UiKitApi, e: Employee, p: Position | null
     if (ids.length || plan.assign.length === 0) await ghi({ userId, accountRole: plan.assign[0]?.role ?? null, accountScope: done, assignmentIds: ids });
   }
   return { employee: emp, temporaryPassword, created, assigned: ids.length, revoked: plan.revoke.length };
+}
+
+export type KhoaKetQua = { employee: Employee; revoked: number; locked: boolean };
+
+/**
+ * Hồ sơ nghỉ việc / ngừng dùng: thu hồi mọi lần gán vai đang hiệu lực của người dùng (kể cả lần gán tay ở HT01), khoá người dùng (lõi thu hồi
+ * mọi phiên), rồi ghi về hồ sơ. Chạy lại được khi lỗi giữa chừng: lần gán đã thu hồi, người dùng đã khoá thì bỏ qua.
+ */
+export async function khoaTaiKhoan(api: UiKitApi, e: Employee, confirmPassword: string, reason: string): Promise<KhoaKetQua> {
+  const userId = e.userId;
+  if (!userId) throw new Error('Hồ sơ chưa gắn người dùng');
+  const roles = await api.get<{ assignments?: { id: string | number; active?: boolean }[] }>(`/api/v1/users/${userId}/roles`);
+  const live = (roles.assignments ?? []).filter((a) => a.active !== false);
+  for (const a of live) await api.post(`/api/v1/users/${userId}/roles/${a.id}/revoke`, { reason });
+  const u = await api.get<{ user?: { isActive?: boolean }; isActive?: boolean }>(`/api/v1/users/${userId}`);
+  const active = (u.user?.isActive ?? u.isActive) !== false;
+  if (active) await api.post(`/api/v1/users/${userId}/lock`, { reason, ...(confirmPassword ? { confirmPassword } : {}) });
+  const r = await api.post<{ employee: Employee }>(`${M}/nhan-vien/${e.id}/khoa-tai-khoan`, { id: e.id, version: e.version, userId });
+  return { employee: r.employee, revoked: live.length, locked: active };
 }
 
 export type { Grant };
