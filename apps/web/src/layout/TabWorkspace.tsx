@@ -192,16 +192,18 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const gheNgoi = dsGhe ? gheDangNgoi(dsGhe, cnLam, daChon) : undefined;
   const moTuRef = useRef<MoTuGhe | undefined>(undefined);
   moTuRef.current = gheNgoi ? { ghe: gheNgoi.id, nhan: nhanGhe(gheNgoi, t), chiNhanh: cnLam } : undefined;
-  const khoa = useMemo(() => {
-    if (!user || !dsGhe || !gheNgoi || !mh.data) return new Map<string, DongTinhTrang>();
-    const ds = xetTheTheoGhe({
+  // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — giữ cả kết quả xét để thẻ còn xem mà mất mọi quyền ghi hiện nhãn "Chỉ xem" (ghế uỷ quyền hết giờ, mockup W01) (đóng góp)
+  const xet = useMemo(() => {
+    if (!user || !dsGhe || !gheNgoi || !mh.data) return [] as DongTinhTrang[];
+    return xetTheTheoGhe({
       the: tabs.map((x) => ({ pathname: x.pathname, label: x.pathname, moTu: x.moTu })), manHinh: mh.data,
       nguoi: { permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh },
       gheNgoi, nhanGheNgoi: nhanGhe(gheNgoi, t), chiNhanh: cnLam,
       gheKhac: dsGhe.filter((g) => g.id !== gheNgoi.id).map((g) => ({ ghe: g, nhan: nhanGhe(g, t) })),
     });
-    return new Map(ds.filter(theBiKhoa).map((d) => [d.pathname, d]));
   }, [user, dsGhe, gheNgoi, mh.data, tabs, cnLam, t]);
+  const khoa = useMemo(() => new Map(xet.filter(theBiKhoa).map((d) => [d.pathname, d])), [xet]);
+  const chiXem = useMemo(() => new Map(xet.filter((d) => d.tinhTrang === 'chi-xem').map((d) => [d.pathname, d])), [xet]);
   // Chưa có ghế / danh mục màn (lần đầu tải): thẻ nhớ ghế chưa dựng màn, chờ xét xong; lỗi tải thì không khoá (máy chủ vẫn chặn).
   const chuaXet = Boolean(user) && (gq.isLoading || mh.isLoading);
   // Thẻ vừa bị khoá: báo thanh dưới như đóng thẻ — phiếu dở trong thẻ gỡ ra nhưng vẫn giữ.
@@ -341,6 +343,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
               <span className="ws-tab-label">{info?.label ?? t.pathname}</span>
               {info?.code && <span className="ws-tab-code">{info.code}</span>}
               {khoa.get(t.pathname) && <span className="badge badge-bad ws-tab-khoa" title={dich(khoa.get(t.pathname)!.viSao.key, khoa.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.khoa_nhan')}</span>}
+              {chiXem.get(t.pathname) && <span className="badge badge-info ws-tab-khoa ws-tab-chi-xem" title={dich(chiXem.get(t.pathname)!.viSao.key, chiXem.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.tinh_trang_chi_xem')}</span>}
               <button className="ws-tab-close" title="Đóng thẻ" onClick={(e) => { e.stopPropagation(); close(t.pathname); }}><X size={13} /></button>
             </div>
           );
