@@ -33,8 +33,9 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 | BL-22 | Thẻ, mục ghim, bộ lọc của tôi lưu trên máy chủ | L1-12 | L2-C02 | ✅ |
 | BL-23 | Dải ghế đang ngồi, đổi ghế, xem trước ảnh hưởng | — | UAT66, UAT67 | ✅ |
 <!-- [2026-12-21 03:09 PM Võ Hoàng] BL-23 — xong (#2326 vào dev, UAT66 + UAT67 9/9 đạt; mã chưa lên main), trả chỗ (feat/bl-23-dai-ghe); một ghế cho mỗi lần ghi, hết hạn theo giờ, nhật ký đổi ghế chờ lane 1 (YC-L1-BL23-1..3); `bang.ts` trả về dòng SC-UI-5 (đóng góp) -->
-| L2-01 | Ghế uỷ quyền hết giờ thì tự rời, có thông báo | L1-02, BL-23 | UAT63 | 🟡 |
+| L2-01 | Ghế uỷ quyền hết giờ thì tự rời, có thông báo | L1-02, BL-23 | UAT63 | ⛔ |
 <!-- [2026-12-22 11:16 AM Võ Hoàng] L2-01 — nhận việc (feat/l2-01-ghe-het-gio); làm trước phần web theo ngày, giờ phút chờ lõi 0.9.9 (L1-17) (đóng góp) -->
+<!-- [2026-12-22 11:55 AM Võ Hoàng] L2-01 — chặn, chờ lõi 0.9.9 vào app. Đã xong: #2416 vào dev — tới giờ hết (theo ngày: 00:00 giờ VN ngày sau "đến ngày") tự rời về ghế kế toán chi nhánh, nạp lại quyền ẩn nút duyệt, xét lại khi mở lại cửa sổ, dải vàng, nhãn "Chỉ xem"; ghe-cua-toi trả `bayGio`, `tuLuc` / `denLuc`; web 13/13, API 5 đạt (EX10 theo ngày: gọi thẳng lệnh duyệt quá hạn bị từ chối). Còn: 3 ca giờ phút viết sẵn, bỏ qua tới khi lên bản. Chờ lane 1: L1-17 (đưa open-silk 0.9.9 vào app, gồm migration 0028), YC-L1-L201-1 (SQL tự viết trên `user_role_assignments` ở quyen-chi-nhanh.ts ~377, ~461 và role-assignment.service.ts ~58 đọc `valid_until`). Mã chưa lên main; trả chỗ (đóng góp) -->
 | BL-24 | Phiếu dở trên máy chủ, nhận ra chứng từ gốc đã đổi, bàn giao | BL-20, L1-12 | UAT68, UAT70, UAT71, UAT82 | 🟡 |
 <!-- [2026-12-22 11:16 AM Võ Hoàng] BL-24 — nhận việc (feat/bl-24-phieu-do-may-chu); `core.draft.*` chờ app lên bản lõi có draft-actions (L1-17) (đóng góp) -->
 | BL-26 | Thẻ xét lại quyền khi đổi ghế | BL-23 | UAT69 | ✅ |
