@@ -670,65 +670,14 @@
         "tenant"
       ],
       "storage": "setting_values",
-      "valueType": "enum(on|off|chat)",
+      "valueType": "enum(on|off)",
       "default": "\"off\"",
       "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — mỗi yêu cầu của người dùng",
       "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — Trung tâm cấu hình",
       "permission": "settings:write",
       "audit": "settings.set",
       "affectsPosting": false,
-      "note": "NT-HT-003: on = người có lần gán vai trò tại chi nhánh / kho chỉ làm việc ở các chi nhánh đó, vai trò gán tại chi nhánh chỉ có hiệu lực ở đó, Hạn chế tại chi nhánh Cấm ở đó; off (mặc định) = như cũ (lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp). Trước khi bật xem bảng rà GET /api/v1/quyen-chi-nhanh/ra-soat (HT12). HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): chat = như on, thêm: người KHÔNG có lần gán tại chi nhánh / kho / vùng không thấy số liệu nào (chưa giao nơi làm việc), trừ Chủ đơn vị và người có trong bizcity.authz.toan_don_vi."
-    },
-    {
-      "key": "bizcity.authz.toan_don_vi",
-      "class": "B",
-      "owner": "core",
-      "scopes": [
-        "tenant"
-      ],
-      "storage": "setting_values",
-      "valueType": "string[]",
-      "default": "[]",
-      "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — khi bizcity.authz.branch_scope = chat",
-      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Tài khoản › Phân công (ô Toàn đơn vị)",
-      "permission": "settings:write",
-      "audit": "settings.set",
-      "affectsPosting": false,
-      "note": "HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): mã người dùng (users.id) được xem / làm mọi chi nhánh khi giới hạn chi nhánh ở mức chat (kế toán trưởng, kiểm soát…). Chủ đơn vị luôn mọi chi nhánh, không cần khai."
-    },
-    {
-      "key": "bizcity.authz.bat_mat_khau",
-      "class": "B",
-      "owner": "core",
-      "scopes": [
-        "tenant"
-      ],
-      "storage": "setting_values",
-      "valueType": "enum(on|off)",
-      "default": "\"off\"",
-      "readBy": "batMatKhau() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai / thêm quyền rủi ro cao",
-      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò (ô Bắt nhập mật khẩu)",
-      "permission": "settings:write",
-      "audit": "settings.set",
-      "affectsPosting": false,
-      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp) — TẠM: off (mặc định) = cấp / gán quyền rủi ro cao không hỏi lại mật khẩu (ứng dụng đánh dấu phiên đã xác nhận trước khi gọi core.roles.assign); on = như lõi (R-USER-29). Chờ lõi có công tắc riêng thì gỡ."
-    },
-    {
-      "key": "bizcity.authz.quyen_nhay_cam",
-      "class": "B",
-      "owner": "core",
-      "scopes": [
-        "tenant"
-      ],
-      "storage": "setting_values",
-      "valueType": "string[]",
-      "default": "[]",
-      "readBy": "dsNhayCam() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai; HT12 Sửa vai trò (hỏi xác nhận khi tick)",
-      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò › Quyền nhạy cảm",
-      "permission": "settings:write",
-      "audit": "settings.set",
-      "affectsPosting": false,
-      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp): khoá quyền đơn vị đánh dấu nhạy cảm — tick quyền này trên màn hiện hỏi xác nhận; khi bizcity.authz.bat_mat_khau = on, giao vai có quyền này phải nhập lại mật khẩu. Trống = theo quyền rủi ro cao của lõi."
+      "note": "NT-HT-003: on = người có lần gán vai trò tại chi nhánh / kho chỉ làm việc ở các chi nhánh đó, vai trò gán tại chi nhánh chỉ có hiệu lực ở đó, Hạn chế tại chi nhánh Cấm ở đó; off (mặc định) = như cũ (lần gán tại chi nhánh chỉ cộng quyền ở cửa nạp). Trước khi bật xem bảng rà GET /api/v1/quyen-chi-nhanh/ra-soat (HT12)."
     },
     {
       "key": "bizcity.kho.negative_stock",

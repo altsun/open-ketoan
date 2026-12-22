@@ -85,9 +85,9 @@ function NutMoHet({ mo, nhan, onClick, khung }: { mo: boolean; nhan: string; onC
 }
 
 // [2026-12-23 01:40 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền nhạy cảm do đơn vị đánh dấu (Cài đặt); trống ⇒ theo quyền rủi ro cao của lõi (đóng góp)
-export const KHOA_NHAY_CAM = '/api/v1/settings/values/bizcity.authz.quyen_nhay_cam';
+export const KHOA_NHAY_CAM = '/api/v1/settings/values/bizcity.phan_quyen.quyen_nhay_cam';
 /** Danh sách quyền nhạy cảm đơn vị đã đánh dấu (trống = chưa cấu hình). */
-export const KHOA_BAT_MK = '/api/v1/settings/values/bizcity.authz.bat_mat_khau';
+export const KHOA_BAT_MK = '/api/v1/settings/values/bizcity.phan_quyen.bat_mat_khau';
 /** Đơn vị có bật Bắt nhập mật khẩu khi cấp quyền nhạy cảm không. */
 export function useBatMk(): boolean {
   const api = useApi();

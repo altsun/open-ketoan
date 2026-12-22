@@ -215,8 +215,8 @@ export { isHigh as isHighPermission };
 
 // [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM (người dùng quyết, chờ lõi có công tắc): mật khẩu khi cấp / giao quyền nhạy cảm theo cài đặt của đơn vị (đóng góp)
 /**
- * Quyền nhạy cảm = danh sách `bizcity.authz.quyen_nhay_cam` của đơn vị; trống ⇒ các quyền rủi ro cao của hệ thống.
- *  - `bizcity.authz.bat_mat_khau` tắt (mặc định) ⇒ không hỏi: phiên được đánh dấu vừa xác nhận để core.roles.assign bỏ qua bước của lõi.
+ * Quyền nhạy cảm = danh sách `bizcity.phan_quyen.quyen_nhay_cam` của đơn vị; trống ⇒ các quyền rủi ro cao của hệ thống.
+ *  - `bizcity.phan_quyen.bat_mat_khau` tắt (mặc định) ⇒ không hỏi: phiên được đánh dấu vừa xác nhận để core.roles.assign bỏ qua bước của lõi.
  *  - bật ⇒ thêm quyền nhạy cảm vào vai (tạo / sửa vai) hoặc giao vai có quyền nhạy cảm phải nhập lại mật khẩu (10 phút một lần mỗi phiên).
  */
 /** Phiên được coi là vừa xác nhận trong 10 phút (như lõi). */

@@ -178,7 +178,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     }
     if (moi ? toan : toan !== laToanGoc) {
       const ds = toan ? [...toanDonVi, uid] : toanDonVi.filter((x) => x !== uid);
-      await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: ds, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
+      await api.put('/api/v1/settings/values/bizcity.phan_quyen.toan_don_vi', { value: ds, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
     }
     await xong();
   }).then((ok) => ok && onClose());

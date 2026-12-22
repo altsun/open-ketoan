@@ -74,12 +74,14 @@ const KHONG: QuyenChiNhanh = { branches: null, theoChiNhanh: {}, camTheoChiNhanh
 /** Mã giả không khớp chi nhánh nào — phạm vi RỖNG vẫn là mảng khác rỗng để mọi lớp lọc sau (branchScope) trả không dòng, không hiểu nhầm [] = tất cả. */
 export const RONG = '\u0000';
 const RONG_Q: QuyenChiNhanh = { branches: [RONG], theoChiNhanh: {}, camTheoChiNhanh: {}, rong: true };
-export const KHOA_TOAN_DON_VI = 'bizcity.authz.toan_don_vi';
+export const KHOA_TOAN_DON_VI = 'bizcity.phan_quyen.toan_don_vi';
 export type CheDoGioiHan = 'off' | 'on' | 'chat';
 /** Mức giới hạn của đơn vị: off (như cũ) · on (người có lần gán tại nơi chỉ làm ở đó) · chat (thêm: chưa giao nơi → rỗng). */
+// [2026-12-23 08:40 PM Nguyễn Văn Thủy] HT12-CHUAN — mức chặt là khoá riêng của module phân quyền (công tắc lõi vẫn on / off) (đóng góp)
+export const KHOA_CHAT = 'bizcity.phan_quyen.gioi_han_chat';
 export async function cheDoGioiHan(tenantId: string): Promise<CheDoGioiHan> {
-  const v = (await getSetting(db, tenantId, KHOA_CONG_TAC)).value;
-  return v === 'on' || v === 'chat' ? v : 'off';
+  if ((await getSetting(db, tenantId, KHOA_CONG_TAC)).value !== 'on') return 'off';
+  return (await getSetting(db, tenantId, KHOA_CHAT)).value === 'on' ? 'chat' : 'on';
 }
 /** Người được đánh dấu "Toàn đơn vị" ở mức chat (mã users.id). */
 export async function dsToanDonVi(tenantId: string): Promise<string[]> {
@@ -88,14 +90,14 @@ export async function dsToanDonVi(tenantId: string): Promise<string[]> {
 }
 
 // [2026-12-23 12:50 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: công tắc "bắt nhập mật khẩu khi cấp quyền rủi ro cao", mặc định tắt (đóng góp)
-export const KHOA_BAT_MAT_KHAU = 'bizcity.authz.bat_mat_khau';
+export const KHOA_BAT_MAT_KHAU = 'bizcity.phan_quyen.bat_mat_khau';
 /** Đơn vị có bắt nhập lại mật khẩu khi cấp / gán quyền rủi ro cao không (`on`). Mặc định tắt. */
 export async function batMatKhau(tenantId: string): Promise<boolean> {
   return (await getSetting(db, tenantId, KHOA_BAT_MAT_KHAU)).value === 'on';
 }
 
 /** Quyền đơn vị đánh dấu nhạy cảm (HT12 › Danh sách vai trò › Quyền nhạy cảm). Trống ⇒ theo quy tắc của lõi. */
-export const KHOA_NHAY_CAM = 'bizcity.authz.quyen_nhay_cam';
+export const KHOA_NHAY_CAM = 'bizcity.phan_quyen.quyen_nhay_cam';
 export async function dsNhayCam(tenantId: string): Promise<string[]> {
   const v = (await getSetting(db, tenantId, KHOA_NHAY_CAM)).value;
   return Array.isArray(v) ? v.map(String) : [];

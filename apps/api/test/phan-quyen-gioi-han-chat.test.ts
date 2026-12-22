@@ -9,7 +9,8 @@ const bid: Record<string, string> = {};
 const ok = <T>(r: { status: number; body: { data: T } }) => { expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBeLessThan(300); return r.body.data; };
 const as = (who: string, url: string) => call(ctx, 'GET', url, undefined, { authorization: `Bearer ${tokens[who]}` });
 const TB = '/api/v1/reports/trial-balance?from=2026-10-01&to=2026-10-31';
-const datCheDo = async (v: 'on' | 'chat' | 'off') => ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: v, reason: `Đặt mức ${v} (thử)` }));
+const datCheDo = async (v: 'on' | 'chat' | 'off') => { ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.phan_quyen.gioi_han_chat', { value: v === 'chat' ? 'on' : 'off', reason: 'thử' })); return datCongTac(v === 'off' ? 'off' : 'on'); };
+const datCongTac = async (v: 'on' | 'off') => ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: v, reason: `Đặt mức ${v} (thử)` }));
 
 async function addUser(key: string, role: string) {
   const email = `${key}@ghchat.local`;
@@ -26,7 +27,7 @@ beforeAll(async () => {
   await addUser('cn01', 'staff');        // gán Người xem tại CN01
   await addUser('ktt', 'viewer');        // đánh dấu Toàn đơn vị
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.cn01}/roles`, { role: 'viewer', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01' }));
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: [ids.ktt], reason: 'Kế toán trưởng xem toàn đơn vị' }));
+  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.phan_quyen.toan_don_vi', { value: [ids.ktt], reason: 'Kế toán trưởng xem toàn đơn vị' }));
 });
 
 describe('HT12-CHUAN P0-8 — giới hạn chi nhánh mức chat', () => {
