@@ -52,8 +52,10 @@ export type Employee = {
   /** [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp). */
   positionId?: string | null; positionName?: string | null; positionRole?: string | null; scopeCodes?: string[]; loginEmail?: string | null; userId?: string | null;
   accountState?: AccountState; accountRole?: string | null; accountScope?: string[]; assignmentIds?: string[];
+  /** [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngày phải khoá (sau ngày làm việc cuối), lúc đã thu hồi vai + khoá người dùng (đóng góp). */
+  accountRevokeFrom?: string | null; accountLockedAt?: string | null;
 };
-export type AccountState = 'none' | 'pending' | 'active';
+export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
 export type ScopeMode = 'one' | 'many' | 'subtree';
 /** Chức vụ = vai trò loại vị trí công việc của lõi (đồng bộ ở NSU09) + cấp cơ cấu được chọn làm nơi làm việc + cách chọn (NT-NS-017). */
 export type Position = {
@@ -202,7 +204,7 @@ export type WageZone = { id: string; code: string; name: string; legalRegion: nu
 export type PayRound = { seq: number; label: string; payDay: number; monthOffset: 0 | 1; kind: 'advance' | 'salary' };
 /** Mức nhắc: sap-han (còn ≤ N ngày) · qua-han · tra-lai (trả lương chậm từ 15 ngày, BLLĐ Điều 97). */
 export type TodoLevel = 'sap-han' | 'qua-han' | 'tra-lai';
-export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
+export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong' | 'tk'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
 export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[]; taxAuthority: string };
 export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
 export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };

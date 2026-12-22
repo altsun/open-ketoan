@@ -192,6 +192,7 @@ import chucVuList from './actions/chuc-vu-list.js';
 import chucVuSave from './actions/chuc-vu-save.js';
 import nhanVienQuyen from './actions/nhan-vien-quyen.js';
 import nhanVienTaiKhoan from './actions/nhan-vien-tai-khoan.js';
+import nhanVienKhoaTaiKhoan from './actions/nhan-vien-khoa-tai-khoan.js'; // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017 (đóng góp)
 import nhacHanDaily from './subscribers/nhac-han-daily.js';
 
 export default defineModule({
@@ -329,6 +330,7 @@ export default defineModule({
     chucVuSave,
     nhanVienQuyen,
     nhanVienTaiKhoan,
+    nhanVienKhoaTaiKhoan,
   ],
   subscribers: [nhacHanDaily],
 });

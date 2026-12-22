@@ -3,7 +3,10 @@
  * Trên CSDL test, dữ liệu giả: vùng VUNG-T (cấp Vùng) gồm cửa hàng CN01, CN02T (cấp Cửa hàng); vai r-ban-hang, r-truong-vung (loại job), r-dac-quyen (privilege).
  * Kiểm: đồng bộ chỉ lấy vai job, cần users:write; nơi làm việc sai số đơn vị / mã không có → chặn; người không có users:write lưu → Chờ cấp, không
  * ghi được kết quả cấp; luồng màn thật: tạo người dùng (mật khẩu tạm), gán vai theo chi nhánh của lõi, ghi về hồ sơ → Đã cấp; đổi nơi làm việc → Chờ cấp.
+ * Nghỉ việc: duyệt → Chờ thu hồi, khoá từ ngày sau ngày làm việc cuối; hiện ở Việc cần làm của người có users:write; thu hồi mọi vai + khoá ở lõi rồi
+ * ghi → Đã khoá, mã nhân viên và user_id giữ nguyên; ngừng dùng hồ sơ chưa có người dùng → bỏ email nháp; dùng lại → Chờ cấp, mở khoá người dùng cũ.
  */
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: test nghỉ việc thu hồi quyền, khoá tài khoản (đóng góp)
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: test chức vụ, nơi làm việc, cấp tài khoản theo chức vụ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -139,5 +142,52 @@ describe.skipIf(!HAS)('PHASE-044 — chức vụ, nơi làm việc, cấp tài k
     // Đổi nơi làm việc → Chờ cấp (lần cấp cũ giữ ở hồ sơ để màn thu hồi đúng dòng)
     e = ok(await req(kt, 'POST', `${M}/nhan-vien/${id}/quyen`, { id, version: e.version, positionId: bh.id, scopeCodes: ['CN02T'], loginEmail: 'nv801@ketoan.local' })).employee;
     expect([e.accountState, e.accountScope, e.assignmentIds]).toEqual(['pending', ['CN01'], [String(a.id)]]);
+  });
+
+  it('nghỉ việc: duyệt → Chờ thu hồi từ ngày sau ngày cuối; chặn đổi chức vụ / cấp vai; Việc cần làm; thu hồi mọi vai + khoá ở lõi → Đã khoá, giữ mã + user_id; dùng lại → Chờ cấp', async () => {
+    const id = await empId('NV801');
+    let e = await emp(id);
+    const userId = e.userId as string;
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: id, contractNo: 'HD-NV801', kind: 'indefinite', startDate: '2026-01-01', baseSalary: 7_000_000 })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    const t = ok(await req(kt, 'POST', `${M}/nghi-viec`, { employeeId: id, reason: 'resign', requestDate: '2026-11-15', lastDay: '2026-12-15', basis: 'Đơn xin nghỉ' }));
+    ok(await req(ctx, 'POST', `${M}/nghi-viec/${t.id}/duyet`, { version: t.version }));
+    e = await emp(id);
+    expect([e.code, e.userId, e.accountState, e.accountRevokeFrom]).toEqual(['NV801', userId, 'revoke', '2026-12-16']);
+    const bh = await pos('r-ban-hang');
+    const leave = await req(kt, 'POST', `${M}/nhan-vien/${id}/quyen`, { id, version: e.version, positionId: bh.id, scopeCodes: ['CN01'], loginEmail: e.loginEmail });
+    expect([leave.statusCode, leave.body.includes('NS_TK_LEAVING')]).toEqual([400, true]);
+    const grant = await req(ctx, 'POST', `${M}/nhan-vien/${id}/tai-khoan`, { id, version: e.version, userId, accountRole: 'r-ban-hang', accountScope: ['CN01'] });
+    expect(grant.body).toContain('NS_TK_LEAVING');
+    // Việc cần làm: chỉ người có users:write thấy
+    const todo = (who: TestCtx) => req(who, 'GET', `${M}/viec-can-lam?kinds=tk`).then((r) => (ok(r).items as any[]).map((x) => x.key));
+    expect(await todo(ctx)).toContain(`tk:${id}`);
+    expect(await todo(kt)).toEqual([]);
+    expect((await req(kt, 'POST', `${M}/nhan-vien/${id}/khoa-tai-khoan`, { id, version: e.version, userId })).statusCode).toBe(403);
+    // Luồng màn (web/tai-khoan.ts khoaTaiKhoan): thu hồi mọi lần gán đang hiệu lực, khoá người dùng, ghi về hồ sơ
+    const live = ((ok(await req(ctx, 'GET', `/api/v1/users/${userId}/roles`)) as any).assignments as any[]).filter((a) => a.active !== false);
+    expect(live.length).toBeGreaterThan(0);
+    for (const a of live) ok(await req(ctx, 'POST', `/api/v1/users/${userId}/roles/${a.id}/revoke`, { reason: 'Nghỉ việc NV801' }));
+    ok(await req(ctx, 'POST', `/api/v1/users/${userId}/lock`, { reason: 'Nghỉ việc NV801', confirmPassword: PASS }));
+    e = ok(await req(ctx, 'POST', `${M}/nhan-vien/${id}/khoa-tai-khoan`, { id, version: e.version, userId })).employee;
+    expect([e.code, e.userId, e.accountState, e.accountRole, e.assignmentIds, typeof e.accountLockedAt]).toEqual(['NV801', userId, 'locked', null, [], 'string']);
+    const u = ok(await req(ctx, 'GET', `/api/v1/users/${userId}`));
+    expect((u.user ?? u).isActive).toBe(false);
+    expect(((ok(await req(ctx, 'GET', `/api/v1/users/${userId}/roles`)) as any).assignments as any[]).filter((a) => a.active !== false)).toEqual([]);
+    expect(await todo(ctx)).not.toContain(`tk:${id}`);
+    expect((await req(ctx, 'POST', `${M}/nhan-vien/${id}/khoa-tai-khoan`, { id, version: e.version, userId })).statusCode).toBe(409);
+    // Hồ sơ chưa có người dùng ngừng dùng → bỏ email nháp khỏi hàng chờ cấp
+    const id2 = await empId('NV802');
+    const e2 = await emp(id2);
+    expect(e2.accountState).toBe('pending');
+    expect((ok(await req(ctx, 'POST', `${M}/nhan-vien/${id2}/ngung`, { version: e2.version, active: false }))).accountState).toBe('none');
+    // Dùng lại hồ sơ đã khoá → Chờ cấp; màn mở khoá đúng người dùng cũ rồi ghi → hết dấu khoá
+    e = ok(await req(ctx, 'POST', `${M}/nhan-vien/${id}/ngung`, { version: e.version, active: false }));
+    expect(e.accountState).toBe('locked');
+    e = ok(await req(ctx, 'POST', `${M}/nhan-vien/${id}/ngung`, { version: e.version, active: true }));
+    expect([e.accountState, e.userId]).toEqual(['pending', userId]);
+    ok(await req(ctx, 'POST', `/api/v1/users/${userId}/unlock`, { reason: 'Dùng lại hồ sơ NV801' }));
+    e = ok(await req(ctx, 'POST', `${M}/nhan-vien/${id}/tai-khoan`, { id, version: e.version, userId, accountRole: null })).employee;
+    expect([e.accountState, e.accountLockedAt, e.userId]).toEqual(['pending', null, userId]);
   });
 });

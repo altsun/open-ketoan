@@ -80,7 +80,7 @@ export async function setAccess(tx: Tx, id: string, version: number, v: { positi
 /** Ghi kết quả cấp của lõi: người dùng, vai + nơi làm việc đã gán, id các lần gán, trạng thái. Trả số dòng đổi — 0 khi phiên bản lệch. */
 export async function setGrant(tx: Tx, id: string, version: number, v: { userId: string; accountRole: string | null; accountScope: string[]; assignmentIds: string[]; state: AccountState }, actor: string): Promise<number> {
   const r = await sql`UPDATE mod_nhan_su.employees SET user_id = ${v.userId}, account_role = ${v.accountRole}, account_scope = ${v.accountScope}::text[],
-    assignment_ids = ${v.assignmentIds}::text[], account_state = ${v.state}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
+    assignment_ids = ${v.assignmentIds}::text[], account_state = ${v.state}, account_locked_at = NULL, account_locked_by = NULL, account_revoke_from = NULL, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
     WHERE id = ${id}::bigint AND row_version = ${version}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
 }
@@ -89,4 +89,28 @@ export async function setGrant(tx: Tx, id: string, version: number, v: { userId:
 export async function unitCodes(tx: Tx): Promise<{ code: string; isActive: boolean }[]> {
   return (await sql<{ code: string; is_active: boolean | null }>`SELECT code, is_active FROM bizcity_read.branches`.execute(tx)).rows
     .map((r) => ({ code: r.code, isActive: r.is_active !== false }));
+}
+
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng hồ sơ → chờ thu hồi vai và khoá người dùng (đóng góp)
+/** Đặt trạng thái tài khoản khi hồ sơ thôi làm / dùng lại, cùng ngày phải khoá; tăng phiên bản để màn đang mở hồ sơ phải tải lại. */
+export async function setExitState(tx: Tx, id: string, state: AccountState, revokeFrom: string | null, actor: string): Promise<void> {
+  await sql`UPDATE mod_nhan_su.employees SET account_state = ${state}, account_revoke_from = ${revokeFrom}::date, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
+    WHERE id = ${id}::bigint`.execute(tx);
+}
+
+/** Ghi đã thu hồi vai và khoá người dùng ở lõi: bỏ vai / nơi làm việc / id lần gán đã cấp; user_id giữ nguyên. Trả số dòng đổi — 0 khi phiên bản lệch. */
+export async function setLocked(tx: Tx, id: string, version: number, actor: string): Promise<number> {
+  const r = await sql`UPDATE mod_nhan_su.employees SET account_state = 'locked', account_role = NULL, account_scope = '{}', assignment_ids = '{}',
+    account_locked_at = now(), account_locked_by = ${actor}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
+    WHERE id = ${id}::bigint AND row_version = ${version} AND account_state = 'revoke'`.execute(tx);
+  return Number(r.numAffectedRows ?? 0);
+}
+
+/** Hồ sơ có tài khoản đã tới ngày phải khoá mà chưa khoá (Việc cần làm), trong phạm vi chi nhánh (null = cả đơn vị). */
+export async function lockOverdueList(tx: Tx, today: string, branches: readonly string[] | null): Promise<{ id: string; code: string; full_name: string; revoke_from: string | null }[]> {
+  return (await sql<{ id: string; code: string; full_name: string; revoke_from: string | null }>`SELECT id::text, code, full_name, account_revoke_from::text AS revoke_from
+    FROM mod_nhan_su.employees
+    WHERE account_state = 'revoke' AND (account_revoke_from IS NULL OR account_revoke_from <= ${today}::date)
+      AND (${branches === null} OR branch_code = ANY(${[...(branches ?? [])]}::text[]))
+    ORDER BY account_revoke_from NULLS FIRST, code`.execute(tx)).rows;
 }
