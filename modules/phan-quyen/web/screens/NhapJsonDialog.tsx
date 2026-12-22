@@ -11,7 +11,7 @@ import { docJson, lapKeHoachNhap, type KeHoachNhom, type QuyenJson } from '../li
 
 const VIEC_TEXT: Record<KeHoachNhom['viec'], string> = { tao: 'Tạo mới', 'cap-nhat': 'Đổi luật', giu: 'Không đổi', 'bo-qua': 'Bỏ qua' };
 
-export function NhapJsonDialog({ preset, existing, perms, onClose, onDone, title = 'Nhập nhóm quyền từ JSON' }: {
+export function NhapJsonDialog({ preset, existing, perms, onClose, onDone, title = 'Nhập vai trò từ JSON' }: {
   preset?: QuyenJson; existing: RoleDetail[]; perms: MatrixPermission[]; onClose: () => void; onDone: () => void; title?: string;
 }) {
   const api = useApi();
@@ -22,7 +22,7 @@ export function NhapJsonDialog({ preset, existing, perms, onClose, onDone, title
   const tenQ = (k: string) => perms.find((p) => p.key === k)?.label ?? k;
 
   return (
-    <WriteDialog title={title} confirmLabel={lam.length ? `Ghi ${lam.length} nhóm` : 'Không có gì để ghi'} valid={lam.length > 0}
+    <WriteDialog title={title} confirmLabel={lam.length ? `Ghi ${lam.length} vai trò` : 'Không có gì để ghi'} valid={lam.length > 0}
       needPassword={plan.some((p) => p.coRuiRoCao)} onClose={onClose}
       onSubmit={async (v) => {
         for (const p of lam) {

@@ -15,7 +15,7 @@ import { docLichSu, gio, KHOA_LICH_SU, tenNguoi, type LichSuDong as Item } from 
 
 /** Một dòng hiển thị: một việc, hoặc nhiều luật cùng nhóm, cùng người, cùng giây gộp lại. */
 interface Dong { key: string; at: string; ai: string; cau: string; quyen: string[] }
-const LOAI = [{ v: '', l: 'Mọi thay đổi' }, { v: 'tk', l: 'Tài khoản' }, { v: 'nhom', l: 'Nhóm quyền' }];
+const LOAI = [{ v: '', l: 'Mọi thay đổi' }, { v: 'tk', l: 'Tài khoản' }, { v: 'nhom', l: 'Vai trò' }];
 const VIEC_TK = new Set(['assigned', 'revoked', 'primary_role_changed']);
 export function NhatKyTab() {
   const api = useApi();
@@ -46,18 +46,18 @@ export function NhatKyTab() {
       const truoc = ra[ra.length - 1];
       if (luat && truoc?.key.startsWith(goc)) {
         truoc.quyen.push(nhanLuat);
-        truoc.cau = `${them ? 'Thêm' : 'Gỡ'} ${truoc.quyen.length} quyền ${them ? 'vào' : 'khỏi'} nhóm ${tenNhom(x.role)}`;
+        truoc.cau = `${them ? 'Thêm' : 'Gỡ'} ${truoc.quyen.length} quyền ${them ? 'vào' : 'khỏi'} vai trò ${tenNhom(x.role)}`;
         continue;
       }
       const cau = ({
-        assigned: `Giao nhóm ${tenNhom(x.role)} cho ${tenTk(x.user_id)} — ${noi(x)}`,
-        revoked: `Thu hồi nhóm ${tenNhom(x.role)} của ${tenTk(x.user_id)} — ${noi(x)}`,
-        primary_role_changed: `Đổi nhóm chính của ${tenTk(x.user_id)}: ${tenNhom(x.prev_role)} → ${tenNhom(x.role)}`,
-        rule_added: `Thêm quyền ${nhanLuat} vào nhóm ${tenNhom(x.role)}`,
-        rule_removed: `Gỡ quyền ${nhanLuat} khỏi nhóm ${tenNhom(x.role)}`,
-        role_created: `Tạo nhóm ${tenNhom(x.role)}`,
-        role_updated: `Sửa nhóm ${tenNhom(x.role)}`,
-        role_archived: `Ngừng dùng nhóm ${tenNhom(x.role)}`,
+        assigned: `Giao vai trò ${tenNhom(x.role)} cho ${tenTk(x.user_id)} — ${noi(x)}`,
+        revoked: `Thu hồi vai trò ${tenNhom(x.role)} của ${tenTk(x.user_id)} — ${noi(x)}`,
+        primary_role_changed: `Đổi vai trò chính của ${tenTk(x.user_id)}: ${tenNhom(x.prev_role)} → ${tenNhom(x.role)}`,
+        rule_added: `Thêm quyền ${nhanLuat} vào vai trò ${tenNhom(x.role)}`,
+        rule_removed: `Gỡ quyền ${nhanLuat} khỏi vai trò ${tenNhom(x.role)}`,
+        role_created: `Tạo vai trò ${tenNhom(x.role)}`,
+        role_updated: `Sửa vai trò ${tenNhom(x.role)}`,
+        role_archived: `Ngừng dùng vai trò ${tenNhom(x.role)}`,
       } as Record<string, string>)[x.kind] ?? `${x.kind} ${tenNhom(x.role)}`;
       ra.push({ key: `${goc}|${x.hid}`, at: x.at, ai, cau, quyen: luat ? [nhanLuat] : [] });
     }
@@ -69,7 +69,7 @@ export function NhatKyTab() {
     <div className="card card-body">
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 12 }}>
         <h3 style={{ margin: 0, flex: 1 }}>Nhật ký thay đổi quyền</h3>
-        <input className="input" style={{ maxWidth: 260 }} placeholder="Tìm người, nhóm, quyền…" value={tim} onChange={(e) => setTim(e.target.value)} />
+        <input className="input" style={{ maxWidth: 260 }} placeholder="Tìm người, vai trò, quyền…" value={tim} onChange={(e) => setTim(e.target.value)} />
         <select className="select" style={{ width: 'auto' }} value={loai} onChange={(e) => setLoai(e.target.value)}>
           {LOAI.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}
         </select>

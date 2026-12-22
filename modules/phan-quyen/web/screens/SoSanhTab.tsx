@@ -79,21 +79,21 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
     const ns = nguonNhanVien(o.perm, h.roles.map((code) => ({ nhan: nhanVai(code), o: roleByCode.get(code) ? oNhom(matrix.data!, roleByCode.get(code)!.id) : () => 'none' as Cell })));
     if (ns.cam.length) return `Cấm bởi ${ns.cam.join(', ')} (Cấm thắng mọi luật Cho)`;
     if (ns.cho.length) return `Có từ ${ns.cho.join(', ')} → toàn đơn vị`;
-    return c.o(o.perm) === 'allow' ? 'Có từ luật Cho riêng của người này' : 'Không nhóm nào của người này có quyền này';
+    return c.o(o.perm) === 'allow' ? 'Có từ luật Cho riêng của người này' : 'Không vai trò nào của người này có quyền này';
   })();
 
   return (
     <div className="card" style={{ padding: 16 }}>
       <div className="row" style={{ alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách nhóm quyền">←</button>
+        <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách vai trò">←</button>
         <h3 style={{ margin: 0, flex: 1 }}>So sánh quyền</h3>
-        <button type="button" className={`btn btn-sm${cheDo === 'nhom' ? ' btn-primary' : ''}`} onClick={() => { setCheDo('nhom'); setO(null); }}>Nhóm quyền</button>
+        <button type="button" className={`btn btn-sm${cheDo === 'nhom' ? ' btn-primary' : ''}`} onClick={() => { setCheDo('nhom'); setO(null); }}>Vai trò</button>
         <button type="button" className={`btn btn-sm${cheDo === 'nhan-vien' ? ' btn-primary' : ''}`} onClick={() => { setCheDo('nhan-vien'); setO(null); }}>Nhân viên</button>
         <button type="button" className="btn btn-sm" disabled={!cot.length} onClick={() => taiTep(`so-sanh-quyen-${new Date().toISOString().slice(0, 10)}.csv`, csvSoSanh(nhom, cot))}>Xuất Excel</button>
       </div>
       <div className="row" style={{ alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <select className="input" style={{ minWidth: 260 }} value="" onChange={(e) => them(e.target.value)}>
-          <option value="">+ {cheDo === 'nhom' ? 'Thêm nhóm quyền' : 'Thêm người'}</option>
+          <option value="">+ {cheDo === 'nhom' ? 'Thêm vai trò' : 'Thêm người'}</option>
           {luaChon.map((x) => <option key={x.id} value={x.id}>{x.nhan}</option>)}
         </select>
         <input className="input" placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
@@ -102,7 +102,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
         </label>
       </div>
 
-      {!cot.length ? <Empty text={cheDo === 'nhom' ? 'Chọn từ hai nhóm quyền để so sánh' : 'Chọn từ hai người để so sánh'} /> : (
+      {!cot.length ? <Empty text={cheDo === 'nhom' ? 'Chọn từ hai vai trò để so sánh' : 'Chọn từ hai người để so sánh'} /> : (
         <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 330px)', border: '1px solid #e2e8f0', borderRadius: 6 }}>
           <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead style={{ position: 'sticky', top: 0, background: '#f1f5f9', zIndex: 1 }}>

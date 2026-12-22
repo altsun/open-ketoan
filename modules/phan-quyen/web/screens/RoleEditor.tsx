@@ -132,7 +132,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   );
   if (matrix.isLoading || screens.isLoading || (role && !role.system && !moi && detail.isLoading)) return <Loading />;
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
-  if (!m || !role) return <ErrorBox error="Không tìm thấy nhóm quyền" />;
+  if (!m || !role) return <ErrorBox error="Không tìm thấy vai trò" />;
   const readOnly = role.system || !role.isActive;
   const tenHien = ten ?? roleLabel(role);
   const setPairs = (pairs: [string, boolean][]) => setWant((prev) => {
@@ -159,14 +159,14 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
     setSaving(true); setLoi(null);
     try {
       if (moi) {
-        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm nhóm quyền' });
+        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm vai trò' });
         await onTao?.(toTenantKey(ma));
       } else if (plan) {
         await suaNhom(api, role.code, {
           ...(doiTen ? { label: ten!.trim() } : {}),
           them: plan.ops.flatMap((op) => (op.kind === 'remove' ? [] : [{ permission: op.permission, effect: op.kind }])),
           go: plan.ops.flatMap((op) => (op.kind === 'remove' ? [op.rule.id] : [])),
-          reason: `Sửa nhóm quyền ${role.label}`,
+          reason: `Sửa vai trò ${role.label}`,
         });
       }
       setWant(new Map());
@@ -207,14 +207,14 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
     <div className="card card-body" style={{ paddingBottom: 0 }}>
       <ThanhDinh onCao={setDinh}>
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách nhóm quyền">←</button>
+        <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách vai trò">←</button>
         <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{moi ? 'Thêm phân quyền' : readOnly ? 'Xem phân quyền' : 'Sửa phân quyền'}</h2>
         <input className="input" style={{ maxWidth: 260, marginLeft: 'auto' }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
         {mk.nut}
         {!moi ? <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: FS.body, cursor: 'pointer' }}>
           <input type="checkbox" checked={chiCo} onChange={(e) => setChiCo(e.target.checked)} /> Chỉ hiện quyền đã cấp
         </label> : null}
-        {!moi ? <button type="button" className="btn btn-sm" onClick={xuat} title="Tải nhóm quyền này dạng JSON">Xuất JSON</button> : null}
+        {!moi ? <button type="button" className="btn btn-sm" onClick={xuat} title="Tải vai trò này dạng JSON">Xuất JSON</button> : null}
         {!readOnly ? <button type="button" className="btn btn-primary btn-sm" disabled={!duocLuu || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button> : null}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginTop: 12 }}>
@@ -224,7 +224,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
           <input className="input" style={{ width: '100%' }} placeholder="Nhập tên" value={tenHien} readOnly={readOnly} onChange={(e) => setTen(e.target.value)} /></label>
       </div>
       </ThanhDinh>
-      {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Nhóm <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
+      {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Vai trò <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
       {loi ? <ErrorBox error={loi} /> : null}
       <div style={{ marginTop: 14, paddingBottom: 14 }}>
         {bangNode}
@@ -345,7 +345,7 @@ function O({ p, ctx, nhan }: { p: MatrixPermission; ctx: Ctx; nhan?: string }) {
   const src = ctx.source(p.key);
   const on = ctx.now(p.key);
   const bg = ctx.denied(p.key) ? CAM_BG : ctx.cam && on ? CAM_BG : src === 'rieng' ? OK_BG : src === 'san' ? SAN_BG : undefined;
-  const why = ctx.cam ? (on ? ' — đang CẤM' : '') : ctx.denied(p.key) ? ' — đang bị CẤM' : src === 'rieng' ? ' — Cho riêng của nhóm' : src === 'san' ? ' — có sẵn từ vai trò nền / kéo theo (bỏ tick = thêm Cấm)' : '';
+  const why = ctx.cam ? (on ? ' — đang CẤM' : '') : ctx.denied(p.key) ? ' — đang bị CẤM' : src === 'rieng' ? ' — Cho riêng của vai trò' : src === 'san' ? ' — có sẵn từ vai trò nền / kéo theo (bỏ tick = thêm Cấm)' : '';
   return (
     <label title={`${p.label}${ctx.nguon && on ? ` — có từ: ${ctx.nguon(p.key)}` : ""}${why}${p.risk === 'high' ? ' — quyền nhạy cảm: Cho cần nhập lại mật khẩu' : ''}`}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 6px', borderRadius: 4, background: bg,

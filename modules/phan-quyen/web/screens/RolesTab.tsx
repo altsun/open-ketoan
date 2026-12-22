@@ -69,9 +69,9 @@ export function RolesTab() {
 
   const tenantRoles = (roles.data ?? []).filter((r) => !laRieng(r.code));
   const rows: Row[] = [
-    { kind: 'group', key: 'tenant', label: 'Nhóm của đơn vị' },
+    { kind: 'group', key: 'tenant', label: 'Vai trò của đơn vị' },
     ...(tenantRoles.length ? tenantRoles.map((role): Row => ({ kind: 'tenant', role })) : [{ kind: 'group', key: 'tenant-empty', label: <span className="muted" style={{ fontWeight: 400 }}>Chưa có — bấm + Thêm.</span> } as Row]),
-    { kind: 'group', key: 'system', label: <>Nhóm mặc định <span className="muted" style={{ fontWeight: 400 }}>· chỉ xem, muốn sửa thì Nhân bản</span></> },
+    { kind: 'group', key: 'system', label: <>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>· chỉ xem, muốn sửa thì Nhân bản</span></> },
     ...(matrix.data?.roles ?? []).filter((r) => r.system).map((role): Row => ({ kind: 'system', role })),
   ];
   /** Mã nhóm ở bảng quyền: nhóm của đơn vị dạng tenant:<id>, nhóm mặc định giữ id gốc. */
@@ -85,7 +85,7 @@ export function RolesTab() {
       {/* Nhóm mặc định: nền chìm, chữ nhạt — nhìn là biết không sửa được. */}
       <style>{'tr.pq-chi-xem td { background: #f3f4f6 !important; color: #6b7280; } tr.pq-chi-xem td a { color: #4b5563; }'}</style>
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Danh sách phân quyền</h3>
+        <h3 style={{ margin: 0, flex: 1 }}>Danh sách vai trò</h3>
         {chonMau ? (
           <select className="select" style={{ width: 'auto' }} value="" autoFocus onBlur={() => setChonMau(false)} onChange={(e) => { setChonMau(false); dungMau(e.target.value); }}>
             <option value="">— chọn mẫu —</option>
@@ -123,16 +123,16 @@ export function RolesTab() {
         ]} />
       )}
 
-      {xem ? <XemQuyen tieuDe={`Quyền của nhóm ${xem.ten}`} co={new Set(coCua(xem.id))} nguon={() => xem.ten} onClose={() => setXem(null)} /> : null}
-      {nhap && matrix.data ? <NhapJsonDialog title="Nhập nhóm quyền từ JSON" existing={nhap} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
+      {xem ? <XemQuyen tieuDe={`Quyền của vai trò ${xem.ten}`} co={new Set(coCua(xem.id))} nguon={() => xem.ten} onClose={() => setXem(null)} /> : null}
+      {nhap && matrix.data ? <NhapJsonDialog title="Nhập vai trò từ JSON" existing={nhap} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
 
       {tat ? (
-        <WriteDialog title={`${tat.isActive ? 'Vô hiệu' : 'Bật lại'} nhóm ${tat.label}`} confirmLabel={tat.isActive ? 'Vô hiệu' : 'Bật lại'} onClose={() => setTat(null)}
+        <WriteDialog title={`${tat.isActive ? 'Vô hiệu' : 'Bật lại'} vai trò ${tat.label}`} confirmLabel={tat.isActive ? 'Vô hiệu' : 'Bật lại'} onClose={() => setTat(null)}
           onSubmit={async (v) => {
             await api.patch(`/api/v1/roles/${tat.id}`, { isActive: !tat.isActive, version: tat.version, reason: v.reason });
             await refresh();
           }}>
-          <p>{tat.isActive ? `${tat.holders} người đang giữ nhóm này sẽ mất các quyền của nhóm.` : 'Người đang giữ nhóm nhận lại quyền của nhóm.'}</p>
+          <p>{tat.isActive ? `${tat.holders} người đang giữ vai trò này sẽ mất các quyền của vai trò.` : 'Người đang giữ vai trò nhận lại quyền của nhóm.'}</p>
         </WriteDialog>
       ) : null}
     </div>

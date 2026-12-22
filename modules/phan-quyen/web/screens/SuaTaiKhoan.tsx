@@ -186,7 +186,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
   if (hop === 'rieng') return <RoleEditor hop={`Quyền riêng — ${u.fullName}`} roleId={rieng ? `tenant:${rieng.id}` : MOI} onClose={() => setHop(null)} onTao={ganRieng}
     san={rieng ? undefined : { ma: maRieng(u.id), ten: `Quyền riêng: ${u.fullName}`, co: [] }} />;
   if (hop === 'xem' && thucTe) return <XemQuyen tieuDe={`Quyền thực tế — ${u.fullName}`} co={thucTe.co} nguon={thucTe.nguon} onClose={() => setHop(null)} />;
-  if (hop && hop !== 'xem' && hop !== 'rieng') return <XemQuyen tieuDe={`Quyền của nhóm ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)} />;
+  if (hop && hop !== 'xem' && hop !== 'rieng') return <XemQuyen tieuDe={`Quyền của vai trò ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)} />;
   const timV = boDau(qVai.trim());
   const dongVai = (ma: string, nhan: ReactNode, tick: ReactNode, nut: ReactNode) => (
     <div key={ma} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderBottom: `1px solid ${VIEN}` }}>
@@ -205,10 +205,10 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose }: { u: TaiKhoan; cua: 
         <Field label="Email"><input className="input" value={u.email} readOnly /></Field>
         <Field label="Trạng thái"><input className="input" value={u.isActive ? 'Hoạt động' : 'Đã khoá'} readOnly /></Field>
       </div>
-      {chu ? <div style={{ gridColumn: '1 / -1' }}><Field label="Phân quyền"><input className="input" value="Chủ đơn vị — mọi quyền, toàn đơn vị" readOnly /></Field></div> : (
+      {chu ? <div style={{ gridColumn: '1 / -1' }}><Field label="Vai trò"><input className="input" value="Chủ đơn vị — mọi quyền, toàn đơn vị" readOnly /></Field></div> : (
         <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 4 }}>
           <div>
-            <div style={{ fontWeight: 600, marginBottom: 6 }}>Phân quyền <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Vai trò <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
               <input className="input" style={{ flex: 1 }} placeholder="Tìm vai trò…" value={qVai} onChange={(e) => setQVai(e.target.value)} />
               <button type="button" className="btn btn-sm" title="Thêm nhanh vai trò mới (tạo xong tự tick)" onClick={() => setHop('moi')}>+</button>
@@ -287,7 +287,7 @@ export function ThemTaiKhoan({ onClose, mau }: { onClose: () => void; mau?: MauT
     <Modal title={mau ? `Nhân bản tài khoản ${mau.u.fullName}` : 'Thêm tài khoản'} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={!duoc || ghi.ban} onClick={() => void them()}>{ghi.ban ? 'Đang lưu…' : 'Lưu'}</button>}>
       <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} /></Field>
       <Field label="Tên tài khoản"><input className="input" value={ten} onChange={(e) => setTen(e.target.value)} /></Field>
-      <Field label="Phân quyền">
+      <Field label="Vai trò">
         <select className="select" value={vai} onChange={(e) => setVai(e.target.value)}>{Object.entries(ROLE_TEXT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </Field>
       {!loi ? <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự"><input className="input" type="text" autoComplete="off" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} /></Field> : null}

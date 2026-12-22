@@ -66,7 +66,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
           rowClassName={(u) => (u.isActive ? '' : 'muted')} columns={[
           { key: 'fullName', header: 'Tên tài khoản', render: (u) => <a href="#" onClick={(e) => { e.preventDefault(); setSua(u.id); }}>{u.fullName}</a> },
           { key: 'email', header: 'Email' },
-          { key: 'nhom', header: 'Phân quyền', value: nhomCua },
+          { key: 'nhom', header: 'Vai trò', value: nhomCua },
           { key: 'noi', header: 'Chi nhánh làm việc', value: (u) => noiDs(u).join(', ') },
           { key: 'isActive', header: 'Trạng thái', value: (u) => (u.isActive ? 'Hoạt động' : 'Đã khoá'), render: (u) => <span className={`badge ${u.isActive ? 'badge-ok' : ''}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span> },
           { key: 'createdAt', header: 'Ngày tạo', type: 'datetime', hidden: true, value: (u) => u.createdAt ?? '' },

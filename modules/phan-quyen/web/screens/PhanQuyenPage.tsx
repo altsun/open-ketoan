@@ -11,7 +11,7 @@ import { NhatKyTab } from './NhatKyTab';
 type Tab = 'nguoi-dung' | 'vai-tro' | 'nhat-ky';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'nguoi-dung', label: 'Danh sách tài khoản' },
-  { key: 'vai-tro', label: 'Phân quyền' },
+  { key: 'vai-tro', label: 'Danh sách vai trò' },
   { key: 'nhat-ky', label: 'Nhật ký' },
 ];
 
