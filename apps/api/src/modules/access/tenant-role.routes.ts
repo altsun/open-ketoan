@@ -16,7 +16,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
 import { defineAction, registerActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
@@ -35,6 +35,11 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.get('/api/v1/roles/matrix', {
     preHandler: admin, schema: { tags, summary: 'Ma trận quyền × vai trò (Có / Cấm / —) cho Role Editor' },
     handler: async (req) => ok(await tenantRoleService.matrix(authOf(req))),
+  });
+  // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — danh mục quyền (chỉ tên quyền, không vai trò) cho hộp "Quyền của tôi" của mọi người đăng nhập (đóng góp)
+  r.get('/api/v1/roles/catalog', {
+    preHandler: requireAuthenticated(), schema: { tags, summary: 'Danh mục quyền (khoá, tên, phân hệ) — không kèm vai trò' },
+    handler: async () => ok({ permissions: tenantRoleService.catalog() }),
   });
   // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): :id là số ⇒ chi tiết của app (ngừng dùng); là mã ⇒ core.roles.get
   const laSo = (x: string) => /^\d+$/.test(x);

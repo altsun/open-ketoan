@@ -236,7 +236,8 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
 /** Hộp bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
 export function XemQuyen({ tieuDe, co, nguon, onClose }: { tieuDe: string; co: ReadonlySet<string>; nguon: (k: string) => string; onClose: () => void }) {
   const api = useApi();
-  const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
+  // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ cần danh mục quyền ⇒ /roles/catalog, ai đăng nhập cũng xem được (Quyền của tôi) (đóng góp)
+  const matrix = useQuery({ queryKey: ['phan-quyen', 'catalog'], queryFn: () => api.get<Pick<MatrixData, 'permissions'>>('/api/v1/roles/catalog') });
   const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
   const [q, setQ] = useState('');
   const mk = useMoKhoi(q);

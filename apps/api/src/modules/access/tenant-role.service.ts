@@ -92,6 +92,10 @@ export const tenantRoleService = {
 
   // [2026-11-06 07:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (PHASE-030 22 đề xuất #7): ma trận "ai được làm gì" — hàng = quyền trong sổ, cột = vai trò hệ thống + vai trò của đơn vị, ô = Có / Cấm / —; tính bằng batchAuthorize trên VAI TRÒ (một lần gán giả toàn đơn vị)
   /** Ma trận quyền × vai trò cho Role Editor. Ô: allow (Có) · deny (Cấm) · không có trong cả hai danh sách (—). */
+  /** Danh mục quyền theo mã nguồn (dùng chung cho ma trận và hộp "Quyền của tôi"). */
+  catalog() {
+    return codePermissions().map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk ?? 'low', resource: d.resource ?? null, operation: d.operation ?? null }));
+  },
   async matrix(auth: AuthContext) {
     const defs = codePermissions();
     const catalog = buildCatalog(defs);
@@ -113,7 +117,7 @@ export const tenantRoleService = {
       cells[roleId] = { allow: allow.sort(), deny: deny.sort() };
     }
     return {
-      permissions: defs.map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk ?? 'low', resource: d.resource ?? null, operation: d.operation ?? null })),
+      permissions: tenantRoleService.catalog(),
       roles: [
         ...[...systemRoles().values()].map((r) => ({ id: r.id, code: r.code, label: r.label, kind: 'system', isActive: true, baseRole: null as Role | null, system: true })),
         ...trs.map((t) => ({ id: `${TENANT_ROLE_PREFIX}${t.id}`, code: t.code, label: t.label, kind: t.kind, isActive: t.is_active, baseRole: t.base_role, system: false })),
