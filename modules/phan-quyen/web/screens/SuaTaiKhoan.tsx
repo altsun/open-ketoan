@@ -254,7 +254,10 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
               <>
                 <input className="input" style={{ width: '100%', marginBottom: 6 }} placeholder="Tìm chi nhánh…" value={q} onChange={(e) => setQ(e.target.value)} />
                 <div style={{ height: HOP_CAO, overflow: 'auto', border: `1px solid ${VIEN}`, borderRadius: 6, padding: '4px 8px' }}>{cay.goc.flatMap(dong)}</div>
-                <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>{tomTat(cay.nut, chon)}</div>
+                {/* [2026-12-23 12:25 AM Nguyễn Văn Thủy] HT12-CHUAN — tích vai trò mà chưa chọn nơi làm việc ⇒ nhắc đỏ ngay tại ô (vai trò chưa có tác dụng) (đóng góp) */}
+                {chon.size === 0 && chonVai.size > 0
+                  ? <div style={{ marginTop: 4, fontSize: 12, color: '#c62828' }}>Chưa chọn chi nhánh — vai trò chưa có tác dụng. Chọn chi nhánh hoặc tích Toàn đơn vị.</div>
+                  : <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>{tomTat(cay.nut, chon)}</div>}
               </>
             )}
           </div>
@@ -274,11 +277,11 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi }: { u: TaiKhoan; 
 /** Tài khoản mẫu khi Nhân bản: chép nhóm chính, các nhóm được gán (cùng nơi làm việc) và Toàn đơn vị — trừ Quyền riêng. */
 export interface MauTaiKhoan { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[] }
 
-/** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
+/** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Thêm mới mặc định Toàn đơn vị (tích vai trò là có tác dụng ngay). Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
 export function ThemTaiKhoan({ onClose, mau, toanDonVi }: { onClose: () => void; mau?: MauTaiKhoan; toanDonVi: string[] }) {
   const u: TaiKhoan = { id: '', email: '', fullName: '', role: mau && mau.u.role !== 'owner' ? mau.u.role : 'staff', isActive: true };
   const cua = (mau?.cua ?? []).filter((p) => p.ma !== 'owner' && !(p.ma && laRieng(p.ma)));
-  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: !!mau?.toanDonVi.includes(String(mau.u.id)), tu: mau?.u.fullName }} />;
+  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : true, tu: mau?.u.fullName }} />;
 }
 
 function MatKhauTam({ tam, onClose }: { tam: string; onClose: () => void }) {

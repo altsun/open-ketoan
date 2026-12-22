@@ -140,9 +140,19 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
     for (const [k, v] of pairs) { if (base(k) === v) next.delete(k); else next.set(k, v); }
     return next;
   });
+  // [2026-12-23 12:20 AM Nguyễn Văn Thủy] HT12-CHUAN — tick quyền nhạy cảm chỉ hỏi một câu xác nhận, không đòi mật khẩu; Không ⇒ vẫn tick các quyền còn lại (đóng góp)
+  /** Sắp Cho quyền nhạy cảm (rủi ro cao) chưa có ⇒ hỏi một lần; người dùng bấm Huỷ thì bỏ riêng các quyền đó ra. */
+  const hoiNhayCam = (keys: string[], v: boolean): string[] => {
+    if (!v || cam) return keys;
+    const nhay = keys.filter((k) => !now(k) && m.permissions.find((p) => p.key === k)?.risk === 'high');
+    if (!nhay.length) return keys;
+    const ten = nhay.slice(0, 8).map((k) => `• ${m.permissions.find((p) => p.key === k)?.label ?? k}`).join('\n');
+    const them = nhay.length > 8 ? `\n… và ${nhay.length - 8} quyền khác` : '';
+    return window.confirm(`Quyền nhạy cảm:\n${ten}${them}\n\nBạn có muốn cấp không?`) ? keys : keys.filter((k) => !nhay.includes(k));
+  };
   const ctx: Ctx = {
     readOnly, cam, now,
-    set: (keys, v) => setPairs(keys.map((k) => [k, v])),
+    set: (keys, v) => setPairs(hoiNhayCam(keys, v).map((k) => [k, v])),
     changed: (k) => !moi && want.has(k),
     denied: (k) => !moi && !cam && !want.has(k) && cellOf(m, role.id, k) === 'deny',
     source: (k) => (moi || cam || want.has(k) ? null : sourceOf(m, role, detail.data, k)),
