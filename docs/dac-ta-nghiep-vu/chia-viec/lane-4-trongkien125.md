@@ -33,7 +33,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-11 | Đơn vị nào khoá được kỳ, đơn vị nào còn vướng | BL-02, BL-08 | UAT56 | ✅ <!-- [2026-12-22 08:26 AM kiennt] BL-11 — xong: #2395 (UAT56 đạt) (đóng góp) --> |
-| BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 |🟡 <!-- [2026-12-22 08:39 AM kiennt] BL-12 — đang làm, giữ chỗ ở CLAIMS (đóng góp) --> |
+| BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 | ✅ <!-- [2026-12-22 09:04 AM kiennt] BL-12 — xong: #2402 (UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 đạt) (đóng góp) --> |
 
 ## D. Trạng thái dữ liệu và nhật ký
 
