@@ -179,6 +179,7 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | `AUTHZ_OWN_DOCUMENT_ONLY` | `FORBIDDEN` | Chỉ thao tác trên phiếu do mình lập | `auth.ts` |
 | `AUTHZ_SELF_ASSIGN` · `AUTHZ_ROLE_EXCEEDS_GRANTOR` | `FORBIDDEN` | Tự gán vai cho mình; vai có quyền người gán không có | `role-assignment.service.ts` |
 | `AUTHZ_LAST_OWNER` | `CONFLICT` | Phải còn ít nhất một chủ sở hữu | `access.service.ts` |
+| `AUTHZ_SEPARATION` <!-- [2026-12-22 01:38 PM Johnny Chu - Chu Hoàng Anh] L1-17 — mã mới của lõi 0.9.9 --> | `FORBIDDEN` | Người lập không tự duyệt chứng từ của mình (tách nhiệm, ADR-0021 D2) | lõi `@bizcity/contracts` qua `ctx.authz.require` |
 | **Thư viện** | | | |
 | `LIBRARY_BLOCKED` | `VALIDATION_ERROR` | Mục thư viện chặn giá trị; `details.code = LIB-…` | `libraries/context.ts` |
 | `LIBRARY_DISABLED` | `NOT_FOUND` | Đơn vị đã tắt thư viện | `libraries.routes.ts` |
