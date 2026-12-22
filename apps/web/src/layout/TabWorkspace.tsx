@@ -32,6 +32,9 @@ import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
 import { useT } from '@bizcity/web-shell/i18n';
 import { dichMenu, tenMucDich } from './dichMenu';
+// [2026-12-22 02:17 PM Võ Hoàng] S047-50 — hàm thuần của thẻ (xếp, đóng, bỏ lệnh mở, tên thẻ) dùng của lõi dock-kit; chữ của thẻ qua t() (vùng khung); thẻ hiện trạng thái và lý do từ máy chủ (đóng góp)
+import { closeTabs as dongTheLoi, dropParams, moveTab, tabLabel } from '@bizcity/web-shell/dock-kit';
+import { ChipTrangThaiThe, datTrangThaiThe, useTrangThaiCacThe } from '@/lib/trang-thai-the';
 
 interface Tab { pathname: string; search: string; key: number; /** BL-26: mở từ ghế nào (thẻ nhớ từ trước BL-26 không có). */ moTu?: MoTuGhe; /** Mở trong phiên lúc ghế chưa tải xong: tải xong thì ghi ghế đang ngồi. */ choGhe?: boolean }
 
@@ -51,12 +54,8 @@ export function coMan(pathname: string): boolean {
 }
 
 /** Thẻ khôi phục sau tải lại: bỏ lệnh "mở / lập phiếu" trong địa chỉ (?mo, ?moi…) — phiếu đang dở đã được giữ riêng, không mở thêm phiếu trắng. */
-function boLenhMo(search: string) {
-  const q = new URLSearchParams(search);
-  for (const k of ['mo', 'moi', 'nhan-tu', 'tu-hoa-don', 'nhap-excel']) q.delete(k);
-  const r = q.toString();
-  return r ? `?${r}` : '';
-}
+const LENH_MO = ['mo', 'moi', 'nhan-tu', 'tu-hoa-don', 'nhap-excel'] as const;
+const boLenhMo = (search: string) => dropParams(search, LENH_MO);
 export function loadTabs(): Tab[] {
   // Nhúng trong trang quản trị: mỗi khung một màn, không khôi phục thẻ (các khung dùng chung bộ nhớ phiên).
   if (inFrame) return [];
@@ -120,6 +119,23 @@ export function useTheDangMo(): TheMo[] {
   return useSyncExternalStore((f) => { ngheTheMo.add(f); return () => { ngheTheMo.delete(f); }; }, () => theMo, () => theMo);
 }
 
+/**
+ * Đóng các thẻ không giữ (dock-kit `closeTabs`): thẻ đang xem bị đóng ⇒ sang thẻ bên phải, không có thì bên trái, hết thẻ thì về Tổng quan.
+ * Đang xem màn chưa thành thẻ (hộp hỏi khi đủ thẻ) mà đóng thẻ khác ⇒ về Tổng quan như trước.
+ */
+export function dongCacThe(tabs: Tab[], keep: (t: Tab) => boolean, current: string): { tabs: Tab[]; dong: string[]; toi?: string } {
+  const r = dongTheLoi(tabs, keep as Parameters<typeof dongTheLoi>[1], current, '/');
+  const toi = r.goTo !== undefined && !tabs.some((t) => t.pathname === current) ? '/' : r.goTo;
+  return { tabs: r.tabs as Tab[], dong: r.closed, ...(toi !== undefined ? { toi } : {}) };
+}
+/** Tên thẻ (dock-kit `tabLabel`): tên của màn; màn con = tên màn cha gần nhất + phần đuôi; không có ⇒ undefined (thẻ hiện đường dẫn). */
+export function tenTheTu(titles: ReadonlyMap<string, { label: string; code?: string }>, pathname: string): { label: string; code?: string } | undefined {
+  try {
+    const x = tabLabel(pathname, titles);
+    return titles.has(pathname) || x.label !== decodeURIComponent(pathname) ? x : undefined;
+  } catch { return undefined; } // nuot-loi: đường dẫn mã hoá hỏng (%…) ⇒ thẻ hiện đường dẫn thô như cũ
+}
+
 export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactNode }) {
   const location = useLocation();
   const navType = useNavigationType();
@@ -155,18 +171,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   // Kéo thả sắp xếp thẻ: thẻ đang kéo và chỗ thả (trước / sau thẻ nào).
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ pathname: string; after: boolean } | null>(null);
-  const moveTab = (from: string, to: string, after: boolean) => {
-    if (from === to) return;
-    setTabs((list) => {
-      const moving = list.find((t) => t.pathname === from);
-      if (!moving) return list;
-      const rest = list.filter((t) => t.pathname !== from);
-      const idx = rest.findIndex((t) => t.pathname === to);
-      if (idx < 0) return list;
-      rest.splice(after ? idx + 1 : idx, 0, moving);
-      return rest;
-    });
-  };
+  const xepThe = (from: string, to: string, after: boolean) => setTabs((list) => moveTab(list, from, to, after) as Tab[]);
   const endDrag = () => { setDragging(null); setDropAt(null); };
 
   // Tên thẻ: tên chức năng trên menu, kèm mã.
@@ -216,6 +221,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
     const m = moTuRef.current;
     if (m && tabs.some((x) => x.choGhe)) setTabs((list) => list.map((x) => (x.choGhe ? { ...x, moTu: m, choGhe: undefined } : x)));
   }, [gheNgoi?.id, tabs]);
+  const trangThai = useTrangThaiCacThe(); // S047-50: trạng thái + lý do do màn đặt từ máy chủ
   const doiGheVaMo = (d: DongTinhTrang) => { if (!d.gheMo) return; nhoGheDaChon(d.gheMo.ghe.id); workBranch.set(d.gheMo.chiNhanh || cnLam); };
 
   // Đổi địa chỉ → mở / chọn thẻ tương ứng.
@@ -270,30 +276,24 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   }, [menuAt]);
 
   /** Tên thẻ. Trang con (vd hồ sơ NCC /mua-hang/nha-cung-cap/NC100227): tên mục menu cha gần nhất + phần đuôi. */
-  const tenThe = (pathname: string): { label: string; code?: string } | undefined => {
-    const parent = titles.get(pathname) ? undefined : [...titles.keys()].filter((k) => k !== '/' && pathname.startsWith(`${k}/`)).sort((x, y) => y.length - x.length)[0];
-    return titles.get(pathname) ?? (parent ? { label: `${titles.get(parent)!.label} · ${decodeURIComponent(pathname.slice(parent.length + 1))}`, code: titles.get(parent)!.code } : undefined);
-  };
+  const tenThe = (pathname: string) => tenTheTu(titles, pathname);
 
   useEffect(() => { datTheMo(tabs.map((x) => ({ pathname: x.pathname, label: tenThe(x.pathname)?.label ?? x.pathname }))); }); // so sánh trong datTheMo: không đổi thì không báo
 
   const open = (t: Tab) => navigate(t.pathname + t.search, { state: { tab: true } });
   const closeTabs = (keep: (t: Tab) => boolean) => {
-    const rest = tabs.filter(keep);
-    baoDongThe(tabs.filter((t) => !keep(t)).map((t) => t.pathname)); // hộp thoại trong thẻ đóng vẫn giữ (ô mờ ở thanh dưới)
-    setTabs(rest);
-    if (!rest.some((t) => t.pathname === location.pathname)) {
-      // Đóng thẻ đang xem: chuyển sang thẻ bên phải, không có thì bên trái, không còn thẻ nào thì về Tổng quan.
-      const idx = tabs.findIndex((t) => t.pathname === location.pathname);
-      const target = rest[Math.min(idx, rest.length - 1)];
-      navigate(target ? target.pathname + target.search : '/', { state: { tab: true } });
-    }
+    const r = dongCacThe(tabs, keep, location.pathname);
+    baoDongThe(r.dong); // hộp thoại trong thẻ đóng vẫn giữ (ô mờ ở thanh dưới)
+    r.dong.forEach((p) => datTrangThaiThe(p, undefined));
+    setTabs(r.tabs);
+    if (r.toi) navigate(r.toi, { state: { tab: true } });
   };
   const close = (pathname: string) => closeTabs((t) => t.pathname !== pathname);
   /** Hộp hỏi: đóng thẻ đã chọn như đóng tay (phiếu dở trong đó vẫn giữ ở thanh dưới) rồi mở màn đang chờ. */
   const dongVaMo = () => {
     if (!hoiThe || !theDong) return;
     baoDongThe([theDong]);
+    datTrangThaiThe(theDong, undefined);
     setTabs((list) => dongDeMo(list, theDong, { ...hoiThe, key: ++seq, moTu: moTuRef.current, choGhe: !moTuRef.current }));
     setHoiThe(null);
   };
@@ -333,7 +333,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
                 const after = e.clientX > b.left + b.width / 2;
                 if (dropAt?.pathname !== t.pathname || dropAt.after !== after) setDropAt({ pathname: t.pathname, after });
               }}
-              onDrop={(e) => { e.preventDefault(); if (dragging && dropAt) moveTab(dragging, dropAt.pathname, dropAt.after); endDrag(); }}
+              onDrop={(e) => { e.preventDefault(); if (dragging && dropAt) xepThe(dragging, dropAt.pathname, dropAt.after); endDrag(); }}
               onDragEnd={endDrag}
               title={info?.code ? `${info.label} (${info.code})` : info?.label ?? t.pathname}
               onClick={() => open(t)}
@@ -344,14 +344,15 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
               {info?.code && <span className="ws-tab-code">{info.code}</span>}
               {khoa.get(t.pathname) && <span className="badge badge-bad ws-tab-khoa" title={dich(khoa.get(t.pathname)!.viSao.key, khoa.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.khoa_nhan')}</span>}
               {chiXem.get(t.pathname) && <span className="badge badge-info ws-tab-khoa ws-tab-chi-xem" title={dich(chiXem.get(t.pathname)!.viSao.key, chiXem.get(t.pathname)!.viSao.args)}>{dich('bang:ghe.tinh_trang_chi_xem')}</span>}
-              <button className="ws-tab-close" title="Đóng thẻ" onClick={(e) => { e.stopPropagation(); close(t.pathname); }}><X size={13} /></button>
+              <ChipTrangThaiThe tt={trangThai.get(t.pathname)} />
+              <button className="ws-tab-close" title={dich('khung:the.dong')} onClick={(e) => { e.stopPropagation(); close(t.pathname); }}><X size={13} /></button>
             </div>
           );
         })}
         {/* Đóng nhanh: giữ lại thẻ đang xem, đóng mọi thẻ khác — luôn nằm ở cuối dải thẻ (dính bên phải khi dải dài), không hỏi lại. */}
         {tabs.length > 1 && (
-          <button type="button" className="ws-close-others" title="Đóng tất cả thẻ khác, chỉ giữ thẻ đang xem"
-            onClick={() => closeTabs((t) => t.pathname === location.pathname)}><X size={13} /> Đóng thẻ khác</button>
+          <button type="button" className="ws-close-others" title={t('khung:the.nut_dong_khac_tip')}
+            onClick={() => closeTabs((x) => x.pathname === location.pathname)}><X size={13} /> {t('khung:the.nut_dong_khac')}</button>
         )}
       </div>
       {strip}
@@ -409,9 +410,9 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
       )}
       {menuAt && (
         <div className="ws-menu" style={{ left: menuAt.x, top: menuAt.y }} onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => { close(menuAt.pathname); setMenuAt(null); }}>Đóng thẻ này</button>
-          <button onClick={() => { const p = menuAt.pathname; closeTabs((t) => t.pathname === p); setMenuAt(null); }}>Đóng các thẻ khác</button>
-          <button onClick={() => { closeTabs(() => false); setMenuAt(null); }}>Đóng tất cả</button>
+          <button onClick={() => { close(menuAt.pathname); setMenuAt(null); }}>{t('khung:the.dong_nay')}</button>
+          <button onClick={() => { const p = menuAt.pathname; closeTabs((x) => x.pathname === p); setMenuAt(null); }}>{t('khung:the.dong_khac')}</button>
+          <button onClick={() => { closeTabs(() => false); setMenuAt(null); }}>{t('khung:the.dong_tat_ca')}</button>
         </div>
       )}
     </div>
