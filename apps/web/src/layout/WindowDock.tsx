@@ -12,19 +12,17 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { Minus, X, XCircle } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
+import { createDockStore, type DockWin } from '@bizcity/web-shell/dock-kit';
 import { BanGiaoPhieuDo } from './BanGiaoPhieuDo';
 import { chuMay, dangKyTruocKetPhien, khoaTheoNguoi, theoDoiChuMay } from '@/lib/auth';
 // [2026-12-22 11:36 AM Võ Hoàng] BL-24 — bản giữ đi theo người qua máy chủ (`core.draft.*`): đẩy lên khi gõ (gom 1,5 giây), kéo về khi đăng nhập, bàn giao / nhận (đóng góp)
 import { cuaPhieuDo, gopVoiMayChu, quyenBanGiao, thanLuu, tuMayChu, type BanGiu, type PhieuDoHead } from '@/lib/phieu-do-may-chu';
 
-interface Win { id: string; key?: string; label: string; tab: string; minimized: boolean; dirty: boolean; order: number; minimize: () => void; restore: () => void; close: () => void }
-
-let wins: Win[] = [];
-let order = 0;
-const subs = new Set<() => void>();
-const emit = () => { wins = [...wins]; subs.forEach((f) => f()); };
-const subscribe = (f: () => void) => { subs.add(f); return () => subs.delete(f); };
-const snapshot = () => wins;
+// [2026-12-22 02:17 PM Võ Hoàng] S047-50 — kho cửa sổ là `createDockStore` của lõi (dock-kit): thêm / cập nhật / gỡ, thu nhỏ cửa sổ khác cùng thẻ, mở lại theo khoá; lớp phiếu dở (BL-24) giữ ở app; chữ của thanh qua t() (vùng khung) (đóng góp)
+type Win = DockWin;
+/** Kho cửa sổ của thanh dưới (một kho cho cả app). */
+export const khoCuaSo = createDockStore();
+const wins = () => khoCuaSo.snapshot();
 const here = () => `${window.location.pathname}`;
 
 // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — GIỮ HỘP THOẠI QUA TẢI LẠI TRANG / MẤT ĐIỆN: hộp thoại có khai "giu" ghi bản nháp vào
@@ -185,7 +183,7 @@ export function layGiu(kind: string, pathname: string): GiuHopThoai[] { return d
 /** Màn (đường dẫn) có phiếu dở: bản giữ của người đang đăng nhập, hoặc hộp thoại đang mở có thay đổi chưa lưu. */
 export function coPhieuDo(pathname: string): boolean {
   const cung = (tab: string) => tab.split('?')[0] === pathname;
-  return docGiu().some((x) => cung(x.tab)) || wins.some((w) => w.dirty && cung(w.tab));
+  return docGiu().some((x) => cung(x.tab)) || wins().some((w) => w.dirty && cung(w.tab));
 }
 /** Thẻ đang đóng (TabWorkspace báo trước khi gỡ): hộp thoại trong thẻ đó gỡ ra nhưng KHÔNG mất bản giữ. */
 const dongThe = new Set<string>();
@@ -225,7 +223,7 @@ export function useDockWindow(onClose: () => void, dirty = false, key?: string, 
 }
 
 /** Mở lại hộp thoại theo khoá (vd `mh:<id phiếu>`) — bấm mở một phiếu đang mở (đã thu nhỏ) thì đưa nó lên, không mở trùng. */
-export function restoreDock(key: string) { wins.find((w) => w.key === key)?.restore(); }
+export function restoreDock(key: string) { khoCuaSo.restore(key); }
 
 /** Chữ của tiêu đề, các phần cách nhau một dấu cách (nhãn "Nháp", "Nhập ngoài đơn" không dính vào nhau); bỏ chữ của nút. */
 function textOf(el: Node): string {
@@ -247,7 +245,7 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   const tab = loc ? `${loc.pathname}${loc.search}` : here();
   const restore = useCallback(() => {
     // Hộp thoại khác đang mở cùng thẻ: thu nhỏ để không chồng lên nhau.
-    for (const w of wins) if (w.id !== id && !w.minimized && w.tab.split('?')[0] === tab.split('?')[0]) w.minimize();
+    khoCuaSo.yieldTab(id, tab);
     // [2026-11-25 Nguyễn Văn Thủy] mở lại = chuyển thẻ (state.tab), không chạy lại liên kết của thẻ (?moi=… mở phiếu mới đè phiếu đang dở) (đóng góp)
     if (nav && here() !== tab.split('?')[0]) nav(tab, { state: { tab: true } });
     setMin(false);
@@ -255,11 +253,9 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   useEffect(() => {
     if (!top) return;
     // Hộp thoại mới mở: hộp thoại khác đang mở cùng thẻ tự thu nhỏ (không chồng lên nhau).
-    for (const w of wins) if (!w.minimized && w.tab.split('?')[0] === tab.split('?')[0]) w.minimize();
-    wins.push({ id, key, label: '', tab, minimized: false, dirty, order: ++order, minimize: () => setMin(true), restore, close: () => closeRef.current() });
-    emit();
+    khoCuaSo.add({ id, key, label: '', tab, minimized: false, dirty, minimize: () => setMin(true), restore, close: () => closeRef.current() });
     return () => {
-      wins = wins.filter((w) => w.id !== id); emit();
+      khoCuaSo.remove(id);
       // Gỡ vì đóng hẳn → bỏ bản giữ; gỡ vì đóng thẻ / rời trang → giữ lại để mở lại sau.
       if (key && giuRef.current && !dangRoiTrang && !dongThe.has(tab.split('?')[0]!)) boGiu(key);
     };
@@ -269,7 +265,7 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
     if (!top || !key || !giu) return;
     const ghi = () => {
       choGhi.delete(id);
-      const w = wins.find((x) => x.id === id);
+      const w = wins().find((x) => x.id === id);
       try { datGiu({ key, kind: giu.kind, tab, label: w?.label || 'Hộp thoại', dirty, minimized, draft: giu.draft(), at: docGiu().find((x) => x.key === key)?.at ?? Date.now() }); } catch { /* nuot-loi: bản nháp không ghi được (dữ liệu vòng) — hộp thoại vẫn chạy */ }
     };
     choGhi.set(id, ghi);
@@ -279,13 +275,9 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   // Cập nhật tên, trạng thái mỗi lần vẽ (chỉ báo khi có đổi).
   useEffect(() => {
     if (!top) return;
-    const w = wins.find((x) => x.id === id);
-    if (!w) return;
+    if (!wins().some((x) => x.id === id)) return;
     const label = (headRef.current ? textOf(headRef.current) : '').replace(/\s+/g, ' ').trim().slice(0, 70) || 'Hộp thoại';
-    if (w.label !== label || w.minimized !== minimized || w.dirty !== dirty || w.tab !== tab || w.restore !== restore) {
-      Object.assign(w, { label, minimized, dirty, tab, restore });
-      emit();
-    }
+    khoCuaSo.update(id, { label, minimized, dirty, tab, restore }); // chỉ báo khi có đổi
   });
   return { minimized: top && minimized, minimize: () => setMin(true), headRef, top };
 }
@@ -294,7 +286,8 @@ function useNavigateSafe(on: boolean) { try { return on ? useNavigate() : null; 
 
 /** Nút "—" đặt cạnh nút ✕ ở tiêu đề hộp thoại. */
 export function MinimizeButton({ onClick }: { onClick: () => void }) {
-  return <button type="button" className="win-min" data-view-ok onClick={onClick} aria-label="Thu nhỏ" title="Thu nhỏ xuống thanh dưới — giữ nguyên dữ liệu đang nhập, bấm ô ở thanh dưới để mở lại"><Minus size={15} /></button>;
+  const { t } = useT();
+  return <button type="button" className="win-min" data-view-ok onClick={onClick} aria-label={t('khung:cua_so.thu_nho')} title={t('khung:cua_so.thu_nho_tip')}><Minus size={15} /></button>;
 }
 
 /** Thanh dưới đáy — đặt một lần ở khung trang. */
@@ -306,7 +299,7 @@ export function useDuocGiao(): PhieuDoHead[] { return useSyncExternalStore(theoD
 export function WindowDock() {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
-  const list = useSyncExternalStore(subscribe, snapshot);
+  const list = useSyncExternalStore(khoCuaSo.subscribe, khoCuaSo.snapshot);
   const giu = useSyncExternalStore(subGiu, docGiu);
   const giao = useDuocGiao(); // BL-24: phiếu dở được giao cho mình
   const [banGiao, setBanGiao] = useState(false);
@@ -336,7 +329,7 @@ export function WindowDock() {
   /** Đóng nhiều hộp thoại một lượt; có phiếu chưa lưu thì hỏi lại một lần. */
   const closeMany = (ws: Win[], gs: GiuHopThoai[] = []) => {
     const dirty = [...ws.filter((w) => w.dirty), ...gs.filter((g) => g.dirty)];
-    if (dirty.length && !window.confirm(`${dirty.length} hộp thoại có thay đổi CHƯA LƯU:\n${dirty.map((w) => `• ${w.label}`).join('\n')}\n\nĐóng sẽ mất các thay đổi đó. Vẫn đóng ${ws.length + gs.length} hộp thoại?`)) return;
+    if (dirty.length && !window.confirm(t('khung:cua_so.hoi_dong', { n: dirty.length, ds: dirty.map((w) => `• ${w.label}`).join('\n'), tong: ws.length + gs.length }))) return;
     ws.forEach((w) => w.close());
     gs.forEach((g) => boGiu(g.key));
     setMenu(null);
@@ -349,46 +342,45 @@ export function WindowDock() {
   const ctx = (e: React.MouseEvent, id?: string) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: e.clientY, id }); };
   const target = menu?.id ? list.find((w) => w.id === menu.id) : undefined;
   return (
-    <nav className="win-dock" aria-label="Hộp thoại đang mở" onContextMenu={(e) => ctx(e)}>
+    <nav className="win-dock" aria-label={t('khung:cua_so.nhan')} onContextMenu={(e) => ctx(e)}>
       {[...list].sort((a, b) => a.order - b.order).map((w) => {
         const active = !w.minimized && w.tab.split('?')[0] === cur;
         return (
-          <span key={w.id} className={`win-chip${active ? ' on' : ''}${w.minimized ? ' min' : ''}`} title={`${w.label}${w.dirty ? ' — chưa lưu' : ''}\n${active ? 'Bấm để thu nhỏ' : 'Bấm để mở lại'}${w.tab.split('?')[0] !== cur ? ' (ở thẻ khác)' : ''}`}
+          <span key={w.id} className={`win-chip${active ? ' on' : ''}${w.minimized ? ' min' : ''}`} title={`${w.label}${w.dirty ? ` — ${t('khung:cua_so.chua_luu')}` : ''}\n${active ? t('khung:cua_so.bam_thu_nho') : t('khung:cua_so.bam_mo_lai')}${w.tab.split('?')[0] !== cur ? ` ${t('khung:cua_so.o_the_khac')}` : ''}`}
             onClick={() => (active ? w.minimize() : w.restore())} onContextMenu={(e) => { e.stopPropagation(); ctx(e, w.id); }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') (active ? w.minimize() : w.restore()); }}>
             {w.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
             <span className="win-label">{w.label}</span>
-            <button type="button" className="win-close" title="Đóng hộp thoại này" onClick={(e) => { e.stopPropagation(); w.close(); }}><X size={12} /></button>
+            <button type="button" className="win-close" title={t('khung:cua_so.dong_mot')} onClick={(e) => { e.stopPropagation(); w.close(); }}><X size={12} /></button>
           </span>
         );
       })}
       {ghosts.map((g) => (
         <span key={`g-${g.key}`} className="win-chip min win-ghost" role="button" tabIndex={0}
-          title={`${g.label}${g.dirty ? ' — chưa lưu' : ''}
-Đã giữ lại (thẻ chứa phiếu đã đóng / vừa tải lại trang) — bấm để mở lại`}
+          title={`${g.label}${g.dirty ? ` — ${t('khung:cua_so.chua_luu')}` : ''}\n${t('khung:cua_so.da_giu')}`}
           onClick={() => moGhost(g)} onKeyDown={(e) => { if (e.key === 'Enter') moGhost(g); }}>
           {g.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
           <span className="win-label">{g.label}</span>
-          <button type="button" className="win-close" title="Bỏ hẳn hộp thoại này" onClick={(e) => { e.stopPropagation(); closeMany([], [g]); }}><X size={12} /></button>
+          <button type="button" className="win-close" title={t('khung:cua_so.bo_han')} onClick={(e) => { e.stopPropagation(); closeMany([], [g]); }}><X size={12} /></button>
         </span>
       ))}
       {giao.length > 0 && (
         <button type="button" className="win-chip win-ghost" onClick={() => setBanGiao(true)}>{t('phieudo:chip_duoc_giao', { n: giao.length })}</button>
       )}
       {banGiao && <BanGiaoPhieuDo onClose={() => setBanGiao(false)} />}
-      <button type="button" className="win-chip win-closeall" title="Đóng tất cả hộp thoại (có phiếu chưa lưu thì hỏi lại). Chuột phải vào ô để có thêm lựa chọn" onClick={() => closeMany(list, ghosts)}>
-        <XCircle size={14} /> Đóng tất cả
+      <button type="button" className="win-chip win-closeall" title={t('khung:cua_so.dong_tat_ca_tip')} onClick={() => closeMany(list, ghosts)}>
+        <XCircle size={14} /> {t('khung:cua_so.dong_tat_ca')}
       </button>
       {menu && (
         <div className="ctx-menu win-ctx" style={{ left: menu.x, bottom: 'calc(var(--dock-h) + 4px)' }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
           {target && <>
-            <div className="ctx-h">{target.label}{target.dirty ? ' · chưa lưu' : ''}</div>
-            <button type="button" onClick={() => { (!target.minimized && target.tab.split('?')[0] === cur ? target.minimize() : target.restore()); setMenu(null); }}>{!target.minimized && target.tab.split('?')[0] === cur ? 'Thu nhỏ' : 'Mở lại'}</button>
-            <button type="button" className="danger" onClick={() => closeMany([target])}>Đóng ô này</button>
-            {list.length > 1 && <button type="button" className="danger" onClick={() => closeMany(list.filter((w) => w.id !== target.id))}>Đóng các ô khác ({list.length - 1})</button>}
+            <div className="ctx-h">{target.label}{target.dirty ? ` · ${t('khung:cua_so.chua_luu')}` : ''}</div>
+            <button type="button" onClick={() => { (!target.minimized && target.tab.split('?')[0] === cur ? target.minimize() : target.restore()); setMenu(null); }}>{!target.minimized && target.tab.split('?')[0] === cur ? t('khung:cua_so.thu_nho') : t('khung:cua_so.mo_lai')}</button>
+            <button type="button" className="danger" onClick={() => closeMany([target])}>{t('khung:cua_so.dong_o')}</button>
+            {list.length > 1 && <button type="button" className="danger" onClick={() => closeMany(list.filter((w) => w.id !== target.id))}>{t('khung:cua_so.dong_o_khac', { n: list.length - 1 })}</button>}
             <hr />
           </>}
-          <button type="button" onClick={() => { list.forEach((w) => !w.minimized && w.minimize()); setMenu(null); }}>Thu nhỏ tất cả</button>
-          <button type="button" className="danger" onClick={() => closeMany(list, ghosts)}>Đóng tất cả ({list.length})</button>
+          <button type="button" onClick={() => { list.forEach((w) => !w.minimized && w.minimize()); setMenu(null); }}>{t('khung:cua_so.thu_nho_tat_ca')}</button>
+          <button type="button" className="danger" onClick={() => closeMany(list, ghosts)}>{t('khung:cua_so.dong_tat_ca_n', { n: list.length })}</button>
         </div>
       )}
     </nav>
