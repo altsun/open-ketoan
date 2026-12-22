@@ -351,26 +351,37 @@ function ChonTaiKhoan({ ds, onClose, onChon }: { ds: TaiKhoanKhac[]; onClose: ()
   );
 }
 
-// [2026-12-23 03:30 PM Nguyễn Văn Thủy] HT12-CHUAN — Đặt lại mật khẩu: nhập mật khẩu mới + nhập lại, không mật khẩu tạm / lời mời (đóng góp)
-/** Đặt lại mật khẩu: quản trị gõ mật khẩu mới hai lần; mọi phiên của tài khoản đó bị đăng xuất. */
+// [2026-12-23 03:30 PM Nguyễn Văn Thủy] HT12-CHUAN — Đặt lại mật khẩu: không mật khẩu tạm / lời mời (đóng góp)
+// [2026-12-23 04:40 PM Nguyễn Văn Thủy] HT12-CHUAN — một ô, mở hộp là có sẵn mật khẩu ngẫu nhiên (sửa được), nút Tạo lại + Chép (đóng góp)
+/** Mật khẩu ngẫu nhiên 10 ký tự dễ đọc (bỏ 0/O, 1/l/I), luôn có chữ hoa, chữ thường, số. */
+const ngauNhien = (): string => {
+  const bo = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz', '23456789'];
+  const so = crypto.getRandomValues(new Uint32Array(10));
+  const kt = [...so].map((n, i) => { const b = bo[i < 3 ? i : n % 3]!; return b[n % b.length]!; });
+  return kt.sort(() => (crypto.getRandomValues(new Uint8Array(1))[0]! & 1 ? 1 : -1)).join('');
+};
+
+/** Đặt lại mật khẩu: có sẵn mật khẩu ngẫu nhiên (sửa được), Lưu là xong; mọi phiên của tài khoản đó bị đăng xuất. */
 function DatMatKhau({ u, onClose }: { u: TaiKhoan; onClose: () => void }) {
   const api = useApi();
-  const [a, setA] = useState('');
-  const [b, setB] = useState('');
+  const [a, setA] = useState(ngauNhien);
   const [loi, setLoi] = useState<string | null>(null);
   const [ban, setBan] = useState(false);
-  const ngan = a.length > 0 && a.length < 8;
-  const lech = b.length > 0 && a !== b;
   const luu = async () => {
     setBan(true); setLoi(null);
     try { await api.patch(`/api/v1/users/${u.id}`, { password: a }); onClose(); } catch (e) { setLoi(errorText(e)); } finally { setBan(false); }
   };
   return (
-    <Modal title={`Đặt lại mật khẩu — ${u.fullName}`} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={ban || a.length < 8 || a !== b} onClick={() => void luu()}>{ban ? 'Đang lưu…' : 'Lưu'}</button>}>
-      <Field label="Mật khẩu mới" hint='Tối thiểu 8 ký tự'><input className="input" type="password" autoComplete="new-password" autoFocus value={a} onChange={(e) => setA(e.target.value)} /></Field>
-      <Field label="Nhập lại mật khẩu"><input className="input" type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></Field>
-      {ngan || lech ? <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#c62828' }}>{ngan ? 'Mật khẩu tối thiểu 8 ký tự' : 'Hai mật khẩu chưa khớp'}</div> : null}
-      <div className='muted' style={{ gridColumn: '1 / -1', fontSize: 12.5 }}>Không cần mật khẩu cũ. Lưu xong, tài khoản này bị đăng xuất ở mọi máy.</div>
+    <Modal title={`Đặt lại mật khẩu — ${u.fullName}`} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={ban || a.length < 8} onClick={() => void luu()}>{ban ? 'Đang lưu…' : 'Lưu'}</button>}>
+      <Field label="Mật khẩu mới" full>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="input" autoComplete="off" autoFocus value={a} onChange={(e) => setA(e.target.value)} style={{ fontFamily: 'monospace' }} />
+          <button type="button" className="btn" onClick={() => setA(ngauNhien())}>Tạo lại</button>
+          <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(a)}>Chép</button>
+        </div>
+      </Field>
+      {a.length < 8 ? <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#c62828' }}>Mật khẩu tối thiểu 8 ký tự</div> : null}
+      <div className="muted" style={{ gridColumn: '1 / -1', fontSize: 12.5 }}>Chép gửi cho người dùng. Lưu xong, tài khoản này bị đăng xuất ở mọi máy.</div>
       {loi ? <ErrorBox error={loi} /> : null}
     </Modal>
   );
