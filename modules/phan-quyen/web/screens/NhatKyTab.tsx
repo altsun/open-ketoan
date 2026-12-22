@@ -76,7 +76,7 @@ export function NhatKyTab() {
         <NutLamMoi onClick={() => void q.refetch()} />
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : !dong.length ? <p className="muted">Chưa có thay đổi nào.</p> : (
-        // [2026-12-23 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — dùng DataGrid chung thay <table> thô; danh sách quyền mở ngay trong ô Nội dung (đóng góp)
+        // [2026-12-23 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — dùng DataGrid chung thay bảng tự dựng; danh sách quyền mở ngay trong ô Nội dung (đóng góp)
         <DataGrid rows={dong} rowKey={(d) => d.key} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-nhat-ky" columns={[
           { key: 'at', header: 'Thời gian', width: 150, value: (d) => gio(d.at) },
           { key: 'ai', header: 'Người làm', width: 160, value: (d) => d.ai },

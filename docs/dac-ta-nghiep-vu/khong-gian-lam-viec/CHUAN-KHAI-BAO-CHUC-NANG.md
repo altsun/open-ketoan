@@ -105,7 +105,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 2. Nối máy chủ, phạm vi, giao diện §5.
 3. Chạy:
    ```bash
-   node modules/phan-quyen/scripts/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
+   node modules/phan-quyen/test/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
    cd apps/api && npx vitest run test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
    UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts   # ghi lại bizcity.authz.json, commit cùng PR
    ```
