@@ -38,8 +38,15 @@ export interface Khoi { key: string; nhan: string; cot: Cot[]; dong: Dong[] }
 export const KHOI_BAO_CAO = 'Báo cáo';
 export const KHOI_KHAC = 'Quyền khác';
 /** Thứ tự khối theo menu; khối lạ (module mới: Nhân sự, Lương…) xếp sau theo tên, Báo cáo / Quyền khác cuối. */
-const THU_TU = ['Danh mục', 'Kho', 'Quỹ', 'Mua hàng', 'Bán hàng', 'Kế toán', 'Tài sản', 'Thuế', 'Hệ thống'];
+const THU_TU = ['Danh mục', 'Kho', 'Tiền mặt', 'Tiền gửi', 'Mua hàng', 'Bán hàng', 'Kế toán', 'Tài sản', 'Thuế', 'Hệ thống'];
 const rank = (s: string): number => (s === KHOI_BAO_CAO ? 900 : s === KHOI_KHAC ? 999 : THU_TU.includes(s) ? THU_TU.indexOf(s) : 100);
+
+// [2026-12-23 04:00 PM Nguyễn Văn Thủy] HT12-CHUAN — khối Quỹ tách Tiền mặt / Tiền gửi đúng như menu trái (đóng góp)
+/** Phân hệ Quỹ đã tách hai menu Tiền mặt / Tiền gửi: màn ngân hàng (báo có, báo nợ, tiền gửi, chuyển tiền nội bộ, QR, tiền vay) về Tiền gửi, còn lại Tiền mặt. */
+export const nhomMenu = (s: { nhom: string; nhan: string; duongDan?: string }): string => {
+  if (s.nhom !== 'Quỹ') return s.nhom;
+  return /bao-co|bao-no|tien-gui|chuyen-tien|ngan-hang|tien-vay|qr/i.test(s.duongDan ?? '') || /tiền gửi|ngân hàng|chuyển tiền|QR/i.test(s.nhan) ? 'Tiền gửi' : 'Tiền mặt';
+};
 
 /** Bỏ dấu tiếng Việt, chữ thường — tìm "chuyen kho" ra "Chuyển kho". */
 export const boDau = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -75,10 +82,10 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
     if (!Object.keys(d.o).length && !d.rieng.length) continue;
     if (laBaoCao(s)) {
       // Cây báo cáo: phân hệ → nhóm cha → báo cáo
-      const nhanh = `${s.nhom}${s.cha ? `/${s.cha}` : ''}`;
+      const nhanh = `${nhomMenu(s)}${s.cha ? `/${s.cha}` : ''}`;
       const k = lay(KHOI_BAO_CAO);
       k.nhanh.set(nhanh, [...(k.nhanh.get(nhanh) ?? []), d]);
-    } else lay(s.nhom).dong.push(d);
+    } else lay(nhomMenu(s)).dong.push(d);
   }
   // Quyền chưa gắn chức năng
   for (const p of perms) {
