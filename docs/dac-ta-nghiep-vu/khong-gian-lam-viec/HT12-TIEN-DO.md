@@ -54,9 +54,9 @@ Trạng thái: ⬜ chưa làm · 🟨 đang làm · ✅ xong (có bằng chứng
 
 | Việc | Trạng thái | Ghi chú |
 |---|---|---|
-| P1-1 Ảnh 01 thẻ Tài khoản: lọc nhóm / nơi / trạng thái, chọn nhiều, thanh thao tác | ✅ | bảng + lọc + chọn nhiều; Giao nhóm quyền, Điều chuyển, Giao làm thay (có hạn), Kết thúc phân công dùng API gán / thu hồi có sẵn; API mới `GET /api/v1/quyen-chi-nhanh/phan-cong` test 2/2; chụp 1920. Chưa: cột Mã nhân viên (tài khoản chưa nối hồ sơ nhân sự), Nhập Excel tài khoản |
+| P1-1 Thẻ Danh sách tài khoản | ✅ (làm gọn 22/12) | Theo mẫu tham khảo: một bảng Tên / Email / Phân quyền / Chi nhánh làm việc / Trạng thái, bấm Sửa mở hộp Tài khoản (nhóm quyền + cây chi nhánh, Toàn đơn vị). Đã bỏ lọc nhiều ô, chọn nhiều, thao tác hàng loạt, Xem như, khung giới hạn chi nhánh, khung việc không ai làm (người dùng chê rối). Mức Chặt chỉnh ở Thiết lập (khoá bizcity.authz.branch_scope). API `GET /api/v1/quyen-chi-nhanh/phan-cong` giữ |
 | P1-2 Ảnh 03 Phân công: nhóm trái, cây nơi phải, "Gồm shop mới" / "Chọn lẻ" / loại trừ / khôi phục / thời hạn | ✅ (một phần) | `PhanCongCay.tsx` + `lib/cay-phan-cong.ts` (test 6/6); nút cha = gán theo vùng (gồm shop mới), lá = theo chi nhánh; lưu qua API gán / thu hồi có sẵn; chụp 1920 (lệnh phân công giả lập vì API docker cũ). **Loại trừ thật chưa có**: bảng gán không có cột loại trừ → loại trừ = tách cha thành các con còn lại (cha mất "gồm shop mới" ở cấp đó, màn báo). Muốn giữ "gồm shop mới" + loại trừ cần migration thêm bảng loại trừ và sửa `quyen-chi-nhanh.ts` |
-| P1-3 Ảnh 04 Ma trận so sánh nhóm / nhân viên, nguồn quyền từng ô | ✅ | `SoSanhTab.tsx` + `lib/so-sanh.ts`: Nhóm quyền / Nhân viên, Chỉ hiện khác nhau, đếm khác biệt, nguồn ô, Xuất (CSV); test 5/5, chụp 1920. Chưa: lọc theo chi nhánh + ngày (ảnh có "Shop 106", "Hôm nay") — cần API quyền hiệu lực theo chi nhánh |
+| P1-3 Ma trận so sánh | ❌ bỏ 22/12 | Người dùng thấy thừa, rối — đã gỡ thẻ (So sánh quyền, lib so-sanh). HT12 còn 3 thẻ: Danh sách tài khoản · Phân quyền · Nhật ký |
 | P1-4 Nhật ký thay đổi quyền tách nhật ký truy cập | ✅ | `NhatKyTab.tsx` đọc `/api/v1/roles/history` |
 | P1-5 Luồng H.O mở shop 6 bước, W01 theo trách nhiệm | ⬜ | Workspace §4–5 |
 
@@ -75,3 +75,4 @@ Chưa bắt đầu. Danh sách ca: Workspace.md §7, BAT-DAU.md §07.
 - Tiếp theo: P0-10 (gắn `lenh` báo cáo) → P1-1, P1-2, P1-3 → P0-8/P0-9 (cần mô phỏng dữ liệu cũ).
 - 22/12: P0-10 (routes → máy chủ chặn, 10 báo cáo), P1-3 So sánh quyền, P1-1 bảng Tài khoản + thao tác hàng loạt, P1-2 Phân công theo cây; AGENTS.md + DANG-KY-QUYEN.md trỏ chuẩn mới. Test: api phan-quyen*/authz 119/120 (1 đỏ cũ), module 52/52, kiểm kê 0 thiếu. Còn: P0-8, P0-9, P1-5, P2, P3; loại trừ thật (migration); so sánh theo chi nhánh/ngày; khai màn POS vào extensions.screens[]; 72 báo cáo dùng API chung chưa chặn riêng.
 - 22/12 sáng: P0-8 theo chỉ đạo mới (mức Chặt, Toàn đơn vị, chưa giao nơi = rỗng, thanh trên cùng báo "Chưa giao nơi làm việc"). Test: 7/7 mới, phạm vi cũ 136/136, cấu hình 44/44. Chưa bật mức Chặt ở máy chủ nào (không cấp quyền thật trong nhiệm vụ này).
+- 22/12 chiều: LÀM GỌN theo mẫu tham khảo (người dùng: phân quyền phức tạp thì không ai dùng). 3 thẻ; bảng tài khoản + cột Chi nhánh làm việc + hộp Sửa (cây chi nhánh); bảng quyền khối thu gọn mặc định; bỏ dải Ghế ở khung ứng dụng (hộp Đổi nơi làm việc vẫn mở từ nút chi nhánh trên đầu). Test module 47/47, tsc sạch.

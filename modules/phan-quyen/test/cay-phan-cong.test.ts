@@ -1,6 +1,6 @@
 // [2026-12-22 11:45 AM Nguyễn Văn Thủy] HT12-CHUAN — P1-2: test phân công theo cây (gồm shop mới, chọn lẻ, loại trừ, kế hoạch lưu) (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { bam, chaBiTach, chonTuGan, dungCay, keHoach, phuBoi, tomTat, trangThaiNut } from '../web/lib/cay-phan-cong';
+import { bam, chonTuGan, dungCay, keHoach, phuBoi, tomTat, trangThaiNut } from '../web/lib/cay-phan-cong';
 
 // Miền Bắc → Hà Nội → Shop 106/107/108; Miền Bắc → Hà Nam (lá); Miền Trung (lá)
 const dv = (id: string, code: string, name: string, cha: string | null) => ({ id, code, name, orgUnitCode: cha, isActive: true });
@@ -30,11 +30,10 @@ describe('phân công theo cây', () => {
     expect([...c]).toEqual([['2', 'cay']]);
   });
 
-  it('loại trừ Shop 108 dưới Hà Nội → Hà Nội tách thành Shop 106 + 107, báo cha bị tách', () => {
+  it('loại trừ Shop 108 dưới Hà Nội → Hà Nội tách thành Shop 106 + 107', () => {
     const truoc = bam(nut, bam(nut, new Map(), '2'), '6');
     const sau = bam(nut, truoc, '5');
     expect([...sau].sort()).toEqual([['3', 'le'], ['4', 'le'], ['6', 'le']]);
-    expect(chaBiTach(truoc, sau)).toEqual(['2']);
   });
 
   it('loại trừ sâu hai cấp: Miền Bắc gồm shop mới, bỏ Shop 108 → Hà Nam lá, Hà Nội tách', () => {

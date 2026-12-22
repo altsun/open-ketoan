@@ -1,17 +1,16 @@
-/** Phân quyền (HT12): bốn thẻ theo ảnh 01–04 — Tài khoản, Phân quyền (nhóm quyền), Ma trận quyền, Nhật ký. API Core /api/v1/roles, /api/v1/users/:id/roles (ADR-0027). */
+/** Phân quyền (HT12): ba thẻ như mẫu tham khảo — Danh sách tài khoản, Phân quyền (nhóm quyền), Nhật ký. API Core /api/v1/roles, /api/v1/users/:id/roles (ADR-0027). */
 // [2026-12-21 11:30 PM Nguyễn Văn Thủy] HT12-CHUAN — đổi tên / thứ tự thẻ theo ảnh 01–04, thêm thẻ Nhật ký thay đổi quyền (đóng góp)
+// [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — làm gọn: bỏ thẻ So sánh quyền, mở mặc định Danh sách tài khoản (đóng góp)
 import { useState } from 'react';
 import { PageHeader } from '@ketoan/ui-kit';
-import { SoSanhTab } from './SoSanhTab';
 import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';
 import { NhatKyTab } from './NhatKyTab';
 
-type Tab = 'nguoi-dung' | 'vai-tro' | 'ma-tran' | 'nhat-ky';
+type Tab = 'nguoi-dung' | 'vai-tro' | 'nhat-ky';
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'nguoi-dung', label: 'Tài khoản' },
+  { key: 'nguoi-dung', label: 'Danh sách tài khoản' },
   { key: 'vai-tro', label: 'Phân quyền' },
-  { key: 'ma-tran', label: 'Ma trận quyền' },
   { key: 'nhat-ky', label: 'Nhật ký' },
 ];
 
@@ -19,7 +18,7 @@ const TABS: { key: Tab; label: string }[] = [
 const urlParam = (k: string): string | null => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(k));
 
 export function PhanQuyenPage() {
-  const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.key === urlParam('tab')) ? (urlParam('tab') as Tab) : 'vai-tro'));
+  const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.key === urlParam('tab')) ? (urlParam('tab') as Tab) : 'nguoi-dung'));
   return (
     <div>
       <PageHeader title="Quản lý tài khoản và phân quyền" code="HT12" />
@@ -28,7 +27,7 @@ export function PhanQuyenPage() {
           <button key={t.key} type="button" className={`tab${tab === t.key ? ' active' : ''}`} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
-      {tab === 'ma-tran' ? <SoSanhTab /> : tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
+      {tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
     </div>
   );
 }

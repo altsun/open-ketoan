@@ -62,8 +62,6 @@ export function bam(nut: ReadonlyMap<string, Nut>, chon: BoChon, id: string): Ma
   return m;
 }
 
-/** Nút cha đã bị tách (mất "gồm shop mới" ở cấp đó) so với lúc đầu — để màn báo. */
-export const chaBiTach = (truoc: BoChon, sau: BoChon): string[] => [...truoc].filter(([id, c]) => c === 'cay' && !sau.has(id)).map(([id]) => id);
 
 /** Câu tóm tắt "Hà Nội (gồm shop mới), Shop 106". */
 export function tomTat(nut: ReadonlyMap<string, Nut>, chon: BoChon): string {

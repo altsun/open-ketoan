@@ -1,6 +1,5 @@
 // [2026-12-21 02:58 PM Võ Hoàng] BL-23 — dải ghế và hộp "Đổi nơi làm việc": ghế của tôi, báo trước từng thẻ trước khi chuyển (UAT66, UAT67; mockup W01, W02) (đóng góp)
 /**
- * Dải ghế dưới thanh thẻ: "Ghế: <vai trò> @ <phạm vi> · đến <ngày>", ghế khác còn hiệu lực, nút Đổi nơi làm việc.
  * Hộp Đổi nơi làm việc (thay hộp Chuyển chi nhánh): trái là các ghế của tôi (ghế không ngồi được thì mờ, có lý do);
  * phải là "Nếu chuyển sang …": từng thẻ đang mở Dùng tiếp / Chỉ xem / Cần ghế khác / Khoá, tính bằng lib/ghe.ts.
  * Chuyển = nhớ ghế đã chọn + đặt chi nhánh làm việc; quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu.
@@ -19,26 +18,6 @@ import { useTheDangMo } from './TabWorkspace';
 
 // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — tên ghế chuyển sang lib/ghe.ts (TabWorkspace dùng chung); ghế đã chọn đọc bằng useGheDaChon để đổi ghế giữ chi nhánh cũng vẽ lại (đóng góp)
 const BADGE: Record<TinhTrangThe, string> = { 'dung-tiep': 'badge-ok', 'chi-xem': 'badge-warn', 'can-ghe-khac': 'badge-info', khoa: 'badge-bad' };
-
-/** Dải ghế: ghế đang ngồi, ghế khác còn hiệu lực, nút mở hộp Đổi nơi làm việc. */
-export function DaiGhe({ onDoi }: { onDoi: () => void }) {
-  const { t } = useT();
-  const q = useGheCuaToi();
-  const cn = useWorkBranch();
-  const daChon = useGheDaChon();
-  const ds = q.data?.ghe ?? [];
-  const ngoi = gheDangNgoi(ds, cn, daChon);
-  if (!ngoi) return null;
-  const khac = ds.filter((g) => g.id !== ngoi.id && g.id !== 'chinh' && gheChonDuoc(g).duoc);
-  return (
-    <div className="dai-ghe">
-      <span>{t('bang:ghe.dai_nhan')}: <b>{nhanGhe(ngoi, t)}</b>{ngoi.denNgay && <> · {t('bang:ghe.den_ngay', { ngay: date(ngoi.denNgay) })}</>}</span>
-      {cn && (ngoi.phamVi.chiNhanh?.length ?? 2) > 1 && <span className="muted">· {t('bang:ghe.chi_nhanh_dang_lam', { ma: cn })}</span>}
-      {khac.length > 0 && <span className="muted">· {t('bang:ghe.ghe_khac', { ds: khac.map((g) => nhanGhe(g, t)).join('; ') })}</span>}
-      <button type="button" className="btn btn-xs" title={t('bang:ghe.doi_title')} onClick={onDoi}>{t('bang:ghe.doi')}</button>
-    </div>
-  );
-}
 
 /** Hộp Đổi nơi làm việc (mockup W02). */
 export function HopDoiNoiLamViec({ onClose }: { onClose: () => void }) {

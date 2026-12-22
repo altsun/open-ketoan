@@ -7,6 +7,7 @@
  */
 // [2026-11-14 05:30 PM kiennt] NT-HT-003 — HT12: thẻ theo phân hệ, mỗi màn một dòng (sổ đăng ký màn `GET /api/v1/man-hinh`) (đóng góp)
 // [2026-12-21 10:55 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-5: làm lại theo bảng kiểu Taxnet (khối phân hệ, cột chuẩn, quyền riêng dưới dòng, cây báo cáo, chọn nhanh trừ quyền nhạy cảm, xuất JSON) (đóng góp)
+// [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — khối quyền mặc định thu gọn như mẫu tham khảo, bấm mới mở (đóng góp)
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { cellOf, FS, fromCoreRole, KIND_TEXT, roleLabel, rolePath, ROLE_TEXT, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
@@ -52,7 +53,7 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   const [chiCo, setChiCo] = useState(false);
   const [want, setWant] = useState<Map<string, boolean>>(new Map());
   const [saving, setSaving] = useState(false);
-  const [dong, setDong] = useState<Set<string>>(new Set());
+  const [mo, setMo] = useState<Set<string>>(new Set()); // khối mở — mặc định thu gọn, tìm kiếm thì mở hết
 
   const m = matrix.data;
   const cam = role?.kind === 'restriction';
@@ -99,12 +100,12 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
         </label>
         <button type="button" className="btn btn-sm" onClick={xuat} title="Tải nhóm quyền này dạng JSON (bizcity_quyen@1)">Xuất JSON</button>
       </div>
-      {readOnly ? <p className="muted" style={{ marginTop: 8, fontSize: FS.body }}>{role.system ? 'Vai trò hệ thống: chỉ xem, quyền theo mã nguồn. Nhân bản để tạo nhóm sửa được.' : 'Nhóm đang ngừng dùng: bật lại ở danh sách trước khi sửa.'}</p> : null}
+      {readOnly ? <p className="muted" style={{ marginTop: 8, fontSize: FS.body }}>{role.system ? 'Vai trò mặc định: chỉ xem. Nhân bản để sửa.' : 'Nhóm đang ngừng dùng: bật lại ở danh sách trước khi sửa.'}</p> : null}
       {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Nhóm <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó (thắng mọi quyền Cho).</p> : null}
 
       <div style={{ marginTop: 14 }}>
         {!bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => (
-          <KhoiQuyen key={k.key} k={k} ctx={ctx} mo={!dong.has(k.key)} onToggle={() => setDong((s) => { const n = new Set(s); if (n.has(k.key)) n.delete(k.key); else n.add(k.key); return n; })} />
+          <KhoiQuyen key={k.key} k={k} ctx={ctx} mo={!!q.trim() || mo.has(k.key)} onToggle={() => setMo((s) => { const n = new Set(s); if (n.has(k.key)) n.delete(k.key); else n.add(k.key); return n; })} />
         ))}
       </div>
 

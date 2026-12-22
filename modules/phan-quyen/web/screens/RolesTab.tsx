@@ -1,3 +1,4 @@
+// [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — làm gọn như mẫu tham khảo: tiêu đề + nút, bỏ chữ giải thích, bỏ cột Loại / Vai trò nền (đóng góp)
 /**
  * Thẻ VAI TRÒ: danh sách vai trò của đơn vị (số luật, số người giữ), tạo mới, đổi tên, vô hiệu / bật lại.
  * Mã, loại, vai trò nền không đổi được sau khi tạo (đổi nền = tạo vai trò mới) — lần gán cũ vẫn trỏ đúng nghĩa cũ.
@@ -9,7 +10,7 @@ import { RoleEditor, taiTep } from './RoleEditor';
 import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON, nhân bản nhóm quyền (đóng góp)
 import { SCHEMA_QUYEN, tenTep, xuatJson, type QuyenJson } from '../lib/json-quyen';
 import type { ManHinhDef } from '../lib/man-hinh-grid';
-import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
+import { columnSummary, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 
 /** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
@@ -71,8 +72,8 @@ export function RolesTab() {
   const tenantRoles = roles.data ?? [];
   const rows: Row[] = [
     { kind: 'group', key: 'tenant', label: 'Vai trò của đơn vị' },
-    ...(tenantRoles.length ? tenantRoles.map((role): Row => ({ kind: 'tenant', role })) : [{ kind: 'group', key: 'tenant-empty', label: <span className="muted" style={{ fontWeight: 400 }}>Chưa có — bấm Tạo vai trò hoặc Dùng mẫu.</span> } as Row]),
-    { kind: 'group', key: 'system', label: <>Vai trò mặc định <span className="muted" style={{ fontWeight: 400 }}>— có sẵn, chỉ xem; dùng làm vai trò nền</span></> },
+    ...(tenantRoles.length ? tenantRoles.map((role): Row => ({ kind: 'tenant', role })) : [{ kind: 'group', key: 'tenant-empty', label: <span className="muted" style={{ fontWeight: 400 }}>Chưa có — bấm + Thêm hoặc Dùng mẫu.</span> } as Row]),
+    { kind: 'group', key: 'system', label: 'Vai trò mặc định' },
     ...(matrix.data?.roles ?? []).filter((r) => r.system).map((role): Row => ({ kind: 'system', role })),
   ];
   /** Mã vai trò ở bảng quyền: vai trò của đơn vị dạng tenant:<id>, vai trò mặc định giữ id gốc. */
@@ -81,12 +82,12 @@ export function RolesTab() {
   if (editing) return <RoleEditor roleId={editing} onClose={() => setEditing(null)} />;
   return (
     <div>
-      <div className="card card-body row" style={{ gap: 12, alignItems: 'center' }}>
-        <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'create' })}>Tạo vai trò</button>
+      <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
+        <h3 style={{ margin: 0, flex: 1 }}>Danh sách phân quyền</h3>
+        <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'create' })}>+ Thêm</button>
         <button type="button" className="btn" onClick={() => void xuatTatCa()} title="Tải mọi nhóm quyền của đơn vị + danh mục chức năng (JSON bizcity_quyen@1)">Xuất JSON</button>
         <button type="button" className="btn" onClick={() => void moNhap()} title="Nạp nhóm quyền từ tệp JSON — xem trước rồi mới ghi">Nhập JSON</button>
         <button type="button" className="btn" onClick={() => setDialog({ kind: 'template' })} title="Dựng vai trò từ thư viện vai trò mẫu (28 nhóm TGS): xem trước quyền rồi mới tạo">Dùng mẫu</button>
-        <span className="muted">Vai trò của đơn vị = vai trò nền + luật Cho / Cấm riêng. Cấp quyền của module cho một nhóm người: Cho quyền đó ở đây rồi gán vai trò.</span>
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <div>
@@ -99,13 +100,11 @@ export function RolesTab() {
               <a href="#" style={{ fontWeight: 600 }} onClick={(e) => { e.preventDefault(); setEditing(idOf(x)); }} title={x.kind === 'tenant' ? 'Sửa quyền theo bảng chức năng × thao tác' : undefined}>{x.kind === 'tenant' ? x.role.label : roleLabel(x.role)}</a>
               <div className="muted" style={{ fontSize: 12 }}><code>{x.role.code}</code></div>
             </>) },
-            { key: 'kind', header: 'Loại', value: (x) => (x.kind === 'tenant' ? KIND_TEXT[x.role.kind] : x.kind === 'system' ? 'Mặc định' : '') },
-            { key: 'baseRole', header: 'Vai trò nền', value: (x) => (x.kind === 'tenant' && x.role.baseRole ? ROLE_TEXT[x.role.baseRole] ?? x.role.baseRole : x.kind === 'group' ? '' : '—') },
             { key: 'perms', header: 'Số quyền', title: 'Số quyền vai trò đang có (sau Cho / Cấm)', value: (x) => (x.kind === 'group' ? '' : permCount(idOf(x)) ?? ''), render: (x) => (x.kind === 'group' ? null : <>{permCount(idOf(x)) ?? '…'}{x.kind === 'tenant' && x.role.rules ? <span className="muted"> · {x.role.rules} luật riêng</span> : null}</>) },
             { key: 'holders', header: 'Người giữ', value: (x) => (x.kind === 'tenant' ? x.role.holders : ''), render: (x) => (x.kind === 'tenant' ? x.role.holders : x.kind === 'system' ? <span className="muted">—</span> : null) },
             { key: 'isActive', header: 'Trạng thái', value: (x) => (x.kind === 'group' ? '' : x.role.isActive || x.kind === 'system' ? 'Đang dùng' : 'Vô hiệu'), render: (x) => (x.kind === 'group' ? null : x.kind === 'system' || x.role.isActive ? <span className="badge badge-ok">Đang dùng</span> : <span className="badge">Vô hiệu</span>) },
             { key: 'act', header: '', noSort: true, noFilter: true, render: (x) => (x.kind === 'tenant' ? <span style={{ whiteSpace: 'nowrap' }}>
-              <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(idOf(x))}>Sửa quyền</button>{' '}
+              <button type="button" className="btn btn-xs btn-primary" onClick={() => setEditing(idOf(x))}>Sửa</button>{' '}
               <button type="button" className="btn btn-xs" onClick={() => { setNewLabel(x.role.label); setDialog({ kind: 'rename', role: x.role }); }}>Đổi tên</button>{' '}
               <button type="button" className="btn btn-xs" onClick={() => void nhanBan(x.role.code, x.role.label, x.role.kind, x.role.baseRole, false)}>Nhân bản</button>{' '}
               <button type="button" className="btn btn-xs" onClick={() => setDialog({ kind: 'toggle', role: x.role })}>{x.role.isActive ? 'Vô hiệu' : 'Bật lại'}</button>
