@@ -59,13 +59,16 @@ export async function dsNghiViec(ctx: ActionContext, i: { status?: TermStatus; f
 type ContractRow = Awaited<ReturnType<typeof contractHistory>>[number];
 /** Hợp đồng dùng cho tiền quyết toán: hợp đồng bắt đầu muộn nhất không sau ngày làm việc cuối. */
 const lastContract = (h: ContractRow[], lastDay: string) => [...h].reverse().find((c) => c.start_date <= lastDay) ?? null;
+// [2026-12-21 08:20 PM khanhtd] PHASE-044 — G20 / NT-NS-014: kế toán chốt trợ cấp thôi việc, tiền phép, bồi thường của người lương net tính trên lương đóng bảo hiểm (đóng góp)
+/** Hợp đồng lương net có lương đóng BH: mức để tính các khoản khi nghỉ việc. Hợp đồng net không đóng BH không có số này nên vẫn dùng lương net. */
+const netInsSalary = (c: ContractRow) => (c.salary_type === 'net' && Number(c.ins_salary ?? 0) > 0 ? Number(c.ins_salary) : null);
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // m = 1..12
 
 /** Gợi ý số liệu quyết toán: số ngày phép còn lại, thời gian làm việc / BHTN, lương 6 tháng liền kề, bồi thường khi nghỉ trái luật. */
 async function suggestion(tx: Tx, r: TermRow) {
   const h = await contractHistory(tx, r.employee_id);
   const c = lastContract(h, r.last_day);
-  const base = c ? Number(c.base_salary) : 0;
+  const base = c ? netInsSalary(c) ?? Number(c.base_salary) : 0;
   // Thời gian làm việc thực tế tính từ ngày vào làm (hồ sơ) hoặc hợp đồng đầu tiên nếu sớm hơn
   const hire = (await getEmployee(tx, r.employee_id))?.hire_date ?? r.last_day;
   const serviceStart = [hire, h[0]?.start_date ?? hire].sort()[0]!;
@@ -77,7 +80,7 @@ async function suggestion(tx: Tx, r: TermRow) {
   for (let k = 6; k >= 1; k -= 1) {
     const d = monthEnd(y, m - k); // Date.UTC tự lùi năm khi tháng ≤ 0
     const at = lastContract(h.filter((x) => !x.end_eff || x.end_eff >= d), d);
-    if (at) salaries.push(Number(at.base_salary) + Number(at.ins_allowance));
+    if (at) salaries.push(netInsSalary(at) ?? Number(at.base_salary) + Number(at.ins_allowance));
   }
   const year = y;
   const entries = (await entriesOf(tx, [r.employee_id], year)).filter((e) => e.status === 'approved').map(asEntry);

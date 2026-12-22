@@ -48,3 +48,10 @@ Kế toán thuế đăng ký MST cá nhân và người phụ thuộc (NPT) vớ
 
 - Quy tắc 2, 3, 7: làm theo đề xuất, chờ kế toán xác nhận.
 - Quy tắc 8: mẫu file cổng thuế — BLOCKED.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B17, B18:** quy tắc 2, 3, 7 và nhắc trước 3 tháng — đồng ý.
+- Mẫu tệp cổng thuế (quy tắc 8) chưa nhận được.

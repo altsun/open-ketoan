@@ -13,7 +13,7 @@ import {
   docHopDong, docNgayCong, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
 } from './domain/nhap-excel.js';
 import type { DependentIn, EmployeeIn } from './domain/rules.js';
-import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, type HopDongPrep } from './service.js';
+import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, regionWages, vnToday, type HopDongPrep } from './service.js';
 import { dependentsOf, employeeByCode, getEmployee, toEmployee, type Tx } from './store.js';
 import { getTimesheet } from './store-cc.js';
 
@@ -88,6 +88,7 @@ function hoSoCu(r: NonNullable<Awaited<ReturnType<typeof getEmployee>>>): Omit<E
 export async function nhapNhanVien(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean; mode: NhapMode }): Promise<NhapKetQua> {
   const dup = trungKhoa(i.rows, (r) => (r.code ?? '').trim().toUpperCase());
   const dm04Sap = i.dryRun && ctx.can('catalog:write');
+  const wages = await regionWages(ctx, vnToday());
   return ctx.data.module(async (tx) => {
     const out: NhapDong[] = [];
     for (const r of i.rows) {
@@ -100,7 +101,7 @@ export async function nhapNhanVien(ctx: ActionContext, i: { rows: NhapRow[]; dry
       if (cur && i.mode === 'create') { out.push(loi(r, key, [`Đã có hồ sơ mã ${key} — chọn chế độ Cập nhật để sửa`])); continue; }
       if (!cur && i.mode === 'update') { out.push(loi(r, key, [`Chưa có hồ sơ mã ${key} — chọn chế độ Thêm mới để thêm`])); continue; }
       const res = await trongSavepoint(tx, i.dryRun, async () => cur
-        ? luuNhanVienTx(ctx, tx, { ...hoSoGop(hoSoCu(cur), d.value), id: cur.id, version: cur.row_version, dependents: await dependentsOf(tx, cur.id) })
+        ? luuNhanVienTx(ctx, tx, { ...hoSoGop(hoSoCu(cur), d.value), id: cur.id, version: cur.row_version, dependents: await dependentsOf(tx, cur.id) }, { wages })
         : luuNhanVienTx(ctx, tx, { ...hoSoMoi(d.value), dependents: [] }, { dm04Sap }));
       out.push(res.ok ? { row: r.row, key, action: cur ? 'update' : 'create', errors: [], values: giaTri(r) } : loi(r, key, res.errors));
     }
