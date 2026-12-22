@@ -181,7 +181,6 @@ export const pageRoutes = (
     <Route path="cau-hinh/tai-khoan-ngam-dinh" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />
     <Route path="cau-hinh/hinh-thuc-thanh-toan" element={<PaymentMethodsPage />} />
     <Route path="cau-hinh/quy-tac-hach-toan" element={<QuyTacHachToanPage />} />
-    <Route path="cau-hinh/nguoi-dung" element={<Navigate to="/app/phan-quyen/vai-tro" replace />} /> {/* [2026-12-22 04:00 PM Nguyễn Văn Thủy] HT12-CHUAN — HT01 gộp vào HT12 Danh sách tài khoản (đóng góp) */}
     <Route path="cau-hinh/khoa-api" element={<ApiKeysPage />} />
     <Route path="tien-ich/add-in" element={<AddInsPage />} />
     <Route path="tien-ich/ung-dung" element={<UngDungPage />} />
