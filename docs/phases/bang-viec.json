@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 33
+      "count": 35
     },
     {
       "key": "merging",
@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 36
+      "count": 38
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 222
+      "count": 219
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 99
     },
     {
       "key": "paused",
@@ -12555,8 +12555,14 @@
       "title": "i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5)",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-19)",
+        "branch": "feat/s047-19-lat2-so-bang-ma",
+        "state": "đang làm",
+        "since": "2026-12-22",
+        "dot": "PHASE-047 · S047-19 lát 2 — 24 chỗ còn lại so điều kiện bằng chữ đang hiển thị đổi sang so bằng mã,…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12567,9 +12573,15 @@
       "phase": "PHASE-047",
       "title": "i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-20)",
+        "branch": "feat/s047-20-ban-hang-pr1",
+        "state": "đang làm",
+        "since": "2026-12-22",
+        "dot": "PHASE-047 · S047-20 PR một — Bán hàng: đưa chữ ra danh mục bằng công cụ chuyển (chỉ chỗ chữ vi trùn…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12905,8 +12917,8 @@
       "phase": "PHASE-047",
       "title": "SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi thêm G3 nút Thêm ▾ theo loại + chip trạng thái có s…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "blocked",
+      "column": "blocked",
       "claim": null,
       "modules": [],
       "facet": "F1",
@@ -12957,8 +12969,8 @@
       "phase": "PHASE-047",
       "title": "SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/ui-kit + uiKitHost chỉ còn adapter; lõi xét G9 (gi…",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "blocked",
+      "column": "blocked",
       "claim": null,
       "modules": [],
       "facet": "F1",

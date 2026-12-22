@@ -233,6 +233,8 @@ export const CHU_BANG = {
     'ghe.dong_the': 'Đóng thẻ',
     // [2026-12-22 07:20 PM Nguyễn Văn Thủy] HT12-CHUAN — chữ thẻ khoá bỏ từ "ghế", nói theo nơi làm việc (đóng góp)
     'ghe.dang_xet': 'Đang tải…',
+    // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — dải vàng khi ghế hết giờ tự rời (mockup W01) (đóng góp)
+    'ghe.roi.bao': 'Ghế {cu} hết hiệu lực {gio}. Đã về ghế {moi}. Phiếu dở vẫn còn; thẻ cần ghế cũ chuyển sang chỉ xem hoặc khoá.',
     // [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): nhắc khi Esc / bấm nền không đóng form đang sửa dở (đóng góp)
     'modal.sua_do': 'Đang sửa dở — Esc không đóng để khỏi mất dữ liệu. Bấm Ghi để lưu, hoặc Thoát / ✕ để bỏ thay đổi',
   },
@@ -461,6 +463,8 @@ export const CHU_BANG = {
     'ghe.doi_va_mo': 'Change workplace and open',
     'ghe.dong_the': 'Close tab',
     'ghe.dang_xet': 'Loading…',
+    // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — banner when an expired seat is left automatically (đóng góp)
+    'ghe.roi.bao': 'Seat {cu} expired at {gio}. You are back in seat {moi}. Drafts are kept; tabs that need the old seat are now read-only or locked.',
     'modal.sua_do': 'Unsaved changes — Esc does not close, so nothing is lost. Press Save to keep them, or Exit / ✕ to discard',
   },
 } as const;

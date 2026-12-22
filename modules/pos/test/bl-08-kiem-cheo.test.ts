@@ -2,7 +2,8 @@
 /**
  * Bổ sung cho bl-08-do-du-du-lieu.test.ts (không sửa tệp của lane 4). Phân loại:
  *  - `it`       đối chứng: hành vi đúng đang có.
- *  - `it.fails` ca MONG MUỐN, đỏ đúng nguyên nhân hôm nay. Khi lane 4 sửa: đổi `it.fails` → `it` ở CÙNG PR.
+ *  - ca cuối từng là `it.fails` (lỗi còn mở); đã sửa nên là test chống tái diễn của open-silk L-234.
+ * [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
  * Chưa chứng minh được ở lớp hàm thuần (cần test lớp CSDL / API của lane 4): nhận bù cùng một ca hai lần cộng đúng một lần (hàm này cộng mọi dòng được đưa vào,
  * nên tính duy nhất theo shiftId phải do lớp đọc bảo đảm); ca bị huỷ hợp lệ không báo thiếu (kiểu `CompletenessShift.status` chỉ có open | closed); xác nhận không bán.
  */
@@ -41,12 +42,19 @@ describe('BL-08 kiểm chéo — quy mô và ranh giới', () => {
     expect(dataCompleteness({ date: D, stores: s, shifts: [ca('E', s[0].code, `${edge}T01:00:00.000Z`)] }).expected).toBe(1);
   });
 
-  // ---- MONG MUỐN, đỏ hôm nay ----
-  it.fails('MONG MUỐN: cửa hàng im lặng QUÁ cửa sổ (ca cuối cách 31 ngày) vẫn là cửa hàng phải gửi — hôm nay biến mất khỏi tập kỳ vọng nên không bao giờ bị báo thiếu', () => {
+  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — chống tái diễn: đỏ trên bản trước khi sửa
+  it('cửa hàng im lặng QUÁ cửa sổ (ca cuối cách 31 ngày) vẫn là cửa hàng phải gửi, không biến mất khỏi bảng', () => {
     const s = stores(2);
     const quaCuaSo = minusDays(D, WINDOW_DAYS); // 31 ngày trước ngày D
     const r = dataCompleteness({ date: D, stores: s, shifts: [ca('N', s[0].code, `${D}T01:00:00.000Z`), ca('LAU', s[1].code, `${quaCuaSo}T01:00:00.000Z`)] });
     expect(r.expected).toBe(2);
     expect(r.missing.map((m) => m.code)).toEqual(['CH002']);
+    expect(r.stores.find((x) => x.code === 'CH002')!.lastReceivedAt).toBe(`${quaCuaSo}T14:00:00.000Z`); // nêu được lần gửi cuối
+  });
+
+  it('im lặng lâu nhưng đã ngừng hoạt động, hoặc ca đầu tiên mở SAU ngày D ⇒ không phải gửi', () => {
+    const s = stores(2);
+    const r = dataCompleteness({ date: D, stores: [{ ...s[0], isActive: false }, s[1]], shifts: [ca('X', s[0].code, '2026-01-05T01:00:00.000Z'), ca('SAU', s[1].code, '2026-12-22T01:00:00.000Z')] });
+    expect(r).toMatchObject({ expected: 0, missingCount: 0 });
   });
 });

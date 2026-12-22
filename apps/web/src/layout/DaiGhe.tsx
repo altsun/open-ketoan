@@ -4,13 +4,14 @@
  * phải là "Nếu chuyển sang …": từng thẻ đang mở Dùng tiếp / Chỉ xem / Cần ghế khác / Khoá, tính bằng lib/ghe.ts.
  * Chuyển = nhớ ghế đã chọn + đặt chi nhánh làm việc; quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
-import { date } from '@/lib/format';
+import { date, dateTime } from '@/lib/format';
 import { useManHinh } from '@/lib/manHinh';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
-import { gheChonDuoc, gheDangNgoi, nhanGhe, nhoGheDaChon, phamViGhe, tenGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, type GheDto, type TinhTrangThe } from '@/lib/ghe';
+import { denLucCoGio, gheChonDuoc, gheDangNgoi, gioMayChu, nhanGhe, nhoGheDaChon, phamViGhe, roiGhe, tenGhe, thongBaoRoiGhe, tinhTrangThe, useGheCuaToi, useGheDaChon, useTuRoiGheHetGio, type Chu, type GheDto, type TinhTrangThe } from '@/lib/ghe';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { ChonChiNhanh, useMyBranches } from '@/components/ChiNhanhLamViec';
 import { DockScope } from './WindowDock';
@@ -18,6 +19,41 @@ import { useTheDangMo } from './TabWorkspace';
 
 // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — tên ghế chuyển sang lib/ghe.ts (TabWorkspace dùng chung); ghế đã chọn đọc bằng useGheDaChon để đổi ghế giữ chi nhánh cũng vẽ lại (đóng góp)
 const BADGE: Record<TinhTrangThe, string> = { 'dung-tiep': 'badge-ok', 'chi-xem': 'badge-warn', 'can-ghe-khac': 'badge-info', khoa: 'badge-bad' };
+
+// [2026-12-23 06:30 PM Nguyễn Văn Thủy] HT12-CHUAN — gộp main: giữ tự rời ghế hết giờ + dải vàng báo (L2-01), bỏ dải ghế thường trực (HT12 đã gỡ theo yêu cầu) (đóng góp)
+/** Ghế hết giờ thì tự rời và báo dải vàng; không còn dải ghế thường trực. */
+export function DaiGhe() {
+  const { t } = useT();
+  const { user } = useAuth();
+  const q = useGheCuaToi();
+  const cn = useWorkBranch();
+  const daChon = useGheDaChon();
+  const ds = q.data?.ghe ?? [];
+  const ngoi = gheDangNgoi(ds, cn, daChon);
+  // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — ghế hết giờ thì tự rời: hẹn giờ + xét lại khi mở lại cửa sổ; ghế đang ngồi vừa thôi hiệu lực ⇒ về ghế kế tiếp
+  //   (ghế theo chi nhánh, vd kế toán chi nhánh), báo bằng dải vàng dưới thanh thẻ tới khi người dùng đóng (UAT63, EX10; mockup W01) (đóng góp)
+  useTuRoiGheHetGio();
+  const [bao, setBao] = useState<Chu | null>(null);
+  const truoc = useRef<{ chu: string; ghe?: GheDto }>({ chu: '' });
+  const chu = `${user?.tenant.id ?? ''}:${user?.id ?? ''}`;
+  useEffect(() => {
+    if (!q.data) return;
+    if (truoc.current.chu !== chu) { truoc.current = { chu, ghe: ngoi }; setBao(null); return; } // người khác đăng nhập: không báo ghế của người trước
+    const r = roiGhe(truoc.current.ghe, ngoi, ds);
+    if (r) {
+      setBao(thongBaoRoiGhe(r, (g) => nhanGhe(g, t), gioMayChu(q.data.bayGio, q.dataUpdatedAt)));
+      if (daChon === r.cu.id) nhoGheDaChon(r.moi.id); // nhớ ghế mới: ghế cũ được gia hạn sau cũng không tự nhảy về
+    }
+    truoc.current = { chu, ghe: ngoi };
+  }, [q.data, ngoi?.id, chu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const daiBao = bao && (
+    <div className="dai-roi-ghe" role="alert">
+      <span>{t(bao.key, bao.args)}</span>
+      <button type="button" className="dai-roi-ghe-dong" title={t('ui.close')} aria-label={t('ui.close')} onClick={() => setBao(null)}><X size={14} /></button>
+    </div>
+  );
+  return daiBao || null;
+}
 
 /** Hộp Đổi nơi làm việc (mockup W02). */
 export function HopDoiNoiLamViec({ onClose }: { onClose: () => void }) {

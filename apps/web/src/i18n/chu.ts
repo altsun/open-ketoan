@@ -5,6 +5,10 @@ import { CHU_KETOAN } from './ketoan';
 import { CHU_MAN } from './man';
 // [2026-12-20 01:42 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt A: thêm vùng `bang` (chữ của bảng BangDong: lý do khoá ô, nhãn ô) (đóng góp)
 import { CHU_BANG } from './bang';
+// [2026-12-22 11:34 AM Võ Hoàng] BL-24 — thêm vùng `phieudo` (thanh phiếu dở, bàn giao, nhận hàng lưu dở) (đóng góp)
+import { CHU_PHIEU_DO } from '../layout/bl-24-messages';
+// [2026-12-22 02:17 PM Võ Hoàng] S047-50 — thêm vùng `khung` (ô tìm chức năng, thanh thẻ, thanh cửa sổ) (đóng góp)
+import { CHU_KHUNG } from '../layout/khung-messages';
 
 export { CHU_BANG, CHU_KETOAN, CHU_MAN };
 
@@ -23,8 +27,8 @@ export function boChu(locale: ShellLocale): ShellCatalogState {
     locale,
     catalogs: {
       ...SHELL_CATALOGS,
-      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi },
-      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en },
+      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi, phieudo: CHU_PHIEU_DO.vi, khung: CHU_KHUNG.vi },
+      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en, phieudo: CHU_PHIEU_DO.en, khung: CHU_KHUNG.en },
     },
   };
 }

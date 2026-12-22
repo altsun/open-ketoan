@@ -109,6 +109,23 @@
       "hint": "Nhờ kế toán trưởng / chủ đơn vị khai",
       "test": "apps/api/test/nhan-su-g14.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU09V-04",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đổi vùng khi còn hợp đồng thấp hơn lương tối thiểu vùng mới (NS_VUNG_BELOW_MIN)",
+      "target": {
+        "kind": "field",
+        "path": "legalRegion"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Ký lại hợp đồng đã nêu rồi đổi vùng",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_VUNG_BELOW_MIN",
+      "basis": "Q-CHUNG-02"
     }
   ]
 }

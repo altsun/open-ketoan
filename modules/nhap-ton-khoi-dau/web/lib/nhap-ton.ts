@@ -28,6 +28,8 @@ export const COT_TEP = [
   { key: 'giaBan', header: 'Giá bán', aliases: ['gia ban'] },
   { key: 'giaVon', header: 'Giá vốn', aliases: ['gia von'] },
   { key: 'ton', header: 'Tồn kho', aliases: ['ton kho', 'ton', 'so luong ton'] },
+  // [2026-12-21 11:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: cột thứ 9 (không bắt buộc) — ĐVT bán của dòng; có thì điền sẵn ĐVT, không phải chọn tay (đóng góp)
+  { key: 'dvt', header: 'ĐVT bán', aliases: ['dvt ban', 'dvt', 'don vi tinh', 'don vi'] },
 ] as const;
 export type KhoaCot = (typeof COT_TEP)[number]['key'];
 
@@ -57,7 +59,7 @@ export function docSo(v: string | number | null | undefined): number | null {
 export const tron2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /** Một dòng đọc từ tệp. `row` = số dòng Excel thật. */
-export interface DongTep { row: number; loai: string; nhom: string; ma: string; maVach: string; ten: string; giaBan: number | null; giaVon: number | null; ton: number | null }
+export interface DongTep { row: number; loai: string; nhom: string; ma: string; maVach: string; ten: string; giaBan: number | null; giaVon: number | null; ton: number | null; /** ĐVT bán đọc từ tệp; trống = chọn trên màn. */ dvt?: string }
 
 /** Mã cảnh báo của một dòng (màn dịch qua `canh_bao.<mã>`). */
 export type CanhBao = 'ton_am' | 'gia_von_0' | 'ten_dai' | 'ton_le' | 'trung_ten' | 'tscd_lon';
@@ -67,13 +69,13 @@ export type Dich = 'hang' | 'ccdc' | 'khong';
 export interface DongNhap extends DongTep {
   /** Tên sẽ ghi (≤ 50 ký tự; người nhập sửa được). */
   tenGhi: string;
-  /** Tồn sẽ ghi (tồn âm → 0). */
+  /** Tồn sẽ ghi (tồn âm → 0; người nhập sửa được, không âm). */
   tonGhi: number;
   /** Giá vốn đầu kỳ sẽ ghi; null = không ghi (giá vốn 0 / trống). */
   giaVonGhi: number | null;
   dich: Dich;
   canhBao: CanhBao[];
-  /** ĐVT nhỏ nhất của mặt hàng; trống = chưa chọn (không ghi được). */
+  /** ĐVT nhỏ nhất của mặt hàng: lấy từ cột ĐVT bán nếu có, sửa được; trống = chưa chọn (không ghi được). */
   dvt: string;
 }
 
@@ -86,7 +88,7 @@ const laTaiSan = (nhom: string) => /^tai san/.test(chuanTen(nhom));
 export function docDong(raw: Partial<Record<KhoaCot, string>>, row: number): DongTep | null {
   const s = (k: KhoaCot) => (raw[k] ?? '').toString().trim();
   if (!s('ma') && !s('ten')) return null;
-  return { row, loai: s('loai'), nhom: s('nhom'), ma: s('ma'), maVach: s('maVach'), ten: s('ten').replace(/\s+/g, ' '), giaBan: docSo(s('giaBan')), giaVon: docSo(s('giaVon')), ton: docSo(s('ton')) };
+  return { row, loai: s('loai'), nhom: s('nhom'), ma: s('ma'), maVach: s('maVach'), ten: s('ten').replace(/\s+/g, ' '), giaBan: docSo(s('giaBan')), giaVon: docSo(s('giaVon')), ton: docSo(s('ton')), dvt: s('dvt').replace(/\s+/g, ' ') };
 }
 
 /** Kiểm lỗi chặn của dòng tệp (thiếu mã, mã có khoảng trắng / dài, thiếu tên, thiếu nhóm, tồn không phải số). */
@@ -121,7 +123,7 @@ export function chuanHoa(dongs: DongTep[], nguong = NGUONG_TSCD): DongNhap[] {
       if ((d.giaVon ?? 0) < nguong) dich = 'ccdc';
       else { dich = 'khong'; cb.push('tscd_lon'); }
     }
-    out.push({ ...d, tenGhi: d.ten.slice(0, TEN_TOI_DA).trim(), tonGhi: Math.max(0, ton), giaVonGhi: d.giaVon && d.giaVon > 0 ? tron2(d.giaVon) : null, dich, canhBao: cb, dvt: '' });
+    out.push({ ...d, tenGhi: d.ten.slice(0, TEN_TOI_DA).trim(), tonGhi: Math.max(0, ton), giaVonGhi: d.giaVon && d.giaVon > 0 ? tron2(d.giaVon) : null, dich, canhBao: cb, dvt: d.dvt ?? '' });
   }
   return out;
 }
@@ -137,10 +139,23 @@ export function timCapGop(dongs: DongNhap[]): CapGop[] {
   for (const [k, ds] of theoTen) {
     if (ds.length !== 2) continue;
     const [a, b] = [...ds].sort((x, y) => (x.giaBan ?? 0) - (y.giaBan ?? 0)) as [DongNhap, DongNhap];
-    const tl = a.giaBan && b.giaBan && b.giaBan > a.giaBan ? Math.round(b.giaBan / a.giaBan) : null;
-    out.push({ khoa: k, nho: a.ma, lon: b.ma, tiLeGoiY: tl && tl > 1 ? tl : null, tiLe: null, trangThai: 'cho', dvtLon: '' });
+    // Gợi ý tỉ lệ: ưu tiên từ tồn (tệp ghi cùng lượng tồn ở hai ĐVT: 1656 lon / 69 thùng = 24), không ra số nguyên khớp thì từ giá bán.
+    const tlTon = a.tonGhi > 0 && b.tonGhi > 0 ? Math.round(a.tonGhi / b.tonGhi) : 0;
+    const tl = tlTon > 1 && Math.floor(a.tonGhi / tlTon + 1e-9) === Math.floor(b.tonGhi + 1e-9) ? tlTon
+      : a.giaBan && b.giaBan && b.giaBan > a.giaBan ? Math.round(b.giaBan / a.giaBan) : null;
+    out.push({ khoa: k, nho: a.ma, lon: b.ma, tiLeGoiY: tl && tl > 1 ? tl : null, tiLe: null, trangThai: 'cho', dvtLon: b.dvt && b.dvt.toLowerCase() !== a.dvt.toLowerCase() ? b.dvt : '' });
   }
   return out;
+}
+
+// [2026-12-22 11:30 AM Võ Hoàng] NGHIEM-THU — NT-KHO-018: tệp bán lẻ ghi CÙNG một lượng tồn ở mọi ĐVT (69 thùng = 1656 lon); gộp lấy tồn dòng ĐVT nhỏ, không cộng dòng lớn (đóng góp)
+/**
+ * Tồn hai dòng của cặp gộp có khớp nhau không: tệp bán lẻ ghi cùng một lượng tồn ở mọi ĐVT, dòng ĐVT lớn là phần nguyên
+ * của tồn ĐVT nhỏ chia tỉ lệ (1657 lon → 69 thùng). Không khớp thì vẫn lấy tồn ĐVT nhỏ, màn cảnh báo để người nhập xem lại.
+ */
+export function tonCapKhop(nho: Pick<DongNhap, 'tonGhi'>, lon: Pick<DongNhap, 'tonGhi'>, tiLe: number | null): boolean {
+  if (!tiLe || tiLe <= 1) return true;
+  return Math.floor(nho.tonGhi / tiLe + 1e-9) === Math.floor(lon.tonGhi + 1e-9);
 }
 
 /** Nhóm hàng đang có (GET /api/v1/item-classes/group). */
@@ -217,6 +232,8 @@ export interface KeHoach {
   ton: { row: number; kho: string; sku: string; name: string; qty: number }[];
   giaVon: { sku: string; unitCost: number }[];
   chan: string[];
+  /** Cặp gộp có tồn dòng ĐVT lớn không khớp tồn dòng ĐVT nhỏ (mã dòng nhỏ) — chỉ cảnh báo, không chặn. */
+  lech: string[];
   tongGiaTri: number;
 }
 
@@ -225,7 +242,7 @@ export interface KeHoach {
  * Chặn khi: còn cặp trùng tên chưa quyết (Q2), dòng chưa chọn ĐVT, cặp gộp thiếu ĐVT lớn / tỉ lệ, nhóm chưa dựng được.
  */
 export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCay, 'maNhom'>, kho: { hang: string; ccdc: string }): KeHoach {
-  const kh: KeHoach = { hang: [], gia: [], ton: [], giaVon: [], chan: [], tongGiaTri: 0 };
+  const kh: KeHoach = { hang: [], gia: [], ton: [], giaVon: [], chan: [], lech: [], tongGiaTri: 0 };
   const theoMa = new Map(dongs.map((d) => [d.ma, d]));
   const capCua = new Map<string, CapGop>();
   for (const c of caps) { capCua.set(c.nho, c); capCua.set(c.lon, c); if (c.trangThai === 'cho') kh.chan.push(`cap_cho:${c.nho}`); }
@@ -243,13 +260,10 @@ export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCa
       const lon = theoMa.get(cap.lon)!;
       if (!cap.dvtLon || !cap.tiLe || cap.tiLe <= 1 || cap.dvtLon.toLowerCase() === d.dvt.toLowerCase()) { kh.chan.push(`cap_thieu:${d.ma}`); continue; }
       units.push({ unit: cap.dvtLon, ratio: cap.tiLe });
-      const tonLon = lon.tonGhi * cap.tiLe;
-      // Giá vốn quy về ĐVT nhỏ: bình quân theo số lượng của hai dòng; dòng thiếu giá vốn không kéo giá về 0.
-      const phan = [[d.tonGhi, d.giaVonGhi], [tonLon, lon.giaVonGhi === null ? null : lon.giaVonGhi / cap.tiLe]] as const;
-      const coGia = phan.filter(([q, g]) => g !== null && q > 0);
-      const sl = coGia.reduce((s, [q]) => s + q, 0);
-      giaVon = sl > 0 ? tron2(coGia.reduce((s, [q, g]) => s + q * g!, 0) / sl) : (d.giaVonGhi ?? (lon.giaVonGhi === null ? null : tron2(lon.giaVonGhi / cap.tiLe)));
-      ton = d.tonGhi + tonLon;
+      // Hai dòng là CÙNG một lượng tồn ghi theo hai ĐVT: lấy tồn và giá vốn của dòng ĐVT nhỏ; dòng nhỏ thiếu giá vốn thì quy từ dòng lớn.
+      ton = d.tonGhi;
+      giaVon = d.giaVonGhi ?? (lon.giaVonGhi === null ? null : tron2(lon.giaVonGhi / cap.tiLe));
+      if (!tonCapKhop(d, lon, cap.tiLe)) kh.lech.push(d.ma);
       note = `Mã cũ ĐVT ${cap.dvtLon}: ${lon.ma}${lon.maVach ? ` (mã vạch ${lon.maVach})` : ''}`;
       if (lon.giaBan) kh.gia.push({ sku: d.ma, unit: cap.dvtLon, price: lon.giaBan });
     } else if (cap?.trangThai === 'tach' && cap.lon === d.ma) {
@@ -264,6 +278,57 @@ export function lapKeHoach(dongs: DongNhap[], caps: CapGop[], cay: Pick<KetQuaCa
   if (!kho.hang) kh.chan.push('thieu_kho');
   if (!kho.ccdc && dongs.some((d) => d.dich === 'ccdc')) kh.chan.push('thieu_kho_ccdc');
   return kh;
+}
+
+/** Tên ĐVT theo cách viết trong danh mục ĐVT ("hộp" → "Hộp"); tên chưa có giữ nguyên (danh mục tự thêm khi ghi mặt hàng). */
+export function dvtTheoDanhMuc(dvt: string, coSan: string[]): string {
+  const k = chuanTen(dvt);
+  return coSan.find((x) => chuanTen(x) === k) ?? dvt.trim();
+}
+
+/** Tồn người nhập gõ lại: không âm, giữ tối đa 3 chữ số thập phân (hàng cân ký); không phải số → null (giữ giá trị cũ). */
+export function tonNhapTay(v: string): number | null {
+  // Gõ tay kiểu Việt: một dấu phẩy là dấu thập phân ("0,385" = 0.385), không phải phân cách nghìn như ô Excel đã định dạng.
+  const t = v.trim();
+  const n = docSo(/^-?\d+,\d+$/.test(t) ? t.replace(',', '.') : t);
+  if (n === null) return v.trim() === '' ? 0 : null;
+  return Math.max(0, Math.round(n * 1000) / 1000);
+}
+
+// [2026-12-22 12:20 AM Võ Hoàng] NGHIEM-THU — NT-KHO-018: vết sửa tay tồn ghi vào diễn giải phiếu cân tồn; lịch sử nhập đọc từ khoá chứng từ (đóng góp)
+/** Độ dài tối đa diễn giải phiếu cân tồn (`note` của POST /api/v1/stock/init/reconcile/import). */
+export const GHI_CHU_TOI_DA = 500;
+/** Tồn ghi mặc định của dòng khi chưa sửa tay (tồn âm → 0). */
+export const tonMacDinh = (d: Pick<DongTep, 'ton'>): number => Math.max(0, d.ton ?? 0);
+/** Dòng người nhập đã gõ lại tồn (khác tồn mặc định). */
+export const daSuaTon = (d: Pick<DongNhap, 'ton' | 'tonGhi'>): boolean => d.tonGhi !== tonMacDinh(d);
+
+/**
+ * Diễn giải phiếu cân tồn: nguồn, ngày cân tồn, và các dòng đã sửa tay "mã: tệp X → Y".
+ * Dài quá 500 ký tự thì dừng và ghi "… và N dòng khác". `dinhDangSo` để màn hiển thị số theo ngôn ngữ.
+ */
+export function ghiChuCanTon(dongs: DongNhap[], ngay: string, nhan: { dau: string; sua: (n: number) => string; con: (n: number) => string }, dinhDangSo: (n: number) => string = String): string {
+  const sua = dongs.filter((d) => d.dich !== 'khong' && daSuaTon(d));
+  const dau = nhan.dau.replace('{ngay}', ngay.split('-').reverse().join('/'));
+  if (!sua.length) return dau.slice(0, GHI_CHU_TOI_DA);
+  let out = `${dau} ${nhan.sua(sua.length)}`;
+  for (const [i, d] of sua.entries()) {
+    const muc = `${i ? '; ' : ' '}${d.ma}: ${dinhDangSo(d.ton ?? 0)} → ${dinhDangSo(d.tonGhi)}`;
+    const duoi = i < sua.length - 1 ? `; ${nhan.con(sua.length - i)}` : '';
+    if ((out + muc + duoi).length > GHI_CHU_TOI_DA) return `${out}; ${nhan.con(sua.length - i)}`.slice(0, GHI_CHU_TOI_DA);
+    out += muc;
+  }
+  return out;
+}
+
+/** Một phiếu cân tồn của màn này, đọc từ khoá `khoi-dau:can-ton:<chi nhánh>:<kho>:<yymmddhhmmss UTC>:<phần>`. */
+export interface PhieuKhoiDau { branchCode: string; kho: string; luc: string }
+export const TIEN_TO_KHOA = 'khoi-dau:can-ton:';
+export function docKhoaPhieu(docKey: string): PhieuKhoiDau | null {
+  if (!docKey.startsWith(TIEN_TO_KHOA)) return null;
+  const [branchCode = '', kho = '', st = ''] = docKey.slice(TIEN_TO_KHOA.length).split(':');
+  const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(st);
+  return { branchCode, kho, luc: m ? `20${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : '' };
 }
 
 /** Cắt danh sách thành từng lô (để gọi API theo lô; không phải chia tiền). */
