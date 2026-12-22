@@ -46,7 +46,8 @@ export const minusDays = (day: string, days: number): string => new Date(Date.pa
 export function dataCompleteness(input: { date: string; stores: CompletenessStore[]; shifts: CompletenessShift[] }): Completeness {
   const { date } = input;
   const windowFrom = minusDays(date, WINDOW_DAYS - 1);
-  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — không suy danh sách phải gửi từ khoảng 30 ngày: nơi im lặng lâu nhất lại là nơi biến mất khỏi bảng (open-silk L-229)
+  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — không suy danh sách phải gửi từ khoảng 30 ngày: nơi im lặng lâu nhất lại là nơi biến mất khỏi bảng (open-silk L-234)
+  // [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
   const known = input.shifts.filter((s) => vnDate(s.openedAt) <= date);
   const byStore = new Map<string, CompletenessShift[]>();
   for (const s of known) byStore.set(s.branchCode, [...(byStore.get(s.branchCode) ?? []), s]);
