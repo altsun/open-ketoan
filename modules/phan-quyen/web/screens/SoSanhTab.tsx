@@ -126,7 +126,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
                   </tr>,
                   ...(dong ? n.dong.map((d) => (
                     <tr key={`${n.key}:${d.p.key}`}>
-                      <td style={{ paddingLeft: 28 }} title={d.p.key}>{d.nhan}{d.p.risk === 'high' ? <span title="Quyền rủi ro cao" style={{ color: '#b45309' }}> !</span> : null}</td>
+                      <td style={{ paddingLeft: 28 }} title={d.p.key}>{d.nhan}</td>
                       {d.o.map((x, i) => (
                         <td key={i} style={{ color: MAU[x].color, cursor: 'pointer', fontWeight: o?.cot === i && o.perm === d.p.key ? 700 : 400 }}
                           onClick={() => setO({ cot: i, perm: d.p.key, nhan: d.nhan })}>{MAU[x].text}</td>

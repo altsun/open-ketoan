@@ -121,12 +121,11 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
   return out.sort((a, b) => rank(a.nhan) - rank(b.nhan) || a.nhan.localeCompare(b.nhan));
 }
 
-/** Mọi khoá quyền của một dòng / khối. `boQuaCao`: bỏ quyền rủi ro cao (chọn nhanh không tự tick quyền nhạy cảm). */
-export const khoaDong = (d: Dong, boQuaCao = false): string[] =>
-  [...Object.values(d.o), ...d.rieng.map((r) => r.p)].filter((p) => !boQuaCao || p.risk !== 'high').map((p) => p.key);
-export const khoaKhoi = (k: Khoi, boQuaCao = false): string[] => k.dong.flatMap((d) => khoaDong(d, boQuaCao));
-export const khoaCot = (k: Khoi, cot: string, boQuaCao = false): string[] =>
-  k.dong.flatMap((d) => (d.o[cot] && (!boQuaCao || d.o[cot]!.risk !== 'high') ? [d.o[cot]!.key] : []));
+// [2026-12-22 11:45 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: không phân quyền nhạy cảm trên màn, chọn nhanh tick đủ mọi quyền (đóng góp)
+/** Mọi khoá quyền của một dòng / khối / cột (chọn nhanh tick đủ). */
+export const khoaDong = (d: Dong): string[] => [...Object.values(d.o), ...d.rieng.map((r) => r.p)].map((p) => p.key);
+export const khoaKhoi = (k: Khoi): string[] => k.dong.flatMap((d) => khoaDong(d));
+export const khoaCot = (k: Khoi, cot: string): string[] => k.dong.flatMap((d) => (d.o[cot] ? [d.o[cot]!.key] : []));
 
 /** Trạng thái chọn của một nhóm khoá: 'het' / 'mot-phan' / 'khong'. */
 export function trangThai(keys: readonly string[], on: (k: string) => boolean): 'het' | 'mot-phan' | 'khong' {

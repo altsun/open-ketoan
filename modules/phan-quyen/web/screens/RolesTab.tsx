@@ -4,16 +4,14 @@
  * Thẻ PHÂN QUYỀN: danh sách nhóm quyền của đơn vị + nhóm mặc định. Thêm / Nhân bản / Dùng mẫu cùng mở trang Thêm (Mã, Tên, bảng chức năng);
  * nhóm Quyền riêng của từng tài khoản (r-rieng-*) không hiện ở đây — sửa ở thẻ Danh sách tài khoản.
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
-import { MOI, RoleEditor, taiTep, XemQuyen, type TickSan } from './RoleEditor';
-import { NutCot, NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
+import { MOI, RoleEditor, XemQuyen, type TickSan } from './RoleEditor';
+import { NutLamMoi, NutThem, OChucNang, cotChucNang } from './NutChung';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
-import { NhapJsonDialog } from './NhapJsonDialog'; // [2026-12-21 11:15 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-6: xuất / nhập JSON (đóng góp)
-import { tenTep, xuatJson } from '../lib/json-quyen';
-import type { ManHinhDef } from '../lib/man-hinh-grid';
-import { columnSummary, fromCoreRole, roleLabel, rolePath, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixRole } from '../lib/matrix';
+// [2026-12-22 11:55 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: bỏ hẳn Nhập / Xuất JSON (đóng góp)
+import { columnSummary, roleLabel, toTenantKey, type MatrixData, type MatrixRole } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 import { laRieng } from '../lib/luu-quyen';
 import { docLichSu, gio, KHOA_LICH_SU, lanDoi, tenNguoi } from '../lib/nhat-ky';
@@ -29,7 +27,6 @@ type Row = { kind: 'group'; key: string; label: ReactNode } | { kind: 'tenant'; 
 export function RolesTab() {
   const api = useApi();
   const qc = useQueryClient();
-  const cotRef = useRef<(() => void) | null>(null);
   const roles = useQuery({ queryKey: ['phan-quyen', 'roles'], queryFn: () => api.get<RoleRow[]>('/api/v1/roles') });
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
   const mau = useQuery({
@@ -49,14 +46,8 @@ export function RolesTab() {
   const [chonMau, setChonMau] = useState(false);
   /** Nhóm mặc định: Xem mở hộp xem nhanh (dùng chung với hộp tài khoản). */
   const [xem, setXem] = useState<{ id: string; ten: string } | null>(null);
-  const [nhap, setNhap] = useState<ReturnType<typeof fromCoreRole>[] | null>(null);
   const [tat, setTat] = useState<RoleRow | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
-  const chiTiet = async () => Promise.all((roles.data ?? []).map(async (r) => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(r.code)))));
-  const xuatTatCa = async () => {
-    const screens = await api.get<ManHinhDef[]>('/api/v1/man-hinh').catch(() => [] as ManHinhDef[]);
-    taiTep(tenTep(), JSON.stringify(xuatJson(await chiTiet(), screens), null, 2));
-  };
   /** Quyền đang có (sau vai trò nền / Cấm) của một nhóm — làm sẵn cho trang Thêm. */
   const coCua = (id: string) => matrix.data?.cells[id]?.allow ?? [];
   const nhanBan = (id: string, code: string, label: string) =>
@@ -94,16 +85,13 @@ export function RolesTab() {
           </select>
         ) : null}
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
-        <NutCot cot={cotRef} />
         <NutLamMoi onClick={() => void refresh()} />
         <NutThem onClick={() => setEditing({ id: MOI })} viec={[
           { nhan: 'Dùng mẫu có sẵn…', onClick: () => setChonMau(true), an: !templates.length },
-          { nhan: 'Nhập từ tệp JSON', onClick: () => void chiTiet().then(setNhap) },
-          { nhan: 'Xuất tất cả ra JSON', onClick: () => void xuatTatCa() },
         ]} />
       </div>
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
-        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" columnsRef={cotRef} storageKey="ht12-phan-quyen"
+        <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-phan-quyen"
           rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}
           rowClassName={(x) => (x.kind === 'system' ? 'pq-chi-xem' : x.kind === 'tenant' && !x.role.isActive ? 'muted' : '')} columns={[
           { key: 'label', header: 'Tên', width: 220, value: (x) => (x.kind === 'group' ? '' : tenOf(x)), render: (x) => (x.kind === 'group' ? null : <>
@@ -126,7 +114,6 @@ export function RolesTab() {
       )}
 
       {xem ? <XemQuyen tieuDe={`Quyền của vai trò ${xem.ten}`} co={new Set(coCua(xem.id))} nguon={() => xem.ten} onClose={() => setXem(null)} /> : null}
-      {nhap && matrix.data ? <NhapJsonDialog title="Nhập vai trò từ JSON" existing={nhap} perms={matrix.data.permissions} onClose={() => setNhap(null)} onDone={refresh} /> : null}
 
       {tat ? (
         <WriteDialog title={`${tat.isActive ? 'Vô hiệu' : 'Bật lại'} vai trò ${tat.label}`} confirmLabel={tat.isActive ? 'Vô hiệu' : 'Bật lại'} onClose={() => setTat(null)}

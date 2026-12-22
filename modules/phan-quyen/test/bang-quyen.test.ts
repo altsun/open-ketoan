@@ -1,9 +1,8 @@
 // [2026-12-21 11:35 PM Nguyễn Văn Thủy] HT12-CHUAN — test bảng quyền kiểu Taxnet + xuất / nhập JSON (đóng góp)
-/** Bảng quyền dựng từ khai báo chức năng; xuất / nhập JSON bizcity_quyen@1. Dữ liệu giả. */
+/** Bảng quyền dựng từ khai báo chức năng. Dữ liệu giả. */
 import { describe, expect, it } from 'vitest';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, KHOI_BAO_CAO, KHOI_KHAC, trangThai } from '../web/lib/bang-quyen';
-import { docJson, lapKeHoachNhap, xuatJson } from '../web/lib/json-quyen';
-import type { MatrixPermission, RoleDetail } from '../web/lib/matrix';
+import type { MatrixPermission } from '../web/lib/matrix';
 
 const p = (key: string, label: string, risk: 'low' | 'high' = 'low'): MatrixPermission => ({ key, label, module: key.split(':')[0]!, risk, resource: null, operation: null });
 const perms = [
@@ -43,10 +42,10 @@ describe('dungBangQuyen', () => {
     expect(bang.find((k) => k.nhan === KHOI_KHAC)!.dong.map((d) => d.nhan)).toEqual(['Mở ca']);
   });
 
-  it('chọn nhanh bỏ quyền nhạy cảm; trạng thái một phần', () => {
-    expect(khoaDong(kho.dong[0]!, true)).not.toContain('kho:chuyen-kho-huy');
+  it('chọn nhanh tick đủ mọi quyền (kể cả quyền rủi ro cao); trạng thái một phần', () => {
+    expect(khoaDong(kho.dong[0]!)).toContain('kho:chuyen-kho-huy');
     expect(khoaKhoi(kho)).toContain('kho:chuyen-kho-huy');
-    expect(khoaCot(kho, 'xoa', true)).toEqual([]);
+    expect(khoaCot(kho, 'xoa')).toEqual(['kho:chuyen-kho-huy']);
     const on = (k: string) => k === 'kho:chuyen-kho-xem';
     expect(trangThai(khoaDong(kho.dong[0]!), on)).toBe('mot-phan');
   });
@@ -54,32 +53,5 @@ describe('dungBangQuyen', () => {
   it('tìm không dấu và lọc "chỉ hiện quyền đã cấp"', () => {
     expect(dungBangQuyen(screens, perms, { q: 'chuyen kho' }).map((k) => k.nhan)).toEqual(['Kho']);
     expect(dungBangQuyen(screens, perms, { chiCo: (k) => k === 'ke-toan:cn-bao-cao-so-cai-in' }).map((k) => k.nhan)).toEqual([KHOI_BAO_CAO]);
-  });
-});
-
-describe('JSON bizcity_quyen@1', () => {
-  const role: RoleDetail = { id: 'r-thu-kho', code: 'r-thu-kho', label: 'Thủ kho', kind: 'job', baseRole: 'staff', isActive: true, version: 3, rules: [
-    { id: '1', permission: 'kho:chuyen-kho-xem', effect: 'allow', note: null, active: true },
-    { id: '2', permission: 'kho:chuyen-kho-huy', effect: 'deny', note: null, active: true },
-  ] };
-
-  it('xuất rồi đọc lại đúng khuôn', () => {
-    const j = xuatJson([role], screens, new Date('2026-12-21T00:00:00Z'));
-    expect(j.nhom[0]).toEqual({ ma: 'r-thu-kho', ten: 'Thủ kho', loai: 'job', vai_nen: 'staff', cho: ['kho:chuyen-kho-xem'], cam: ['kho:chuyen-kho-huy'] });
-    expect(docJson(JSON.stringify(j)).chuc_nang?.length).toBe(2);
-    expect(() => docJson('{"schema":"khac"}')).toThrow(/bizcity_quyen@1/);
-  });
-
-  it('kế hoạch nhập: tạo mới, đồng bộ luật, bỏ quyền lạ, không nhập vai hệ thống', () => {
-    const file = docJson(JSON.stringify({ schema: 'bizcity_quyen@1', xuat_luc: '', nguon: 'x', nhom: [
-      { ma: 'r-thu-kho', ten: 'Thủ kho', loai: 'job', vai_nen: 'staff', cho: ['kho:chuyen-kho-xem', 'kho:chuyen-kho-nhan', 'lam:khong-co'], cam: [] },
-      { ma: 'r-moi', ten: 'Mới', loai: 'job', vai_nen: 'viewer', cho: ['kho:chuyen-kho-huy'], cam: [] },
-      { ma: 'accountant', ten: 'Kế toán', loai: 'job', vai_nen: null, cho: [], cam: [] },
-    ] }));
-    const [a, b, c] = lapKeHoachNhap(file, [role], perms);
-    expect(a).toMatchObject({ viec: 'cap-nhat', themCho: ['kho:chuyen-kho-nhan'], themCam: [], quyenLa: ['lam:khong-co'] });
-    expect(a!.go.map((g) => g.permission)).toEqual(['kho:chuyen-kho-huy']);
-    expect(b).toMatchObject({ viec: 'tao', themCho: ['kho:chuyen-kho-huy'], coRuiRoCao: true });
-    expect(c!.viec).toBe('bo-qua');
   });
 });
