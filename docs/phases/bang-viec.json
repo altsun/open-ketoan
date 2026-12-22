@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 33
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 467
+      "count": 468
     }
   ],
   "items": [
@@ -12554,15 +12554,9 @@
       "phase": "PHASE-047",
       "title": "i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5)",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (s047-19)",
-        "branch": "feat/s047-19-lat2-so-bang-ma",
-        "state": "đang làm",
-        "since": "2026-12-22",
-        "dot": "PHASE-047 · S047-19 lát 2 — 24 chỗ còn lại so điều kiện bằng chữ đang hiển thị đổi sang so bằng mã,…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",

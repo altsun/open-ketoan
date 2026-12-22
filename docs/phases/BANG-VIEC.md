@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 34 |
+| Đang làm | 33 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
 | Chưa ai nhận | 219 |
 | Chờ đủ tín hiệu | 100 |
 | Hoãn | 5 |
-| Xong | 467 |
+| Xong | 468 |
 | **Tổng** | **863** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 59 | 21 | 33 | 39 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
-| *(chưa gắn phân hệ)* | 52 | 5 | 1 | 11 | 69 |
+| *(chưa gắn phân hệ)* | 53 | 5 | 0 | 11 | 69 |
 
-## Đang làm (34)
+## Đang làm (33)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -67,7 +67,6 @@
 | [S044-35](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L45) | PHASE-044 | tong-hop · cong-no | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | H-Joyy (s047-19) · `feat/s047-19-lat2-so-bang-ma` |
 
 ## Chờ merge (0)
 
@@ -455,6 +454,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (467)
+## Xong (468)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
