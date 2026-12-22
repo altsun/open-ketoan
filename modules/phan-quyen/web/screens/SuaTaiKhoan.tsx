@@ -4,7 +4,7 @@
 // [2026-12-22 06:00 PM Nguyễn Văn Thủy] HT12-CHUAN — một tài khoản nhiều nhóm quyền (tick), Quyền riêng không thuộc nhóm nào, Quyền thực tế = hợp các nhóm + nguồn từng quyền (đóng góp)
 /**
  * Hộp Tài khoản: tên, email, trạng thái, Phân quyền (nhóm quyền), Chi nhánh làm việc (Toàn đơn vị hoặc chọn trên cây đơn vị),
- * Khoá / Mở khoá, Đặt lại mật khẩu (mật khẩu tạm hiện một lần). Hộp Thêm tài khoản: email, họ tên, vai trò — lõi cấp mật khẩu tạm.
+ * Khoá / Mở khoá, Đặt lại mật khẩu. Thêm tài khoản: email, họ tên, mật khẩu ngẫu nhiên có sẵn (sửa được), vai trò.
  * Lý do ghi nhật ký do màn tự đặt; mật khẩu của người thao tác chỉ hỏi khi máy chủ đòi (việc rủi ro cao).
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -22,7 +22,7 @@ const VAI_HE_THONG = ['chief_accountant', 'accountant', 'viewer', 'auditor', 'st
 /** Hai ô danh sách (vai trò, cây chi nhánh) cùng chiều cao, cuộn bên trong — nhiều vai trò vẫn gọn. */
 const HOP_CAO = 300;
 const VIEN = 'var(--line, #e2e8f0)';
-/** Trang https / localhost: lõi cấp mật khẩu tạm, khoá bằng lệnh riêng. http qua mạng nội bộ: khuôn cũ (quản trị đặt mật khẩu). */
+/** Trang https / localhost: khoá bằng lệnh riêng của lõi; http qua mạng nội bộ: khuôn cũ. */
 const phienLoi = (): boolean => typeof window !== 'undefined' && window.isSecureContext === true;
 
 /** Chạy một việc ghi; máy chủ đòi mật khẩu thì hiện ô mật khẩu và báo, nhập xong bấm lại. */
@@ -79,7 +79,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   const daCo = chu ? [] : vaiCua(u, cua);
   const [ten, setTen] = useState(u.fullName);
   const [email, setEmail] = useState(u.email);
-  const [matKhau, setMatKhau] = useState('');
+  // [2026-12-23 05:45 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm tài khoản có sẵn mật khẩu ngẫu nhiên (sửa được, Tạo lại, Chép) như Đặt lại mật khẩu (đóng góp)
+  const [matKhau, setMatKhau] = useState(() => (moi ? ngauNhien() : ''));
   /** Vai trò chính ghi trên tài khoản: tài khoản mới tạo là Nhân viên, các vai trò tick được gán theo Chi nhánh làm việc. */
   const chinh = moi ? 'staff' : u.role;
   const [vai, setVai] = useState<Set<string> | null>(null);
@@ -92,7 +93,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   const [toan, setToan] = useState(laToanGoc);
   const [q, setQ] = useState('');
   const [mo, setMo] = useState<Record<string, boolean>>({});
-  const [tam, setTam] = useState<string | null>(null);
   /** Hộp con đè lên: 'rieng' / 'xem' (quyền thực tế) / mã một vai trò (xem quyền của vai trò đó). */
   const [hop, setHop] = useState<string | null>(null);
   const [qVai, setQVai] = useState('');
@@ -140,21 +140,18 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     ];
   };
   const doiVai = vai !== null && (vai.size !== daCo.length || daCo.some((x) => !vai.has(x)));
-  const doi = moi ? /^\S+@\S+\.\S+$/.test(email) && ten.trim().length > 0 && (phienLoi() || matKhau.length >= 8)
+  const doi = moi ? /^\S+@\S+\.\S+$/.test(email) && ten.trim().length > 0 && matKhau.length >= 8
     : ten.trim() !== u.fullName || doiVai || sua !== null || toan !== laToanGoc;
 
   /**
    * Lưu: nhóm chính trên tài khoản giữ nguyên nếu còn tick (bỏ tick ⇒ về Nhân viên). Mỗi nhóm khác đang tick (kể cả Quyền riêng) được gán
    * theo Chi nhánh làm việc: Toàn đơn vị ⇒ một dòng cả đơn vị; chọn cây ⇒ từng vùng / chi nhánh. Nhóm bỏ tick ⇒ thu hồi mọi dòng.
    */
-  /** Thêm mới: mật khẩu tạm lõi cấp, hiện sau khi ghi xong mọi phân quyền. */
-  let tamMoi: string | null = null;
   const luu = () => ghi.chay(async (xn) => {
     let uid = u.id;
     if (moi) {
-      const r = await api.post<{ temporaryPassword?: string; id?: string; user?: { id: string } }>('/api/v1/users', { email, fullName: ten.trim(), role: chinh, ...(phienLoi() ? xn : { password: matKhau }) });
+      const r = await api.post<{ id?: string; user?: { id: string } }>('/api/v1/users', { email, fullName: ten.trim(), role: chinh, password: matKhau });
       uid = String(r?.id ?? r?.user?.id ?? '');
-      tamMoi = r?.temporaryPassword ?? null;
     } else {
       if (ten.trim() !== u.fullName) await api.patch(`/api/v1/users/${uid}`, { fullName: ten.trim() });
       if (!chu && chinh !== 'staff' && !chonVai.has(chinh)) await api.patch(`/api/v1/users/${uid}`, { role: 'staff' });
@@ -184,7 +181,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
       await api.put('/api/v1/settings/values/bizcity.authz.toan_don_vi', { value: ds, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
     }
     await xong();
-  }).then((ok) => { if (ok && tamMoi) setTam(tamMoi); else if (ok) onClose(); });
+  }).then((ok) => ok && onClose());
   const khoa = () => ghi.chay(async (xn) => {
     if (phienLoi()) await api.post(`/api/v1/users/${u.id}/${u.isActive ? 'lock' : 'unlock'}`, { reason: u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản', ...(u.isActive ? xn : {}) });
     else await api.patch(`/api/v1/users/${u.id}`, { isActive: !u.isActive });
@@ -216,7 +213,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     for (const scope of noi.length ? noi : [{ type: 'tenant' }]) await api.post(`/api/v1/users/${u.id}/roles`, { role: code, scope, reason: 'Quyền riêng' });
   };
 
-  if (tam) return <MatKhauTam tam={tam} onClose={onClose} />;
   if (hop === 'chep') return <ChonTaiKhoan ds={khac} onClose={() => setHop(null)} onChon={(k) => { chepTu(k); setHop(null); }} />;
   if (hop === 'mk') return <DatMatKhau u={u} onClose={() => setHop(null)} />;
   if (hop === 'moi') return <RoleEditor hop="Thêm vai trò" roleId={MOI} onClose={() => setHop(null)} onTao={async (code) => { setVai(new Set([...chonVai, code])); }} />;
@@ -248,7 +244,11 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
         <Field label="Tên tài khoản"><input className="input" value={ten} onChange={(e) => setTen(e.target.value)} /></Field>
         {moi ? <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} /></Field>
           : <Field label="Email"><input className="input" value={u.email} readOnly /></Field>}
-        {moi ? (phienLoi() ? <span /> : <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự"><input className="input" type="text" autoComplete="off" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} /></Field>)
+        {moi ? <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự — chép gửi cho người dùng"><div style={{ display: 'flex', gap: 6 }}>
+            <input className="input" autoComplete="off" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} style={{ fontFamily: 'monospace', minWidth: 0 }} />
+            <button type="button" className="btn btn-sm" onClick={() => setMatKhau(ngauNhien())}>Tạo lại</button>
+            <button type="button" className="btn btn-sm" onClick={() => void navigator.clipboard?.writeText(matKhau)}>Chép</button>
+          </div></Field>
           : <Field label="Trạng thái"><input className="input" value={u.isActive ? 'Hoạt động' : 'Đã khoá'} readOnly /></Field>}
       </div>
       {chu ? <div style={{ gridColumn: '1 / -1' }}><Field label="Vai trò"><input className="input" value="Chủ đơn vị — mọi quyền, toàn đơn vị" readOnly /></Field></div> : (
@@ -383,20 +383,6 @@ function DatMatKhau({ u, onClose }: { u: TaiKhoan; onClose: () => void }) {
       {a.length < 8 ? <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#c62828' }}>Mật khẩu tối thiểu 8 ký tự</div> : null}
       <div className="muted" style={{ gridColumn: '1 / -1', fontSize: 12.5 }}>Chép gửi cho người dùng. Lưu xong, tài khoản này bị đăng xuất ở mọi máy.</div>
       {loi ? <ErrorBox error={loi} /> : null}
-    </Modal>
-  );
-}
-
-function MatKhauTam({ tam, onClose }: { tam: string; onClose: () => void }) {
-  return (
-    <Modal title="Mật khẩu tạm" onClose={onClose} footer={<button type="button" className="btn btn-primary" onClick={onClose}>Đã chép, đóng</button>}>
-      <p>Mật khẩu tạm chỉ hiện <b>một lần</b>. Gửi cho người dùng; họ đổi mật khẩu khi đăng nhập lần đầu.</p>
-      <Field label="Mật khẩu tạm" full>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input className="input" readOnly value={tam} onFocus={(e) => e.target.select()} />
-          <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(tam)}>Chép</button>
-        </div>
-      </Field>
     </Modal>
   );
 }
