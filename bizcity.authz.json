@@ -6723,6 +6723,14 @@
       "permission": "settings:write"
     },
     {
+      "key": "bizcity.authz.toan_don_vi",
+      "label": "bizcity.authz.toan_don_vi",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
       "key": "bizcity.connector.connections",
       "label": "bizcity.connector.connections",
       "scopes": [
