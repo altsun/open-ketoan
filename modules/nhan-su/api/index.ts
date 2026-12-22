@@ -186,6 +186,12 @@ import dotTraLuongSave from './actions/dot-tra-luong-save.js';
 import viecCanLam from './actions/viec-can-lam.js';
 import vungLuongList from './actions/vung-luong-list.js';
 import vungLuongSave from './actions/vung-luong-save.js';
+// [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, chức vụ / nơi làm việc / tài khoản của hồ sơ (đóng góp)
+import chucVuDongBo from './actions/chuc-vu-dong-bo.js';
+import chucVuList from './actions/chuc-vu-list.js';
+import chucVuSave from './actions/chuc-vu-save.js';
+import nhanVienQuyen from './actions/nhan-vien-quyen.js';
+import nhanVienTaiKhoan from './actions/nhan-vien-tai-khoan.js';
 import nhacHanDaily from './subscribers/nhac-han-daily.js';
 
 export default defineModule({
@@ -318,6 +324,11 @@ export default defineModule({
     viecCanLam,
     vungLuongList,
     vungLuongSave,
+    chucVuDongBo,
+    chucVuList,
+    chucVuSave,
+    nhanVienQuyen,
+    nhanVienTaiKhoan,
   ],
   subscribers: [nhacHanDaily],
 });

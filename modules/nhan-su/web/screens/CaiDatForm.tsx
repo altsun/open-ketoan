@@ -14,6 +14,7 @@ import { M, SETTING_GROUPS, type Settings } from '../lib';
 import { DonViBhxhPanel } from './DonViBhxhForm';
 import { DotTraLuongPanel } from './DotTraLuongForm';
 import { VungLuongPanel } from './VungLuongForm';
+import { ChucVuPanel } from './ChucVuForm'; // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: khối Chức vụ (đóng góp)
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
@@ -226,6 +227,7 @@ export function CaiDatForm() {
       {/* [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14 / NT-NS-002: đợt trả lương, danh mục vùng lương (đóng góp) */}
       <div style={{ marginTop: 12 }}><DotTraLuongPanel /></div>
       <div style={{ marginTop: 12 }}><VungLuongPanel /></div>
+      <div style={{ marginTop: 12 }}><ChucVuPanel /></div>
     </div>
   );
 }
