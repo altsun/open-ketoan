@@ -47,7 +47,8 @@ Sheet tổng hợp có 8 cột, mỗi dòng một mã hàng. Cột thứ 9 **ĐV
    - **Gộp:** một mã hàng hai ĐVT.
      - Nhập tỉ lệ quy đổi; phần mềm gợi ý tỉ lệ từ giá bán.
      - Chọn ĐVT lớn.
-     - Tồn và giá vốn quy về ĐVT nhỏ.
+     - Tồn và giá vốn lấy theo dòng ĐVT nhỏ. Tệp ghi **cùng một lượng tồn** ở cả hai dòng (69 thùng = 1656 lon), nên dòng ĐVT lớn không cộng thêm.
+     - Cột *Tồn ĐVT nhỏ · ĐVT lớn* in đỏ kèm ⚠ khi tồn dòng lớn không khớp tồn dòng nhỏ chia tỉ lệ: xem lại tỉ lệ hoặc tồn trong tệp. Vẫn ghi được, theo tồn ĐVT nhỏ.
      - Mã của dòng ĐVT lớn ghi vào ghi chú mặt hàng.
    - **Tách:** giữ hai mã; tên dòng ĐVT lớn thêm tên ĐVT, vd *Bia lon (Thùng)*.
 5. Xem cột **Cảnh báo** và cột **Nhập vào**, sửa nếu cần. Thẻ *Thông số và ghi* liệt kê điều còn thiếu.

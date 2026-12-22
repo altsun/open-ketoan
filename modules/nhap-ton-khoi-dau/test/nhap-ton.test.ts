@@ -1,7 +1,7 @@
 // [2026-12-21 07:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: test logic thuần màn nhập tồn khởi đầu — dữ liệu giả theo phiếu §3 (đóng góp)
 /** NT-KHO-018 — logic thuần của màn Nhập tồn khởi đầu (TI17). Dữ liệu giả, không lấy từ tệp của đơn vị. */
 import { describe, expect, it } from 'vitest';
-import { theoLo, chuanHoa, docDong, docKhoaPhieu, docSo, dungCay, dvtTheoDanhMuc, ghiChuCanTon, GHI_CHU_TOI_DA, tonNhapTay, kyGiaVon, lapKeHoach, laDongBo, loiDong, maNhomTuTen, timCapGop, type DongNhap, type DongTep, type NhomCo } from '../web/lib/nhap-ton';
+import { theoLo, chuanHoa, docDong, docKhoaPhieu, docSo, dungCay, dvtTheoDanhMuc, ghiChuCanTon, GHI_CHU_TOI_DA, tonNhapTay, kyGiaVon, lapKeHoach, laDongBo, loiDong, maNhomTuTen, timCapGop, tonCapKhop, type DongNhap, type DongTep, type NhomCo } from '../web/lib/nhap-ton';
 
 const dong = (x: Partial<DongTep> & { ma: string }): DongTep => ({ row: 2, loai: 'Hàng hóa', nhom: 'Rau , củ , quả', maVach: '', ten: `Hàng ${x.ma}`, giaBan: 10000, giaVon: 6000, ton: 5, ...x });
 const NHOM_CO: NhomCo[] = [{ code: 'CCDC', name: 'Công cụ dụng cụ', parentCode: null, skuCode: 'CCDC', role: 'tool' }, { code: '11', name: 'Sữa bột', parentCode: null, skuCode: '11' }];
@@ -58,6 +58,10 @@ describe('chuẩn hoá (R04, R06)', () => {
 });
 
 describe('cặp trùng tên (R05, Q2)', () => {
+  it('gợi ý tỉ lệ từ tồn khi hai dòng là cùng lượng tồn (giá bán thùng có chiết khấu)', () => {
+    const ds = chuanHoa([dong({ ma: 'LON', ten: 'Bia', giaBan: 13000, ton: 1656 }), dong({ ma: 'THUNG', ten: 'Bia', giaBan: 299000, ton: 69 })]);
+    expect(timCapGop(ds)[0]!.tiLeGoiY).toBe(24);
+  });
   it('gợi ý tỉ lệ từ giá bán, chờ người nhập quyết', () => {
     const ds = chuanHoa([dong({ ma: 'LON', ten: 'Bia lon X', giaBan: 13000 }), dong({ ma: 'THUNG', ten: 'Bia lon  x', giaBan: 299000 })]);
     expect(ds.every((d) => d.canhBao.includes('trung_ten'))).toBe(true);
@@ -94,8 +98,9 @@ describe('kế hoạch ghi', () => {
     const kh = lapKeHoach(ds, timCapGop(ds), cay, { hang: '', ccdc: '' });
     expect(kh.chan).toEqual(expect.arrayContaining(['cap_cho:LON', 'thieu_dvt:A', 'thieu_kho']));
   });
-  it('gộp: một mặt hàng hai ĐVT, tồn và giá vốn quy về ĐVT nhỏ, giá bán cả hai ĐVT', () => {
-    const ds = chon(chuanHoa([dong({ ma: 'LON', ten: 'Bia', giaBan: 13000, giaVon: 10000, ton: 6 }), dong({ ma: 'THUNG', ten: 'Bia', giaBan: 299000, giaVon: 240000, ton: 2 })]), 'Lon');
+  it('gộp: một mặt hàng hai ĐVT, tồn lấy theo dòng ĐVT nhỏ (dòng lớn là cùng lượng tồn), giá bán cả hai ĐVT', () => {
+    // Tệp bán lẻ: 54 lon = 2 thùng (+ 6 lon lẻ) — cùng một lượng tồn, không cộng hai dòng.
+    const ds = chon(chuanHoa([dong({ ma: 'LON', ten: 'Bia', giaBan: 13000, giaVon: 10000, ton: 54 }), dong({ ma: 'THUNG', ten: 'Bia', giaBan: 299000, giaVon: 240000, ton: 2 })]), 'Lon');
     const caps = timCapGop(ds).map((c) => ({ ...c, trangThai: 'gop' as const, tiLe: 24, dvtLon: 'Thùng' }));
     const kh = lapKeHoach(ds, caps, dungCay(ds, NHOM_CO), { hang: 'K1', ccdc: 'K2' });
     expect(kh.chan).toEqual([]);
@@ -103,7 +108,18 @@ describe('kế hoạch ghi', () => {
     expect(kh.hang[0]!.units).toEqual([{ unit: 'Lon', ratio: 1, isDefault: true, isPurchaseDefault: true }, { unit: 'Thùng', ratio: 24 }]);
     expect(kh.ton).toEqual([{ row: 2, kho: 'K1', sku: 'LON', name: 'Bia', qty: 54 }]);
     expect(kh.giaVon).toEqual([{ sku: 'LON', unitCost: 10000 }]);
+    expect(kh.lech).toEqual([]);
     expect(kh.gia).toEqual(expect.arrayContaining([{ sku: 'LON', unit: 'Lon', price: 13000 }, { sku: 'LON', unit: 'Thùng', price: 299000 }]));
+  });
+  it('gộp: tồn dòng ĐVT lớn không khớp thì vẫn lấy tồn ĐVT nhỏ và cảnh báo; dòng nhỏ thiếu giá vốn thì quy từ dòng lớn', () => {
+    const ds = chon(chuanHoa([dong({ ma: 'LON', ten: 'Bia', giaBan: 13000, giaVon: 0, ton: 24 }), dong({ ma: 'THUNG', ten: 'Bia', giaBan: 299000, giaVon: 240000, ton: 5 })]), 'Lon');
+    const caps = timCapGop(ds).map((c) => ({ ...c, trangThai: 'gop' as const, tiLe: 24, dvtLon: 'Thùng' }));
+    const kh = lapKeHoach(ds, caps, dungCay(ds, NHOM_CO), { hang: 'K1', ccdc: 'K2' });
+    expect(kh.ton.map((t) => t.qty)).toEqual([24]);
+    expect(kh.giaVon).toEqual([{ sku: 'LON', unitCost: 10000 }]);
+    expect(kh.lech).toEqual(['LON']);
+    expect(tonCapKhop({ tonGhi: 1657 }, { tonGhi: 69 }, 24)).toBe(true);
+    expect(tonCapKhop({ tonGhi: 1656 }, { tonGhi: 70 }, 24)).toBe(false);
   });
   it('tách: giữ hai mặt hàng, tên dòng ĐVT lớn thêm ĐVT để không trùng tên', () => {
     const ds = chon(chuanHoa([dong({ ma: 'LON', ten: 'Bia', giaBan: 13000 }), dong({ ma: 'THUNG', ten: 'Bia', giaBan: 299000 })]));
