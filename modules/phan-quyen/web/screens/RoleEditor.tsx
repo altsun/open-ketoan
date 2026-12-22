@@ -150,10 +150,10 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   if (!m || !role) return <ErrorBox error="Không tìm thấy vai trò" />;
   const readOnly = role.system || !role.isActive;
   // [2026-12-23 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm vai trò điền sẵn Tên (Vai trò mới N, không trùng) và Mã theo Tên; sửa Mã tay thì thôi tự theo (đóng góp)
-  const tenMacDinh = useMemo(() => {
+  const tenMacDinh = (() => {
     const co = new Set((matrix.data?.roles ?? []).flatMap((r) => [r.label, r.code]));
     for (let i = 1; ; i++) { const t = i === 1 ? 'Vai trò mới' : `Vai trò mới ${i}`; if (!co.has(t) && !co.has(toTenantKey(t))) return t; }
-  }, [matrix.data]);
+  })();
   const tenHien = ten ?? (moi && !san ? tenMacDinh : roleLabel(role));
   const maHien = moi && !suaMa ? toTenantKey(tenHien) : ma;
   const setPairs = (pairs: [string, boolean][]) => setWant((prev) => {
