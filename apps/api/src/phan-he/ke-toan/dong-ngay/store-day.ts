@@ -92,7 +92,8 @@ export function apply(rec: DayRecord, ev: Event): ApplyResult {
   if (ev.type === 'late-data') return { ok: true, record: { ...rec, checks: rec.checks + 1, needsReevaluation: rec.state === 'da-dong' } };
   if (ev.expectedRev !== rec.rev) return { ok: false, record: rec, reason: reason('REV_CONFLICT', 'Bản ghi đã đổi: có người vừa đóng hoặc mở lại.', 'Tải lại trạng thái ngày rồi thử lại.') };
   if (ev.type === 'close') {
-    if (!ev.decision.allowed) return { ok: false, record: rec, reason: ev.decision.reasons[0] };
+    // [2026-12-22 09:09 AM Võ Hoàng] BL-30 — sửa build api (TS2322 noUncheckedIndexedAccess): quyết định từ chối mà rỗng lý do thì trả lý do chung CHECK_BLOCKING, không trả undefined (đóng góp)
+    if (!ev.decision.allowed) return { ok: false, record: rec, reason: ev.decision.reasons[0] ?? reason('CHECK_BLOCKING', 'Chưa đủ điều kiện đóng ngày.', 'Kiểm lại nguồn, phát hiện chặn và quyền ký rồi đóng lại.') };
     if (rec.state === 'da-dong' && !rec.needsReevaluation) return { ok: true, record: rec, noop: true }; // đóng lại cùng điều kiện: không tạo quyết định thứ hai
     const rev = rec.rev + 1;
     return { ok: true, record: { ...rec, state: 'da-dong', rev, needsReevaluation: false, decisions: [...rec.decisions, { rev, type: 'close', by: ev.by }] } };
