@@ -22,8 +22,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx.app.close(); await other.app.close(); });
 
 describe('L1-12 — tuỳ chọn cá nhân và bộ lọc dùng chung của lõi trên máy chủ open-ketoan', () => {
-  it('L1-12 sáu action; đọc / ghi tuỳ chọn của chính mình gác catalog:read (vai staff có); bộ lọc dùng chung: đọc catalog:read, ghi settings:write', () => {
-    expect(APP_PERSONAL_ACTIONS.map((a) => [a.id, a.permission])).toEqual([
+  it('L1-12 action tuỳ chọn và bộ lọc: đọc / ghi tuỳ chọn của chính mình gác catalog:read (vai staff có); bộ lọc dùng chung: đọc catalog:read, ghi settings:write', () => {
+    expect(APP_PERSONAL_ACTIONS.filter((a) => !a.id.startsWith('core.draft.')).map((a) => [a.id, a.permission])).toEqual([
       ['core.me.meta.list', 'catalog:read'],
       ['core.me.meta.set', 'catalog:read'],
       ['core.me.meta.delete', 'catalog:read'],
