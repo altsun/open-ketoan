@@ -24,6 +24,7 @@ import { rolesArchiveAction, rolesCreateAction, rolesGetAction, rolesHistoryActi
 import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
+import { xacNhanSuaVai } from './xac-nhan-tam.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -57,7 +58,7 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.post('/api/v1/roles', {
     preHandler: admin, schema: { tags, summary: 'Tạo vai của đơn vị: mã r-<slug> ⇒ core.roles.create; mã khác ⇒ khuôn cũ (ngừng dùng)', body: thanTuDo },
     handler: async (req, reply) => {
-      if (typeof req.body.code === 'string' && TENANT_ROLE_CODE_RE.test(req.body.code)) return runCoreAction(rolesCreateAction, req.body, req, reply);
+      if (typeof req.body.code === 'string' && TENANT_ROLE_CODE_RE.test(req.body.code)) return runCoreAction(rolesCreateAction, await xacNhanSuaVai(req, req.body), req, reply);
       markDeprecated(reply);
       return runCoreAction(roleCreateLegacy, req.body, req, reply);
     },
@@ -66,7 +67,7 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.patch('/api/v1/roles/:id', {
     preHandler: admin, schema: { tags, summary: 'Sửa vai: :id là mã ⇒ core.roles.update (label, addRules, removeRules); là số hoặc có isActive ⇒ khuôn cũ (ngừng dùng)', params: thamSo, body: thanTuDo },
     handler: async (req, reply) => {
-      if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...req.body, key: req.params.id }, req, reply);
+      if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...(await xacNhanSuaVai(req, req.body)), key: req.params.id }, req, reply);
       markDeprecated(reply);
       return runCoreAction(roleUpdateLegacy, { ...req.body, id: req.params.id }, req, reply);
     },

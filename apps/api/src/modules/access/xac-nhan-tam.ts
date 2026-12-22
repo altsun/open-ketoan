@@ -1,9 +1,8 @@
-// [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM (chờ lõi có công tắc): mật khẩu khi giao quyền nhạy cảm theo cài đặt của đơn vị (đóng góp)
+// [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM (chờ lõi có công tắc): mật khẩu khi cấp / giao quyền nhạy cảm theo cài đặt của đơn vị (đóng góp)
 /**
- * Trước khi gọi core.roles.assign (lõi tự đòi nhập lại mật khẩu khi vai có quyền rủi ro cao của lõi):
- *  - `bizcity.authz.bat_mat_khau` tắt (mặc định) ⇒ không hỏi: đánh dấu phiên vừa xác nhận để lõi bỏ qua.
- *  - bật + đơn vị có danh sách `bizcity.authz.quyen_nhay_cam` ⇒ hỏi đúng khi vai có quyền trong danh sách; không có thì không hỏi.
- *  - bật + danh sách trống ⇒ để nguyên quy tắc của lõi.
+ * Quyền nhạy cảm = danh sách `bizcity.authz.quyen_nhay_cam` của đơn vị; trống ⇒ các quyền rủi ro cao của hệ thống.
+ *  - `bizcity.authz.bat_mat_khau` tắt (mặc định) ⇒ không hỏi: phiên được đánh dấu vừa xác nhận để core.roles.assign bỏ qua bước của lõi.
+ *  - bật ⇒ thêm quyền nhạy cảm vào vai (tạo / sửa vai) hoặc giao vai có quyền nhạy cảm phải nhập lại mật khẩu (10 phút một lần mỗi phiên).
  */
 import type { FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
@@ -13,7 +12,7 @@ import { Errors } from '../../core/errors.js';
 import { verifyPassword } from '../../core/security/password.js';
 import { db } from '../../db/client.js';
 import { batMatKhau, dsNhayCam } from './quyen-chi-nhanh.js';
-import { tenantRoleGrants } from './tenant-role.service.js';
+import { isHighPermission, tenantRoleGrants } from './tenant-role.service.js';
 
 /** Phiên được coi là vừa xác nhận trong 10 phút (như lõi). */
 const HAN_GIAY = 600;
@@ -24,19 +23,32 @@ async function quyenCuaVai(tenantId: string, ma: string): Promise<string[]> {
   return [...rolePermissions(ma as never)];
 }
 
-export async function xacNhanTam(req: FastifyRequest, body: { role?: unknown; confirmPassword?: unknown }): Promise<void> {
+/** Hỏi mật khẩu khi `quyen` có quyền nhạy cảm và đơn vị bật; tắt ⇒ đánh dấu phiên để lõi không hỏi. */
+async function kiem(req: FastifyRequest, quyen: () => Promise<string[]>, confirmPassword: unknown): Promise<void> {
   const a = authOf(req);
   if (a.kind !== 'user' || !a.sessionId) return;
   const uid = a.actor.slice('user:'.length);
   const danhDau = () => db.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', a.sessionId!).where('user_id', '=', uid).execute();
   if (!(await batMatKhau(a.tenantId))) { await danhDau(); return; }
-  const nhay = new Set(await dsNhayCam(a.tenantId));
-  if (!nhay.size || typeof body.role !== 'string') return;
-  if (!(await quyenCuaVai(a.tenantId, body.role)).some((p) => nhay.has(p))) { await danhDau(); return; }
+  const ds = new Set(await dsNhayCam(a.tenantId));
+  const nhay = (p: string) => (ds.size ? ds.has(p) : isHighPermission(p));
+  if (!(await quyen()).some(nhay)) { await danhDau(); return; }
   const { rows } = await sql<{ ok: boolean }>`SELECT step_up_at > now() - make_interval(secs => ${HAN_GIAY}) AS ok FROM user_sessions WHERE id = ${a.sessionId} AND user_id = ${uid}`.execute(db);
   if (rows[0]?.ok) return;
-  if (typeof body.confirmPassword !== 'string' || !body.confirmPassword) throw Errors.validation('Vai trò có quyền nhạy cảm — nhập lại mật khẩu của bạn');
+  if (typeof confirmPassword !== 'string' || !confirmPassword) throw Errors.validation('Có quyền nhạy cảm — nhập lại mật khẩu của bạn');
   const { rows: u } = await sql<{ password_hash: string }>`SELECT password_hash FROM users WHERE id = ${uid}`.execute(db);
-  if (!u[0] || !(await verifyPassword(body.confirmPassword, u[0].password_hash))) throw Errors.validation('Mật khẩu xác nhận không đúng — nhập lại mật khẩu của bạn');
+  if (!u[0] || !(await verifyPassword(confirmPassword, u[0].password_hash))) throw Errors.validation('Mật khẩu xác nhận không đúng — nhập lại mật khẩu của bạn');
   await danhDau();
+}
+
+/** Trước core.roles.assign: quyền của vai được giao. */
+export const xacNhanTam = (req: FastifyRequest, body: { role?: unknown; confirmPassword?: unknown }) =>
+  kiem(req, async () => (typeof body.role === 'string' ? quyenCuaVai(authOf(req).tenantId, body.role) : []), body.confirmPassword);
+
+/** Trước core.roles.create / update: các luật Cho mới thêm. Trả thân đã bỏ `confirmPassword` (lõi không nhận trường lạ). */
+export async function xacNhanSuaVai(req: FastifyRequest, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const { confirmPassword, ...than } = body;
+  const luat = (Array.isArray(than.addRules) ? than.addRules : Array.isArray(than.rules) ? than.rules : []) as { permission?: unknown; effect?: unknown }[];
+  await kiem(req, async () => luat.filter((l) => l.effect !== 'deny' && typeof l.permission === 'string').map((l) => l.permission as string), confirmPassword);
+  return than;
 }

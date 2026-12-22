@@ -12,7 +12,7 @@
 // [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Sửa / Xem cùng một khuôn (Mã, Tên ở đầu, sửa tên tại chỗ), tick sẵn khi Nhân bản / Dùng mẫu, ghi theo lô; XemQuyen cho quyền thực tế của một người (đóng góp)
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { cellOf, FS, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
+import { cellOf, FS, needsPassword, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
@@ -131,6 +131,9 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const [want, setWant] = useState<Map<string, boolean>>(() => new Map((san?.co ?? []).map((k) => [k, true])));
   const [saving, setSaving] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  // [2026-12-23 02:45 AM Nguyễn Văn Thủy] HT12-CHUAN — máy chủ đòi mật khẩu (thêm quyền nhạy cảm khi đơn vị bật) ⇒ hiện ô mật khẩu cạnh nút Lưu (đóng góp)
+  const [matKhau, setMatKhau] = useState('');
+  const [hoiMk, setHoiMk] = useState(false);
   const mk = useMoKhoi(q);
   const [dinh, setDinh] = useState(0);
 
@@ -177,9 +180,10 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(ma)) && tenHien.trim().length > 0 : !!plan?.ops.length || doiTen;
   const luu = async () => {
     setSaving(true); setLoi(null);
+    const xn = hoiMk && matKhau ? { confirmPassword: matKhau } : {};
     try {
       if (moi) {
-        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm vai trò' });
+        await taoNhom(api, { code: toTenantKey(ma), label: tenHien.trim(), co: [...want].filter(([, v]) => v).map(([k]) => k), reason: 'Thêm vai trò' }, xn);
         await onTao?.(toTenantKey(ma));
       } else if (plan) {
         await suaNhom(api, role.code, {
@@ -187,22 +191,24 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
           them: plan.ops.flatMap((op) => (op.kind === 'remove' ? [] : [{ permission: op.permission, effect: op.kind }])),
           go: plan.ops.flatMap((op) => (op.kind === 'remove' ? [op.rule.id] : [])),
           reason: `Sửa vai trò ${role.label}`,
-        });
+        }, xn);
       }
       setWant(new Map());
       await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
       if (moi || hop) onClose();
     } catch (e) {
-      setLoi(errorText(e));
+      const msg = errorText(e);
+      if (needsPassword(msg) && !hoiMk) { setHoiMk(true); setLoi('Có quyền nhạy cảm: nhập mật khẩu của bạn rồi bấm Lưu lại.'); } else setLoi(msg);
     } finally {
-      setSaving(false);
+      setSaving(false); setMatKhau('');
     }
   };
+  const oMk = hoiMk ? <input className="input" type="password" autoComplete="current-password" placeholder="Mật khẩu của bạn" style={{ width: 180 }} value={matKhau} onChange={(e) => setMatKhau(e.target.value)} /> : null;
 
   const bangNode = !bang.length ? <p className="muted">Không có chức năng nào khớp.</p> : bang.map((k) => <KhoiQuyen key={k.key} k={k} ctx={ctx} />);
   if (hop) {
     return (
-      <Modal wide title={hop} onClose={onClose} footer={<button type="button" className="btn btn-primary" disabled={!(moi ? (san?.coDinh ? want.size > 0 : duocLuu) : plan?.ops.length) || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button>}>
+      <Modal wide title={hop} onClose={onClose} footer={<>{oMk}<button type="button" className="btn btn-primary" disabled={!(moi ? (san?.coDinh ? want.size > 0 : duocLuu) : plan?.ops.length) || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button></>}>
         {/* Thân hộp chia lưới nhiều cột ⇒ bọc một khối chiếm cả chiều ngang */}
         <div style={{ gridColumn: '1 / -1' }}>
           <ThanhDinh onCao={setDinh}>
@@ -234,6 +240,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
         {!moi ? <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: FS.body, cursor: 'pointer' }}>
           <input type="checkbox" checked={chiCo} onChange={(e) => setChiCo(e.target.checked)} /> Chỉ hiện quyền đã cấp
         </label> : null}
+        {!readOnly ? oMk : null}
         {!readOnly ? <button type="button" className="btn btn-primary btn-sm" disabled={!duocLuu || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button> : null}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginTop: 12 }}>
@@ -254,7 +261,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
 
 /** Hộp bảng quyền chỉ xem của một tập quyền (quyền thực tế của một người): rê chuột vào ô thấy quyền đến từ nhóm nào. */
 // [2026-12-23 01:40 AM Nguyễn Văn Thủy] HT12-CHUAN — `onLuu`: cùng hộp dùng để tích chọn một tập quyền (Cài đặt › Quyền nhạy cảm) (đóng góp)
-export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu }: { tieuDe: string; co: ReadonlySet<string>; nguon?: (k: string) => string; onClose: () => void; onLuu?: (co: Set<string>) => Promise<void> }) {
+export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu, onSua }: { tieuDe: string; co: ReadonlySet<string>; nguon?: (k: string) => string; onClose: () => void; onLuu?: (co: Set<string>) => Promise<void>; /** Có ⇒ nút Sửa ở chân hộp (vai trò sửa được). */ onSua?: () => void }) {
   const api = useApi();
   // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ cần danh mục quyền ⇒ /roles/catalog, ai đăng nhập cũng xem được (Quyền của tôi) (đóng góp)
   const matrix = useQuery({ queryKey: ['phan-quyen', 'catalog'], queryFn: () => api.get<Pick<MatrixData, 'permissions'>>('/api/v1/roles/catalog') });
@@ -273,7 +280,7 @@ export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu }: { tieuDe: string
   return (
     <Modal wide title={onLuu ? `${tieuDe} · đã chọn ${chon.size}` : tieuDe} onClose={onClose} footer={onLuu
       ? <button type="button" className="btn btn-primary" disabled={ban} onClick={() => void luu()}>{ban ? 'Đang lưu…' : 'Lưu'}</button>
-      : <button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+      : <>{onSua ? <button type="button" className="btn btn-primary" onClick={onSua}>Sửa</button> : null}<button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
       <div style={{ gridColumn: '1 / -1' }}>
         <ThanhDinh onCao={setDinh}>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>

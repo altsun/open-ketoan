@@ -96,6 +96,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   /** Hộp con đè lên: 'rieng' / 'xem' (quyền thực tế) / mã một vai trò (xem quyền của vai trò đó). */
   const [hop, setHop] = useState<string | null>(null);
   const [qVai, setQVai] = useState('');
+  const [qChep, setQChep] = useState('');
+  const nhanTk = (t: TaiKhoan) => `${t.fullName} · ${t.email}`;
   const xong = () => qc.invalidateQueries({ queryKey: ['phan-quyen'] });
 
   /** Quyền của một vai trò (sau vai trò nền / Cấm) theo bảng quyền. */
@@ -222,7 +224,14 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   if (hop === 'rieng') return <RoleEditor hop={`Quyền riêng — ${u.fullName}`} roleId={rieng ? `tenant:${rieng.id}` : MOI} onClose={() => setHop(null)} onTao={ganRieng}
     san={rieng ? undefined : { ma: maRieng(u.id), ten: `Quyền riêng: ${u.fullName}`, co: [] }} />;
   if (hop === 'xem' && thucTe) return <XemQuyen tieuDe={`Quyền thực tế — ${u.fullName}`} co={thucTe.co} nguon={thucTe.nguon} onClose={() => setHop(null)} />;
-  if (hop && hop !== 'xem' && hop !== 'rieng') return <XemQuyen tieuDe={`Quyền của vai trò ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)} />;
+  // [2026-12-23 02:50 AM Nguyễn Văn Thủy] HT12-CHUAN — xem quyền một vai trò của đơn vị có nút Sửa ngay trong hộp (đóng góp)
+  const vaiDonVi = hop ? roles.data?.find((r) => r.code === hop && !laRieng(r.code)) : undefined;
+  if (hop?.startsWith('sua:')) {
+    const r = roles.data?.find((x) => x.code === hop.slice(4));
+    if (r) return <RoleEditor hop={`Sửa vai trò ${r.label}`} roleId={`tenant:${r.id}`} onClose={() => setHop(r.code)} />;
+  }
+  if (hop && hop !== 'xem' && hop !== 'rieng') return <XemQuyen tieuDe={`Quyền của vai trò ${tenVai(hop)}`} co={new Set(coVai(hop))} nguon={() => tenVai(hop)} onClose={() => setHop(null)}
+    onSua={vaiDonVi ? () => setHop(`sua:${vaiDonVi.code}`) : undefined} />;
   const timV = boDau(qVai.trim());
   const dongVai = (ma: string, nhan: ReactNode, tick: ReactNode, nut: ReactNode) => (
     <div key={ma} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderBottom: `1px solid ${VIEN}` }}>
@@ -249,10 +258,13 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ fontWeight: 600 }}>Vai trò <span className="muted" style={{ fontWeight: 400 }}>· đã chọn {chonVai.size}</span></span>
               {khac.length ? (
-                <select className="select" style={{ marginLeft: 'auto', height: 26, fontSize: 12.5, maxWidth: 220 }} value="" title="Tích các vai trò giống một tài khoản khác (chi nhánh giữ nguyên)" onChange={(e) => chepTu(e.target.value)}>
-                  <option value="">Chép vai trò từ…</option>
-                  {khac.map((x) => <option key={x.u.id} value={String(x.u.id)}>{x.u.fullName}</option>)}
-                </select>
+                <>
+                  {/* Gõ tên / email để tìm — nhiều tài khoản vẫn chọn nhanh; chọn xong ô tự xoá. */}
+                  <input className="input" list="ht12-chep-tu" style={{ marginLeft: 'auto', height: 26, fontSize: 12.5, width: 240 }} placeholder="Chép vai trò từ… (gõ tên, email)"
+                    title="Tích các vai trò giống một tài khoản khác (chi nhánh giữ nguyên)" value={qChep}
+                    onChange={(e) => { const k = khac.find((x) => nhanTk(x.u) === e.target.value); if (k) { chepTu(String(k.u.id)); setQChep(''); } else setQChep(e.target.value); }} />
+                  <datalist id="ht12-chep-tu">{khac.map((x) => <option key={x.u.id} value={nhanTk(x.u)} />)}</datalist>
+                </>
               ) : null}
             </div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
