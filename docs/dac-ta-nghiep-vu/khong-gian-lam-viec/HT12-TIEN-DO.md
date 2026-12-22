@@ -66,7 +66,7 @@ Chưa bắt đầu. Danh sách ca: Workspace.md §7, BAT-DAU.md §07.
 
 ## 4. Câu hỏi chờ chủ nghiệp vụ
 
-- Q1. Báo cáo: tách quyền **In** và **Xuất Excel** riêng từng báo cáo (như Taxnet) hay chỉ **Xem** + **Xuất** chung? Đang làm: Xem · In · Xuất riêng, kéo theo `reports:read` nên không ai mất quyền.
+- Q1. ✅ CHỐT 22/12: báo cáo **tách riêng** Xem · In · Xuất Excel (như Taxnet); kéo theo `reports:read` nên không ai mất quyền.
 
 ## 5. Nhật ký phiên
 
