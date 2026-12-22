@@ -44,6 +44,6 @@ Việc: S047-50 (PHASE-047, lane 2) = open-silk PHASE-008 SUC-06 = S046-9b · 9f
 
 ## 6. Kiểm
 
-- Test ở `apps/web/src/layout/s047-50-khung-loi.test.tsx` (tên ca có `S047-50`), viết trước mã, đỏ đúng lý do.
+- Test ở `apps/web/src/layout/s047-50-khung-loi.test.tsx` (đề xuất, tệp mới; tên ca có `S047-50`), viết trước mã, đỏ đúng lý do.
 - Lõi: test `.test.mjs` cho từng chỗ cắm, kể cả dựng khung thẻ / cửa sổ không phụ thuộc kế toán; `api-surface --check` phá vỡ 0; `kiem-lean-code` không nợ mới so với main.
 - Trình duyệt: MH11 mua hàng và các màn khác, menu, thẻ, cửa sổ, tải lại; so ảnh chụp trước / sau.
