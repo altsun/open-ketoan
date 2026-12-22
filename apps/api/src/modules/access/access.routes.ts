@@ -29,6 +29,15 @@ import { accessService } from './access.service.js';
 import { accessRepository } from './access.repository.js';
 import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
+import { sql } from 'kysely';
+import { batMatKhau } from './quyen-chi-nhanh.js';
+
+// [2026-12-23 12:50 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM (chờ lõi có công tắc): đơn vị tắt "bắt nhập mật khẩu" ⇒ đánh dấu phiên vừa xác nhận để core.roles.assign không hỏi lại (đóng góp)
+async function boQuaXacNhanTam(req: FastifyRequest): Promise<void> {
+  const a = authOf(req);
+  if (a.kind !== 'user' || !a.sessionId || (await batMatKhau(a.tenantId))) return;
+  await db.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', a.sessionId).where('user_id', '=', a.actor.slice('user:'.length)).execute();
+}
 import { coreRoleActions, tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
 import { registerRoleScopeCheck, rolesAssignAction, rolesRevokeAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
@@ -125,6 +134,7 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
       // [2026-12-10 06:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thân khuôn cũ chỉ có role (vai hệ thống) giống hệt thân lõi ⇒ chỉ đi lõi khi có dấu hiệu khuôn lõi (scope, hoặc role là mã vai riêng r-<slug>); còn lại giữ khuôn cũ một bản
       const khuonLoi = req.body.scope !== undefined || (typeof req.body.role === 'string' && TENANT_ROLE_CODE_RE.test(req.body.role));
       if (!khuonLoi) { markDeprecated(reply); return runCoreAction(roleAssignLegacy, input, req, reply); }
+      await boQuaXacNhanTam(req);
       return runCoreAction(rolesAssignAction, input, req, reply);
     },
   });

@@ -85,6 +85,13 @@ export async function dsToanDonVi(tenantId: string): Promise<string[]> {
   return Array.isArray(v) ? v.map(String) : [];
 }
 
+// [2026-12-23 12:50 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: công tắc "bắt nhập mật khẩu khi cấp quyền rủi ro cao", mặc định tắt (đóng góp)
+export const KHOA_BAT_MAT_KHAU = 'bizcity.authz.bat_mat_khau';
+/** Đơn vị có bắt nhập lại mật khẩu khi cấp / gán quyền rủi ro cao không (`on`). Mặc định tắt. */
+export async function batMatKhau(tenantId: string): Promise<boolean> {
+  return (await getSetting(db, tenantId, KHOA_BAT_MAT_KHAU)).value === 'on';
+}
+
 // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị (chốt mục 8 câu 2), mặc định tắt (đóng góp)
 export const KHOA_CONG_TAC = 'bizcity.authz.branch_scope';
 /** Đơn vị đã bật giới hạn theo chi nhánh chưa (`bizcity.authz.branch_scope` = on). Tắt → mọi thứ như cũ. */

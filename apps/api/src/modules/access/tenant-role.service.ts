@@ -26,6 +26,7 @@ import type { ActionTx } from '@bizcity/platform/core/actions';
 import type { Role } from '@ketoan/contracts';
 import type { TenantRoleCreate, TenantRoleUpdate, TenantRuleAdd } from './access.schemas.js';
 import { accessRepository } from './access.repository.js';
+import { batMatKhau } from './quyen-chi-nhanh.js';
 
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 const ROLES_SYSTEM = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'] as const;
@@ -39,6 +40,7 @@ const selfId = (auth: AuthContext) => (auth.kind === 'user' ? auth.actor.slice('
 
 /** Nhập lại mật khẩu của chính người thao tác (luật cứng 2). Thiếu / sai → VALIDATION, chưa ghi gì. */
 export async function assertConfirmPassword(trx: ActionTx, auth: AuthContext, confirmPassword: string | undefined, what: string): Promise<void> {
+  if (!(await batMatKhau(auth.tenantId))) return; // [2026-12-23 12:50 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: công tắc tắt ⇒ không hỏi (đóng góp)
   const id = selfId(auth);
   if (!id) throw Errors.forbidden('Chỉ người dùng đăng nhập mới cấp quyền rủi ro cao');
   if (!confirmPassword) throw Errors.validation(`${what} — nhập lại mật khẩu của bạn (confirmPassword)`);

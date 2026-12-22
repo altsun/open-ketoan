@@ -697,6 +697,23 @@
       "note": "HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): mã người dùng (users.id) được xem / làm mọi chi nhánh khi giới hạn chi nhánh ở mức chat (kế toán trưởng, kiểm soát…). Chủ đơn vị luôn mọi chi nhánh, không cần khai."
     },
     {
+      "key": "bizcity.authz.bat_mat_khau",
+      "class": "B",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "valueType": "enum(on|off)",
+      "default": "\"off\"",
+      "readBy": "batMatKhau() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai / thêm quyền rủi ro cao",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò (ô Bắt nhập mật khẩu)",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp) — TẠM: off (mặc định) = cấp / gán quyền rủi ro cao không hỏi lại mật khẩu (ứng dụng đánh dấu phiên đã xác nhận trước khi gọi core.roles.assign); on = như lõi (R-USER-29). Chờ lõi có công tắc riêng thì gỡ."
+    },
+    {
       "key": "bizcity.kho.negative_stock",
       "class": "B",
       "owner": "kho",
