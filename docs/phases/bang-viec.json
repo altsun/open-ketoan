@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 222
+      "count": 221
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 101
     },
     {
       "key": "paused",
@@ -12905,8 +12905,8 @@
       "phase": "PHASE-047",
       "title": "SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi thêm G3 nút Thêm ▾ theo loại + chip trạng thái có s…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
