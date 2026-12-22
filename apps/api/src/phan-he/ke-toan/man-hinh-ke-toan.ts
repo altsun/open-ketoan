@@ -83,6 +83,10 @@ dangKyManHinh({
     xem: T('lap-bctc-xem', 'Xem', 'xem'),
     luu: T('lap-bctc-luu', 'Lưu bộ báo cáo', 'ghi'),
     xoa: T('lap-bctc-xoa', 'Xoá bộ báo cáo', 'huy'),
+    // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp: lập / gửi theo thao tác riêng; duyệt / trả lại đòi quyền khoá kỳ (đóng góp)
+    lapTongHop: T('lap-bctc-tong-hop', 'Lập / gửi bộ tổng hợp', 'ghi', [L('POST', '/api/v1/combined-reports'), L('POST', '/api/v1/combined-reports/:id/submit')]),
+    duyetTongHop: T('lap-bctc-duyet-tong-hop', 'Duyệt / trả lại bộ tổng hợp', 'ghi',
+      [L('POST', '/api/v1/combined-reports/:id/approve'), L('POST', '/api/v1/combined-reports/:id/return')], 'periods:lock'),
   },
 });
 
