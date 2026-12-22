@@ -22,23 +22,23 @@ function DongCuaToi({ r, nguoi, giaoDuoc }: { r: GiuHopThoai; nguoi: { id: strin
     setDang(true); setLoi(null);
     try { await banGiaoPhieuDo(r.key, to.trim()); } catch (e) {
       const ly = lyDoBanGiao(e, quyenBanGiao(r.kind));
-      setLoi(ly.ma === 'khong_du_quyen' ? t('phieudo.khong_du_quyen', { quyen: ly.quyen }) : ly.ma === 'khong_co_nguoi' ? t('phieudo.khong_co_nguoi') : ly.ma === 'chinh_minh' ? t('phieudo.chinh_minh') : errorText(ly.loi));
+      setLoi(ly.ma === 'khong_du_quyen' ? t('phieudo:khong_du_quyen', { quyen: ly.quyen }) : ly.ma === 'khong_co_nguoi' ? t('phieudo:khong_co_nguoi') : ly.ma === 'chinh_minh' ? t('phieudo:chinh_minh') : errorText(ly.loi));
     } finally { setDang(false); }
   };
   return (
     <li className="bl24-dong" data-key={r.key}>
       <b>{r.label}</b>
-      {r.noi?.branchCode && <span className="muted"> · {t('phieudo.noi', { noi: `${r.noi.branchCode}${r.noi.warehouse ? ` / ${r.noi.warehouse}` : ''}` })}</span>}
-      {r.may?.choNhan ? <span className="badge badge-warn"> {t('phieudo.cho_nhan')}</span> : !r.may?.daLen && <span className="badge badge-gray"> {t('phieudo.chua_len')}</span>}
+      {r.noi?.branchCode && <span className="muted"> · {t('phieudo:noi', { noi: `${r.noi.branchCode}${r.noi.warehouse ? ` / ${r.noi.warehouse}` : ''}` })}</span>}
+      {r.may?.choNhan ? <span className="badge badge-warn"> {t('phieudo:cho_nhan')}</span> : !r.may?.daLen && <span className="badge badge-gray"> {t('phieudo:chua_len')}</span>}
       {giaoDuoc && !r.may?.choNhan && (
         <span className="bl24-giao">
           {nguoi.length
-            ? <select className="select input" aria-label={t('phieudo.nguoi_nhan')} value={to} onChange={(e) => setTo(e.target.value)}>
-              <option value="">{t('phieudo.chon_nguoi')}</option>
+            ? <select className="select input" aria-label={t('phieudo:nguoi_nhan')} value={to} onChange={(e) => setTo(e.target.value)}>
+              <option value="">{t('phieudo:chon_nguoi')}</option>
               {nguoi.map((n) => <option key={n.id} value={n.id}>{n.fullName}</option>)}
             </select>
-            : <input className="input" aria-label={t('phieudo.ma_nguoi')} placeholder={t('phieudo.ma_nguoi')} value={to} onChange={(e) => setTo(e.target.value)} />}
-          <button type="button" className="btn btn-sm" disabled={dang || !/^\d{1,18}$/.test(to.trim())} title={dang ? t('phieudo.dang_giao') : !/^\d{1,18}$/.test(to.trim()) ? t('phieudo.giao_tip') : undefined} onClick={() => void giao()}>{t('phieudo.giao')}</button>
+            : <input className="input" aria-label={t('phieudo:ma_nguoi')} placeholder={t('phieudo:ma_nguoi')} value={to} onChange={(e) => setTo(e.target.value)} />}
+          <button type="button" className="btn btn-sm" disabled={dang || !/^\d{1,18}$/.test(to.trim())} title={dang ? t('phieudo:dang_giao') : !/^\d{1,18}$/.test(to.trim()) ? t('phieudo:giao_tip') : undefined} onClick={() => void giao()}>{t('phieudo:giao')}</button>
         </span>
       )}
       {loi && <div className="text-bad" role="alert">{loi}</div>}
@@ -58,21 +58,21 @@ export function BanGiaoPhieuDo({ onClose, ketPhien }: { onClose: () => void; /**
   const ds = (nguoi.data ?? []).map((n) => ({ id: String(n.id), fullName: n.fullName }));
   const nhan = async (id: string) => { setLoi(null); try { await nhanPhieuDo(id); } catch (e) { setLoi(errorText(e)); } };
   return (
-    <HopThoaiChung hep onClose={onClose} title={ketPhien ? t('phieudo.tieu_de_ket_phien', { n: ban.length }) : t('phieudo.tieu_de')}
+    <HopThoaiChung hep onClose={onClose} title={ketPhien ? t('phieudo:tieu_de_ket_phien', { n: ban.length }) : t('phieudo:tieu_de')}
       chanPhai={<>
-        {ketPhien && <button type="button" className="btn btn-primary" onClick={ketPhien}>{t('phieudo.ket_phien')}</button>}
-        <button type="button" className="btn" onClick={onClose}>{t('phieudo.dong')}</button>
+        {ketPhien && <button type="button" className="btn btn-primary" onClick={ketPhien}>{t('phieudo:ket_phien')}</button>}
+        <button type="button" className="btn" onClick={onClose}>{t('phieudo:dong')}</button>
       </>}>
-      {ketPhien && <p>{t('phieudo.ket_phien_giai_thich')}</p>}
-      {coMay === false && <div className="alert alert-warn" role="status">{t('phieudo.chua_co_may_chu')}</div>}
+      {ketPhien && <p>{t('phieudo:ket_phien_giai_thich')}</p>}
+      {coMay === false && <div className="alert alert-warn" role="status">{t('phieudo:chua_co_may_chu')}</div>}
       {loi && <div className="alert alert-bad">{loi}</div>}
-      <h4>{t('phieudo.cua_toi')}</h4>
-      {ban.length ? <ul className="bl24-ds">{ban.map((r) => <DongCuaToi key={r.key} r={r} nguoi={ds} giaoDuoc={coMay !== false} />)}</ul> : <p className="muted">{t('phieudo.trong')}</p>}
-      {coMay !== false && <p className="muted">{t('phieudo.kiem_quyen')}</p>}
+      <h4>{t('phieudo:cua_toi')}</h4>
+      {ban.length ? <ul className="bl24-ds">{ban.map((r) => <DongCuaToi key={r.key} r={r} nguoi={ds} giaoDuoc={coMay !== false} />)}</ul> : <p className="muted">{t('phieudo:trong')}</p>}
+      {coMay !== false && <p className="muted">{t('phieudo:kiem_quyen')}</p>}
       {giao.length > 0 && <>
-        <h4>{t('phieudo.duoc_giao')}</h4>
+        <h4>{t('phieudo:duoc_giao')}</h4>
         <ul className="bl24-ds">{giao.map((h) => (
-          <li key={h.id} className="bl24-dong"><b>{h.title}</b> <button type="button" className="btn btn-sm btn-primary" onClick={() => void nhan(h.id)}>{t('phieudo.nhan')}</button></li>
+          <li key={h.id} className="bl24-dong"><b>{h.title}</b> <button type="button" className="btn btn-sm btn-primary" onClick={() => void nhan(h.id)}>{t('phieudo:nhan')}</button></li>
         ))}</ul>
       </>}
     </HopThoaiChung>

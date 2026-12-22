@@ -257,7 +257,7 @@ export function ChuyenKhoPage() {
     // nuot-loi: không đọc được danh sách chi nhánh thì phiếu dở chỉ thiếu mã chi nhánh (máy chủ coi như phiếu không có nơi)
     const cn = await qc.fetchQuery({ queryKey: ['branches'], queryFn: () => api.get<{ id?: string | number; code: string }[]>('/api/v1/branches'), staleTime: 60_000 }).catch(() => []);
     const branchId = cn.find((b) => b.code === doc.toBranchCode)?.id;
-    const ban: GiuHopThoai = { key: khoaDo(doc.id), kind: 'ck-nhan', tab: duong, label: `${t('phieudo.nhan.nhan_hang')} ${doc.docNo}`, dirty: true, minimized: true, draft: pd, at: Date.now(),
+    const ban: GiuHopThoai = { key: khoaDo(doc.id), kind: 'ck-nhan', tab: duong, label: `${t('phieudo:nhan.nhan_hang')} ${doc.docNo}`, dirty: true, minimized: true, draft: pd, at: Date.now(),
       baseRev: pd.baseRev, docRef: `ck:${doc.id}`, noi: { branchCode: doc.toBranchCode, warehouse: doc.toWarehouse, ...(branchId !== undefined ? { branchId: String(branchId) } : {}) } };
     datGiu(ban);
     setReceiving(null); setPhieuDo(undefined);

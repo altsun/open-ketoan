@@ -372,7 +372,7 @@ export function WindowDock() {
         </span>
       ))}
       {giao.length > 0 && (
-        <button type="button" className="win-chip win-ghost" onClick={() => setBanGiao(true)}>{t('phieudo.chip_duoc_giao', { n: giao.length })}</button>
+        <button type="button" className="win-chip win-ghost" onClick={() => setBanGiao(true)}>{t('phieudo:chip_duoc_giao', { n: giao.length })}</button>
       )}
       {banGiao && <BanGiaoPhieuDo onClose={() => setBanGiao(false)} />}
       <button type="button" className="win-chip win-closeall" title="Đóng tất cả hộp thoại (có phiếu chưa lưu thì hỏi lại). Chuột phải vào ô để có thêm lựa chọn" onClick={() => closeMany(list, ghosts)}>

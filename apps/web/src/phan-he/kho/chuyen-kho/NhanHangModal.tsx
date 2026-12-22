@@ -51,28 +51,28 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
     <HopThoaiChung toanMan phieu onClose={onClose} title={<>Nhận hàng chuyển kho <span className="mono">{doc.docNo}</span></>}
       chanTrai={<>
         <button className="btn" disabled={gocDoi.doi} onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])))} title="Điền số thực nhận = số còn chờ cho mọi dòng">Nhận đủ</button>
-        {onLuuDo && <button type="button" className="btn" disabled={saving} onClick={luuDo} title={t('phieudo.nhan.luu_do_tip')}>{t('phieudo.nhan.luu_do')}</button>}
+        {onLuuDo && <button type="button" className="btn" disabled={saving} onClick={luuDo} title={t('phieudo:nhan.luu_do_tip')}>{t('phieudo:nhan.luu_do')}</button>}
       </>}
       chanPhai={<>
         <button className="btn btn-primary" disabled={saving || gocDoi.doi || over.length > 0 || got <= 0 || date < tu || (short && !note.trim())}
-          title={saving ? 'Đang ghi…' : gocDoi.doi ? t('phieudo.nhan.goc_doi_tip') : over.length ? 'Có dòng nhận nhiều hơn số còn chờ' : got <= 0 ? 'Chưa có số thực nhận' : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
+          title={saving ? 'Đang ghi…' : gocDoi.doi ? t('phieudo:nhan.goc_doi_tip') : over.length ? 'Có dòng nhận nhiều hơn số còn chờ' : got <= 0 ? 'Chưa có số thực nhận' : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
           onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })), ...(baseRev ? { expectedRev: baseRev } : {}) })}>Xác nhận nhận hàng</button>
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
       {gocDoi.doi && (
         <div className="alert alert-bad bl24-goc-doi" role="alert">
-          <div>{t('phieudo.nhan.goc_doi')}</div>
+          <div>{t('phieudo:nhan.goc_doi')}</div>
           <BangNho<DongGocDoi> rows={gocDoi.dong} rowKey={(d) => d.lineKey} columns={[
-            { key: 'sku', header: t('phieudo.nhan.cot_ma'), render: (d) => <span className="mono">{d.sku}</span> },
-            { key: 'choLucLuu', header: t('phieudo.nhan.cot_cho_luc_luu'), type: 'number', render: (d) => qtyText(d.choLucLuu) },
-            { key: 'choBayGio', header: t('phieudo.nhan.cot_cho_nay'), type: 'number', render: (d) => <b>{qtyText(d.choBayGio)}</b> },
-            { key: 'nhapDo', header: t('phieudo.nhan.cot_nhap_do'), type: 'number', render: (d) => qtyText(d.nhapDo) },
+            { key: 'sku', header: t('phieudo:nhan.cot_ma'), render: (d) => <span className="mono">{d.sku}</span> },
+            { key: 'choLucLuu', header: t('phieudo:nhan.cot_cho_luc_luu'), type: 'number', render: (d) => qtyText(d.choLucLuu) },
+            { key: 'choBayGio', header: t('phieudo:nhan.cot_cho_nay'), type: 'number', render: (d) => <b>{qtyText(d.choBayGio)}</b> },
+            { key: 'nhapDo', header: t('phieudo:nhan.cot_nhap_do'), type: 'number', render: (d) => qtyText(d.nhapDo) },
           ]} />
-          <button type="button" className="btn btn-sm" onClick={dungSoMoi}>{t('phieudo.nhan.dung_so_moi')}</button>
+          <button type="button" className="btn btn-sm" onClick={dungSoMoi}>{t('phieudo:nhan.dung_so_moi')}</button>
         </div>
       )}
-      {phieuDo && !gocDoi.doi && <div className="alert alert-info" role="status">{t('phieudo.nhan.tu_phieu_do')}</div>}
+      {phieuDo && !gocDoi.doi && <div className="alert alert-info" role="status">{t('phieudo:nhan.tu_phieu_do')}</div>}
       {/* [2026-12-12 11:45 AM kiennt] NT-KHO-014 — dải báo luôn chiếm chỗ (đủ / thiếu / thừa đổi chữ, không chèn thêm): gõ số ở dòng đầu không đẩy bảng
           xuống làm cú bấm kế tiếp rơi nhầm dòng; số lẻ viết kiểu Việt (9,75) (đóng góp) */}
       {over.length > 0

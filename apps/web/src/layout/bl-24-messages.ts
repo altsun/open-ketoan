@@ -1,5 +1,5 @@
 // [2026-12-22 11:39 AM Võ Hoàng] BL-24 — vùng chữ `phieudo`: thanh phiếu dở, bàn giao, hộp nhận hàng chuyển kho lưu dở / gốc đổi (vi + en) (đóng góp)
-/** Vùng `phieudo` (đăng ký ở `i18n/chu.ts`). Gọi `t('phieudo.<khoá>')`. Bản `en` có đúng bộ khoá và tham số của bản `vi`. */
+/** Vùng `phieudo` (đăng ký ở `i18n/chu.ts`). Gọi `t('phieudo:<khoá>')`. Bản `en` có đúng bộ khoá và tham số của bản `vi`. */
 export const CHU_PHIEU_DO = {
   vi: {
     'menu': 'Phiếu dở, bàn giao',

@@ -66,7 +66,7 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
             <Languages size={16} /> {t('locale.label')}
             <ChonNgonNgu className="select input" style={{ height: 26, fontSize: 12.5, flex: 1 }} />
           </label>
-          <button type="button" role="menuitem" onClick={() => { setOpen(false); setPhieuDo('xem'); }}><FileStack size={16} /> {t('phieudo.menu')}{ban.length ? ` (${ban.length})` : ''}</button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); setPhieuDo('xem'); }}><FileStack size={16} /> {t('phieudo:menu')}{ban.length ? ` (${ban.length})` : ''}</button>
           <button type="button" role="menuitem" onClick={dangXuat}><LogOut size={16} /> Đăng xuất</button>
         </div>
       )}
