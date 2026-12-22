@@ -62,7 +62,8 @@ describe('BL-08 — độ đủ dữ liệu từng cửa hàng', () => {
     expect(r.revenue).toBe(200);
   });
 
-  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — đổi quy tắc: trước đây nơi im lặng quá 30 ngày rời danh sách và không ai được báo (open-silk L-229)
+  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — đổi quy tắc: trước đây nơi im lặng quá 30 ngày rời danh sách và không ai được báo (open-silk L-234)
+  // [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
   it('cửa hàng chỉ có ca cũ hơn 30 ngày → vẫn phải gửi và bị báo thiếu', () => {
     const r = dataCompleteness({ date: D, stores: STORES.slice(0, 1), shifts: [ca('X', 'CH01', '2026-11-20', 100)] });
     expect(r).toMatchObject({ expected: 1, sent: 0, missingCount: 1 });
