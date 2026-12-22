@@ -233,7 +233,7 @@ export function NopBhPage() {
         Chi nhánh chưa thuộc đơn vị BHXH nào nhưng còn BH phải nộp: {due.data!.unassigned.map((u) => `${u.branchCode} (${money(u.due)} đ)`).join(', ')} — khai vào đơn vị ở NSU09, hoặc nộp lẻ theo bảng ở NSU05.
       </div>}
       {tab === 'mau-d02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
-        Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền là đề xuất, chờ kế toán xác nhận. Điền tay: (5)–(8) chỉ dùng cho lương theo hệ số nhà nước, (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
+        Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền kế toán đã xác nhận ngày 21/12/2026. (5)–(8) để trống vì đơn vị không trả lương theo hệ số nhà nước. Điền tay: (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
       </div>}
       {tab === 'd02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
         Tăng {d02.data.summary.tang} · Giảm {d02.data.summary.giam} · Điều chỉnh {d02.data.summary.dieuChinh}. Tăng = hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; giảm = nghỉ việc, hết hợp đồng không nối tiếp, hoặc nghỉ không lương / ốm / thai sản từ 14 ngày; điều chỉnh = mức đóng (lương HĐ + phụ cấp tính BH) đổi.

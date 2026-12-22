@@ -38,7 +38,8 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 | BL-26 | Thẻ xét lại quyền khi đổi ghế | BL-23 | UAT69 | ✅ |
 <!-- [2026-12-21 03:58 PM Võ Hoàng] BL-26 — nhận việc (feat/bl-26-xet-quyen-the) (đóng góp) -->
 <!-- [2026-12-21 04:17 PM Võ Hoàng] BL-26 — xong (#2334 vào dev, UAT69 6/6 đạt; mã chưa lên main), trả chỗ (feat/bl-26-xet-quyen-the); `bang.ts` trả về dòng SC-UI-5 (đóng góp) -->
-| BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ☐ |
+| BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | 🟡 |
+<!-- [2026-12-22 08:45 AM Võ Hoàng] BL-28 — nhận việc (feat/bl-28-bo-loc-theo-vai); phần lọc theo vai ở lõi open-silk (#894 giữ chỗ) (đóng góp) -->
 
 ## Ca nghiệm thu riêng của lane
 
