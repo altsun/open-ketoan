@@ -41,6 +41,7 @@
  *   POST /api/v1/kho/transfers/:id/return {docDate, lines}  lập phiếu trả nháp cho hàng ĐÃ NHẬN gửi lại (PHASE-048 W4a)
  *   POST /api/v1/kho/transfers/:id/settle {date, note, lines[{lineKey, qty, cause, purposeCode?}]}  biên bản chênh lệch (PHASE-048 W4b)
  */
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -118,6 +119,9 @@ export const receiveSchema = z.object({
   /** Số thực nhận theo dòng; dòng không gửi = nhận đủ. */
   lines: z.array(z.object({ lineKey: z.string().min(1).max(64), receivedQty: z.number().finite().min(0) })).max(2000).default([]),
   note: z.string().trim().max(500).default(''),
+  // [2026-12-22 11:25 AM Võ Hoàng] BL-24 — UAT71: phiên bản gốc lúc lưu dở (`rev` đọc từ phiếu); khác phiên bản hiện tại thì từ chối, không sinh lần nhận (đóng góp)
+  /** Phiên bản phiếu lúc người nhận mở / lưu dở hộp nhận (`rev`). Có gửi mà phiếu đã đổi ⇒ CONFLICT nêu dòng đã đổi. Không gửi = như cũ. */
+  expectedRev: z.string().min(1).max(64).optional(),
 });
 
 interface Row {
@@ -153,7 +157,34 @@ function view(r: Row, tra?: ReadonlyMap<string, number>) {
     totalQty: qty, totalReceived: received, short: r.status === 'received' && received < qty, pendingQty, receipts: r.receipts ?? [],
     adjust: r.adjust ? { reason: r.adjust.reason, by: r.adjust.by, at: r.adjust.at, both: r.adjust.both, confirmedBy: r.adjust.confirmedBy, confirmedAt: r.adjust.confirmedAt } : undefined,
     adjustments: r.adjustments ?? [], einvoice: r.einvoice ?? undefined, returnOfId: r.return_of_id ?? undefined,
+    rev: revOf(r),
   };
+}
+
+// [2026-12-22 11:25 AM Võ Hoàng] BL-24 — UAT71 (FR71): phiên bản gốc của phiếu cho phiếu dở nhớ lúc lưu (đóng góp)
+/**
+ * Phiên bản của phiếu chuyển kho: `<số lần nhận / biên bản>-<băm>` trên trạng thái, dòng (mã, số xuất), các lần nhận / biên bản và cờ điều chỉnh.
+ * Đọc lại không đổi gì thì giữ nguyên; nhận, bỏ nhận, lập biên bản, điều chỉnh, sửa dòng đều làm đổi. Phần đầu cho biết đã có bao nhiêu lần lúc lưu,
+ * để câu từ chối nêu đúng các lần mới (`gocDaDoi`).
+ */
+function revOf(r: Row): string {
+  const ds = dsLan(r);
+  const h = createHash('sha1').update(JSON.stringify([r.status, r.lines.map((l) => [l.lineKey, l.sku, l.qty]), ds.map((x) => [x.n, x.kind, x.lines.map((l) => [l.lineKey, l.qty])]), Boolean(r.adjust)])).digest('hex').slice(0, 12);
+  return `${ds.length}-${h}`;
+}
+const TEN_LAN: Record<Receipt['kind'], string> = { receipt: 'lần nhận', settle: 'biên bản chênh lệch' };
+const ngayVi = (d: string) => d.split('-').reverse().join('/');
+/** Câu từ chối khi phiếu đã đổi so với lúc lưu dở: nêu các lần nhận / biên bản mới theo dòng, hoặc nói rõ phiếu đã bị bỏ nhận / điều chỉnh. */
+function gocDaDoi(cur: Row, expectedRev: string) {
+  const ds = dsLan(cur);
+  const k = Number.parseInt(expectedRev.split('-')[0] ?? '', 10);
+  const sku = new Map(cur.lines.map((l) => [l.lineKey, l.sku]));
+  const moi = Number.isFinite(k) && k <= ds.length ? ds.slice(k) : [];
+  const changes = moi.flatMap((x) => x.lines.map((l) => ({ lineKey: l.lineKey, sku: sku.get(l.lineKey) ?? l.lineKey, qty: l.qty, kind: x.kind, date: x.date })));
+  const chi = changes.length
+    ? changes.map((c) => `${TEN_LAN[c.kind]} ${ngayVi(c.date)} — ${c.sku}: ${c.qty}`).join('; ')
+    : Number.isFinite(k) && k > ds.length ? 'có lần nhận / biên bản đã bị bỏ' : cur.adjust ? 'phiếu đang được điều chỉnh' : 'dòng hàng hoặc trạng thái phiếu đã đổi';
+  return Errors.conflict(`Phiếu ${cur.doc_no} đã đổi từ lúc lưu dở (${chi}). Chưa ghi gì: mở lại phiếu để so sánh rồi nhập lại số thực nhận.`, { changes, rev: revOf(cur) });
 }
 
 // [2026-12-10 kiennt] NT-KHO-014 — phiếu trả phần nhận thiếu (đóng góp)
@@ -695,6 +726,8 @@ export async function receiveTransfer(trx: Db, auth: AuthContext, id: string, in
   if (cur.status === 'cancelled' || cur.status === 'rejected') throw Errors.conflict(`Phiếu ${cur.status === 'cancelled' ? 'đã huỷ' : 'đã bị từ chối'}, không nhận được`);
   if (cur.status === 'draft') throw Errors.conflict('Phiếu nháp: bên xuất chưa duyệt xuất');
   if (cur.adjust) throw Errors.conflict('Phiếu đang được điều chỉnh: chờ duyệt điều chỉnh rồi mới nhận');
+  // BL-24 — UAT71: phiếu đã đổi so với lúc lưu dở ⇒ dừng trước mọi ghi (không lần nhận, không sự việc kế toán)
+  if (input.expectedRev !== undefined && input.expectedRev !== revOf(cur)) throw gocDaDoi(cur, input.expectedRev);
   const ds = dsLan(cur);
   const xuLy = soDaXuLy(cur);
   const con = (l: TransferLine) => round4(l.qty - (xuLy.get(l.lineKey) ?? 0));

@@ -23,8 +23,17 @@ export const KHOA_GIAO_DIEN = [
 ] as const;
 registerUserMetaKeys('ketoan', KHOA_GIAO_DIEN);
 
-const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list']);
+// [2026-12-22 11:27 AM Võ Hoàng] BL-24 — phiếu làm dở trên máy chủ (`core.draft.*` của lõi, ADR-0023): gắn khi lõi đang ghim có `core/draft-actions` (≥ 0.9.9, migration lõi 0032);
+//   lõi cũ (0.9.8) không có đường xuất ⇒ không gắn, giao diện lùi về bộ nhớ máy. Hạ gác về `catalog:read` như L1-12: lõi gác `documents:read`, vai `staff`
+//   (thủ kho, thu ngân) không có mà vẫn phải lưu được phiếu dở của chính mình; mỗi action tự chặn phiếu của người khác (NOT_FOUND). Lane 1 duyệt lại khi nâng lõi (YC-L1-BL24-2) (đóng góp)
+const DRAFT_IDS = ['core.draft.save', 'core.draft.mine', 'core.draft.get', 'core.draft.discard', 'core.draft.handover', 'core.draft.accept'];
+/** Đường xuất của lõi; để trong biến để typecheck trên lõi cũ không đòi khai báo kiểu. */
+const DUONG_DRAFT = '@bizcity/platform/core/draft-actions';
+// nuot-loi: lõi đang ghim chưa có draft-actions (ERR_PACKAGE_PATH_NOT_EXPORTED) — không gắn, như trước BL-24
+const DRAFT_ACTIONS: readonly AnyActionDef[] = await import(DUONG_DRAFT).then((m: { DRAFT_ACTIONS?: readonly AnyActionDef[] }) => m.DRAFT_ACTIONS ?? [], () => []);
+
+const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list', ...DRAFT_IDS]);
 
 const forApp = (a: AnyActionDef): AnyActionDef => (MOI_VAI.has(a.id) ? ({ ...a, permission: 'catalog:read' } as AnyActionDef) : a);
 
-export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS].map(forApp);
+export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS, ...DRAFT_ACTIONS].map(forApp);
