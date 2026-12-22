@@ -49,6 +49,16 @@ export type Employee = {
   kind?: EmpKind;
   /** Mục danh mục vùng lương (NSU09) đang gắn; null = chọn vùng I–IV trực tiếp. */
   wageZoneCode?: string | null; // [2026-12-17 12:28 PM khanhtd] PHASE-044 — G14 / NT-NS-002 (đóng góp)
+  /** [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp). */
+  positionId?: string | null; positionName?: string | null; positionRole?: string | null; scopeCodes?: string[]; loginEmail?: string | null; userId?: string | null;
+  accountState?: AccountState; accountRole?: string | null; accountScope?: string[]; assignmentIds?: string[];
+};
+export type AccountState = 'none' | 'pending' | 'active';
+export type ScopeMode = 'one' | 'many' | 'subtree';
+/** Chức vụ = vai trò loại vị trí công việc của lõi (đồng bộ ở NSU09) + cấp cơ cấu được chọn làm nơi làm việc + cách chọn (NT-NS-017). */
+export type Position = {
+  id: string; roleKey: string; name: string; scopeLevel: string; scopeMode: ScopeMode; roleActive: boolean; isActive: boolean; note: string;
+  syncedAt: string | null; rowVersion: number; employees: number;
 };
 /** Yêu cầu đổi số tài khoản nhận lương (G03). */
 export type BankChange = {
